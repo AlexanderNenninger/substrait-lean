@@ -1,0 +1,65 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/except.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/except.sql.out",
+ "summary": {
+  "agree": 5,
+  "disagree": 0,
+  "refused": 2,
+  "skipped": 2
+ },
+ "agree_ambiguous": 1,
+ "results": [
+  {
+   "line": 29,
+   "query": "31ffda194ecbc35d",
+   "cls": "agree"
+  },
+  {
+   "line": 38,
+   "query": "9e435cae2c430805",
+   "cls": "agree"
+  },
+  {
+   "line": 48,
+   "query": "03699ba804b1a4d9",
+   "cls": "agree"
+  },
+  {
+   "line": 56,
+   "query": "da7f56896b743ecf",
+   "cls": "agree"
+  },
+  {
+   "line": 67,
+   "query": "9f5c70fc011db378",
+   "cls": "agree",
+   "ambiguous": true
+  },
+  {
+   "line": 76,
+   "query": "0d9942fa938fa656",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 87,
+   "query": "f7e9ec1efcae16db",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 113,
+   "query": "2a05d9c395de827c",
+   "cls": "skipped",
+   "reason": "setup: t3 not read"
+  },
+  {
+   "line": 125,
+   "query": "f9968dfe96fff9aa",
+   "cls": "skipped",
+   "reason": "setup: t3 not read"
+  }
+ ]
+}

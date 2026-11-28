@@ -1,0 +1,633 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/st-functions.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/st-functions.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 73,
+  "skipped": 30
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 28,
+   "query": "273cdaed30fa1f94",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 36,
+   "query": "012a720ae521f116",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 44,
+   "query": "9e42783376c7ea8d",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 52,
+   "query": "27cf6ebf31955019",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 60,
+   "query": "c1c610e35387ead1",
+   "cls": "refused",
+   "construct": "function try_cast"
+  },
+  {
+   "line": 68,
+   "query": "a7a6c60db900390f",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 76,
+   "query": "fcf935adf5d7c1b7",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 84,
+   "query": "5dac06b9718b50cb",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 92,
+   "query": "43cdbf65aabb3bbb",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 100,
+   "query": "d54d0a265e515aa2",
+   "cls": "refused",
+   "construct": "function try_cast"
+  },
+  {
+   "line": 108,
+   "query": "2dd28468c198b228",
+   "cls": "refused",
+   "construct": "function array"
+  },
+  {
+   "line": 116,
+   "query": "ae51b0bdcad4fc5d",
+   "cls": "refused",
+   "construct": "function array"
+  },
+  {
+   "line": 124,
+   "query": "1e0fc851971de595",
+   "cls": "refused",
+   "construct": "function array"
+  },
+  {
+   "line": 132,
+   "query": "f716033e6a3914f6",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 141,
+   "query": "650ec0805cb4fdd2",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 150,
+   "query": "e76e1020f9029fd4",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 159,
+   "query": "4282e7ffc9a92019",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 168,
+   "query": "6f052caef32be9a4",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 177,
+   "query": "dcc4712019724666",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 186,
+   "query": "c4c25f1301ef7e69",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 195,
+   "query": "83b3d31be1d90aa7",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 204,
+   "query": "bb5367d612fd440e",
+   "cls": "refused",
+   "construct": "function try_cast"
+  },
+  {
+   "line": 228,
+   "query": "82ad348a5266be05",
+   "cls": "refused",
+   "construct": "function try_cast"
+  },
+  {
+   "line": 252,
+   "query": "279b086292ba98dc",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 260,
+   "query": "e725f5ec97a392c8",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 284,
+   "query": "1c137074a30cd4a7",
+   "cls": "refused",
+   "construct": "function hex"
+  },
+  {
+   "line": 292,
+   "query": "0e519b8d6c0f2751",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 316,
+   "query": "461a41517557e27b",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 324,
+   "query": "280bed11a4bb4b73",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 348,
+   "query": "85ad071d9f05c9bb",
+   "cls": "refused",
+   "construct": "function hex"
+  },
+  {
+   "line": 356,
+   "query": "9ade63f40c248ad9",
+   "cls": "refused",
+   "construct": "function try_cast"
+  },
+  {
+   "line": 380,
+   "query": "c7263c15215e66cc",
+   "cls": "refused",
+   "construct": "function try_cast"
+  },
+  {
+   "line": 396,
+   "query": "1fb957baed229cb1",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 405,
+   "query": "459aa37119d03fc6",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 414,
+   "query": "69107f8ef3e44cae",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 423,
+   "query": "2682299fc4d36a12",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 432,
+   "query": "750ed265f8575a20",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 441,
+   "query": "84af183fc10fef99",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 450,
+   "query": "1b75e62171b51728",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 459,
+   "query": "a5c5efd293dee05b",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 468,
+   "query": "32ed01fea24ed202",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 477,
+   "query": "0cd5a7cf44dc833c",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 486,
+   "query": "16dfaa00a7cebbe7",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 495,
+   "query": "b65abc7313300dee",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 504,
+   "query": "cd4ece28df8f2cd5",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 513,
+   "query": "e0d6a71e962d4fb5",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 522,
+   "query": "20cbf404b8fee6e7",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 531,
+   "query": "cf121e919ea6100d",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 540,
+   "query": "59f517399a7ebc2c",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 549,
+   "query": "12c0e734318ad68a",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 558,
+   "query": "7ef7d668fea24ec8",
+   "cls": "refused",
+   "construct": "function hex"
+  },
+  {
+   "line": 566,
+   "query": "4504e2d4c8c30b0b",
+   "cls": "refused",
+   "construct": "function hex"
+  },
+  {
+   "line": 574,
+   "query": "7eb86ee97f9873df",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 582,
+   "query": "4d2ab4b46292146d",
+   "cls": "refused",
+   "construct": "function hex"
+  },
+  {
+   "line": 590,
+   "query": "e5c931568d664411",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 606,
+   "query": "eaf473d2ec4c95b8",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 614,
+   "query": "6c6eac6b07ee8b50",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 622,
+   "query": "4e6f7a60ef5769d8",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 630,
+   "query": "ca20a1c91f944dca",
+   "cls": "refused",
+   "construct": "function hex"
+  },
+  {
+   "line": 638,
+   "query": "235a968fd2c11178",
+   "cls": "refused",
+   "construct": "function hex"
+  },
+  {
+   "line": 646,
+   "query": "d25bdd8cdd0d801f",
+   "cls": "refused",
+   "construct": "function hex"
+  },
+  {
+   "line": 654,
+   "query": "ba18450910c340ba",
+   "cls": "refused",
+   "construct": "function hex"
+  },
+  {
+   "line": 662,
+   "query": "04c8036abece5cf1",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 677,
+   "query": "2713d3f256937df3",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 692,
+   "query": "17bd0f40d2aeeec0",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 708,
+   "query": "f9b9c3aeba7b3a15",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 724,
+   "query": "b046fb758778647c",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 732,
+   "query": "c255b4fddd6775b1",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 740,
+   "query": "a228341f49d497fe",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 748,
+   "query": "cd72752e3054b68c",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 756,
+   "query": "94fd129ce8e35346",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 771,
+   "query": "ea8f7a2bb053cbf2",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 779,
+   "query": "4d2ab4b46292146d",
+   "cls": "refused",
+   "construct": "function hex"
+  },
+  {
+   "line": 787,
+   "query": "e2bbee945ccb51af",
+   "cls": "refused",
+   "construct": "function hex"
+  },
+  {
+   "line": 795,
+   "query": "0c9c0c11afd10ba3",
+   "cls": "refused",
+   "construct": "function hex"
+  },
+  {
+   "line": 803,
+   "query": "ca20a1c91f944dca",
+   "cls": "refused",
+   "construct": "function hex"
+  },
+  {
+   "line": 811,
+   "query": "a90765cafb92b96d",
+   "cls": "refused",
+   "construct": "function hex"
+  },
+  {
+   "line": 819,
+   "query": "089d1a4009674cbb",
+   "cls": "refused",
+   "construct": "function hex"
+  },
+  {
+   "line": 827,
+   "query": "5ad425c59848a1f2",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 842,
+   "query": "df1acb419ecfe8ff",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 857,
+   "query": "ccaf81c8586f07dc",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 872,
+   "query": "6c6eac6b07ee8b50",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 880,
+   "query": "d3cf9c0d92c674e0",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 888,
+   "query": "532e8669f0d4d9e4",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 896,
+   "query": "a228341f49d497fe",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 904,
+   "query": "c780dc5ffad12afc",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 912,
+   "query": "f0239127ecb22ee2",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 920,
+   "query": "4ec825dfc3d49e61",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 935,
+   "query": "f663a5a43a84ad50",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 950,
+   "query": "637f1221763ab205",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 965,
+   "query": "3b89542bba038448",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 973,
+   "query": "ffb583c1ec557c48",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 981,
+   "query": "9955aa467921aa68",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 989,
+   "query": "6dee9bc7dc540a95",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 997,
+   "query": "43f85242699f8bb7",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 1005,
+   "query": "fb45c6544fae190b",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 1013,
+   "query": "debbb62ce9cbfcb5",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 1021,
+   "query": "aa3b87c8bde83019",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 1036,
+   "query": "8575011648fde76a",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 1051,
+   "query": "35740af0ad2df51b",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 1059,
+   "query": "430410d321afbfeb",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 1067,
+   "query": "948101aa1cb834d0",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  },
+  {
+   "line": 1082,
+   "query": "1d9ef5082d7c9bb5",
+   "cls": "skipped",
+   "reason": "setup: geodata not read"
+  }
+ ]
+}

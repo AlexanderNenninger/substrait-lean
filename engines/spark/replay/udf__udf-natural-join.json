@@ -1,0 +1,39 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/udf/udf-natural-join.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/udf/udf-natural-join.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 4
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 26,
+   "query": "6bea42a823fde2c1",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 35,
+   "query": "cc5e949c89b55e6c",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 46,
+   "query": "1da6666699b42d3e",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 56,
+   "query": "789c7e6ac94f4176",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  }
+ ]
+}

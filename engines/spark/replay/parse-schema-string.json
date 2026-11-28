@@ -1,0 +1,39 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/parse-schema-string.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/parse-schema-string.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 4,
+  "skipped": 0
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "7a8a411d8d3e34a9",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 10,
+   "query": "4fa898f3cc259bec",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 18,
+   "query": "d5acb7921ece7620",
+   "cls": "refused",
+   "construct": "function from_json"
+  },
+  {
+   "line": 26,
+   "query": "f559bd41d745ecd5",
+   "cls": "refused",
+   "construct": "function from_json"
+  }
+ ]
+}

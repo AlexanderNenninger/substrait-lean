@@ -1,0 +1,144 @@
+"""The replay of Spark's golden files through the Spark SQL lift (#2615 S1,
+`sverify_dev.spark_replay`): its setup reader, its reading of golden rows and
+its comparison, on texts of its own; and the ledgers it writes."""
+
+from __future__ import annotations
+
+import json
+from decimal import Decimal
+
+import ibis
+import pytest
+import sqlglot as sg
+
+from _repo import needs_repo
+from sverify_dev import spark_replay as sr
+
+pytestmark = pytest.mark.backend("spark")
+
+
+def _session(*statements: str) -> sr.Session:
+    session = sr.Session()
+    for s in statements:
+        assert sr.setup(session, sg.parse_one(s, read="spark"), s) is not None
+    return session
+
+
+def test_a_values_view_takes_sparks_literal_types() -> None:
+    s = _session(
+        "CREATE TEMPORARY VIEW testData AS SELECT * FROM VALUES (1, 'a'), (2147483648, NULL) "
+        "AS testData(a, b)"
+    )
+    t = s.tables["testData"]
+    assert t is not None
+    assert dict(t.schema.items()) == {"a": ibis.dtype("int64"), "b": ibis.dtype("string")}
+    assert t.rows == [(1, "a"), (2147483648, None)]
+
+
+def test_a_table_takes_rows_that_fit_its_columns() -> None:
+    s = _session("CREATE TABLE t (k INT, v STRING)", "INSERT INTO t VALUES (1, 'x'), (2, NULL)")
+    t = s.tables["t"]
+    assert t is not None and t.rows == [(1, "x"), (2, None)]
+    s = _session("CREATE TABLE t (k INT)", "INSERT INTO t VALUES ('x')")
+    assert s.tables["t"] is None  # a string for an INT: not read (H2)
+
+
+def test_a_view_spark_coerces_is_not_read() -> None:
+    s = _session("CREATE TEMPORARY VIEW v AS VALUES (1), ('a') AS v(x)")
+    assert s.tables["v"] is None
+
+
+def test_golden_cells_parse_by_type_and_a_string_null_is_ambiguous() -> None:
+    types = [ibis.dtype(t) for t in ("int64", "string", "boolean", "decimal(4, 2)")]
+    assert sr.cells("1\tNULL\ttrue\t1.50", types) == [
+        {1},
+        {None, "NULL"},
+        {True},
+        {Decimal("1.50")},
+    ]
+    assert sr.cells("NULL\tx\tfalse\tNULL", types) == [{None}, {"x"}, {False}, {None}]
+    assert sr.cells("1\tx", types) is None  # another width (G1)
+    assert sr.cells("one\tx\ttrue\t1", types) is None
+
+
+def test_rows_compare_as_bags_unless_sorted() -> None:
+    golden = [[{1}], [{2}]]
+    assert sr.compare([(2,), (1,)], golden)
+    assert not sr.compare([(2,), (1,)], golden, keys=[0])
+    assert not sr.compare([(1,)], golden)
+    assert not sr.compare([(True,), (2,)], [[{1}], [{2}]])  # True is no 1
+
+
+def test_rows_tied_on_the_sort_keys_come_in_any_order() -> None:
+    golden = [[{1}, {"b"}], [{1}, {"a"}], [{2}, {"c"}]]
+    assert sr.compare([(1, "a"), (1, "b"), (2, "c")], golden, keys=[0])
+    assert not sr.compare([(1, "a"), (1, "b"), (2, "c")], golden, keys=[0, 1])
+    assert not sr.compare([(2, "c"), (1, "a"), (1, "b")], golden, keys=[0])
+
+
+def test_a_sort_key_outside_the_output_is_not_read() -> None:
+    def keys(q: str) -> list[int] | None:
+        return sr._sort_columns(sg.parse_one(q, read="spark").args["order"], ["a", "b"])
+
+    assert keys("SELECT a, b FROM t ORDER BY b, 1") == [1, 0]
+    assert keys("SELECT b FROM t ORDER BY c") is None  # its ties are not in the rows
+    assert keys("SELECT a, b FROM t ORDER BY 0") is None
+    assert keys("SELECT a, b FROM t ORDER BY a + 1") is None
+
+
+def test_a_view_is_unknown_once_a_table_it_reads_changes() -> None:
+    s = _session(
+        "CREATE TABLE t (k INT)",
+        "CREATE VIEW v AS SELECT k FROM t",
+        "CREATE TABLE u AS SELECT k FROM t",
+    )
+    assert s.tables["v"] is not None and s.tables["u"] is not None
+    sr.setup(s, sg.parse_one("INSERT INTO t VALUES (1)", read="spark"), "")
+    assert s.tables["v"] is None  # Spark reads the view at the query: a row
+    assert s.tables["u"] is not None and s.tables["u"].rows == []  # a copy: none
+
+
+def test_statements_the_reader_cannot_follow_leave_every_table_unknown() -> None:
+    for stmt in (
+        "USE db1",
+        "EXECUTE IMMEDIATE 'INSERT INTO t VALUES (1)'",
+        "ALTER TABLE t ADD COLUMN c INT",
+    ):
+        s = _session("CREATE TABLE t (k INT)")
+        sr.setup(s, sg.parse_one(stmt, read="spark"), stmt)
+        assert s.tables["t"] is None, stmt
+    s = _session(
+        "CREATE TABLE t (k INT)", "DESCRIBE t", "SHOW TABLES", "SET spark.sql.ansi.enabled=true"
+    )
+    assert s.tables["t"] is not None
+
+
+def test_collated_and_qualified_tables_are_not_read() -> None:
+    s = _session("CREATE TABLE t (s STRING COLLATE UTF8_LCASE, n INT NOT NULL)")
+    assert s.tables["t"] is None
+    assert _session("CREATE TABLE t (n INT NOT NULL)").tables["t"] is not None
+    assert _session("CREATE TABLE db1.t (n INT)").tables["t"] is None
+    with pytest.raises(sr.Skip):
+        sr._lift(_session("CREATE TABLE t (n INT)"), "SELECT n FROM db1.t")
+
+
+@needs_repo
+def test_the_ledgers_count_their_results() -> None:
+    for p in sorted(sr.LEDGERS.glob("*.json")):
+        if p == sr.CONTROL:
+            continue
+        led = json.loads(p.read_text())
+        assert led["license"] == "Apache-2.0" and led["spark"] == "v4.3.0"
+        counts = dict.fromkeys(sr.OUTCOMES, 0)
+        for r in led["results"]:
+            counts[r["cls"]] += 1
+            assert "sql" not in r  # query hashes only
+        assert led["summary"] == counts
+
+
+def test_a_view_sqlglot_cannot_print_is_not_read() -> None:
+    """SQLGlot prints `parse_json(s)` as `s` in Spark's SQL: the view is not
+    read from that text (variant-field-extractions.sql.out L266)."""
+    s = _session("CREATE TEMP VIEW v AS SELECT parse_json('{}') AS j")
+    assert s.tables["v"] is None
+    assert _session("CREATE TEMP VIEW v AS SELECT 1 AS j").tables["v"] is not None

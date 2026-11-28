@@ -1,0 +1,99 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/udaf/udaf-grouping-set.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/udaf/udaf-grouping-set.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 14
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 14,
+   "query": "7a93d3ddec3e93d3",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 22,
+   "query": "e9f99a6a0c13cfc3",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 32,
+   "query": "4158dacfe375d6f3",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 42,
+   "query": "56516ce588817f26",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 51,
+   "query": "228cc04926e7accd",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 60,
+   "query": "65ee55d643ab5cb7",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 72,
+   "query": "8a8799ee1b5ab848",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 83,
+   "query": "2ad0de8f07bae9f3",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 96,
+   "query": "963a6d850c89d88d",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 112,
+   "query": "00a1555d9abc8865",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 128,
+   "query": "c04d6e076c31b20a",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 141,
+   "query": "cfba5328658a3975",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 154,
+   "query": "872c4483e6760e45",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 167,
+   "query": "7d472a757b181a3b",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  }
+ ]
+}

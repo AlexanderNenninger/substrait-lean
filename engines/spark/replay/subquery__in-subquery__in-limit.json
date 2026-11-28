@@ -1,0 +1,213 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/subquery/in-subquery/in-limit.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/subquery/in-subquery/in-limit.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 33
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 66,
+   "query": "f1a305b53bf2f221",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 80,
+   "query": "ad1cce0622013e7f",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 95,
+   "query": "a1b015ff875dde35",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 110,
+   "query": "0a5021efb626a0d4",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 128,
+   "query": "4778f455ef7ef066",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 143,
+   "query": "6ba9b9ccfad70592",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 160,
+   "query": "47fe8844f6c8b562",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 176,
+   "query": "25452ccde2007482",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 193,
+   "query": "20d3f8b58dc2e79d",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 209,
+   "query": "65313bade1e0692d",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 230,
+   "query": "26ba05d1ffcf513e",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 247,
+   "query": "74cd8b8dbf8bf752",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 265,
+   "query": "e4049a102f5f55f5",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 280,
+   "query": "abc918da0794f109",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 296,
+   "query": "bcfa8f4c7055b5f3",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 314,
+   "query": "9a7aaa5f07ae8c21",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 332,
+   "query": "4c8c45a827d13ebb",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 354,
+   "query": "cd2d2b5829a6ef33",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 373,
+   "query": "67473f086db2c91a",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 396,
+   "query": "6307f79336940919",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 415,
+   "query": "3e26c3590d2c9f8b",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 435,
+   "query": "d9e840c76fa3db81",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 449,
+   "query": "10173a755e9593bd",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 465,
+   "query": "169637fe21db0525",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 481,
+   "query": "69e3c01ea77a1477",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 496,
+   "query": "e29591d1ceed1f53",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 514,
+   "query": "22e2eb1e7afa8bbb",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 531,
+   "query": "7030f3726dd6c35d",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 544,
+   "query": "6f0d805acc2a43d4",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 563,
+   "query": "91daa036b885cf53",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 576,
+   "query": "51b835971ab38769",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 589,
+   "query": "d2045890970a39b7",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 610,
+   "query": "67473f086db2c91a",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/udf/udf-count.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/udf/udf-count.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 4
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 12,
+   "query": "4b983f16f5a2566b",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 22,
+   "query": "0e75bbf2b594229a",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 37,
+   "query": "e74b5eca626ef7c3",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 45,
+   "query": "62116ff201582ad5",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  }
+ ]
+}

@@ -1,0 +1,3 @@
+### The SQL lift refuses a unary `+` in Spark SQL and a semi join with `USING`
+
+SQLGlot drops a unary plus, where Spark reads `+ '1'` as the double 1.0, so the Spark SQL lift now refuses a unary `+` ([upstream/bugs/SG-12.json](upstream/bugs/SG-12.json)). SQLGlot's name resolution fails on `LEFT SEMI JOIN … USING` and `LEFT ANTI JOIN … USING`; the lift refuses them and names the `ON` form instead of failing with SQLGlot's error ([upstream/bugs/SG-13.json](upstream/bugs/SG-13.json)). The replay of Spark's golden files found both ([#2615](https://github.com/AlexanderNenninger/substrait-lean/issues/2615)).

@@ -1,0 +1,63 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/execute-immediate.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/execute-immediate.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 7,
+  "skipped": 1
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 173,
+   "query": "89adcc07af2e8281",
+   "cls": "skipped",
+   "reason": "setup: x not read"
+  },
+  {
+   "line": 257,
+   "query": "8bd18e090eb85d51",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 281,
+   "query": "1c0633c4dbffa9ac",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 297,
+   "query": "1c0633c4dbffa9ac",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 321,
+   "query": "1c0633c4dbffa9ac",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 337,
+   "query": "4c0d4db80bfb97fb",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 361,
+   "query": "1c0633c4dbffa9ac",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 377,
+   "query": "1c0633c4dbffa9ac",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  }
+ ]
+}

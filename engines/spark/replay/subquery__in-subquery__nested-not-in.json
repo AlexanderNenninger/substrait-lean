@@ -1,0 +1,105 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/subquery/in-subquery/nested-not-in.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/subquery/in-subquery/nested-not-in.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 15
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 79,
+   "query": "def0a20969bb50f5",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 94,
+   "query": "964922ac3162f3e8",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 108,
+   "query": "44936d42ff4abbd4",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 122,
+   "query": "b571c94b6df5a3c9",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 142,
+   "query": "1d70a25aae792eb6",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 163,
+   "query": "31b75d120d202280",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 185,
+   "query": "155eb28543f96f09",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 198,
+   "query": "a2c58181aa9ec9b1",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 217,
+   "query": "227178847224b276",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 238,
+   "query": "dbfe1a3a8b485325",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 266,
+   "query": "3cff778523e50f20",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 278,
+   "query": "88b049f5a303bd25",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 290,
+   "query": "dcd223539d66a7d6",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 302,
+   "query": "86d6a45b4377c52a",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 314,
+   "query": "20af372847403c25",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  }
+ ]
+}

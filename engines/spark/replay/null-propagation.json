@@ -1,0 +1,39 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/null-propagation.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/null-propagation.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 4,
+  "skipped": 0
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "684e9c2077fa3fe9",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 10,
+   "query": "cfac9e9faaeb44b6",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 18,
+   "query": "16cb4a5cb0d4e210",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 28,
+   "query": "0bea5391f2d9d615",
+   "cls": "refused",
+   "construct": "WINDOW"
+  }
+ ]
+}

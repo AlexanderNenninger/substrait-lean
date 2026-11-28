@@ -1,0 +1,45 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/variant/named-function-arguments.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/variant/named-function-arguments.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 5
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "3cc18f4eeaa88f83",
+   "cls": "skipped",
+   "reason": "settings: the VARIANT type"
+  },
+  {
+   "line": 11,
+   "query": "70988a16a8cf4580",
+   "cls": "skipped",
+   "reason": "settings: the VARIANT type"
+  },
+  {
+   "line": 20,
+   "query": "43a0dc55dc3e084a",
+   "cls": "skipped",
+   "reason": "settings: the VARIANT type"
+  },
+  {
+   "line": 31,
+   "query": "66d08870e588048c",
+   "cls": "skipped",
+   "reason": "settings: the VARIANT type"
+  },
+  {
+   "line": 42,
+   "query": "db74e1418fc0fe7f",
+   "cls": "skipped",
+   "reason": "settings: the VARIANT type"
+  }
+ ]
+}

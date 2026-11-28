@@ -1,0 +1,51 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/subquery/negative-cases/invalid-correlation.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/subquery/negative-cases/invalid-correlation.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 6,
+  "skipped": 0
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 32,
+   "query": "4b24704538d8d621",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 59,
+   "query": "ba9716914aa0fcf1",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 91,
+   "query": "ca88fe5c95190916",
+   "cls": "refused",
+   "construct": "function exists"
+  },
+  {
+   "line": 119,
+   "query": "8a28efa005e3cb34",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 148,
+   "query": "8ad71a486182e666",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 185,
+   "query": "78f5878b316c0ad0",
+   "cls": "refused",
+   "construct": "function exists"
+  }
+ ]
+}

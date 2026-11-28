@@ -1,0 +1,207 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/misc-functions.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/misc-functions.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 29,
+  "skipped": 3
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "0db393e4ce01eb50",
+   "cls": "refused",
+   "construct": "function typeof"
+  },
+  {
+   "line": 10,
+   "query": "c73db6f213ae7d47",
+   "cls": "refused",
+   "construct": "function typeof"
+  },
+  {
+   "line": 18,
+   "query": "f65860e052556842",
+   "cls": "refused",
+   "construct": "function typeof"
+  },
+  {
+   "line": 26,
+   "query": "fd649f1f410a1fb8",
+   "cls": "refused",
+   "construct": "function typeof"
+  },
+  {
+   "line": 34,
+   "query": "ce406a502d46b117",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 42,
+   "query": "4992ed4606650e38",
+   "cls": "refused",
+   "construct": "function typeof"
+  },
+  {
+   "line": 50,
+   "query": "58d442d263db7ac1",
+   "cls": "refused",
+   "construct": "function typeof"
+  },
+  {
+   "line": 58,
+   "query": "96f1bbf774b63b7e",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 66,
+   "query": "e069c81639b50884",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 81,
+   "query": "213ce6d6b87b6291",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 96,
+   "query": "87e5c53ff225b290",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 111,
+   "query": "271a448ab6ee6744",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 126,
+   "query": "8b5035438839f0a4",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 149,
+   "query": "66b2b6a923ba61e3",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 164,
+   "query": "80aef78de4f77860",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 179,
+   "query": "84bc89c25c8152ef",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 204,
+   "query": "607ae7801f105cec",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 229,
+   "query": "1764117bfde0cd98",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 254,
+   "query": "588d7443e3934684",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 269,
+   "query": "b62e78c4eab80bc9",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 292,
+   "query": "e069c81639b50884",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 301,
+   "query": "9f4ef07c697cce05",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 318,
+   "query": "e288ead064bf1e23",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 326,
+   "query": "46cc421fcf3e94cb",
+   "cls": "refused",
+   "construct": "function hex"
+  },
+  {
+   "line": 334,
+   "query": "f5f52831076d31c6",
+   "cls": "refused",
+   "construct": "function hex"
+  },
+  {
+   "line": 342,
+   "query": "ef66734fa66d7cac",
+   "cls": "refused",
+   "construct": "function hex"
+  },
+  {
+   "line": 350,
+   "query": "2a4797644bb7d0fc",
+   "cls": "refused",
+   "construct": "function lower_hex"
+  },
+  {
+   "line": 358,
+   "query": "1c2b8034c0adb83f",
+   "cls": "refused",
+   "construct": "function hex"
+  },
+  {
+   "line": 366,
+   "query": "7cf57870e612ba31",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 374,
+   "query": "39caf82d755dd061",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 382,
+   "query": "76d6a143797d793d",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 390,
+   "query": "f14934fcb2208467",
+   "cls": "refused",
+   "construct": "function anonymous"
+  }
+ ]
+}

@@ -1,0 +1,176 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/group-by-all.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/group-by-all.sql.out",
+ "summary": {
+  "agree": 7,
+  "disagree": 0,
+  "refused": 21,
+  "skipped": 0
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 18,
+   "query": "c63baf86fa5f19bf",
+   "cls": "agree"
+  },
+  {
+   "line": 29,
+   "query": "42da277e5c776e2c",
+   "cls": "agree"
+  },
+  {
+   "line": 40,
+   "query": "26aa628b30e8cab5",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 53,
+   "query": "339d6048eae71340",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 63,
+   "query": "2927e28c1906d1cc",
+   "cls": "refused",
+   "construct": "function sum"
+  },
+  {
+   "line": 76,
+   "query": "4e9a2a208adb2685",
+   "cls": "refused",
+   "construct": "function sum"
+  },
+  {
+   "line": 89,
+   "query": "4e454f79883f696c",
+   "cls": "agree"
+  },
+  {
+   "line": 100,
+   "query": "dbb9196aff0a5e36",
+   "cls": "agree"
+  },
+  {
+   "line": 111,
+   "query": "dc559c12f64e1306",
+   "cls": "refused",
+   "construct": "function upper"
+  },
+  {
+   "line": 122,
+   "query": "c69db519738411ee",
+   "cls": "refused",
+   "construct": "function sum"
+  },
+  {
+   "line": 133,
+   "query": "c25f143b24959263",
+   "cls": "agree"
+  },
+  {
+   "line": 146,
+   "query": "b3215ceeae289ab0",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 158,
+   "query": "e3290411f86c6ee8",
+   "cls": "agree"
+  },
+  {
+   "line": 167,
+   "query": "360202e7679a1bd7",
+   "cls": "agree"
+  },
+  {
+   "line": 175,
+   "query": "93dfeacfcdfa6171",
+   "cls": "refused",
+   "construct": "DIV"
+  },
+  {
+   "line": 183,
+   "query": "238357ba5aada91f",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 191,
+   "query": "a0b16e1ecc1d0bea",
+   "cls": "refused",
+   "construct": "GROUP BY"
+  },
+  {
+   "line": 210,
+   "query": "2fbc1c7978df4d9f",
+   "cls": "refused",
+   "construct": "DIV"
+  },
+  {
+   "line": 229,
+   "query": "e0d46b47361f9581",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 240,
+   "query": "4beb9eb7c2b79f9d",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 251,
+   "query": "7628162da578b05a",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 270,
+   "query": "f0e615fb3762f092",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 293,
+   "query": "4c13de438ef54c47",
+   "cls": "refused",
+   "construct": "GROUP BY ALL"
+  },
+  {
+   "line": 307,
+   "query": "f5cd25d3fdd3b4a0",
+   "cls": "refused",
+   "construct": "GROUP BY ALL"
+  },
+  {
+   "line": 321,
+   "query": "dce39bc985f75f67",
+   "cls": "refused",
+   "construct": "GROUP BY ALL"
+  },
+  {
+   "line": 335,
+   "query": "5a05b2e51704a50c",
+   "cls": "refused",
+   "construct": "GROUP BY ALL"
+  },
+  {
+   "line": 349,
+   "query": "ff070b91acb2a33c",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 364,
+   "query": "82a48a3d32483866",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  }
+ ]
+}

@@ -1,0 +1,417 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/udtf/udtf.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/udtf/udtf.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 67
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 34,
+   "query": "6ad39834371e0242",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 43,
+   "query": "6d13e509c62f944e",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 51,
+   "query": "0e2a2a7dfec4562d",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 59,
+   "query": "9b341fb9e51577db",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 67,
+   "query": "dd90e16e76ec59c2",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 76,
+   "query": "722bfe42b506f014",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 85,
+   "query": "6502c06d6a5bbdba",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 94,
+   "query": "674f371112266c3a",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 103,
+   "query": "219c9a51a3cc7c38",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 112,
+   "query": "02d3a417d3e7c0d3",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 120,
+   "query": "9d5d41a1ba79c2f6",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 129,
+   "query": "ecaf7c0cb0d4caf4",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 138,
+   "query": "5b141336b770a8cd",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 163,
+   "query": "c4e056065ffdca3b",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 171,
+   "query": "63da58d264e56bcb",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 179,
+   "query": "4292ba2ca21e6d2e",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 203,
+   "query": "c7a1ac259adca3d8",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 227,
+   "query": "2b35fd13a7d7bc25",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 254,
+   "query": "12b70feb50a4fd5e",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 263,
+   "query": "47b4351b6bf360cd",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 287,
+   "query": "ad0a50de6faeea2e",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 311,
+   "query": "8486257b8562ecee",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 338,
+   "query": "ed7d64360a67ff38",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 347,
+   "query": "bd8d3bf2622cf23b",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 356,
+   "query": "479e6b5914571905",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 365,
+   "query": "da12fdb227ea8a91",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 378,
+   "query": "1fe4fb9f0a897f73",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 401,
+   "query": "0bc766a8c09971fb",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 423,
+   "query": "d69518b03fd02b1c",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 445,
+   "query": "7cb1bf18a5bcba4b",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 467,
+   "query": "76604504b2566e59",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 489,
+   "query": "adf55a41043a3481",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 512,
+   "query": "f7a701520cfdaac5",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 535,
+   "query": "9181e569301c70a2",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 558,
+   "query": "a1f92078322a978c",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 584,
+   "query": "9a6a4a50284d622c",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 607,
+   "query": "049ad592281a6a20",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 630,
+   "query": "e627a7a9e1373408",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 653,
+   "query": "360048d72f8e379b",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 679,
+   "query": "c5fb6f9d888e7d0d",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 688,
+   "query": "37d9221e6986ae33",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 697,
+   "query": "f59f097cc40653a4",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 706,
+   "query": "f5b20b7a59b83f6e",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 715,
+   "query": "79cba410e84ce57a",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 724,
+   "query": "2e50131525184b22",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 733,
+   "query": "880c8af83fcb64a8",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 742,
+   "query": "2b18b1e6d42ab8c0",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 751,
+   "query": "7a1ae90cc27a2db3",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 760,
+   "query": "fa2ad859fa68e989",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 769,
+   "query": "dea445dc0f6e144f",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 778,
+   "query": "32ca6d41ac588da5",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 800,
+   "query": "9e7c62761673604c",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 809,
+   "query": "2c4bafb58f00358e",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 832,
+   "query": "c2c41ad4a4a18a71",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 854,
+   "query": "76f736ad3d25e85f",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 876,
+   "query": "183db3b58d8e1d39",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 898,
+   "query": "b27237be47450ff5",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 920,
+   "query": "780ad7d96b047c12",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 929,
+   "query": "4c1b46b664f82b04",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 938,
+   "query": "25b362f536089589",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 960,
+   "query": "da7b4614b26d349e",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 982,
+   "query": "bbfc3afbb13f2493",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 1004,
+   "query": "a4d9529dc593a6b8",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 1026,
+   "query": "e221d60156454d07",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 1049,
+   "query": "2d8f3ef869a7ce73",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 1072,
+   "query": "672e73205e92783a",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  },
+  {
+   "line": 1098,
+   "query": "1623fe406e9a72f9",
+   "cls": "skipped",
+   "reason": "settings: user-defined table functions"
+  }
+ ]
+}

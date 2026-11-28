@@ -558,6 +558,14 @@ def test_intersect_after_union_needs_parentheses(first):
         lift(q, _SETS)
 
 
+@pytest.mark.parametrize("kind", ["SEMI", "ANTI"])
+def test_a_semi_join_with_using_is_refused_not_a_crash(kind):
+    """SQLGlot's `qualify` fails on `LEFT SEMI JOIN … USING`
+    (upstream/bugs/SG-13.json): the lift refuses it."""
+    with pytest.raises(Refused, match="USING"):
+        lift(f"SELECT x FROM a LEFT {kind} JOIN b USING (x)", _SETS)
+
+
 def test_parenthesised_set_operations_mean_what_duckdb_computes():
     import duckdb
 

@@ -1,0 +1,93 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/like-all.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/like-all.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 13,
+  "skipped": 0
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 14,
+   "query": "e8ee646861e5d6dc",
+   "cls": "refused",
+   "construct": "LIKE"
+  },
+  {
+   "line": 22,
+   "query": "1b19ed97f4f45581",
+   "cls": "refused",
+   "construct": "LIKE"
+  },
+  {
+   "line": 30,
+   "query": "3279a7beb7d82768",
+   "cls": "refused",
+   "construct": "LIKE"
+  },
+  {
+   "line": 50,
+   "query": "9f5b1971af7b94b5",
+   "cls": "refused",
+   "construct": "LIKE"
+  },
+  {
+   "line": 59,
+   "query": "f42c51a405e11784",
+   "cls": "refused",
+   "construct": "LIKE"
+  },
+  {
+   "line": 67,
+   "query": "7209e4f301448a89",
+   "cls": "refused",
+   "construct": "LIKE"
+  },
+  {
+   "line": 77,
+   "query": "ccd1afeade863a8d",
+   "cls": "refused",
+   "construct": "LIKE"
+  },
+  {
+   "line": 85,
+   "query": "6a8eb9b7e5379fbf",
+   "cls": "refused",
+   "construct": "LIKE"
+  },
+  {
+   "line": 94,
+   "query": "8965f1262ec4432f",
+   "cls": "refused",
+   "construct": "LIKE"
+  },
+  {
+   "line": 102,
+   "query": "f1c10c920604f7fa",
+   "cls": "refused",
+   "construct": "LIKE"
+  },
+  {
+   "line": 110,
+   "query": "f296b87360df5ec1",
+   "cls": "refused",
+   "construct": "LIKE"
+  },
+  {
+   "line": 118,
+   "query": "5e5851335f6ec4f9",
+   "cls": "refused",
+   "construct": "LIKE"
+  },
+  {
+   "line": 126,
+   "query": "e290c728b4905ec2",
+   "cls": "refused",
+   "construct": "LIKE"
+  }
+ ]
+}

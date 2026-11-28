@@ -1,0 +1,63 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/join-asof-containers.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/join-asof-containers.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 8
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 38,
+   "query": "f961bba27b7ed038",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 90,
+   "query": "48e9bcd8e259ae02",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 98,
+   "query": "287de9c195151c3a",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 112,
+   "query": "24f19e7c14e7c3a6",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 144,
+   "query": "e7ea36f0c06b688d",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 166,
+   "query": "f82aa7def3335d6e",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 194,
+   "query": "ea2749cf31a82639",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 230,
+   "query": "ef88666d9a3e0a2f",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  }
+ ]
+}

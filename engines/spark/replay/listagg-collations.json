@@ -1,0 +1,105 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/listagg-collations.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/listagg-collations.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 15,
+  "skipped": 0
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "38380abc8bf40113",
+   "cls": "refused",
+   "construct": "WITHIN GROUP"
+  },
+  {
+   "line": 10,
+   "query": "22b344c13be7c510",
+   "cls": "refused",
+   "construct": "function regexp_count"
+  },
+  {
+   "line": 18,
+   "query": "cc4833999f2af860",
+   "cls": "refused",
+   "construct": "function replace"
+  },
+  {
+   "line": 27,
+   "query": "c3536c1c3356d9fb",
+   "cls": "refused",
+   "construct": "function lower"
+  },
+  {
+   "line": 35,
+   "query": "5e5a2e2d828820e3",
+   "cls": "refused",
+   "construct": "function regexp_count"
+  },
+  {
+   "line": 43,
+   "query": "2438e1ad6e4be99e",
+   "cls": "refused",
+   "construct": "function lower"
+  },
+  {
+   "line": 51,
+   "query": "1b940c834c9b0b3e",
+   "cls": "refused",
+   "construct": "function regexp_count"
+  },
+  {
+   "line": 59,
+   "query": "13a7203ca62431ab",
+   "cls": "refused",
+   "construct": "function replace"
+  },
+  {
+   "line": 68,
+   "query": "2c3955dfa15893db",
+   "cls": "refused",
+   "construct": "WITHIN GROUP"
+  },
+  {
+   "line": 85,
+   "query": "79e659fa23ea1107",
+   "cls": "refused",
+   "construct": "WITHIN GROUP"
+  },
+  {
+   "line": 93,
+   "query": "9a89a6e8513b19a3",
+   "cls": "refused",
+   "construct": "WITHIN GROUP"
+  },
+  {
+   "line": 110,
+   "query": "ace2bc4127d08f5a",
+   "cls": "refused",
+   "construct": "WITHIN GROUP"
+  },
+  {
+   "line": 118,
+   "query": "1e42f28bfb06bcdc",
+   "cls": "refused",
+   "construct": "WITHIN GROUP"
+  },
+  {
+   "line": 135,
+   "query": "6e3f1e25d9644dc2",
+   "cls": "refused",
+   "construct": "WITHIN GROUP"
+  },
+  {
+   "line": 143,
+   "query": "810cd49718b593e9",
+   "cls": "refused",
+   "construct": "WITHIN GROUP"
+  }
+ ]
+}

@@ -1,0 +1,105 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/subquery/in-subquery/in-order-by.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/subquery/in-subquery/in-order-by.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 15
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 63,
+   "query": "f4fcf981343bce13",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 79,
+   "query": "e5df036697e54ea1",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 92,
+   "query": "f94fa4db017187ed",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 107,
+   "query": "eac9536c07ac5769",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 120,
+   "query": "d765ab7eaa0e1012",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 133,
+   "query": "380a52ccab986c83",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 154,
+   "query": "8d5d3be6dac79efc",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 174,
+   "query": "b18745932f0e2a47",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 192,
+   "query": "1a1432be283a1ec8",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 212,
+   "query": "a7b610b75564c504",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 231,
+   "query": "075d307d0559aa5c",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 247,
+   "query": "3a5b1a48aefe1e6a",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 265,
+   "query": "fd954840e7dfd2b0",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 283,
+   "query": "e08e9d922918a135",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 302,
+   "query": "711b7a0ad565e795",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  }
+ ]
+}

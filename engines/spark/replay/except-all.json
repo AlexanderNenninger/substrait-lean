@@ -1,0 +1,116 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/except-all.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/except-all.sql.out",
+ "summary": {
+  "agree": 13,
+  "disagree": 0,
+  "refused": 6,
+  "skipped": 0
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 48,
+   "query": "fdfbc671ba8b9070",
+   "cls": "agree"
+  },
+  {
+   "line": 61,
+   "query": "68554dac0ad549d5",
+   "cls": "agree"
+  },
+  {
+   "line": 74,
+   "query": "47c7250200995673",
+   "cls": "agree"
+  },
+  {
+   "line": 88,
+   "query": "8c5b9663c41fcf0e",
+   "cls": "agree"
+  },
+  {
+   "line": 98,
+   "query": "430d05be55b0f995",
+   "cls": "agree"
+  },
+  {
+   "line": 116,
+   "query": "bda9fc0ebf78acdf",
+   "cls": "refused",
+   "construct": "function try_cast"
+  },
+  {
+   "line": 133,
+   "query": "0914218468c65b27",
+   "cls": "refused",
+   "construct": "function array"
+  },
+  {
+   "line": 162,
+   "query": "74854a85c585c2b1",
+   "cls": "agree"
+  },
+  {
+   "line": 173,
+   "query": "37150bfc914bff23",
+   "cls": "agree"
+  },
+  {
+   "line": 184,
+   "query": "81021d7deccd9c01",
+   "cls": "refused",
+   "construct": "INTERSECT"
+  },
+  {
+   "line": 197,
+   "query": "f8bf45ae721ce6f7",
+   "cls": "agree"
+  },
+  {
+   "line": 209,
+   "query": "7fe2c135bbc87e9b",
+   "cls": "agree"
+  },
+  {
+   "line": 223,
+   "query": "371c6f14990a219b",
+   "cls": "refused",
+   "construct": "EXCEPT"
+  },
+  {
+   "line": 250,
+   "query": "b81bed1c93f4dcc1",
+   "cls": "agree"
+  },
+  {
+   "line": 264,
+   "query": "174141cb7a36994e",
+   "cls": "agree"
+  },
+  {
+   "line": 278,
+   "query": "ad4f50f99fb9d53c",
+   "cls": "agree"
+  },
+  {
+   "line": 292,
+   "query": "9e715852210a1756",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 312,
+   "query": "8e95c0d0f66d6e26",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 338,
+   "query": "14893221a0223c33",
+   "cls": "agree"
+  }
+ ]
+}

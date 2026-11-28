@@ -1,0 +1,459 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/random.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/random.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 62,
+  "skipped": 12
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "be8cc3f01143e9cb",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 10,
+   "query": "d9c495934550caa5",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 18,
+   "query": "eac69cd657129a01",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 26,
+   "query": "d88f881145d558ae",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 34,
+   "query": "c2f2c1ab3479f14c",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 60,
+   "query": "5034169342521fed",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 68,
+   "query": "d82ea6f11185841b",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 76,
+   "query": "53e65ee8256d6b91",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 84,
+   "query": "1a97fd9310bc8766",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 92,
+   "query": "d2833f715ceb1240",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 118,
+   "query": "a9ef717f8cf4f040",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 126,
+   "query": "4c9ebdc45dabc36b",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 134,
+   "query": "5e3796ff3b27512e",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 142,
+   "query": "ad8ed5ca470f1f46",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 150,
+   "query": "4bd4f94e6785209e",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 158,
+   "query": "63acd241f27e0d68",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 166,
+   "query": "4b5099c02b208090",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 174,
+   "query": "3d94304a788a640c",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 182,
+   "query": "fb13e5c03bf8d9c7",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 190,
+   "query": "b5ce50237df81a1f",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 198,
+   "query": "45baabf683952810",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 206,
+   "query": "a4c90b7a2465331b",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 214,
+   "query": "b89210ff6c67849f",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 222,
+   "query": "0d176adf2b21f465",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 230,
+   "query": "e9e0c9fea5e4382d",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 238,
+   "query": "a633db96ddb30a2d",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 248,
+   "query": "c9295b124b943503",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 256,
+   "query": "36d4d232b3b89a94",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 264,
+   "query": "22e00214136399f9",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 272,
+   "query": "bef4cb339853aa53",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 280,
+   "query": "6e7d88cfd879fbb0",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 288,
+   "query": "4264c4910d48329b",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 296,
+   "query": "e76889315623d990",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 304,
+   "query": "5ae78d37c166c05b",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 312,
+   "query": "bbba1a9274ebc5ac",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 320,
+   "query": "0a4c9d7c8c325816",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 328,
+   "query": "ab56cb923e6a5caf",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 336,
+   "query": "8f0d373b4b3aac90",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 344,
+   "query": "10fe390dd72c2b0c",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 352,
+   "query": "d3af5a42468e1b0b",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 360,
+   "query": "a41ded908f0f1810",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 386,
+   "query": "fb824469c69df00a",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 411,
+   "query": "7d766e811a57c8b7",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 436,
+   "query": "f9cf31cfc97dfefe",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 461,
+   "query": "6311794b4d93b0d5",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 486,
+   "query": "b8221543b39238ab",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 512,
+   "query": "029c9baa232b53fc",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 538,
+   "query": "c6d99494c8703b26",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 564,
+   "query": "9862f31dd1cbe325",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 590,
+   "query": "e2bbf805d36c10bf",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 616,
+   "query": "5664c33ccc1e1b31",
+   "cls": "refused",
+   "construct": "function uniform"
+  },
+  {
+   "line": 642,
+   "query": "8749f3c94cfe7492",
+   "cls": "refused",
+   "construct": "function randstr"
+  },
+  {
+   "line": 650,
+   "query": "b4a0e0277f06fd72",
+   "cls": "refused",
+   "construct": "function randstr"
+  },
+  {
+   "line": 658,
+   "query": "e522ce9edfc51d7a",
+   "cls": "refused",
+   "construct": "function randstr"
+  },
+  {
+   "line": 666,
+   "query": "8df6943d88215a37",
+   "cls": "refused",
+   "construct": "function randstr"
+  },
+  {
+   "line": 674,
+   "query": "000ea7262763d670",
+   "cls": "refused",
+   "construct": "function randstr"
+  },
+  {
+   "line": 682,
+   "query": "283367af6100e1d0",
+   "cls": "refused",
+   "construct": "function randstr"
+  },
+  {
+   "line": 690,
+   "query": "f9b810fb4bdebb86",
+   "cls": "refused",
+   "construct": "function randstr"
+  },
+  {
+   "line": 698,
+   "query": "cf861bb48757a6dd",
+   "cls": "refused",
+   "construct": "function randstr"
+  },
+  {
+   "line": 706,
+   "query": "6bf1f5cda45c75e5",
+   "cls": "refused",
+   "construct": "function randstr"
+  },
+  {
+   "line": 714,
+   "query": "369b21455bdc72cb",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 724,
+   "query": "9228cbc1cd51e7ea",
+   "cls": "refused",
+   "construct": "function randstr"
+  },
+  {
+   "line": 732,
+   "query": "fdce3975d720dcf9",
+   "cls": "refused",
+   "construct": "function randstr"
+  },
+  {
+   "line": 740,
+   "query": "3aaa144f567877ec",
+   "cls": "refused",
+   "construct": "function randstr"
+  },
+  {
+   "line": 748,
+   "query": "2cdd234f1d9a7fc2",
+   "cls": "refused",
+   "construct": "function randstr"
+  },
+  {
+   "line": 756,
+   "query": "668e65de28a86441",
+   "cls": "refused",
+   "construct": "function randstr"
+  },
+  {
+   "line": 764,
+   "query": "3956029a84286354",
+   "cls": "refused",
+   "construct": "function randstr"
+  },
+  {
+   "line": 772,
+   "query": "11ff86cdef03d062",
+   "cls": "refused",
+   "construct": "function randstr"
+  },
+  {
+   "line": 780,
+   "query": "85ab029e28b3cf38",
+   "cls": "refused",
+   "construct": "function randstr"
+  },
+  {
+   "line": 805,
+   "query": "2975feec824211fb",
+   "cls": "refused",
+   "construct": "function randstr"
+  },
+  {
+   "line": 830,
+   "query": "24f3fc18879e1f3c",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 855,
+   "query": "76e771e049c2fe83",
+   "cls": "refused",
+   "construct": "function randstr"
+  },
+  {
+   "line": 880,
+   "query": "cd8a81aa91d94b72",
+   "cls": "refused",
+   "construct": "function randstr"
+  },
+  {
+   "line": 906,
+   "query": "6a45481c7de1cbf8",
+   "cls": "refused",
+   "construct": "function randstr"
+  }
+ ]
+}

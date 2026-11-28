@@ -1,0 +1,177 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/udaf/udaf-group-by-ordinal.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/udaf/udaf-group-by-ordinal.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 27
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 17,
+   "query": "e1df7be67141988a",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 27,
+   "query": "e3d5342d11965beb",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 35,
+   "query": "598f9f05bae0d9fd",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 45,
+   "query": "99f6f3f62611ce6e",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 55,
+   "query": "c86f8281611f60a5",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 68,
+   "query": "6b8ec9636651bd2c",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 81,
+   "query": "1b6ca1a9c366340d",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 89,
+   "query": "665443a66716147e",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 112,
+   "query": "4b49d3dca92017d1",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 135,
+   "query": "910bbdba436f1ba4",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 150,
+   "query": "0f9b8fcb18f60a1c",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 158,
+   "query": "1cd2f202550a45f0",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 166,
+   "query": "f87bca08f0f301dd",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 176,
+   "query": "52245aad9950f0c7",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 195,
+   "query": "78dd7973fb14bad5",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 214,
+   "query": "b4e297beee9bd185",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 233,
+   "query": "17d79b829661969c",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 250,
+   "query": "b491886ab31142e2",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 267,
+   "query": "4d2fc6412d1bfc2d",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 284,
+   "query": "2545beb5c1064bf4",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 302,
+   "query": "4a32aa74612a600a",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 320,
+   "query": "e07897e5b2efd943",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 338,
+   "query": "cd690a686c48ca93",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 361,
+   "query": "63e1c675004b48ef",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 384,
+   "query": "27cd71da92333c7e",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 407,
+   "query": "0e093704447a0d7c",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 438,
+   "query": "bdd2801b76f60931",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  }
+ ]
+}

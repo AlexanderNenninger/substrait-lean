@@ -1,0 +1,77 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/join-resolution-edge-cases.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/join-resolution-edge-cases.sql.out",
+ "summary": {
+  "agree": 4,
+  "disagree": 0,
+  "refused": 7,
+  "skipped": 0
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 18,
+   "query": "acfc1c3f9a5d0053",
+   "cls": "agree"
+  },
+  {
+   "line": 27,
+   "query": "2bd5ea3d3572f5df",
+   "cls": "agree"
+  },
+  {
+   "line": 36,
+   "query": "69ad6062a987e508",
+   "cls": "agree"
+  },
+  {
+   "line": 45,
+   "query": "dd89fc15511fceea",
+   "cls": "agree"
+  },
+  {
+   "line": 54,
+   "query": "5eb9773a5faa21fe",
+   "cls": "refused",
+   "construct": "ORDERED"
+  },
+  {
+   "line": 62,
+   "query": "5257872b7e4d9a58",
+   "cls": "refused",
+   "construct": "ORDERED"
+  },
+  {
+   "line": 70,
+   "query": "9a24792615774b90",
+   "cls": "refused",
+   "construct": "LEFT SEMI JOIN"
+  },
+  {
+   "line": 78,
+   "query": "8db535abf0796111",
+   "cls": "refused",
+   "construct": "LEFT SEMI JOIN"
+  },
+  {
+   "line": 86,
+   "query": "4a3724ea23d63cb5",
+   "cls": "refused",
+   "construct": "function equal"
+  },
+  {
+   "line": 109,
+   "query": "00a318f34c1ff74e",
+   "cls": "refused",
+   "construct": "function equal"
+  },
+  {
+   "line": 132,
+   "query": "15777d88306bfe86",
+   "cls": "refused",
+   "construct": "ORDERED"
+  }
+ ]
+}

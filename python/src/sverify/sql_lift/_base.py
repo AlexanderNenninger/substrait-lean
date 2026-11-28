@@ -3154,10 +3154,19 @@ def _check_set_precedence(tree: Any) -> None:
 
 def _check_using_stars(tree: Any) -> None:
     """Refuse `t.*` in a SELECT whose joins have USING: `qualify` leaves the
-    USING columns out of the right table's `t.*`, where DuckDB keeps them."""
+    USING columns out of the right table's `t.*`, where DuckDB keeps them.
+    Refuse a semi or anti join with USING too: `qualify` fails on it (SG-13)."""
     for node in tree.find_all(sge.Select):
-        if not any(j.args.get("using") for j in node.args.get("joins") or []):
+        joins = [j for j in node.args.get("joins") or [] if j.args.get("using")]
+        if not joins:
             continue
+        for j in joins:
+            if (j.kind or "").upper() in ("SEMI", "ANTI"):
+                raise Unsupported(
+                    f"{j.kind.upper()} JOIN … USING is not supported yet; "
+                    "write it with ON a.k = b.k",
+                    construct="JOIN USING",
+                )
         for e in node.expressions:
             if isinstance(e, sge.Column) and isinstance(e.this, sge.Star) and e.table:
                 raise Unsupported(

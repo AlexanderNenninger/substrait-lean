@@ -1,0 +1,135 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/subquery/subquery-nested-data.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/subquery/subquery-nested-data.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 20
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 50,
+   "query": "21b1ac965fc45708",
+   "cls": "skipped",
+   "reason": "setup: x not read"
+  },
+  {
+   "line": 58,
+   "query": "2780cb96c2433921",
+   "cls": "skipped",
+   "reason": "setup: x not read"
+  },
+  {
+   "line": 66,
+   "query": "bf69e438544b9821",
+   "cls": "skipped",
+   "reason": "setup: x not read"
+  },
+  {
+   "line": 74,
+   "query": "4692e2240b42de7d",
+   "cls": "skipped",
+   "reason": "setup: x not read"
+  },
+  {
+   "line": 82,
+   "query": "258494c34d55248e",
+   "cls": "skipped",
+   "reason": "setup: x not read"
+  },
+  {
+   "line": 91,
+   "query": "0d93cdec2a4da083",
+   "cls": "skipped",
+   "reason": "setup: x not read"
+  },
+  {
+   "line": 99,
+   "query": "c8f5d33f15414ad6",
+   "cls": "skipped",
+   "reason": "setup: x not read"
+  },
+  {
+   "line": 107,
+   "query": "b01739080b10fbe4",
+   "cls": "skipped",
+   "reason": "setup: x not read"
+  },
+  {
+   "line": 115,
+   "query": "dd75bab64c2df7da",
+   "cls": "skipped",
+   "reason": "setup: x not read"
+  },
+  {
+   "line": 123,
+   "query": "a9ac77c9009b3722",
+   "cls": "skipped",
+   "reason": "setup: x not read"
+  },
+  {
+   "line": 131,
+   "query": "6a57168e6415ff89",
+   "cls": "skipped",
+   "reason": "setup: x not read"
+  },
+  {
+   "line": 139,
+   "query": "4580cb8a95edf657",
+   "cls": "skipped",
+   "reason": "setup: x not read"
+  },
+  {
+   "line": 147,
+   "query": "983dad4c6d724da6",
+   "cls": "skipped",
+   "reason": "setup: x not read"
+  },
+  {
+   "line": 170,
+   "query": "2e00bc2e80f0f057",
+   "cls": "skipped",
+   "reason": "setup: x not read"
+  },
+  {
+   "line": 193,
+   "query": "bfcb64f1e3da092f",
+   "cls": "skipped",
+   "reason": "setup: x not read"
+  },
+  {
+   "line": 215,
+   "query": "192f63ac036fbf11",
+   "cls": "skipped",
+   "reason": "setup: x not read"
+  },
+  {
+   "line": 223,
+   "query": "722dc1374620edd9",
+   "cls": "skipped",
+   "reason": "setup: x not read"
+  },
+  {
+   "line": 231,
+   "query": "94dbfe5da73d848a",
+   "cls": "skipped",
+   "reason": "setup: x not read"
+  },
+  {
+   "line": 239,
+   "query": "70d7faf6de890e42",
+   "cls": "skipped",
+   "reason": "setup: x not read"
+  },
+  {
+   "line": 270,
+   "query": "21b1ac965fc45708",
+   "cls": "skipped",
+   "reason": "setup: x not read"
+  }
+ ]
+}

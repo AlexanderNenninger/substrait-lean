@@ -1,0 +1,33 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/non-excludable-rule.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/non-excludable-rule.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 2,
+  "skipped": 1
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 10,
+   "query": "3d70e68c1fce2a09",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 29,
+   "query": "812007f3eaca0e24",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 50,
+   "query": "393f4eb03075540e",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "SG-13",
+  "project": "sqlglot",
+  "version": "30.22.0",
+  "status": "unverified",
+  "status_note": "Seen on 30.22.0, the release uv.lock pins; not yet checked against the latest release or searched upstream.",
+  "summary": "SQLGlot's `qualify` raises a ValueError on a semi or anti join with USING: `SELECT k FROM a LEFT SEMI JOIN b USING (k)` fails building `coalesce()` of no arguments, since a semi join leaves no right-side column to coalesce with.",
+  "repro": [
+    "```python\nimport sqlglot\nfrom sqlglot.optimizer.qualify import qualify\nt = sqlglot.parse_one(\"SELECT k FROM a LEFT SEMI JOIN b USING (k)\", read=\"spark\")\nqualify(t, schema={\"a\": {\"k\": \"string\"}, \"b\": {\"k\": \"string\"}}, dialect=\"spark\")\n```",
+    "observed: ValueError: Required keyword: 'this' missing for Coalesce. Spark 4.3.0 runs the query (`using-join.sql.out` L135)."
+  ],
+  "handling": "The SQL lift refuses a semi or anti join with USING before `qualify` runs (`_check_using_stars`), naming the ON form.",
+  "found_by": "the replay of Spark's golden files through the Spark SQL lift (`results/using-join.sql.out` L135 and L162, #2615)",
+  "issues": [
+    2615
+  ],
+  "files": [
+    "python/src/sverify/sql_lift/_base.py",
+    "python/tests/test_sql_lift_relations.py"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-28",
+      "against": {
+        "sqlglot": "30.22.0",
+        "spark": "4.3.0"
+      }
+    }
+  ]
+}

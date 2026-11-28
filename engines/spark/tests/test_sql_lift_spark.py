@@ -171,12 +171,15 @@ def test_spark_has_no_generated_lift_yet() -> None:
         "SELECT count() AS n FROM t",
         # A TINYINT: Spark widens `n + 100`, DuckDB's literal rule would not.
         "SELECT n + 100 AS r FROM s",
+        # SQLGlot drops a unary +, which casts a string in Spark (SG-12).
+        "SELECT + a AS r FROM t",
+        "SELECT (+a) AS r FROM t",
     ],
 )
 def test_refused(query: str) -> None:
     """C2 (names that resolve only in another case), a construct with no
     fact (`sum`: a partial sum of BIGINT raises in Spark, spark-sum-int), an
-    order no fact states and a narrow integer."""
+    order no fact states, a narrow integer and a unary plus."""
     with pytest.raises(Unsupported):
         lift_spark(query, {**SCHEMAS, "s": ibis.schema({"n": "int8"})})
 
