@@ -3219,6 +3219,24 @@ def _prefix_not(query: str, node: sge.Not) -> bool:
     return re.search(r"\bNOT[\s(]*$", query[: leaf.meta["start"]], re.IGNORECASE) is not None
 
 
+def _right_of_comparison(node: sge.Expr, query: str) -> bool:
+    """Whether the text of `node` starts inside the right operand of an
+    enclosing comparison: SQLGlot binds `<` tighter than `=` and `<>`, so
+    `d <> c IS NULL < c` is `d <> ((c IS NULL) < c)` to it, and the `d <>`
+    takes `c` first in DuckDB's reading, `((d <> c) IS NULL) < c`. Walks up
+    through the left operands that start where `node` does, and stops at a
+    prefix `NOT`, which nothing to its left reaches into (`_prefix_not`)."""
+    while isinstance(node.parent, (*_COMPARISONS, sge.Not)):
+        if isinstance(node.parent, sge.Not) and _prefix_not(query, node.parent):
+            return False
+        if node.arg_key == "expression" and not isinstance(node.parent, sge.Not):
+            return True
+        if node.arg_key != "this":
+            return False
+        node = node.parent
+    return False
+
+
 def _check_predicate_precedence(s: Surface, tree: Any, query: str) -> None:
     """Refuse a predicate the dialect binds looser than a comparison
     (`Surface.loose`), written without parentheses as the comparison's
@@ -3227,7 +3245,9 @@ def _check_predicate_precedence(s: Surface, tree: Any, query: str) -> None:
     and Spark read `(a = b) IS NULL` and `a IS DISTINCT FROM (b = c)`
     (upstream/bugs/SG-14.json). Parentheses are `Paren` nodes to SQLGlot, so
     a parenthesised operand reads as written. A left operand that ends the
-    text it covers (`a IS NULL = c`) reads the same both ways, and is kept;
+    text it covers (`a IS NULL = c`) reads the same both ways, and is kept,
+    unless a comparison to its left could take its first value
+    (`d <> c IS NULL < c`, `_right_of_comparison`);
     so are a prefix `NOT` (`a < NOT b IS NULL`, `NOT` of `b IS NULL` to
     both), the values of `IN (…)` and the bounds of `BETWEEN`."""
     for node in tree.find_all(*_COMPARISONS):
@@ -3239,7 +3259,11 @@ def _check_predicate_precedence(s: Surface, tree: Any, query: str) -> None:
             inner = child.this if isinstance(child, sge.Not) else child
             if type(inner).__name__ not in s.loose:
                 continue
-            if key == "this" and isinstance(inner, _CLOSED):
+            if (
+                key == "this"
+                and isinstance(inner, _CLOSED)
+                and not _right_of_comparison(node, query)
+            ):
                 continue
             raise SqlUnsupported(
                 f"{_shown(node)} without parentheses: SQLGlot binds {_keywords(inner)} "
