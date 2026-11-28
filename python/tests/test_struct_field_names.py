@@ -2,6 +2,8 @@
 (#2646): Polars named them `f0`, `f1`, … Nested structs and structs inside
 lists keep theirs too."""
 
+from typing import Any
+
 import ibis
 import pyarrow as pa
 import pytest
@@ -15,7 +17,7 @@ S = pa.struct([("x", pa.int64()), ("y", pa.struct([("z", pa.string())]))])
 L = pa.list_(pa.struct([("w", pa.int64()), ("v", pa.struct([("u", pa.string())]))]))
 #: NULLs `relabel` keeps NULL: row 2's struct, row 3's nested struct and its
 #: field, row 2's list element and the fields of the next one, row 3's list.
-ROWS = [
+ROWS: list[dict[str, Any]] = [
     {"a": 1, "s": {"x": 1, "y": {"z": "p"}}, "l": [{"w": 1, "v": {"u": "p"}}]},
     {"a": 2, "s": None, "l": [None, {"w": None, "v": None}]},
     {"a": 3, "s": {"x": None, "y": None}, "l": None},
@@ -23,8 +25,8 @@ ROWS = [
 T = pa.Table.from_pylist(ROWS, pa.schema([("a", pa.int64()), ("s", S), ("l", L)]))
 #: A struct the plan builds: Polars names its fields `f0`, `f1`, nested ones too,
 #: so meeting a table's struct goes through `relabel`'s nested path.
-BUILT = {"x": 9, "y": {"z": "k"}}
-BUILT_LIST = [{"w": 5, "v": {"u": "k"}}]
+BUILT: dict[str, Any] = {"x": 9, "y": {"z": "k"}}
+BUILT_LIST: list[dict[str, Any]] = [{"w": 5, "v": {"u": "k"}}]
 
 
 def names(t: pa.DataType) -> object:
