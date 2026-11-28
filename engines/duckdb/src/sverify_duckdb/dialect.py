@@ -217,8 +217,10 @@ class DuckDBDialect(Dialect):
         sides to one `DECIMAL(38, s)` and raises on a value that does not fit
         (duckdb-decimal-compare-scale, #1498). With `m = 10ᵏ` for the scale
         gap, the low-scale side `L` and the high-scale side `H` as unscaled
-        integers: `L·m < H` is `L < ⌊H/m⌋ ∨ (L = ⌊H/m⌋ ∧ H mod m > 0)`,
-        `L·m = H` is `L = ⌊H/m⌋ ∧ H mod m = 0`, and `H < L·m` is `⌊H/m⌋ < L`."""
+        integers: `L·m = H` is `L = H // m ∧ H % m = 0` (`//` truncates, and
+        is exact where the remainder is 0), `L·m < H` is `L < ⌈H/m⌉`, and
+        `H < L·m` is `⌊H/m⌋ < L`. Each is NULL where `L` or `H` is: `H % m = 0`
+        is kept unknown for a NULL `L`, since `NULL AND FALSE` is FALSE (#2664)."""
 
         def scale(k: Kind | None) -> int | None:
             return k.s if isinstance(k, Dec) else 0 if k == "int" else None
@@ -230,13 +232,11 @@ class DuckDBDialect(Dialect):
         (low, sl), (high, sh) = ((a, sa), (b, sb)) if lo_is_a else ((b, sb), (a, sa))
         m = 10 ** (sh - sl)
         ul, uh = self._unscaled(low, sl), self._unscaled(high, sh)
-        q = f"({uh} // {m} - CASE WHEN {uh} % {m} < 0 THEN 1 ELSE 0 END)"
-        r = f"({uh} - {q} * {m})"
         if op == "eq":
-            return f"({ul} = {q} AND {r} = 0)"
+            return f"({ul} = {uh} // {m} AND ({uh} % {m} = 0 OR {ul} IS NULL))"
         if lo_is_a:  # L·m < H
-            return f"({ul} < {q} OR ({ul} = {q} AND {r} > 0))"
-        return f"({q} < {ul})"  # H < L·m
+            return f"({ul} < {uh} // {m} + CASE WHEN {uh} % {m} > 0 THEN 1 ELSE 0 END)"
+        return f"({uh} // {m} - CASE WHEN {uh} % {m} < 0 THEN 1 ELSE 0 END < {ul})"  # H < L·m
 
     def int_sum(self, v: str) -> str:
         # SUM of BIGINT is a HUGEINT: exact.
