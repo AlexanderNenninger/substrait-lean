@@ -109,6 +109,7 @@ BinFn.dsub	native
 BinFn.dmul	native
 BinFn.ddiv	native
 BinFn.dmod	native
+BinFn.splitFirst	refused
 BinFn.pair	native
 BinFn.greatest	native
 BinFn.least	native
