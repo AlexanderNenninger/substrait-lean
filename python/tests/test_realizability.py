@@ -9,8 +9,8 @@ import pytest
 from _repo import needs_repo
 from _sql_lift import TABLES
 from sverify.engine import connect, run_plan, written_plan
-from sverify.sql_lift import lift
 from sverify_dev import realizability
+from sverify_duckdb.sql import lift_duckdb as lift
 from sverify_polars.shims import SHIMS
 
 
@@ -45,7 +45,7 @@ def test_engines_and_their_translations(table):
     assert table["polars"]["theorem"] == "Engine.polars_sound"
     assert table["spark"]["theorem"] == "Engine.spark_sound"
     assert table["duckdb"]["side"] == "Engine.NoRaiseSide"
-    assert table["polars"]["side"] == "Engine.GuardFreeSide"
+    assert table["polars"]["side"] == "Engine.PolarsSide"
     assert table["spark"]["side"] == "Engine.SparkSide"
     for e in table.values():
         assert e["version"]
