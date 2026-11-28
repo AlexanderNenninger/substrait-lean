@@ -85,6 +85,13 @@ CASES: dict[str, str | ibis.Table] = {
     "equal across scales": "SELECT a = c AS r, a < c AS s FROM t",
     "compare with an integer": "SELECT a > i AS r, a = 0 AS s FROM t",
     "compare with a literal": "SELECT a = CAST('12.35' AS DECIMAL(10,2)) AS r FROM t",
+    # A literal past Python's 28 default digits keeps all of them (#2673).
+    "a literal past 28 digits": (
+        "SELECT a + CAST('17014118346046923173168730371588410.57' AS DECIMAL(37, 2)) AS r FROM t"
+    ),
+    "a literal of 38 digits": (
+        "SELECT CAST('-999999999999999999999999999999999999.99' AS DECIMAL(38, 2)) AS r, a FROM t"
+    ),
     "filter": "SELECT a FROM t WHERE a * b > 1",
     # Casts: a smaller scale rounds half away from zero (Polars: to even),
     # an integer truncates, a double is `round(x · 10ˢ)` in doubles.
@@ -354,3 +361,17 @@ def test_a_product_past_2_127_raises_an_overflow() -> None:
     plan = written_plan(plan_of(c, "SELECT x * x AS r FROM z"))
     with pytest.raises(polars_engine.IntegerOverflow, match="multiply leaves DECIMAL"):
         run_plan(c, plan, "polars")
+
+
+def test_an_inlined_decimal_past_28_digits_keeps_every_digit_on_polars() -> None:
+    """A decimal literal of the plan, here an input inlined as its rows, was
+    rounded to Python's default 28 digits, and one of 38 digits came out NULL
+    (#2673)."""
+    big = D("-9999999999999999999999999999.9999999999")
+    c = connect()
+    put_table(c, "z", pa.table({"x": pa.array([big, None], pa.decimal128(38, 10))}))
+    inlined = inline_tables(
+        json.loads(plan_of(c, "SELECT x, -x AS y FROM z")), {"z": [(big,), (None,)]}
+    )
+    out = run_plan(c, written_plan(json.dumps(inlined)), "polars")
+    assert out.to_pylist() == [{"x": big, "y": big.copy_negate()}, {"x": None, "y": None}]

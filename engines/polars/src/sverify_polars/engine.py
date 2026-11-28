@@ -359,7 +359,7 @@ def literal(lit: dict) -> tuple[Any, DType]:
             return v, pl.Float64  # raw, -0.0 too (D31)
         case "decimal":
             m, p, s = v
-            return Decimal(m).scaleb(-s), decimal_type(p, s)
+            return _decimals.scaled(m, -s), decimal_type(p, s)
         case "null":
             return None, null_type(v)
         case "time":
