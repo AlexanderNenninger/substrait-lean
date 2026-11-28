@@ -299,7 +299,7 @@ class SparkDialect(Dialect):
     def float_to_int(self, x: str) -> str:
         # The cast saturates at 2⁶³ (spark-cast-double-to-int): the generated, proved
         # template raises there before the cast (`Spark.ftoiEntry`, ruling 290).
-        low = self.lowered("Substrait.UnFn.ftoi", [x], "float")
+        low = self.lowered("Substrait.UnFn.ftoi", [x], "int")
         assert low is not None, "Spark's lowering table has no entry for ftoi"
         return low
 

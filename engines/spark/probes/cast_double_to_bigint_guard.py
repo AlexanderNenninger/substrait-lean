@@ -13,14 +13,13 @@ import math
 
 from pyspark.sql import SparkSession
 
-FAIL = (
-    "CAST((CASE WHEN x IS NULL THEN NULL ELSE raise_error(concat("
-    "'sverify: CAST to BIGINT out of range: ', CAST(x AS STRING))) END) AS BIGINT)"
-)
+#: The template as `SparkDialect.float_to_int` renders it (the table's `ftoi` entry, kind
+#: "int"), with `x` the argument.
 TEMPLATE = (
-    "(CASE WHEN (x IS NOT NULL AND (NOT (x < CAST('9.223372036854775808E18' AS DOUBLE)) OR "
-    "NOT (CAST('-9.223372036854777856E18' AS DOUBLE) < x))) "
-    f"THEN {FAIL} ELSE CAST(x AS BIGINT) END)"
+    "(CASE WHEN ((x IS NOT NULL) AND ((NOT (x < CAST('9.223372036854776e+18' AS DOUBLE))) OR "
+    "(NOT (CAST('-9.223372036854778e+18' AS DOUBLE) < x)))) THEN (CASE WHEN x IS NULL THEN "
+    "CAST(NULL AS BIGINT) ELSE CAST(raise_error(concat('sverify: CAST to BIGINT out of range: ', "
+    "CAST(x AS STRING))) AS BIGINT) END) ELSE CAST(x AS BIGINT) END)"
 )
 CASES = [
     ("next above 2^63", math.nextafter(2.0**63, math.inf)),
@@ -50,11 +49,14 @@ def main() -> None:
                 q = f"SELECT {TEMPLATE} AS c FROM t"
             else:
                 q = "SELECT " + TEMPLATE.replace("x", f"CAST('{v!r}' AS DOUBLE)") + " AS c"
+            ty = spark.sql(q.replace(" AS c", " AS c", 1)).schema["c"].dataType.simpleString()
             try:
-                out = f"value {spark.sql(q).collect()[0][0]}"
+                out = f"{ty} value {spark.sql(q).collect()[0][0]}"
             except Exception as e:  # noqa: BLE001 - the raise is the observation
                 guard = "sverify: CAST to BIGINT" in str(e)
-                out = "the guard's error" if guard else f"CAST's error: {type(e).__name__}"
+                out = f"{ty} " + (
+                    "the guard's error" if guard else f"CAST's error: {type(e).__name__}"
+                )
             print(f"{name:16} {mode:16} {out}")
     spark.stop()
 
