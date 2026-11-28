@@ -90,10 +90,10 @@ def test_refusals():
         SPARK.float_pow("a", "b")
     with pytest.raises(Unsupported, match="ORDER BY"):
         SPARK.over(["`c0`"], [])
-    # A time of day, as a column's type or a literal: TIME is off by default.
-    for refuse in (lambda: SPARK.type_name("tod"), lambda: SPARK.time_of_day_lit(0)):
-        with pytest.raises(Unsupported, match=r"^a time of day \(TIME\) on Spark.*spark-time-type"):
-            refuse()
+    # A time of day is written, since sverify's session turns TIME on (spark-time-type).
+    assert SPARK.type_name("tod") == "TIME"
+    with pytest.raises(Unsupported, match="date_part 'week' of a time of day"):
+        SPARK.time_part("week", "t")
     for name in ("window", "fetch"):
         with pytest.raises(Unsupported, match=r'no row order.*rows="multiset"'):
             to_sql(NAMED_ORDERED[name], SPARK, rows="sequence")

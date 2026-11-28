@@ -171,8 +171,8 @@ Over the 137 queries that verify (some only as DOUBLE):
 | snowflake: refused: median() or quantile() (SQL median, quantile_cont) runs on duckdb only: run it with engine='duckdb' ( | 2 |
 | polars: refused: re_replace() (SQL regexp_replace) runs on duckdb only: run it with engine='duckdb' (Polars does not r | 1 |
 | snowflake: refused: re_replace() (SQL regexp_replace) runs on duckdb only: run it with engine='duckdb' (snowflake does no | 1 |
-| polars: refused: corr runs on duckdb only: run it with engine='duckdb' (Polars does not run it yet; see #2540, https:/ | 1 |
-| snowflake: refused: corr runs on duckdb only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is ou | 1 |
+| polars: refused: corr runs on duckdb and spark only: run it with engine='duckdb' (Polars does not run it yet; see #254 | 1 |
+| snowflake: refused: corr runs on duckdb and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowf | 1 |
 | polars: refused: hexdigest('md5') (SQL md5) runs on duckdb only: run it with engine='duckdb' (Polars does not run it y | 1 |
 | snowflake: refused: hexdigest('md5') (SQL md5) runs on duckdb only: run it with engine='duckdb' (snowflake does not run i | 1 |
 | polars: refused: group_concat() (SQL string_agg) runs on duckdb only: run it with engine='duckdb' (Polars does not run | 1 |

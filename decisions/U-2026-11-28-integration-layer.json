@@ -10,5 +10,8 @@
     772
   ],
   "source": "https://github.com/AlexanderNenninger/substrait-lean/issues/771",
-  "note": "Given to the theory advisor and confirmed to the coordinator, 2026-11-28. Bears on the 2026-11-05 product vision (pipelines from the phone, an ontology layer), which was recorded on #771 and #772, not as a ledger entry, so it has no amends link."
+  "note": "Given to the theory advisor and confirmed to the coordinator, 2026-11-28. Bears on the 2026-11-05 product vision (pipelines from the phone, an ontology layer), which was recorded on #771 and #772, not as a ledger entry, so it has no amends link.",
+  "amended_by": [
+    "U-2026-11-28-launch-demo-dbt-ci"
+  ]
 }
