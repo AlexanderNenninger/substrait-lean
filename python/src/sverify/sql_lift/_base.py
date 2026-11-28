@@ -3153,15 +3153,20 @@ def _check_set_precedence(tree: Any) -> None:
 
 
 def _check_using_stars(tree: Any) -> None:
-    """Refuse `t.*` in a SELECT whose joins have USING: `qualify` leaves the
-    USING columns out of the right table's `t.*`, where DuckDB keeps them."""
+    """Refuse the stars `qualify` expands to other columns than the engines
+    after a join with USING or NATURAL (SG-15): `t.*` leaves the key columns
+    out of the right table's, and `*` over a further join drops that join's
+    columns of the same name, where DuckDB and Spark keep both."""
     for node in tree.find_all(sge.Select):
-        if not any(j.args.get("using") for j in node.args.get("joins") or []):
+        joins = node.args.get("joins") or []
+        if not any(j.args.get("using") or j.method.upper() == "NATURAL" for j in joins):
             continue
         for e in node.expressions:
-            if isinstance(e, sge.Column) and isinstance(e.this, sge.Star) and e.table:
+            qualified = isinstance(e, sge.Column) and isinstance(e.this, sge.Star) and e.table
+            if qualified or (isinstance(e, sge.Star) and len(joins) > 1):
                 raise Unsupported(
-                    f"{e.table}.* with JOIN … USING is not supported yet; list the columns",
+                    f"{e.sql()} with JOIN … USING or NATURAL JOIN is not supported yet "
+                    "(SG-15); list the columns",
                     construct="JOIN USING",
                 )
 
