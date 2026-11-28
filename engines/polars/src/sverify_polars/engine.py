@@ -63,7 +63,7 @@ import itertools
 import json
 import math
 import re
-from collections.abc import Callable, Collection, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Literal
@@ -307,8 +307,39 @@ def null_type(t: dict) -> DType:
 
 def struct_type(fields: list[DType]) -> DType:
     """A struct of these field dtypes. The model's structs are positional:
-    fields are named `f0`, `f1`, … (`conform` renames a column's)."""
+    a struct the plan builds names its fields `f0`, `f1`, …; a table's
+    struct keeps the names its read declares (`named_type`)."""
     return pl.Struct([pl.Field(f"f{i}", t) for i, t in enumerate(fields)])
+
+
+def positional_type(t: Any) -> DType:
+    """`t` with every struct's fields named `f0`, `f1`, …, nested ones too:
+    its shape, which is all the model sees of a struct."""
+    if isinstance(t, pl.Struct):
+        return struct_type([positional_type(f.dtype) for f in t.fields])
+    if isinstance(t, pl.List):
+        return pl.List(positional_type(t.inner))
+    return t
+
+
+def relabel(e: pl.Expr, have: Any, want: Any) -> pl.Expr:
+    """`e` of type `have` with the field names of `want`, a type of the same
+    shape (`positional_type`). Polars casts a struct by field name, nulling
+    the fields it does not find, so structs are renamed, never cast."""
+    if have == want or have == pl.Null:
+        return e
+    if isinstance(have, pl.Struct) and isinstance(want, pl.Struct):
+        hs, ws = have.fields, want.fields
+        if all(h.dtype == w.dtype for h, w in zip(hs, ws, strict=True)):
+            return e.struct.rename_fields([w.name for w in ws])
+        fields = [
+            relabel(e.struct.field(h.name), h.dtype, w.dtype).alias(w.name)
+            for h, w in zip(hs, ws, strict=True)
+        ]
+        return pl.when(e.is_null()).then(None).otherwise(pl.struct(fields))
+    if isinstance(have, pl.List) and isinstance(want, pl.List):
+        return e.list.eval(relabel(pl.element(), have.inner, want.inner))
+    return e
 
 
 def literal(lit: dict) -> tuple[Any, DType]:
@@ -403,6 +434,9 @@ def unify(a: DType, b: DType, what: str) -> DType:
         return b
     if b == pl.Null or a == b:
         return a
+    if positional_type(a) == positional_type(b):
+        # Structs of one shape: a table's field names win over `f0`, `f1`, ….
+        return b if a == positional_type(a) else a
     if is_decimal(a) and is_decimal(b) and a.scale == b.scale:  # pyrefly: ignore
         # One scale: the larger precision holds both (`Parse.decimalPassThrough`).
         return decimal_type(max(a.precision, b.precision), a.scale)  # pyrefly: ignore
@@ -1394,7 +1428,11 @@ class Exprs:
             then = self(clause["then"])
             taken = is_true(c.expr)
             dtype = unify(then.dtype, out.dtype, "IF branches")
-            value = pl.when(taken).then(then.expr).otherwise(out.expr)
+            value = (
+                pl.when(taken)
+                .then(relabel(then.expr, then.dtype, dtype))
+                .otherwise(relabel(out.expr, out.dtype, dtype))
+            )
             out = Val(
                 value.cast(dtype) if is_decimal(dtype) else value,
                 dtype,
@@ -1728,7 +1766,7 @@ class Exprs:
             t = unify(ta, tb, name)
             if name == "lt" and t not in (*ORDERED, pl.Null):
                 raise Unsupported(f"lt of {t}")
-            ka, kb = ordered(a.expr, t), ordered(b.expr, t)
+            ka, kb = ordered(relabel(a.expr, ta, t), t), ordered(relabel(b.expr, tb, t), t)
             return Val(ka == kb if name == "equal" else ka < kb, pl.Boolean, issues(a, b))
         raise Unsupported(f"unsupported function {name}/2 on {[ta, tb]}")
 
@@ -1938,17 +1976,31 @@ def guard(lf: pl.LazyFrame, vals: list[Val], checks: frozenset[str] = ALL_GUARDS
 Frame = tuple[pl.LazyFrame, list[DType]]
 
 
-def _nested_names(t: dict) -> int:
-    """How many names a type adds to a schema's flattened `names` below its own:
-    the fields of a struct (and theirs), the elements of lists and maps."""
-    ((kind, body),) = t.items()
-    if kind == "struct":
-        return sum(1 + _nested_names(c) for c in body.get("types", []))
-    if kind == "list":
-        return _nested_names(body["type"])
-    if kind == "map":
-        return _nested_names(body["key"]) + _nested_names(body["value"])
-    return 0
+def named_type(t: Any, names: Iterator[str]) -> DType:
+    """`t` with its structs' fields named from `names`, a schema's flattened
+    names below a column, in `_plan_read.nested_names`'s order."""
+    if isinstance(t, pl.Struct):
+        return pl.Struct([pl.Field(next(names), named_type(f.dtype, names)) for f in t.fields])
+    if isinstance(t, pl.List):
+        return pl.List(named_type(t.inner, names))
+    return t
+
+
+def read_types(schema: dict) -> list[DType]:
+    """The dtypes of a read's `baseSchema` (`type_of`), its structs' fields
+    named as the schema names them. An opaque column (D67) is `pl.Null`:
+    it is read as the table has it."""
+    names, out, i = schema.get("names", []), [], 0
+    for t in schema.get("struct", {}).get("types", []):
+        n = _plan_read.nested_names(t)
+        if _plan_read.holds_opaque(t):
+            out.append(pl.Null)
+        else:
+            below = names[i + 1 : i + 1 + n]
+            dtype = type_of(t)
+            out.append(named_type(dtype, iter(below)) if len(below) == n else dtype)
+        i += 1 + n
+    return out
 
 
 def top_level_names(schema: dict) -> list[str]:
@@ -1957,7 +2009,7 @@ def top_level_names(schema: dict) -> list[str]:
     names, out, i = schema.get("names", []), [], 0
     for t in schema.get("struct", {}).get("types", []):
         out.append(names[i])
-        i += 1 + _nested_names(t)
+        i += 1 + _plan_read.nested_names(t)
     return out
 
 
@@ -2011,10 +2063,8 @@ def conform(e: pl.Expr, have: DType, want: DType, where: str) -> pl.Expr:
         raise Unsupported(f"{where}: categorical strings are not supported")
     if have == pl.Null:
         return e.cast(want)
-    if isinstance(have, pl.Struct) and isinstance(want, pl.Struct):
-        hs, ws = have.fields, want.fields
-        if len(hs) == len(ws) and all(h.dtype == w.dtype for h, w in zip(hs, ws, strict=True)):
-            return e.struct.rename_fields([w.name for w in ws])
+    if positional_type(have) == positional_type(want):
+        return relabel(e, have, want)
     raise Unsupported(f"{where}: column has type {have}, the plan expects {want}")
 
 
@@ -2612,7 +2662,7 @@ class Translator:
         raw = schema.get("struct", {}).get("types", [])
         # An opaque column (D67) is read as the table has it: the plan carries it.
         opaque = [_plan_read.holds_opaque(t) for t in raw]
-        types = [pl.Null if o else type_of(t) for t, o in zip(raw, opaque, strict=True)]
+        types = read_types(schema)
         if "namedTable" in r:
             name = ".".join(r["namedTable"]["names"])
             if name not in self.tables:
@@ -2746,7 +2796,7 @@ class Translator:
                         raise Unsupported(f"{name} defaults must be literals")
                     v, dt = literal(args[2]["literal"])
                     unify(t, dt, f"{name} default")
-                    default = lit_expr(v, t if dt == pl.Null else dt)
+                    default = relabel(lit_expr(v, t if dt == pl.Null else dt), dt, t)
                 e = c.shift(offset if name == "lag" else -offset, fill_value=default)
             else:
                 spec = self.window_spec(ex, name, args, w, dtypes, sorts)
@@ -3204,7 +3254,8 @@ class Translator:
                 t = unify(t, ts[i], f"union column {i}")
             out.append(t)
         frames = [
-            lf.with_columns([pl.col(col(i)).cast(t) for i, t in enumerate(out)]) for lf, _ in inputs
+            lf.with_columns([relabel(pl.col(col(i)), ts[i], t).cast(t) for i, t in enumerate(out)])
+            for lf, ts in inputs
         ]
         return pl.concat(frames, how="vertical"), out
 
