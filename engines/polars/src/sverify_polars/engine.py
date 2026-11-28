@@ -436,6 +436,9 @@ def arith_type(name: str, a: DType, b: DType) -> DType:
         ("add", US, INTERVAL): US,
         ("add", INTERVAL, US): US,
         ("add", INTERVAL, INTERVAL): INTERVAL,
+        ("add", US, pl.Int64): US,
+        ("add", pl.Int64, US): US,
+        ("subtract", US, pl.Int64): US,
         ("subtract", pl.Int64, pl.Int64): pl.Int64,
         ("subtract", US, INTERVAL): US,
         ("subtract", US, US): INTERVAL,
@@ -947,6 +950,20 @@ def add_months(m: int, v: Val) -> Val:
     return Val(value, US, (*v.issues, issue(bad, Overflow, message)))
 
 
+#: A time of day's truncation units, in microseconds.
+_CLOCK_UNITS = {"hour": 3_600_000_000, "minute": 60_000_000, "second": 1_000_000,
+                "millisecond": 1000, "microsecond": 1, "day": US_PER_DAY}  # fmt: skip
+
+
+def time_trunc(unit: str, v: Val) -> Val:
+    """`Time.trunc` of a time of day (`UnFn.dateTrunc`): down to a multiple of `unit`."""
+    k = _CLOCK_UNITS.get(unit)
+    if k is None:
+        raise Unsupported(f"date_trunc of a time of day to a {unit!r}")
+    us = wide(v) // 1000
+    return Val(((us - us % k) * 1000).cast(pl.Int64).cast(pl.Time), pl.Time, v.issues)
+
+
 def ts_only(v: Val, value: pl.Expr, dtype: DType, what: str) -> Val:
     """`value`, an error (`Overflow`) where the timestamp `v` is outside the
     reference's timestamps (D32)."""
@@ -1125,7 +1142,7 @@ class Exprs:
                 if ts.dtype == pl.Time and name == "date_part":
                     return date_part(which.lower(), ts)
                 if ts.dtype == pl.Time:
-                    raise Unsupported("date_trunc of a time of day is not yet supported on Polars")
+                    return time_trunc(which.lower(), ts)
                 if ts.dtype == pl.Date:
                     if name == "date_part":
                         return day_part(which.lower(), ts)
@@ -1286,10 +1303,10 @@ class Exprs:
         return Val(substr(s, a, n), pl.String, (*issues(s, a), err))
 
     def cast(self, c: dict) -> Val:
-        if c.get("failureBehavior") == "FAILURE_BEHAVIOR_RETURN_NULL":
-            raise Unsupported("TRY_CAST is not yet supported on Polars")
         v = self(c["input"])
         target = c.get("type", {})
+        if c.get("failureBehavior") == "FAILURE_BEHAVIOR_RETURN_NULL":
+            return self.try_cast(v, target)
         if "decimal" in target or is_decimal(v.dtype):
             return self.decimal_cast(v, target)
         if ("fp64" in target or "fp32" in target) and v.dtype in (pl.Int64, pl.Null):
@@ -1328,11 +1345,34 @@ class Exprs:
             return Val(
                 safe, US, (*v.issues, issue(bad, Overflow, f"CAST to TIMESTAMP {OUTSIDE_TS}"))
             )
+        if "precisionTimestamp" in target and v.dtype == pl.Date:
+            # `UnFn.dateTime`: the date's midnight, within the reference's dates.
+            x = _days(v)
+            bad = (x < DAY_MIN) | (x > DAY_MAX)
+            value = pl.when(bad).then(None).otherwise(v.expr).cast(US)
+            message = "CAST to TIMESTAMP outside the reference's dates (0001-01-01 to 9999-12-31)"
+            return Val(value, US, (*v.issues, issue(bad, Overflow, message)))
         if "date" in target and v.dtype == US:
             # `UnFn.toDate`: days since 1970-01-01, rounding down.
             days = v.expr.dt.epoch("us") // US_PER_DAY
             return Val(days.cast(pl.Int32).cast(pl.Date), pl.Date, v.issues)
         raise Unsupported(f"unsupported cast from {v.dtype} to {json.dumps(target)}")
+
+    @staticmethod
+    def try_cast(v: Val, target: dict) -> Val:
+        """`TRY_CAST` (`UnFn.ftoiOrNull`, `UnFn.narrowOrNull`): NULL where
+        `CAST` would fail. A double to BIGINT and an integer to a narrower one:
+        the cast's own value, which is NULL where its issue is, without the issue."""
+        if "i64" in target and v.dtype == pl.Float64:
+            out = ftoi(v)
+        elif (bits := next((n for n in (8, 16, 32) if f"i{n}" in target), None)) and v.dtype in (
+            pl.Int64,
+            pl.Null,
+        ):
+            out = narrow_int(v, bits)
+        else:
+            raise Unsupported(f"TRY_CAST from {v.dtype} to {json.dumps(target)}")
+        return Val(out.expr, out.dtype, v.issues)
 
     def decimal_cast(self, v: Val, target: dict) -> Val:
         """Casts to and from decimals (#27), as the parser reads them."""
@@ -1676,8 +1716,13 @@ class Exprs:
             # `NULL / 0.0` is NULL.
             zero = issue(x.is_not_null() & y.eq(0.0), DivisionByZero, f"{name} by zero")
             return Val(ops[name], pl.Float64, (*issues(a, b), zero, *tiny, nan, *inf))
-        if name in ("add", "subtract") and ta == pl.Time:
-            raise Unsupported("a time of day plus an interval is not yet supported on Polars")
+        if name in ("add", "subtract") and ta == pl.Time and tb in (INTERVAL, pl.Null):
+            # `Time.addTod`: microseconds since midnight, wrapping past it;
+            # Polars's times are nanoseconds.
+            us = wide(a) // 1000
+            iv = wide(b)
+            m = ((us + iv if name == "add" else us - iv) % US_PER_DAY + US_PER_DAY) % US_PER_DAY
+            return Val((m * 1000).cast(pl.Int64).cast(pl.Time), pl.Time, issues(a, b))
         if name == "add" and ta == pl.Date:
             # `BinFn.dateAdd`: days, as an interval or a count.
             if tb == INTERVAL:
@@ -1703,6 +1748,14 @@ class Exprs:
             x, y = wide(a), wide(b)
             w = {"add": x + y, "subtract": x - y, "multiply": x * y}[name]
             return narrow(w, out, name, a, b)
+        if (
+            name in ("divide", "modulus")
+            and INTERVAL in (ta, tb)
+            and {ta, tb} <= {INTERVAL, pl.Null}
+        ):
+            # The model's intervals are their microseconds, divided as integers.
+            a, b = (Val(v.expr.to_physical(), pl.Int64, v.issues) for v in (a, b))
+            ta = tb = pl.Int64
         if name in ("divide", "modulus", "power"):
             if unify(ta, tb, name) not in (pl.Int64, pl.Null):
                 raise Unsupported(f"{name} of {ta} and {tb}")
