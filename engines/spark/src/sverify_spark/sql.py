@@ -101,7 +101,6 @@ RULES: Mapping[str, str] = {
     "Abs": "spark-int-abs",
     # Strings
     "DPipe": "spark-concat",
-    "Length": "spark-string-plain",
     # Aggregates
     # `count(x)` skips NULLs and is 0 on no rows (spark-sum-int, second note).
     "Count": "spark-sum-int",

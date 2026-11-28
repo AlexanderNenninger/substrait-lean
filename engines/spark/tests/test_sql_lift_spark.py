@@ -81,7 +81,6 @@ QUERIES = {
     "Mod": "SELECT a % 3 AS r, -7 % c AS s FROM t WHERE c <> 0",
     "Abs": "SELECT abs(c) AS r FROM t",
     "DPipe": "SELECT b || '!' AS r FROM t",
-    "Length": "SELECT length(b) AS r FROM t",
     "Count": "SELECT count(*) AS n, count(b) AS m, count(DISTINCT c) AS d FROM t",
     "Min": "SELECT min(a) AS r FROM t",
     "Max": "SELECT max(c) AS r FROM t",
@@ -174,6 +173,8 @@ def test_spark_has_no_generated_lift_yet() -> None:
         # SQLGlot drops a unary +, which casts a string in Spark (SG-12).
         "SELECT + a AS r FROM t",
         "SELECT (+a) AS r FROM t",
+        # Spark's length is an INT, the lift's a BIGINT (char_length, operators.sql.out L522).
+        "SELECT length(b) AS r FROM t",
     ],
 )
 def test_refused(query: str) -> None:

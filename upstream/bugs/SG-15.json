@@ -1,0 +1,31 @@
+{
+  "id": "SG-15",
+  "project": "sqlglot",
+  "version": "30.22.0",
+  "status": "unverified",
+  "status_note": "Seen on 30.22.0, the release uv.lock pins; not yet checked against the latest release or searched upstream.",
+  "summary": "SQLGlot's `qualify` expands stars after a join with USING or NATURAL to fewer columns than the engines give. `SELECT a.*, b.* FROM a NATURAL JOIN b` leaves the key out of `b.*`, and `SELECT * FROM a NATURAL JOIN b JOIN c ON a.k = c.k` (or `JOIN b USING (k)` before the ON join) drops `c.k`. DuckDB and Spark keep both columns.",
+  "repro": [
+    "```python\nimport sqlglot\nfrom sqlglot.optimizer.qualify import qualify\nschema = {t: {\"k\": \"string\", f\"v{i}\": \"int\"} for i, t in enumerate([\"a\", \"b\", \"c\"], 1)}\nq = \"SELECT * FROM a NATURAL JOIN b JOIN c ON a.k = c.k\"\nqualify(sqlglot.parse_one(q, read=\"duckdb\"), schema=schema).sql()  # four columns: k, v1, v2, v3\n```",
+    "observed: four columns. DuckDB 2.0.0 and Spark 4.3.0 give five, k, v1, v2, k, v3 (`natural-join.sql.out` L305). `a.*, b.*` over the NATURAL JOIN: three, where both engines give four (L157)."
+  ],
+  "handling": "The SQL lift refuses `t.*` in a SELECT with a USING or NATURAL join, and `*` where such a SELECT has more than one join (`_check_using_stars`), naming the column list.",
+  "found_by": "the replay of Spark's golden files through the Spark SQL lift, once it compared the golden schema (`results/natural-join.sql.out` L157, L281–L329, #2615), then checked on DuckDB",
+  "issues": [
+    2615
+  ],
+  "files": [
+    "python/src/sverify/sql_lift/_base.py",
+    "python/tests/test_sql_lift_relations.py"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-28",
+      "against": {
+        "sqlglot": "30.22.0",
+        "duckdb": "2.0.0",
+        "spark": "4.3.0"
+      }
+    }
+  ]
+}

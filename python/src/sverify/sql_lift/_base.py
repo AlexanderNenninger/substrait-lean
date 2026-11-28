@@ -3153,24 +3153,29 @@ def _check_set_precedence(tree: Any) -> None:
 
 
 def _check_using_stars(tree: Any) -> None:
-    """Refuse `t.*` in a SELECT whose joins have USING: `qualify` leaves the
-    USING columns out of the right table's `t.*`, where DuckDB keeps them.
-    Refuse a semi or anti join with USING too: `qualify` fails on it (SG-13)."""
+    """Refuse the stars `qualify` expands to other columns than the engines
+    after a join with USING or NATURAL (SG-15): `t.*` leaves the key columns
+    out of the right table's, and `*` over a further join drops that join's
+    columns of the same name, where DuckDB and Spark keep both. Refuse a
+    semi or anti join with USING too: `qualify` fails on it (SG-13)."""
     for node in tree.find_all(sge.Select):
-        joins = [j for j in node.args.get("joins") or [] if j.args.get("using")]
-        if not joins:
+        joins = node.args.get("joins") or []
+        keyed = [j for j in joins if j.args.get("using") or j.method.upper() == "NATURAL"]
+        if not keyed:
             continue
-        for j in joins:
-            if (j.kind or "").upper() in ("SEMI", "ANTI"):
+        for j in keyed:
+            if (j.kind or "").upper() in ("SEMI", "ANTI") and j.args.get("using"):
                 raise Unsupported(
                     f"{j.kind.upper()} JOIN … USING is not supported yet; "
                     "write it with ON a.k = b.k",
                     construct="JOIN USING",
                 )
         for e in node.expressions:
-            if isinstance(e, sge.Column) and isinstance(e.this, sge.Star) and e.table:
+            qualified = isinstance(e, sge.Column) and isinstance(e.this, sge.Star) and e.table
+            if qualified or (isinstance(e, sge.Star) and len(joins) > 1):
                 raise Unsupported(
-                    f"{e.table}.* with JOIN … USING is not supported yet; list the columns",
+                    f"{e.sql()} with JOIN … USING or NATURAL JOIN is not supported yet "
+                    "(SG-15); list the columns",
                     construct="JOIN USING",
                 )
 

@@ -153,3 +153,33 @@ def test_a_view_sqlglot_cannot_print_is_not_read() -> None:
     s = _session("CREATE TEMP VIEW v AS SELECT parse_json('{}') AS j")
     assert s.tables["v"] is None
     assert _session("CREATE TEMP VIEW v AS SELECT 1 AS j").tables["v"] is not None
+
+
+def test_inserts_the_reader_cannot_follow_leave_the_table_unknown() -> None:
+    for stmt in ("INSERT INTO t (v, k) VALUES ('x', 1)", "INSERT OVERWRITE t VALUES (1, 'x')"):
+        s = _session("CREATE TABLE t (k INT, v STRING)")
+        sr.setup(s, sg.parse_one(stmt, read="spark"), stmt)
+        assert s.tables["t"] is None, stmt
+
+
+def test_create_if_not_exists_keeps_the_table() -> None:
+    s = _session("CREATE TABLE t (k INT)", "INSERT INTO t VALUES (1)")
+    sr.setup(s, sg.parse_one("CREATE TABLE IF NOT EXISTS t (k STRING)", read="spark"), "")
+    t = s.tables["t"]
+    assert t is not None and t.rows == [(1,)] and t.schema["k"].is_int32()
+
+
+def test_golden_schemas_parse_and_compare_by_type() -> None:
+    i32, i64 = ibis.dtype("int32"), ibis.dtype("int64")
+    assert sr.schema_types("struct<k:int,count(1):bigint>") == [i32, i64]
+    assert sr.schema_types("struct<(a, b):decimal(10,2)>") == [ibis.dtype("decimal(10, 2)")]
+    assert sr.schema_types("struct<a:array<int>>") is None  # not read (G1)
+    assert sr.schema_types("struct<s:string collate UTF8_LCASE>") is None
+    assert sr.same_types([i32.copy(nullable=False)], [i32])
+    assert not sr.same_types([i32], [i64])  # INT for BIGINT: a disagreement
+
+
+def test_a_raise_agrees_only_with_its_error_classs_issue_kinds() -> None:
+    assert sr._issue("Substrait.Issue.wraps") in sr.RAISES["ARITHMETIC_OVERFLOW"][1]
+    assert sr._issue("Substrait.Issue.divByZero") not in sr.RAISES["ARITHMETIC_OVERFLOW"][1]
+    assert sr._issue("Substrait.Issue.divByZero") in sr.RAISES["DIVIDE_BY_ZERO"][1]

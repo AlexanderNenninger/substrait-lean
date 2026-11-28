@@ -566,6 +566,25 @@ def test_a_semi_join_with_using_is_refused_not_a_crash(kind):
         lift(f"SELECT x FROM a LEFT {kind} JOIN b USING (x)", _SETS)
 
 
+@pytest.mark.parametrize(
+    "query",
+    [
+        "SELECT a.*, b.* FROM a NATURAL JOIN b",
+        "SELECT * FROM a NATURAL JOIN b JOIN c ON a.x = c.x",
+        "SELECT * FROM a JOIN b USING (x) JOIN c ON a.x = c.x",
+    ],
+)
+def test_stars_qualify_expands_to_fewer_columns_are_refused(query):
+    """`qualify` drops key columns DuckDB keeps (upstream/bugs/SG-15.json)."""
+    with pytest.raises(Refused, match="SG-15"):
+        lift(query, {**_SETS, "c": ibis.schema({"x": "int32"})})
+
+
+def test_a_star_over_one_natural_join_lifts():
+    lifted = lift("SELECT * FROM a NATURAL JOIN b", _SETS)
+    assert dict(lifted.schema.items()) == {"x": ibis.dtype("int32")}
+
+
 def test_parenthesised_set_operations_mean_what_duckdb_computes():
     import duckdb
 

@@ -76,12 +76,21 @@ SKIP_DIRS = {
     "variant": "the VARIANT type",
 }
 
-#: Spark's error classes the model's raises stand for, each with the fact
-#: that states Spark raises it (G4). Any other error class is skipped.
-RAISES = {
-    "ARITHMETIC_OVERFLOW": "spark-int-arith",
-    "DIVIDE_BY_ZERO": "spark-int-modulus",
+#: Spark's error classes the model's raises stand for (G4): each with the
+#: fact that states Spark raises it and the reference's issue kinds
+#: (`Substrait.Issue`, `core/Sverify/Core/Issue.lean`) it pairs with. A raise
+#: of another kind than its class's is a disagreement; any other error class
+#: is skipped.
+RAISES: dict[str, tuple[str, frozenset[str]]] = {
+    "ARITHMETIC_OVERFLOW": ("spark-int-arith", frozenset({"wraps", "overflow", "sumWraps"})),
+    "DIVIDE_BY_ZERO": ("spark-int-modulus", frozenset({"divByZero"})),
 }
+
+
+def _issue(raised: object) -> str:
+    """The issue kind of the checker's raise (`Substrait.Issue.wraps`)."""
+    return str(raised).strip().rsplit(".", 1)[-1]
+
 
 #: Functions whose value changes from run to run: their queries are skipped.
 _NONDETERMINISTIC = re.compile(
@@ -248,6 +257,8 @@ def setup(session: Session, stmt: Any, query: str) -> str | None:
         target = stmt.this
         table = target.this if isinstance(target, sge.Schema) else target
         name = table.name
+        if stmt.args.get("exists") and session.key(name) in session.tables:
+            return "create if not exists"  # the table stays as it was
         session.tables.pop(session.key(name), None)
         session.changed(name)
         if kind not in ("TABLE", "VIEW"):
@@ -298,7 +309,13 @@ def setup(session: Session, stmt: Any, query: str) -> str | None:
         )
         session.changed(name)
         table = session.tables.get(name)
-        if table is None or table.reads or not isinstance(stmt.expression, sge.Values):
+        if (
+            table is None
+            or table.reads
+            or isinstance(stmt.this, sge.Schema)  # a column list, maybe in another order
+            or stmt.args.get("overwrite")
+            or not isinstance(stmt.expression, sge.Values)
+        ):
             session.tables[name] = None
             return "insert"
         try:
@@ -409,6 +426,61 @@ def _evaluate(plan: Any, rows: Mapping[str, list[tuple]]) -> list[tuple]:
 
 
 # -- the golden side ------------------------------------------------------------------
+
+#: Spark's names of the types the lift reads, as Ibis types.
+_SPARK_TYPES = {
+    "tinyint": "int8",
+    "smallint": "int16",
+    "int": "int32",
+    "bigint": "int64",
+    "boolean": "boolean",
+    "string": "string",
+    "float": "float32",
+    "double": "float64",
+    "void": "null",
+}
+
+
+def schema_types(text: str) -> list[Any] | None:
+    """The column types of a golden `-- !query schema` line
+    (`struct<k:int,count(1):bigint>`), as Ibis types; None where a type is
+    not one of `_SPARK_TYPES` or a decimal (G1)."""
+    import ibis
+
+    text = text.strip()
+    if not (text.startswith("struct<") and text.endswith(">")):
+        return None
+    parts, depth, start, body = [], 0, 0, text[len("struct<") : -1]
+    for i, ch in enumerate(body):
+        if ch in "<(":
+            depth += 1
+        elif ch in ">)":
+            depth -= 1
+        elif ch == "," and depth == 0:
+            parts.append(body[start:i])
+            start = i + 1
+    if body:
+        parts.append(body[start:])
+    out = []
+    for part in parts:
+        t = part.rsplit(":", 1)[-1].strip().lower() if ":" in part else ""
+        if m := re.fullmatch(r"decimal\((\d+),\s*(\d+)\)", t):
+            out.append(ibis.dtype(f"decimal({m[1]}, {m[2]})"))
+        elif t in _SPARK_TYPES:
+            out.append(ibis.dtype(_SPARK_TYPES[t]))
+        else:
+            return None
+    return out
+
+
+def same_types(model: Sequence[Any], spark: Sequence[Any]) -> bool:
+    """The lift's column types are Spark's, nullability aside. Spark types a
+    bare NULL `void`, where the lift gives it the type around it: the column
+    holds NULL either way, which the rows compare."""
+    return len(model) == len(spark) and all(
+        b.is_null() or a.copy(nullable=True) == b.copy(nullable=True)
+        for a, b in zip(model, spark, strict=True)
+    )
 
 
 def cells(text: str, types: Sequence[Any]) -> list[set[Any]] | None:
@@ -585,7 +657,7 @@ def replay_file(
         try:
             model = _evaluate(lifted.plan, rows)
         except LeanRaised as e:
-            ok = error in RAISES
+            ok = error in RAISES and _issue(e) in RAISES[error][1]
             out.append(
                 {**rec, "cls": "agree" if ok else "disagree", "reason": f"raises: {e}"[:200]}
             )
@@ -597,6 +669,13 @@ def replay_file(
             out.append({**rec, "cls": "disagree", "reason": f"Spark raises {error}, the model not"})
             continue
         types = list(lifted.schema.types)
+        spark_types = schema_types(case.schema)
+        if spark_types is None:
+            out.append({**rec, "cls": "skipped", "reason": "unparsed: schema"})  # G1
+            continue
+        if not same_types(types, spark_types):
+            out.append({**rec, "cls": "disagree", "reason": f"schema: {case.schema}"[:200]})
+            continue
         if any(isinstance(v, str) and ("\t" in v or "\n" in v) for r in model for v in r):
             out.append({**rec, "cls": "skipped", "reason": "ambiguous text"})  # G3
             continue
@@ -688,13 +767,15 @@ def write_summary(ledgers: Mapping[str, dict[str, Any]], readme: Path = README) 
             if r["cls"] == "skipped":
                 reasons[r["reason"].split(":")[0]] += 1
     n = sum(total.values())
+    ambiguous = sum(led.get("agree_ambiguous", 0) for led in ledgers.values())
     lines = [
         _MARKERS[0],
         f"Totals over {n} queries of Spark's `{spark_tests.TAG}` golden files: "
         + ", ".join(f"{total[k]} {k}" for k in OUTCOMES)
         + "; skipped by reason: "
         + ", ".join(f"{k} {v}" for k, v in reasons.most_common())
-        + ".",
+        + f". {ambiguous} of the agreements rest on a cell whose text is ambiguous"
+        + " (a string `NULL`).",
         "",
         "| File | " + " | ".join(k.capitalize() for k in OUTCOMES) + " |",
         "|---|" + "---:|" * len(OUTCOMES),
