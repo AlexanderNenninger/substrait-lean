@@ -3156,19 +3156,41 @@ def _check_using_stars(tree: Any) -> None:
     """Refuse the stars `qualify` expands to other columns than the engines
     after a join with USING or NATURAL (SG-15): `t.*` leaves the key columns
     out of the right table's, and `*` over a further join drops that join's
-    columns of the same name, where DuckDB and Spark keep both."""
+    columns of an earlier key's name, where DuckDB and Spark keep both. A
+    `*` over a chain the engines and `qualify` read alike still lifts
+    (`_star_chain_kept`)."""
     for node in tree.find_all(sge.Select):
         joins = node.args.get("joins") or []
         if not any(j.args.get("using") or j.method.upper() == "NATURAL" for j in joins):
             continue
         for e in node.expressions:
             qualified = isinstance(e, sge.Column) and isinstance(e.this, sge.Star) and e.table
-            if qualified or (isinstance(e, sge.Star) and len(joins) > 1):
+            if qualified or (isinstance(e, sge.Star) and not _star_chain_kept(joins)):
                 raise Unsupported(
                     f"{e.sql()} with JOIN … USING or NATURAL JOIN is not supported yet "
                     "(SG-15); list the columns",
                     construct="JOIN USING",
                 )
+
+
+def _star_chain_kept(joins: list[Any]) -> bool:
+    """Whether `qualify` expands `*` over these joins to the engines' columns:
+    one join; joins that are all NATURAL; or USING joins where each names
+    none of the earlier joins' keys, or all of them (`USING (k)` then
+    `USING (k, x)`). A later join on some of the earlier keys only, or an ON
+    or CROSS join after USING or NATURAL, makes `qualify` drop columns."""
+    if len(joins) <= 1 or all(j.method.upper() == "NATURAL" for j in joins):
+        return True
+    keys: set[str] = set()
+    for j in joins:
+        using = j.args.get("using")
+        if not using or j.method.upper() == "NATURAL":
+            return False
+        names = {c.name.lower() for c in using}
+        if keys & names and not keys <= names:
+            return False
+        keys |= names
+    return True
 
 
 def _count(node: sge.Expression, what: str) -> int:
