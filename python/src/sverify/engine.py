@@ -586,23 +586,38 @@ def sorts_stated(plan: object) -> bool:
 
 def stated_plan(plan_json: str) -> str:
     """`plan_json` with every sort key's NULL placement stated (ruling 289
-    O1, O2): as it is where every key states one (`sorts_stated`), at no cost;
-    otherwise as the checker writes it (`--write`, `Rel.writeSorts`), which
-    states an open key's placement as the reference reads it (`NULLS_LAST`,
-    D8) and sorts a clustered key in its direction. The front ends state
-    every placement, and the checker writes every plan it hands an engine
-    this way, so only a plan built by hand takes the checker call. Each
-    public path to a writer (`run_plan`, `run_guard_free`, `sverify.engines.plan.to_sql`)
-    goes through this; the writers assert it (`unstated_sort`).
+    O1, O2): as it is where every key states one (`sorts_stated`); otherwise
+    with each open or clustered key written `ASC_NULLS_LAST`, as the
+    checker's `Rel.writeSorts` writes it (an open key's placement as the
+    reference reads it, D8; a clustered key sorted, ascending, as Substrait's
+    `CLUSTERED` has no direction). It is that rewrite alone, on the JSON: no
+    checker call, so a plan a writer ran before is not refused.
+    `test_stated_sorts.py` checks that it agrees with `--write`. The front ends
+    state every placement, and the checker writes every plan it hands an
+    engine stated, so only a plan built by hand is rewritten. Each public path
+    to a writer (`run_plan`, `run_guard_free`, `sverify.engines.plan.to_sql`,
+    `Node.to_sql`, the shards) goes through this; the writers assert it
+    (`unstated_sort`)."""
+    plan = json.loads(plan_json)
+    return plan_json if sorts_stated(plan) else json.dumps(_state_sorts(plan))
 
-    Raises:
-        UnsupportedError: The checker rejects the plan.
-    """
-    if sorts_stated(json.loads(plan_json)):
-        return plan_json
-    code, out, err = run_checker(("--write",), plan_json)
-    if code != 0:
-        raise checker_failed("--write", err or out)
+
+def _state_sorts(node: Any) -> Any:
+    """`node` with every key of a `"sorts"` list that `sorts_stated` rejects
+    written `ASC_NULLS_LAST` (`Rel.writeSorts`)."""
+    if isinstance(node, list):
+        return [_state_sorts(v) for v in node]
+    if not isinstance(node, dict):
+        return node
+    out = {k: _state_sorts(v) for k, v in node.items()}
+    sorts = out.get("sorts")
+    if isinstance(sorts, list):
+        out["sorts"] = [
+            {**k, "direction": "SORT_DIRECTION_ASC_NULLS_LAST"}
+            if isinstance(k, dict) and k.get("direction") not in STATED_DIRECTIONS
+            else k
+            for k in sorts
+        ]
     return out
 
 

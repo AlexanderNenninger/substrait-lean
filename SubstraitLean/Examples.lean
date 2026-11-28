@@ -217,6 +217,10 @@ def totals : Rel :=
 end Substrait.Examples
 
 -- Proofs rely only on Lean's standard axioms (no `sorry`).
+#print axioms Substrait.Rel.eval_writeSorts
+#print axioms Substrait.Rel.writeSorts_writeSorts
+#print axioms Substrait.Rel.AllowedI.writeSorts
+#print axioms Substrait.builtinEntries_honoursNulls
 #print axioms Substrait.Rel.eval_arity
 #print axioms Substrait.Rel.kinds_sound
 #print axioms Substrait.Expr.robust_of_kinds
