@@ -88,6 +88,16 @@ from sverify.sql.core import (
     raised_issue,
 )
 
+#: `Time.partOf` of a time of day's microseconds: each clock part's divisor
+#: and modulus.
+_CLOCK_PARTS = {
+    "hour": (3_600_000_000, 24),
+    "minute": (60_000_000, 60),
+    "second": (1_000_000, 60),
+    "millisecond": (1000, 60_000),
+    "microsecond": (1, 60_000_000),
+}
+
 #: Session settings the SQL relies on; `SparkSession.builder.config` each.
 SPARK_CONF: dict[str, str] = {
     # Overflow, division by zero and bad casts raise instead of wrapping or
@@ -99,12 +109,17 @@ SPARK_CONF: dict[str, str] = {
     "spark.sql.caseSensitive": "true",
     # Backslash escapes in string literals, as `str_lit` writes them.
     "spark.sql.parser.escapedStringLiterals": "false",
+    # A time of day: off by default at 4.3, Spark refuses a cast to TIME and
+    # TIME arithmetic (spark-time-type). A plan without one reads nothing it
+    # changes (spark-exec-settings, F287).
+    "spark.sql.timeType.enabled": "true",
 }
 
 _TYPES: dict[str, str] = {
     "int": "BIGINT",
     "float": "DOUBLE",
     "time": "TIMESTAMP_NTZ",
+    "tod": "TIME",
     "date": "DATE",
     "interval": "INTERVAL DAY TO SECOND",
     "str": "STRING",
@@ -148,19 +163,7 @@ class SparkDialect(Dialect):
             raise self.to_duckdb(
                 "Spark has no map for a timestamp with a time zone yet", ISSUE_1725
             )
-        if kind not in _TYPES:
-            raise self._no_time()
         return _TYPES[kind]
-
-    def time_of_day_lit(self, micros: int) -> str:
-        raise self._no_time()
-
-    def _no_time(self) -> Unsupported:
-        # `tod`, the one kind `_TYPES` lacks.
-        return self.to_duckdb(
-            "a time of day (TIME) on Spark: Spark 4.3 reads TIME only with "
-            "spark.sql.timeType.enabled on and refuses it by default (spark-time-type)"
-        )
 
     def raise_(self, message: str, dep: str, kind: Kind, issue: GuardIssue) -> str:
         text = f"concat({self.str_lit(f'sverify: {message}: ')}, CAST({dep} AS STRING))"
@@ -314,6 +317,30 @@ class SparkDialect(Dialect):
 
     def date_time(self, d: str) -> str:
         return f"CAST({d} AS TIMESTAMP_NTZ)"
+
+    # Times of day: through the microseconds since midnight, `time_diff` and
+    # `time_from_micros` (spark-time-type, with spark.sql.timeType.enabled).
+
+    def _tod_micros(self, t: str) -> str:
+        return f"time_diff('MICROSECOND', TIME '00:00:00', {t})"
+
+    def time_part(self, part: str, t: str) -> str:
+        # `Time.partOf` of the microseconds: Spark's own `second` drops the
+        # fraction, and it has no `MICROSECOND` field of a TIME.
+        found = _CLOCK_PARTS.get(part.lower())
+        if found is None:
+            raise self.not_written(f"date_part {part!r} of a time of day")
+        div, mod = found
+        return f"(({self._tod_micros(t)} div {div}) % {mod})"
+
+    def time_add(self, t: str, micros: int) -> str:
+        # Spark's `TIME + INTERVAL` raises past midnight (spark-time-type);
+        # the reference wraps. `0 ≤ micros <` a day, so the sum stays in 64 bits.
+        day = 86_400_000_000
+        return f"time_from_micros(({self._tod_micros(t)} + {micros}) % {day})"
+
+    def time_trunc(self, unit: str, t: str) -> str:
+        return f"time_trunc({self.str_lit(unit.upper())}, {t})"
 
     def date_part(self, part: str, ts: str) -> str:
         sec = f"extract(SECOND FROM {ts})"
