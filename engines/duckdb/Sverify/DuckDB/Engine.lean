@@ -260,4 +260,23 @@ end Example
     -- decimal cast to an integer casts a multiple of `10ᵏ` (`Lowering.dtruncEntry`, ruling 290).
     []
 
+/-- The functions with an infinite parameter the P4 guard below also walks, which
+`LoweringExport.unFns` leaves out: every decimal scale and integer width, and digits
+around zero. -/
+def DuckDB.paramUnFns : List UnFn :=
+  (List.range 39).flatMap (fun k => [.dtrunc k, .dround k, .ftod k, .dtof k,
+    .decimal 38 k, .dkind 38 k]) ++
+  ([8, 16, 32, 64].flatMap fun b => [.narrow b, .narrowOrNull b, .wrap b]) ++
+  ((List.range 9).map fun d => .froundTo (d - 4 : Int))
+
+-- Ruling 290's P4: only `Lowering.dtruncEntry`'s template calls DuckDB's decimal cast to
+-- an integer, at each scale, and no other entry, of one argument or two, calls it.
+#guard letI := Boxes.Ambient.none
+  let isDtrunc : Functions.Ctor → Bool := fun | .un (.dtrunc _) => true | _ => false
+  ((LoweringExport.unFns ++ DuckDB.paramUnFns).all fun f => (Lowering.duckdb.un f).all fun e =>
+    (match f with | .dtrunc k => e.tmpl == Lowering.dtruncTemplate k | _ => false) ||
+      !e.tmpl.ctors.any isDtrunc) &&
+  LoweringExport.binFns.all fun f => (Lowering.duckdb.bin f).all fun e =>
+    !e.tmpl.ctors.any isDtrunc
+
 end Substrait
