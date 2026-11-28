@@ -43,6 +43,8 @@ def _with(row: dict, **kw: object) -> dict:
 def _queries(t: ibis.Table) -> dict[str, tuple[ibis.Table, list[dict]]]:
     """Each query and its exact rows."""
     built = ibis.literal(BUILT, type="struct<x: int64, y: struct<z: string>>")
+    # A typed NULL the plan builds: `relabel` rebuilds it, and its guard keeps it NULL.
+    null = ibis.null().cast("struct<x: int64, y: struct<z: string>>")
     built_list = ibis.literal(BUILT_LIST, type="array<struct<w: int64, v: struct<u: string>>>")
     u = t.select("a", "s", "l")
     late = t.a > 1
@@ -62,6 +64,14 @@ def _queries(t: ibis.Table) -> dict[str, tuple[ibis.Table, list[dict]]]:
         "union-built": (
             t.select("a", "s").union(t.select("a", s=built)),
             [_with(r) for r in ROWS] + [_with(r, s=BUILT) for r in ROWS],
+        ),
+        "case-null": (
+            t.select("a", s=ibis.ifelse(late, t.s, null)),
+            [_with(r, s=r["s"] if r["a"] > 1 else None) for r in ROWS],
+        ),
+        "union-null": (
+            t.select("a", "s").union(t.select("a", s=null)),
+            [_with(r) for r in ROWS] + [_with(r, s=None) for r in ROWS],
         ),
         "case-built-list": (
             t.select("a", l=ibis.ifelse(late, t.l, built_list)),
