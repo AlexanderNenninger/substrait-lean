@@ -200,6 +200,17 @@ class SparkDialect(Dialect):
         # Spark's own Welford co-moment and Chan merge (spark-covar, spark-corr).
         return f"{fn.upper()}({self.pair_item(v, 1)}, {self.pair_item(v, 2)})"
 
+    def string_agg(self, v: str, sep: str, order: Sequence[str]) -> str:
+        # `listagg` skips NULLs and is NULL without values; `WITHIN GROUP`
+        # sorts its inputs (spark-string-agg).
+        within = f" WITHIN GROUP (ORDER BY {', '.join(order)})" if order else ""
+        return f"string_agg({v}, {sep}){within}"
+
+    def window_string_agg(self, v: str, sep: str, order: Sequence[str], w: str) -> str:
+        # Spark refuses `WITHIN GROUP` over a window; the frame's rows come in
+        # the window's order, which is `order` (spark-string-agg).
+        return f"string_agg({v}, {sep}) {w}"
+
     def collect(self, v: str, order: Sequence[str]) -> str:
         if order:
             raise self.refused("array_agg")

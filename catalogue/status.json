@@ -896,8 +896,8 @@
   "native": "runs",
   "engines": {
    "duckdb": "runs",
-   "polars": "refused: group_concat() (SQL string_agg) runs on duckdb only: run it with engine='duckdb' (Polars does not run it yet; see #2540, https://github.com/AlexanderNenninger/substrait-lean/issues/2540)",
-   "snowflake": "refused: group_concat() (SQL string_agg) runs on duckdb only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
+   "polars": "refused: group_concat() (SQL string_agg) runs on duckdb and spark only: run it with engine='duckdb' (Polars does not run it yet; see #2540, https://github.com/AlexanderNenninger/substrait-lean/issues/2540)",
+   "snowflake": "refused: group_concat() (SQL string_agg) runs on duckdb and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
   }
  },
  "pa-ntile-free-spenders": {
