@@ -10,8 +10,9 @@
     "observed: four columns. DuckDB 2.0.0 and Spark 4.3.0 give five, k, v1, v2, k, v3 (`natural-join.sql.out` L305). `a.*, b.*` over the NATURAL JOIN: three, where both engines give four (L157)."
   ],
   "handling": "The SQL lift refuses `t.*` in a SELECT with a USING or NATURAL join, and `*` where such a SELECT has more than one join (`_check_using_stars`), naming the column list.",
-  "found_by": "the replay of Spark's golden files through the Spark SQL lift, once it compared the golden schema (`results/natural-join.sql.out` L157, L281–L329, #2615), then checked on DuckDB",
+  "found_by": "the replay of Spark's golden files through the Spark SQL lift, once it compared the golden schema (`results/natural-join.sql.out` L157, L281–L329, #2615), then checked on DuckDB (#2679)",
   "issues": [
+    2679,
     2615
   ],
   "files": [

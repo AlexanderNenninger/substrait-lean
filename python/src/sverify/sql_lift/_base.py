@@ -116,6 +116,12 @@ DUCKDB = Profile(
 PORTABLE = Profile("portable")
 
 
+#: The `IS` predicates (`IS [NOT] NULL`, `IS [NOT] TRUE`, `ISNULL`, `IS [NOT]
+#: DISTINCT FROM`, …) by SQLGlot node class: looser than a comparison in
+#: DuckDB and Spark, as in SQL, and tighter in SQLGlot (SG-14).
+IS_PREDICATES = frozenset({"Is", "NullSafeEQ", "NullSafeNEQ"})
+
+
 @dataclasses.dataclass(frozen=True, eq=False)
 class Surface:
     """A SQL dialect as the lift reads its text (#866): what is the same under
@@ -166,6 +172,11 @@ class Surface:
             case (Spark's profile sets `spark.sql.caseSensitive`). SQLGlot
             resolves them case-insensitively, so a name that matches an
             input or an alias only in another case is refused (C2).
+        loose: The predicates, by SQLGlot node class, that the dialect binds
+            looser than a comparison and SQLGlot tighter: `a = b IS NULL` is
+            `(a = b) IS NULL` to DuckDB and `a = (b IS NULL)` to SQLGlot
+            (upstream/bugs/SG-14.json). Written unparenthesised beside a
+            comparison, one is refused (`_check_predicate_precedence`).
     """
 
     read: str
@@ -185,6 +196,7 @@ class Surface:
     coerces: Callable[[Any, Any], bool] | None = None
     orders: Callable[[Any], bool] | None = None
     case_sensitive: bool = False
+    loose: frozenset[str] = IS_PREDICATES
 
     @property
     def profiles(self) -> dict[str, Profile]:
@@ -535,6 +547,23 @@ def _tokens(query: str) -> list[Any] | None:
         return None
 
 
+def _parse_one(s: Surface, query: str, tokens: list[Any] | None) -> sge.Expr:
+    """`sg.parse_one(query)` in the dialect `s` reads, at the strict error
+    level, from `query`'s `tokens` where the checks already have them: the
+    query is tokenized once (it was twice).
+
+    Raises:
+        ParseError: SQLGlot cannot parse it.
+    """
+    if tokens is None:
+        return sg.parse_one(query, read=s.read, error_level=ErrorLevel.RAISE)
+    parser = sg.Dialect.get_or_raise(s.read).parser(error_level=ErrorLevel.RAISE)
+    trees = parser.parse(tokens, query)
+    if not trees or trees[0] is None:
+        raise sg.errors.ParseError(f"No expression was parsed from '{query}'")
+    return sge.Block(expressions=trees) if len(trees) > 1 else trees[0]
+
+
 def expand_table_shorthand(query: str, tokens: Sequence[Any] | None = None) -> str:
     """`query` with `TABLE t` (`SELECT * FROM t`) written out where a
     query may stand: at the start, after `(`, or as an operand of `UNION`,
@@ -597,9 +626,11 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
     if tokens is not None:
         for check in s.checks:
             check(query, tokens)
-    query = expand_table_shorthand(query, tokens)
+    expanded = expand_table_shorthand(query, tokens)
+    if expanded != query:
+        query, tokens = expanded, None
     try:
-        tree = sg.parse_one(query, read=s.read, error_level=ErrorLevel.RAISE)
+        tree = _parse_one(s, query, tokens)
     except sg.errors.ParseError as e:
         raise Unsupported(
             f"cannot parse the SQL as {s.title}'s: {str(e).splitlines()[0]}; check that "
@@ -648,6 +679,7 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
     _check_aliases(tree, schemas)
     _check_using_stars(tree)
     _check_set_precedence(tree)
+    _check_predicate_precedence(s, tree, query)
     _check_export_state(tree)
     catalog: dict[str, object] = {
         name: {col: _sql_type(s, t) for col, t in schema.items()}
@@ -3152,18 +3184,110 @@ def _check_set_precedence(tree: Any) -> None:
             )
 
 
+#: The comparisons and predicates whose operands SQLGlot may have bound
+#: tighter than the dialect does (SG-14), and the predicates of those whose
+#: text ends at a closing word or parenthesis (`x IS NULL`, `x IN (…)`), so
+#: that nothing after them can join their last operand.
+_COMPARISONS = (
+    sge.EQ, sge.NEQ, sge.LT, sge.LTE, sge.GT, sge.GTE, sge.NullSafeEQ, sge.NullSafeNEQ,
+    sge.Like, sge.ILike, sge.SimilarTo, sge.RegexpLike, sge.Glob, sge.In, sge.Between,
+)  # fmt: skip
+_CLOSED = (sge.Is, sge.In)
+
+
+#: The text of a negated predicate, `b IS NOT NULL` or `b NOT IN (…)`, which
+#: SQLGlot writes as `NOT` of the predicate, as it does a prefix `NOT b IS NULL`.
+_NEGATED = re.compile(
+    r"\bIS\s+NOT\b|\bNOTNULL\b|\bNOT\s+(IN|BETWEEN|LIKE|ILIKE|RLIKE|REGEXP|GLOB|SIMILAR)\b",
+    re.IGNORECASE,
+)
+
+
+def _prefix_not(query: str, node: sge.Not) -> bool:
+    """Whether `node` is a prefix `NOT b IS NULL`, which SQLGlot's tree cannot
+    tell from `b IS NOT NULL`: the query writes no negated predicate
+    (`_NEGATED`), or the text before the operand's first value ends in the
+    keyword `NOT`. False where neither shows, such as a first value with no
+    position in `query` (`NULL`, `true`)."""
+    if not _NEGATED.search(query):
+        return True
+    leaf: Any = node.this
+    while isinstance(leaf, sge.Expression) and "start" not in leaf.meta:
+        leaf = leaf.this
+    if not isinstance(leaf, sge.Expression):
+        return False
+    return re.search(r"\bNOT[\s(]*$", query[: leaf.meta["start"]], re.IGNORECASE) is not None
+
+
+def _right_of_comparison(node: sge.Expr, query: str) -> bool:
+    """Whether the text of `node` starts inside the right operand of an
+    enclosing comparison: SQLGlot binds `<` tighter than `=` and `<>`, so
+    `d <> c IS NULL < c` is `d <> ((c IS NULL) < c)` to it, and the `d <>`
+    takes `c` first in DuckDB's reading, `((d <> c) IS NULL) < c`. Walks up
+    through the left operands that start where `node` does, and stops at a
+    prefix `NOT`, which nothing to its left reaches into (`_prefix_not`)."""
+    while isinstance(node.parent, (*_COMPARISONS, sge.Not)):
+        if isinstance(node.parent, sge.Not) and _prefix_not(query, node.parent):
+            return False
+        if node.arg_key == "expression" and not isinstance(node.parent, sge.Not):
+            return True
+        if node.arg_key != "this":
+            return False
+        node = node.parent
+    return False
+
+
+def _check_predicate_precedence(s: Surface, tree: Any, query: str) -> None:
+    """Refuse a predicate the dialect binds looser than a comparison
+    (`Surface.loose`), written without parentheses as the comparison's
+    operand: SQLGlot reads `a = b IS NULL` as `a = (b IS NULL)` and
+    `a IS DISTINCT FROM b = c` as `(a IS DISTINCT FROM b) = c`, where DuckDB
+    and Spark read `(a = b) IS NULL` and `a IS DISTINCT FROM (b = c)`
+    (upstream/bugs/SG-14.json). Parentheses are `Paren` nodes to SQLGlot, so
+    a parenthesised operand reads as written. A left operand that ends the
+    text it covers (`a IS NULL = c`) reads the same both ways, and is kept,
+    unless a comparison to its left could take its first value
+    (`d <> c IS NULL < c`, `_right_of_comparison`);
+    so are a prefix `NOT` (`a < NOT b IS NULL`, `NOT` of `b IS NULL` to
+    both), the values of `IN (…)` and the bounds of `BETWEEN`."""
+    for node in tree.find_all(*_COMPARISONS):
+        keys = ("this",) if isinstance(node, sge.In | sge.Between) else ("this", "expression")
+        for key in keys:
+            child = node.args.get(key)
+            if isinstance(child, sge.Not) and _prefix_not(query, child):
+                continue
+            inner = child.this if isinstance(child, sge.Not) else child
+            if type(inner).__name__ not in s.loose:
+                continue
+            if (
+                key == "this"
+                and isinstance(inner, _CLOSED)
+                and not _right_of_comparison(node, query)
+            ):
+                continue
+            raise SqlUnsupported(
+                f"{_shown(node)} without parentheses: SQLGlot binds {_keywords(inner)} "
+                f"tighter than the operator beside it, where {s.title} binds it looser (SG-14)",
+                hint="write the operand that is meant in parentheses: (a = b) IS NULL, or "
+                "a = (b IS NULL)",
+                construct=_keywords(inner),
+                sql=_shown(node),
+            )
+
+
 def _check_using_stars(tree: Any) -> None:
     """Refuse the stars `qualify` expands to other columns than the engines
     after a join with USING or NATURAL (SG-15): `t.*` leaves the key columns
     out of the right table's, and `*` over a further join drops that join's
-    columns of the same name, where DuckDB and Spark keep both. Refuse a
-    semi or anti join with USING too: `qualify` fails on it (SG-13)."""
+    columns of an earlier key's name, where DuckDB and Spark keep both. A
+    `*` over a chain the engines and `qualify` read alike still lifts
+    (`_star_chain_kept`). Refuse a semi or anti join with USING too:
+    `qualify` fails on it (SG-13)."""
     for node in tree.find_all(sge.Select):
         joins = node.args.get("joins") or []
-        keyed = [j for j in joins if j.args.get("using") or j.method.upper() == "NATURAL"]
-        if not keyed:
+        if not any(j.args.get("using") or j.method.upper() == "NATURAL" for j in joins):
             continue
-        for j in keyed:
+        for j in joins:
             if (j.kind or "").upper() in ("SEMI", "ANTI") and j.args.get("using"):
                 raise Unsupported(
                     f"{j.kind.upper()} JOIN … USING is not supported yet; "
@@ -3172,12 +3296,32 @@ def _check_using_stars(tree: Any) -> None:
                 )
         for e in node.expressions:
             qualified = isinstance(e, sge.Column) and isinstance(e.this, sge.Star) and e.table
-            if qualified or (isinstance(e, sge.Star) and len(joins) > 1):
+            if qualified or (isinstance(e, sge.Star) and not _star_chain_kept(joins)):
                 raise Unsupported(
                     f"{e.sql()} with JOIN … USING or NATURAL JOIN is not supported yet "
                     "(SG-15); list the columns",
                     construct="JOIN USING",
                 )
+
+
+def _star_chain_kept(joins: list[Any]) -> bool:
+    """Whether `qualify` expands `*` over these joins to the engines' columns:
+    one join; joins that are all NATURAL; or USING joins where each names
+    none of the earlier joins' keys, or all of them (`USING (k)` then
+    `USING (k, x)`). A later join on some of the earlier keys only, or an ON
+    or CROSS join after USING or NATURAL, makes `qualify` drop columns."""
+    if len(joins) <= 1 or all(j.method.upper() == "NATURAL" for j in joins):
+        return True
+    keys: set[str] = set()
+    for j in joins:
+        using = j.args.get("using")
+        if not using or j.method.upper() == "NATURAL":
+            return False
+        names = {c.name.lower() for c in using}
+        if keys & names and not keys <= names:
+            return False
+        keys |= names
+    return True
 
 
 def _count(node: sge.Expression, what: str) -> int:
