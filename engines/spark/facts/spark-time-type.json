@@ -2,8 +2,8 @@
   "id": "spark-time-type",
   "engine": "spark",
   "engine_version": "4.3.0",
-  "title": "`TIME` is off by default; with it on, `TIME + INTERVAL` raises past midnight",
-  "verdict": "`time_interval_months`: `TIME` unsupported by default; `+ INTERVAL 1 MONTH` a type error",
+  "title": "`TIME` casts and arithmetic need `spark.sql.timeType.enabled`; `TIME + INTERVAL` raises past midnight",
+  "verdict": "`time_interval_months`: refused; with `spark.sql.timeType.enabled` (sverify's session sets it), `TIME` is microsecond-exact and `TIME + INTERVAL` raises past midnight",
   "area": "temporal",
   "options": [
     "time_interval_months"
@@ -18,9 +18,17 @@
     }
   ],
   "constructs": [
-    "TIME",
     "+ INTERVAL",
-    "- INTERVAL"
+    "- INTERVAL",
+    "CAST AS TIME",
+    "TIME",
+    "extract",
+    "hour",
+    "minute",
+    "second",
+    "time_diff",
+    "time_from_micros",
+    "time_trunc"
   ],
   "settings": {
     "spark.sql.ansi.enabled": [
@@ -33,9 +41,12 @@
     ]
   },
   "description": [
-    "Spark 4.3.0 parses `TIME` only with `spark.sql.timeType.enabled` on; by default `TIME'12:00:00'` raises `UNSUPPORTED_TIME_TYPE`. With it on, `TIME'12:00:00' + INTERVAL 13 HOUR` raises `DATETIME_OVERFLOW` rather than wrapping past midnight, in both modes, and `TIME + INTERVAL 1 MONTH` is rejected when the query is analysed (`DATATYPE_MISMATCH.BINARY_OP_DIFF_TYPES`)."
+    "Spark 4.3.0 gates operations on `TIME`, not the type: with `spark.sql.timeType.enabled` off (the default), `CAST(col AS TIME)` and `TIME ± INTERVAL` raise `UNSUPPORTED_TIME_TYPE`, while a `TIME` literal, a `VALUES` row and an Arrow or Parquet `TIME` column read whatever it says. `spark.conf.set` turns it on or off for the next query. `TIME + INTERVAL 1 MONTH` is rejected when the query is analysed (`DATATYPE_MISMATCH.BINARY_OP_DIFF_TYPES`).",
+    "With it on, in both ANSI modes: `TIME` is `time(6)`, from `00:00:00` to `23:59:59.999999`; `CAST(TIMESTAMP_NTZ AS TIME)` keeps the microseconds; `<`, `greatest` and `ORDER BY` order by time of day, NULL placement as spark-null-order. `time_diff('MICROSECOND', TIME '00:00:00', t)` and `time_from_micros(n)` are inverses on 0 to 86399999999 (both bounds probed), and `time_from_micros` outside raises `DATETIME_FIELD_OUT_OF_BOUNDS`. `time_trunc` takes `HOUR` to `MICROSECOND`. `second(t)` drops the fraction, `extract(SECOND FROM t)` is a `decimal(8,6)`, and there is no `MICROSECOND` field of a `TIME` (`INVALID_EXTRACT_FIELD`). `TIME ± INTERVAL` raises `DATETIME_OVERFLOW` past midnight where the reference wraps.",
+    "Data: an Arrow `time64[us]` column and a Parquet `TIME` column read as `TimeType(6)` with their microseconds; `toArrow` gives `time64[ns]`, the same values.",
+    "sverify's Spark session sets `spark.sql.timeType.enabled` (`SPARK_CONF`), and a run of a plan with a time of day on a session without it is refused before it starts, naming the setting (`sverify_spark.engine.check_time_type`). `SparkDialect` writes a time of day's parts and `TIME + INTERVAL`'s wrap in integer microseconds through `time_diff` and `time_from_micros`, and truncation with `time_trunc`."
   ],
-  "reference": "`TIME ± INTERVAL` is refused (`time_interval_months`). Spark refuses `TIME` by default too.",
+  "reference": "A time of day is microseconds since midnight (`Time.timeOfDay`); `TIME + INTERVAL` wraps around midnight; `TIME ± INTERVAL` of months is refused (`time_interval_months`). sverify writes the wrap and the parts in integer microseconds, so Spark's raise past midnight is never reached.",
   "status": "no-finding",
   "evidence": "probe",
   "provenance": [
@@ -78,6 +89,43 @@
         }
       ],
       "notes": "Spark's SQL query tests at tag v4.3.0: the golden files under results/ run with ANSI on, those under results/nonansi/ with it off."
+    },
+    {
+      "checked_at": "2026-11-28",
+      "method": "probe",
+      "checked_by": "#2540 TIME PR (session types-casts-caff57), pyspark 4.3.0, Java 21.0.13, macOS arm64, local[1]; F287 S3/S4",
+      "evidence": [
+        {
+          "sql": "SELECT CAST(ts AS TIME) FROM VALUES (TIMESTAMP_NTZ'2024-01-01 03:00:00') AS v(ts)",
+          "observed": "setting unset or false: UNSUPPORTED_TIME_TYPE; true (also set at runtime): 03:00:00"
+        },
+        {
+          "sql": "SELECT TIME'01:00:00'; SELECT t FROM VALUES (TIME'12:00:00') AS s(t)",
+          "observed": "01:00:00 and 12:00:00 (time(6)) with the setting unset, false or true"
+        },
+        {
+          "sql": "SELECT time_diff('MICROSECOND', TIME'00:00:00', t), time_from_micros(time_diff(…)) = t, time_trunc('HOUR'|'MILLISECOND'|'MICROSECOND', t) FROM VALUES (TIME'00:00:00'), (TIME'00:00:00.000001'), (TIME'23:59:59.999999'), (NULL)",
+          "observed": "0, 1, 86399999999, NULL; round trip true; 23:00 / 23:59:59.999 / 23:59:59.999999 at the top; ansi on and off alike"
+        },
+        {
+          "sql": "SELECT time_from_micros(86400000000), time_from_micros(-1)",
+          "observed": "DATETIME_FIELD_OUT_OF_BOUNDS, ansi on and off"
+        },
+        {
+          "sql": "SELECT TIME'23:00:00' + INTERVAL 2 HOUR",
+          "observed": "DATETIME_OVERFLOW, ansi on and off"
+        },
+        {
+          "sql": "SELECT hour(t), minute(t), second(t), extract(SECOND FROM t) FROM … TIME'13:14:15.678901'",
+          "observed": "13, 14, 15, 15.678901 (decimal(8,6)); extract(MICROSECOND …) INVALID_EXTRACT_FIELD"
+        },
+        {
+          "note": "spark.createDataFrame(pyarrow time64[us]) and spark.read.parquet of a TIME column: TimeType(6), values kept; toArrow() gives time64[ns]"
+        },
+        {
+          "test": "engines/spark/tests/test_spark_time.py"
+        }
+      ]
     }
   ]
 }

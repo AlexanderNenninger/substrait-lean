@@ -17,6 +17,7 @@ sort orders its result.
 from __future__ import annotations
 
 import functools
+import json
 import os
 import re
 import sys
@@ -137,6 +138,8 @@ def spark_type(t: pa.DataType) -> str:
         return SPARK.type_name("time")
     if pa.types.is_date(t):
         return SPARK.type_name("date")
+    if pa.types.is_time(t):
+        return SPARK.type_name("tod")
     if pa.types.is_boolean(t):
         return SPARK.type_name("bool")
     if pa.types.is_string(t) or pa.types.is_large_string(t):
@@ -162,6 +165,8 @@ def arrow_type(t: pa.DataType) -> pa.DataType:
         if t.unit == "ns":
             raise TypeError(f"{t}: {NANOS}")
         return pa.timestamp("us")
+    if pa.types.is_time(t):
+        return pa.time64("us")
     if pa.types.is_string(t) or pa.types.is_large_string(t):
         return pa.string()
     if pa.types.is_list(t) or pa.types.is_large_list(t):
@@ -272,9 +277,38 @@ def run_df(
     """`run`, but the result stays a Spark `DataFrame`: nothing is collected.
     A table is an Arrow table or a handle on files (`sverify_spark.store`)."""
     spark = spark or session()
+    check_time_type(plan, spark)
     sql = to_sql(plan, SPARK, deterministic=deterministic, finite=finite)
     put_tables(tables, spark)
     return parse_sql(spark, sql)
+
+
+#: The setting a plan with a time of day needs (spark-time-type, F287).
+TIME_TYPE = "spark.sql.timeType.enabled"
+
+
+def _has_time_of_day(node: Any) -> bool:
+    if isinstance(node, dict):
+        return "precisionTime" in node or any(_has_time_of_day(v) for v in node.values())
+    if isinstance(node, list):
+        return any(_has_time_of_day(v) for v in node)
+    return False
+
+
+def check_time_type(plan: str | dict, spark: Any) -> None:
+    """Refuse, before the run, a plan with a time of day (TIME) on a session
+    without `spark.sql.timeType.enabled`: Spark 4.3 refuses a cast to TIME and
+    TIME arithmetic there (spark-time-type). sverify's own session sets it
+    (`SPARK_CONF`); a plan without a time of day reads nothing it changes."""
+    if str(spark.conf.get(TIME_TYPE, "false")).strip().lower() == "true":
+        return
+    if not _has_time_of_day(json.loads(plan) if isinstance(plan, str) else plan):
+        return
+    raise Unsupported(
+        f"this plan has a time of day (TIME), which Spark {spark.version} reads only with "
+        f"{TIME_TYPE} on (spark-time-type): turn it on with "
+        f'`spark.conf.set("{TIME_TYPE}", "true")`, or {DUCKDB_ONLY}'
+    )
 
 
 def _condition(e: BaseException) -> str | None:
