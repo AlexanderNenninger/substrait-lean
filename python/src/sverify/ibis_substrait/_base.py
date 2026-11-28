@@ -12,7 +12,7 @@ import functools
 import json
 import math
 from collections.abc import Callable, Iterable, Mapping
-from decimal import Decimal
+from decimal import Decimal, localcontext
 from typing import Any
 
 import ibis.expr.datatypes as dt
@@ -82,7 +82,10 @@ class Exprs:
         v = op.value if isinstance(op, ops.Literal) else None
         if _float_const(op) or (isinstance(v, int | Decimal) and not isinstance(v, bool)):
             d = _const_decimal(op) if _float_const(op) else Decimal(op.value)
-            if d == d.quantize(Decimal(1).scaleb(-s)):
+            # Exactly: the default context holds 28 digits, and a constant has up to 38.
+            with localcontext(_decimals.EXACT):
+                at_scale = d == d.quantize(Decimal(1).scaleb(-s))
+            if at_scale:
                 digits = len(str(abs(int(_decimals.scaled(d, s)))))
                 return decimal_literal(d, _decimal(max(digits, s, 1), s))
         e = self.translate(op)
