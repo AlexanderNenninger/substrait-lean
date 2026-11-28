@@ -146,7 +146,7 @@ with the facts that record them (the [ledgers](https://alexandernenninger.github
 list every fact). What to do about one:
 
 - Verify under the reference (the default, `semantics="portable"`), whose translation shims most
-  differences.
+  differences, in place of an engine's profile.
 - State the lenses that hide the difference: `rows="multiset"` for row
   order, `zeros="canon"` for the sign of a zero. A sum in another order is
   within the plan's bound, which a run accepts by default.
