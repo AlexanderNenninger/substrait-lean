@@ -157,8 +157,8 @@ CASES: list[Case] = [
 #: big for Snowflake and Spark, and Polars has no lowering yet.
 DATE_GUARDS = {"polars": "see #2540", "snowflake": "208 MB", "spark": "heap"}
 REFUSED: dict[str, dict[str, str]] = {
-    "timestamp delta": {"snowflake": "Snowflake is out of tree", "spark": "see #2540"},
-    "timestamp + column interval": {"snowflake": "Snowflake is out of tree", "spark": "see #2540"},
+    "timestamp delta": {"snowflake": "Snowflake is out of tree"},
+    "timestamp + column interval": {"snowflake": "Snowflake is out of tree"},
     "time + interval": {"snowflake": "Snowflake is out of tree"},
     "time truncate": {"snowflake": "Snowflake is out of tree"},
     "date + column months": DATE_GUARDS,

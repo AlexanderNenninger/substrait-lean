@@ -18,9 +18,11 @@ import functools
 from collections.abc import Mapping
 from typing import Any
 
+import sqlglot.expressions as sge
 from ibis.backends.sql.datatypes import PySparkType
 
-from sverify.sql_lift import Lifted, Profile, Surface, lift
+from sverify.plan_json import SqlUnsupported
+from sverify.sql_lift import IS_PREDICATES, Lifted, Profile, Surface, lift
 
 #: The `Profile` fields the lift reads from `Profile.spark`, by the (group,
 #: option) of their row in `substrait-check --options`'s `choices.spark`.
@@ -128,13 +130,15 @@ SYNTAX = frozenset(
 )
 
 
+#: The predicates Spark binds looser than a comparison: all of its grammar's
+#: (`predicate`), which apply to the whole comparison on their left, so
+#: `a = b IN (x)` is `(a = b) IN (x)` (SG-14).
+LOOSE = IS_PREDICATES | {"In", "Between", "Like", "ILike", "RegexpLike"}
+
+
 def _count_of_nothing(tree: Any) -> Any:
     """Refuse `count()`: Spark 4.3 counts no argument as 0 (the golden file
     `count.sql.out` L127), where the lift reads it as `count(*)`."""
-    import sqlglot.expressions as sge
-
-    from sverify.plan_json import SqlUnsupported
-
     for node in tree.find_all(sge.Count):
         if node.this is None and not node.expressions:
             raise SqlUnsupported(
@@ -184,6 +188,7 @@ def spark_sql() -> Surface:
         coerces=coerces,
         orders=orders,
         case_sensitive=True,
+        loose=LOOSE,
         rewrites=(_count_of_nothing,),
     )
 

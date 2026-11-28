@@ -59,11 +59,12 @@ Semantics are pinned to `Rel.eval` rather than left to Polars:
 
 from __future__ import annotations
 
+import functools
 import itertools
 import json
 import math
 import re
-from collections.abc import Callable, Collection, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Literal
@@ -307,8 +308,39 @@ def null_type(t: dict) -> DType:
 
 def struct_type(fields: list[DType]) -> DType:
     """A struct of these field dtypes. The model's structs are positional:
-    fields are named `f0`, `f1`, … (`conform` renames a column's)."""
+    a struct the plan builds names its fields `f0`, `f1`, …; a table's
+    struct keeps the names its read declares (`named_type`)."""
     return pl.Struct([pl.Field(f"f{i}", t) for i, t in enumerate(fields)])
+
+
+def positional_type(t: Any) -> DType:
+    """`t` with every struct's fields named `f0`, `f1`, …, nested ones too:
+    its shape, which is all the model sees of a struct."""
+    if isinstance(t, pl.Struct):
+        return struct_type([positional_type(f.dtype) for f in t.fields])
+    if isinstance(t, pl.List):
+        return pl.List(positional_type(t.inner))
+    return t
+
+
+def relabel(e: pl.Expr, have: Any, want: Any) -> pl.Expr:
+    """`e` of type `have` with the field names of `want`, a type of the same
+    shape (`positional_type`). Polars casts a struct by field name, nulling
+    the fields it does not find, so structs are renamed, never cast."""
+    if have == want or have == pl.Null:
+        return e
+    if isinstance(have, pl.Struct) and isinstance(want, pl.Struct):
+        hs, ws = have.fields, want.fields
+        if all(h.dtype == w.dtype for h, w in zip(hs, ws, strict=True)):
+            return e.struct.rename_fields([w.name for w in ws])
+        fields = [
+            relabel(e.struct.field(h.name), h.dtype, w.dtype).alias(w.name)
+            for h, w in zip(hs, ws, strict=True)
+        ]
+        return pl.when(e.is_null()).then(None).otherwise(pl.struct(fields))
+    if isinstance(have, pl.List) and isinstance(want, pl.List):
+        return e.list.eval(relabel(pl.element(), have.inner, want.inner))
+    return e
 
 
 def literal(lit: dict) -> tuple[Any, DType]:
@@ -403,6 +435,9 @@ def unify(a: DType, b: DType, what: str) -> DType:
         return b
     if b == pl.Null or a == b:
         return a
+    if positional_type(a) == positional_type(b):
+        # Structs of one shape: a table's field names win over `f0`, `f1`, ….
+        return b if a == positional_type(a) else a
     if is_decimal(a) and is_decimal(b) and a.scale == b.scale:  # pyrefly: ignore
         # One scale: the larger precision holds both (`Parse.decimalPassThrough`).
         return decimal_type(max(a.precision, b.precision), a.scale)  # pyrefly: ignore
@@ -779,6 +814,24 @@ def substr(s: Val, a: Val, n: int | None) -> pl.Expr:
     return pl.when(a.expr.is_null()).then(None).otherwise(s.expr.str.slice(lo, length))
 
 
+def rust_replacement(r: str) -> str:
+    """The reference's replacement `r` (`Text.rewriteOk`: `\\0` … `\\9` name
+    groups and `\\\\` is a backslash) as the `regex` crate's, which names
+    groups `${0}` … `${9}` and writes a literal `$` as `$$` (polars-regex)."""
+    out, k = [], 0
+    while k < len(r):
+        c = r[k]
+        if c == "\\" and k + 1 < len(r):
+            k += 1
+            c = r[k]
+            out.append(f"${{{c}}}" if c.isdigit() else c)
+        else:
+            out.append("$$" if c == "$" else c)
+        k += 1
+    return "".join(out)
+
+
+@functools.cache
 def regex_groups(p: str) -> int | None:
     """Entries of `regexp_match(s, p)` on a match (`_plan_read.regex_groups`).
     `None` if the pattern does not compile, asked of Polars, which compiles
@@ -1107,6 +1160,8 @@ class Exprs:
                 return self.round_to(self(arg_js[0]), arg_js[1])
             if name == "array_length" and len(arg_js) == 1:
                 return self.regex_match(arg_js[0])
+            if name in ("regexp_extract", "regexp_replace") and len(arg_js) >= 2:
+                return self.regex_rewrite(name, arg_js)
             if name == "replace" and len(arg_js) == 3:
                 # `Text.replace` is Python's `str.replace`, except that an empty
                 # pattern matches nowhere (D44).
@@ -1276,16 +1331,54 @@ class Exprs:
         args = [a["value"] for a in f.get("arguments", [])]
         if len(args) != 2:
             raise Unsupported("regexp_match with flags is not supported")
-        s, p = self(args[0]), self.constant(args[1], "a regular expression")
-        if s.dtype not in (pl.String, pl.Null) or not isinstance(p, str):
-            raise Unsupported(f"regexp_match of {s.dtype} and {p!r}")
-        groups = regex_groups(p)
-        if groups is None:
-            # The pattern is compiled whatever the input (`UnFn.issue`).
-            bad = issue(pl.lit(True), BadRegex, f"invalid regular expression {p!r}")
-            return Val(pl.lit(None, pl.Int64), pl.Int64, (*s.issues, bad))
+        s, p, groups, bad = self.regex_args("regexp_match", args, pl.Int64)
+        if bad is not None:
+            return bad
         found = s.expr.str.contains(p)
         return Val(pl.when(found).then(pl.lit(groups, pl.Int64)), pl.Int64, s.issues)
+
+    def regex_args(
+        self, name: str, args: list[dict], dtype: DType
+    ) -> tuple[Val, str, int, Val | None]:
+        """The text, the constant pattern and its group count
+        (`regex_groups`) of a regular expression's call, and the call's
+        value of type `dtype` where the pattern does not compile: NULL, with
+        the issue that raises it (`UnFn.issue`), since the pattern is
+        compiled whatever the input."""
+        s, p = self(args[0]), self.constant(args[1], "a regular expression")
+        if s.dtype not in (pl.String, pl.Null) or not isinstance(p, str):
+            raise Unsupported(f"{name} of {s.dtype} and {p!r}")
+        groups = regex_groups(p)
+        if groups is None:
+            bad = issue(pl.lit(True), BadRegex, f"invalid regular expression {p!r}")
+            return s, p, 0, Val(pl.lit(None, dtype), dtype, (*s.issues, bad))
+        return s, p, groups, None
+
+    def regex_rewrite(self, name: str, arg_js: list[dict]) -> Val:
+        """`regexp_extract(s, p, g)` and `regexp_replace(s, p, r[, 'g'])` of a
+        constant pattern (`UnFn.regexExtract`, `UnFn.regexReplace`, #50), with
+        the `regex` crate (polars-regex). Polars's `extract` is NULL where the
+        reference's is `''`: no match, a group that took no part, or no such
+        group. Its replacement names groups `${1}` where the reference's names
+        them `\\1`."""
+        s, p, _, bad = self.regex_args(name, arg_js, pl.String)
+        if bad is not None:
+            return bad
+        rest = [self.constant(a, f"{name}'s argument") for a in arg_js[2:]]
+        if name == "regexp_extract":
+            g = rest[0] if rest else 0
+            if not isinstance(g, int) or isinstance(g, bool) or g < 0:
+                raise Unsupported(f"regexp_extract's group {g!r}")
+            out = s.expr.str.extract(p, g).fill_null("")
+        else:
+            r, *flags = rest
+            if not isinstance(r, str) or flags not in ([], ["g"]):
+                raise Unsupported(f"regexp_replace with {r!r} and flags {flags!r}")
+            if flags:
+                out = s.expr.str.replace_all(p, rust_replacement(r))
+            else:
+                out = s.expr.str.replace(p, rust_replacement(r), n=1)
+        return Val(pl.when(s.expr.is_null()).then(None).otherwise(out), pl.String, s.issues)
 
     def substring(self, s: Val, a: Val, n: int | None, wrap: bool = True) -> Val:
         if s.dtype not in (pl.String, pl.Null) or a.dtype not in (pl.Int64, pl.Null):
@@ -1434,7 +1527,11 @@ class Exprs:
             then = self(clause["then"])
             taken = is_true(c.expr)
             dtype = unify(then.dtype, out.dtype, "IF branches")
-            value = pl.when(taken).then(then.expr).otherwise(out.expr)
+            value = (
+                pl.when(taken)
+                .then(relabel(then.expr, then.dtype, dtype))
+                .otherwise(relabel(out.expr, out.dtype, dtype))
+            )
             out = Val(
                 value.cast(dtype) if is_decimal(dtype) else value,
                 dtype,
@@ -1781,7 +1878,7 @@ class Exprs:
             t = unify(ta, tb, name)
             if name == "lt" and t not in (*ORDERED, pl.Null):
                 raise Unsupported(f"lt of {t}")
-            ka, kb = ordered(a.expr, t), ordered(b.expr, t)
+            ka, kb = ordered(relabel(a.expr, ta, t), t), ordered(relabel(b.expr, tb, t), t)
             return Val(ka == kb if name == "equal" else ka < kb, pl.Boolean, issues(a, b))
         raise Unsupported(f"unsupported function {name}/2 on {[ta, tb]}")
 
@@ -1991,17 +2088,31 @@ def guard(lf: pl.LazyFrame, vals: list[Val], checks: frozenset[str] = ALL_GUARDS
 Frame = tuple[pl.LazyFrame, list[DType]]
 
 
-def _nested_names(t: dict) -> int:
-    """How many names a type adds to a schema's flattened `names` below its own:
-    the fields of a struct (and theirs), the elements of lists and maps."""
-    ((kind, body),) = t.items()
-    if kind == "struct":
-        return sum(1 + _nested_names(c) for c in body.get("types", []))
-    if kind == "list":
-        return _nested_names(body["type"])
-    if kind == "map":
-        return _nested_names(body["key"]) + _nested_names(body["value"])
-    return 0
+def named_type(t: Any, names: Iterator[str]) -> DType:
+    """`t` with its structs' fields named from `names`, a schema's flattened
+    names below a column, in `_plan_read.nested_names`'s order."""
+    if isinstance(t, pl.Struct):
+        return pl.Struct([pl.Field(next(names), named_type(f.dtype, names)) for f in t.fields])
+    if isinstance(t, pl.List):
+        return pl.List(named_type(t.inner, names))
+    return t
+
+
+def read_types(schema: dict) -> list[DType]:
+    """The dtypes of a read's `baseSchema` (`type_of`), its structs' fields
+    named as the schema names them. An opaque column (D67) is `pl.Null`:
+    it is read as the table has it."""
+    names, out, i = schema.get("names", []), [], 0
+    for t in schema.get("struct", {}).get("types", []):
+        n = _plan_read.nested_names(t)
+        if _plan_read.holds_opaque(t):
+            out.append(pl.Null)
+        else:
+            below = names[i + 1 : i + 1 + n]
+            dtype = type_of(t)
+            out.append(named_type(dtype, iter(below)) if len(below) == n else dtype)
+        i += 1 + n
+    return out
 
 
 def top_level_names(schema: dict) -> list[str]:
@@ -2010,7 +2121,7 @@ def top_level_names(schema: dict) -> list[str]:
     names, out, i = schema.get("names", []), [], 0
     for t in schema.get("struct", {}).get("types", []):
         out.append(names[i])
-        i += 1 + _nested_names(t)
+        i += 1 + _plan_read.nested_names(t)
     return out
 
 
@@ -2064,10 +2175,8 @@ def conform(e: pl.Expr, have: DType, want: DType, where: str) -> pl.Expr:
         raise Unsupported(f"{where}: categorical strings are not supported")
     if have == pl.Null:
         return e.cast(want)
-    if isinstance(have, pl.Struct) and isinstance(want, pl.Struct):
-        hs, ws = have.fields, want.fields
-        if len(hs) == len(ws) and all(h.dtype == w.dtype for h, w in zip(hs, ws, strict=True)):
-            return e.struct.rename_fields([w.name for w in ws])
+    if positional_type(have) == positional_type(want):
+        return relabel(e, have, want)
     raise Unsupported(f"{where}: column has type {have}, the plan expects {want}")
 
 
@@ -2665,7 +2774,7 @@ class Translator:
         raw = schema.get("struct", {}).get("types", [])
         # An opaque column (D67) is read as the table has it: the plan carries it.
         opaque = [_plan_read.holds_opaque(t) for t in raw]
-        types = [pl.Null if o else type_of(t) for t, o in zip(raw, opaque, strict=True)]
+        types = read_types(schema)
         if "namedTable" in r:
             name = ".".join(r["namedTable"]["names"])
             if name not in self.tables:
@@ -2799,7 +2908,7 @@ class Translator:
                         raise Unsupported(f"{name} defaults must be literals")
                     v, dt = literal(args[2]["literal"])
                     unify(t, dt, f"{name} default")
-                    default = lit_expr(v, t if dt == pl.Null else dt)
+                    default = relabel(lit_expr(v, t if dt == pl.Null else dt), dt, t)
                 e = c.shift(offset if name == "lag" else -offset, fill_value=default)
             else:
                 spec = self.window_spec(ex, name, args, w, dtypes, sorts)
@@ -3257,7 +3366,10 @@ class Translator:
                 t = unify(t, ts[i], f"union column {i}")
             out.append(t)
         frames = [
-            lf.with_columns([pl.col(col(i)).cast(t) for i, t in enumerate(out)]) for lf, _ in inputs
+            lf.with_columns(
+                [relabel(pl.col(col(i)), ts[i], t).cast(t).alias(col(i)) for i, t in enumerate(out)]
+            )
+            for lf, ts in inputs
         ]
         return pl.concat(frames, how="vertical"), out
 
