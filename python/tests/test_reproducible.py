@@ -238,7 +238,7 @@ def test_a_min_of_integers_reads_no_zero_sign(con) -> None:
     t = con.table("t")
     report = sv.verify(t.group_by("x").aggregate(m=t.k.min()))
     assert not any(
-        d.get("group") == "agg.order" and d["option"] == "zero_sign" for d in report._depends
+        d.get("group") == "agg.order" and d["option"] == "zero_sign" for d in report._depends or []
     )
 
 
