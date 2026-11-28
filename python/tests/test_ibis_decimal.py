@@ -183,3 +183,28 @@ def test_duckdb_runs_decimal_plans_as_the_reference(con_ed, label):
     lean = rows(lean_values(json.dumps(inlined)))
     assert on_tables == lean
     assert duckdb(inlined) == lean
+
+
+#: A decimal constant past the 28 digits of Python's default context.
+WIDE = D("-9999999999999999999999999999999.99")
+
+
+@pytest.mark.parametrize("label", ["coalesce", "case", "isin"])
+def test_a_constant_past_28_digits_is_brought_to_a_scale_exactly(label):
+    """`rescaled` tested a constant against its new scale in the default
+    context, which raised `InvalidOperation` past 28 digits (#2680); the plan
+    now gives what DuckDB runs."""
+    t = ibis.table({"a": "decimal(38, 4)", "i": "int64"}, name="t")
+    e = {
+        "coalesce": t.select(r=t.a.fill_null(WIDE)),
+        "case": t.select(r=ibis.cases((t.i > 0, t.a), else_=WIDE)),
+        "isin": t.select(r=t.a.isin([WIDE, D(1)])),
+    }[label]
+    rows = [(D("1.5000"), 1), (None, -1)]
+    c = connect()
+    put_table(
+        c, "t", pa.table({"a": pa.array([r[0] for r in rows], pa.decimal128(38, 4)), "i": [1, -1]})
+    )
+    plan = json.dumps(to_substrait(e))
+    lean = [r[0] for r in lean_values(json.dumps(inline_tables(json.loads(plan), {"t": rows})))]
+    assert run_plan(c, written_plan(plan), "duckdb").column(0).to_pylist() == lean
