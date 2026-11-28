@@ -371,6 +371,57 @@ def test_decimal_comparison_across_scales_at_the_boundary(sign):
     assert [tuple(r.values()) for r in got.to_pylist()] == want
 
 
+#: Integers and decimals of three scales, each NULL in some row, for the
+#: comparisons across scales with a NULL operand (#2664).
+_NULLS = pa.table(
+    {
+        "i": pa.array([1, 2, None, 3, None, -2], pa.int64()),
+        "n": pa.array([1, 2, None, None, 3, -2], pa.int32()),
+        "d1": pa.array([D("1.5"), D("2.0"), D("2.5"), None, None, D("-1.5")], pa.decimal128(10, 1)),
+        "d3": pa.array(
+            [D("1.500"), D("2.001"), None, D("3.000"), None, D("-1.501")], pa.decimal128(18, 3)
+        ),
+    }
+)
+
+
+@pytest.mark.parametrize("op", ["=", "<>", "<", "<=", ">", ">="])
+@pytest.mark.parametrize(
+    ("a", "b"),
+    [
+        ("i", "d1"),
+        ("d1", "i"),
+        ("n", "d3"),
+        ("d1", "d3"),
+        ("d3", "d1"),
+        ("i", "1.5"),
+        ("2.25", "n"),
+    ],
+)
+def test_a_comparison_across_scales_with_a_null_operand_is_null(op, a, b):
+    """The writer compares across scales as integers, `L = ⌊H/m⌋ AND H mod m = 0`,
+    which was FALSE for a NULL `L` (`NULL AND FALSE`), so `a <> 1.5` kept a NULL
+    row (#2664). The reference (oracle A) and DuckDB running the written SQL
+    (oracle C) agree with DuckDB on the query, as a value and under NOT."""
+    from sverify_dev.lift import check
+
+    for query in (
+        f"SELECT {a} {op} {b} AS r FROM t",
+        f"SELECT count(*) AS r FROM t WHERE NOT ({a} {op} {b})",
+    ):
+        result = check(query, {"t": _NULLS})
+        assert result.ok, f"{query}: {result.stage}: {result.detail}"
+
+
+def test_a_filter_on_not_equal_across_scales_drops_null_rows():
+    """`t.i != 1.5` is NULL for a NULL `i`, so the filter drops the row on DuckDB (#2664)."""
+    c = sv.connect()
+    c.put("t", _NULLS.select(["i"]))
+    t = c.table("t")
+    got = sv.verify(t.filter(t.i != D("1.5"))).run(c, "duckdb")
+    assert sorted(got.column("i").to_pylist()) == [-2, 1, 2, 3]
+
+
 @pytest.mark.parametrize("p", [35, 36, 38])
 def test_the_average_of_a_wide_decimal_is_refused(p):
     """A decimal `AVG` is a `DECIMAL(p + 4, s + 4)`, which 38 digits hold up to p = 34;
