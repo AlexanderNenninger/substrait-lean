@@ -498,13 +498,20 @@ it is the reference's. The soundness does not rest on Spark evaluating only the 
 branch a row takes (S4): the native branch's value is discarded where the guard holds.
 There the native cast returns at `2⁶³` (spark-cast-double-to-int, ruling 290's P6), and it
 raises only where the reference raises, past `2⁶³`, at NaN and `±∞`; `TRY_CAST` raises
-nowhere. There Spark reports the guard's error, the reference's `badCast`, never the
-cast's own, on a column and on a folded constant (the fact's guard probe, S3). -/
+nowhere. The guard covers both sides, `2⁶³` and above and `-(2⁶³ + 2¹¹)` and below, so
+Spark reports the guard's error, the reference's `badCast`, never the cast's own, on a
+column and on a folded constant (the fact's guard probe, S3). -/
 
-/-- `#0` is a double of `2⁶³` or more, or NaN (canonical codes order NaN above `+∞`). -/
+/-- The code of the double `-(2⁶³ + 2¹¹)`, the largest double below `-2⁶³`. -/
+def codeBelow : Int := -(2 * (((2 ^ 63 + 2 ^ 11) * FloatCode.K : Nat) : Int) + 1)
+
+/-- `#0` is a double of `2⁶³` or more, or NaN (canonical codes order NaN above `+∞`), or
+at most `-(2⁶³ + 2¹¹)`, the largest double below `-2⁶³`: where the reference raises, so the
+error is the guard's, with the reference's issue kind, on both sides (S3). -/
 def ftoiGuard : Expr :=
   .bin .and (.un (.isNum .float) (.field 0))
-    (.un .not (.bin .lt (.field 0) (.lit (.float Spark.code2_63))))
+    (.bin .or (.un .not (.bin .lt (.field 0) (.lit (.float Spark.code2_63))))
+      (.un .not (.bin .lt (.lit (.float codeBelow)) (.field 0))))
 
 /-- `CASE WHEN ftoiGuard THEN error ELSE CAST(#0 AS BIGINT) END`. -/
 def ftoiTemplate : Expr :=
@@ -542,6 +549,40 @@ theorem toInt?_code2_63 : FloatCode.toInt? Spark.code2_63 = some (2 ^ 63) := by
   rfl
 
 omit [Boxes.Ambient] in
+theorem canon_codeBelow : FloatCode.canon codeBelow = codeBelow := by
+  have hb := FloatCode.big_lt_maxMag
+  have hK := FloatCode.K_pos
+  have h2 : (2 ^ 63 + 2 ^ 11) * FloatCode.K < FloatCode.maxMag := by
+    rw [FloatCode.maxMag_eq]
+    have : 2 ^ 63 + 2 ^ 11 < (2 ^ 53 - 1) * 2 ^ 971 := by decide
+    exact Nat.mul_lt_mul_of_pos_right this hK
+  apply fp64.canon_eq_self
+  have hZ := fp64.negZero_eq; have hY := fp64.negNan_eq
+  have e : (FloatCode.maxMag : Int) = fp64.maxMag := rfl
+  constructor <;> (unfold codeBelow; omega)
+
+omit [Boxes.Ambient] in
+theorem toInt?_codeBelow : FloatCode.toInt? codeBelow = some (-(2 ^ 63 + 2 ^ 11)) := by
+  have hK := FloatCode.K_pos
+  have h2 : (2 ^ 63 + 2 ^ 11) * FloatCode.K < FloatCode.maxMag := by
+    rw [FloatCode.maxMag_eq]
+    have : 2 ^ 63 + 2 ^ 11 < (2 ^ 53 - 1) * 2 ^ 971 := by decide
+    exact Nat.mul_lt_mul_of_pos_right this hK
+  have hm : FloatCode.mag codeBelow = (2 ^ 63 + 2 ^ 11) * FloatCode.K := by
+    unfold FloatCode.mag codeBelow; omega
+  unfold FloatCode.toInt?
+  rw [hm]
+  simp only [show ¬ FloatCode.maxMag < (2 ^ 63 + 2 ^ 11) * FloatCode.K from by omega, ite_false,
+    show codeBelow < 0 from by unfold codeBelow; omega, ite_true, Nat.mul_div_cancel _ hK]
+  rfl
+
+omit [Boxes.Ambient] in
+/-- At `-(2⁶³ + 2¹¹)` and below, the reference's truncation leaves 64 bits. -/
+theorem toInt?_below {c : Int} (h : ¬ codeBelow < FloatCode.canon c) :
+    ∀ i, FloatCode.toInt? (FloatCode.canon c) = some i → i ≤ -(2 ^ 63 + 2 ^ 11) := fun i hi =>
+  FloatCode.toInt?_mono (by omega) hi toInt?_codeBelow
+
+omit [Boxes.Ambient] in
 /-- At `2⁶³` and above, the reference's truncation leaves 64 bits, or has no integer. -/
 theorem toInt?_above {c : Int} (h : ¬ FloatCode.canon c < Spark.code2_63) :
     ∀ i, FloatCode.toInt? (FloatCode.canon c) = some i → 2 ^ 63 ≤ i := fun i hi =>
@@ -557,11 +598,13 @@ omit [Boxes.Ambient] in
 theorem and3_true_bool (b : Bool) : and3 (.bool true) (.bool b) = .bool b := by cases b <;> rfl
 
 theorem ftoiGuard_eval (v : Value) : ftoiGuard.evalP Profile.spark [v] = .ok (match v with
-    | .float c => .bool (!decide (FloatCode.canon c < Spark.code2_63))
+    | .float c => .bool (!decide (FloatCode.canon c < Spark.code2_63) ||
+        !decide (codeBelow < FloatCode.canon c))
     | _ => .bool false) := by
   simp only [ftoiGuard, Expr.evalP, List.getD_cons_zero, Outcome.ok_bind, spark_isNum, spark_lt,
-    spark_and, spark_not]
-  cases v <;> simp [Value.isNum, BinFn.apply, canon_code2_63, and3_true_bool] <;> rfl
+    spark_and, spark_not, spark_or]
+  cases v <;> simp [Value.isNum, BinFn.apply, canon_code2_63, canon_codeBelow, and3_true_bool,
+    or3_bool] <;> rfl
 
 /-- **P1 (ruling 290): the native cast is reached only where Spark's is the reference's.**
 Where `ftoiGuard` does not hold, the argument is not `Spark.ftoiExcepted`. -/
@@ -571,22 +614,44 @@ theorem ftoi_native_not_excepted {v : Value}
   cases v <;> simp_all [Spark.ftoiExcepted]
   omega
 
+omit [Boxes.Ambient] in
+/-- Where the guard holds, the reference raises (`ftoi`) or gives NULL (`ftoiOrNull`):
+the truncation has no integer or leaves 64 bits. -/
+theorem ftoi_out {c : Int}
+    (h : ¬ (FloatCode.canon c < Spark.code2_63 ∧ codeBelow < FloatCode.canon c)) :
+    ∀ i, FloatCode.toInt? (FloatCode.canon c) = some i → ¬ (-(2 ^ 63) ≤ i ∧ i ≤ 2 ^ 63 - 1) := by
+  intro i hi hr
+  by_cases hc : FloatCode.canon c < Spark.code2_63
+  · have := toInt?_below (fun hl => h ⟨hc, hl⟩) i hi; omega
+  · have := toInt?_above hc i hi; omega
+
 theorem ftoi_agree (v : Value) :
     (ftoiTemplate.evalP Profile.spark [v]).Agree (Profile.reference.un .ftoi v) := by
   simp only [ftoiTemplate, Expr.evalP, List.getD_cons_zero, ftoiGuard_eval, Outcome.ok_bind,
     spark_ftoi, spark_raise]
   cases v
   case float c =>
-    by_cases hc : FloatCode.canon c < Spark.code2_63
-    · simp [hc, Value.isTrue, Outcome.agree_refl]
-    · simp only [hc, decide_false, Bool.not_false, Value.isTrue, ite_true]
+    by_cases hin : FloatCode.canon c < Spark.code2_63 ∧ codeBelow < FloatCode.canon c
+    · simp [hin.1, hin.2, Value.isTrue, Outcome.agree_refl]
+    · have hg : (!decide (FloatCode.canon c < Spark.code2_63) ||
+          !decide (codeBelow < FloatCode.canon c)) = true := by
+        simp only [Bool.or_eq_true, Bool.not_eq_true', decide_eq_false_iff_not]
+        by_cases hc : FloatCode.canon c < Spark.code2_63
+        · exact .inr (fun hl => hin ⟨hc, hl⟩)
+        · exact .inl hc
+      simp only [hg, Value.isTrue, ite_true]
       simp only [Profile.reference, UnFn.issue, raiseIf]
       cases ht : FloatCode.toInt? (FloatCode.canon c) with
       | none => simp [Outcome.Agree, Issue.isError]
       | some i =>
-        have := toInt?_above hc i ht
-        have hm : ¬ i ≤ FloatCode.maxI64 := by unfold FloatCode.maxI64; omega
-        have hn : inI64 i = false := by simp [inI64, between, hm]
+        have := ftoi_out hin i ht
+        have hn : inI64 i = false := by
+          unfold inI64 between FloatCode.minI64 FloatCode.maxI64
+          by_cases h1 : -(2 ^ 63) ≤ i
+          · by_cases h2 : i ≤ 2 ^ 63 - 1
+            · exact absurd ⟨h1, h2⟩ this
+            · simp; omega
+          · simp; omega
         simp [hn, Outcome.Agree, Issue.isError]
   all_goals simp [Value.isTrue, Outcome.agree_refl]
 
@@ -596,15 +661,27 @@ theorem ftoiOrNull_agree (v : Value) :
     spark_ftoiOrNull]
   cases v
   case float c =>
-    by_cases hc : FloatCode.canon c < Spark.code2_63
-    · simp [hc, Value.isTrue, Outcome.agree_refl]
-    · simp only [hc, decide_false, Bool.not_false, Value.isTrue, ite_true]
+    by_cases hin : FloatCode.canon c < Spark.code2_63 ∧ codeBelow < FloatCode.canon c
+    · simp [hin.1, hin.2, Value.isTrue, Outcome.agree_refl]
+    · have hg : (!decide (FloatCode.canon c < Spark.code2_63) ||
+          !decide (codeBelow < FloatCode.canon c)) = true := by
+        simp only [Bool.or_eq_true, Bool.not_eq_true', decide_eq_false_iff_not]
+        by_cases hc : FloatCode.canon c < Spark.code2_63
+        · exact .inr (fun hl => hin ⟨hc, hl⟩)
+        · exact .inl hc
+      simp only [hg, Value.isTrue, ite_true]
       simp only [Profile.reference, UnFn.issue, raiseIf, UnFn.apply]
       cases ht : FloatCode.toInt? (FloatCode.canon c) with
       | none => simp [Outcome.Agree]
       | some i =>
-        have := toInt?_above hc i ht
-        have hn : fitsBits 64 i = false := by simp [fitsBits, between]; omega
+        have := ftoi_out hin i ht
+        have hn : fitsBits 64 i = false := by
+          unfold fitsBits between
+          by_cases h1 : -(2 ^ 63) ≤ i
+          · by_cases h2 : i ≤ 2 ^ 63 - 1
+            · exact absurd ⟨h1, h2⟩ this
+            · simp; omega
+          · simp; omega
         simp [hn, Outcome.Agree]
   all_goals simp [Value.isTrue, Outcome.agree_refl]
 

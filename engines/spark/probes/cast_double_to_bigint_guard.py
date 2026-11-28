@@ -3,9 +3,10 @@ and the native `CAST` would raise too (ruling 290, S3 and P6, #2630).
 
 Run: python cast_double_to_bigint_guard.py
 
-The template as the Spark dialect writes it, `CASE WHEN x IS NOT NULL AND NOT (x < 2^63)
-THEN <sverify's raise> ELSE CAST(x AS BIGINT) END`, on a column and on a constant Spark
-folds, at the next double above 2^63, 1e19, NaN, +inf and 2^63. Prints whose error the
+The template as the Spark dialect writes it, `CASE WHEN x IS NOT NULL AND (NOT (x < 2^63) OR
+NOT (-(2^63 + 2^11) < x)) THEN <sverify's raise> ELSE CAST(x AS BIGINT) END`, on a column and
+on a constant Spark folds, at 2^63, the next double above it, 1e19, NaN, +inf, -inf, the next
+double below -2^63, and -2^63 and the smallest double above it (which cast). Prints whose error the
 query raises: the guard's (sverify's message, the reference's issue kind) or CAST's."""
 
 import math
@@ -17,7 +18,8 @@ FAIL = (
     "'sverify: CAST to BIGINT out of range: ', CAST(x AS STRING))) END) AS BIGINT)"
 )
 TEMPLATE = (
-    "(CASE WHEN (x IS NOT NULL AND NOT (x < CAST('9.223372036854775808E18' AS DOUBLE))) "
+    "(CASE WHEN (x IS NOT NULL AND (NOT (x < CAST('9.223372036854775808E18' AS DOUBLE)) OR "
+    "NOT (CAST('-9.223372036854777856E18' AS DOUBLE) < x))) "
     f"THEN {FAIL} ELSE CAST(x AS BIGINT) END)"
 )
 CASES = [
@@ -26,6 +28,10 @@ CASES = [
     ("NaN", math.nan),
     ("+inf", math.inf),
     ("2^63", 2.0**63),
+    ("-inf", -math.inf),
+    ("next below -2^63", math.nextafter(-(2.0**63), -math.inf)),
+    ("-2^63", -(2.0**63)),
+    ("smallest above -2^63", math.nextafter(-(2.0**63), 0.0)),
 ]
 
 
