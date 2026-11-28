@@ -9,6 +9,7 @@ plans of the SQL here.
 """
 
 import json
+from decimal import Context
 from decimal import Decimal as D
 
 import duckdb
@@ -558,3 +559,47 @@ def test_a_38_digit_decimal_literal_verifies_and_compares_exactly():
     t = c.table("t")
     report = sv.verify(t.select(hit=t.v == ibis.literal(top, "decimal(38, 0)")))
     assert report.run(c, "duckdb").column("hit").to_pylist() == [True, False]
+
+
+# -- #2668: a decimal of scale 20 or more on DuckDB ------------------------------
+
+
+@pytest.mark.parametrize("s", [0, 1, 19, 20, 21, 30, 37, 38])
+def test_a_decimal_of_any_scale_writes_its_unscaled_integer_on_duckdb(s):
+    """`_unscaled` gives `x · 10ˢ` exactly at full width, where `f · 10ˢ` of the
+    fraction raised from scale 20 on (#2668): the largest values, both signs,
+    tens and NULL."""
+    from sverify_duckdb.dialect import DuckDBDialect
+
+    big = 10**38 - 1
+    units = [0, 1, -1, big, -big, 10**s // 2, -(10**s) // 3, big // 7, 5 * 10 ** min(s, 37)]
+    values = [D(f"{u}e-{s}") for u in units if abs(u) <= big] + [None]
+    con = duckdb.connect()
+    con.register("t", pa.table({"x": pa.array(values, pa.decimal128(38, s))}))
+    got = con.sql(f"SELECT x, {DuckDBDialect._unscaled('x', s)} FROM t").fetchall()
+    wide = Context(prec=80)
+    assert [u for _, u in got] == [None if x is None else int(x.scaleb(s, wide)) for x, _ in got]
+
+
+@pytest.mark.parametrize("s", [20, 30, 36])
+def test_comparing_and_averaging_decimals_of_a_wide_scale_runs_on_duckdb(s):
+    """A comparison across scales and a decimal `AVG` read `_unscaled`, which
+    raised on DuckDB from scale 20 on (#2668); oracles A and C agree now."""
+    from sverify_dev.lift import check
+
+    wide = [D("0.5"), D("-0.25"), None, D("0.1"), D("-0.999")]
+    t = pa.table(
+        {
+            "a": pa.array(
+                [D("0.50"), D("-0.25"), D("1.00"), None, D("-1.00")], pa.decimal128(38, 2)
+            ),
+            "g": pa.array([1, 1, 2, 2, 2], pa.int64()),
+            "b": pa.array([v and v.scaleb(0) for v in wide], pa.decimal128(38, s)),
+        }
+    )
+    for query in (
+        "SELECT a = b AS r, a < b AS s, b < a AS u, a <> b AS v, g <= b AS w FROM t",
+        "SELECT g, avg(CAST(b AS DECIMAL(30, 20))) AS m FROM t GROUP BY g",
+    ):
+        result = check(query, {"t": t})
+        assert result.ok, f"{query}: {result.stage}: {result.detail}"

@@ -127,14 +127,15 @@ class DuckDBDialect(Dialect):
         # raises on NaN, ±inf and values outside 64 bits. The template's cast is
         # the BIGINT: no wrap-around to cast back.
         # Without the table's entry, the hand-written truncation: a bare cast would round.
-        low = self.lowered("Substrait.UnFn.ftoi", [x], "float")
-        return low if low is not None else f"CAST(trunc({x}) AS BIGINT)"
+        return self.lowered("Substrait.UnFn.ftoi", [x], "float") or f"CAST(trunc({x}) AS BIGINT)"
 
     def float_to_int_or_null(self, x: str) -> str:
         # NULL where `float_to_int` raises: the template's `TRY_CAST` of the
         # truncated value (`Lowering.ftoiOrNull_agree`).
-        low = self.lowered("Substrait.UnFn.ftoiOrNull", [x], "float")
-        return low if low is not None else f"TRY_CAST(trunc({x}) AS BIGINT)"
+        return (
+            self.lowered("Substrait.UnFn.ftoiOrNull", [x], "float")
+            or f"TRY_CAST(trunc({x}) AS BIGINT)"
+        )
 
     def lowered(
         self, fn: str, args: list[str], kind: Kind, consts: Sequence[float | int | None] = ()
@@ -157,17 +158,15 @@ class DuckDBDialect(Dialect):
     def float_round(self, x: str) -> str:
         # DuckDB's `ROUND` of a negative value that rounds to zero is `-0.0`, the
         # reference's `0.0`: the proved template (`round_zero_sign`).
-        low = self.lowered("Substrait.UnFn.fround", [x], "float")
-        return low if low is not None else super().float_round(x)
+        return self.lowered("Substrait.UnFn.fround", [x], "float") or super().float_round(x)
 
     def float_round_even(self, x: str) -> str:
         # `round_even(x, 0)`, with the same zero-sign template (`round_zero_sign`, D55).
         low = self.lowered("Substrait.UnFn.froundEven", [x], "float")
-        return low if low is not None else super().float_round_even(x)
+        return low or super().float_round_even(x)
 
     def float_ceil(self, x: str) -> str:
-        low = self.lowered("Substrait.UnFn.fceil", [x], "float")
-        return low if low is not None else super().float_ceil(x)
+        return self.lowered("Substrait.UnFn.fceil", [x], "float") or super().float_ceil(x)
 
     def row_ordinal(self) -> str:
         return "rowid"
@@ -176,11 +175,21 @@ class DuckDBDialect(Dialect):
     def _unscaled(x: str, s: int) -> str:
         """The integer `x · 10ˢ` of a decimal of scale `s`, as a HUGEINT, without
         the product (DuckDB's `DECIMAL(38) * 10ˢ` raises where `x` has more
-        than `38 - s` integer digits): the integer part, then the fraction."""
+        than `38 - s` integer digits): the integer part, then the fraction.
+        The fraction `f` keeps scale `s`, so `f · 10ˢ` needs `2s` digits; past
+        scale 19 it is split at 19 places (#2668), `TRUNC(f, 19) · 10¹⁹` and
+        the rest, which is below `10⁻¹⁹` and so exact at scale `s - 19` once
+        multiplied by `10¹⁹`: no step needs more than 38 digits."""
         if not s:
             return f"CAST({x} AS HUGEINT)"
         whole = f"CAST(TRUNC({x}) AS HUGEINT) * {10**s}"
-        return f"({whole} + CAST(({x} - TRUNC({x})) * {10**s} AS HUGEINT))"
+        f = f"({x} - TRUNC({x}))"
+        if s <= 19:
+            return f"({whole} + CAST({f} * {10**s} AS HUGEINT))"
+        hi = f"TRUNC({f}, 19)"
+        top = f"CAST(CAST({hi} AS DECIMAL(38, 19)) * {10**19} AS HUGEINT) * {10 ** (s - 19)}"
+        rest = f"CAST(({f} - {hi}) * {10**19} AS DECIMAL(38, {s - 19}))"
+        return f"({whole} + {top} + CAST({rest} * {10 ** (s - 19)} AS HUGEINT))"
 
     def decimal_to_str(self, a: str, p: int, s: int) -> str:
         """DuckDB prints a `DECIMAL(p, p)` without its integer part (`.500`): the text of the
