@@ -743,7 +743,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     ap.add_argument("files", nargs="*", help="golden files under results/, without .sql.out")
     ap.add_argument("--write", action="store_true", help="rewrite the ledgers and the summary")
-    ap.add_argument("--check", action="store_true", help="compare with the ledgers")
+    ap.add_argument(
+        "--check",
+        action="store_true",
+        help="compare with the ledgers (with --control: with control.json)",
+    )
     ap.add_argument("--control", action="store_true", help="run the control (needs a JVM)")
     ap.add_argument("--no-control", action="store_true", help="judge without control.json")
     args = ap.parse_args(argv)
@@ -752,6 +756,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.control:
         found = control(root, rels)
         stored = json.loads(CONTROL.read_text()) if CONTROL.exists() else {}
+        if args.check:  # the live comparison: Spark still gives what control.json says
+            moved = [
+                f"{_area(rel)}:{line}: control {stored.get(rel, {}).get(line)} -> {ok}"
+                for rel, lines in found.items()
+                for line, ok in lines.items()
+                if stored.get(rel, {}).get(line) != ok
+            ]
+            print("\n".join(moved) or f"control: {len(found)} file(s) as control.json says")
+            return 1 if moved else 0
         LEDGERS.mkdir(parents=True, exist_ok=True)
         CONTROL.write_text(json.dumps({**stored, **found}, indent=1, sort_keys=True) + "\n")
         n = sum(len(v) for v in found.values())

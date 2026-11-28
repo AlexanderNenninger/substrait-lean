@@ -123,6 +123,17 @@ def test_collated_and_qualified_tables_are_not_read() -> None:
 
 
 @needs_repo
+def test_no_disagreement_is_stored_without_its_issue() -> None:
+    """A disagreement is a lift or model finding: fixed before its ledger is
+    stored, or recorded with the issue that tracks it."""
+    for p in sorted(sr.LEDGERS.glob("*.json")):
+        if p == sr.CONTROL:
+            continue
+        for r in json.loads(p.read_text())["results"]:
+            assert r["cls"] != "disagree" or r.get("issue"), f"{p.stem}:{r['line']}"
+
+
+@needs_repo
 def test_the_ledgers_count_their_results() -> None:
     for p in sorted(sr.LEDGERS.glob("*.json")):
         if p == sr.CONTROL:
