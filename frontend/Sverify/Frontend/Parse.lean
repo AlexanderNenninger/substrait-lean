@@ -376,7 +376,13 @@ def _root_.Substrait.Expr.kind (cols : List Kind) : Expr → Kind
   | .ifThen _ (.lit v) e => match e with
     | .lit _ => litKind v
     | _ => e.kind cols
-  | .ifThen _ t _ => t.kind cols
+  -- Decimal branches of one scale may have other integer digits (the Ibis
+  -- producer brings each to the common scale only): the widest (#2693).
+  | .ifThen _ t e => match t.kind cols with
+    | .dec p s => match e.kind cols with
+      | .dec p' s' => if s == s' then .dec (max p p') s else .dec p s
+      | _ => .dec p s
+    | k => k
   | .hof .anyMatch _ _ | .hof .allMatch _ _ => .bool
   | .hof .filter l _ => l.kind cols
   -- The body's kind over the element's.
