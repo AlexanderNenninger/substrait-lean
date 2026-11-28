@@ -600,7 +600,7 @@ def test_the_star_chain_rule_matches_duckdb():
     con = duckdb.connect()
     for t, cs in cols.items():
         con.execute(f"CREATE TABLE {t} AS SELECT " + ", ".join(f"1 AS {c}" for c in cs))
-    schema = {t: dict.fromkeys(cs, "int") for t, cs in cols.items()}
+    schema: dict[str, object] = {t: dict.fromkeys(cs, "int") for t, cs in cols.items()}
     forms = ["NATURAL JOIN {}", "JOIN {} USING (k)", "JOIN {} USING (x)", "JOIN {} USING (k, x)",
              "JOIN {} ON a.k = {}.k", "CROSS JOIN {}"]  # fmt: skip
     allowed = 0
@@ -615,7 +615,9 @@ def test_the_star_chain_rule_matches_duckdb():
             except duckdb.Error:
                 continue  # DuckDB refuses it too (an ambiguous name)
             allowed += 1
-            assert len(qualify(tree, schema=schema, dialect="duckdb").selects) == want, q
+            got = qualify(tree, schema=schema, dialect="duckdb")
+            assert isinstance(got, sg.exp.Select)
+            assert len(got.selects) == want, q
     assert allowed >= 4  # NATURAL twice, USING (k) or (x) twice, USING (k, x) twice
 
 
