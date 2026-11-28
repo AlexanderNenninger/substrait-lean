@@ -162,10 +162,10 @@ def test_a_decimal_to_bigint_is_the_entry_at_every_scale():
     for p, s, x, want in [(10, 2, "-2.50", -2), (10, 2, "2.99", 2), (38, 38, "0." + "9" * 38, 0),
                           (38, 38, "-0." + "9" * 38, 0), (20, 1, "-0.5", 0)]:  # fmt: skip
         lit = f"CAST('{x}' AS DECIMAL({p},{s}))"
-        got, ty = con.execute(
+        row = con.execute(
             f"SELECT {D.decimal_to_int(lit)}, typeof({D.decimal_to_int(lit)})"
         ).fetchone()
-        assert (got, ty) == (want, "BIGINT"), (p, s, x)
+        assert row == (want, "BIGINT"), (p, s, x)
 
 
 def test_a_decimal_to_bigint_past_18_digits_is_narrow_checked():
@@ -177,7 +177,7 @@ def test_a_decimal_to_bigint_past_18_digits_is_narrow_checked():
     assert "AS HUGEINT)" in sql and "NOT BETWEEN" in sql, sql
     out = duck.execute(sql).fetchall()
     assert sorted(r[0] for r in out) == [-(2**63 - 1), 2**63 - 1]
-    assert duck.execute(f"SELECT typeof(r) FROM ({sql})").fetchone()[0] == "BIGINT"
+    assert duck.execute(f"SELECT typeof(r) FROM ({sql})").fetchone() == ("BIGINT",)
     sql_up, duck_up = _verified_sql(25, 1, [str(2**63) + ".0"])
     with pytest.raises(duckdb.Error, match="64-bit integer out of range"):
         duck_up.execute(sql_up).fetchall()
