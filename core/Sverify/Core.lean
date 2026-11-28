@@ -50,5 +50,6 @@ import Sverify.Core.Ties
 import Sverify.Core.Time
 import Sverify.Core.Value
 import Sverify.Core.Window
+import Sverify.Core.WriteSorts
 /-! The core (#1189): the reference's semantics. It imports nothing but
 Lean, which the standalone build of this package checks. -/

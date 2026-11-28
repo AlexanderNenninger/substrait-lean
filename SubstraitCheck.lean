@@ -62,7 +62,7 @@ def delta (plan : Plan) : IO UInt32 := do
   -- `Rel.weighted_eval` needs the delta plan to be incremental and well-formed.
   if !d.isIncremental || !d.checkWF (Write.deltaCatalog plan) then
     IO.eprintln "the delta plan failed its static checks"; return 2
-  IO.println (Write.writeDeltaPlan plan d).compress
+  IO.println (Write.writeDeltaPlan plan d.writeSorts).compress
   return 0
 
 /-- `--reads`: the columns of each table the plan needs. `Rel.zeval_prune`
@@ -312,8 +312,10 @@ def write (plan : Plan) : IO UInt32 := do
   if plan.root.decimalOps && !Write.roundtrips plan then
     IO.eprintln "error: this decimal arithmetic cannot be written for the engines yet (#27)"
     return 1
-  -- Arguments of nested calls become columns (`Parse.Plan.writtenRoot`).
-  IO.println (Write.writePlan (Write.planSchemas plan) plan.catalog plan.writtenRoot plan.names).compress
+  -- Arguments of nested calls become columns (`Parse.Plan.writtenRoot`), and
+  -- every sort key states its placement (`Rel.writeSorts`, ruling 289 O1).
+  IO.println (Write.writePlan (Write.planSchemas plan) plan.catalog plan.writtenRoot.writeSorts
+    plan.names).compress
   return 0
 
 open Lean (Json toJson) in

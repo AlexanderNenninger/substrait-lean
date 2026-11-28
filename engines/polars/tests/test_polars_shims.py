@@ -20,7 +20,7 @@ import pytest
 import sverify as sv
 from _repo import ROOT, needs_repo
 from _zero import one_zero
-from sverify.engine import connect, run_plan, substrait_json, written_plan
+from sverify.engine import connect, run_plan, stated_plan, substrait_json, written_plan
 from sverify.ibis_substrait import to_substrait_json
 from sverify.testing import inline_tables, lean_rows, lean_values
 from sverify_polars import engine as polars_engine
@@ -296,8 +296,9 @@ def test_polars_puts_nulls_first_and_the_shim_states_each_key():
 
 def test_an_unspecified_direction_is_ascending_with_nulls_last():
     """D6/D8: `SORT_DIRECTION_UNSPECIFIED` (left out of protobuf's JSON) is
-    the model's default `SortKey`. Lean's parser refuses it until step 1c, so
-    the plan with the stated direction is the oracle."""
+    the model's default `SortKey`. `stated_plan` writes it as the reference
+    reads it (`Rel.writeSorts`, ruling 289 O1), so the plan with the stated
+    direction is the oracle, and the writer takes stated keys only."""
     con = connect()
     con.create("r", INTS, SORTABLE)
     plan = json.loads(
@@ -317,7 +318,10 @@ def test_an_unspecified_direction_is_ascending_with_nulls_last():
                 k.pop("direction", None)
             else:
                 k["direction"] = unspecified
-        assert rows_of(polars_engine.run(plan, {"r": con._arrow["r"]})) == stated
+        with pytest.raises(AssertionError, match="internal error"):
+            polars_engine.run(plan, {"r": con._arrow["r"]})
+        written = stated_plan(json.dumps(plan))
+        assert rows_of(polars_engine.run(written, {"r": con._arrow["r"]})) == stated
     assert [a for _, a in stated][-2:] == [None, None]
 
 

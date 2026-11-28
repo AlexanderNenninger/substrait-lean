@@ -196,6 +196,7 @@ declares no instance. An engine's theorems name the instance: DuckDB's is
 | `Forall2.lean` | `Forall2`, lists related element by element |
 | `Reflect.lean` | Boolean checks the tables are proved with, by reflection |
 | `Window.lean` | Window functions over partitions, orders and frames |
+| `WriteSorts.lean` | Every sort key with its NULL placement written as the reference reads it, a clustered key sorted in its direction (`Rel.writeSorts`, #2539): the same rows (`Rel.eval_writeSorts`), idempotent (`Rel.writeSorts_writeSorts`), the identity where every key is stated (`Rel.sortsStatedB`) |
 | `Aggregate.lean` | `GROUP BY` and the measures; the trusted bounds of double sums |
 | `Rel.lean` | The relational operators, arity, well-formedness and `Rel.eval`, one evaluator for the reference and an engine's functions |
 | `OrderAllowed.lean` | `Rel.OrderAllowed`, the results of every order the reference leaves open, and `Rel.eval` as one of them |
@@ -316,6 +317,7 @@ the guard. The modules below it import it as
 | `Sound.lean` | What an engine's model is sound for (`Engine.Sound`), guard elimination's side condition, and verified contracts on an engine (#900) |
 | `Tables.lean` | The table machinery: the observation rows' constructors and evidence, what reruns give (`withReruns`), `EngineProfile` (the tables the checker reports per profile) and its checks, and the JSON a table is reported in |
 | `Transfer.lean` | The options a plan meets, and transfer between profiles |
+| `RelShims.lean` | Relational shims on the plan (#2539): on an engine that keeps a key's stated placement (`ProfileTable.HonoursNulls`), the plan with its sorts written allows only what the engine's table with the reference's sort choices allows for the plan (`Rel.AllowedI.writeSorts`) |
 | `NoDouble.lean` | A plan without doubles transfers to the reference past `floatOnlyOptions` (`Rel.transfer_of_noDouble`, ruling 154) |
 | `OpenSums.lean` | An engine's double `SUM` and `AVG` at a root aggregate (#1484, #929): `ProfileTable.refSums`, `Rel.SumsNear`, `Rel.floatOpenSafeP_aggregate`; the checker's tolerance covers D35's sum (`SumTolCovers`, decided; `SumOrder.near_tol`, `Measure.sumNear_of_tol`; for an `AVG`, `SumNear` stays a hypothesis, ruling 146) |
 

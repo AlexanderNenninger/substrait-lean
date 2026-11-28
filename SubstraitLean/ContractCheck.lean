@@ -8,6 +8,7 @@ import Sverify.Frontend.Parse
 import Sverify.Core.Pretty
 import Sverify.Analysis.Semantic
 import Sverify.Frontend.Write
+import Sverify.Core.WriteSorts
 import Sverify.Frontend.Bind
 import Sverify.Analysis.Infer
 import Sverify.Analysis.Rows
@@ -1222,7 +1223,7 @@ def assumedCheckJson (K : KnowledgeEnv) : Json :=
     if issues.any (·.1.assumed) then
       match assumedCheck R.cat p.root issues with
       | some (q, cols) => Json.mkObj [
-          ("plan", Write.writePlan (Write.planSchemas p) R.cat q
+          ("plan", Write.writePlan (Write.planSchemas p) R.cat q.writeSorts
             ((List.range cols.length).map (s!"c{·}"))),
           ("issues", Lean.toJson cols)]
       | none => .null

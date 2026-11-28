@@ -48,18 +48,15 @@ def directions(plan: dict) -> list[str | None]:
 
 
 @pytest.mark.parametrize(
-    ("direction", "written"),
-    [
-        (None, "SORT_DIRECTION_UNSPECIFIED"),
-        ("SORT_DIRECTION_UNSPECIFIED", "SORT_DIRECTION_UNSPECIFIED"),
-        ("SORT_DIRECTION_CLUSTERED", "SORT_DIRECTION_CLUSTERED"),
-    ],
+    "direction", [None, "SORT_DIRECTION_UNSPECIFIED", "SORT_DIRECTION_CLUSTERED"]
 )
-def test_checked_and_written_back(direction, written):
+def test_checked_and_written_stated(direction):
+    """The checker writes an open key's placement as the reference reads it
+    and sorts a clustered key ascending (`Rel.writeSorts`, #2539)."""
     plan = json.dumps(sort_plan(direction))
     code, out, err = run_checker((), plan)
     assert code == 0, err or out
-    assert directions(json.loads(written_plan(plan))) == [written]
+    assert directions(json.loads(written_plan(plan))) == ["SORT_DIRECTION_ASC_NULLS_LAST"]
 
 
 @pytest.mark.parametrize("engine", PROFILED)

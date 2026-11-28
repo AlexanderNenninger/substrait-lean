@@ -61,7 +61,7 @@ import pyarrow.compute as pc
 from sverify._keys import canonical_key
 from sverify._run_schema import table_problems
 from sverify._weighted import _call, _indices, _is_in
-from sverify.engine import checker_failed, run_checker
+from sverify.engine import checker_failed, run_checker, sorts_stated, stated_plan
 from sverify.observation import Lenses, Within
 
 #: The table the combining plan reads the shards' results from.
@@ -625,13 +625,20 @@ def run_sharded(
         }
         check_unique(pieces, unique)
 
+    # The checker writes both plans with their sorts stated (`Rel.writeSorts`);
+    # the entry the writers stand behind checks it (`stated_plan`, ruling 289 O1).
+    partial, combine = (
+        p if sorts_stated(p) else json.loads(stated_plan(json.dumps(p)))
+        for p in (s.partial, s.combine)
+    )
+
     def run(shard: Mapping[str, pa.Table]) -> pa.Table:
-        return run_tables(s.partial, {**common, **shard})
+        return run_tables(partial, {**common, **shard})
 
     with ThreadPoolExecutor(max_workers=max_workers) as pool:
         parts = list(pool.map(run, shards))
     partials = pa.concat_tables(parts)
-    result = run_tables(s.combine, {PARTIALS: partials})
+    result = run_tables(combine, {PARTIALS: partials})
     if not tolerance and not isinstance(floats, Within):
         return result
     out = tolerances(s, partials, result)

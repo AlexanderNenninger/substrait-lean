@@ -2033,10 +2033,6 @@ def _int_output(f: dict) -> bool:
     return any(k in f.get("outputType", {}) for k in ("i8", "i16", "i32", "i64"))
 
 
-#: `(descending, nulls_last)` per direction (`shims.null_order`).
-SORT_DIRECTIONS = shims.SORT_DIRECTIONS
-
-
 @dataclass(frozen=True)
 class Measure:
     """An aggregate measure: `fn` of `arg` over the rows `filter` keeps."""
@@ -2770,18 +2766,12 @@ class Translator:
 
     def sort_specs(self, ex: Exprs, sorts: list[dict]) -> list[tuple[int, bool, bool]]:
         """`(column, desc, nulls_first)` of each sort key."""
-        directions = {
-            "SORT_DIRECTION_ASC_NULLS_FIRST": (False, True),
-            "SORT_DIRECTION_ASC_NULLS_LAST": (False, False),
-            "SORT_DIRECTION_DESC_NULLS_FIRST": (True, True),
-            "SORT_DIRECTION_DESC_NULLS_LAST": (True, False),
-        }
         out: list[tuple[int, bool, bool]] = []
         for s in sorts:
-            d = directions.get(s.get("direction", ""))
-            if "selection" not in s["expr"] or d is None:
-                raise Unsupported("window sort keys must be columns with a direction")
-            out.append((ex.field(s["expr"]["selection"]), d[0], d[1]))
+            if "selection" not in s["expr"]:
+                raise Unsupported("window sort keys must be columns")
+            desc, nulls_last = shims.null_order(s.get("direction"))
+            out.append((ex.field(s["expr"]["selection"]), desc, not nulls_last))
         return out
 
     def window_spec(
@@ -2840,20 +2830,13 @@ class Translator:
             return WindowSpec("agg", out.get(fn, materialize(t)), agg=fn, col=idx, frame=frame)
         raise Unsupported(f"unsupported window function {name}/{len(args)}")
 
-    def sorted(
-        self, lf: pl.LazyFrame, ex: Exprs, sorts: list[dict], rel: bool = False
-    ) -> pl.LazyFrame:
+    def sorted(self, lf: pl.LazyFrame, ex: Exprs, sorts: list[dict]) -> pl.LazyFrame:
         """`mergeSort (sortLe keys)`: stable, each key with its direction and
         NULL placement, values in `Value.le` order (strings by code point,
         which is UTF-8 byte order, as Polars sorts them)."""
         by, desc, nulls_last = [], [], []
         for s in sorts:
             d = shims.null_order(s.get("direction"))
-            # A `SortRel`'s clustered key: a sort realizes it (D6).
-            if d is None and rel and s.get("direction") == "SORT_DIRECTION_CLUSTERED":
-                d = (False, True)
-            if d is None:
-                raise Unsupported(f"unsupported sort direction {s.get('direction')}")
             key = self.column(ex, s["expr"])
             by.append(ordered(key.expr, key.dtype))
             desc.append(d[0])
@@ -2865,7 +2848,7 @@ class Translator:
     def sort(self, r: dict) -> Frame:
         """`Rel.orderBy`."""
         lf, dtypes = self.rel(r["input"])
-        return self.sorted(lf, self.exprs(dtypes), r.get("sorts", []), rel=True), dtypes
+        return self.sorted(lf, self.exprs(dtypes), r.get("sorts", [])), dtypes
 
     def aggregate(self, r: dict) -> Frame:
         """`Rel.distinct` (a grouping by every column in order, no measures) or
@@ -3044,12 +3027,10 @@ class Translator:
             fn = name
         if fn is None:
             raise Unsupported(f"unsupported aggregate {name} of {t}")
-        sorts = []
-        for s in m.get("sorts", []):
-            d = s.get("direction")
-            if d not in SORT_DIRECTIONS:
-                raise Unsupported(f"unsupported sort direction {d}")
-            sorts.append((self.column(ex, s["expr"]), *SORT_DIRECTIONS[d]))
+        sorts = [
+            (self.column(ex, s["expr"]), *shims.null_order(s.get("direction")))
+            for s in m.get("sorts", [])
+        ]
         distinct = invocation == "AGGREGATION_INVOCATION_DISTINCT"
         return Measure(fn, arg, distinct, cond, tuple(sorts))
 
