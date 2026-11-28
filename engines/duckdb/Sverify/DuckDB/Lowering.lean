@@ -61,8 +61,17 @@ def Lowering.duckdbTableJson : Lean.Json :=
 def Lowering.duckdb : Lowering (Profile.duckdb {}) := duckdbOn
 
 theorem Lowering.duckdb_total : Lowering.duckdb.Total := duckdbOn.total
-theorem Lowering.duckdb_allExact : Lowering.duckdb.AllExact := duckdbOn.allExact
-theorem Lowering.duckdb_noneOnDbl : Lowering.duckdb.NoneOnDbl := duckdbOn.noneOnDbl
+/-- Every entry is exact, the hand-built decimal cast to an integer's included
+(`Lowering.dtruncEntry`): the generator leaves this to the table's module once a table
+has hand-built entries. -/
+theorem Lowering.duckdb_allExact : Lowering.duckdb.AllExact :=
+  ⟨fun f => by cases f <;> repeat (first | rfl | (rename_i a; cases a)),
+   fun f => by cases f <;> repeat (first | rfl | (rename_i a; cases a))⟩
+
+/-- No entry is stated on doubles only (`Lowering.NoneOnDbl`). -/
+theorem Lowering.duckdb_noneOnDbl : Lowering.duckdb.NoneOnDbl :=
+  ⟨fun f => by cases f <;> repeat (first | rfl | (rename_i a; cases a)),
+   fun f => by cases f <;> repeat (first | rfl | (rename_i a; cases a))⟩
 
 /-- **Every lowered expression is exact on DuckDB.** -/
 theorem Lowering.duckdb_exact (e : Expr) :

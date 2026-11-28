@@ -638,6 +638,12 @@ writes `dtrunc s` without `narrow 64` only for a `DECIMAL(p, s)` with `p − s �
 below `2⁶³`. So DuckDB's cast of the 128-bit value to `BIGINT` there cannot fail. -/
 theorem Lowering.dtrunc_bare_fits : (10 : Int) ^ 18 < 2 ^ 63 := by decide
 
+/-- The entry raises nowhere, so it has no guard to keep (`Lowering.GuardsFor`), at every
+scale: the generated `Guards.lean` takes this for `UnFn.dtrunc`. -/
+theorem duckdbOn.dtrunc_guards {s : DuckDBSettings} {k : Nat} : ∀ (x : Value),
+    (Lowering.dtruncTemplate k).GuardsAt (Profile.duckdb s) (fun _ => false) ((UnFn.dtrunc k).issue x)
+      [x] := fun _ => trivial
+
 /-- **DuckDB's entry for a decimal cast to an integer**, hand-built for each scale. -/
 def Lowering.dtruncEntry (k : Nat) : UnEntry (Profile.duckdb {}) (.dtrunc k) :=
   .ofAgree (Lowering.dtruncTemplate k) (Lowering.dtruncTemplate_must k) (Lowering.dtrunc_agree {} k)
