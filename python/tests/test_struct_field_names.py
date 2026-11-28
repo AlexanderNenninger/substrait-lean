@@ -107,8 +107,10 @@ def test_struct_fields_keep_the_plans_names(engine: str, query: str) -> None:
     try:
         out = report.run(con, engine)
     except UnsupportedError as err:
-        # The SQL writer has no form for a struct column, nor for a struct literal.
-        if "#94" not in str(err) and 'unsupported literal: {"struct"' not in str(err):
+        # The SQL writer (DuckDB, Spark) has no form for a struct column, nor for a
+        # struct literal. Polars has no SQL step: any refusal there fails.
+        sql_gap = "#94" in str(err) or 'unsupported literal: {"struct"' in str(err)
+        if engine == "polars" or not sql_gap:
             raise
         pytest.skip(f"{engine} writes no struct columns yet (#94)")
     for name in {"s", "l"} & set(out.schema.names):
