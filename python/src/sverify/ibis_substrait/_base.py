@@ -190,7 +190,7 @@ def _digits(t: Any, op: Any) -> tuple[int, int]:
             raise Unsupported(
                 f"{type(op).__name__} of a decimal of unknown precision is not supported; "
                 "cast it to DECIMAL(p, s)",
-                construct="decimal of unknown precision",
+                construct=op_construct(op),
             )
         return t.precision, t.scale
     if isinstance(op, ops.Literal) and isinstance(op.value, int):
