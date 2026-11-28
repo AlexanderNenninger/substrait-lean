@@ -232,8 +232,8 @@ def Profile.polars.obs : ObsTable := [
   -- rows or more (polars-zero-sign-streaming): reruns agree up to the sign of zero, where the
   -- other engines' arithmetic is IEEE's per row (`withReruns`, ruling 291).
   (some "fp.arith", "zero_sign", ({ ObsRow.upTo { zeros := .canon }
-    ["polars-zero-sign-streaming", "polars-zero-add"] with shim := some "one_zero",
-    rerun := some { zeros := .canon } }).proved "Shim.one_zero"),
+    ["polars-zero-sign-streaming", "polars-zero-add"] with
+    shim := some "one_zero", rerun := some { zeros := .canon } }).proved "Shim.one_zero"),
   (none, "float_overflow", (ObsRow.native ["polars-double-arith"]).proved "Shim.makes_infinite"),
   -- A variance or covariance whose correctly rounded value overflows is `+inf`
   -- (polars-nonfinite-aggregates, #1601); the guard flags it (`Polars.agg_makes_infinite`).
