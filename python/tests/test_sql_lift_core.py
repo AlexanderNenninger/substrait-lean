@@ -335,7 +335,7 @@ def test_refusals_say_what(query, message):
         lift(query, SCHEMAS)
 
 
-#: A table for the precedence of IS beside a comparison (SG-12).
+#: A table for the precedence of IS beside a comparison (SG-14).
 _FLAGS = {
     "t": pa.table(
         {
@@ -365,10 +365,10 @@ _FLAGS = {
 )
 def test_is_beside_a_comparison_needs_parentheses(condition):
     """SQLGlot binds IS tighter than a comparison, where DuckDB binds it
-    looser (upstream/bugs/SG-12.json): `c = c IS NULL` is `(c = c) IS NULL`
+    looser (upstream/bugs/SG-14.json): `c = c IS NULL` is `(c = c) IS NULL`
     to DuckDB. Each was lifted with SQLGlot's reading, and oracle A
     disagreed on the first and on `a IS DISTINCT FROM b = false`."""
-    with pytest.raises(Refused, match="SG-12"):
+    with pytest.raises(Refused, match="SG-14"):
         lift(f"SELECT {condition} AS r FROM t", {"t": ibis.Schema.from_pyarrow(_FLAGS["t"].schema)})
 
 
@@ -390,7 +390,7 @@ def test_is_beside_a_comparison_needs_parentheses(condition):
     ],
 )
 def test_is_written_in_parentheses_means_what_duckdb_computes(condition):
-    """The forms SG-12's refusal keeps: parenthesised, or read alike by
+    """The forms SG-14's refusal keeps: parenthesised, or read alike by
     SQLGlot and DuckDB, through oracles A and C."""
     result = check(f"SELECT {condition} AS r FROM t", _FLAGS)
     assert result.ok, result.detail

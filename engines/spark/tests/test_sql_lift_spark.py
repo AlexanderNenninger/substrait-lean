@@ -172,7 +172,7 @@ def test_spark_has_no_generated_lift_yet() -> None:
         # A TINYINT: Spark widens `n + 100`, DuckDB's literal rule would not.
         "SELECT n + 100 AS r FROM s",
         # Spark binds its predicates looser than a comparison, SQLGlot
-        # tighter (SG-12): `(p = p) IS NULL` to Spark, `p = (p IS NULL)` here.
+        # tighter (SG-14): `(p = p) IS NULL` to Spark, `p = (p IS NULL)` here.
         "SELECT p = p IS NULL AS r FROM t",
         "SELECT p <> p IS TRUE AS r FROM t",
         "SELECT p = p IN (true, false) AS r FROM t",

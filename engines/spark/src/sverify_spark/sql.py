@@ -132,7 +132,7 @@ SYNTAX = frozenset(
 
 #: The predicates Spark binds looser than a comparison: all of its grammar's
 #: (`predicate`), which apply to the whole comparison on their left, so
-#: `a = b IN (x)` is `(a = b) IN (x)` (SG-12).
+#: `a = b IN (x)` is `(a = b) IN (x)` (SG-14).
 LOOSE = IS_PREDICATES | {"In", "Between", "Like", "ILike", "RegexpLike"}
 
 

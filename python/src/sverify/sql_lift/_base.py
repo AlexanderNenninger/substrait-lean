@@ -118,7 +118,7 @@ PORTABLE = Profile("portable")
 
 #: The `IS` predicates (`IS [NOT] NULL`, `IS [NOT] TRUE`, `ISNULL`, `IS [NOT]
 #: DISTINCT FROM`, …) by SQLGlot node class: looser than a comparison in
-#: DuckDB and Spark, as in SQL, and tighter in SQLGlot (SG-12).
+#: DuckDB and Spark, as in SQL, and tighter in SQLGlot (SG-14).
 IS_PREDICATES = frozenset({"Is", "NullSafeEQ", "NullSafeNEQ"})
 
 
@@ -175,7 +175,7 @@ class Surface:
         loose: The predicates, by SQLGlot node class, that the dialect binds
             looser than a comparison and SQLGlot tighter: `a = b IS NULL` is
             `(a = b) IS NULL` to DuckDB and `a = (b IS NULL)` to SQLGlot
-            (upstream/bugs/SG-12.json). Written unparenthesised beside a
+            (upstream/bugs/SG-14.json). Written unparenthesised beside a
             comparison, one is refused (`_check_predicate_precedence`).
     """
 
@@ -3185,7 +3185,7 @@ def _check_set_precedence(tree: Any) -> None:
 
 
 #: The comparisons and predicates whose operands SQLGlot may have bound
-#: tighter than the dialect does (SG-12), and the predicates of those whose
+#: tighter than the dialect does (SG-14), and the predicates of those whose
 #: text ends at a closing word or parenthesis (`x IS NULL`, `x IN (…)`), so
 #: that nothing after them can join their last operand.
 _COMPARISONS = (
@@ -3225,7 +3225,7 @@ def _check_predicate_precedence(s: Surface, tree: Any, query: str) -> None:
     operand: SQLGlot reads `a = b IS NULL` as `a = (b IS NULL)` and
     `a IS DISTINCT FROM b = c` as `(a IS DISTINCT FROM b) = c`, where DuckDB
     and Spark read `(a = b) IS NULL` and `a IS DISTINCT FROM (b = c)`
-    (upstream/bugs/SG-12.json). Parentheses are `Paren` nodes to SQLGlot, so
+    (upstream/bugs/SG-14.json). Parentheses are `Paren` nodes to SQLGlot, so
     a parenthesised operand reads as written. A left operand that ends the
     text it covers (`a IS NULL = c`) reads the same both ways, and is kept;
     so are a prefix `NOT` (`a < NOT b IS NULL`, `NOT` of `b IS NULL` to
@@ -3243,7 +3243,7 @@ def _check_predicate_precedence(s: Surface, tree: Any, query: str) -> None:
                 continue
             raise SqlUnsupported(
                 f"{_shown(node)} without parentheses: SQLGlot binds {_keywords(inner)} "
-                f"tighter than the operator beside it, where {s.title} binds it looser (SG-12)",
+                f"tighter than the operator beside it, where {s.title} binds it looser (SG-14)",
                 hint="write the operand that is meant in parentheses: (a = b) IS NULL, or "
                 "a = (b IS NULL)",
                 construct=_keywords(inner),
