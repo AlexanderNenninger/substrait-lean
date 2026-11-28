@@ -12,17 +12,19 @@ from sverify.errors import UnsupportedError
 from sverify.plan_json import struct_names
 
 S = pa.struct([("x", pa.int64()), ("y", pa.struct([("z", pa.string())]))])
-L = pa.list_(pa.struct([("w", pa.int64()), ("v", pa.string())]))
-#: Row 2's struct is NULL, row 3's nested struct is: `relabel` keeps both NULL.
+L = pa.list_(pa.struct([("w", pa.int64()), ("v", pa.struct([("u", pa.string())]))]))
+#: NULLs `relabel` keeps NULL: row 2's struct, row 3's nested struct and its
+#: field, row 2's list element and the fields of the next one, row 3's list.
 ROWS = [
-    {"a": 1, "s": {"x": 1, "y": {"z": "p"}}, "l": [{"w": 1, "v": None}]},
-    {"a": 2, "s": None, "l": [None, {"w": 2, "v": "q"}]},
-    {"a": 3, "s": {"x": 3, "y": None}, "l": None},
+    {"a": 1, "s": {"x": 1, "y": {"z": "p"}}, "l": [{"w": 1, "v": {"u": "p"}}]},
+    {"a": 2, "s": None, "l": [None, {"w": None, "v": None}]},
+    {"a": 3, "s": {"x": None, "y": None}, "l": None},
 ]
 T = pa.Table.from_pylist(ROWS, pa.schema([("a", pa.int64()), ("s", S), ("l", L)]))
 #: A struct the plan builds: Polars names its fields `f0`, `f1`, nested ones too,
 #: so meeting a table's struct goes through `relabel`'s nested path.
 BUILT = {"x": 9, "y": {"z": "k"}}
+BUILT_LIST = [{"w": 5, "v": {"u": "k"}}]
 
 
 def names(t: pa.DataType) -> object:
@@ -41,6 +43,7 @@ def _with(row: dict, **kw: object) -> dict:
 def _queries(t: ibis.Table) -> dict[str, tuple[ibis.Table, list[dict]]]:
     """Each query and its exact rows."""
     built = ibis.literal(BUILT, type="struct<x: int64, y: struct<z: string>>")
+    built_list = ibis.literal(BUILT_LIST, type="array<struct<w: int64, v: struct<u: string>>>")
     u = t.select("a", "s", "l")
     late = t.a > 1
     return {
@@ -60,12 +63,21 @@ def _queries(t: ibis.Table) -> dict[str, tuple[ibis.Table, list[dict]]]:
             t.select("a", "s").union(t.select("a", s=built)),
             [_with(r) for r in ROWS] + [_with(r, s=BUILT) for r in ROWS],
         ),
+        "case-built-list": (
+            t.select("a", l=ibis.ifelse(late, t.l, built_list)),
+            [{"a": r["a"], "l": r["l"] if r["a"] > 1 else BUILT_LIST} for r in ROWS],
+        ),
+        "union-built-list": (
+            t.select("a", "l").union(t.select("a", l=built_list)),
+            [{"a": r["a"], "l": r["l"]} for r in ROWS]
+            + [{"a": r["a"], "l": BUILT_LIST} for r in ROWS],
+        ),
         "field": (
             t.select("a", x=t.s.x, z=t.s.y.z),
             [
                 {"a": 1, "x": 1, "z": "p"},
                 {"a": 2, "x": None, "z": None},
-                {"a": 3, "x": 3, "z": None},
+                {"a": 3, "x": None, "z": None},
             ],
         ),
     }
@@ -85,12 +97,16 @@ def test_struct_fields_keep_the_plans_names(engine: str, query: str) -> None:
     try:
         out = report.run(con, engine)
     except UnsupportedError as err:
-        if "#94" not in str(err):
+        # The SQL writer has no form for a struct column, nor for a struct literal.
+        if "#94" not in str(err) and 'unsupported literal: {"struct"' not in str(err):
             raise
         pytest.skip(f"{engine} writes no struct columns yet (#94)")
     for name in {"s", "l"} & set(out.schema.names):
         assert names(out.schema.field(name).type) == names(T.schema.field(name).type)
-    assert sorted(out.to_pylist(), key=repr) == sorted(rows, key=repr)
+    got = sorted(out.to_pylist(), key=repr)
+    assert len(got) == len(rows)
+    for have, want in zip(got, sorted(rows, key=repr), strict=True):
+        assert have == want
 
 
 def test_names_list_the_fields_of_structs_in_lists_and_maps() -> None:
