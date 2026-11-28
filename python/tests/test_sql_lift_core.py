@@ -335,6 +335,67 @@ def test_refusals_say_what(query, message):
         lift(query, SCHEMAS)
 
 
+#: A table for the precedence of IS beside a comparison (SG-12).
+_FLAGS = {
+    "t": pa.table(
+        {
+            "a": pa.array([1, -7, None], pa.int64()),
+            "b": pa.array([2, 2, 5], pa.int64()),
+            "c": pa.array([True, False, None]),
+        }
+    )
+}
+
+
+@pytest.mark.parametrize(
+    "condition",
+    [
+        "c = c IS NULL",
+        "c <> c IS NOT NULL",
+        "c = c IS TRUE",
+        "c = c ISNULL",
+        "c = c IS DISTINCT FROM c",
+        "a IS DISTINCT FROM b = false",
+        "a IS NOT DISTINCT FROM b < c",
+        "c IS DISTINCT FROM a IN (1, 3)",
+        "c IS DISTINCT FROM a BETWEEN 0 AND 2",
+        "NOT c = c IS NULL",
+        "c = NOT c IS NULL AND c = c IS NOT NULL",
+    ],
+)
+def test_is_beside_a_comparison_needs_parentheses(condition):
+    """SQLGlot binds IS tighter than a comparison, where DuckDB binds it
+    looser (upstream/bugs/SG-12.json): `c = c IS NULL` is `(c = c) IS NULL`
+    to DuckDB. Each was lifted with SQLGlot's reading, and oracle A
+    disagreed on the first and on `a IS DISTINCT FROM b = false`."""
+    with pytest.raises(Refused, match="SG-12"):
+        lift(f"SELECT {condition} AS r FROM t", {"t": ibis.Schema.from_pyarrow(_FLAGS["t"].schema)})
+
+
+@pytest.mark.parametrize(
+    "condition",
+    [
+        "(c = c) IS NULL",
+        "c = (c IS NULL)",
+        "(a IS DISTINCT FROM b) = c",
+        "a IS NULL = c",
+        "a + 1 IS NULL",
+        "a IN (1, 3) IS NULL",
+        "c IN (a IS NULL)",
+        "a IS DISTINCT FROM b",
+        # A prefix NOT: `c = NOT (c IS NULL)` to both (parser.test).
+        "c = NOT c IS NULL",
+        "c = NOT c IS DISTINCT FROM NULL",
+        "c = NOT c IS NULL OR a IS NOT NULL",
+    ],
+)
+def test_is_written_in_parentheses_means_what_duckdb_computes(condition):
+    """The forms SG-12's refusal keeps: parenthesised, or read alike by
+    SQLGlot and DuckDB, through oracles A and C."""
+    result = check(f"SELECT {condition} AS r FROM t", _FLAGS)
+    assert result.ok, result.detail
+
+
 # --------------------------------------------------------------------------
 # sv.sql(..., dialect="duckdb")
 

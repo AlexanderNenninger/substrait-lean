@@ -1,0 +1,33 @@
+{
+  "id": "SG-12",
+  "project": "sqlglot",
+  "version": "30.22.0",
+  "status": "unverified",
+  "status_note": "Seen on 30.22.0, the release uv.lock pins; not yet checked against the latest release or searched upstream.",
+  "summary": "SQLGlot binds the IS predicates (`IS [NOT] NULL`, `IS [NOT] TRUE`/`FALSE`, `ISNULL`, `NOTNULL`, `IS [NOT] DISTINCT FROM`) tighter than a comparison: `a = b IS NULL` reads as `a = (b IS NULL)`, and `a IS DISTINCT FROM b = c` as `(a IS DISTINCT FROM b) = c`. DuckDB binds them looser, as SQL and Postgres do: `(a = b) IS NULL` and `a IS DISTINCT FROM (b = c)`. Spark binds all of its predicates looser than a comparison, `IN`, `BETWEEN`, `LIKE`, `ILIKE` and `RLIKE` among them: `a = b IN (x)` is `(a = b) IN (x)` to Spark and `a = (b IN (x))` to SQLGlot. The DuckDB and Spark dialects both read them so, and SQLGlot writes the tree back without the parentheses that would keep its own reading.",
+  "repro": [
+    "```python\nimport sqlglot\nt = sqlglot.parse_one(\"SELECT c = c IS NULL\", read=\"duckdb\").expressions[0]\ntype(t).__name__, type(t.expression).__name__  # ('EQ', 'Is')\n```",
+    "observed: `SELECT NULL = false IS NULL` is TRUE on DuckDB 2.0.0 (`(NULL = false) IS NULL`) and NULL in SQLGlot's reading. `SELECT 1 IS DISTINCT FROM 2 = false` is TRUE on DuckDB (`1 IS DISTINCT FROM (2 = false)`) and FALSE in SQLGlot's. On Spark 4.3, `SELECT 1 = 2 IN (false)` is TRUE (`(1 = 2) IN (false)`), and SQLGlot's reading `1 = (2 IN (false))` does not type-check."
+  ],
+  "handling": "The SQL lift refuses a predicate of the dialect's `Surface.loose` (DuckDB: the IS predicates; Spark: those and IN, BETWEEN, LIKE, ILIKE, RLIKE) written without parentheses as the operand of a comparison or a range predicate (`_check_predicate_precedence`), naming the parentheses that say which operand is meant. A parenthesised operand is a `Paren` node to SQLGlot and lifts as written, and a left operand that ends its text (`a IS NULL = c`) reads alike both ways and is kept.",
+  "found_by": "an audit of the lift's operator precedence: every pair of DuckDB operators, parsed by SQLGlot, fully parenthesised and compared with DuckDB on constants, then oracle A (`sverify_dev.lift.check`) on `c = c IS NULL` and `a IS DISTINCT FROM b = false`, and the Spark lift against Spark 4.3",
+  "issues": [
+    2663
+  ],
+  "files": [
+    "python/src/sverify/sql_lift/_base.py",
+    "engines/spark/src/sverify_spark/sql.py",
+    "python/tests/test_sql_lift_core.py",
+    "engines/spark/tests/test_sql_lift_spark.py"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-28",
+      "against": {
+        "sqlglot": "30.22.0",
+        "duckdb": "2.0.0",
+        "spark": "4.3.0"
+      }
+    }
+  ]
+}
