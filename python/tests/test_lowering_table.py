@@ -145,4 +145,5 @@ def test_the_split_entry_is_the_reference_on_duckdb():
     for s, t in cases:
         got = con.execute(f"SELECT {sql} FROM (SELECT ?::VARCHAR AS s, ?::VARCHAR AS t)", [s, t])
         want = None if s is None or t is None else (s if t == "" or t not in s else s[: s.find(t)])
-        assert got.fetchone()[0] == want, (s, t)
+        row = got.fetchone()
+        assert row is not None and row[0] == want, (s, t)
