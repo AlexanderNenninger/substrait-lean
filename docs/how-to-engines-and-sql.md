@@ -67,14 +67,14 @@ the following about the warehouse:
   `UTF8_BINARY` collation.
 * Both have no row order. `to_sql` writes sorts, `LIMIT` and windows with ties
   and a `LIMIT`'s rows open, as the reference allows (`rows="multiset"`, the
-  default for these engines), and refuses `rows="sequence"`, Lean's list order,
+  default for these engines), and refuses `rows="sequence"`, the reference's list order,
   unless the report is `deterministic` (a key on the order columns in the
   contract, which `to_sql` reads from the report). A `SUM` or `AVG` of
   doubles runs natively, within the plan's bound of the reference's correctly
   rounded sum. Snowflake has no interval type, so interval-valued
   expressions are refused there.
 
-How the engine translations relate to the reference semantics is in [docs/engine-profiles.md](engine-profiles.md).
+[Engine profiles](engine-profiles.md) says how the engine translations relate to the reference semantics.
 
 ## Integer division in Ibis and SQL
 
@@ -102,8 +102,8 @@ reproduces the table.
 A proof is about the plan under one semantics, a profile: sverify's
 reference by default, `semantics="duckdb"` for what DuckDB does,
 `semantics="substrait"` for Substrait's extension YAMLs, open wherever they
-say nothing. Each profile refines one core that does a superset of
-operations ([core, profiles and engines](core-and-profiles.md)). An engine computes its own semantics, so running a proved
+say nothing. Each profile narrows one core, which leaves open every point where engines
+or Substrait differ ([core, profiles and engines](core-and-profiles.md)). An engine computes its own semantics, so running a proved
 plan raises a question: does the proof hold for what the engine computes?
 A route answers it. `report.run(con, engine, route="auto")` and
 `node.refresh(engine=..., route="auto")` pick one of four, and run the plan
@@ -145,8 +145,8 @@ A refusal names its reason: the options where the engine's choices differ,
 with the facts that record them (the [ledgers](https://alexandernenninger.github.io/substrait-lean/ledgers/)
 list every fact). What to do about one:
 
-- Verify under the reference (the default), whose translation shims most
-  differences, in place of an engine's profile.
+- Verify under the reference (the default, `semantics="portable"`), whose translation shims most
+  differences.
 - State the lenses that hide the difference: `rows="multiset"` for row
   order, `zeros="canon"` for the sign of a zero. A sum in another order is
   within the plan's bound, which a run accepts by default.
@@ -164,7 +164,7 @@ reason names each window, ordered aggregate or `LIMIT` where ties stay open
 (`str(report)`), with the `sv.unique(...)` that would close them
 (`report.ties`).
 Without it the plan runs with the engine's own order of the ties, which every
-proof covers. [Example 7](getting-started.md#7-a-plan-checked-under-duckdbs-profile)
+proof covers. [Step 7 of Getting started](getting-started.md#7-a-plan-checked-under-duckdbs-profile)
 shows a transfer and a refusal, and
 [how a route is chosen](verifying.md) gives the
 rules behind them.
@@ -202,7 +202,7 @@ tolerance, and `floats="exact"` asks for the same bits. `verify` checks
 either against the plan's bound on each engine; where
 no engine meets it, the plan is not proved, and the report's `lenses:`
 line gives the plan's bound, the reason per engine and a tolerance that
-would do ([example 5](getting-started.md#5-doubles-within-the-plans-bound)).
+would do ([step 5 of Getting started](getting-started.md#5-doubles-within-the-plans-bound)).
 
 `sv.equivalent` also takes `elements="multiset"`, `zeros="canon"`,
 `timestamps="ms"`, `strings="nfc"` (or `"casefold"`, `"ascii"`), `decimals="value"` and
@@ -226,7 +226,7 @@ the bound.
 The bound grows with the row cap and the values: for a `SUM` of `n` values
 of at most `M` in absolute value, about `2.2e-16 · n² · M`, and for an
 `AVG` that divided by `n` (`2.2e-4` above, with `n = M = 10⁶`). Tighter
-`requires` give a tighter bound ([float-bounds.md](float-bounds.md)).
+`requires` give a tighter bound ([float bounds](float-bounds.md)).
 
 ## SQL models
 
@@ -253,7 +253,9 @@ assert sorted(totals.to_arrow().to_pylist(), key=str) == [
 ]
 ```
 
-`sverify check` reads a Python file or a dbt project; a bare `.sql` file is not checked yet, so put the query in `sv.sql` in a `.py` file, or use [sverify-dbt](../dbt/README.md).
+`sverify check` reads a Python file, or a `.sql` file of one query with
+`--schema` for its tables ([The command line](how-to-command-line.md#the-command-line));
+a directory with a `dbt_project.yml` goes to [sverify-dbt](../dbt/README.md).
 Several inputs are several keywords (`sv.sql(query, orders=orders,
 customers=customers)`). The SQL is DuckDB's, and sverify plans it itself,
 through SQLGlot, with sverify's reference semantics (`semantics="portable"`,
