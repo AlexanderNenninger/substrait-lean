@@ -128,32 +128,36 @@ def test_a_double_to_bigint_truncates(monkeypatch, table):
 
 
 def _verified_sql(p: int, s: int, xs: list[str]) -> tuple[str, "duckdb.DuckDBPyConnection"]:
-    """`CAST(x AS BIGINT)` of a `DECIMAL(p, s)` column, verified, and its DuckDB SQL."""
+    """The DuckDB SQL of `CAST(x AS BIGINT)` of a `DECIMAL(p, s)` column, as the checker
+    writes the plan (`written_plan`, `sverify.sql.to_sql`), and a connection holding `xs`."""
     import decimal
 
+    import ibis
     import pyarrow as pa
 
-    import sverify as sv
+    from sverify.engine import written_plan
+    from sverify.ibis_substrait import to_substrait_json
+    from sverify.sql import to_sql
 
-    con = sv.connect()
-    con.put("t", pa.table({"x": pa.array([decimal.Decimal(x) for x in xs], pa.decimal128(p, s))}))
-    t = con.table("t")
-    report = sv.verify(t.select(r=t.x.cast("int64")))
-    sql = report.to_sql("duckdb")
+    t = ibis.table({"x": f"decimal({p},{s})"}, name="t")
+    sql = to_sql(written_plan(to_substrait_json(t.select(r=t.x.cast("int64")))), "duckdb")
     duck = duckdb.connect()
-    duck.register("t", con._arrow["t"])
+    duck.register(
+        "t", pa.table({"x": pa.array([decimal.Decimal(x) for x in xs], pa.decimal128(p, s))})
+    )
     return sql, duck
 
 
 def test_a_decimal_to_bigint_is_the_entry_at_every_scale():
-    """Ruling 284 as amended (X4, Y3): DuckDB's decimal cast to an integer is
-    `CAST(trunc(x) AS HUGEINT)` (`Lowering.dtruncEntry`), then a BIGINT: a width-only
-    cast for at most 18 integer digits, and `narrow`'s own range check above that.
+    """Ruling 284 as amended (X4, Y3): DuckDB's decimal cast to an integer is the cast of
+    `trunc(x)` (`Lowering.dtruncEntry`): to BIGINT directly for at most 18 integer digits,
+    where it cannot fail, and to HUGEINT under `narrow`'s own range check above that.
     The result is a BIGINT either way, and `0.99…9` at DECIMAL(38,38) gives 0."""
     sql, _ = _verified_sql(10, 2, ["1.50"])
-    assert "CAST(CAST(trunc(" in sql and "AS HUGEINT) AS BIGINT)" in sql, sql
+    assert "CAST(trunc(" in sql and "AS BIGINT)" in sql and "HUGEINT" not in sql, sql
     assert "TRUNC(" not in sql, sql
-    assert D.decimal_to_int("x") == "CAST(CAST(trunc(x) AS HUGEINT) AS BIGINT)"
+    assert D.decimal_to_int("x") == "CAST(trunc(x) AS BIGINT)"
+    assert D.decimal_to_wide("x") == "CAST(trunc(x) AS HUGEINT)"
     con = duckdb.connect()
     for p, s, x, want in [(10, 2, "-2.50", -2), (10, 2, "2.99", 2), (38, 38, "0." + "9" * 38, 0),
                           (38, 38, "-0." + "9" * 38, 0), (20, 1, "-0.5", 0)]:  # fmt: skip

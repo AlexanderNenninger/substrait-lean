@@ -140,8 +140,12 @@ class DuckDBDialect(Dialect):
 
     def decimal_to_int(self, x: str) -> str:
         # A bare `dtrunc` is the parser's only where its decimal has at most 18 integer
-        # digits (`Parse.lean`, `Lowering.dtrunc_bare_fits`): the cast to BIGINT cannot fail.
-        return f"CAST({self.decimal_to_wide(x)} AS BIGINT)"
+        # digits (`Parse.lean`, `Lowering.dtrunc_bare_fits`), so the entry's cast of
+        # `trunc(x)` can be the BIGINT itself: it cannot fail, and it skips the HUGEINT
+        # (ruling 284's X3, a third of the time, X5).
+        from sverify.sql import lowering
+
+        return lowering.render_dtrunc(x, "BIGINT")
 
     def float_to_int_or_null(self, x: str) -> str:
         # NULL where `float_to_int` raises: the template's `TRY_CAST` of the
