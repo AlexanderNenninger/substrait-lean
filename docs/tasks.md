@@ -1,7 +1,9 @@
 # How to
 
-One page per task. [Getting started](getting-started.md) is the on-ramp, in
-ten steps; this page is for looking a task up. Its examples run in order
+One page per task, listed under [Pages](#pages).
+[Getting started](getting-started.md) is the on-ramp, in ten steps, and
+[on the site](https://alexandernenninger.github.io/substrait-lean/examples/examples.html)
+too. The examples here run in order
 (`python/tests/test_readme.py`), from this setup:
 
 ```python
@@ -105,10 +107,8 @@ Refused for now: correlated scalar subqueries, unbound parameters
 (`sv.verify(expr, params={p: 10})` checks an `ibis.param` with its value),
 `sample`, `random()` and `now()`, among the operations
 [the Ibis coverage table](coverage.md)
-marks ✗. The repository has
-[a how-to page](tasks.md), [getting started](https://alexandernenninger.github.io/substrait-lean/examples/examples.html),
-the Ibis coverage table in its README, and
-[what is proved and what is trusted](how-it-works.md).
+marks ✗. [How it works](how-it-works.md) says what is proved and what is
+trusted.
 
 ## Pages
 
