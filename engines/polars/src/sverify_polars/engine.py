@@ -3254,7 +3254,9 @@ class Translator:
                 t = unify(t, ts[i], f"union column {i}")
             out.append(t)
         frames = [
-            lf.with_columns([relabel(pl.col(col(i)), ts[i], t).cast(t) for i, t in enumerate(out)])
+            lf.with_columns(
+                [relabel(pl.col(col(i)), ts[i], t).cast(t).alias(col(i)) for i, t in enumerate(out)]
+            )
             for lf, ts in inputs
         ]
         return pl.concat(frames, how="vertical"), out

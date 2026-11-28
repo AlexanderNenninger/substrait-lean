@@ -13,14 +13,16 @@ from sverify.plan_json import struct_names
 
 S = pa.struct([("x", pa.int64()), ("y", pa.struct([("z", pa.string())]))])
 L = pa.list_(pa.struct([("w", pa.int64()), ("v", pa.string())]))
-T = pa.table(
-    {
-        "a": pa.array([1, 2], pa.int64()),
-        "s": pa.array([{"x": 1, "y": {"z": "p"}}, None], S),
-        "l": pa.array([[{"w": 1, "v": None}], [None, {"w": 2, "v": "q"}]], L),
-        "b": pa.array(["after", "list"]),
-    }
-)
+#: Row 2's struct is NULL, row 3's nested struct is: `relabel` keeps both NULL.
+ROWS = [
+    {"a": 1, "s": {"x": 1, "y": {"z": "p"}}, "l": [{"w": 1, "v": None}]},
+    {"a": 2, "s": None, "l": [None, {"w": 2, "v": "q"}]},
+    {"a": 3, "s": {"x": 3, "y": None}, "l": None},
+]
+T = pa.Table.from_pylist(ROWS, pa.schema([("a", pa.int64()), ("s", S), ("l", L)]))
+#: A struct the plan builds: Polars names its fields `f0`, `f1`, nested ones too,
+#: so meeting a table's struct goes through `relabel`'s nested path.
+BUILT = {"x": 9, "y": {"z": "k"}}
 
 
 def names(t: pa.DataType) -> object:
@@ -32,23 +34,52 @@ def names(t: pa.DataType) -> object:
     return None
 
 
-def _queries(t: ibis.Table) -> dict[str, ibis.Table]:
-    u = t.select("s", "l", "b")
+def _with(row: dict, **kw: object) -> dict:
+    return {"a": row["a"], "s": row["s"], **kw}
+
+
+def _queries(t: ibis.Table) -> dict[str, tuple[ibis.Table, list[dict]]]:
+    """Each query and its exact rows."""
+    built = ibis.literal(BUILT, type="struct<x: int64, y: struct<z: string>>")
+    u = t.select("a", "s", "l")
+    late = t.a > 1
     return {
-        "select": u,
-        "filter": t.filter(t.a > 1),
-        "union": u.union(u),
-        "if": t.select(s=ibis.ifelse(t.a > 1, t.s, t.s), l=t.l, b=t.b),
-        "field": t.select(x=t.s.x, z=t.s.y.z, b=t.b),
+        "select": (u, ROWS),
+        "filter": (t.filter(late), ROWS[1:]),
+        "union": (u.union(u), ROWS + ROWS),
+        "case": (t.select("a", s=ibis.ifelse(late, t.s, t.s)), [_with(r) for r in ROWS]),
+        "case-built-else": (
+            t.select("a", s=ibis.ifelse(late, t.s, built)),
+            [_with(r, s=r["s"] if r["a"] > 1 else BUILT) for r in ROWS],
+        ),
+        "case-built-then": (
+            t.select("a", s=ibis.ifelse(late, built, t.s)),
+            [_with(r, s=BUILT if r["a"] > 1 else r["s"]) for r in ROWS],
+        ),
+        "union-built": (
+            t.select("a", "s").union(t.select("a", s=built)),
+            [_with(r) for r in ROWS] + [_with(r, s=BUILT) for r in ROWS],
+        ),
+        "field": (
+            t.select("a", x=t.s.x, z=t.s.y.z),
+            [
+                {"a": 1, "x": 1, "z": "p"},
+                {"a": 2, "x": None, "z": None},
+                {"a": 3, "x": 3, "z": None},
+            ],
+        ),
     }
 
 
+QUERIES = list(_queries(ibis.table(T.schema, name="t")))
+
+
 @pytest.mark.parametrize("engine", PROFILED)
-@pytest.mark.parametrize("query", ["select", "filter", "union", "if", "field"])
+@pytest.mark.parametrize("query", QUERIES)
 def test_struct_fields_keep_the_plans_names(engine: str, query: str) -> None:
     con = sv.connect()
     con.put("t", T)
-    e = _queries(con.table("t"))[query]
+    e, rows = _queries(con.table("t"))[query]
     report = sv.verify(e)
     assert report.verdict == sv.Verdict.PROVED
     try:
@@ -59,14 +90,7 @@ def test_struct_fields_keep_the_plans_names(engine: str, query: str) -> None:
         pytest.skip(f"{engine} writes no struct columns yet (#94)")
     for name in {"s", "l"} & set(out.schema.names):
         assert names(out.schema.field(name).type) == names(T.schema.field(name).type)
-    if query == "field":
-        assert out.to_pylist() == [
-            {"x": 1, "z": "p", "b": "after"},
-            {"x": None, "z": None, "b": "list"},
-        ]
-    else:
-        by_b = {r["b"]: r for r in T.select(["b", "s", "l"]).to_pylist()}
-        assert all(r == by_b[r["b"]] for r in out.select(["b", "s", "l"]).to_pylist())
+    assert sorted(out.to_pylist(), key=repr) == sorted(rows, key=repr)
 
 
 def test_names_list_the_fields_of_structs_in_lists_and_maps() -> None:
