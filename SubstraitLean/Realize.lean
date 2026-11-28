@@ -629,7 +629,7 @@ Python only words its problems (`sverify.routes.reproducibility`):
   lenses on every component but the doubles (`"rerun_missed"`), and a variation that bounds the
   doubles per plan is met against the plan's `ε` as a postcondition's is (`planBound`, with no
   column held);
-* an option where a rerun may give another kind of value (`RerunStmt.open`) is met by no lens
+* an option where a rerun may give another kind of value (`RerunStmt`'s `open`) is met by no lens
   (`"rerun_open"`).
 
 The evidence is `proved` only where every option has a statement, each is proved, and the
@@ -715,7 +715,7 @@ private def eps : List (String × EpsCol) := col ⟨1, 3⟩ ⟨1, 10⟩ true fal
 private def within (t : Tol) : Seen := { Seen.planBound with floats := .within t }
 /-- `sv.equivalent()`: rows as a multiset, everything else exact. -/
 private def equivalent : Seen := { q := { rows := .multiset } }
-private def planVaries : Option ObsRow := sumRow (some { floats := .within "plan" })
+private def planVaries : Option (RerunStmt × Evidence) := sumRow (some { floats := .within "plan" })
 /-- The check of a sum whose order varies between runs, under `s`. -/
 private def sums (s : Seen) : List String × Bool :=
   codes (rerunCheck true true s eps [(sumDep, planVaries)])
@@ -768,10 +768,11 @@ private def sums (s : Seen) : List String × Bool :=
 #guard codes (rerunCheck true false equivalent eps []) == (["class_picks"], true)
 -- A rerun that may give another kind of value is met by no lens, the sinks' default included
 -- (ruling 291).
-#guard codes (rerunCheck true true Seen.planBound eps [(sumDep, some (.open, .tested ["f"]))]) ==
+#guard codes (rerunCheck true true Seen.planBound eps
+  [(sumDep, some (RerunStmt.«open», .tested ["f"]))]) ==
   (["rerun_open"], false)
 #guard codes (rerunCheck true true (within { abs := some ⟨1, 9⟩ }) eps
-  [(sumDep, some (.open, .proved "t" []))]) == (["rerun_open"], false)
+  [(sumDep, some (RerunStmt.«open», .proved "t" []))]) == (["rerun_open"], false)
 #guard codes (rerunCheck true false Seen.planBound eps []) == ([], true)
 -- Polars's `MIN` of doubles (`agg.order`) under exact zeros: the realization writes
 -- `one_zero`, and two runs agree. Under one zero the variation stands, and the lens absorbs

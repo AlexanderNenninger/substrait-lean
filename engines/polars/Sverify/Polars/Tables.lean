@@ -267,7 +267,7 @@ value is NULL on every run. The others are functions of each row's values, or fi
 choices, as their facts pin. -/
 def Profile.polars.reruns : RerunTable := [
   rerunExactOn (some "cmp") "zero_sign" ["polars-zero-order"],
-  (some "agg.stat", "stat_degenerate", .open,
+  (some "agg.stat", "stat_degenerate", RerunStmt.«open»,
     .tested ["polars-corr-degenerate-ungrouped"] (some rerunIssue)),
   rerunExactOn (some "agg.var") "stat_degenerate"
     ["polars-var-std", "polars-corr-degenerate-ungrouped"],

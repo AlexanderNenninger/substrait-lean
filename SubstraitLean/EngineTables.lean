@@ -61,7 +61,7 @@ def sparkRows : EngineProfile :=
 #guard (duckdbRows.rerunAt? "win.agg" "window_sum_algo").map (·.1) ==
   some (.upTo { floats := .within "plan" })
 #guard (polarsRows.rerunAt? "win.agg" "window_sum_algo").map (·.1) == some (.upTo Obs.exact)
-#guard (polarsRows.rerunAt? "agg.stat" "stat_degenerate").map (·.1) == some .open
+#guard (polarsRows.rerunAt? "agg.stat" "stat_degenerate").map (·.1) == some RerunStmt.«open»
 #guard (polarsRows.rerunAt? "cmp" "zero_sign").map (·.1) == some (.upTo Obs.exact)
 -- Polars's reruns vary in the sign of zero only on rows whose `one_zero` shim the realization
 -- writes under a lens that reads zero signs (`Realize.shimAbsorbs`): without the shim, the
