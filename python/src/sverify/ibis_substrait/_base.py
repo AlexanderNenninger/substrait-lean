@@ -189,7 +189,8 @@ def _digits(t: Any, op: Any) -> tuple[int, int]:
             # Ibis's type of `floor`, `ceil` or `round` of a decimal constant (#2691).
             raise Unsupported(
                 f"{type(op).__name__} of a decimal of unknown precision is not supported; "
-                "cast it to DECIMAL(p, s)"
+                "cast it to DECIMAL(p, s)",
+                construct="decimal of unknown precision",
             )
         return t.precision, t.scale
     if isinstance(op, ops.Literal) and isinstance(op.value, int):
