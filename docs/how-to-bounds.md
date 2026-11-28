@@ -73,7 +73,7 @@ file statistics, and refresh reports list it as
 `orders: (_.amount < 2**62) (inferred, checked on data)`. Downstream nodes
 build on it like on any other precondition of a source.
 
-* The inference is untrusted: Lean proves the contract again with the
+* The inference is untrusted: the checker proves the contract again with the
   inferred bounds added, so a wrong bound makes the proof fail
   ([analysis/Sverify/Analysis/Infer.lean](../analysis/Sverify/Analysis/Infer.lean)).
 * Bounds are rounded inward to round numbers (`3 * 10**18`, `2**62`) and
@@ -108,7 +108,7 @@ build on it like on any other precondition of a source.
   its hint names the bound to state.
 
 For what it does not infer, the report's `hint:` lines name
-the bound to add. An integer `SUM` gets the range Lean knows for the column it
+the bound to add. An integer `SUM` gets the range the checker knows for the column it
 adds up and the largest group whose sum then fits 64 bits, or a bound to add
 when the column has none:
 
@@ -126,7 +126,7 @@ print(sv.verify(per_minute))
 ## Row caps
 
 `sv.max_rows(n)` in `requires` states that an input has at most `n` rows.
-Lean carries the caps through the plan
+The checker carries the caps through the plan
 ([Rows.lean](../analysis/Sverify/Analysis/Rows.lean)), and an integer `SUM` of values in
 `[-m, m]` over at most `n` rows, with `n · m < 2⁶³`, is proved to fit, with
 nothing to check on the data:
@@ -195,11 +195,11 @@ report = sv.verify(
 assert report.verdict == sv.Verdict.PROVED
 ```
 
-Lean gives each order at most one version when the join condition equates the
+The checker gives each order at most one version when the join condition equates the
 `by` columns, tests `valid_from <= x` and `x < valid_to` (or `valid_to IS NULL OR
 x < valid_to`) for one expression `x` of the order's columns; the join keeps the
 orders' keys. A closed end (`x <= valid_to`) matches two versions at a
-boundary and has no rule. `dbt_utils.mutually_exclusive_ranges` is the same test
+boundary and has no rule. [`dbt_utils.mutually_exclusive_ranges`](https://github.com/dbt-labs/dbt-utils#mutually_exclusive_ranges-source) is the same test
 in dbt.
 
 ## Rows per key
@@ -235,7 +235,7 @@ assert not report.assumed and not report.errors
 ## Suggested preconditions
 
 An unproved postcondition that compares a value with a constant gets a
-suggestion: the precondition on the inputs under which Lean proves it. It
+suggestion: the precondition on the inputs under which the checker proves it. It
 is never assumed, since it changes what the transformation accepts:
 
 ```python
