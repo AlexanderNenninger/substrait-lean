@@ -76,6 +76,8 @@ CASES: dict[str, str | ibis.Table] = {
     "multiply by an integer": "SELECT a * i AS r FROM t",
     "multiply three": "SELECT a * b * c AS r FROM t",
     "add an integer": "SELECT a + i AS r FROM t",
+    # A NULL dividend over a zero divisor is NULL, not a division by zero (#2677).
+    "modulus by an integer": "SELECT a % i AS r FROM t",
     "negate": "SELECT -a AS r FROM t",
     "abs": T.select(r=T.a.abs()),
     # Compared exactly, across scales and with integers.
