@@ -166,10 +166,8 @@ class DuckDBDialect(Dialect):
 
     def float_round_even(self, x: str) -> str:
         # `round_even(x, 0)`, with the same zero-sign template (`round_zero_sign`, D55).
-        return (
-            self.lowered("Substrait.UnFn.froundEven", [x], "float")
-            or super().float_round_even(x)
-        )
+        low = self.lowered("Substrait.UnFn.froundEven", [x], "float")
+        return low or super().float_round_even(x)
 
     def float_ceil(self, x: str) -> str:
         return self.lowered("Substrait.UnFn.fceil", [x], "float") or super().float_ceil(x)
