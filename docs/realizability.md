@@ -40,7 +40,7 @@ the tables only. The shim count per engine is D9's measure of few shims.
 | Engine | Version | Sound by | Under | Shims | native | observed | observed (tolerance) | precondition | refused | not characterized | Refused functions |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | DuckDB | 2.0.0 | `Engine.duckdb_sound` | `Engine.NoRaiseSide` | 10 | 28 | 1 | 4 | 6 | 0 | 15 | 0 |
-| Polars | 2.1.0 | `Engine.polars_sound` | `Engine.GuardFreeSide` | 15 | 16 | 1 | 6 | 10 | 2 | 17 | 7 |
+| Polars | 2.1.0 | `Engine.polars_sound` | `Engine.PolarsSide` | 15 | 16 | 1 | 6 | 10 | 2 | 17 | 7 |
 | Spark | 4.3.0 | `Engine.spark_sound` | `Engine.SparkSide` | 6 | 31 | 1 | 7 | 5 | 5 | 16 | 0 |
 
 Rows per evidence level:
@@ -161,7 +161,7 @@ Rows per evidence level:
 
 ## Polars 2.1.0
 
-15 shims (2 argument, 12 expression, 1 sort). Its run is proved sound by `Engine.polars_sound`, under `Engine.GuardFreeSide`.
+15 shims (2 argument, 12 expression, 1 sort). Its run is proved sound by `Engine.polars_sound`, under `Engine.PolarsSide`.
 
 | Group | Option | Reference's tool | Reference | Polars | Case | Level | Evidence |
 |---|---|---|---|---|---|---|---|
