@@ -1,0 +1,16 @@
+{
+  "id": "U-2026-11-28-launch-demo-dbt-ci",
+  "date": "2026-11-28",
+  "decided_by": "user",
+  "scope": "release",
+  "status": "in-force",
+  "summary": "The 1.0 launch demo is a dbt project in CI. The user's words: \"dbt project in CI\", chosen over one contract run on three engines. sverify-dbt checks jaffle_shop in a GitHub Action, annotates the pull request and shows which proved tests can be skipped. The demo uses only what sverify-dbt ships and shows only measured numbers (jaffle_shop 17 of 38 without the range). The three-engine contract has no 1.0 claim and may appear later as an example.",
+  "issues": [
+    770
+  ],
+  "amends": [
+    "U-2026-11-28-integration-layer"
+  ],
+  "source": "https://github.com/AlexanderNenninger/substrait-lean/issues/770",
+  "note": "Asked by the theory advisor with two choices and relayed to the coordinator, 2026-11-28. Replaces the phone flow, which #770 had as its launch demo before the integration-layer decision."
+}

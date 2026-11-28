@@ -1011,6 +1011,10 @@ class Dialect:
         """`BinFn.pair`: the two doubles as a list, NULL if either is (#54)."""
         raise self.refused("sverify_pair")
 
+    def pair_item(self, v: str, i: int) -> str:
+        """The first (`i` = 1) or second double of the pair `v`."""
+        return f"{v}[{i}]"
+
     def covar(self, fn: str, v: str) -> str:
         """`AggFn.cov`/`corr` of the pairs `v` (`pair`'s lists), the engine's own
         algorithm (#54); NULL cases are the caller's."""
@@ -5210,7 +5214,7 @@ class _Writer:
                 # the canonical zero stands for it.
                 return d.zero_rep(sql, "extreme") if kind == "float" else sql
             case "covar_samp" | "covar_pop" | "corr":
-                x, y = f"{v}[1]", f"{v}[2]"
+                x, y = d.pair_item(v, 1), d.pair_item(v, 2)
                 n = f"COUNT({v})"
                 if m.fn == "corr":
                     # Fewer than two pairs, or a side whose values are all equal:
@@ -5439,7 +5443,13 @@ class _Writer:
             a = self.alias()
             partition, peers, _ = order()
             keys = [self.asc(self.ref(a, tie))]
-        over = d.over(partition, keys)
+
+        def over() -> str:
+            # Written only for the functions that read the row order: a
+            # dialect may refuse a window without ORDER BY (Spark's ranking
+            # functions need one), and an aggregate over the whole partition
+            # has none to give.
+            return d.over(partition, keys)
 
         def whole() -> str:
             return f"OVER ({'PARTITION BY ' + ', '.join(partition) if partition else ''})"
@@ -5447,11 +5457,11 @@ class _Writer:
         items = [f"{col(j)} AS {self.c(j)}" for j in range(m)]
         for j, f in enumerate(fns):
             if f.fn == "row_number":
-                sql = d.row_number(over)
+                sql = d.row_number(over())
             elif f.fn in ("lag", "lead"):
                 default = self.lit(f.default, ks[f.col])
                 fn = d.lag if f.fn == "lag" else d.lead
-                sql = fn(col(f.col), f.offset, default, over)
+                sql = fn(col(f.col), f.offset, default, over())
             elif f.fn in ("rank", "dense_rank"):
                 sql = f"{f.fn.upper()}() {d.over(partition, peers)}"
             elif f.fn == "ntile":
@@ -5461,7 +5471,7 @@ class _Writer:
                 # a positive constant (`positive`).
                 if f.offset > 2**31 - 1:
                     raise WriterUnsupported("NTILE of more than 2147483647 buckets")
-                sql = f"NTILE({int(f.offset)}) {over}"
+                sql = f"NTILE({int(f.offset)}) {over()}"
             elif f.fn in ("percent_rank", "cume_dist"):
                 n = f"COUNT(*) {whole()}"
                 if f.fn == "percent_rank":
@@ -5893,6 +5903,14 @@ class _Writer:
                 consts = [_int_lit(a), _int_lit(b)]
                 if (low := d.lowered(op, [sa, sb], "int", consts)) is not None:
                     return low
+                k = consts[1]
+                if isinstance(k, int) and k != 0:
+                    # A constant divisor other than 0 needs no zero guard, which
+                    # would repeat the dividend: nested, as the lift's calendar
+                    # arithmetic nests them, the SQL grows exponentially.
+                    if op == "idiv":
+                        return d.trunc_div(sa, sb)
+                    return d.int_mul(sa, d.int_lit(0)) if k == -1 else d.trunc_mod(sa, sb)
                 return d.int_div(sa, sb) if op == "idiv" else d.int_mod(sa, sb)
             case Bin(op="ipow", left=a, right=b):
                 if isinstance(b, Lit) and b.value is None:
