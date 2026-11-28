@@ -19,6 +19,7 @@ from ibis import _
 from sverify.contracts import decode_double
 from sverify.engine import connect, put_table, run_plan, written_plan
 from sverify.ibis_substrait import exact, to_substrait
+from sverify.plan_json import Unsupported
 from sverify.testing import inline_tables, lean_values
 
 li = ibis.table(
@@ -103,6 +104,17 @@ def test_plans_mean_what_ibis_sql_means(con, label):
     plan = inline_tables(to_substrait(expr), {"li": ROWS})
     got = rows(lean_values(json.dumps(plan)))
     assert got == rows([tuple(r.values()) for r in duck.to_pylist()])
+
+
+@pytest.mark.parametrize("rounding", ["floor", "ceil", "round"])
+def test_a_rounded_decimal_constant_in_a_branch_is_refused_with_a_reason(rounding):
+    """Ibis types `floor`, `ceil` and `round` of a decimal constant as a decimal of
+    unknown precision; as a branch of `fill_null` the producer raised a TypeError
+    computing the common type (#2691)."""
+    t = ibis.table({"i": "int64"}, name="t")
+    e = t.select(r=getattr(ibis.literal(D("1.5")), rounding)().fill_null(0))
+    with pytest.raises(Unsupported, match="unknown precision"):
+        to_substrait(e)
 
 
 def test_decimal_arithmetic_is_exact():
