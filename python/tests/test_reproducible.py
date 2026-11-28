@@ -213,3 +213,57 @@ def test_deterministic_is_gone():
         report.run(con, "duckdb", deterministic=True)  # type: ignore[call-arg]
     with pytest.raises(TypeError):
         routes.choose(report, "duckdb", deterministic=True)  # type: ignore[call-arg]
+
+
+# -- ruling 291: what reruns give where no row said -----------------------------------------
+
+
+def test_a_min_of_doubles_reruns_up_to_the_zeros_sign(con) -> None:
+    """`MIN` keeps the first of two equal zeros (spark-zero-order, polars-zero-order), so two
+    runs agree up to the zero's sign. On Polars the realization writes `one_zero` under a lens
+    that reads zero signs, and every run then gives one zero; Spark's row has no shim."""
+    t = con.table("t")
+    report = sv.verify(t.group_by("k").aggregate(m=t.x.min()))
+    polars = routes.choose(report, "polars", reproducible=sv.equivalent())
+    assert polars.taken == "translated", polars.why
+    assert any("one_zero" in s for s in polars.shims)
+    spark = routes.choose(report, "spark", reproducible=sv.equivalent())
+    assert spark.refused and "agg.order's zero_sign" in spark.why
+    assert routes.choose(report, "spark", reproducible=PLAN_BOUND).taken == "translated"
+
+
+def test_a_min_of_integers_reads_no_zero_sign(con) -> None:
+    """A `MIN` of integers picks no zero: the dependency report drops `zero_sign` in
+    `agg.order`, so no rerun refuses it (ruling 291, by ruling 282's per-function scopes)."""
+    t = con.table("t")
+    report = sv.verify(t.group_by("x").aggregate(m=t.k.min()))
+    assert not any(
+        d.get("group") == "agg.order" and d["option"] == "zero_sign" for d in report._depends
+    )
+
+
+def test_a_window_sum_reruns_within_the_plans_bound(con) -> None:
+    """DuckDB adds a whole-partition frame's per-thread partials (duckdb-window-sum-order):
+    two runs agree within the plan's bound, which a window sum has none of, so exact doubles
+    are refused and the sinks' default is met."""
+    import ibis
+
+    t = con.table("t")
+    report = sv.verify(t.mutate(s=t.x.sum().over(ibis.window(group_by="k"))))
+    exact = routes.choose(report, "duckdb", reproducible=sv.equivalent())
+    assert exact.refused and "window_sum_algo" in exact.why
+    assert not any(
+        "window_sum_algo" in p for p in routes.reproducibility(report, "duckdb", PLAN_BOUND)[0]
+    )
+
+
+def test_a_degenerate_corr_on_polars_is_open_on_reruns(con) -> None:
+    """Polars's ungrouped `CORR` with an equal side gives NaN, 0 or a number by the threads
+    and morsels (polars-corr-degenerate-ungrouped): a rerun may give another kind of value,
+    which no lens absorbs, the sinks' default included."""
+    con.put("p", pa.table({"k": [1, 1], "x": [1.0, 2.0], "y": [3.0, 5.0]}))
+    p = con.table("p")
+    report = sv.verify(p.aggregate(c=p.x.corr(p.y)))
+    problems, _ = routes.reproducibility(report, "polars", PLAN_BOUND)
+    assert any("may give another kind of value" in q for q in problems), problems
+    assert not routes.reproducibility(report, "duckdb", PLAN_BOUND)[0]

@@ -672,12 +672,31 @@ def rerunCheck (det exact : Bool) (required : Seen) (eps : List (String × EpsCo
     problems := problems ++ pb.map fun p => (PProb.json p).mergeObj (Json.mkObj (where_ d))
   return (problems, proved)
 
+/-- Does the realization write the row's `one_zero` shim at `d`, so that a rerun variation in
+the sign of zero (`q`) is gone (ruling 291)? Exactly where `realizeJson` writes it: the row is
+met only up to its observation (`rowClass`), and the lenses read the zero signs its
+observation leaves out. The shim makes every zero one (`Shim.one_zero`). -/
+def shimAbsorbs (E : EngineProfile) (d : Dep) (required : Seen) (q : Obs) : Bool :=
+  q == { zeros := .canon } &&
+    match E.obs.row? d.group d.option with
+    | some r => r.shim == some "one_zero" && rowClass E d r == .observed &&
+        ({ r.q with floats := .exact }.coarserThan required.q).contains "zeros"
+    | none => false
+
+/-- What the engine's reruns give at `d` under `required` (`EngineProfile.rerunAt?`), after a
+shim the realization writes (`shimAbsorbs`). -/
+def rerunUnder (E : EngineProfile) (d : Dep) (required : Seen) :
+    Option (RerunStmt × Evidence) :=
+  (E.rerunAt? d.group d.option).map fun
+    | (.upTo q, ev) => if shimAbsorbs E d required q then (.upTo Obs.exact, ev) else (.upTo q, ev)
+    | s => s
+
 /-- `rerunCheck` as the request's `"rerun"` per engine; an engine without a profile here has no
 rows, and its translation's tests stand for its reruns. -/
 def rerunJson (E : Option EngineProfile) (ds : List Dep) (det exact : Bool) (required : Seen)
     (eps : List (String × EpsCol)) : Json :=
   let (problems, proved) := rerunCheck det exact required eps
-    (ds.map fun d => (d, E.bind (·.rerunAt? d.group d.option)))
+    (ds.map fun d => (d, E.bind (rerunUnder · d required)))
   Json.mkObj [("problems", Json.arr problems.toArray),
     ("evidence", toJson (if proved then "proved" else "tested"))]
 
@@ -754,6 +773,16 @@ private def sums (s : Seen) : List String × Bool :=
 #guard codes (rerunCheck true true (within { abs := some ⟨1, 9⟩ }) eps
   [(sumDep, some (.open, .proved "t" []))]) == (["rerun_open"], false)
 #guard codes (rerunCheck true false Seen.planBound eps []) == ([], true)
+-- Polars's `MIN` of doubles (`agg.order`) under exact zeros: the realization writes
+-- `one_zero`, and two runs agree. Under one zero the variation stands, and the lens absorbs
+-- it. Spark's row has no shim, so its variation stands; nor does a Polars plan that states
+-- IEEE's zeros, which Polars gives as stated, unshimmed (ruling 291).
+private def minDep (ps : List Behaviour := []) : Dep := ⟨"agg.order", "zero_sign", ps, !ps.isEmpty⟩
+#guard (rerunUnder polarsRows (minDep) equivalent).map (·.1) == some (.upTo Obs.exact)
+#guard (rerunUnder polarsRows (minDep) Seen.planBound).map (·.1) == some (.upTo { zeros := .canon })
+#guard (rerunUnder sparkRows (minDep) equivalent).map (·.1) == some (.upTo { zeros := .canon })
+#guard (rerunUnder polarsRows (minDep ["IEEE"]) equivalent).map (·.1) ==
+  some (.upTo { zeros := .canon })
 end rerunExamples
 
 variable [Boxes.Ambient]

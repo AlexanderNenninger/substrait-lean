@@ -63,6 +63,11 @@ def sparkRows : EngineProfile :=
 #guard (polarsRows.rerunAt? "win.agg" "window_sum_algo").map (·.1) == some (.upTo Obs.exact)
 #guard (polarsRows.rerunAt? "agg.stat" "stat_degenerate").map (·.1) == some .open
 #guard (polarsRows.rerunAt? "cmp" "zero_sign").map (·.1) == some (.upTo Obs.exact)
+-- Polars's reruns vary in the sign of zero only on rows whose `one_zero` shim the realization
+-- writes under a lens that reads zero signs (`Realize.shimAbsorbs`): without the shim, the
+-- variation would stand (ruling 291).
+#guard polarsRows.obs.all fun (_, _, r) =>
+  r.rerun != some { zeros := .canon } || r.shim == some "one_zero"
 
 /-- The tables of this repository's engines, as the reports read them. Each
 engine's rows are written once here; the registry (`builtinEntries`,
