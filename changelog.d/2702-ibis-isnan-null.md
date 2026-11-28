@@ -1,0 +1,3 @@
+### Ibis: `isnan()` of NULL is NULL
+
+An Ibis expression now means what Ibis on DuckDB computes for it wherever the reference gives a value ([D74](docs/decisions.md#d74-the-ibis-frontend-refines-ibis-on-duckdb)). This breaks one idiom. `isnan()` of NULL was FALSE and is now NULL, in plans and in contracts. A filter on `~x.isnan()` drops the rows where `x` is NULL, which it used to keep, and a `requires` or `ensures` of `~_.v.isnan()` now asks for a non-NULL `v` as well. On a column that may be NULL, write `(~_.v.isnan()).fill_null(True)`, which `verify` names when it can't prove the plain one. Where the column is NOT NULL, `~_.v.isnan()` stays as it is.

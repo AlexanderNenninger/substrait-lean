@@ -2174,3 +2174,43 @@ Recomputes sinks: no
 
 Why: D54's rule names the dialect, not DuckDB, so a second dialect is a second instance of it,
 and one entry covers a third.
+
+### D74. The Ibis frontend refines Ibis on DuckDB
+
+Decided 2026-11-28 (theory advisor, rulings 293 and 294, on the lift audit's Ibis fuzz;
+[#2702](https://github.com/AlexanderNenninger/substrait-lean/issues/2702),
+[#2688](https://github.com/AlexanderNenninger/substrait-lean/issues/2688)). Related:
+[D54](#d54-the-lift-refines-the-dialect) and
+[D73](#d73-every-in-tree-dialects-sql-means-what-its-engines-profile-computes), the same rule
+for a dialect's SQL text.
+
+An Ibis expression lifts to a plan with this property: wherever the reference gives a value,
+Ibis's DuckDB backend, at the Ibis and DuckDB versions `python/uv.lock` pins, running the same
+expression gives that value, up to the classes D47 leaves open and the float bands of D52 and
+D53. Where the reference raises, Ibis on DuckDB may give a value. An operation that cannot meet
+this is refused, or is a listed exception that names its decision:
+
+| Operation | Inputs it differs on | Ibis on DuckDB | The frontend | Decision |
+| --- | --- | --- | --- | --- |
+| A cast of a double or decimal to an integer | a value with a fraction | rounds half away from zero (`1.5` is `2`, `-0.5` is `-1`) | truncates (`1.5` is `1`, `-0.5` is `0`) | R9 ([#209](https://github.com/AlexanderNenninger/substrait-lean/issues/209)), D54 |
+| Integer `//` | an operand at or past 2⁵³ in magnitude | `CAST(FLOOR(a / b) AS BIGINT)`, a division in doubles: `(10¹⁸ + 1) // 3` is `333333333333333312`, `2⁵³ // (2⁵³ + 1)` is `1` ([IB-5](../upstream/bugs/IB-5.json)) | the exact floor (`int.div`): `333333333333333333` and `0` | ruling 294 |
+
+Integer `//` agrees with Ibis on DuckDB wherever both operands are below 2⁵³ in magnitude: the
+double quotient then never rounds across an integer, since it is at least `1/b` from the next
+one. `tests/test_ibis_vs_duckdb.py` keeps the statement true, with random expressions over
+tables with NULLs and edge values that leave out exactly these two exceptions, and with `//` at
+2⁵³ − 1, 2⁵³ and 2⁵³ + 1 on each side.
+
+`isnan()` of NULL is NULL, the reference's `is_nan`, in plans and in contracts. A filter on
+`~x.isnan()` drops the NULL rows, and a contract `~_.v.isnan()` on a column that may be NULL is
+not proved. Written `(~_.v.isnan()).fill_null(True)`, it lets a NULL pass. Where the schema says
+NOT NULL, `~_.v.isnan()` stays as it is. `find_in_set` of NULL is NULL.
+
+DuckDB is the anchor because it is sverify's default oracle, and Ibis promises no equality
+across its own backends. On Polars and Spark sverify runs the verified plan through its own
+writers, so the expression means the same on every engine sverify runs.
+
+Recomputes sinks: yes, for a plan that reads `isnan` or `find_in_set` of a nullable argument.
+
+Why: the frontend's meaning was Ibis's DataFusion SQL, and DataFusion left on 2026-11-09 with no
+anchor named in its place. `Rel.eval`, `Rel.Allowed` and `Profile.reference` do not change.

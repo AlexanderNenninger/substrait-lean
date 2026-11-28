@@ -1,0 +1,14 @@
+{
+  "id": "D74",
+  "date": "2026-11-28",
+  "decided_by": "fable",
+  "scope": "reference-semantics",
+  "status": "in-force",
+  "summary": "The Ibis frontend refines Ibis on DuckDB, at the pinned Ibis and DuckDB versions: wherever the reference gives a value, Ibis's DuckDB backend running the same expression gives it; an operation that cannot meet this is refused or a listed exception naming its decision. isnan() of NULL is NULL.",
+  "issues": [
+    2702,
+    2688
+  ],
+  "source": "docs/decisions.md",
+  "note": "Ruling 293, on the lift audit's Ibis fuzz. Related: D54 and D73, the same rule for a dialect's SQL text."
+}
