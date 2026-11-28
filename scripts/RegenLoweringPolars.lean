@@ -17,10 +17,11 @@ attribute [local instance] Boxes.Ambient.none in
 generate_lowering polarsOn : Profile.polars
   unfolding [Profile.polars, UnFn.polarsTmpl, BinFn.polarsTmpl]
   using []
-  -- Polars has no shift (polars-int-shift): `&`, `|`, `^` are schemas of the native call.
-  -- Its `str.find` counts bytes (polars-strpos): `strpos` is a hand-built entry; its split
-  -- is a schema that keeps an empty pattern unreached (rulings 286, 290).
-  excluding [BinFn.bit, BinFn.strpos, BinFn.splitFirst]
+  -- Polars has no shift (polars-int-shift): `&`, `|`, `^` are schemas of the native call. Its
+  -- `*` of decimals rounds (polars-decimal-arith): `dmul` is a hand-built entry. Its `str.find`
+  -- counts bytes (polars-strpos): `strpos` is a hand-built entry; its split is a schema that
+  -- keeps an empty pattern unreached (rulings 286, 290).
+  excluding [BinFn.bit, BinFn.dmul, BinFn.strpos, BinFn.splitFirst]
   hand_written LoweringSearch.polarsSchemas
   writing "engines/polars/Sverify/Polars/LoweringOn"
   refusing [BinFn.fmod, UnFn.ftod]

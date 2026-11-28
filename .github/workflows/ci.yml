@@ -84,34 +84,25 @@ permissions:
 # workflow on it (`workflow_dispatch`), which runs everything on its merge
 # with main.
 #
-# Most jobs run on the self-hosted AWS runners (ephemeral spot instances,
-# 4 vCPU, 16 GB, at most 8 at once; GitHub's hosted ones are the same size),
-# which leaves GitHub's 20 job slots free. `route` picks the runner: the AWS
-# runners only for pull requests from this repository (never a fork's; never
-# a batch branch `batch/*`, pushes, merge queue entries or dispatches, whose
-# `qa` the merge tooling waits for: a job queued for lack of a spot instance
-# would stall it), and only when `aws-probe` starts within 3 minutes;
-# otherwise ubuntu-latest. The repository variable `AWS_RUNNERS` set to `off`
-# skips the probe, so every job runs on GitHub's runners (`gh variable set
-# AWS_RUNNERS --body off`; delete it, or set it to anything else, to use AWS
-# again): with no runners left, the probe would queue for good.
-#
-# The longest jobs (`lean`, `evidence`, `dbt`, `outside-repo`) may run on the
-# fixed Hetzner hosts instead (agentic-tools/hetzner-runner: two x86 servers
-# in Helsinki, six slots of 4 vCPU and about 7.5 GB, each job in a fresh
-# container, label `hetzner`), when the repository variable `HETZNER_RUNNERS`
-# is `on` and `hetzner-probe` starts within the same 3 minutes; otherwise
-# they go where the other jobs go. Only those four: a whole run would take
-# every slot at once. `gh variable set HETZNER_RUNNERS --body on` turns it
-# on, `off` (or deleting it) off. (The checker and cache steps still handle
-# an ARM runner, from the first plan; on x86 those branches never run.)
+# Jobs run on GitHub's runners (`ubuntu-latest`). The longest jobs (`lean`,
+# `evidence`, `dbt`, `outside-repo`) may run on the fixed Hetzner hosts
+# instead (agentic-tools/hetzner-runner: two x86 servers in Helsinki, six
+# slots of 4 vCPU and about 7.5 GB, each job in a fresh container, label
+# `hetzner`): only for pull requests from this repository (never a fork's;
+# never a batch branch `batch/*`, pushes, merge queue entries or dispatches,
+# whose `qa` the merge tooling waits for: a job queued for a busy slot would
+# stall it), when the repository variable `HETZNER_RUNNERS` is `on` and
+# `hetzner-probe` starts within 3 minutes; otherwise they run on GitHub's
+# runners too. Only those four: a whole run would take every slot at once.
+# `gh variable set HETZNER_RUNNERS --body on` turns it on, `off` (or deleting
+# it) off. (The checker and cache steps still handle an ARM runner, from the
+# first plan; on x86 those branches never run.)
 #
 # `changes`, `qa`, the Spark tests, `bench` (its budgets assume
 # GitHub's CPUs) and `float-bounds` always run on GitHub's
 # runners.
 jobs:
-  # Where the jobs below run (see the header): GitHub's runners, or the
-  # self-hosted AWS runners when one picks `aws-probe` up in time (`runner`),
+  # Where the jobs below run (see the header): GitHub's runners (`runner`),
   # and for the four longest jobs the Hetzner host when it picks
   # `hetzner-probe` up in time (`heavy`, else the same as `runner`). Both are
   # a JSON `runs-on`. This job never fails: any doubt answers GitHub's runners.
@@ -119,7 +110,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      actions: read # to read the probes' status
+      actions: read # to read the probe's status
     outputs:
       runner: ${{ steps.pick.outputs.runner }}
       heavy: ${{ steps.pick.outputs.heavy }}
@@ -133,50 +124,29 @@ jobs:
           # GitHub's runners unless the loop below finds a self-hosted one.
           echo 'runner="ubuntu-latest"' >> "$GITHUB_OUTPUT"
           echo 'heavy="ubuntu-latest"' >> "$GITHUB_OUTPUT"
-          # The probes run only for this repository's own pull requests (they
-          # are skipped for forks, batch branches and other events, and when
-          # their repository variable is off). Spot launch and boot take about
-          # a minute; past 3 minutes a probe is still queued (no capacity,
-          # runners busy with other runs) and GitHub's runners take its jobs.
+          # The probe runs only for this repository's own pull requests (it is
+          # skipped for forks, batch branches and other events, and when
+          # HETZNER_RUNNERS is not `on`). Past 3 minutes it is still queued
+          # (every slot busy with other runs) and GitHub's runners take the
+          # long jobs.
           url="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs"
-          state() { # up, no or wait for probe $1, from $jobs
-            case "$(sed -n "s/^$1 //p" <<<"$jobs")" in
-              "in_progress "*|"completed success") echo up;;
-              "completed "*) echo no;;
-              *) echo wait;;
-            esac
-          }
-          aws=wait hz=wait
+          hz=wait
           for _ in $(seq 36); do
-            jobs=$(gh api "$url" --jq '.jobs[]|select(.name=="aws-probe" or .name=="hetzner-probe")|.name+" "+.status+" "+(.conclusion//"")') || jobs=
-            [ "$aws" = wait ] && aws=$(state aws-probe)
-            [ "$hz" = wait ] && hz=$(state hetzner-probe)
-            [ "$aws" != wait ] && [ "$hz" != wait ] && break
+            job=$(gh api "$url" --jq '.jobs[]|select(.name=="hetzner-probe")|.status+" "+(.conclusion//"")') || job=
+            case "$job" in
+              "in_progress"*|"completed success") hz=up;;
+              "completed "*) hz=no;;
+            esac
+            [ "$hz" != wait ] && break
             sleep 5
           done
-          echo "AWS probe: $aws; Hetzner probe: $hz."
-          light='"ubuntu-latest"'
-          [ "$aws" = up ] && light='["self-hosted","linux","x64","aws"]'
-          heavy=$light
-          [ "$hz" = up ] && heavy='["self-hosted","linux","X64","hetzner"]'
-          echo "runner=$light" >> "$GITHUB_OUTPUT"
-          echo "heavy=$heavy" >> "$GITHUB_OUTPUT"
-          [ "$aws" != wait ] || echo "::warning::No AWS runner picked up the probe in 3 minutes: those jobs run on GitHub's runners."
-          [ "$hz" != wait ] || echo "::warning::No Hetzner runner picked up the probe in 3 minutes: the long jobs run on $light."
+          echo "Hetzner probe: $hz."
+          [ "$hz" = up ] && echo 'heavy=["self-hosted","linux","X64","hetzner"]' >> "$GITHUB_OUTPUT"
+          [ "$hz" != wait ] || echo "::warning::No Hetzner runner picked up the probe in 3 minutes: the long jobs run on GitHub's runners."
 
-  # Starts an AWS runner (ephemeral: one job each) so `route` can tell whether
-  # one is available; it queues until one starts, and a run with no runner
-  # leaves it queued (GitHub has no queue timeout) until the next push to the
-  # branch cancels the run. No other job needs it.
-  aws-probe:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'batch/') && vars.AWS_RUNNERS != 'off'
-    runs-on: [self-hosted, linux, x64, aws]
-    timeout-minutes: 2
-    steps:
-      - run: echo "AWS runner $(hostname) is up"
-
-  # The same for the Hetzner hosts (fixed servers, each job in a fresh
-  # container): it queues until a slot is free. Off unless the repository
+  # Starts a job on the Hetzner hosts (fixed servers, each job in a fresh
+  # container) so `route` can tell whether a slot is free: it queues until
+  # one is, and no other job needs it. Off unless the repository
   # variable `HETZNER_RUNNERS` is `on`.
   hetzner-probe:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'batch/') && vars.HETZNER_RUNNERS == 'on'
@@ -379,7 +349,7 @@ jobs:
           # code can move them; its I/O, CLI, skills and schemas cannot.
           vsrc=$(grep -E '^python/src/sverify/' <<< "$files" | grep -vE '^python/src/sverify/(io|cli|skills|schemas)/' || true)
           engsrc=$(grep -E '^engines/[^/]+/src/' <<< "$files" || true)
-          ibis_in="^(python/tools/sverify_dev/(ibis_replay|substrait_validator)\.py$|python/tests/(ibis_replay/|substrait_validator\.json$)|python/uv\.lock$|\.github/workflows/ci\.yml$)|$lean"
+          ibis_in="^(python/tools/sverify_dev/(ibis_replay|substrait_validator|polars_tests)\.py$|python/tests/(ibis_replay/|substrait_validator\.json$)|engines/polars/replay/|python/uv\.lock$|\.github/workflows/ci\.yml$)|$lean"
           dbt_in="^(dbt/|python/uv\.lock$|\.github/workflows/ci\.yml$)|$lean"
           gate() { [ "$batch" = true ] || [ -n "$vsrc" ] || [ -n "$engsrc" ] || grep -qE "$1" <<< "$files"; }
           out "evidence=$(gate "$ibis_in" && echo true || echo false)"
@@ -1021,6 +991,10 @@ jobs:
   # Ibis's backend tests (#860): `sverify_dev.ibis_replay` runs them on
   # DuckDB with sverify as a plugin, and compares with the ledgers.
   #
+  # Polars's unit tests (#2615): `sverify_dev.polars_tests` runs a slice of
+  # them with sverify as a plugin, translating each query to Ibis, and
+  # compares the model, sverify's run and Polars's result with the ledgers.
+  #
   # substrait-validator (#862): no release reads the Substrait sverify
   # writes, so the job builds it at the commit `sverify_dev.substrait_validator`
   # pins (Rust, protoc 28.3 as its own CI uses), caches the wheel by that
@@ -1028,7 +1002,7 @@ jobs:
   # (Substrait 0.88.1) cannot share a process with sverify's. The wheel
   # lives in the workspace: actions/cache stores a path outside it relative
   # to the workspace, so `~` saved on one runner kind was restored elsewhere on
-  # another (GitHub's /home/runner, the AWS runners' /opt/actions-runner).
+  # another (GitHub's /home/runner, a self-hosted runner's own directory).
   evidence:
     needs: [route, changes, checker]
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.evidence == 'true'
@@ -1137,6 +1111,25 @@ jobs:
           fi
           cat "$RUNNER_TEMP/ibis.txt"
           { echo "### Ibis's backend tests (#860)"; echo '```'; cat "$RUNNER_TEMP/ibis.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      # Polars's own unit tests (#2615): a slice of the suite at the Polars
+      # release uv.lock pins (8 MB of sources), cached by its tag.
+      - id: polars
+        run: echo "key=$(sed -n 's/^TAG = "\(.*\)"$/\1/p' python/tools/sverify_dev/polars_tests.py)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/sverify/polars-tests
+          key: polars-tests-${{ steps.polars.outputs.key }}-${{ runner.environment }}
+      - name: Polars's unit tests (#2615)
+        working-directory: python
+        run: |
+          # A sample of the modules: the full replay is a homelab run (15 minutes).
+          sample="operations/test_filter.py operations/test_group_by.py operations/test_join.py operations/test_sort.py operations/test_window.py operations/test_over.py"
+          # shellcheck disable=SC2086
+          if ! uv run --no-sync python -m sverify_dev.polars_tests $sample --check > "$RUNNER_TEMP/polars.txt" 2>&1; then
+            echo "::warning title=Polars replay gate::outcomes differ from engines/polars/replay/; see the step's log and the summary"
+          fi
+          cat "$RUNNER_TEMP/polars.txt"
+          { echo "### Polars's unit tests (#2615)"; echo '```'; cat "$RUNNER_TEMP/polars.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   # sverify-dbt (dbt/): lint, typecheck and tests, then its check of the
   # sample project, `dbt build` without the tests it proved, and `dbt test`

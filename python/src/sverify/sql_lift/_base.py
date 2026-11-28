@@ -6,12 +6,14 @@ fills with `register`."""
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import copy
 import dataclasses
 import datetime as dt_
 import functools
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, MutableSet, Sequence
 from decimal import Decimal, localcontext
 from typing import Any, cast
 
@@ -19,7 +21,6 @@ import ibis
 import ibis.expr.datatypes as dt
 import sqlglot as sg
 import sqlglot.expressions as sge
-from ibis.backends.sql.datatypes import DuckDBType
 from sqlglot.errors import ErrorLevel
 from sqlglot.optimizer.normalize_identifiers import normalize_identifiers
 from sqlglot.optimizer.qualify import qualify
@@ -53,11 +54,10 @@ from sverify.plan_json import (
 from sverify.plan_json import decimal_dtype as _decimal
 from sverify.plan_json import same_type as _same
 
-__all__ = ["DUCKDB", "PORTABLE", "PROFILES", "Lifted", "Profile", "lift", "parse"]
+__all__ = ["DUCKDB", "PORTABLE", "Lifted", "Profile", "Surface", "lift", "parse", "reading"]
 
-DIALECT = "duckdb"
-
-#: DuckDB's functions SQLGlot parses as `Anonymous`, which the lift reads.
+#: DuckDB's functions SQLGlot parses as `Anonymous`, which the lift reads
+#: (`sverify_duckdb.sql.DUCKDB_SQL.known`; the areas add theirs).
 _KNOWN = {"date_part", "datepart", "prefix", "suffix"}
 
 
@@ -70,25 +70,13 @@ CONSTANT_FIX = "use a literal, or write each case with CASE WHEN"
 
 @dataclasses.dataclass(frozen=True)
 class Profile:
-    """What DuckDB SQL means, as data the lift reads (#231: "keep it
+    """What a dialect's functions do, as data the lift reads (#231: "keep it
     simple"). The Lean side is `Profile.reference` (`core/Sverify/Core/Profile.lean`)
-    and `Profile.duckdb` (`engines/duckdb/Sverify/DuckDB/Profile.lean`).
-
-    The first group of fields is how the SQL text reads, which is DuckDB's
-    in both profiles; the second is what the functions do.
+    and `Profile.duckdb` (`engines/duckdb/Sverify/DuckDB/Profile.lean`). How the
+    text reads is the dialect's `Surface`, the same under each of its profiles.
 
     Attributes:
         name: `"duckdb"` or `"portable"`, as `sv.sql`'s `semantics`.
-        divide: SQL `/` on integers and decimals: `"double"`, both operands
-            cast to `fp64` and divided (DuckDB's `/` without
-            `integer_division`, F1).
-        int_divide: SQL `//`: `"truncate"`, Substrait's integer `divide`
-            (F1).
-        null_ordering: Where NULLs sort when a key doesn't say:
-            `"nulls_are_last"`, in both directions (F2; SQLGlot's
-            `NULL_ORDERING` for DuckDB, checked when parsing).
-        avg_integer: The output type of `avg` of integers: `"fp64"` (#209
-            R6, the plan's declared type).
         overflow: Integer `+ - *`, negation, `//` and `sum` that leave the
             declared width: `"ERROR"` (DuckDB, and #185's reference default).
         on_division_by_zero: `//` and `%` by zero: `"ERROR"` (DuckDB with
@@ -109,10 +97,6 @@ class Profile:
     """
 
     name: str
-    divide: str = "double"
-    int_divide: str = "truncate"
-    null_ordering: str = "nulls_are_last"
-    avg_integer: str = "fp64"
     overflow: str = "ERROR"
     on_division_by_zero: str = "ERROR"
     min_mod_neg_one: str = "ZERO"
@@ -130,11 +114,124 @@ DUCKDB = Profile(
     corr_degenerate="NAN",
 )
 PORTABLE = Profile("portable")
-PROFILES = {p.name: p for p in (DUCKDB, PORTABLE)}
 
-#: The lift table's name of each profile's semantics: Lean's `Semantics.reference`
-#: is the portable profile (`engines/duckdb/Sverify/DuckDB/SQL.lean`).
-_TABLE_NAME = {"duckdb": "duckdb", "portable": "reference"}
+
+@dataclasses.dataclass(frozen=True, eq=False)
+class Surface:
+    """A SQL dialect as the lift reads its text (#866): what is the same under
+    each of its profiles. A dialect's front end passes its surface to `lift`,
+    and the lift reads every dialect fact from it, never a dialect's name.
+
+    Attributes:
+        read: SQLGlot's name of the dialect, which parses, tokenizes and
+            qualifies the text and writes it back in messages.
+        title: The dialect's name in messages: `"DuckDB"`.
+        native: The profile of the dialect's own semantics, what its engine
+            computes; the other is `PORTABLE`, the reference.
+        null_ordering: Where NULLs sort when a key doesn't say, as SQLGlot's
+            `NULL_ORDERING` names it (DuckDB: `"nulls_are_last"`, in both
+            directions, F2), checked against SQLGlot's dialect on every lift.
+        types: Ibis's type mapper of the dialect, which writes the inputs'
+            column types for `qualify`.
+        catalog: The catalog of a table name that has none.
+        db: The schema of a table name that has none.
+        generated: The generated lift table's semantics (`substrait-check
+            --lift-table`) by `semantics` name: the table's entries are proved
+            for this dialect only (DuckDB's: `{"duckdb": "duckdb", "portable":
+            "reference"}`). A dialect without one refuses every construct the
+            table lifts, naming #866.
+        checks: Run on the text and its tokens before parsing: each refuses
+            (`Unsupported`) a construct SQLGlot's tree cannot tell from another.
+        rewrites: Run on the parsed tree before the areas' `PARSE_REWRITES`.
+        known: The functions SQLGlot parses as `Anonymous` that the lift
+            reads; the areas add theirs when they are imported.
+        rules: The constructs the dialect reads, by SQLGlot node class, each
+            with the engine fact that shows what the engine computes for it
+            (ruling 288, H1); any other node of the query is refused, naming
+            #866. None reads every construct the lift has a rule for
+            (DuckDB's, whose evidence is oracle A).
+        syntax: The node classes that carry no meaning of their own (names,
+            aliases, parentheses, the clauses that hold the others), read
+            beside `rules`.
+        values: Whether the dialect's lift reads a value of an Ibis type: an
+            input column, a literal or any value computed from them; None
+            reads every type.
+        coerces: Whether the dialect converts a value of the first Ibis type
+            to the second where the text does not say so (C4: each such
+            coercion rests on a fact); None converts as the lift's rules do.
+        orders: Whether the dialect's facts state the order of an Ibis type,
+            which `<`, `>`, `min`, `max` and a sort key read; None orders
+            every type the lift's rules do.
+        case_sensitive: Whether the engine resolves names by their exact
+            case (Spark's profile sets `spark.sql.caseSensitive`). SQLGlot
+            resolves them case-insensitively, so a name that matches an
+            input or an alias only in another case is refused (C2).
+    """
+
+    read: str
+    title: str
+    native: Profile
+    null_ordering: str
+    types: Any
+    catalog: str
+    db: str
+    generated: Mapping[str, str] = dataclasses.field(default_factory=dict)
+    checks: tuple[Callable[[str, Sequence[Any]], None], ...] = ()
+    rewrites: tuple[Callable[[sge.Expr], sge.Expr], ...] = ()
+    known: MutableSet[str] = dataclasses.field(default_factory=set)
+    rules: Mapping[str, str] | None = None
+    syntax: frozenset[str] = frozenset()
+    values: Callable[[Any], bool] | None = None
+    coerces: Callable[[Any, Any], bool] | None = None
+    orders: Callable[[Any], bool] | None = None
+    case_sensitive: bool = False
+
+    @property
+    def profiles(self) -> dict[str, Profile]:
+        """The profiles by `semantics` name: the dialect's own and the reference."""
+        return {self.native.name: self.native, PORTABLE.name: PORTABLE}
+
+    def profile(self, semantics: str) -> Profile:
+        """The profile `semantics` names.
+
+        Raises:
+            ValueError: It names none of the dialect's.
+        """
+        found = self.profiles.get(semantics)
+        if found is None:
+            raise ValueError(
+                f"semantics must be one of {', '.join(self.profiles)}, not {semantics!r}"
+            )
+        return found
+
+
+_SURFACE: contextvars.ContextVar[Surface | None] = contextvars.ContextVar(
+    "sverify_sql_surface", default=None
+)
+
+
+def _current() -> Surface:
+    """The surface of the lift running (`reading`): the helpers that read the
+    text (`_shown`, `_normalized`, `full_name`) read it from here, as
+    `plan_json`'s builders read the plan being compiled.
+
+    Raises:
+        RuntimeError: No `reading` block is open.
+    """
+    found = _SURFACE.get()
+    if found is None:
+        raise RuntimeError("the SQL is read outside `sverify.sql_lift.reading`")
+    return found
+
+
+@contextlib.contextmanager
+def reading(s: Surface) -> Iterator[Surface]:
+    """Lift with `s` as the surface the text is read with, inside the block."""
+    token = _SURFACE.set(s)
+    try:
+        yield s
+    finally:
+        _SURFACE.reset(token)
 
 
 # --------------------------------------------------------------------------
@@ -153,16 +250,17 @@ class LiftTable:
 
     Attributes:
         functions: The templates' function anchors: the functions' names.
-        scalars: By semantics (`"duckdb"`, `"portable"`), then by construct
-            (`"DOUBLE / DOUBLE"`): the entry, with its `args` and `result`
-            types and its `template` or why it is `refused`.
-        aggregates: DuckDB's semantics' aggregates, by construct
+        scalars: By the table's semantics (`"duckdb"`, `"reference"`:
+            `Surface.generated`), then by construct (`"DOUBLE / DOUBLE"`): the
+            entry, with its `args` and `result` types and its `template` or
+            why it is `refused`.
+        aggregates: By the table's semantics, then by construct
             (`"avg(BIGINT)"`): its `measures` and the `finish` over them.
     """
 
     functions: Mapping[int, str]
     scalars: Mapping[str, Mapping[str, Json]]
-    aggregates: Mapping[str, Json]
+    aggregates: Mapping[str, Mapping[str, Json]]
 
 
 _LIFT_TABLE: list[LiftTable] = []
@@ -212,18 +310,18 @@ def lift_table() -> LiftTable:
             [str(checker_path()), "--lift-table"], capture_output=True, text=True, check=True
         ).stdout
         raw = json.loads(out)
+        scalars: dict[str, dict[str, Json]] = {}
+        for e in raw["lift"]:
+            scalars.setdefault(e["semantics"], {})[e["construct"]] = e
+        aggregates: dict[str, dict[str, Json]] = {}
+        for e in raw["aggregates"]:
+            if e["aggregate"] is not None:
+                aggregates.setdefault(e["semantics"], {})[e["construct"]] = e["aggregate"]
         _LIFT_TABLE.append(
             LiftTable(
                 {f["anchor"]: f["name"].split(":")[0] for f in raw["functions"]},
-                {
-                    p: {e["construct"]: e for e in raw["lift"] if e["semantics"] == _TABLE_NAME[p]}
-                    for p in PROFILES
-                },
-                {
-                    e["construct"]: e["aggregate"]
-                    for e in raw["aggregates"]
-                    if e["semantics"] == "duckdb" and e["aggregate"] is not None
-                },
+                scalars,
+                aggregates,
             )
         )
     return _LIFT_TABLE[0]
@@ -254,14 +352,31 @@ def _instantiate(template: Any, args: Sequence[Json]) -> Any:
     return out
 
 
+def _table_semantics(lf: _Lift) -> str:
+    """The generated table's semantics of the lift's profile.
+
+    Raises:
+        Unsupported: The dialect has no generated lift table (#866).
+    """
+    found = lf.surface.generated.get(lf.profile.name)
+    if found is None:
+        raise SqlUnsupported(
+            f"{lf.surface.title} SQL reads this construct only through a generated lift, "
+            "which it does not have yet",
+            issue=866,
+            construct="GENERATED LIFT",
+        )
+    return found
+
+
 def _generated(lf: _Lift, construct: str, args: Sequence[E]) -> E:
     """`construct` of `args` as the generated table lifts it under the lift's
     semantics (the arguments brought to its types first). Each entry is proved
     to mean the function under that semantics; under the reference's it also
     gives DuckDB's value wherever it gives a value (D54,
     `liftReference_refines_duckdb`, #2008). Raises `Unsupported` where the
-    table refuses it."""
-    semantics = lf.profile.name
+    table refuses it, and where the dialect has no generated table (#866)."""
+    semantics = _table_semantics(lf)
     entry = lift_table().scalars[semantics][construct]
     if "refused" in entry:
         raise SqlUnsupported(
@@ -368,7 +483,7 @@ def _generated_agg(lf: _Lift, name: str, a: E) -> Measures | None:
     doubles), and its `sum` and `avg` of a double (a sum with no domain error
     and the extremes, #341), as the generated table lifts them, or None with
     the reference's semantics, whose rules are written by hand."""
-    if lf.profile is not DUCKDB:
+    if lf.profile is not lf.surface.native:
         return None
     if name == "avg" and a.type.is_integer():
         key, arg = "avg(BIGINT)", dt.int64
@@ -377,7 +492,7 @@ def _generated_agg(lf: _Lift, name: str, a: E) -> Measures | None:
     else:
         return None
     table = lift_table()
-    agg = table.aggregates[key]
+    agg = table.aggregates[_table_semantics(lf)][key]
     x = lf.to(a, arg).json
     parts = []
     for m in agg["measures"]:
@@ -405,22 +520,31 @@ def _generated_agg(lf: _Lift, name: str, a: E) -> Measures | None:
 
 
 @functools.lru_cache(maxsize=1024)
-def _sql_type(dtype: Any) -> str:
-    """The DuckDB SQL type SQLGlot resolves an Ibis type's columns with,
-    once per type (it was a tenth of each lift's time)."""
-    return DuckDBType.from_ibis(dtype).sql(DIALECT)
+def _sql_type(s: Surface, dtype: Any) -> str:
+    """The SQL type SQLGlot resolves an Ibis type's columns with in the
+    dialect of `s`, once per type (it was a tenth of each lift's time)."""
+    return s.types.from_ibis(dtype).sql(s.read)
 
 
-def expand_table_shorthand(query: str) -> str:
-    """`query` with DuckDB's `TABLE t` (`SELECT * FROM t`) written out where a
+def _tokens(query: str) -> list[Any] | None:
+    """The tokens of `query` in the dialect being read, or None where the
+    tokenizer refuses it (the parser then reports it)."""
+    try:
+        return sg.Dialect.get_or_raise(_current().read).tokenize(query)
+    except sg.errors.TokenError:
+        return None
+
+
+def expand_table_shorthand(query: str, tokens: Sequence[Any] | None = None) -> str:
+    """`query` with `TABLE t` (`SELECT * FROM t`) written out where a
     query may stand: at the start, after `(`, or as an operand of `UNION`,
     `EXCEPT` or `INTERSECT`. SQLGlot does not parse the shorthand
-    (upstream/bugs/SG-6.json); DuckDB's tests use it to compare results."""
+    (upstream/bugs/SG-6.json); DuckDB's tests use it to compare results.
+    `tokens` are the query's, where the caller has them."""
     from sqlglot.tokens import TokenType
 
-    try:
-        tokens = sg.Dialect.get_or_raise(DIALECT).tokenize(query)
-    except sg.errors.TokenError:
+    tokens = _tokens(query) if tokens is None else tokens
+    if tokens is None:
         return query
     starts = {TokenType.L_PAREN, TokenType.UNION, TokenType.EXCEPT, TokenType.INTERSECT,
               TokenType.ALL, TokenType.DISTINCT}  # fmt: skip
@@ -458,29 +582,34 @@ _UNREAD_AGGREGATES = {
 
 
 def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperation:
-    """`query` parsed as DuckDB SQL, at SQLGlot's strict error level, with
-    every name resolved (`qualify`) against the tables `schemas` (Ibis
-    schemas by table name). SQLGlot's typing is not run: the lift types every
-    expression by the profile.
+    """`query` parsed in the dialect being read (`reading`), at SQLGlot's
+    strict error level, with every name resolved (`qualify`) against the
+    tables `schemas` (Ibis schemas by table name). SQLGlot's typing is not
+    run: the lift types every expression by the profile.
 
     Raises:
         Unsupported: SQLGlot cannot parse the query, or a name in it is not
             a column or table of the inputs.
     """
-    _check_numbers(query)
-    _check_intervals(query)
-    _check_regex_operators(query)
-    _check_date_bin(query)
-    query = expand_table_shorthand(query)
+    s = _current()
+    # Tokenized once, for every check and the shorthand (it was four times).
+    tokens = _tokens(query)
+    if tokens is not None:
+        for check in s.checks:
+            check(query, tokens)
+    query = expand_table_shorthand(query, tokens)
     try:
-        tree = sg.parse_one(query, read=DIALECT, error_level=ErrorLevel.RAISE)
+        tree = sg.parse_one(query, read=s.read, error_level=ErrorLevel.RAISE)
     except sg.errors.ParseError as e:
         raise Unsupported(
-            f"cannot parse the SQL as DuckDB's: {str(e).splitlines()[0]}; check that DuckDB "
-            "runs it, or write the step in Ibis",
+            f"cannot parse the SQL as {s.title}'s: {str(e).splitlines()[0]}; check that "
+            f"{s.title} runs it, or write the step in Ibis",
             construct="SQL SYNTAX",
         ) from e
-    tree = tree.transform(_builtin_schema, copy=False)
+    if s.rules is not None:
+        _check_rules(s, tree)
+    for rewrite in s.rewrites:
+        tree = rewrite(tree)
     for rewrite in PARSE_REWRITES:
         tree = rewrite(tree)
     for node in tree.find_all(*_NONDETERMINISTIC):
@@ -506,25 +635,29 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
                 construct=f"function {f.name.lower()}",
                 sql=_shown(f),
             )
-        if f.name.lower() not in _KNOWN:
+        if f.name.lower() not in s.known:
             raise SqlUnsupported(
-                f"unknown function {f.name}(): DuckDB SQL here has no such function",
-                hint="check the name against DuckDB's functions, or write the step in Ibis",
+                f"unknown function {f.name}(): {s.title} SQL here has no such function",
+                hint=f"check the name against {s.title}'s functions, or write the step in Ibis",
                 construct=f"function {f.name.lower()}",
                 sql=_shown(f),
             )
+    if s.case_sensitive:
+        _check_case(s, tree, schemas)
     _resolve_tables(tree, schemas)
     _check_aliases(tree, schemas)
     _check_using_stars(tree)
+    _check_set_precedence(tree)
     _check_export_state(tree)
     catalog: dict[str, object] = {
-        name: {col: _sql_type(t) for col, t in schema.items()} for name, schema in schemas.items()
+        name: {col: _sql_type(s, t) for col, t in schema.items()}
+        for name, schema in schemas.items()
     }
     try:
         tree = qualify(
             tree,
             schema=catalog,
-            dialect=DIALECT,
+            dialect=s.read,
             validate_qualify_columns=True,
             quote_identifiers=False,
         )
@@ -546,27 +679,60 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
     return tree
 
 
-def _builtin_schema(n: sge.Expr) -> sge.Expr:
-    """A call qualified by its built-in schema (`main.lower(x)`,
-    `system.main.lower(x)`) read as the bare function (#328). DuckDB reads
-    no other qualifier of a built-in function (`pg_catalog.lower(x)` and
-    `memory.main.lower(x)` are binder errors), so neither does the lift.
-    SQLGlot reads `lower(x)` as `Lower` but the qualified call as an
-    anonymous one, so the call is parsed again without its qualifier."""
-    if isinstance(n, sge.Dot) and isinstance(n.expression, sge.Anonymous):
-        path = [n.this] if not isinstance(n.this, sge.Dot) else [n.this.this, n.this.expression]
-        names = [p.name.lower() if isinstance(p, sge.Identifier) else None for p in path]
-        if names in (["main"], ["system", "main"]):
-            return sg.parse_one(n.expression.sql(DIALECT), read=DIALECT)
-    return n
+def _check_rules(s: Surface, tree: sge.Expr) -> None:
+    """Refuse a construct the dialect has no fact for (`Surface.rules`)."""
+    assert s.rules is not None
+    for node in tree.walk():
+        name = type(node).__name__
+        if name not in s.rules and name not in s.syntax:
+            raise SqlUnsupported(
+                f"{_shown(node)} is not read in {s.title} SQL yet: no {s.title} fact "
+                "states what it computes",
+                issue=866,
+                construct=_category(node),
+                sql=_shown(node),
+            )
+
+
+def _check_case(s: Surface, tree: sge.Expr, schemas: Mapping[str, Any]) -> None:
+    """Refuse inputs whose names differ only in case, and a name that matches
+    an input's table or column, a CTE or an alias only in another case: the
+    engine resolves names by their exact case (`Surface.case_sensitive`),
+    SQLGlot without it."""
+    inputs = set(schemas) | {c for schema in schemas.values() for c in schema}
+    seen: dict[str, str] = {}
+    for name in sorted(inputs):
+        if (other := seen.setdefault(name.lower(), name)) != name:
+            raise Unsupported(
+                f"the inputs' names {other} and {name} differ only in case, which SQLGlot "
+                f"does not tell apart and {s.title} does here: rename one",
+                construct="NAME RESOLUTION",
+            )
+    defined = inputs | {a.alias for a in tree.find_all(sge.Alias) if a.alias}
+    for a in tree.find_all(sge.TableAlias):
+        defined |= {a.name, *(c.name for c in a.columns)}
+    folded = {n.lower(): n for n in defined if n}
+    for node in tree.find_all(sge.Column, sge.Table):
+        table = node.text("table") if isinstance(node, sge.Column) else ""
+        for name in (node.name, table):
+            if name and name not in defined and name.lower() in folded:
+                raise SqlUnsupported(
+                    f"{name} matches {folded[name.lower()]} only in another case, and "
+                    f"{s.title} resolves names by their case here (C2)",
+                    hint=f"write the name as {folded[name.lower()]}",
+                    construct="NAME RESOLUTION",
+                    sql=_shown(node),
+                )
 
 
 def full_name(table: sge.Table | str) -> tuple[str, str, str]:
-    """A table's (catalog, schema, name) as DuckDB resolves it: the defaults
-    are `memory` and `main`, and the names are normalized."""
+    """A table's (catalog, schema, name) as the dialect being read resolves
+    it: the defaults are its `catalog` and `db` (DuckDB's `memory` and
+    `main`), and the names are normalized."""
+    s = _current()
     if isinstance(table, str):
-        table = sge.to_table(table, dialect=DIALECT)
-    parts = (table.catalog or "memory", table.db or "main", table.name)
+        table = sge.to_table(table, dialect=s.read)
+    parts = (table.catalog or s.catalog, table.db or s.db, table.name)
     c, d, n = (_normalized(p) for p in parts)
     return c, d, n
 
@@ -582,8 +748,8 @@ def _resolve_tables(tree: Any, schemas: Mapping[str, Any]) -> None:
         full = full_name(key)
         if full in by_full:
             raise Unsupported(
-                f"the inputs {by_full[full]!r} and {key!r} are the same table in DuckDB "
-                f"({'.'.join(full)}); declare it once",
+                f"the inputs {by_full[full]!r} and {key!r} are the same table in "
+                f"{_current().title} ({'.'.join(full)}); declare it once",
                 construct="FROM",
             )
         by_full[full] = key
@@ -595,7 +761,7 @@ def _resolve_tables(tree: Any, schemas: Mapping[str, Any]) -> None:
             raise SqlUnsupported(
                 f"FROM {_shown(node)}: only the inputs' tables can be read",
                 hint="add the table to the tables, under its qualified name "
-                f"(for example '{node.sql(DIALECT)}'), as DuckDB resolves it",
+                f"(for example '{node.sql(_current().read)}'), as {_current().title} resolves it",
                 construct="FROM",
             )
         if key is None or (not qualified and key == node.name):
@@ -955,15 +1121,22 @@ def _nondeterministic(node: sge.Expression) -> str:
     return f"{_shown(node)} gives another value on every run, so no proof covers its result"
 
 
-def _shown(node: sge.Expression) -> str:
-    text = node.sql(DIALECT)
+def _sql(node: sge.Expr) -> str:
+    """`node` written in the dialect being read, for a message."""
+    return node.sql(_current().read)
+
+
+def _shown(node: sge.Expr) -> str:
+    text = _sql(node)
     return text if len(text) <= 60 else text[:57] + "..."
 
 
 class _Lift:
-    """Lifts one query with one profile, inside one `compiling` block."""
+    """Lifts one query with one profile of one surface, inside one `compiling`
+    and one `reading` block."""
 
-    def __init__(self, profile: Profile, schemas: Mapping[str, Any]):
+    def __init__(self, s: Surface, profile: Profile, schemas: Mapping[str, Any]):
+        self.surface = s
         self.profile = profile
         # The inputs by their normalized names, as `qualify` writes them.
         self.schemas = {_normalized(n): (n, s) for n, s in schemas.items()}
@@ -1101,6 +1274,7 @@ class _Lift:
                         )
                     extra_keys.append(self.expr(o.this, scope, aliased))
                     i = len(outs) + len(extra_keys) - 1
+                self.ordered_by((outs + extra_keys)[i].type, o)
                 desc = bool(o.args.get("desc"))
                 nulls = "FIRST" if o.args.get("nulls_first") else "LAST"
                 direction = f"SORT_DIRECTION_{'DESC' if desc else 'ASC'}_NULLS_{nulls}"
@@ -1215,6 +1389,7 @@ class _Lift:
                 if i is None:
                     extra.append(self.expr(o.this, cols, Bound()))
                     i = n + len(extra) - 1
+                self.ordered_by(cols[i].type if i < n else extra[i - n].type, o)
                 desc = bool(o.args.get("desc"))
                 nulls = "FIRST" if o.args.get("nulls_first") else "LAST"
                 direction = f"SORT_DIRECTION_{'DESC' if desc else 'ASC'}_NULLS_{nulls}"
@@ -1912,6 +2087,7 @@ class _Lift:
             elif name == "count":
                 out = dt.int64
             elif name in ("min", "max"):
+                self.ordered_by(t, node)
                 if isinstance(node, sge.LogicalAnd | sge.LogicalOr) and not t.is_boolean():
                     raise SqlUnsupported(
                         f"{_shown(node)} of {t} is not supported",
@@ -1946,7 +2122,7 @@ class _Lift:
                 # and Lean divides the exact sum by the count in doubles.
                 out = dt.float64
         invocation = "AGGREGATION_INVOCATION_DISTINCT" if distinct else "AGGREGATION_INVOCATION_ALL"
-        if name == "corr" and self.profile.corr_degenerate != DUCKDB.corr_degenerate:
+        if name == "corr" and self.profile.corr_degenerate != self.surface.native.corr_degenerate:
             self.differences.append(difference("corr_degenerate", _category(node), _shown(node)))
         if name in ("sum", "avg") and args and (gen := _generated_agg(self, name, args[0])):
             # DISTINCT and FILTER apply to each measure alike.
@@ -2316,11 +2492,34 @@ class _Lift:
                 construct=_category(node),
             )
         try:
-            return rule(self, node, lambda n: self.expr(n, scope, bound), scope)
+            return self.read(rule(self, node, lambda n: self.expr(n, scope, bound), scope), node)
         except Unsupported as e:
             if e.sql is None:  # the innermost node being read is the fragment (#700)
                 e.sql = _shown(node)
             raise
+
+    def read(self, e: E, node: sge.Expression) -> E:
+        """`e`, the value of `node`, where the dialect reads a value of its
+        type (`Surface.values`)."""
+        if self.surface.values is not None and not self.surface.values(e.type):
+            raise SqlUnsupported(
+                f"{_shown(node)} is a {e.type}, a type {self.surface.title} SQL is not read "
+                "with yet",
+                issue=866,
+                construct=_category(node),
+            )
+        return e
+
+    def ordered_by(self, t: Any, node: sge.Expression) -> None:
+        """Refuse an order of `t`, `node`'s, that the dialect's facts do not
+        state (`Surface.orders`)."""
+        if self.surface.orders is not None and not self.surface.orders(t):
+            raise SqlUnsupported(
+                f"{_shown(node)} orders {t} values, an order {self.surface.title} SQL is not "
+                "read with yet",
+                issue=866,
+                construct=_category(node),
+            )
 
     def column(self, node: sge.Column, scope: list[Column]) -> E:
         table, name = node.table, node.name
@@ -2346,6 +2545,14 @@ class _Lift:
         `CAST(100 AS INTEGER)` is an INTEGER next to a TINYINT."""
         if _same(e.type, t):
             return dataclasses.replace(e, literal=False) if e.literal else e
+        coerces = self.surface.coerces
+        if coerces is not None and not e.type.is_null() and not coerces(e.type, t):
+            raise SqlUnsupported(
+                f"{self.surface.title} SQL converts a {e.type} to a {t} here, which is not "
+                "read yet: write the CAST",
+                issue=866,
+                construct="IMPLICIT CAST",
+            )
         if e.constant:
             v = e.value
             if v is not None:
@@ -2911,98 +3118,6 @@ def _count_star() -> Json:
     }
 
 
-#: Quoted text (strings, quoted names) and comments, which hold no numbers.
-_QUOTED = re.compile(r"'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"|--[^\n]*|/\*.*?\*/", re.S)
-#: A number as written, from its first digit (not inside a name).
-_NUMBER = re.compile(r"(?<![\w$.])\d[\w.]*")
-
-
-def _check_numbers(query: str) -> None:
-    """Refuse a number with an underscore that is not between two digits
-    (`1__2`, `1._5`). DuckDB reads such an underscore as the start of an
-    alias (`1__2` is 1 named `__2`); SQLGlot reads every underscore as a digit
-    separator (12), upstream/bugs/SG-4.json."""
-    for m in _NUMBER.finditer(_QUOTED.sub(" ", query)):
-        if re.search(r"(?<!\d)_|_(?!\d)", m.group()):
-            raise Unsupported(
-                f"the number {m.group()!r}: an underscore not between two digits is read "
-                "differently by DuckDB and SQLGlot (SG-4); write the number without it",
-                construct="NUMERIC LITERAL",
-            )
-
-
-def _check_regex_operators(query: str) -> None:
-    """Refuse `s ~ p` and `s !~ p`: DuckDB's `~` matches anywhere in `s`
-    (`regexp_matches`), but SQLGlot reads it as `regexp_full_match`, so the
-    tree cannot tell them apart (upstream/bugs/SG-10.json). A `~` before an
-    operand is the bitwise not."""
-    from sqlglot.tokens import TokenType
-
-    try:
-        tokens = sg.Dialect.get_or_raise(DIALECT).tokenize(query)
-    except sg.errors.TokenError:
-        return  # the parser reports it
-    operand = {TokenType.STRING, TokenType.NUMBER, TokenType.VAR, TokenType.IDENTIFIER,
-               TokenType.R_PAREN, TokenType.R_BRACKET, TokenType.NULL, TokenType.TRUE,
-               TokenType.FALSE}  # fmt: skip
-    for k, tok in enumerate(tokens):
-        if tok.token_type != TokenType.TILDE or k == 0:
-            continue
-        before = tokens[k - 1]
-        if before.token_type == TokenType.NOT and before.text == "!" and k > 1:
-            before = tokens[k - 2]
-        if before.token_type in operand:
-            raise Unsupported(
-                "the regular expression operator ~ is not supported yet: SQLGlot reads it as "
-                "regexp_full_match, DuckDB as regexp_matches; write regexp_matches(s, p)",
-                construct="REGULAR EXPRESSION OPERATOR",
-            )
-
-
-def _check_date_bin(query: str) -> None:
-    """Refuse `date_bin(...)`: DuckDB 2.0.0 has no such function, but SQLGlot reads it as the
-    node of `time_bucket`, so the tree cannot tell them apart."""
-    from sqlglot.tokens import TokenType
-
-    try:
-        tokens = sg.Dialect.get_or_raise(DIALECT).tokenize(query)
-    except sg.errors.TokenError:
-        return  # the parser reports it
-    for tok, after in zip(tokens, tokens[1:], strict=False):
-        if (
-            tok.token_type == TokenType.VAR
-            and tok.text.lower() == "date_bin"
-            and after.token_type == TokenType.L_PAREN
-        ):
-            raise Unsupported(
-                "DuckDB has no function date_bin; write time_bucket(width, ts[, origin])",
-                construct="function date_bin",
-            )
-
-
-def _check_intervals(query: str) -> None:
-    """Refuse `INTERVAL '… ago'`, which negates the interval in DuckDB.
-    SQLGlot drops the `ago` of a single unit (`'1 day ago'` reads as
-    `INTERVAL '1' DAY`), so the tree cannot tell (#626, upstream/bugs/SG-8.json)."""
-    from sqlglot.tokens import TokenType
-
-    try:
-        tokens = sg.Dialect.get_or_raise(DIALECT).tokenize(query)
-    except sg.errors.TokenError:
-        return  # the parser reports it
-    for before, tok in zip(tokens, tokens[1:], strict=False):
-        if (
-            before.token_type == TokenType.INTERVAL
-            and tok.token_type == TokenType.STRING
-            and re.search(r"\bago\b", tok.text, re.I)
-        ):
-            raise Unsupported(
-                f"INTERVAL {tok.text!r}: an interval with `ago` is not supported yet (SG-8); "
-                "write a negative interval, INTERVAL '-1' DAY",
-                construct="INTERVAL",
-            )
-
-
 def _check_export_state(tree: Any) -> None:
     """DuckDB's `agg(x) EXPORT_STATE` gives the aggregate's state, which
     SQLGlot reads as the alias `EXPORT_STATE` of the aggregate's value
@@ -3018,6 +3133,22 @@ def _check_export_state(tree: Any) -> None:
                 f"{_shown(a)}: EXPORT_STATE is not supported (SG-9); drop it to read the "
                 "aggregate's value",
                 construct="EXPORT STATE",
+            )
+
+
+def _check_set_precedence(tree: Any) -> None:
+    """Refuse `a UNION b INTERSECT c` (and with EXCEPT): SQLGlot reads the
+    chain left to right, `(a UNION b) INTERSECT c`, where SQL, DuckDB and
+    Spark bind INTERSECT first, `a UNION (b INTERSECT c)`
+    (upstream/bugs/SG-11.json). A parenthesised operand is a subquery to
+    SQLGlot, and is read as written."""
+    for node in tree.find_all(sge.Intersect):
+        if isinstance(node.this, sge.Union | sge.Except):
+            raise SqlUnsupported(
+                f"INTERSECT after {_keywords(node.this)} without parentheses: SQLGlot reads "
+                "it left to right, where INTERSECT binds first (SG-11)",
+                hint="write the INTERSECT in parentheses: a UNION (b INTERSECT c)",
+                construct="INTERSECT",
             )
 
 
@@ -3046,27 +3177,35 @@ def _count(node: sge.Expression, what: str) -> int:
 
 
 def _normalized(name: str) -> str:
-    """A table or column name as `qualify` normalizes it: DuckDB's names are
-    case-insensitive."""
-    return normalize_identifiers(sge.to_identifier(name), dialect=DIALECT).name
+    """A table or column name as `qualify` normalizes it in the dialect being
+    read: DuckDB's names are case-insensitive."""
+    return normalize_identifiers(sge.to_identifier(name), dialect=_current().read).name
 
 
 # --------------------------------------------------------------------------
 # Entry point
 
 
-def lift(query: str, schemas: Mapping[str, Any], semantics: str = "duckdb") -> Lifted:
-    """The plan of the DuckDB SQL `query` over input tables of the Ibis
-    schemas `schemas` (by table name), read as named tables, with the
-    `semantics` profile ("duckdb" or "portable").
+def lift(
+    query: str,
+    schemas: Mapping[str, Any],
+    semantics: str = "duckdb",
+    *,
+    surface: Surface,
+) -> Lifted:
+    """The plan of the SQL `query` over input tables of the Ibis schemas
+    `schemas` (by table name), read as named tables, in the dialect of
+    `surface` (DuckDB's is `sverify_duckdb.sql.DUCKDB_SQL`) with its
+    `semantics` profile (DuckDB's: "duckdb" or "portable").
 
     Raises:
         Unsupported: The query is outside the subset, saying what; also a
             query nested deeper than Python's recursion limit.
-        ValueError: `semantics` is not a profile.
+        ValueError: `semantics` is not a profile of the surface.
     """
     try:
-        return _lift(query, schemas, semantics)
+        with reading(surface) as s:
+            return _lift(query, schemas, s.profile(semantics))
     except RecursionError:
         raise Unsupported(
             "the query is nested too deeply to lift; split it into CTEs",
@@ -3074,19 +3213,17 @@ def lift(query: str, schemas: Mapping[str, Any], semantics: str = "duckdb") -> L
         ) from None
 
 
-def _lift(query: str, schemas: Mapping[str, Any], semantics: str) -> Lifted:
-    profile = PROFILES.get(semantics)
-    if profile is None:
-        raise ValueError(f"semantics must be one of {', '.join(PROFILES)}, not {semantics!r}")
-    if profile.null_ordering != sg.Dialect.get_or_raise(DIALECT).NULL_ORDERING:
+def _lift(query: str, schemas: Mapping[str, Any], profile: Profile) -> Lifted:
+    s = _current()
+    if s.null_ordering != sg.Dialect.get_or_raise(s.read).NULL_ORDERING:
         raise Unsupported(
-            "SQLGlot's DuckDB dialect no longer sorts NULLs as DuckDB does; install the "
-            "SQLGlot release sverify's requirements name",
+            f"SQLGlot's {s.title} dialect no longer sorts NULLs as {s.title} does; install "
+            "the SQLGlot release sverify's requirements name",
             construct="NULL ORDERING",
         )
     tree = parse(query, schemas)
     with compiling() as compiler:
-        lifter = _Lift(profile, schemas)
+        lifter = _Lift(s, profile, schemas)
         rel, cols = lifter.query(tree)
         out = plan(compiler, rel, [c.name for c in cols])
     names = [c.name for c in cols]
