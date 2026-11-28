@@ -3,8 +3,8 @@ and the native `CAST` would raise too (ruling 290, S3 and P6, #2630).
 
 Run: python cast_double_to_bigint_guard.py
 
-The template as the Spark dialect writes it, `CASE WHEN x IS NOT NULL AND (NOT (x < 2^63) OR
-NOT (-(2^63 + 2^11) < x)) THEN <sverify's raise> ELSE CAST(x AS BIGINT) END`, on a column and
+The template as the Spark dialect writes it, `CASE WHEN NOT (x < 2^63) OR
+NOT (-(2^63 + 2^11) < x) THEN <sverify's raise> ELSE CAST(x AS BIGINT) END`, on a column and
 on a constant Spark folds, at 2^63, the next double above it, 1e19, NaN, +inf, -inf, the next
 double below -2^63, and -2^63 and the smallest double above it (which cast). Prints whose error the
 query raises: the guard's (sverify's message, the reference's issue kind) or CAST's."""
@@ -16,8 +16,8 @@ from pyspark.sql import SparkSession
 #: The template as `SparkDialect.float_to_int` renders it (the table's `ftoi` entry, kind
 #: "int"), with `x` the argument.
 TEMPLATE = (
-    "(CASE WHEN ((x IS NOT NULL) AND ((NOT (x < CAST('9.223372036854776e+18' AS DOUBLE))) OR "
-    "(NOT (CAST('-9.223372036854778e+18' AS DOUBLE) < x)))) THEN (CASE WHEN x IS NULL THEN "
+    "(CASE WHEN ((NOT (x < CAST('9.223372036854776e+18' AS DOUBLE))) OR "
+    "(NOT (CAST('-9.223372036854778e+18' AS DOUBLE) < x))) THEN (CASE WHEN x IS NULL THEN "
     "CAST(NULL AS BIGINT) ELSE CAST(raise_error(concat('sverify: CAST to BIGINT out of range: ', "
     "CAST(x AS STRING))) AS BIGINT) END) ELSE CAST(x AS BIGINT) END)"
 )

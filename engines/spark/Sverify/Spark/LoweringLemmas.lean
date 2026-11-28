@@ -507,11 +507,13 @@ def codeBelow : Int := -(2 * (((2 ^ 63 + 2 ^ 11) * FloatCode.K : Nat) : Int) + 1
 
 /-- `#0` is a double of `2⁶³` or more, or NaN (canonical codes order NaN above `+∞`), or
 at most `-(2⁶³ + 2¹¹)`, the largest double below `-2⁶³`: where the reference raises, so the
-error is the guard's, with the reference's issue kind, on both sides (S3). -/
+error is the guard's, with the reference's issue kind, on both sides (S3). It is NULL at a
+NULL or a value of another kind, which a double does not compare with, so the native cast
+is reached there. The guard names `#0` twice: the exact sums' splits nest these casts, and
+each copy multiplies the plan Spark analyses (#2670). -/
 def ftoiGuard : Expr :=
-  .bin .and (.un (.isNum .float) (.field 0))
-    (.bin .or (.un .not (.bin .lt (.field 0) (.lit (.float Spark.code2_63))))
-      (.un .not (.bin .lt (.lit (.float codeBelow)) (.field 0))))
+  .bin .or (.un .not (.bin .lt (.field 0) (.lit (.float Spark.code2_63))))
+    (.un .not (.bin .lt (.lit (.float codeBelow)) (.field 0)))
 
 /-- `CASE WHEN ftoiGuard THEN error ELSE CAST(#0 AS BIGINT) END`. -/
 def ftoiTemplate : Expr :=
@@ -594,22 +596,18 @@ theorem spark_ftoiOrNull (v : Value) :
     Profile.spark.un .ftoiOrNull v = Profile.reference.un .ftoiOrNull v :=
   spark_un_ref (fun x => by cases x <;> rfl) v
 
-omit [Boxes.Ambient] in
-theorem and3_true_bool (b : Bool) : and3 (.bool true) (.bool b) = .bool b := by cases b <;> rfl
-
 theorem ftoiGuard_eval (v : Value) : ftoiGuard.evalP Profile.spark [v] = .ok (match v with
     | .float c => .bool (!decide (FloatCode.canon c < Spark.code2_63) ||
         !decide (codeBelow < FloatCode.canon c))
-    | _ => .bool false) := by
-  simp only [ftoiGuard, Expr.evalP, List.getD_cons_zero, Outcome.ok_bind, spark_isNum, spark_lt,
-    spark_and, spark_not, spark_or]
-  cases v <;> simp [Value.isNum, BinFn.apply, canon_code2_63, canon_codeBelow, and3_true_bool,
-    or3_bool] <;> rfl
+    | _ => .null) := by
+  simp only [ftoiGuard, Expr.evalP, List.getD_cons_zero, Outcome.ok_bind, spark_lt, spark_not,
+    spark_or]
+  cases v <;> simp [BinFn.apply, canon_code2_63, canon_codeBelow, or3_bool] <;> rfl
 
 /-- **P1 (ruling 290): the native cast is reached only where Spark's is the reference's.**
 Where `ftoiGuard` does not hold, the argument is not `Spark.ftoiExcepted`. -/
 theorem ftoi_native_not_excepted {v : Value}
-    (h : (ftoiGuard.evalP Profile.spark [v]) = .ok (.bool false)) : Spark.ftoiExcepted v = false := by
+    (h : (ftoiGuard.evalP Profile.spark [v]) ≠ .ok (.bool true)) : Spark.ftoiExcepted v = false := by
   rw [ftoiGuard_eval] at h
   cases v <;> simp_all [Spark.ftoiExcepted]
   omega
