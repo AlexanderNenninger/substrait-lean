@@ -465,7 +465,11 @@ ANSI mode, `timestampType`, the session time zone, `caseSensitive` and
 `escapedStringLiterals` refuse every run when they differ from `SPARK_CONF`;
 `legacy.statisticalAggregate`, `decimalOperations.allowPrecisionLoss` and
 `legacy.percentileDiscCalculation` refuse the plans whose options they
-change. A run on an unprobed Spark 4.3 patch warns, and on another minor is
+change. A plan with a time of day (TIME) needs `spark.sql.timeType.enabled`,
+which `SPARK_CONF` sets and Spark 4.3 leaves off: on a session without it the
+run is refused before it starts, with the line that turns it on
+(`spark.conf.set("spark.sql.timeType.enabled", "true")`, spark-time-type); a
+plan without a time of day never reads it. A run on an unprobed Spark 4.3 patch warns, and on another minor is
 refused ([D70](decisions.md#d70-engine-versions-probed-in-range-out-of-range)).
 The version a session of yours reports decides. Tested, and trusted: that Spark computes as the model says
 (`engines/spark/tests/test_spark_profile.py`, `engines/spark/tests/test_sql_spark.py`).
@@ -768,7 +772,8 @@ engine). The session needs the
 settings of `SPARK_CONF`: ANSI mode
 (`spark.sql.ansi.enabled`), without which an overflow wraps around and a bad
 cast gives NULL, plus a pinned time zone, NTZ timestamps, case-sensitive
-names and backslash escapes in string literals. The SQL matches Lean where
+names, backslash escapes in string literals and, for a time of day,
+`spark.sql.timeType.enabled`. The SQL matches Lean where
 Spark differs:
 
 * integers are `BIGINT`; division is `div` (`/` gives a double) and

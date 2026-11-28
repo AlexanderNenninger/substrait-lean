@@ -43,11 +43,11 @@ print(doubled.report)
 #   doubled: an integer in [22, 1999999998]
 ```
 
-Lean worked out that `doubled` is at least 22: the filter keeps only
+The checker works out that `doubled` is at least 22: the filter keeps only
 `amount > 10`, and doubling preserves that. The bound on `amount` keeps
 `amount * 2` within 64 bits, and caps `doubled`; without a bound, the
 report names the one the plan needs ([Inferred bounds](how-to-bounds.md#inferred-bounds)). A
-postcondition that doesn't follow is refused, with what *is* known:
+postcondition that doesn't follow is refused, with what is known:
 
 ```python
 @sv.transform(requires={"orders": [_.amount >= 0]}, ensures=[_.total > 5])
@@ -65,6 +65,8 @@ except VerificationError as e:
 #   not proved: (_.total > 5): it may be FALSE on some rows ...
 #     would hold with `(_.amount >= 5)` in the requires of 'orders'
 ```
+
+## Conditions and the report
 
 * Conditions are Ibis expressions (`_.amount >= 0`) or SQL snippets
   (`"amount >= 0"`), whichever language the transformation is in. SQL
@@ -115,7 +117,10 @@ except VerificationError as e:
 * Every exception sverify raises on purpose derives from
   `sverify.errors.SverifyError`, and keeps its built-in base (`ValueError`,
   `RuntimeError`); import the exceptions from `sverify.errors`.
-* What Lean tracks per column: whether it can be NULL, integer, double
+
+## What the checker tracks
+
+* Per column: whether it can be NULL, integer, double
   and timestamp ranges, which booleans it can be, and whether it can be a
   string. Filters (`amount > 10`, `x IN (1, 2, 3)`, `x IS NOT NULL`) refine
   those facts; arithmetic, `CASE`, `COALESCE`, joins and `UNION ALL` carry
@@ -140,9 +145,10 @@ except VerificationError as e:
   `b <= -1`, and so does the branch `ifelse(_.a > 0, ..., ...)`. A NULL
   disjunct is not TRUE either, so the columns need not be NOT NULL.
   Implications written `ifelse(_.a > 0, _.b < 0, True)` work the same way.
-  Comparisons between columns other than `x - y` against a constant,
-  products and facts through aggregates are not facts yet, tracked in
-  [an issue](https://github.com/AlexanderNenninger/substrait-lean/issues/597) ([tests](../python/tests/test_relational_preconditions.py)).
+  Comparisons between columns other than `x - y` against a constant (`a < 2 * b`),
+  products and facts through aggregates are not facts yet
+  ([issue #597](https://github.com/AlexanderNenninger/substrait-lean/issues/597),
+  [the tests](../python/tests/test_relational_preconditions.py)).
 * Keys: `sv.unique("user_id", "ts")` says there is at most one row per
   key. In `requires` it is checked on the data; in `ensures` it is proved
   (keys survive filters, projections, aggregates and joins whose condition
@@ -169,7 +175,7 @@ except VerificationError as e:
   need.
 * ASOF joins: `sv.asof_join(left, right, on="ts", by="device",
   tolerance=...)` matches each row with the latest earlier row of the other
-  table, built from a range join and `ROW_NUMBER` that Lean checks like any
+  table, built from a range join and `ROW_NUMBER` that the checker checks like any
   plan.
 * Doubles and time: comparisons with constants are exact, including
   sentinels like `-9999.0`, `isnan()` and intervals; doubles compare as SQL
@@ -184,6 +190,6 @@ except VerificationError as e:
   `IN` lists, `=` and `<>` filters, `CASE`, `COALESCE` and `UNION ALL`. That
   proves dbt's `accepted_values` and keys over `UNION ALL` branches tagged by
   a constant.
-* Not tracked yet: what is inside a string (`LIKE`, lengths), relations beyond
-  "column plus constant" (`a < 2 * b`), and counts across rows (so
+* Not tracked yet: what is inside a string (`LIKE`, lengths) and counts
+  across rows (so
   `COUNT(*) >= 1` in a group is not known).
