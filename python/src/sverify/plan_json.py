@@ -198,14 +198,19 @@ def _type_json(dtype: Any) -> Json:
 
 def struct_names(schema: Any) -> list[str]:
     """A `NamedStruct`'s names: each column's, followed by its struct
-    fields' names, depth first (Substrait's `NamedStruct`)."""
+    fields' names, depth first, those of a struct inside a list or map too
+    (Substrait's `NamedStruct`)."""
 
-    def names(name: str, dtype: Any) -> list[str]:
+    def below(dtype: Any) -> list[str]:
         if dtype.is_struct():
-            return [name, *(n for f, t in dtype.items() for n in names(f, t))]
-        return [name]
+            return [n for f, t in dtype.items() for n in (f, *below(t))]
+        if dtype.is_array():
+            return below(dtype.value_type)
+        if dtype.is_map():
+            return [*below(dtype.key_type), *below(dtype.value_type)]
+        return []
 
-    return [n for name, t in schema.items() for n in names(name, t)]
+    return [n for name, t in schema.items() for n in (name, *below(t))]
 
 
 def _instant(value: dt_.datetime) -> str:
