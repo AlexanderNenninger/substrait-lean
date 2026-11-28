@@ -1270,6 +1270,9 @@ knows more, the columns' types and what the preconditions rule out, and its
   `-2⁶³` by the preconditions;
 * `list_null_order`, where no call that reads it takes an argument that may be
   a list (`listOrders`): its scope is a list argument (#2439);
+* `zero_sign` in `agg.order`, where no `MIN`, `MAX` or other call of the group
+  takes an argument that may be a double (`zeroOrders`): a value of another kind
+  has no zero sign (ruling 291, by ruling 282's per-function scopes);
 * a value-side or open option of an expression whose result reaches neither
   the output nor the rows kept (`liveReads`): a projected column nothing reads.
   An error-side option counts wherever it is met, since an engine may still
@@ -1319,6 +1322,31 @@ where
     | .un f a => reads (.un f) && mayListKind (a.kind cols)
     | .bin f a b => reads (.bin f) && (mayListKind (a.kind cols) || mayListKind (b.kind cols))
     -- A lambda's body sees the elements, whose kinds `cols` does not give.
+    | .hof _ _ b => b.ctors.any reads
+    | _ => false
+
+/-- May a value of this kind hold a double, whose zero has a sign: a double, a list or
+a struct (whose elements or fields may be), or a kind the analysis does not know. -/
+def mayDoubleKind : Kind → Bool
+  | .float | .list _ | .struct _ | .other => true
+  | _ => false
+
+/-- Does a call that reads `zero_sign` in `agg.order` (`MIN`, `MAX`, …) take an argument
+that may hold a double? Where none does, the plan picks no zero there: the call is outside
+the option's scope (`Scopes.optionScope`: a zero argument or result), and the dependency
+report drops the read (ruling 291). Found as `listOrders` finds its calls. -/
+def zeroOrders (schemas : Write.Schemas) (cat : Catalog) (exprs : List (Expr × List Kind))
+    (r : Rel) : Bool :=
+  exprs.any (fun (e, cols) => (subExprs e).any (onDouble cols)) ||
+    (aggNodes r).any fun (a, _, ms) => ms.any fun m =>
+      let cols := (Write.relKinds schemas cat a).map Write.WKind.toKind
+      reads (.agg m.fn) && mayDoubleKind (m.arg.kind cols)
+where
+  reads (c : Functions.Ctor) : Bool :=
+    (ctorReads c).any fun (g, o, _) => g == "agg.order" && o == "zero_sign"
+  onDouble (cols : List Kind) : Expr → Bool
+    | .un f a => reads (.un f) && mayDoubleKind (a.kind cols)
+    | .bin f a b => reads (.bin f) && (mayDoubleKind (a.kind cols) || mayDoubleKind (b.kind cols))
     | .hof _ _ b => b.ctors.any reads
     | _ => false
 
@@ -1428,6 +1456,8 @@ def dependsReads (input : Json) : Except String (Option (List Read)) := do
   let minMod := ctx.any fun (e, _, env) => (subExprs e).any (minModPossible env)
   let lists := listOrders (Write.planSchemas plan) cat (ctx.map fun (e, cols, _) => (e, cols))
     plan.root
+  let zeros := zeroOrders (Write.planSchemas plan) cat (ctx.map fun (e, cols, _) => (e, cols))
+    plan.root
   -- Error-side options count wherever they are met (an engine may evaluate a
   -- column nothing reads, and raise); the others where they reach the output.
   let live := liveReads cat plan.root (List.range (plan.root.arity cat))
@@ -1437,7 +1467,8 @@ def dependsReads (input : Json) : Except String (Option (List Read)) := do
     fun (g, o, _) =>
     !(g == "rel.keys" && !keys) && !(o == "empty_group_aggregates" && !empty) &&
       !(g == "cmp" && !cmp) &&
-      !(o == "min_mod_neg_one" && !minMod) && !(o == "list_null_order" && !lists)
+      !(o == "min_mod_neg_one" && !minMod) && !(o == "list_null_order" && !lists) &&
+      !(g == "agg.order" && o == "zero_sign" && !zeros)
   return some reads
 
 /-- `"depends"` of a `--contract` request. -/
