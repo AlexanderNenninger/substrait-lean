@@ -16,6 +16,7 @@ import base64
 import json
 import math
 import re
+from collections.abc import Mapping
 from typing import Any
 
 #: `Text.substrMax`: `substring`'s offsets lie in `[-SUBSTR_MAX, SUBSTR_MAX)`,
@@ -117,6 +118,23 @@ def nested_names(t: Any) -> int:
     if kind == "map":
         return nested_names(body.get("key")) + nested_names(body.get("value"))
     return 0
+
+
+def column_names(schema: Mapping[str, Any]) -> list[str]:
+    """The top-level column names of a `NamedStruct` (a read's `baseSchema`),
+    without the names of struct fields below them. A schema without types
+    names columns only."""
+    names = list(schema.get("names") or [])
+    types = (schema.get("struct") or {}).get("types")
+    if types is None:
+        return names
+    out, i = [], 0
+    for t in types:
+        if i >= len(names):
+            break
+        out.append(names[i])
+        i += 1 + nested_names(t)
+    return out
 
 
 def type_kind(t: Any) -> tuple[str, Any] | None:
