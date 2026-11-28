@@ -115,7 +115,7 @@ them. `sv.sql(query, semantics=...)` attaches the choice to the query.
 it for the SQL they lift themselves: a SQL transformation and SQL conditions.
 An `sv.sql` expression inside an Ibis transformation keeps its own. The report
 says which semantics it used (`Report.semantics`, a `semantics:` line).
-`semantics="polars"` is pending: Polars floors integer `//` and
+`semantics="polars"` is pending like Spark's: Polars floors integer `//` and
 `%`, so `-7 % 2` is `1` there, and until the checker reports under Polars's own
 profile
 the report is the reference's, with the stated `FLOOR` read by the core, and a
@@ -154,7 +154,7 @@ matches per key and reads the left input only for the keys whose count
 leaves or returns to 0 (`SemiDelta.semi_maintained` in
 [`analysis/Sverify/Analysis/IncrementalSemi.lean`](../analysis/Sverify/Analysis/IncrementalSemi.lean)).
 A node without delta rules (left join, other aggregates, window, `LIMIT`) is
-recomputed and diffed. An
+recomputed and diffed, and `status()` says so. An
 aggregate whose input has delta rules recomputes only the groups a batch
 touches: sverify takes the group keys of the input rows the batch inserts or
 deletes, recomputes those groups from the new input (a semi-join on the
