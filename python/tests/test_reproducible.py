@@ -80,6 +80,44 @@ def test_a_stated_tolerance_against_the_plans_bound(con) -> None:
     )
 
 
+def test_two_runs_are_within_twice_the_absolute_bound(con) -> None:
+    """D20: a stated tolerance holds between runs. Each run is within ε = 111.023 of the
+    reference, so two runs are within 2ε of each other: a tolerance with ε ≤ τ < 2ε is
+    refused (#2631), and the row cap it suggests meets 2ε."""
+    report = _float_sum(con)
+    between = routes.choose(
+        report, "polars", reproducible=sv.equivalent(floats=sv.within(abs=150))
+    )
+    assert between.refused and "within abs=222.045" in between.why
+    cap = int(between.why.split("sv.max_rows(")[1].split(")")[0].replace("_", ""))
+    assert 670_000 < cap < 680_000, "the cap scales 150 against 2ε, not ε"
+    met = routes.choose(report, "polars", reproducible=sv.equivalent(floats=sv.within(abs=223)))
+    assert met.taken == "translated"
+
+
+def test_the_relative_bound_between_runs_is_the_references(con) -> None:
+    """The reference's relative ε is already between two runs (`Epsilon.PairwiseRel`), and
+    the rerun check reads it, not `epsilon_by_engine`'s, which is per run against the
+    reference (ruling 281 Z6, Q1)."""
+    import json
+
+    from sverify.engine import run_checker
+
+    t = con.table("t")
+    report = sv.verify(
+        t.group_by("k").aggregate(total=t.x.sum()),
+        requires={"t": [_.x.between(1, 1e6), sv.max_rows(1_000_000)]},
+    )
+    _, out, _ = run_checker(("--contract",), json.dumps(report._contract))
+    raw = json.loads(out)
+    reference = raw["epsilon"]["total"]["rel"]
+    per_engine = raw["epsilon_by_engine"]["polars"]["total"]["rel"]
+    assert per_engine > 1e3 * reference, "the two sources differ here"
+    problems, _ = routes.reproducibility(report, "polars", sv.equivalent())
+    assert f"rel={reference:g}" in problems[0]
+    assert f"rel={per_engine:g}" not in problems[0]
+
+
 def test_a_stated_lens_asks_the_checker_once(monkeypatch, con) -> None:
     """The default lenses' answer is the report's own; another lens asks the
     checker once per plan and lenses in a process."""

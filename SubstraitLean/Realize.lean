@@ -632,6 +632,12 @@ Python only words its problems (`sverify.routes.reproducibility`):
 The evidence is `proved` only where every option has a row with a variation, each variation
 is proved (`ObsRow.rerunEvidence`), and the bound that meets the lenses is. -/
 
+-- Only `Epsilon.lean` makes a `PairwiseRel`: its constructor is private there (Q1), so no
+-- other module can pass a relative bound of another kind as one.
+#check_failure (⟨1⟩ : Epsilon.PairwiseRel)
+#check_failure ({ value := 1 } : Epsilon.PairwiseRel)
+#check_failure Epsilon.PairwiseRel.mk 1
+
 /-- A column's run-to-run bound, from its `ε` (ruling 281 Z6, #2631): what two runs of the
 engine may differ by, which a stated tolerance must meet (D20: `q_det` holds between runs).
 
