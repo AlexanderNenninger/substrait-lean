@@ -119,6 +119,11 @@ def window_supported(name: str, engine: str) -> bool:
     return supported(name, engine) and _runs(base, engine, "window_functions")
 
 
+def _listed(names: list[str]) -> str:
+    """`a`, `a and b`, `a, b and c`."""
+    return " and ".join(filter(None, (", ".join(names[:-1]), names[-1])))
+
+
 def refusal(name: str, engine: str, window: bool = False) -> str:
     """Why `engine` refuses the function `name` (over a window, `window`)."""
     if name in black_box.NAMES:
@@ -137,7 +142,7 @@ def refusal(name: str, engine: str, window: bool = False) -> str:
     if reason:
         why, issue = reason
         return f"{label}: {why}; {exit_} ({issue})"
-    where = " and ".join(runs)
+    where = _listed(runs)
     return (
         f"{label} runs on {where} only: {exit_} ({engine} does not run it yet; {not_yet(engine)})"
     )
@@ -165,7 +170,7 @@ def check(plan: Any, engine: str, err: type[Exception] = ValueError) -> None:
                     guard = _guard_engines(call) if base == "sverify_raise" else None
                     if guard is not None:
                         if engine.lower() not in guard:
-                            runs = " and ".join(sorted(guard))
+                            runs = _listed(sorted(guard))
                             raise err(
                                 f"{_guard_text(call)} runs on {runs} only: {engine} has "
                                 f"no way to raise its guard ({not_yet(engine)})"
