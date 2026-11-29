@@ -1071,7 +1071,7 @@ def test_the_median_of_doubles_is_open():
     assert "between the two neighbours" in report._tie_places[0].what
 
 
-def _cont(engine: str, xs: list, q: float = 0.5) -> object:
+def _cont(engine: str, xs: list, q: float = 0.5) -> float:
     """`QUANTILE_CONT` of the doubles `xs`, one group, on `engine`."""
     con = connect()
     con.create("t", Q.schema(), [(1, 1, x, "a") for x in xs])
