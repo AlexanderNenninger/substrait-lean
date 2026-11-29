@@ -630,7 +630,10 @@ Python only words its problems (`sverify.routes.reproducibility`):
   doubles per plan is met against the plan's `ε` as a postcondition's is (`planBound`, with no
   column held);
 * an option where a rerun may give another kind of value (`RerunStmt`'s `open`) is met by no lens
-  (`"rerun_open"`).
+  (`"rerun_open"`);
+* an option the engine states nothing for is met by no lens either, the sinks' default included
+  (`"rerun_unknown"`, ruling 291): an engine's entry must say what two runs give at every option
+  a plan may read.
 
 The evidence is `proved` only where every option has a statement, each is proved, and the
 bound that meets the lenses is. -/
@@ -679,7 +682,10 @@ def rerunCheck (det exact : Bool) (required : Seen) (eps : List (String × EpsCo
   let mut proved := true
   let runs := eps.map fun (c, e) => (c, rerunBound e)
   for (d, s?) in rows do
-    let some (s, ev) := s? | proved := false; continue
+    let some (s, ev) := s?
+      | proved := false
+        problems := problems ++ [Json.mkObj ([("code", toJson "rerun_unknown")] ++ where_ d)]
+        continue
     let .upTo v := s
       | proved := false
         problems := problems ++ [Json.mkObj ([("code", toJson "rerun_open"),
@@ -700,8 +706,9 @@ def rerunCheck (det exact : Bool) (required : Seen) (eps : List (String × EpsCo
 rows, and its translation's tests stand for its reruns. -/
 def rerunJson (E : Option EngineProfile) (ds : List Dep) (det exact : Bool) (required : Seen)
     (eps : List (String × EpsCol)) : Json :=
-  let (problems, proved) := rerunCheck det exact required eps
-    (ds.map fun d => (d, E.bind (·.rerunAt? d.group d.option)))
+  let (problems, proved) := match E with
+    | some E => rerunCheck det exact required eps (ds.map fun d => (d, E.rerunAt? d.group d.option))
+    | none => ((rerunCheck det exact required eps []).1, false)
   Json.mkObj [("problems", Json.arr problems.toArray),
     ("evidence", toJson (if proved then "proved" else "tested"))]
 
@@ -764,10 +771,10 @@ private def sums (s : Seen) : List String × Bool :=
   ([], true)
 #guard codes (rerunCheck true true { q := { rows := .sequence } } eps
   [(sumDep, sumRow (some { rows := .tiesPermuted }))]) == (["rerun_missed"], true)
--- No row, or a row without a variation, rests on a test
--- (`test_a_missing_variation_reads_as_exact_on_a_test`).
-#guard codes (rerunCheck true true equivalent eps [(sumDep, none)]) == ([], false)
-#guard codes (rerunCheck true true equivalent eps [(sumDep, sumRow none)]) == ([], false)
+-- An option without a statement is met by no lens, the sinks' default included (ruling 291).
+#guard codes (rerunCheck true true equivalent eps [(sumDep, none)]) == (["rerun_unknown"], false)
+#guard codes (rerunCheck true true Seen.planBound eps [(sumDep, sumRow none)]) ==
+  (["rerun_unknown"], false)
 -- An exact variation carries its own evidence (`test_an_exact_variation_with_its_evidence`).
 #guard codes (rerunCheck true true equivalent eps [(sumDep, sumRow (some {}))]) ==
   ([], true)
@@ -788,6 +795,17 @@ private def sums (s : Seen) : List String × Bool :=
 #guard codes (rerunCheck true true (within { abs := some ⟨1, 9⟩ }) eps
   [(sumDep, some (RerunStmt.«open», .proved "t" []))]) == (["rerun_open"], false)
 #guard codes (rerunCheck true false Seen.planBound eps []) == ([], true)
+-- An engine's entry answers for every option a plan may read: one it states nothing for is
+-- refused (ruling 291). An engine without a profile here has no table; its translation's tests
+-- stand for its reruns.
+private def unstated : Dep := ⟨"no.group", "no_option", [], false⟩
+private def rerunCodes (j : Json) : List String × String :=
+  (((j.getObjValAs? (Array Json) "problems").toOption.getD #[]).toList.map fun p =>
+    (p.getObjValAs? String "code").toOption.getD "",
+   (j.getObjValAs? String "evidence").toOption.getD "")
+#guard rerunCodes (rerunJson (some polarsRows) [unstated] true true Seen.planBound eps) ==
+  (["rerun_unknown"], "tested")
+#guard rerunCodes (rerunJson none [unstated] true true Seen.planBound eps) == ([], "tested")
 end rerunExamples
 
 variable [Boxes.Ambient]
