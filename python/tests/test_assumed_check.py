@@ -192,15 +192,20 @@ def _cross_depth(plan: object) -> int:
     return deepest
 
 
-def test_the_check_of_a_wide_describe_is_a_balanced_tree():
-    """Ibis's `describe` of 400 columns has two assumed sites per column, and
-    the check crosses their one-row verdicts as a balanced tree
-    (`crossTree`, #2769), not a chain one level per site: a writer and an
-    engine's planner recurse per level."""
-    t = ibis.memtable({f"col_{i}": [0, 1] for i in range(400)})
-    report = sv.verify(t.describe(), on_inferred="warn")
+def test_the_check_of_a_thousand_sites_is_a_balanced_tree():
+    """A thousand products of doubles, each a site where the product may
+    overflow to `±∞`: the check crosses their one-row verdicts as a balanced
+    tree (`crossTree`, #2769), not a chain one level per site, which a writer
+    and an engine's planner recurse over. (Ibis's `describe` of 400 columns
+    has about 800 sites, and verifying it takes minutes.)"""
+    t = ibis.table({"x": "float64"}, name="t")
+    report = sv.verify(
+        t.select(**{f"c{i}": t.x * float(i + 2) for i in range(1000)}), on_inferred="warn"
+    )
     assert report._assumed_check is not None
     plan, issues = report._assumed_check
-    assert len(issues) >= 400
-    assert _cross_depth(plan) <= math.ceil(math.log2(len(issues))) + 1
-    assert report.run(connect(), "duckdb").num_rows == 400
+    assert len(issues) == 1000
+    assert _cross_depth(plan) <= math.ceil(math.log2(len(issues)))
+    con = connect()
+    put_table(con, "t", pa.table({"x": [1.0, -2.5]}))
+    assert report.run(con, "duckdb").num_rows == 2
