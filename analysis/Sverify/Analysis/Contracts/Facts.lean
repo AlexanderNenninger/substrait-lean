@@ -1,4 +1,5 @@
 import Sverify.Analysis.Contracts.Refine
+import Sverify.Core.Scopes
 
 /-!
 # Contracts: Facts
@@ -52,44 +53,64 @@ theorem FactsHold.append {fs gs : List Fact} {row : Row} (h₁ : FactsHold fs ro
   · exact h₁ f hf
   · exact h₂ f hf
 
-/-- A literal without lists or structs. -/
-def Value.scalar : Value → Bool
-  | .list _ | .struct _ => false
-  | _ => true
+/-- Does the expression read a row only up to the class of each value: a
+column or a literal? Rows of one class give it values of one class
+(`Expr.classCongr_canonV`). Each function a lemma shows maps a class to a class
+can join it (ruling 301). -/
+def Expr.classCongr : Expr → Bool
+  | .field _ | .lit _ => true
+  | _ => false
+
+/-- A comparison (`=`, `<`) of a class-congruent expression (`Expr.classCongr`)
+with a scalar literal, either way round. -/
+def Expr.cmpLitSafe : Expr → Expr → Bool
+  | a, .lit v => a.classCongr && v.scalar
+  | .lit v, b => b.classCongr && v.scalar
+  | _, _ => false
 
 /-- A condition with one value on every row of a class of rows equal up to
-canonical codes (D31): comparisons (`=`, `<`) of a column with a scalar
-literal, `IS NULL` of a column, and literals, under `AND`, `OR` and `NOT`.
-Other conditions may tell the members apart (`atan2(-0.0, -1) < 0 <
-atan2(0.0, -1)`). -/
+canonical codes (D31): comparisons (`=`, `<`) of a class-congruent expression
+with a scalar literal (`Expr.cmpLitSafe`), `IS NULL` of one, and literals,
+under `AND`, `OR` and `NOT`. Other conditions may tell the members apart
+(`atan2(-0.0, -1) < 0 < atan2(0.0, -1)`). -/
 def Expr.canonSafe : Expr → Bool
   | .lit _ => true
   | .bin .and a b | .bin .or a b => a.canonSafe && b.canonSafe
   | .un .not a => a.canonSafe
-  | .un .isNull (.field _) => true
-  | .bin .eq (.field _) (.lit v) | .bin .lt (.field _) (.lit v)
-  | .bin .eq (.lit v) (.field _) | .bin .lt (.lit v) (.field _) => v.scalar
+  | .un .isNull a => a.classCongr
+  | .bin .eq a b | .bin .lt a b => Expr.cmpLitSafe a b
   | _ => false
-
-/-- `=` and `<` against a scalar read the other side's canonical value. -/
-theorem cmp_canonV_left {f : BinFn} (hf : f = .eq ∨ f = .lt) (w : Value) {v : Value}
-    (hv : v.scalar = true) : BinFn.apply f w.canonV v = BinFn.apply f w v := by
-  rcases hf with rfl | rfl <;> cases w <;> cases v <;>
-    simp_all [Value.scalar, Value.canonV, BinFn.apply, FloatCode.canon_idem]
-
-theorem cmp_canonV_right {f : BinFn} (hf : f = .eq ∨ f = .lt) (w : Value) {v : Value}
-    (hv : v.scalar = true) : BinFn.apply f v w.canonV = BinFn.apply f v w := by
-  rcases hf with rfl | rfl <;> cases w <;> cases v <;>
-    simp_all [Value.scalar, Value.canonV, BinFn.apply, FloatCode.canon_idem]
 
 theorem isNull_canonV {u w : Value} (h : u.canonV = w.canonV) :
     UnFn.apply .isNull u = UnFn.apply .isNull w := by
   cases u <;> cases w <;> simp_all [Value.canonV, UnFn.apply]
 
+/-- **A class-congruent expression gives rows of one class values of one
+class.** -/
+theorem Expr.classCongr_canonV {x y : Row} (h : x.canon = y.canon) :
+    ∀ {e : Expr}, e.classCongr = true → (e.eval x).canonV = (e.eval y).canonV
+  | .field j, _ => getD_canonV_of_canon h j
+  | .lit _, _ => rfl
+  | .un _ _, he | .bin _ _ _, he | .ifThen _ _ _, he | .hof _ _ _, he => by
+    simp [Expr.classCongr] at he
+
+/-- A comparison `Expr.cmpLitSafe` admits has one value on a class of rows. -/
+theorem Expr.cmpLitSafe_eval {x y : Row} (h : x.canon = y.canon) {f : BinFn}
+    (hf : f = .eq ∨ f = .lt) {a b : Expr} (hs : Expr.cmpLitSafe a b = true) :
+    BinFn.apply f (a.eval x) (b.eval x) = BinFn.apply f (a.eval y) (b.eval y) := by
+  unfold Expr.cmpLitSafe at hs
+  split at hs
+  · simp only [Bool.and_eq_true] at hs
+    simp only [Expr.eval]
+    rw [← cmp_canonV_left hf _ hs.2, Expr.classCongr_canonV h hs.1, cmp_canonV_left hf _ hs.2]
+  · simp only [Bool.and_eq_true] at hs
+    simp only [Expr.eval]
+    rw [← cmp_canonV_right hf _ hs.2, Expr.classCongr_canonV h hs.1, cmp_canonV_right hf _ hs.2]
+  · simp at hs
+
 /-- **A class-safe condition has one value on a class of rows.** -/
 theorem Expr.canonSafe_eval {x y : Row} (h : x.canon = y.canon) (e : Expr)
     (hs : e.canonSafe = true) : e.eval x = e.eval y := by
-  have hc := getD_canonV_of_canon h
   induction e with
   | lit v => rfl
   | un f a ih =>
@@ -98,22 +119,16 @@ theorem Expr.canonSafe_eval {x y : Row} (h : x.canon = y.canon) (e : Expr)
       simp only [Expr.canonSafe] at hs
       simp only [Expr.eval]; rw [ih hs]
     case isNull =>
-      cases a <;> simp only [Expr.canonSafe, Bool.false_eq_true] at hs
-      simp only [Expr.eval]; exact isNull_canonV (hc _)
-    all_goals (cases a <;> simp [Expr.canonSafe] at hs)
+      simp only [Expr.canonSafe] at hs
+      simp only [Expr.eval]; exact isNull_canonV (Expr.classCongr_canonV h hs)
+    all_goals simp [Expr.canonSafe] at hs
   | bin f a b iha ihb =>
     cases f <;>
       simp (config := { failIfUnchanged := false }) only [Expr.canonSafe,
         Bool.and_eq_true, Bool.false_eq_true] at hs
     all_goals first
       | (simp only [Expr.eval]; rw [iha hs.1, ihb hs.2]; done)
-      | (cases a <;> cases b <;>
-          simp (config := { failIfUnchanged := false }) only [Expr.canonSafe,
-            Bool.false_eq_true] at hs
-         all_goals simp only [Expr.eval]
-         all_goals first
-           | (rw [← cmp_canonV_left (by simp) _ hs, hc, cmp_canonV_left (by simp) _ hs]; done)
-           | (rw [← cmp_canonV_right (by simp) _ hs, hc, cmp_canonV_right (by simp) _ hs]; done))
+      | exact Expr.cmpLitSafe_eval h (by simp) hs
   | _ => simp [Expr.canonSafe] at hs
 
 /-- A fact that holds on every row of a class of rows equal up to canonical

@@ -5,10 +5,10 @@ branding:
   color: green
 inputs:
   targets:
-    description: Files to check, one per line or separated by spaces (pipeline .py files, a .sql file or a dbt project). A target may name a node, as pipelines/orders.py:paid.
+    description: Files to check, one per line or separated by spaces (pipeline .py files, a .sql file or a dbt project's directory). A target may name a node, as pipelines/orders.py:paid.
     required: true
   version:
-    description: The sverify version to install from PyPI, such as 0.8.0 (default, the latest).
+    description: The sverify version to install from PyPI, 0.10.0 or later (default, the latest).
     default: ""
   source:
     description: "What pip installs in place of sverify (version and extras are then unused): arguments such as ./wheel.whl, or -e ./engines/duckdb -e ./python for a checkout. For testing a build."
@@ -20,7 +20,7 @@ inputs:
     description: Seconds for proof, planning and checking of each target (sverify's default is 30; 0 turns it off).
     default: "30"
   require-proved:
-    description: "Fail for a node whose postconditions are only checked on the data, as for one that is not proved. Needs sverify 0.9.0 or later: with an older install the step fails once, naming the minimum."
+    description: Fail for a node whose postconditions are only checked on the data, as for one that is not proved.
     default: "false"
   python-version:
     description: The Python the action installs (3.12 or later).
@@ -31,6 +31,15 @@ inputs:
   sarif-file:
     description: Where the SARIF goes, one file for all targets (one run, since code scanning takes one per category).
     default: sverify.sarif
+  dbt-adapter:
+    description: For a dbt project, the adapter pip installs beside sverify-dbt (such as dbt-snowflake). dbt compile connects with the project's profile, so a warehouse adapter needs its credentials in the job.
+    default: dbt-duckdb
+  dbt-profiles-dir:
+    description: For a dbt project, dbt's --profiles-dir (default the project's directory when it holds profiles.yml, else dbt's own).
+    default: ""
+  selectors:
+    description: For a dbt project, write the selector sverify_proved (the proved tests) to its selectors.yml, for `dbt build --exclude selector:sverify_proved`, and list them in the job summary.
+    default: "true"
 outputs:
   exit-code:
     description: The worst exit code of the targets (0 proved, 1 not proved, 2 usage, 3 unsupported, then the refusal, budget, quarantine, hold and error codes (4 to 8) `sverify check --help` lists for the installed version).
@@ -38,6 +47,12 @@ outputs:
   sarif-file:
     description: The SARIF file.
     value: ${{ inputs.sarif-file }}
+  selectors-file:
+    description: The selectors.yml of each dbt project checked with selectors, separated by spaces.
+    value: ${{ steps.check.outputs.selectors-file }}
+  proved-tests:
+    description: The dbt tests proved in the dbt projects, which `dbt build --exclude selector:sverify_proved` skips.
+    value: ${{ steps.check.outputs.proved-tests }}
 runs:
   using: composite
   steps:
@@ -57,8 +72,23 @@ runs:
         else
           python -m pip install --quiet "sverify${EXTRAS:+[$EXTRAS]}${VERSION:+==$VERSION}"
         fi
-    - name: Check the version for require-proved
-      if: inputs.require-proved == 'true'
+    - name: Install sverify-dbt and dbt for a dbt project
+      shell: bash
+      env:
+        TARGETS: ${{ inputs.targets }}
+        VERSION: ${{ inputs.version }}
+        DBT_ADAPTER: ${{ inputs.dbt-adapter }}
+      run: |
+        for target in $TARGETS; do
+          if [ -f "$target/dbt_project.yml" ]; then
+            # sverify-dbt is released with sverify at one version; `source` may bring it.
+            packages=("$DBT_ADAPTER")
+            command -v sverify-dbt > /dev/null || packages+=("sverify-dbt${VERSION:+==$VERSION}")
+            python -m pip install --quiet "${packages[@]}"
+            break
+          fi
+        done
+    - name: Check the version
       shell: bash
       run: |
         python - <<'PY'
@@ -67,11 +97,11 @@ runs:
         from packaging.version import Version
 
         have = version("sverify")
-        # `--require-proved` came after 0.8.0; the development builds of 0.9.0 have it.
-        if Version(have) < Version("0.9.0.dev0"):
+        # Several targets in one `sverify check` came after 0.9; 0.10's development builds have it.
+        if Version(have) < Version("0.10.0.dev0"):
             print(
-                f"::error::require-proved needs sverify 0.9.0 or later; {have} is installed. "
-                "Set `version: 0.9.0` or later, or drop require-proved."
+                f"::error::the action needs sverify 0.10.0 or later; {have} is installed. "
+                "Set `version: 0.10.0` or later."
             )
             sys.exit(2)
         PY
@@ -83,22 +113,81 @@ runs:
         TIMEOUT: ${{ inputs.timeout }}
         REQUIRE_PROVED: ${{ inputs.require-proved }}
         SARIF_FILE: ${{ inputs.sarif-file }}
+        PROFILES_DIR: ${{ inputs.dbt-profiles-dir }}
+        SELECTORS: ${{ inputs.selectors }}
       run: |
-        # One `sverify check` per target; the job's code is the greatest of theirs (the codes
-        # grow with severity from sverify 0.9.0). Their SARIF logs are merged into one run.
-        parts="$(mktemp -d)"
-        flags=(--timeout "$TIMEOUT")
-        [ "$REQUIRE_PROVED" = "true" ] && flags+=(--require-proved)
-        worst=0
-        n=0
+        # The files go to one `sverify check`, whose code is the greatest of theirs (the codes
+        # grow with severity). A dbt project is compiled, then checked by sverify-dbt, whose
+        # SARIF names files from the project's root: they are rebased onto the repository's,
+        # and the logs merge into one run.
+        files=()
+        projects=()
         for target in $TARGETS; do
-          n=$((n + 1))
-          code=0
-          sverify check "${flags[@]}" --format sarif "$target" > "$parts/$n.sarif" || code=$?
-          [ "$code" -gt "$worst" ] && worst=$code
+          if [ -f "$target/dbt_project.yml" ]; then projects+=("$target"); else files+=("$target"); fi
         done
-        [ "$n" -gt 0 ] || { echo "::error::targets is empty"; exit 2; }
-        python "$GITHUB_ACTION_PATH/merge_sarif.py" "$SARIF_FILE" "$parts"/*.sarif
+        [ $((${#files[@]} + ${#projects[@]})) -gt 0 ] || { echo "::error::targets is empty"; exit 2; }
+        parts="$(mktemp -d)"
+        logs=()
+        worst=0
+        if [ "${#files[@]}" -gt 0 ]; then
+          flags=(--timeout "$TIMEOUT" --format sarif)
+          [ "$REQUIRE_PROVED" = "true" ] && flags+=(--require-proved)
+          sverify check "${flags[@]}" "${files[@]}" > "$parts/sverify.sarif" || worst=$?
+          logs+=(. "$parts/sverify.sarif")
+        fi
+        selectors=()
+        n=0
+        for target in ${projects[@]+"${projects[@]}"}; do
+          n=$((n + 1))
+          dbt_flags=(--project-dir "$target")
+          if [ -n "$PROFILES_DIR" ]; then
+            dbt_flags+=(--profiles-dir "$PROFILES_DIR")
+          elif [ -f "$target/profiles.yml" ]; then
+            dbt_flags+=(--profiles-dir "$target")
+          fi
+          dbt --no-use-colors deps "${dbt_flags[@]}"
+          dbt --no-use-colors compile "${dbt_flags[@]}"
+          check=(--timeout "$TIMEOUT" --format sarif)
+          [ "$SELECTORS" = "true" ] && check+=(--selectors) && selectors+=("$target/selectors.yml")
+          # The project goes first: `--selectors` takes an optional file name.
+          code=0
+          sverify-dbt check "$target" "${check[@]}" > "$parts/dbt-$n.sarif" || code=$?
+          [ "$code" -gt "$worst" ] && worst=$code
+          logs+=("$target" "$parts/dbt-$n.sarif")
+        done
+        # Each log after the directory its files are named from; sverify's own merge.
+        python - "$SARIF_FILE" "${logs[@]}" <<'PY'
+        import json
+        import sys
+
+        from sverify.cli._formats import merge_sarif
+
+        out, *args = sys.argv[1:]
+        merged = []
+        for base, path in zip(args[::2], args[1::2]):
+            try:
+                with open(path, encoding="utf-8") as f:
+                    log = json.load(f)
+            except json.JSONDecodeError:
+                print(f"::warning::{path} is not SARIF")
+                continue
+            base = base.rstrip("/")
+            for run in log["runs"]:
+                for result in run.get("results", []):
+                    for loc in result.get("locations", []):
+                        artifact = loc["physicalLocation"]["artifactLocation"]
+                        if base not in ("", "."):
+                            artifact["uri"] = f"{base}/{artifact['uri']}"
+            merged.append(log)
+        if merged:
+            with open(out, "w", encoding="utf-8") as f:
+                json.dump(merge_sarif(merged), f, indent=2)
+        PY
+        if [ "${#selectors[@]}" -gt 0 ]; then
+          python "$GITHUB_ACTION_PATH/dbt_summary.py" "${selectors[@]}" >> "$GITHUB_STEP_SUMMARY"
+          echo "selectors-file=${selectors[*]}" >> "$GITHUB_OUTPUT"
+          echo "proved-tests=$(python "$GITHUB_ACTION_PATH/dbt_summary.py" --count "${selectors[@]}")" >> "$GITHUB_OUTPUT"
+        fi
         echo "exit-code=$worst" >> "$GITHUB_OUTPUT"
         exit "$worst"
     - name: Upload the SARIF

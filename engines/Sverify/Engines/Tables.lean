@@ -334,4 +334,46 @@ def profileRowsJson (t : ProfileTable) (obs : ObsTable) (reference : Bool) : Jso
     let obsFields := if toolFields.any (·.1 == "q") then obsFields.filter (·.1 != "q") else obsFields
     Json.mkObj (base ++ obsFields ++ toolFields)).toArray
 
+/-! ## `stat_degenerate`'s scope against the facts (ruling 295 S5) -/
+
+/-- S5: the degenerate inputs the engines' facts record (no values, one value,
+one pair, a constant side, one NaN, one infinity), each with whether it is in
+`stat_degenerate`'s scope and whether the engine's recorded value differs from
+the reference's there. Each difference lies in the scope (the `#guard` below);
+none is `stat_algo`'s. -/
+def degenerateFacts : List (String × AggFn × List Value × Bool × Bool) :=
+  let d (i : Int) : Value := .float (FloatCode.ofInt i)
+  let p (a b : Int) : Value := .list [.float (FloatCode.ofInt a), .float (FloatCode.ofInt b)]
+  let nan : Value := .float FloatCode.nan
+  let inf : Value := .float FloatCode.posInf
+  [ -- `VAR_POP` and `STDDEV_POP` of one value are 0: NaN's and ∞'s differ.
+    ("duckdb-var-pop-one-value", .var false false, [nan], true, true),
+    ("duckdb-var-pop-one-value", .var false true, [inf], true, true),
+    ("duckdb-var-pop-one-value", .var false false, [d 3], false, false),
+    ("duckdb-var-pop-one-value", .cov false, [.list [.float FloatCode.nan, .float FloatCode.nan]],
+      false, false),
+    -- `CORR` is NaN for one pair or a constant side, where the reference is NULL.
+    ("duckdb-corr", .corr, [p 1 2], true, true),
+    ("duckdb-corr", .corr, [p 1 2, p 1 3], true, true),
+    ("polars-corr", .corr, [p 1 2], true, true),
+    ("polars-corr", .corr, [p 1 2, p 1 3], true, true),
+    ("polars-corr-degenerate-ungrouped", .corr, [p 1 2, p 1 3, p 1 5], true, true),
+    -- `cov` of no pairs or one pair matches the reference.
+    ("polars-corr-degenerate-ungrouped", .cov true, [], true, false),
+    ("polars-corr-degenerate-ungrouped", .cov true, [p 1 2], true, false),
+    -- Streaming over a one-row input: 0 for one NaN or ±∞, NaN elsewhere.
+    ("polars-var-pop-one-nan", .var false false, [nan], true, true),
+    ("polars-var-pop-one-nan", .var false false, [inf], true, true),
+    ("polars-var-pop-one-nan", .var false false, [nan, d 1], false, false),
+    -- A sample of one is NULL, as in the reference.
+    ("polars-var-std", .var true false, [d 3], true, false),
+    -- Spark: NaN for one NaN, NULL for one pair or a constant side, as in the reference.
+    ("spark-var-pop-one-nan", .var false false, [nan], true, false),
+    ("spark-var-pop-one-nan", .var false false, [nan, d 1], false, false),
+    ("spark-corr", .corr, [p 1 2], true, false),
+    ("spark-corr", .corr, [p 1 2, p 1 3], true, false)]
+
+#guard degenerateFacts.all fun (_, f, vs, inScope, differs) =>
+  f.degenerate vs == inScope && (!differs || inScope)
+
 end Substrait

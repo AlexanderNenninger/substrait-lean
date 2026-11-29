@@ -400,7 +400,7 @@ _ZERO_SIGNS = {
     "product": lambda a: a * -1.0,
     "quotient": lambda a: a / -1.0,
     "cube": lambda a: a**3,
-    "atan2": lambda a: a.atan2(a * 0.0 - 1.0),
+    "atan2": lambda a: a.atan2(a * 0.0 + 1.0),
 }
 
 

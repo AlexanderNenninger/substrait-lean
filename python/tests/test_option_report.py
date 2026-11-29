@@ -84,16 +84,18 @@ def depends_of(report: dict) -> list[dict]:
 
 
 def test_f2_double_arithmetic_is_rechecked_from_duckdb_to_polars(tmp_path):
-    """F2: arithmetic that may reach ±∞, under DuckDB's profile: DuckDB's
-    `zero_sign` is `ONE_ZERO` and Polars's `IEEE`, so the proof does not
-    transfer and Polars proves the plan again."""
+    """F2: arithmetic that may reach ±∞. DuckDB and Polars both give IEEE's ±∞ and
+    NaN and a member of the zero class (`zero_sign` `ONE_ZERO`, ruling 301), so a
+    proof under DuckDB's profile transfers to Polars; under the reference's, which
+    raises at ±∞, it does not, and Polars proves the plan again."""
     r = dependencies(lift("SELECT b * b + b AS y FROM t", STRINGS).plan, tmp_path)
     met = {o["option"] for o in r["options"]}
     assert {"float_overflow", "nan_creation", "zero_sign", "rounding"} <= met
-    assert r["transfer"]["duckdb"]["polars"] is False
+    assert r["transfer"]["duckdb"]["polars"] is True
     assert r["transfer"]["reference"]["polars"] is False
-    out = transfer({"from": "duckdb", "to": "polars", "depends": depends_of(r)})
+    out = transfer({"from": "reference", "to": "polars", "depends": depends_of(r)})
     assert out["ok"] is False and out["failures"]
+    assert transfer({"from": "duckdb", "to": "polars", "depends": depends_of(r)})["ok"] is True
 
 
 def test_f3_default_null_order_does_not_transfer(tmp_path):
@@ -130,14 +132,14 @@ def test_g1_md5_is_missing_on_polars(tmp_path):
 
 
 def test_b2_double_group_keys(tmp_path):
-    """B2: grouping by a double meets NaN equality and the zeros; Polars is
-    the reference's up to one zero, with no shim (ruling 301)."""
+    """B2: grouping by a double meets NaN equality and the zeros; Polars's keys
+    hold the zeros as one (`rel.keys`' row, polars-join-float-keys), so it
+    refines the reference there with no shim."""
     r = dependencies(lift("SELECT b, COUNT(*) AS n FROM t GROUP BY b", STRINGS).plan, tmp_path)
     keys = {o["option"]: o for o in r["options"] if o["group"] == "rel.keys"}
     assert set(keys) == {"nan_equality", "zero_sign"}
     row = keys["zero_sign"]["polars"]["row"]
-    assert row["class"] == "refines_up_to" and row["q"]["zeros"] == "canon"
-    assert row.get("shim") is None
+    assert row["class"] == "refines" and not row.get("shim")
 
 
 def test_options_rows_for_python():
@@ -165,7 +167,8 @@ def test_options_rows_for_python():
             if r["choice"]["kind"] != "loose":
                 assert {"class", "q", "shim", "facts"} <= set(r), (engine, r)
     zero = {(r["group"], r["option"]): r for r in tables["choices"]["polars"]}[(None, "zero_sign")]
-    assert (zero["class"], zero["q"]) == ("refines_up_to", {"zeros": "canon"})
+    # A zero result is a member of the zero class, as the reference's (ruling 301).
+    assert (zero["class"], zero["q"]) == ("refines", {})
 
 
 def test_contract_reports_its_dependencies(tmp_path):

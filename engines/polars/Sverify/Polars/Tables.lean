@@ -41,7 +41,14 @@ def Profile.polars.table : ProfileTable where
     (some "fp.mod", "division_type", .oneOf ["FLOOR"]),
     (none, "nan_creation", .oneOf ["NAN"]),
     (none, "float_overflow", .oneOf ["INFINITY"]),
-    (none, "zero_sign", .oneOf ["IEEE"]),
+    -- A zero result is a member of the zero class (D47 rule 1, as amended): the literal
+    -- kernels of `+` and `-` pick the member by morsel (polars-zero-sign-streaming), and
+    -- comparisons, keys, `min` and `max` hold the zeros as one (polars-join-float-keys,
+    -- polars-zero-order).
+    (none, "zero_sign", .oneOf ["ONE_ZERO"]),
+    -- At its keys (joins of every kind, `group_by`, `unique`, `over`) the zeros are one,
+    -- in memory and streaming (polars-join-float-keys, ruling 309 K1).
+    (some "rel.keys", "zero_sign", .oneOf ["ONE_ZERO"]),
     (none, "round_zero_sign", .oneOf ["IEEE"]),
     -- C's `pow`: `power(1, ±∞)` is 1 (D40).
     (none, "pow_one_inf", .oneOf ["ONE"]),
@@ -139,6 +146,11 @@ def Profile.polars.obs : ObsTable := [
   (none, "nan_kind", (ObsRow.upTo { zeros := .canon } ["polars-nan-sign"]).tracking 2544),
   (none, "nan_order", (ObsRow.native ["polars-nan-order"]).tracking 2544),
   (none, "nan_equality", (ObsRow.native ["polars-nan-equality"]).tracking 2544),
+  -- The zeros are one key at inner, left, semi and anti joins, `group_by`, `unique` and
+  -- `over` (polars-join-float-keys). A group or `unique` keeps the zero it sees first, which
+  -- may be `-0.0` (polars-zero-order): a member of the key's class, which the model admits
+  -- (`IsReps`, ruling 309 K2; the example below).
+  (some "rel.keys", "zero_sign", (ObsRow.native ["polars-join-float-keys", "polars-zero-order"]).tracking 2544),
   -- Streaming sums are trees: sequential per group, pairwise per morsel, of
   -- any shape overall, within #85's bound (`StdModel.epsilon_sum_cr`).
   -- Run to run the order varies (morsels, pipelines), within the plan's bound,
@@ -314,5 +326,23 @@ variable [Boxes.Ambient]
 theorem Rel.allowed_polars_core {cat : Catalog} {r : Rel} {out : Relation}
     (h : r.AllowedP Profile.polars.table cat out) : r.AllowedP Profile.core.table cat out :=
   Rel.AllowedP_mono Profile.polars_le_core h
+
+omit [Boxes.Ambient] in
+/-- **Ruling 309 K2: the model admits the member Polars keeps as a key.**
+Grouping `[-0.0, 0.0]`, either zero is a key `IsReps` allows: `-0.0`, which
+Polars may see first (polars-zero-order), and `0.0`. -/
+theorem Polars.key_zero_member (k : Int) (hk : k = FloatCode.negZero ∨ k = 0) :
+    IsReps Row.canon [[.float FloatCode.negZero], [.float 0]] [[.float k]] := by
+  have hz : FloatCode.canon FloatCode.negZero = 0 := FloatFormat.canon_negZero (F := fp64)
+  have h0 : FloatCode.canon 0 = 0 := FloatCode.canon_zero
+  refine ⟨List.pairwise_singleton _ _, fun x hx => ?_, fun x hx => ⟨_, List.mem_singleton_self _, ?_⟩⟩
+  · simp only [List.mem_singleton] at hx
+    subst hx
+    rcases hk with rfl | rfl
+    · exact ⟨_, List.mem_cons_self .., rfl, .inl rfl⟩
+    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_singleton_self _), rfl, .inl rfl⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hk with rfl | rfl <;> rcases hx with rfl | rfl <;>
+      simp [Row.canon, Value.canonV_float, hz, h0]
 
 end Substrait

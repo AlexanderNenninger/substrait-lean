@@ -125,6 +125,7 @@ PROJECTS = {
     "sqlglot": Project("SG", "SQLGlot"),
     "ibis": Project("IB", "Ibis"),
     "deltalake": Project("DL", "delta-rs"),
+    "pyiceberg": Project("PI", "pyiceberg"),
     "datafusion": Project("DF", "DataFusion"),
     "substrait": Project("ST", "Substrait"),
 }

@@ -264,12 +264,13 @@ def test_a_class_pick_is_determined_up_to_the_class(monkeypatch, expr):
 
 
 def test_atan2_of_a_picked_double_is_not_determined_up_to_the_class(monkeypatch):
-    """`atan2(-0.0, -1)` is `-π` and `atan2(0.0, -1)` is `π`: an expression
-    that tells the members apart drops the class level, and the report names
-    it."""
+    """An expression over a picked double drops the class level, and the report
+    names it: the level reads a bare column or literal only (`Expr.classCongr`).
+    `atan2(±0.0, 1)` is `±0.0`, one class, yet it is named; `atan2(±0.0, -1)`,
+    which tells the members apart, raises in the reference (D76)."""
     seen = _checker_reports(monkeypatch)
     mins = _T.group_by("k").aggregate(m=_T.x.min())
-    sv.verify(mins.mutate(a=mins.m.atan2(-1.0)))
+    sv.verify(mins.mutate(a=mins.m.atan2(1.0)))
     (out,) = seen
     assert not out["class_determined"]
     (place,) = out["class_places"]
@@ -287,6 +288,29 @@ def test_a_cast_of_a_picked_double_to_a_string_is_refused():
     mins = _T.group_by("k").aggregate(m=_T.x.min())
     with pytest.raises(UnsupportedError, match="unsupported cast from .*float to .*str"):
         sv.verify(mins.mutate(s=mins.m.cast("string")))
+
+
+def test_the_suggested_tie_down_makes_a_pick_exact():
+    """Ruling 301: the report names each class pick with the projection that fixes
+    its member, and that projection, written as the report gives it over the
+    picked column, makes the plan determined exactly; without its NaN test it
+    does not. (The zero-only form is class-congruent too, but `Expr.classCongr`
+    does not yet admit a `CASE`, so its class level is not asserted here.)"""
+    import re
+
+    picks = sv.verify(_T.group_by("k").aggregate(m=_T.x.min()))
+    (place,) = [p for p in picks._tie_places if p.kind == "class"]
+    suggestion = place.what.split("fixes the member: ")[1].split(", with c")[0]
+    tie = re.sub(r"\bc\b", "m", suggestion)
+    picked = "(SELECT k, MIN(x) AS m FROM t GROUP BY k) AS s"
+    tied = sv.verify(f"SELECT k, {tie} AS m FROM {picked}", tables={"t": _T}, on_inferred="off")
+    assert tied._exact and tied._tie_places == []
+    zero_only = sv.verify(
+        f"SELECT k, CASE WHEN m = 0.0 THEN 0.0 ELSE m END AS m FROM {picked}",
+        tables={"t": _T},
+        on_inferred="off",
+    )
+    assert not zero_only._exact
 
 
 def test_an_open_tie_is_open_at_both_levels(monkeypatch):
@@ -329,10 +353,13 @@ def test_a_report_read_back_keeps_both_levels():
 def test_a_class_pick_reruns_under_the_default_and_not_under_exact_zeros(expr):
     """D48: the default observation reads one zero and one NaN, so a rerun
     that picks another member reproduces the result; an observation that
-    reads the members refuses the pick, names it and gives the two ways out."""
+    reads the members refuses the pick, names it and gives the two ways out. A
+    rerun at `zeros="exact"` is refused there too: the engines' picks among equal
+    zeros vary from run to run (ruling 301)."""
     report = sv.verify(expr)
-    for q in (sv.equivalent(floats="plan"), sv.equivalent(zeros="canon")):
+    for q in (sv.equivalent(floats="plan", zeros="canon"), sv.equivalent(zeros="canon")):
         assert not routes.choose(report, "duckdb", reproducible=q).refused
+    assert routes.choose(report, "duckdb", reproducible=sv.equivalent(floats="plan")).refused
     # The engines' rerun rows are compared component by component, and the
     # default keeps `zeros` as one: no row may refuse the default on its zeros
     # (Fable's ruling on #1642, item 3).

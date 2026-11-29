@@ -174,6 +174,7 @@ def capped_mean(orders):
     return orders.group_by("customer").aggregate(mean=orders.amount.cast("float64").mean())
 
 
+@pytest.mark.polars_uninspectable
 def test_a_sink_states_what_a_rerun_must_reproduce(tmp_path) -> None:
     """A sink commits each epoch once: by default a rerun must reproduce
     doubles within the plan's bound, which a mean without a row cap meets

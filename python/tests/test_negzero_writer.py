@@ -1,5 +1,6 @@
-"""The SQL writers print raw doubles (D31, #1461): `-0.0` reaches `atan2`, IEEE
-division and the results as the reference has it, and a key is canonicalised
+"""The SQL writers print raw doubles (D31, #1461): `-0.0` reaches the results
+as the reference has it, and `atan2` raises where its sign would decide
+(D76), and a key is canonicalised
 only where the engine's own boundary says so.
 
 The model is the checker on the plan with the rows inlined; the written SQL
@@ -21,6 +22,7 @@ from sverify._lean_eval import inline_tables, lean_values
 from sverify.engine import written_plan
 from sverify.ibis_substrait import to_substrait
 from sverify.sql.core._base import to_sql
+from sverify.testing import LeanRaised
 
 SCHEMA = ibis.schema({"k": "int64", "x": "float64"})
 T = ibis.table(SCHEMA, name="t")
@@ -59,8 +61,8 @@ def model(expr, rows) -> list[tuple[int, Any]]:
 COMPUTED = {
     "x * -1.0": T.select(T.k, v=X * -1.0),
     "-x": T.select(T.k, v=-X),
-    "atan2(x * -1.0, -1.0)": T.select(T.k, v=(X * -1.0).atan2(-1.0)),
-    "atan2(-x, -1.0)": T.select(T.k, v=(-X).atan2(-1.0)),
+    "atan2(x * -1.0, 1.0)": T.select(T.k, v=(X * -1.0).atan2(1.0)),
+    "atan2(-x, 1.0)": T.select(T.k, v=(-X).atan2(1.0)),
     "abs(x * -1.0)": T.select(T.k, v=(X * -1.0).abs()),
     "floor(x * -1.0)": T.select(T.k, v=(X * -1.0).floor().cast("float64")),
     "x * -1.0 + 0.0": T.select(T.k, v=X * -1.0 + 0.0),
@@ -73,15 +75,27 @@ def test_a_computed_zero_is_the_models_on_the_written_plan(label: str) -> None:
     assert written(COMPUTED[label], rows) == model(COMPUTED[label], rows), label
 
 
-def test_atan2_of_a_negative_zero_is_minus_pi_in_the_model_and_on_duckdb() -> None:
-    """The soundness witness of #1461: `atan2(x * -1.0, -1.0) < 0` at `x = 0`
-    holds in the model, and on the plan the writer prints (the contract
-    analysis bounds `atan2` by `[-π, π]` only, so `verify` can't prove it)."""
-    expr = T.select(T.k, v=(X * -1.0).atan2(-1.0))
-    rows = [(0, 0.0), (1, 0.0)]
-    want = [(0, -round(math.pi, 6)), (1, -round(math.pi, 6))]
-    assert model(expr, rows) == written(expr, rows) == want
-    assert all(v < 0 for _, v in written(expr, rows))
+@pytest.mark.parametrize("y", ["x * -1.0", "x"])
+def test_atan2_of_a_zero_and_a_negative_raises_in_the_model_and_on_duckdb(y: str) -> None:
+    """`atan2(±0.0, -1.0)` is `±π`, which would tell the two zeros apart: the
+    reference raises there, of either zero (D76), and so does the written plan
+    (#1461's witness was `atan2(x * -1.0, -1.0) < 0` at `x = 0`)."""
+    expr = T.select(T.k, v=(X * -1.0 if y == "x * -1.0" else X).atan2(-1.0))
+    rows = [(0, 0.0)]
+    with pytest.raises(LeanRaised):
+        model(expr, rows)
+    with pytest.raises(duckdb.Error):
+        written(expr, rows)
+
+
+@pytest.mark.parametrize("y", [0.0, NEG_ZERO])
+def test_atan2_of_a_zero_and_nan_is_nan_in_the_model_and_on_duckdb(y: float) -> None:
+    """A NaN `x` is not at most 0 (D36: NaN is above every number), so
+    `atan2(±0.0, NaN)` does not raise: its NaN passes, in the model and in
+    the written plan."""
+    expr = T.select(T.k, v=X.atan2(ibis.literal(math.nan)))
+    rows = [(0, y)]
+    assert model(expr, rows) == written(expr, rows) == [(0, "nan")]
 
 
 @pytest.mark.parametrize(
@@ -90,6 +104,7 @@ def test_atan2_of_a_negative_zero_is_minus_pi_in_the_model_and_on_duckdb() -> No
         ("ln(-0.0)", lambda x: x.ln(), "domain"),
         ("log10(-0.0)", lambda x: x.log10(), "domain"),
         ("atan2(-0.0, 0.0)", lambda x: x.atan2(0.0), "domain"),
+        ("atan2(-0.0, -2.0)", lambda x: x.atan2(-2.0), "domain"),
         ("1.0 / -0.0", lambda x: 1.0 / x, "division"),
         ("1.0 % -0.0", lambda x: 1.0 % x, "division"),
     ],
@@ -120,7 +135,7 @@ def test_round_and_ceil_print_the_proved_template() -> None:
 STORED = {
     "x": T.select(T.k, v=X),
     "-x": T.select(T.k, v=-X),
-    "atan2(x, -1.0)": T.select(T.k, v=X.atan2(-1.0)),
+    "atan2(x, 1.0)": T.select(T.k, v=X.atan2(1.0)),
     "sqrt(x)": T.select(T.k, v=X.sqrt()),
     "x + 0.0": T.select(T.k, v=X + 0.0),
     "x = 0.0": T.select(T.k, v=(X == 0.0)),
@@ -134,9 +149,9 @@ def test_a_stored_zero_is_the_models_on_the_written_plan(label: str) -> None:
     rows = [(0, NEG_ZERO), (1, 0.0), (2, 1.5)]
     expr = STORED[label]
     assert written(expr, rows) == model(expr, rows), label
-    # and the model reads the stored sign: `atan2(-0.0, -1.0)` is `-π`.
-    if label == "atan2(x, -1.0)":
-        assert model(expr, rows)[0] == (0, -round(math.pi, 6))
+    # and the model keeps the stored sign: `atan2(-0.0, 1.0)` is `-0.0`.
+    if label == "atan2(x, 1.0)":
+        assert model(expr, rows)[0] == (0, (0.0, -1.0))
 
 
 def test_the_zeros_are_one_key_at_the_identity_boundaries() -> None:

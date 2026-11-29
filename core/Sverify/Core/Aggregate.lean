@@ -336,6 +336,24 @@ def bitFold (op : BitOp) (vs : List Value) : Int :=
 /-- The codes of the pairs `ps`, flattened: what `nonFinite` reads. -/
 def pairCodes (ps : List (Int × Int)) : List Value := ps.flatMap fun p => [.float p.1, .float p.2]
 
+/-! ### Where a statistic has no value (D30, ruling 295)
+
+The reference's NULL branches, stated once: `varOf`, `covOf` and `corrOf`
+branch on them, and `stat_degenerate`'s scope is built from them
+(`AggFn.degenerate`). -/
+
+/-- `VAR_SAMP` and `STDDEV_SAMP` of one value. -/
+abbrev varNull (sample : Bool) (vs : List Value) : Bool := sample && vs.length == 1
+
+/-- `COVAR_SAMP` and `COVAR_POP` without pairs, and `COVAR_SAMP` of one pair. -/
+abbrev covNull (sample : Bool) (ps : List (Int × Int)) : Bool :=
+  ps.isEmpty || (sample && ps.length == 1)
+
+/-- `CORR` of fewer than two pairs, or with a side whose co-moment is `0`: a
+side whose values are all equal (`corrNull_iff`). -/
+abbrev corrNull (ps : List (Int × Int)) : Bool :=
+  decide (ps.length < 2) || comomentNum (ps.map (·.1)) == 0 || comomentNum (ps.map (·.2)) == 0
+
 /-- `AggFn.var` of the doubles `vs` (at least one), D30: the exact moments
 rounded once. `S = Σx² − (Σx)²/n` is exact (`comomentNum = n · S`), the
 variance is `S / d` rounded to the nearest double (`d = n − 1` for a sample,
@@ -344,7 +362,7 @@ root (`sqrtMag`). NULL for a sample of one; a NaN or an infinity among the
 values gives NaN, as IEEE's deviations `∞ − ∞` do (the checker raises on an
 infinity, #257). -/
 def varOf (sample sqrt : Bool) (vs : List Value) : Value :=
-  if sample && vs.length == 1 then .null else
+  if varNull sample vs then .null else
     match nonFinite vs with
     | some _ => .float FloatCode.nan
     | none =>
@@ -364,7 +382,7 @@ co-moment `C = Σxy − Σx·Σy/n` over `d`, rounded once; NULL without pairs
 or for a sample of one; NaN for a NaN or an infinity. -/
 def covOf (sample : Bool) (vs : List Value) : Value :=
   let ps := pairsOf vs
-  if ps.isEmpty || (sample && ps.length == 1) then .null else
+  if covNull sample ps then .null else
     match nonFinite (pairCodes ps) with
     | some _ => .float FloatCode.nan
     | none =>
@@ -381,13 +399,34 @@ def corrOf (vs : List Value) : Value :=
   let ps := pairsOf vs
   let nx := comomentNum (ps.map (·.1))
   let ny := comomentNum (ps.map (·.2))
-  if ps.length < 2 || nx == 0 || ny == 0 then .null else
+  if corrNull ps then .null else
     match nonFinite (pairCodes ps) with
     | some _ => .float FloatCode.nan
     | none =>
       let c := coComomentNum ps
       let m := min (FloatCode.sqrtMag (c.natAbs * c.natAbs * 2 ^ 2148) (nx * ny).toNat) (2 ^ 1074)
       .float (if c < 0 then -FloatCode.posCode m else FloatCode.posCode m)
+
+/-- `stat_degenerate`'s scope (D34, ruling 295): the reference's NULL branches
+(`varNull`, `covNull`, `corrNull`), and the one input a fact shows engines
+differing on beside them, `VAR_POP` or `STDDEV_POP` of exactly one value that
+is NaN or infinite, where engines give `0` (duckdb-var-pop-one-value,
+polars-var-pop-one-nan) and `varOf` gives NaN (`varOf_one_nonFinite`). Other aggregates do not read the
+option, and for them it stays every call. -/
+def AggFn.degenerate : AggFn → List Value → Bool
+  | .var sample _, vs =>
+    varNull sample vs || (!sample && vs.length == 1 && (nonFinite vs).isSome)
+  | .cov sample, vs => covNull sample (pairsOf vs)
+  | .corr, vs => corrNull (pairsOf vs)
+  | _, _ => true
+
+omit [Boxes.Ambient] in
+/-- On `stat_degenerate`'s one extra input, the reference's population
+variance or deviation is NaN (ruling 295 T2). -/
+theorem varOf_one_nonFinite {sqrt : Bool} {vs : List Value} (h : (nonFinite vs).isSome) :
+    varOf false sqrt vs = .float FloatCode.nan := by
+  obtain ⟨c, hc⟩ := Option.isSome_iff_exists.mp h
+  simp [varOf, hc]
 
 omit [Boxes.Ambient] in
 theorem pairsOf_perm {vs ws : List Value} (h : vs.Perm ws) : (pairsOf vs).Perm (pairsOf ws) :=
@@ -399,20 +438,20 @@ theorem varOf_perm (sample sqrt : Bool) {vs ws : List Value} (h : vs.Perm ws) :
     varOf sample sqrt vs = varOf sample sqrt ws := by
   have hi : ((floatsOf vs).map FloatCode.canon).Perm ((floatsOf ws).map FloatCode.canon) :=
     (h.filterMap _).map _
-  simp only [varOf, h.length_eq, nonFinite_perm h, comomentNum_perm hi, hi.length_eq]
+  simp only [varOf, varNull, h.length_eq, nonFinite_perm h, comomentNum_perm hi, hi.length_eq]
 
 omit [Boxes.Ambient] in
 theorem covOf_perm (sample : Bool) {vs ws : List Value} (h : vs.Perm ws) :
     covOf sample vs = covOf sample ws := by
   have hp := pairsOf_perm h
   have hc : (pairCodes (pairsOf vs)).Perm (pairCodes (pairsOf ws)) := hp.flatMap_right _
-  simp only [covOf, hp.length_eq, hp.isEmpty_eq, nonFinite_perm hc, coComomentNum_perm hp]
+  simp only [covOf, covNull, hp.length_eq, hp.isEmpty_eq, nonFinite_perm hc, coComomentNum_perm hp]
 
 omit [Boxes.Ambient] in
 theorem corrOf_perm {vs ws : List Value} (h : vs.Perm ws) : corrOf vs = corrOf ws := by
   have hp := pairsOf_perm h
   have hc : (pairCodes (pairsOf vs)).Perm (pairCodes (pairsOf ws)) := hp.flatMap_right _
-  simp only [corrOf, hp.length_eq, nonFinite_perm hc, coComomentNum_perm hp,
+  simp only [corrOf, corrNull, hp.length_eq, nonFinite_perm hc, coComomentNum_perm hp,
     comomentNum_perm (hp.map _)]
 
 /-- The element `pick` keeps from each pair, from the left. -/

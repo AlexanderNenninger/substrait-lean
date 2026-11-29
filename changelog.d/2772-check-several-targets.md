@@ -1,0 +1,3 @@
+### `sverify check` takes several targets
+
+`sverify check a.py b.py` checks each target in turn and exits with the worst code ([#2772](https://github.com/AlexanderNenninger/substrait-lean/issues/2772)). Among several, a `.py` file with no contracted transform is skipped with a note and exit 0, so a glob or a pre-commit hook can pass every module; a single such file still exits 2 ([#2773](https://github.com/AlexanderNenninger/substrait-lean/issues/2773)). With `--format json` each target's document is one line (JSON Lines), and `--format sarif` writes one run for all of them. `--fix`, `--diff` and `--against-sink` take one target.

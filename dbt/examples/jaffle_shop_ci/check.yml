@@ -1,0 +1,27 @@
+# The launch demo's workflow (#770): `.github/workflows/check.yml` of a copy of
+# jaffle_shop with the tests of ../../scripts/measure_overlays/jaffle_shop_no_range.yml
+# and ./profiles.yml at its root. The action's `uses:` line waits for its published
+# location and tag (#2776).
+name: check
+on:
+  pull_request:
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # sverify-dbt reads the seeds' column types from dbt's catalog.
+      - run: |
+          python -m pip install dbt-duckdb
+          dbt seed --profiles-dir .
+          dbt docs generate --profiles-dir .
+      - uses: AlexanderNenninger/substrait-lean/actions/check@main
+        with:
+          targets: .
+          dbt-profiles-dir: .

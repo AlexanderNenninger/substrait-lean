@@ -878,3 +878,18 @@ def test_the_lens_remainder_guard_raises_at_min_mod_neg_one(width):
     rows = [(5, 2), (-7, 2), (low + 1, -1), (None, 3), (4, None)]
     plan, go = run(rows)
     assert go() == lean_values(json.dumps(inline_tables(json.loads(plan), {"r": rows})))
+
+
+def test_a_group_of_both_zeros_has_one_key_a_member_of_its_class():
+    """Ruling 309 K2: grouping `[-0.0, 0.0]` on Polars gives one group, whose
+    key is a zero, a member of the key's class, which the model admits
+    (`Polars.key_zero_member`). The row `rel.keys`' `zero_sign` = `ONE_ZERO`
+    rests on it (polars-join-float-keys)."""
+    con = connect()
+    con.create("r", ibis.schema({"x": "float64"}), [(-0.0,), (0.0,)])
+    plan = written_plan(
+        substrait_json(con, "SELECT x, COUNT(*) AS n FROM r GROUP BY x", "portable")
+    )
+    got = run_plan(con, plan, "polars").to_pylist()
+    assert len(got) == 1 and got[0]["n"] == 2
+    assert got[0]["x"] == 0.0

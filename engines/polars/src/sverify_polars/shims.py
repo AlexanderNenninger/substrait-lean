@@ -126,9 +126,9 @@ def null_order(direction: str | None) -> tuple[bool, bool]:
 
 
 #: Ties keep their input order, as `Rel.eval`'s stable `mergeSort` does. The
-#: reference leaves the order of ties open (`tie_order = ANY`), so this is
-#: only needed where the plan's result depends on it (a `FETCH` after the
-#: sort, D10); it is written on every sort, so reruns agree.
+#: reference leaves the order of ties open (`tie_order = ANY`), so the
+#: translator writes it only under `rows="sequence"`, which reads that order
+#: (`Translator.sequence`, ruling 300 Q4).
 TIE_ORDER = {"maintain_order": True}
 
 

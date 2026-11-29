@@ -128,6 +128,9 @@ def Profile.spark.obs : ObsTable := [
   -- and MAX keep either zero (`Profile.spark.reruns`, ruling 291).
   (none, "zero_sign", ({ ObsRow.native ["spark-zero-sign", "spark-zero-order"] with
     rerun := some Obs.exact }).tracking 2544),
+  -- At its keys the zeros are one at inner, left, semi and anti joins, `GROUP BY`, `DISTINCT`
+  -- and `PARTITION BY`, and a group key comes out `0.0` (spark-float-keys, ruling 309 K3).
+  (some "rel.keys", "zero_sign", (ObsRow.native ["spark-float-keys", "spark-zero-order"]).tracking 2544),
   -- A double or decimal to integer cast truncates natively
   -- (spark-cast-double-to-int, ruling 273).
   (some "cast.num", "float_to_int", (ObsRow.native ["spark-cast-double-to-int"]).proved

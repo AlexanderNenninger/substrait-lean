@@ -16,7 +16,7 @@ import base64
 import json
 import math
 import re
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from typing import Any
 
 #: `Text.substrMax`: `substring`'s offsets lie in `[-SUBSTR_MAX, SUBSTR_MAX)`,
@@ -34,6 +34,53 @@ US_PER_DAY = 86_400_000_000
 Err = type[Exception]
 
 _INTS = ("i8", "i16", "i32", "i64")
+
+
+def objects(plan: object) -> Iterator[dict[str, Any]]:
+    """The JSON objects of `plan` (protobuf JSON, parsed), in document order (an
+    object before what it holds). The walk keeps its own stack, so a plan of
+    any depth is read (#2760, #2769). The caller may change an object before
+    the walk goes into it."""
+    todo = [plan]
+    while todo:
+        node = todo.pop()
+        if type(node) is dict:
+            yield node
+            node = node.values()
+        elif type(node) is not list:
+            continue  # a scalar plan
+        # Only containers go on the stack, last first, so they come off in order.
+        for v in reversed(node):
+            if type(v) is dict or type(v) is list:
+                todo.append(v)
+
+
+def union_inputs(r: Mapping[str, Any]) -> list[Any]:
+    """The inputs of the SetRel `r`, with a first input that is itself a
+    `UNION ALL` (no `RelCommon`) under a `UNION ALL` replaced by its own
+    inputs, down the chain (#2769). Lean folds a SetRel's inputs from the
+    left, so the list is the leaves of the same fold, in order: a left-deep
+    chain, as Ibis and the checker write a wide union, is read flat, and a
+    writer that recurses per relation does not recurse per column. Any other
+    operator, or an input past the first, keeps its own node."""
+    xs = r.get("inputs") or []
+    if r.get("op") != "SET_OP_UNION_ALL":
+        return list(xs)
+    tails: list[list[Any]] = []
+    while xs:
+        first = xs[0]
+        inner = first.get("set") if isinstance(first, dict) and len(first) == 1 else None
+        if (
+            not isinstance(inner, dict)
+            or inner.get("op") != "SET_OP_UNION_ALL"
+            or inner.get("common")
+            or not isinstance(inner.get("inputs"), list)
+            or not inner["inputs"]
+        ):
+            break
+        tails.append(xs[1:])
+        xs = inner["inputs"]
+    return [*xs, *(x for tail in reversed(tails) for x in tail)]
 
 
 def short(j: Any) -> str:

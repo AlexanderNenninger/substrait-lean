@@ -63,8 +63,9 @@ def test_round_to_digits_gives_the_models_zero_on_spark(d: int) -> None:
 
 
 def test_atan2_is_refused_where_spark_differs_from_the_reference() -> None:
-    """Spark adds `0.0` to `atan2`'s arguments: `atan2(-0.0, -1)` is `π` where
-    the reference gives `-π` (spark-zero-sign), so the writer refuses it."""
+    """Spark's `atan2` is `StrictMath`'s, and it adds `0.0` to its arguments:
+    `atan2(-0.0, -1)` is `π`, where the reference raises (D76, spark-zero-sign).
+    The writer refuses it."""
     expr = T.select(T.k, v=(X * -1.0).atan2(-1.0))
     with pytest.raises(Unsupported, match="StrictMath"):
         to_sql(written_plan(json.dumps(to_substrait(expr))), SPARK)
