@@ -7,6 +7,7 @@ import Sverify.Engines.LoweringExport
 import Sverify.Engines.LoweringGuards
 import Sverify.Engines.LoweringHint
 import Sverify.Engines.LoweringSearch
+import Sverify.Engines.LiftHint
 import Sverify.Engines.LiftLemmas
 import Sverify.Engines.LiftSearch
 import Sverify.Engines.NoDouble
