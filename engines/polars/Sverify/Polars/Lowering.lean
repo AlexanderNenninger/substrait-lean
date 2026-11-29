@@ -60,6 +60,14 @@ theorem Lowering.polars_exact_except :
     [0, 2, 22].all (fun d => (Lowering.polars.un (.froundTo d)).isSome) &&
     [-1, 23].all (fun d => (Lowering.polars.un (.froundTo d)).isNone)
 
+-- `strpos` is the template over the split (ruling 286), not Polars's `str.find`, which
+-- counts bytes, and the split's entry passes an empty pattern through (ruling 290): a
+-- regeneration that drops `excluding [.., BinFn.strpos]` fails here. No other entry calls
+-- either natively (`Polars/Engine.lean`).
+#guard letI := Boxes.Ambient.none
+  (Lowering.polars.bin .strpos).any (·.tmpl == Polars.strposTemplate) &&
+    (Lowering.polars.bin .splitFirst).any (·.tmpl == Lowering.splitFirstSchemaT)
+
 /-- No entry is stated on doubles only (`Lowering.NoneOnDbl`). -/
 theorem Lowering.polars_noneOnDbl : Lowering.polars.NoneOnDbl :=
   ⟨fun f => by cases f <;> repeat (first | rfl | (rename_i a; cases a)),
