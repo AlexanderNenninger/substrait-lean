@@ -86,6 +86,25 @@ What a test checks and no proof does.
 | The writers' SQL and the Polars translation compute what the lowered plan states | Golden, round-trip and differential tests ([the translations](engine-profiles.md#the-translations-today)) |
 | A report survives its JSON: `Report.from_json(report.to_json())` | `python/tests/test_formats.py` |
 
+### Renderings
+
+Some entries of a lowering table are native, while the writer composes
+several of the engine's functions for that one model function. Each such
+rendering reads only the call's own arguments, and a differential test runs
+it on the engine against the reference over the function's edge classes. The
+lowering coverage labels these entries `rendered` (`Lowering.duckdbRenderings`,
+`Lowering.sparkRenderings`), and each one's fact describes the SQL as written
+(#2824).
+
+| Engine | Model function | Writer hook | Fact | Test |
+|---|---|---|---|---|
+| DuckDB | `BinFn.ddiv` | `decimal_div` | [duckdb-decimal-div-rendering](../engines/duckdb/facts/duckdb-decimal-div-rendering.json) | `engines/duckdb/tests/test_duckdb_decimal_div.py` |
+| Spark | `BinFn.ddiv` | `decimal_div` | [spark-decimal-div-rendering](../engines/spark/facts/spark-decimal-div-rendering.json) | `engines/spark/tests/test_spark_renderings.py` |
+| Spark | `UnFn.datePart` | `date_part`, `time_part` | [spark-temporal-renderings](../engines/spark/facts/spark-temporal-renderings.json) | the same |
+| Spark | `UnFn.dateTrunc` | `date_trunc` | [spark-temporal-renderings](../engines/spark/facts/spark-temporal-renderings.json) | the same |
+| Spark | `UnFn.addMonths` | `add_months` | [spark-temporal-renderings](../engines/spark/facts/spark-temporal-renderings.json) | the same |
+| Spark | `UnFn.timeOfDay` | `time_add` | [spark-time-type](../engines/spark/facts/spark-time-type.json) | the same |
+
 ## Trusted
 
 What neither a proof nor a test covers. Each row names what stands in its

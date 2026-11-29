@@ -12,6 +12,28 @@ by hand: DuckDB's SQL printer (`sverify.sql.lowering`, #241), and Polars's
 
 namespace Substrait
 
+/-- A named rendering (ruling 314, R3): an entry the table calls native whose
+writer hook composes several of the engine's functions, for one model
+function, over the call's own arguments. `construct` is its row of the
+table's coverage, `hook` the writer's method, `facts` the probe facts that
+describe the rendering as written, and `test` the differential test over the
+function's edge classes. `docs/trusted-base.md` lists each one. -/
+structure Rendering where
+  construct : String
+  hook : String
+  facts : List String
+  test : String
+
+/-- A coverage row's label: `rendered: <hook> (<facts>)` where a rendering
+names the construct, else the table's own. -/
+def Rendering.label (rs : List Rendering) (construct how : String) : String :=
+  match rs.find? (·.construct == construct) with
+  | some r => s!"rendered: {r.hook} ({", ".intercalate r.facts})"
+  | none => how
+
+/-- Each rendering names a construct the table lowers natively. -/
+def Rendering.onNative (rs : List Rendering) (coverage : List (String × String × Nat)) : Bool :=
+  rs.all fun r => coverage.any fun (c, how, _) => c == r.construct && how == "native"
 
 namespace LoweringExport
 

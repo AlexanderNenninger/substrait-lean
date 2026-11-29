@@ -1,0 +1,44 @@
+{
+  "id": "duckdb-decimal-div-rendering",
+  "engine": "duckdb",
+  "engine_version": "2.0.1",
+  "title": "`decimal_div`: a decimal by an integer in HUGEINT steps, rounded half away from zero",
+  "verdict": "The rendering gives `roundDivInt?` of the unscaled values on every edge class probed, steps of up to 19 places and dividends of up to 38 digits; the writer refuses a wider step or divisor",
+  "area": "decimals",
+  "constructs": [
+    "HUGEINT",
+    "//",
+    "%",
+    "ABS",
+    "CASE",
+    "TRUNC",
+    "CAST AS DECIMAL"
+  ],
+  "description": [
+    "What `DuckDBDialect.decimal_div` writes for `BinFn.ddiv` (a decimal `AVG`, and `sverify_decimal_div`): the dividend's unscaled integer `u` as a HUGEINT (`_unscaled`, without a product past 38 digits), the divisor `n` as a HUGEINT, and the magnitude `(|u| // |n|)·f + ((|u| % |n|)·f + |n| // 2) // |n|` with `f = 10ᵏ` the scale step, which is `⌊(2·|u|·f + |n|) / 2|n|⌋`; the sign from the operands' signs, NULL for a zero divisor.",
+    "With a divisor of at most 64 bits, `r·f + |n|/2` stays below `2⁶³·10¹⁹`, within a HUGEINT, for every step of up to 19 places; `q·f` fits wherever the result does. The writer refuses a step of more than 19 places, and a decimal divisor of more than 18 digits (`_Writer.decimal`).",
+    "Before #2824 the tail was `(2·r·f + |n|) // 2|n|`: it overflowed a HUGEINT at a step of 19 places with a 64-bit divisor, and at any step with a decimal divisor near 10³⁸, on plans the reference evaluates; and a result at scale 38 wrote a `DECIMAL(39, 38)` literal, which DuckDB's binder rejects."
+  ],
+  "reference": "`BinFn.ddiv`: `roundDivInt?` of the unscaled operands (`core/Sverify/Core/Expr.lean`), NULL for a zero divisor.",
+  "status": "shimmed",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "session templates-opus (#2824, ruling 314)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/tests/test_duckdb_decimal_div.py",
+          "note": "Six (precision, scale, result) shapes up to 38 digits and steps of 0, 4 and 19 places; dividends 0, ±1, ±5, 3, -9, 10^(p-1) + 1, ±(10^p - 1) and the largest remainder of each divisor; divisors ±1, ±2, 3, -7, 0, 10^18 + 1 and the bounds of 64 bits; every quotient is roundDivInt?'s. On main's writer five of its nine tests fail."
+        }
+      ],
+      "notes": [
+        "DuckDB 2.0.1 (Python), macOS arm64."
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}

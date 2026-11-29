@@ -757,7 +757,7 @@ def commands (entries : List EngineEntry) : List (Flag (Unit → IO UInt32)) :=
      help := "how each construct is lowered to DuckDB (#241), one per line",
      run := fun _ => do
        for (c, how, _) in duckdbOn.coverage do
-         IO.println s!"error_on_division_by_zero=on\t{c}\t{how}"
+         IO.println s!"error_on_division_by_zero=on\t{c}\t{Rendering.label Lowering.duckdbRenderings c how}"
        return 0 },
    { flag := "--lowering-coverage-polars", group := .tables,
      help := "how each construct is lowered to Polars (#271), one per line",
@@ -769,7 +769,7 @@ def commands (entries : List EngineEntry) : List (Flag (Unit → IO UInt32)) :=
      help := "how each construct is lowered to Spark (#271), one per line",
      run := fun _ => do
        for (c, how, _) in sparkOn.coverage do
-         IO.println s!"{c}\t{how}"
+         IO.println s!"{c}\t{Rendering.label Lowering.sparkRenderings c how}"
        return 0 },
    prints "--lowering-table" .tables
      "the DuckDB lowering's templates, Polars's under \"polars\" and Spark's under \"spark\", as JSON (#241, #271)" fun _ =>
