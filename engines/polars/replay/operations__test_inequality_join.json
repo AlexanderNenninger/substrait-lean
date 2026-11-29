@@ -1,0 +1,2224 @@
+{
+  "polars": "py-2.1.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_inequality_join.py",
+  "license": "MIT",
+  "module": "operations__test_inequality_join",
+  "summary": {
+    "agree": 87,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 248,
+    "unproved": 0,
+    "skipped": 155
+  },
+  "results": {
+    "test_basic_ie_join": {
+      "outcome": "skipped",
+      "reason": "translator: Join without an equi condition"
+    },
+    "test_boolean_predicate_join_where": {
+      "outcome": "skipped",
+      "reason": "translator: Join without an equi condition"
+    },
+    "test_cross_join_filter_decimal_scales_29762[left_dtype0-right_dtype0-predicate0-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_cross_join_filter_decimal_scales_29762[left_dtype0-right_dtype0-predicate0-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_cross_join_filter_decimal_scales_29762[left_dtype0-right_dtype0-predicate1-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_cross_join_filter_decimal_scales_29762[left_dtype0-right_dtype0-predicate1-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_cross_join_filter_decimal_scales_29762[left_dtype0-right_dtype0-predicate2-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_cross_join_filter_decimal_scales_29762[left_dtype0-right_dtype0-predicate2-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_cross_join_filter_decimal_scales_29762[left_dtype1-right_dtype1-predicate0-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_cross_join_filter_decimal_scales_29762[left_dtype1-right_dtype1-predicate0-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_cross_join_filter_decimal_scales_29762[left_dtype1-right_dtype1-predicate1-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_cross_join_filter_decimal_scales_29762[left_dtype1-right_dtype1-predicate1-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_cross_join_filter_decimal_scales_29762[left_dtype1-right_dtype1-predicate2-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_cross_join_filter_decimal_scales_29762[left_dtype1-right_dtype1-predicate2-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_cross_join_filter_decimal_scales_29762[left_dtype2-right_dtype2-predicate0-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_cross_join_filter_decimal_scales_29762[left_dtype2-right_dtype2-predicate0-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_cross_join_filter_decimal_scales_29762[left_dtype2-right_dtype2-predicate1-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_cross_join_filter_decimal_scales_29762[left_dtype2-right_dtype2-predicate1-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_cross_join_filter_decimal_scales_29762[left_dtype2-right_dtype2-predicate2-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_cross_join_filter_decimal_scales_29762[left_dtype2-right_dtype2-predicate2-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_cross_join_filter_decimal_scales_sorted_input[left_dtype0-right_dtype0-predicates0-range-join-False]": {
+      "outcome": "agree",
+      "collects": 6
+    },
+    "test_cross_join_filter_decimal_scales_sorted_input[left_dtype0-right_dtype0-predicates0-range-join-True]": {
+      "outcome": "agree",
+      "collects": 6
+    },
+    "test_cross_join_filter_decimal_scales_sorted_input[left_dtype0-right_dtype0-predicates1-merge-join-False]": {
+      "outcome": "agree",
+      "collects": 6
+    },
+    "test_cross_join_filter_decimal_scales_sorted_input[left_dtype0-right_dtype0-predicates1-merge-join-True]": {
+      "outcome": "agree",
+      "collects": 6
+    },
+    "test_cross_join_filter_decimal_scales_sorted_input[left_dtype1-right_dtype1-predicates0-range-join-False]": {
+      "outcome": "agree",
+      "collects": 6
+    },
+    "test_cross_join_filter_decimal_scales_sorted_input[left_dtype1-right_dtype1-predicates0-range-join-True]": {
+      "outcome": "agree",
+      "collects": 6
+    },
+    "test_cross_join_filter_decimal_scales_sorted_input[left_dtype1-right_dtype1-predicates1-merge-join-False]": {
+      "outcome": "agree",
+      "collects": 6
+    },
+    "test_cross_join_filter_decimal_scales_sorted_input[left_dtype1-right_dtype1-predicates1-merge-join-True]": {
+      "outcome": "agree",
+      "collects": 6
+    },
+    "test_cross_join_filter_decimal_scales_sorted_input[left_dtype2-right_dtype2-predicates0-range-join-False]": {
+      "outcome": "agree",
+      "collects": 6
+    },
+    "test_cross_join_filter_decimal_scales_sorted_input[left_dtype2-right_dtype2-predicates0-range-join-True]": {
+      "outcome": "agree",
+      "collects": 6
+    },
+    "test_cross_join_filter_decimal_scales_sorted_input[left_dtype2-right_dtype2-predicates1-merge-join-False]": {
+      "outcome": "agree",
+      "collects": 6
+    },
+    "test_cross_join_filter_decimal_scales_sorted_input[left_dtype2-right_dtype2-predicates1-merge-join-True]": {
+      "outcome": "agree",
+      "collects": 6
+    },
+    "test_cross_join_filter_widened_keys_sorted_input[Float32-Float64-3e+38-predicates0-range-join-False]": {
+      "outcome": "agree",
+      "collects": 4
+    },
+    "test_cross_join_filter_widened_keys_sorted_input[Float32-Float64-3e+38-predicates0-range-join-True]": {
+      "outcome": "agree",
+      "collects": 4
+    },
+    "test_cross_join_filter_widened_keys_sorted_input[Float32-Float64-3e+38-predicates1-merge-join-False]": {
+      "outcome": "agree",
+      "collects": 4
+    },
+    "test_cross_join_filter_widened_keys_sorted_input[Float32-Float64-3e+38-predicates1-merge-join-True]": {
+      "outcome": "agree",
+      "collects": 4
+    },
+    "test_cross_join_filter_widened_keys_sorted_input[Int32-Int64-2147483647-predicates0-range-join-False]": {
+      "outcome": "agree",
+      "collects": 4
+    },
+    "test_cross_join_filter_widened_keys_sorted_input[Int32-Int64-2147483647-predicates0-range-join-True]": {
+      "outcome": "agree",
+      "collects": 4
+    },
+    "test_cross_join_filter_widened_keys_sorted_input[Int32-Int64-2147483647-predicates1-merge-join-False]": {
+      "outcome": "agree",
+      "collects": 4
+    },
+    "test_cross_join_filter_widened_keys_sorted_input[Int32-Int64-2147483647-predicates1-merge-join-True]": {
+      "outcome": "agree",
+      "collects": 4
+    },
+    "test_cross_join_filter_widened_keys_sorted_input[Int64-Int128-9223372036854775807-predicates0-range-join-False]": {
+      "outcome": "agree",
+      "collects": 4
+    },
+    "test_cross_join_filter_widened_keys_sorted_input[Int64-Int128-9223372036854775807-predicates0-range-join-True]": {
+      "outcome": "agree",
+      "collects": 4
+    },
+    "test_cross_join_filter_widened_keys_sorted_input[Int64-Int128-9223372036854775807-predicates1-merge-join-False]": {
+      "outcome": "agree",
+      "collects": 4
+    },
+    "test_cross_join_filter_widened_keys_sorted_input[Int64-Int128-9223372036854775807-predicates1-merge-join-True]": {
+      "outcome": "agree",
+      "collects": 4
+    },
+    "test_cross_join_filter_widened_keys_sorted_input[UInt8-Int16-255-predicates0-range-join-False]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 4
+    },
+    "test_cross_join_filter_widened_keys_sorted_input[UInt8-Int16-255-predicates0-range-join-True]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 4
+    },
+    "test_cross_join_filter_widened_keys_sorted_input[UInt8-Int16-255-predicates1-merge-join-False]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 4
+    },
+    "test_cross_join_filter_widened_keys_sorted_input[UInt8-Int16-255-predicates1-merge-join-True]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 4
+    },
+    "test_cross_join_validity_bitmap_offset_26925": {
+      "outcome": "agree",
+      "collects": 5
+    },
+    "test_full_join_where_downgrade_picks_join_algorithm[predicate0-non_null0-join0-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_full_join_where_downgrade_picks_join_algorithm[predicate0-non_null0-join0-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_full_join_where_downgrade_picks_join_algorithm[predicate1-non_null1-join1-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_full_join_where_downgrade_picks_join_algorithm[predicate1-non_null1-join1-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_full_join_where_downgrade_picks_join_algorithm[predicate2-non_null2-join2-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_full_join_where_downgrade_picks_join_algorithm[predicate2-non_null2-join2-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_full_join_where_downgraded_by_filter[predicate0-non_null0-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_full_join_where_downgraded_by_filter[predicate0-non_null0-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_full_join_where_downgraded_by_filter[predicate0-non_null1-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_full_join_where_downgraded_by_filter[predicate0-non_null1-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_full_join_where_downgraded_by_filter[predicate0-non_null2-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_full_join_where_downgraded_by_filter[predicate0-non_null2-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_full_join_where_downgraded_by_filter[predicate1-non_null0-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_full_join_where_downgraded_by_filter[predicate1-non_null0-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_full_join_where_downgraded_by_filter[predicate1-non_null1-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_full_join_where_downgraded_by_filter[predicate1-non_null1-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_full_join_where_downgraded_by_filter[predicate1-non_null2-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_full_join_where_downgraded_by_filter[predicate1-non_null2-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_full_join_where_downgraded_by_filter[predicate2-non_null0-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_full_join_where_downgraded_by_filter[predicate2-non_null0-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_full_join_where_downgraded_by_filter[predicate2-non_null1-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_full_join_where_downgraded_by_filter[predicate2-non_null1-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_full_join_where_downgraded_by_filter[predicate2-non_null2-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_full_join_where_downgraded_by_filter[predicate2-non_null2-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_full_join_where_slice[0-2]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_full_join_where_slice[2-3]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_full_join_where_slice[4-10]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_ie_join": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_ie_join_projection_pd_19005": {
+      "outcome": "skipped",
+      "reason": "translator: Join without an equi condition"
+    },
+    "test_ie_join_use_keys_multiple": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_ie_join_with_expressions": {
+      "outcome": "skipped",
+      "reason": "translator: Join without an equi condition"
+    },
+    "test_ie_join_with_floats": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_ie_join_with_nulls": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_ie_join_with_slice": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_join_on_strings": {
+      "outcome": "skipped",
+      "reason": "translator: Join without an equi condition"
+    },
+    "test_join_partial_column_name_overlap_19119": {
+      "outcome": "skipped",
+      "reason": "translator: Join without an equi condition"
+    },
+    "test_join_predicate_pushdown_19580": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_join_where_aggregate_condition_order[False]": {
+      "outcome": "skipped",
+      "reason": "translator: Join without an equi condition"
+    },
+    "test_join_where_aggregate_condition_order[True]": {
+      "outcome": "skipped",
+      "reason": "translator: Join without an equi condition"
+    },
+    "test_join_where_decimal_no_common_type[Int64-right_dtype2-predicate0-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_join_where_decimal_no_common_type[Int64-right_dtype2-predicate0-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_join_where_decimal_no_common_type[Int64-right_dtype2-predicate1-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_join_where_decimal_no_common_type[Int64-right_dtype2-predicate1-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_join_where_decimal_no_common_type[Int64-right_dtype2-predicate2-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_join_where_decimal_no_common_type[Int64-right_dtype2-predicate2-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_join_where_decimal_no_common_type[left_dtype0-right_dtype0-predicate0-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_join_where_decimal_no_common_type[left_dtype0-right_dtype0-predicate0-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_join_where_decimal_no_common_type[left_dtype0-right_dtype0-predicate1-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_join_where_decimal_no_common_type[left_dtype0-right_dtype0-predicate1-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_join_where_decimal_no_common_type[left_dtype0-right_dtype0-predicate2-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_join_where_decimal_no_common_type[left_dtype0-right_dtype0-predicate2-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_join_where_decimal_no_common_type[left_dtype1-Int64-predicate0-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_join_where_decimal_no_common_type[left_dtype1-Int64-predicate0-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_join_where_decimal_no_common_type[left_dtype1-Int64-predicate1-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_join_where_decimal_no_common_type[left_dtype1-Int64-predicate1-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_join_where_decimal_no_common_type[left_dtype1-Int64-predicate2-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_join_where_decimal_no_common_type[left_dtype1-Int64-predicate2-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_join_where_decimal_vs_float": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_join_where_how_full": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_join_where_how_left": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_join_where_how_left_dataframe": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_join_where_how_left_external_filter_not_folded_into_on": {
+      "outcome": "skipped",
+      "reason": "translator: Join without an equi condition"
+    },
+    "test_join_where_how_left_external_filter_not_folded_into_on_nested_loop": {
+      "outcome": "skipped",
+      "reason": "translator: Join without an equi condition"
+    },
+    "test_join_where_how_right": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_join_where_how_unsupported[anti]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_join_where_how_unsupported[cross]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_join_where_how_unsupported[semi]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_join_where_literal_20061": {
+      "outcome": "skipped",
+      "reason": "translator: Join without an equi condition"
+    },
+    "test_join_where_narrowed_key_sorted_input[key0]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_join_where_narrowed_key_sorted_input[key1]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_join_where_narrowed_key_sorted_input[key2]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_join_where_predicate_column_loses_suffix[full-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_where_predicate_column_loses_suffix[full-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_where_predicate_column_loses_suffix[inner-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_where_predicate_column_loses_suffix[inner-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_where_predicate_column_loses_suffix[left-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_where_predicate_column_loses_suffix[left-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_where_predicate_column_loses_suffix[right-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_where_predicate_column_loses_suffix[right-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_where_predicates[range_constraint0]": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_join_where_predicates[range_constraint1]": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_outer_join_where_aggregate_condition_keeps_filter_above[full-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Full"
+    },
+    "test_outer_join_where_aggregate_condition_keeps_filter_above[full-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Full"
+    },
+    "test_outer_join_where_aggregate_condition_keeps_filter_above[left-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Join without an equi condition"
+    },
+    "test_outer_join_where_aggregate_condition_keeps_filter_above[left-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Join without an equi condition"
+    },
+    "test_outer_join_where_fallible_key_with_empty_input[False-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Join without an equi condition"
+    },
+    "test_outer_join_where_fallible_key_with_empty_input[False-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Join without an equi condition"
+    },
+    "test_outer_join_where_fallible_key_with_empty_input[True-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Join without an equi condition"
+    },
+    "test_outer_join_where_fallible_key_with_empty_input[True-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Join without an equi condition"
+    },
+    "test_outer_join_where_matches_reference[predicate0-None-full-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate0-None-full-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate0-None-left-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate0-None-left-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate0-None-right-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate0-None-right-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate0-left-full-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate0-left-full-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate0-left-left-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate0-left-left-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate0-left-right-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate0-left-right-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate0-right-full-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate0-right-full-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate0-right-left-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate0-right-left-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate0-right-right-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate0-right-right-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate1-None-full-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate1-None-full-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate1-None-left-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate1-None-left-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate1-None-right-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate1-None-right-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate1-left-full-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate1-left-full-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate1-left-left-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate1-left-left-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate1-left-right-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate1-left-right-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate1-right-full-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate1-right-full-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate1-right-left-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate1-right-left-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate1-right-right-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate1-right-right-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate2-None-full-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate2-None-full-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate2-None-left-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate2-None-left-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate2-None-right-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate2-None-right-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate2-left-full-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate2-left-full-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate2-left-left-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate2-left-left-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate2-left-right-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate2-left-right-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate2-right-full-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate2-right-full-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate2-right-left-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate2-right-left-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate2-right-right-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate2-right-right-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate3-None-full-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate3-None-full-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate3-None-left-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate3-None-left-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate3-None-right-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate3-None-right-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate3-left-full-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate3-left-full-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate3-left-left-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate3-left-left-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate3-left-right-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate3-left-right-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate3-right-full-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate3-right-full-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate3-right-left-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate3-right-left-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate3-right-right-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate3-right-right-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate4-None-full-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate4-None-full-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate4-None-left-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate4-None-left-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate4-None-right-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate4-None-right-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate4-left-full-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate4-left-full-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate4-left-left-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate4-left-left-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate4-left-right-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate4-left-right-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate4-right-full-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate4-right-full-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate4-right-left-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate4-right-left-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate4-right-right-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate4-right-right-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate5-None-full-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate5-None-full-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate5-None-left-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate5-None-left-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate5-None-right-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate5-None-right-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate5-left-full-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate5-left-full-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate5-left-left-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate5-left-left-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate5-left-right-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate5-left-right-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate5-right-full-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate5-right-full-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate5-right-left-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate5-right-left-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate5-right-right-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate5-right-right-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate6-None-full-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate6-None-full-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate6-None-left-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate6-None-left-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate6-None-right-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate6-None-right-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate6-left-full-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate6-left-full-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate6-left-left-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate6-left-left-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate6-left-right-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate6-left-right-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate6-right-full-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate6-right-full-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_outer_join_where_matches_reference[predicate6-right-left-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate6-right-left-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate6-right-right-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_matches_reference[predicate6-right-right-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_outer_join_where_null_extended_scalar_sortedness[in-memory]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_null_extended_scalar_sortedness[streaming]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_pushed_condition_downgrades_to_cross[left-in-memory]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_pushed_condition_downgrades_to_cross[left-streaming]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_pushed_condition_downgrades_to_cross[right-in-memory]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_pushed_condition_downgrades_to_cross[right-streaming]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_pushes_non_preserved_input_filter[False-False-False-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_outer_join_where_pushes_non_preserved_input_filter[False-False-False-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_outer_join_where_pushes_non_preserved_input_filter[False-False-True-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_outer_join_where_pushes_non_preserved_input_filter[False-False-True-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_outer_join_where_pushes_non_preserved_input_filter[False-True-False-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_outer_join_where_pushes_non_preserved_input_filter[False-True-False-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_outer_join_where_pushes_non_preserved_input_filter[False-True-True-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_outer_join_where_pushes_non_preserved_input_filter[False-True-True-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_outer_join_where_pushes_non_preserved_input_filter[True-False-False-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_outer_join_where_pushes_non_preserved_input_filter[True-False-False-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_outer_join_where_pushes_non_preserved_input_filter[True-False-True-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_outer_join_where_pushes_non_preserved_input_filter[True-False-True-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_outer_join_where_pushes_non_preserved_input_filter[True-True-False-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_outer_join_where_pushes_non_preserved_input_filter[True-True-False-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_outer_join_where_pushes_non_preserved_input_filter[True-True-True-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_outer_join_where_pushes_non_preserved_input_filter[True-True-True-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_outer_join_where_scalar_condition[False-False-False-False-in-memory]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_outer_join_where_scalar_condition[False-False-False-False-streaming]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_outer_join_where_scalar_condition[False-False-False-None-in-memory]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_outer_join_where_scalar_condition[False-False-False-None-streaming]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_outer_join_where_scalar_condition[False-False-False-True-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_outer_join_where_scalar_condition[False-False-False-True-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_outer_join_where_scalar_condition[False-False-True-False-in-memory]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_outer_join_where_scalar_condition[False-False-True-False-streaming]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_outer_join_where_scalar_condition[False-False-True-None-in-memory]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_outer_join_where_scalar_condition[False-False-True-None-streaming]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_outer_join_where_scalar_condition[False-False-True-True-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_outer_join_where_scalar_condition[False-False-True-True-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_outer_join_where_scalar_condition[False-True-False-False-in-memory]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_outer_join_where_scalar_condition[False-True-False-False-streaming]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_outer_join_where_scalar_condition[False-True-False-None-in-memory]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_outer_join_where_scalar_condition[False-True-False-None-streaming]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_outer_join_where_scalar_condition[False-True-False-True-in-memory]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_outer_join_where_scalar_condition[False-True-False-True-streaming]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_outer_join_where_scalar_condition[False-True-True-False-in-memory]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_outer_join_where_scalar_condition[False-True-True-False-streaming]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_outer_join_where_scalar_condition[False-True-True-None-in-memory]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_outer_join_where_scalar_condition[False-True-True-None-streaming]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_outer_join_where_scalar_condition[False-True-True-True-in-memory]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_outer_join_where_scalar_condition[False-True-True-True-streaming]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_outer_join_where_scalar_condition[True-False-False-False-in-memory]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_scalar_condition[True-False-False-False-streaming]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_scalar_condition[True-False-False-None-in-memory]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_scalar_condition[True-False-False-None-streaming]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_scalar_condition[True-False-False-True-in-memory]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_scalar_condition[True-False-False-True-streaming]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_scalar_condition[True-False-True-False-in-memory]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_scalar_condition[True-False-True-False-streaming]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_scalar_condition[True-False-True-None-in-memory]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_scalar_condition[True-False-True-None-streaming]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_scalar_condition[True-False-True-True-in-memory]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_scalar_condition[True-False-True-True-streaming]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_scalar_condition[True-True-False-False-in-memory]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_scalar_condition[True-True-False-False-streaming]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_scalar_condition[True-True-False-None-in-memory]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_scalar_condition[True-True-False-None-streaming]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_scalar_condition[True-True-False-True-in-memory]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_scalar_condition[True-True-False-True-streaming]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_scalar_condition[True-True-True-False-in-memory]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_scalar_condition[True-True-True-False-streaming]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_scalar_condition[True-True-True-None-in-memory]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_scalar_condition[True-True-True-None-streaming]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_scalar_condition[True-True-True-True-in-memory]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_outer_join_where_scalar_condition[True-True-True-True-streaming]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_raise_invalid_input_join_where": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_range_join_already_sorted[<->=]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_range_join_already_sorted[<->]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_range_join_already_sorted[<-None]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_range_join_already_sorted[<=->=]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_range_join_already_sorted[<=->]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_range_join_already_sorted[<=-None]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_range_join_double_parametric[False-<->=]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_range_join_double_parametric[False-<->]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_range_join_double_parametric[False-<=->=]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_range_join_double_parametric[False-<=->]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_range_join_double_parametric[True-<->=]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_range_join_double_parametric[True-<->]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_range_join_double_parametric[True-<=->=]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_range_join_double_parametric[True-<=->]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_range_join_dtypes[s0-<->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s0-<->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s0-<-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s0-<=->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s0-<=->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s0-<=-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s1-<->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s1-<->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s1-<-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s1-<=->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s1-<=->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s1-<=-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s10-<->=]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_dtypes[s10-<->]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_dtypes[s10-<-None]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_dtypes[s10-<=->=]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_dtypes[s10-<=->]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_dtypes[s10-<=-None]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_dtypes[s11-<->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s11-<->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s11-<-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s11-<=->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s11-<=->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s11-<=-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s12-<->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s12-<->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s12-<-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s12-<=->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s12-<=->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s12-<=-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s13-<->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s13-<->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s13-<-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s13-<=->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s13-<=->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s13-<=-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s14-<->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s14-<->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s14-<-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s14-<=->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s14-<=->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s14-<=-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s15-<->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s15-<->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s15-<-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s15-<=->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s15-<=->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s15-<=-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s16-<->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s16-<->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s16-<-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s16-<=->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s16-<=->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s16-<=-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s17-<->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s17-<->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s17-<-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s17-<=->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s17-<=->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s17-<=-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s18-<->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s18-<->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s18-<-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s18-<=->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s18-<=->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s18-<=-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s19-<->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s19-<->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s19-<-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s19-<=->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s19-<=->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s19-<=-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s2-<->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s2-<->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s2-<-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s2-<=->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s2-<=->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s2-<=-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s20-<->=]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_dtypes[s20-<->]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_dtypes[s20-<-None]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_dtypes[s20-<=->=]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_dtypes[s20-<=->]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_dtypes[s20-<=-None]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_dtypes[s21-<->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s21-<->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s21-<-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s21-<=->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s21-<=->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s21-<=-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s3-<->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s3-<->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s3-<-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s3-<=->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s3-<=->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s3-<=-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s4-<->=]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_dtypes[s4-<->]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_dtypes[s4-<-None]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_dtypes[s4-<=->=]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_dtypes[s4-<=->]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_dtypes[s4-<=-None]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_dtypes[s5-<->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s5-<->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s5-<-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s5-<=->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s5-<=->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s5-<=-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s6-<->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s6-<->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s6-<-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s6-<=->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s6-<=->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s6-<=-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s7-<->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s7-<->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s7-<-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s7-<=->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s7-<=->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s7-<=-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s8-<->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s8-<->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s8-<-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s8-<=->=]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s8-<=->]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s8-<=-None]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_range_join_dtypes[s9-<->=]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_dtypes[s9-<->]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_dtypes[s9-<-None]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_dtypes[s9-<=->=]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_dtypes[s9-<=->]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_dtypes[s9-<=-None]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_range_join_single_parametric[<=]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_range_join_single_parametric[<]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_range_join_single_parametric[>=]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_range_join_single_parametric[>]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_self_join[pred_10-pred_20]": {
+      "outcome": "skipped",
+      "reason": "translator: Join without an equi condition"
+    },
+    "test_self_join[pred_11-pred_21]": {
+      "outcome": "skipped",
+      "reason": "translator: Join without an equi condition"
+    },
+    "test_single_inequality": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_single_inequality_with_slice": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_single_sided_predicate": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 2
+    }
+  }
+}
