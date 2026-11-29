@@ -774,7 +774,8 @@ def write_summary(ledgers: Mapping[str, dict[str, Any]], readme: Path = README) 
         + ", ".join(f"{total[k]} {k}" for k in OUTCOMES)
         + "; skipped by reason: "
         + ", ".join(f"{k} {v}" for k, v in reasons.most_common())
-        + f". {ambiguous} of the agreements rest on a cell whose text is ambiguous"
+        + f". {ambiguous} of the agreements {'rests' if ambiguous == 1 else 'rest'} on a cell"
+        + " whose text is ambiguous"
         + " (a string `NULL`).",
         "",
         "| File | " + " | ".join(k.capitalize() for k in OUTCOMES) + " |",

@@ -8,9 +8,9 @@ UnFn.fceil	hand-built entry: Substrait.Spark.fceilEntry
 UnFn.fround	native
 UnFn.froundEven	native
 UnFn.froundTo	native
-UnFn.ftoi	native
+UnFn.ftoi	hand-built entry: Substrait.Spark.ftoiEntry
 UnFn.narrow	native
-UnFn.ftoiOrNull	native
+UnFn.ftoiOrNull	hand-built entry: Substrait.Spark.ftoiOrNullEntry
 UnFn.narrowOrNull	native
 UnFn.wrap	native
 UnFn.itos	native

@@ -2,9 +2,8 @@
 
 Sverify proves things about an idealised machine, the core. Every real
 system it knows, the reference, each engine and Substrait, is that machine
-with its options narrowed: a profile. This page says what the core is, which
-profiles sverify ships, and how they relate.
-[reference-semantics.md](reference-semantics.md) states what each option
+with its options narrowed: a profile.
+[The reference semantics](reference-semantics.md) states what each option
 does under the reference.
 
 ## The core: an abstract machine
@@ -26,8 +25,8 @@ A profile picks, for each option, the behaviours it allows: whether
 `-0.0` is a value of its own (`zero_sign`), how NaN compares
 (`nan_equality`, `nan_order`), what a sum of doubles may return
 (`sum_order`), and so on. Every result a profile allows, the core allows,
-and Lean proves it ([the proofs](proofs.md)), so a fact proved under the core holds under every
-profile.
+and a Lean theorem proves it ([the proofs](proofs.md)), so a fact proved
+under the core holds under every profile.
 
 Some options stay open in a profile too. The reference fixes no order
 among tied rows (`tie_order`, `tie_pick`) and no order of a sum of doubles
@@ -37,8 +36,8 @@ with open options holds for every one of them.
 
 ## The reference profile
 
-The reference is the profile plans are verified under
-by default. It belongs to no engine.
+The reference is the profile plans are verified under by default. It
+belongs to no engine.
 
 - It is strict where engines disagree. Integer overflow, division by zero,
   a domain error, a double operation that overflows to `±∞` or creates a
@@ -90,7 +89,7 @@ among them, or any of them where the plan states none; IEEE's two zeros and
 signed NaNs; and the core's looseness wherever the YAMLs say nothing.
 It is a sibling of the reference: the reference overrides Substrait in
 places ([Overrides](reference-semantics.md#overrides)), so neither refines
-the other. Lean proves that Substrait's profile refines the core
+the other. A Lean theorem proves that Substrait's profile refines the core
 ([the proofs](proofs.md)).
 `semantics="substrait"` verifies a plan under it, and the
 [spec-gap ledger](https://alexandernenninger.github.io/substrait-lean/ledgers/spec-gaps.html)
@@ -104,7 +103,7 @@ lowering, and a compensation in its shims. The core never mentions an
 engine, so adding an engine adds a profile and its facts, and
 changes no proof about the core.
 
-[trusted-base.md](trusted-base.md) lists what each result rests on;
-[engine-profiles.md](engine-profiles.md) has each engine's translation and
+[The trusted base](trusted-base.md) lists what each result rests on;
+[Engine profiles](engine-profiles.md) has each engine's translation and
 shims.
 

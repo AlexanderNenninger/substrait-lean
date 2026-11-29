@@ -99,7 +99,8 @@ for engine in ENGINES:  # the same rows on DuckDB and Polars
     assert again.to_arrow().to_pylist() == stored.to_arrow().to_pylist()
 ```
 
-## Delta Lake and Iceberg
+## Delta Lake and Iceberg in four roles
+
 `sverify.io` reads and writes Delta Lake (delta-rs) and Iceberg (pyiceberg)
 tables. A table format plays four roles:
 
@@ -138,7 +139,7 @@ tables. A table format plays four roles:
   keys are always checked on the data, since neither format enforces them.
 * Proved file pruning (Delta). `DeltaSource(uri, where="amount * 2 > 100")`
   reads only the rows on which the condition is TRUE, and skips a file only
-  if Lean proves from its statistics that the condition is TRUE on none of
+  if the checker proves from its statistics that the condition is TRUE on none of
   its rows. That covers conditions the readers' own statistics pushdown
   doesn't, such as arithmetic on a column. Changes are filtered the same
   way, and the condition becomes a fact about every row for the contracts.
@@ -159,7 +160,7 @@ tables. A table format plays four roles:
   source versions and the contract (`sverify.io.Contract`, under the key
   `sverify.contract`, in the format of
   [`sink-contract.schema.json`](../python/src/sverify/schemas/sink-contract.schema.json),
-  which every 1.x release reads: [stability.md](stability.md#the-formats)).
+  which every 1.x release reads: [the formats](stability.md#the-formats)).
   A job that reads the table gets its preconditions from them. After the first write, `DeltaSink` MERGEs each
   change in one commit, and `IcebergSink` writes it as one snapshot of
   position delete files and a data file of the new rows.
@@ -173,17 +174,23 @@ tables. A table format plays four roles:
   compact the table after every so many writes and then remove what older
   versions alone used; `maintain()` does it on demand.
 
-Schema changes. A batch whose data fits the old schema (added columns,
+## Schema changes
+
+A batch whose data fits the old schema (added columns,
 widened types whose values still fit) is read in it, and the report names
 the change. Otherwise the nodes reading the source are planned again and
 recomputed, except a node with a contract, whose proof was for the old
 schema: `refresh` then raises `SchemaError` and changes nothing.
+
+## Tables outside a table format
 
 Tables outside a table format, such as a small lookup table, are
 `StaticSource(table, version=1, name="regions")`, so that sinks still have a
 version for every input; `regions.apply(Changes(...))` changes some rows,
 and `regions.replace(new_table, version=2)` swaps the table, which recomputes
 the nodes that read it.
+
+## Sources and sinks of your own
 
 Your own sources and sinks take one method each. A `sverify.io.Source`
 implements `read(since)`, which returns the new rows and a cursor;
@@ -197,6 +204,8 @@ checks. A `sverify.io.Sink` implements `write(change)` and optionally
 store options and credentials by name for every table that needs them
 ([Credentials](how-to-credentials.md#credentials)). [Notebook 5](../notebooks/05_pipelines_and_engines.py) of the tour walks
 through both.
+
+## Arrow Flight
 
 `sverify.io.flight.FlightSource(location, table)` reads a table of a
 numbered batch log on an Arrow Flight server (`pip install
@@ -216,9 +225,12 @@ appends the new batches, as they arrived and without a copy, and the batches
 below the floor, which the server dropped past its retention, come back as
 deletes, so the source holds the server's window of rows. A restarted job
 resumes at the cursor its sink recorded, unless the server dropped batches
-since; then it reads the whole log again. The report states what this assumes: the server numbers batches in
+since; then it reads the whole log again.
+
+The report states what this assumes: the server numbers batches in
 order of arrival, never changes one, drops only whole batches below its
-floor, and names a new log when it numbers batches from 1 again. `sverify.testing.FlightLog()` is a small in-memory server that keeps such a log
+floor, and names a new log when it numbers batches from 1 again.
+`sverify.testing.FlightLog()` is a small in-memory server that keeps such a log
 (`keep=` batches per table, or `drop(table, below=n)`), the one
 [the tests](../python/tests/test_io_flight.py) run against. With `schema=`, a
 `FlightSource` proves contracts without asking the server, and `credentials=`
@@ -255,6 +267,8 @@ print(node.refresh())
 log.shutdown()
 ```
 
+## Restarting a job
+
 A restarted job resumes from its sink and skips the recompute. You build the
 same nodes again and refresh; a stored node takes the stored rows only if
 its plan and source versions match what the sink recorded; otherwise it is
@@ -275,6 +289,8 @@ print(restarted.refresh())
 #   wrote duplicate_payments from transactions@v3: already committed (v3)
 ```
 
+## Keeping a Delta sink small
+
 A `DeltaSink` that writes every minute gathers commits and small files,
 which readers replay and open. Its options keep the table small:
 `checkpoint_interval` and `log_retention` set the table's checkpoint interval
@@ -287,9 +303,12 @@ changes rows, by anyone else, makes the job compute the node again. Keep the
 log retention longer than the gap between two writes: the contract is read
 from the log.
 
+## What a refresh trusts and proves
+
 Each refresh report names what it trusted: that the change feed turns the
 old snapshot into the new one, and that writers and file statistics are
 correct (Delta's millisecond timestamp maxima are widened by 999 µs; with
 deletion vectors the statistics cover deleted rows too, which still bounds
-the live ones). Iceberg tables with equality deletes are read on DuckDB from local Parquet files without partition fields, and otherwise can't be read. What is
-proved is listed under [Table formats](proved-theorems.md#table-formats).
+the live ones). Iceberg tables with equality deletes are read on DuckDB from
+local Parquet files without partition fields, and otherwise can't be read.
+What is proved is listed under [Table formats](proved-theorems.md#table-formats).

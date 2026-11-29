@@ -305,3 +305,29 @@ def test_make_date_outside_the_calendar_raises(sql):
 
     report = sv.verify(sql, tables=SCHEMAS, counterexamples=0, on_inferred="off")
     assert report.errors, report
+
+
+@pytest.mark.parametrize(
+    # Every unit the lift reads (`_TRUNC_UNITS`).
+    "unit", ["second", "minute", "hour", "day", "week", "month", "quarter", "year"],
+)  # fmt: skip
+def test_date_trunc_of_a_date_cast_to_a_timestamp_is_a_timestamp(unit):
+    """`date_trunc(unit, CAST(d AS TIMESTAMP))` truncates the timestamp: the parser read it
+    as `date_trunc` of the date, a DATE where the plan states a TIMESTAMP, and refused the
+    units below a day (#2675)."""
+    result = check(
+        f"SELECT id, date_trunc('{unit}', CAST(day AS TIMESTAMP)) AS r FROM orders", TABLES
+    )
+    assert result.ok, f"{result.stage}: {result.detail}"
+
+
+@pytest.mark.parametrize(
+    "part", ["year", "quarter", "month", "week", "day", "dow", "isodow", "doy", "hour", "minute",
+             "second", "millisecond", "microsecond"],
+)  # fmt: skip
+def test_date_part_of_a_date_cast_to_a_timestamp(part):
+    """`date_part` of a date's midnight, every part, as DuckDB computes it (#2675)."""
+    result = check(
+        f"SELECT id, date_part('{part}', CAST(day AS TIMESTAMP)) AS r FROM orders", TABLES
+    )
+    assert result.ok, f"{result.stage}: {result.detail}"

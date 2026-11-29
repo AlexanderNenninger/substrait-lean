@@ -229,7 +229,7 @@ def columns(plan: Mapping[str, Any]) -> Seen:
         if not isinstance(rel, dict):
             return None
         if kind == "read":
-            names: list[Any] = list((rel.get("baseSchema") or {}).get("names") or [])
+            names: list[Any] = _plan_read.column_names(rel.get("baseSchema") or {})
             return emit(rel, names)
         if kind in ("join", "cross"):
             left, right = walk(rel.get("left")), walk(rel.get("right"))

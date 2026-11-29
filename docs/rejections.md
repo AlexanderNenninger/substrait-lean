@@ -2,8 +2,7 @@
 
 The reference raises on a short list of edge cases, the ones where engines
 disagree on the answer. Each has a precondition that rules it out, and
-sverify works most of them out for you. This page lists them and says how
-to read a refusal.
+sverify works most of them out for you.
 
 ## Where the reference raises
 
@@ -22,7 +21,7 @@ A constant that raises, such as `1 // 0` in a later `WHEN`, makes the whole
 plan raise on any data: DuckDB evaluates it while it plans the query. No
 precondition rules it out; the report says to fix the constant.
 
-[reference-semantics.md](reference-semantics.md#errors) states each case
+[The reference semantics](reference-semantics.md#errors) states each case
 precisely, and [Options](reference-semantics.md#options) the value each
 option takes.
 
