@@ -25,6 +25,7 @@ def _run(df: pl.DataFrame, expr: pl.Expr) -> list:
 def _doubles() -> list[float]:
     rng = random.Random(1270)
     edges = [0.0, -0.0, 0.5, -0.5, 1.5, 2.5, -2.5, 2.675, 1.005, 0.125, 1e-300, 5e-324]
+    edges += [-0.004, -0.4, -1e-300, -5e-324]
     edges += [1e300, -1e300, 1.7976931348623157e308, 4503599627370495.5, 0.49999999999999994]
     return (
         edges
@@ -35,14 +36,22 @@ def _doubles() -> list[float]:
 
 def _round_to(x: float, d: int) -> float:
     """`FloatCode.roundTo`, transcribed: `round(x · 10^d) / 10^d`, halves away
-    from zero, `x` where that is not finite."""
+    from zero, `x` where that is not finite; a zero stays, and a non-zero value
+    that rounds to zero gives `0.0` (ruling 292)."""
+    if x == 0.0:
+        return x
     m = math.pow(10.0, d)
     y = x * m
     if not math.isfinite(y):
         return x
     a = math.floor(abs(y))
     r = math.copysign(a + (1.0 if abs(y) - a >= 0.5 else 0.0), y) / m
-    return r if math.isfinite(r) else x
+    return (r if r != 0.0 else 0.0) if math.isfinite(r) else x
+
+
+def _signed(xs: list[float]) -> list[tuple[float, float]]:
+    """Each double with its sign, so that `-0.0` and `0.0` differ."""
+    return [(x, math.copysign(1.0, x)) for x in xs]
 
 
 @pytest.mark.parametrize("d", [0, 1, 2, 7, 15, 22])
@@ -52,7 +61,7 @@ def test_round_digits_is_round_to(d):
     xs = _doubles()
     df = pl.DataFrame({"x": xs}, schema={"x": pl.Float64})
     after = E.Exprs.round_to(E.Val(pl.col("x"), pl.Float64), {"literal": {"i64": d}}).expr
-    assert _run(df, after) == [_round_to(x, d) for x in xs]
+    assert _signed(_run(df, after)) == _signed([_round_to(x, d) for x in xs])
 
 
 _ALPHABET = ["a", "b", "é", "日", "é", "🇩🇪", "%", "_", "\\", ".", "(", " ", "\n", "A", "É"]

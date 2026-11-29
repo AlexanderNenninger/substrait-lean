@@ -106,13 +106,16 @@ def _asked_mode(fn: str) -> RoundMode:
 def round_to(a: pl.Expr, d: int) -> pl.Expr | None:
     """`round(x, d)` as `Polars.froundToEntry` writes it (ruling 282, #2586):
     Polars's own `round(d, mode=…)` with the mode `Polars.asks` states, for
-    `0 ≤ d ≤ Polars.roundDigitsMax`; None where the entry refuses."""
+    `0 ≤ d ≤ Polars.roundDigitsMax`, and `0.0` where a negative value rounds to
+    zero (`Lowering.froundToTemplate`, ruling 292), as `round`'s template writes
+    it; None where the entry refuses."""
     from sverify.sql import lowering as table_export
 
     top = table_export.round_digits("polars")
     if top is None or not 0 <= d <= top:
         return None
-    return a.round(d, mode=_asked_mode("Substrait.UnFn.froundTo"))
+    r = a.round(d, mode=_asked_mode("Substrait.UnFn.froundTo"))
+    return pl.when((a < 0.0) & (r == 0.0)).then(pl.lit(0.0)).otherwise(r)
 
 
 #: A row condition, and Polars's for "every row".
