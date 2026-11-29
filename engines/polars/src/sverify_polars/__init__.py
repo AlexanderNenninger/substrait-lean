@@ -65,18 +65,15 @@ def _run(
     tie_free: bool,
     rows: Literal["sequence", "multiset"] = "sequence",
 ) -> Any:
-    from sverify.engine import engine_plan, read_tables
+    from sverify.engine import read_tables
 
-    # The aggregate shims Polars's profile needs are written into the plan
-    # (`Rel.aggShims`), so the writer renders the native aggregates.
-    plan_json = engine_plan(plan_json, "polars")
     # `rows="multiset"`: `Report.run` passes it where the result needs no
     # ordinal (`Report._run_rows`): joins, sorts, groups and `DISTINCT`s come
     # in any order, and ties too.
     tables = {t: _table(con, t) for t in read_tables(json.loads(plan_json))}
     if keep:
         return _kept(plan_json, tables, finite=finite, rows=rows)
-    return _run_written(plan_json, tables, finite=finite, rows=rows)
+    return _run_tables(plan_json, tables, finite=finite, rows=rows)
 
 
 def _checks(checks: frozenset[str], finite: Finite) -> frozenset[str]:
@@ -130,24 +127,6 @@ def _run_tables(
     finite: Finite = True,
     rows: Literal["sequence", "multiset"] = "sequence",
 ) -> Any:
-    from sverify.engine import engine_plan
-
-    # The shards (`run_sharded`) pass their plans parsed.
-    text = plan_json if isinstance(plan_json, str) else json.dumps(plan_json)
-    return _run_written(
-        engine_plan(text, "polars"), tables, guard_free=guard_free, finite=finite, rows=rows
-    )
-
-
-def _run_written(
-    plan_json: str,
-    tables: Mapping[str, Any],
-    *,
-    guard_free: bool = False,
-    finite: Finite = True,
-    rows: Literal["sequence", "multiset"] = "sequence",
-) -> Any:
-    """Run a plan with Polars's aggregate shims written (`engine_plan`)."""
     from sverify_polars import engine
 
     checks = engine.NO_GUARDS if guard_free else engine.ALL_GUARDS

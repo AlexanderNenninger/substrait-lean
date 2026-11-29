@@ -173,17 +173,19 @@ def test_integer_sum_and_avg_match_lean(measure):
 
 def test_the_plan_writes_the_empty_sum_shim_for_polars_only():
     """`engine_plan` writes Polars's `SUM`s through `Rel.aggShims`: each with
-    its `COUNT` beside it, NULL where that is 0. The writer alone gives
-    Polars's 0; DuckDB's plan is the plan with its sorts stated."""
+    its `COUNT` beside it, NULL where that is 0. Polars's writer reads every
+    plan through it (`_translate`), so its entry points, the runners and the
+    store's merge alike, give the reference's NULL; Polars's own `sum` gives
+    0. DuckDB's plan is the plan with its sorts stated."""
     con = connect()
     con.create("r", INTS, [(2, None, 0)])
     plan = written_plan(substrait_json(con, "SELECT g, SUM(a) AS s FROM r GROUP BY g", "portable"))
-    polars_plan = engine_plan(plan, "polars")
-    assert '"ifThen"' in polars_plan
+    assert '"ifThen"' in engine_plan(plan, "polars")
     assert engine_plan(plan, "duckdb") == stated_plan(plan)
     tables = {"r": con._arrow["r"]}
-    assert polars_engine.run(plan, tables)["s"].to_pylist() == [0]
-    assert polars_engine.run(polars_plan, tables)["s"].to_pylist() == [None]
+    assert polars_engine.run(plan, tables)["s"].to_pylist() == [None]
+    assert polars_engine.to_lazy(plan, tables).collect()["s"].to_list() == [None]
+    assert pl.DataFrame({"a": [None]}, schema={"a": pl.Int64}).select(pl.col("a").sum()).item() == 0
     assert rows_of(run_plan(con, plan, "polars")) == [(2, None)]
 
 
@@ -369,7 +371,8 @@ def test_an_unspecified_direction_is_ascending_with_nulls_last():
     """D6/D8: `SORT_DIRECTION_UNSPECIFIED` (left out of protobuf's JSON) is
     the model's default `SortKey`. `stated_plan` writes it as the reference
     reads it (`Rel.writeSorts`, ruling 289 O1), so the plan with the stated
-    direction is the oracle, and the writer takes stated keys only."""
+    direction is the oracle. The writer reads every plan through
+    `engine_plan`, which states the keys, so an open key runs as stated."""
     con = connect()
     con.create("r", INTS, SORTABLE)
     plan = json.loads(
@@ -389,8 +392,7 @@ def test_an_unspecified_direction_is_ascending_with_nulls_last():
                 k.pop("direction", None)
             else:
                 k["direction"] = unspecified
-        with pytest.raises(AssertionError, match="internal error"):
-            polars_engine.run(plan, {"r": con._arrow["r"]})
+        assert rows_of(polars_engine.run(plan, {"r": con._arrow["r"]})) == stated
         written = stated_plan(json.dumps(plan))
         assert rows_of(polars_engine.run(written, {"r": con._arrow["r"]})) == stated
     assert [a for _, a in stated][-2:] == [None, None]

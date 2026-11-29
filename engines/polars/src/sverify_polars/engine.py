@@ -3408,8 +3408,15 @@ def _translate(
     rows: Literal["sequence", "multiset"] = "sequence",
 ) -> tuple[pl.LazyFrame, list[str]]:
     """The plan's `LazyFrame`, with its columns still positional (`c0`, `c1`,
-    …) and cast to their output types, and the root's column names."""
-    p = json.loads(plan) if isinstance(plan, str) else plan
+    …) and cast to their output types, and the root's column names. Every
+    entry point (`run`, `to_lazy`, `plan_fallbacks`) reads the plan through
+    here, with the aggregate shims Polars's profile needs written into it by
+    the checker (`sverify.engine.engine_plan`, `Rel.aggShims`), so the
+    translation renders the native aggregates and no path runs without them."""
+    from sverify.engine import engine_plan
+
+    text = plan if isinstance(plan, str) else json.dumps(plan)
+    p = json.loads(engine_plan(text, "polars"))
     roots = [r["root"] for r in p.get("relations", []) if "root" in r]
     if len(roots) != 1:
         raise Unsupported("plan must have exactly one root relation")
