@@ -538,24 +538,30 @@ def checker_failed(mode: str, err: str) -> Exception:
     return checker_refusal(mode, err)
 
 
+def _objects(plan: object) -> Iterator[dict[str, Any]]:
+    """The JSON objects of `plan` (protobuf JSON, parsed), in document order.
+    The walk keeps its own stack, so a plan of any depth is read (#2760)."""
+    todo = [plan]
+    while todo:
+        node = todo.pop()
+        if type(node) is dict:
+            yield node
+            node = node.values()
+        elif type(node) is not list:
+            continue  # a scalar plan
+        # Only containers go on the stack, last first, so they come off in order.
+        for v in reversed(node):
+            if type(v) is dict or type(v) is list:
+                todo.append(v)
+
+
 def read_tables(plan: dict) -> list[str]:
-    """Named tables a Substrait plan reads."""
-    found: list[str] = []
-
-    def walk(node: object) -> None:
-        if isinstance(node, dict):
-            if "namedTable" in node:
-                name = ".".join(node["namedTable"]["names"])
-                if name not in found:
-                    found.append(name)
-            for v in node.values():
-                walk(v)
-        elif isinstance(node, list):
-            for v in node:
-                walk(v)
-
-    walk(plan)
-    return found
+    """Named tables a Substrait plan reads, each once, in the plan's order."""
+    found: dict[str, None] = {}
+    for o in _objects(plan):
+        if "namedTable" in o:
+            found[".".join(o["namedTable"]["names"])] = None
+    return list(found)
 
 
 #: The sort directions that state a key's NULL placement (`SortKey.stated`):
@@ -569,16 +575,11 @@ def sorts_stated(plan: object) -> bool:
     """Does every sort key of `plan` (protobuf JSON, parsed) state its NULL
     placement, and is none clustered (`Rel.sortsStatedB`)? A `SortRel`'s, a
     window function's and a measure's keys are each a `"sorts"` list."""
-    if isinstance(plan, dict):
-        sorts = plan.get("sorts")
-        if isinstance(sorts, list) and not all(
-            isinstance(s, dict) and s.get("direction") in STATED_DIRECTIONS for s in sorts
-        ):
-            return False
-        return all(sorts_stated(v) for v in plan.values())
-    if isinstance(plan, list):
-        return all(sorts_stated(v) for v in plan)
-    return True
+    return all(
+        not isinstance(sorts := o.get("sorts"), list)
+        or all(isinstance(k, dict) and k.get("direction") in STATED_DIRECTIONS for k in sorts)
+        for o in _objects(plan)
+    )
 
 
 def stated_plan(plan_json: str) -> str:
@@ -786,7 +787,7 @@ def _run_plan(
     a `"marks_theorem"` for (ruling 223), whose runner takes the keyword.
     `rows` is `to_sql`'s, for a runner whose `ProfilePlugin.rows` is
     `"sequence"`: `Report.run` passes `"multiset"` where the result needs no
-    ordinal (`Report._ordinal_free`)."""
+    ordinal (`Report._run_rows`)."""
     from sverify import profiles
 
     plan_json = stated_plan(plan_json)

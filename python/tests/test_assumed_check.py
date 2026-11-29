@@ -176,3 +176,31 @@ def test_an_aggregate_of_doubles_refuses_wherever_the_reference_overflows(engine
         # Refused: by the check, or by `FINITE` on data that breaks it.
         with pytest.raises(PreconditionError):
             report.run(_con(data), engine, optimize=False)
+
+
+def _cross_depth(plan: object) -> int:
+    """How many `CrossRel`s nest in `plan`, at most (its own stack)."""
+    deepest, todo = 0, [(plan, 0)]
+    while todo:
+        node, d = todo.pop()
+        if isinstance(node, dict):
+            d += "cross" in node
+            deepest = max(deepest, d)
+            todo.extend((v, d) for v in node.values())
+        elif isinstance(node, list):
+            todo.extend((v, d) for v in node)
+    return deepest
+
+
+def test_the_check_of_a_wide_describe_is_a_balanced_tree():
+    """Ibis's `describe` of 400 columns has two assumed sites per column, and
+    the check crosses their one-row verdicts as a balanced tree
+    (`crossTree`, #2769), not a chain one level per site: a writer and an
+    engine's planner recurse per level."""
+    t = ibis.memtable({f"col_{i}": [0, 1] for i in range(400)})
+    report = sv.verify(t.describe(), on_inferred="warn")
+    assert report._assumed_check is not None
+    plan, issues = report._assumed_check
+    assert len(issues) >= 400
+    assert _cross_depth(plan) <= math.ceil(math.log2(len(issues))) + 1
+    assert report.run(connect(), "duckdb").num_rows == 400

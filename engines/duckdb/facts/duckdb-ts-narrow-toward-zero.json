@@ -45,5 +45,6 @@
   ],
   "issues": [
     323
-  ]
+  ],
+  "superseded_by": "duckdb-ts-narrow-rounds"
 }

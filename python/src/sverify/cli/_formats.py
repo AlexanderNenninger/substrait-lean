@@ -136,3 +136,25 @@ def sarif(
         ],
     }
     return json.dumps(log, indent=2)
+
+
+def merge_sarif(logs: list[dict[str, Any]]) -> dict[str, Any]:
+    """SARIF logs as one log with one run, as code scanning takes one run per
+    category: the rules are the union by id, each result's `ruleIndex` points
+    into it, and the results are concatenated. The first run's tool names the
+    merged one."""
+    run = logs[0]["runs"][0]
+    rules = {r["id"]: r for r in run["tool"]["driver"].get("rules", [])}
+    results = list(run.get("results", []))
+    for log in logs[1:]:
+        for other in log["runs"]:
+            for r in other["tool"]["driver"].get("rules", []):
+                rules.setdefault(r["id"], r)
+            results.extend(other.get("results", []))
+    index = {rule_id: i for i, rule_id in enumerate(rules)}
+    for r in results:
+        if "ruleIndex" in r:
+            r["ruleIndex"] = index[r["ruleId"]]
+    run["tool"]["driver"]["rules"] = list(rules.values())
+    run["results"] = results
+    return {**logs[0], "runs": [run]}

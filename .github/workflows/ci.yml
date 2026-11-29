@@ -329,7 +329,7 @@ jobs:
           fi
           # The `sverify check` action (`actions/check/`) and the pre-commit hook, which
           # only `action` reads; the CLI they run counts too.
-          if [ "$batch" = true ] || grep -qE '^(actions/|\.pre-commit-hooks\.yaml$|scripts/pre-commit-check\.sh$|python/src/sverify/cli/|\.github/workflows/ci\.yml$)' <<< "$files"; then
+          if [ "$batch" = true ] || grep -qE '^(actions/|\.pre-commit-hooks\.yaml$|python/src/sverify/cli/|\.github/workflows/ci\.yml$)' <<< "$files"; then
             out action=true
           else
             out action=false
@@ -761,6 +761,7 @@ jobs:
         include:
           - leg: branch
             source: -e ./engines/duckdb -e ./python
+            dbt-source: -e ./engines/duckdb -e ./python -e ./dbt
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -768,8 +769,32 @@ jobs:
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - if: matrix.leg == 'branch'
         uses: ./.github/actions/checker
+      # The release leg installs sverify from PyPI, and the action and the hook need
+      # 0.10.0 (several targets in one `sverify check`): it is skipped until PyPI has it.
+      - name: The release leg waits for sverify 0.10.0 on PyPI
+        id: leg
+        env:
+          LEG: ${{ matrix.leg }}
+        run: |
+          latest=$(curl -fsSL https://pypi.org/pypi/sverify/json | python -c 'import json, sys; print(json.load(sys.stdin)["info"]["version"])')
+          if [ "$LEG" = branch ] || [ "$(printf '%s\n' 0.10.0 "$latest" | sort -V | head -1)" = 0.10.0 ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::the release leg is skipped until PyPI has sverify 0.10.0 (it has $latest)"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: An older sverify fails once, naming the minimum
+        id: older
+        continue-on-error: true
+        uses: ./actions/check
+        with:
+          targets: actions/check/example/orders.py
+          version: 0.9.0
+          upload: "false"
+          sarif-file: older.sarif
       - name: A proved pipeline exits 0
         id: proved
+        if: steps.leg.outputs.run == 'true'
         uses: ./actions/check
         with:
           targets: actions/check/example/orders.py
@@ -778,6 +803,7 @@ jobs:
           sarif-file: proved.sarif
       - name: An unproved one exits 1, beside the proved one, in one SARIF
         id: unproved
+        if: steps.leg.outputs.run == 'true'
         continue-on-error: true
         uses: ./actions/check
         with:
@@ -787,9 +813,9 @@ jobs:
           source: ${{ matrix.source }}
           upload: "false"
           sarif-file: both.sarif
-      - name: require-proved needs sverify 0.9.0
+      - name: require-proved passes a proved pipeline
         id: required
-        continue-on-error: true
+        if: steps.leg.outputs.run == 'true'
         uses: ./actions/check
         with:
           targets: actions/check/example/orders.py
@@ -797,23 +823,36 @@ jobs:
           require-proved: "true"
           upload: "false"
           sarif-file: required.sarif
+      - name: A dbt project, compiled and checked by sverify-dbt, beside a pipeline
+        id: dbt
+        if: steps.leg.outputs.run == 'true'
+        uses: ./actions/check
+        with:
+          targets: |
+            actions/check/example/orders.py
+            dbt/examples/shop
+          source: ${{ matrix.dbt-source }}
+          # dbt/uv.lock's version; users keep the action's unpinned default.
+          dbt-adapter: dbt-duckdb==1.11.1
+          upload: "false"
+          sarif-file: dbt.sarif
       - name: Read the results
+        if: steps.leg.outputs.run == 'true'
         env:
-          LEG: ${{ matrix.leg }}
+          OLDER: ${{ steps.older.outputs.exit-code }}
+          OLDER_OUTCOME: ${{ steps.older.outcome }}
           PROVED: ${{ steps.proved.outputs.exit-code }}
           UNPROVED: ${{ steps.unproved.outputs.exit-code }}
           UNPROVED_OUTCOME: ${{ steps.unproved.outcome }}
           REQUIRED: ${{ steps.required.outputs.exit-code }}
-          REQUIRED_OUTCOME: ${{ steps.required.outcome }}
+          DBT: ${{ steps.dbt.outputs.exit-code }}
+          DBT_SELECTORS: ${{ steps.dbt.outputs.selectors-file }}
+          DBT_PROVED: ${{ steps.dbt.outputs.proved-tests }}
         run: |
-          test "$PROVED" = 0
+          # An older sverify: one failure before any target runs.
+          test "$OLDER_OUTCOME" = failure && test -z "$OLDER"
+          test "$PROVED" = 0 && test "$REQUIRED" = 0
           test "$UNPROVED" = 1 && test "$UNPROVED_OUTCOME" = failure
-          if [ "$LEG" = release ]; then
-            # The release has no --require-proved: one failure before any target runs.
-            test "$REQUIRED_OUTCOME" = failure && test -z "$REQUIRED"
-          else
-            test "$REQUIRED_OUTCOME" = success && test "$REQUIRED" = 0
-          fi
           python - <<'PY'
           import json
           one = json.load(open("proved.sarif"))
@@ -824,10 +863,26 @@ jobs:
           assert {"may_be_false", "needs"} <= ids, ids
           assert {r["id"] for r in both["runs"][0]["tool"]["driver"]["rules"]} >= ids
           PY
+          # The dbt project: no contract fails, some tests are proved, and the merged SARIF
+          # names the models' files from the repository's root.
+          test "$DBT" = 0
+          test "$DBT_SELECTORS" = dbt/examples/shop/selectors.yml && test -f "$DBT_SELECTORS"
+          test "$DBT_PROVED" -gt 0
+          python - <<'PY'
+          import json
+          (run,) = json.load(open("dbt.sarif"))["runs"]
+          rules = [r["id"] for r in run["tool"]["driver"]["rules"]]
+          assert all(rules[r["ruleIndex"]] == r["ruleId"] for r in run["results"]), rules
+          uris = [loc["physicalLocation"]["artifactLocation"]["uri"]
+                  for r in run["results"] for loc in r["locations"]]
+          assert uris and all(u.startswith("dbt/examples/shop/") for u in uris), uris
+          PY
+
       # The pre-commit hook (`.pre-commit-hooks.yaml`, #770 item 2) on a clean copy of
       # the template, with the sverify the steps above installed: it passes on the
       # template's pipelines, skips their `_` helpers, and fails beside an unproved one.
       - name: The pre-commit hook on the template
+        if: steps.leg.outputs.run == 'true'
         run: |
           # pre-commit as tested locally; the template's other dependencies at python/uv.lock's
           # versions (its requirements.txt would replace the sverify installed above).

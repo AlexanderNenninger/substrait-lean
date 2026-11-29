@@ -273,7 +273,8 @@ def _mod(lf: _Lift, node: sge.Mod, sub: Sub, scope: list[Column]) -> E:
     if lf.profile.min_mod_neg_one == "ERROR" and not positive:
         # DuckDB 2.0.0 raises at `MIN % -1` (`duckdb-R15-int-modulus`, DD-18), where the
         # reference's remainder, 0, fits: an in-plan raise, so a bound on
-        # either operand discharges it (D54, #2058).
+        # either operand discharges it (D54, #2058). DD-18 is fixed in 2.0.1: the
+        # guard goes when the DuckDB floor becomes 2.0.1 (D70).
         low = -(1 << (8 * t.nbytes - 1))
         hit = logical("and", [_fn("equal", [y, literal(-1, t)], dt.boolean),
                               _fn("equal", [x, literal(low, t)], dt.boolean)],

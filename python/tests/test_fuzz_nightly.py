@@ -102,6 +102,7 @@ def test_report_lists_stopped_batches_and_new_findings(tmp_path):
     }
     text = nightly.report(night, [*ledger["last_batches"], lost])
     assert "2 batches (1 stopped), 1 distinct signatures, 1 new, 1 without an explanation" in text
+    assert "unexplained: 1\nclosed-issue rules: 0\n" in text
     assert "`duckdb:float_special` seed 3: memory" in text
     assert "## Unexplained" in text and "repro fuzz-ledger.json" in text
 
@@ -283,6 +284,7 @@ def test_a_rule_naming_a_closed_issue_explains_nothing(tmp_path):
     _, night = nightly.merge({}, [a], RULES)
     text = nightly.report(night, [], closed={1234})
     assert "1 without an explanation" in text and "which is closed" in text
+    assert "unexplained: 1\nclosed-issue rules: 1 (#1234)\n" in text
     assert len(nightly.warnings(night, closed={1234})) == 1
     assert nightly.warnings(night) == []
 
