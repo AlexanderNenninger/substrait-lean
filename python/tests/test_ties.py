@@ -264,12 +264,13 @@ def test_a_class_pick_is_determined_up_to_the_class(monkeypatch, expr):
 
 
 def test_atan2_of_a_picked_double_is_not_determined_up_to_the_class(monkeypatch):
-    """`atan2(-0.0, -1)` is `-π` and `atan2(0.0, -1)` is `π`: an expression
-    that tells the members apart drops the class level, and the report names
-    it."""
+    """An expression over a picked double drops the class level, and the report
+    names it: the level reads a bare column or literal only (`Expr.classCongr`).
+    `atan2(±0.0, 1)` is `±0.0`, one class, yet it is named; `atan2(±0.0, -1)`,
+    which tells the members apart, raises in the reference (D76)."""
     seen = _checker_reports(monkeypatch)
     mins = _T.group_by("k").aggregate(m=_T.x.min())
-    sv.verify(mins.mutate(a=mins.m.atan2(-1.0)))
+    sv.verify(mins.mutate(a=mins.m.atan2(1.0)))
     (out,) = seen
     assert not out["class_determined"]
     (place,) = out["class_places"]

@@ -428,6 +428,81 @@ theorem Lowering.fpow_agree (e : Bool) (x y : Value) :
     case float b => exact Lowering.fpow_float e a b
     all_goals exact Lowering.fpow_nondouble e (.inr rfl)
   all_goals exact Lowering.fpow_nondouble e (.inl rfl)
+/-- `atan2` on DuckDB: raise where `y` is a zero and `x ≤ 0` (D76), where DuckDB gives `±π`
+or `±0`. `NOT (0 < x)` leaves NaN out, which the reference orders above every number. -/
+def Lowering.fatan2Template : Expr :=
+  .ifThen (.bin .and (.bin .eq (.field 0) (.lit (.float 0)))
+      (.un .not (.bin .lt (.lit (.float 0)) (.field 1))))
+    (.un (.raise "domain error") (.field 1)) (.bin .fatan2 (.field 0) (.field 1))
+
+omit [Boxes.Ambient] in
+/-- The template reads both arguments, for the entry's strictness. -/
+theorem Lowering.fatan2Template_must :
+    0 ∈ Lowering.fatan2Template.must ∧ 1 ∈ Lowering.fatan2Template.must := by
+  simp [Expr.must, Lowering.fatan2Template]
+
+/-- On two doubles: the guard, read through `canon`, is the reference's raise condition
+(`atan2?`), and where it is false DuckDB's `atan2` is the reference's. -/
+theorem Lowering.fatan2_float (s : DuckDBSettings) (a b : Int) :
+    (Lowering.fatan2Template.evalP (Profile.duckdb s) [.float a, .float b]).Agree
+      (Profile.reference.bin .fatan2 (.float a) (.float b)) := by
+  have hlt : BinFn.apply .lt (.float 0) (.float b) =
+      .bool (decide (FloatCode.canon 0 < FloatCode.canon b)) := rfl
+  have heq : BinFn.apply .eq (.float a) (.float 0) =
+      .bool (FloatCode.canon a == FloatCode.canon 0) := rfl
+  simp only [Lowering.fatan2Template, Expr.evalP, List.getD_cons_zero, List.getD_cons_succ,
+    Outcome.ok_bind, Lowering.duck_lt, Lowering.duck_eq, Lowering.duck_and, Lowering.duck_not,
+    Lowering.duck_raise, hlt, heq, FloatCode.canon_zero]
+  by_cases hg : FloatCode.canon a = 0 ∧ FloatCode.canon b ≤ 0
+  · have h2 : ¬ (0 < FloatCode.canon b) := by omega
+    simp [hg.1, h2, and3, Value.isTrue, Profile.reference, BinFn.issue, domainIssue, atan2?,
+      raiseIf, Issue.isError, Outcome.Agree]
+  · have hn : duckBin s .fatan2 a b = none := by
+      simp only [duckBin]
+      split <;> (try split) <;> simp_all [FloatCode.canon_zero]
+    have hd : (Profile.duckdb s).bin .fatan2 (.float a) (.float b) =
+        Profile.reference.bin .fatan2 (.float a) (.float b) := by
+      simp [Profile.duckdb, BinFn.onFloats, hn]
+    rw [hd]
+    by_cases ha : FloatCode.canon a = 0
+    · have hb : 0 < FloatCode.canon b := by omega
+      simp [ha, hb, and3, Value.isTrue, Outcome.agree_refl]
+    · have ha' : (FloatCode.canon a == 0) = false := by simpa using ha
+      simp [ha', and3, Value.isTrue, Outcome.agree_refl]
+
+/-- Where an argument is not a double, the guard is not true and both sides are NULL. -/
+theorem Lowering.fatan2_nondouble (s : DuckDBSettings) {x y : Value}
+    (h : x.isDouble = false ∨ y.isDouble = false) :
+    (Lowering.fatan2Template.evalP (Profile.duckdb s) [x, y]).Agree
+      (Profile.reference.bin .fatan2 x y) := by
+  have hf : BinFn.onFloats .fatan2 = true := rfl
+  have hr : Profile.reference.bin .fatan2 x y = .ok .null := by
+    rcases h with h | h
+    · exact Lowering.ref_bin_nondouble_l hf h y
+    · exact Lowering.ref_bin_nondouble_r hf x h
+  have hd : (Profile.duckdb s).bin .fatan2 x y = .ok .null := by
+    rw [← hr]; rcases h with h | h
+    · exact Lowering.duck_bin_nondouble_l _ hf h y
+    · exact Lowering.duck_bin_nondouble_r _ hf x h
+  simp only [Lowering.fatan2Template, Expr.evalP, List.getD_cons_zero, List.getD_cons_succ,
+    Outcome.ok_bind, Lowering.duck_lt, Lowering.duck_eq, Lowering.duck_and, Lowering.duck_not,
+    hd, hr]
+  rcases h with h | h
+  · simp [Lowering.isTrue_eq_true, Lowering.and3_eq_true, BinFn.apply_eq_nondouble_l h, Outcome.Agree]
+  · simp [Lowering.isTrue_eq_true, Lowering.and3_eq_true, BinFn.apply_lt_nondouble_r h, Outcome.Agree]
+
+/-- **`atan2`'s entry agrees with the reference** (D76), the generator's proof of the
+hand-written schema. -/
+theorem Lowering.fatan2_agree (s : DuckDBSettings) (x y : Value) :
+    (Lowering.fatan2Template.evalP (Profile.duckdb s) [x, y]).Agree
+      (Profile.reference.bin .fatan2 x y) := by
+  cases x
+  case float a =>
+    cases y
+    case float b => exact Lowering.fatan2_float s a b
+    all_goals exact Lowering.fatan2_nondouble s (.inr rfl)
+  all_goals exact Lowering.fatan2_nondouble s (.inl rfl)
+
 theorem Lowering.bit_shl_agree (s : DuckDBSettings) (x y : Value) :
     (Lowering.shlTemplate.evalP (Profile.duckdb s) [x, y]).Agree
       (Profile.reference.bin (.bit .shl) x y) := by
