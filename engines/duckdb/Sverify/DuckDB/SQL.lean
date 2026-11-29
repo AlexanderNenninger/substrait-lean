@@ -908,7 +908,7 @@ def DuckAgg.nearRel : Nat := 17
 /-- The source mark of the aggregate `g` lifted under `s` (D52): `nearRel`
 where DuckDB's construct is a set around the plan's value (`avg(BIGINT)`
 under DuckDB's semantics), none where the plan states it exactly. The lift
-wraps the entry's finish in `.un (.approx k)` (`LiftSearch.liftAgg`). -/
+wraps the entry's finish in `.un (.approx k)` (`LiftGen.liftAgg`). -/
 def DuckAgg.mark : Semantics → DuckAgg → Option Nat
   | .duckdb, .avgBigint => some DuckAgg.nearRel
   | _, _ => none
