@@ -190,25 +190,30 @@ unique key would mark it.
 
 To give the rows in Lean's order (`to_sql`'s `rows="sequence"`), DuckDB's
 and Polars's runners number them. DuckDB reads `rowid` for it and first copies
-each input into a temporary table, Parquet scans included. Where the checker
-proved that the observation can't see the order the numbering keeps
-(`Report._ordinal_free`), a checked run leaves it out (#1787 item 2,
-ruling 223 O1–O4):
+each input into a temporary table, Parquet scans included. A run writes the
+numbering only where the observation reads the order (`Report._run_rows`,
+ruling 223 O2, ruling 300 Q4):
 
-- Under a multiset lens, the report is exact: every result the reference
-  allows is one up to row order (`check_deterministic_sound`). DuckDB's
-  windows then drop their tiebreak too (`to_sql`'s `deterministic`).
-- Under `rows="sequence"`, the report is sequence-determined: the plan's last
-  sort orders the result on a key, so every result the reference allows is
-  the same row by row (`check_sequence_determined_sound`).
+- Under a lens whose `rows` is not `"sequence"`, the run leaves the order
+  open where `Rel.Allowed` does: the ties of a sort, the rows a `LIMIT` keeps
+  among them, and the order of joins, groups and `DISTINCT`s. It rests on the
+  lens alone and needs no data, as `Report.to_sql` and `Node.to_sql` write it
+  (`Report._rows`). On Polars the joins, sorts and `DISTINCT`s then keep no
+  order, and a window leaves its input's order unrestored
+  (`Translator.sequence`). A window still sorts once, and every function of
+  the node reads that one arrangement of its ties. DuckDB's windows drop their
+  tiebreak where the report is exact (`to_sql`'s `deterministic`).
+- Under `rows="sequence"`, or a `reproducible=` whose `rows` is, a run leaves
+  the numbering out where the report is sequence-determined: the plan's last
+  sort orders the result on a key, so every result the reference allows is the
+  same row by row (`check_sequence_determined_sound`). That rests on the
+  preconditions, so the run must have checked them on its tables.
+- A margin check that reads open choices below its sum (a `LIMIT` or a window
+  over ties) is a statement of its own, and it sees the run's choices only
+  through the numbering. That run keeps it, and its route's `warnings` say why.
 
-Both rest on the preconditions, declared keys included, so `Report.run` takes
-them only where it checked the preconditions on its tables, on the translated
-route under the reference (O2). `Report.to_sql` and `Node.to_sql` already
-wrote a multiset lens's SQL this way. That rests on the lens alone and needs
-no data (`Report._rows`). `python/tests/test_ordinal_free.py` compares each
-run with the run that keeps the ordinal, as the lens compares, on DuckDB and
-Polars (O4).
+`python/tests/test_ordinal_free.py` compares each run with the run that keeps
+the ordinal, as the lens compares, on DuckDB and Polars.
 
 Benchmark (`python/scripts/bench_ordinal.py`, homelab, DuckDB 2.0.1, 10⁷
 rows in a shuffled key order, 4 threads, the median of 5, seconds):

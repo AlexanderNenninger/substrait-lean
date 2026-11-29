@@ -10,6 +10,7 @@ layers are in `docs/layers.md`.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import math
 import re
@@ -973,15 +974,59 @@ class Report:
         their order only under a `rows="sequence"` lens."""
         return "sequence" if self.lenses.rows == "sequence" else "multiset"
 
-    @property
-    def _ordinal_free(self) -> bool:
-        """A run's rows need no ordinal to meet the observation (ruling 223,
-        O1 and O3): under a `rows="sequence"` lens every result the reference
-        allows is one row by row (`_sequence_determined`,
-        `check_sequence_determined_sound`); under any other, one up to row
-        order (`_exact`, `check_deterministic_sound`). Each rests on the
-        preconditions, so a run takes it only after checking them (O2)."""
-        return self._sequence_determined or (self._rows == "multiset" and self._exact)
+    def _run_rows(
+        self, target: str, *, checked: bool, reproducible: Lenses | None
+    ) -> tuple[Literal["multiset"] | None, str | None]:
+        """What a run on `target` hands a runner that numbers the rows to keep
+        Lean's order (`ProfilePlugin.rows`), and why it keeps the numbering
+        where it does (ruling 223 O2, ruling 300 Q4).
+
+        - Under a lens whose `rows` is not `"sequence"`, and without a
+          `reproducible=` whose `rows` is, the order is not observed and
+          `Rel.Allowed` leaves it open: `"multiset"`, which rests on the lens
+          alone and needs no data.
+        - Under `rows="sequence"`, the numbering goes only where the checker
+          proved every allowed result the same row by row
+          (`_sequence_determined`, `check_sequence_determined_sound`), on a run
+          that checked the preconditions it rests on.
+        - A margin check that reads open choices (`_margin_choices`) is a
+          statement of its own over the rows below the sum, so it can't read the
+          run's choices: the numbering stays for that run, and the second value
+          says why for the route's warnings.
+
+        Returns:
+            `"multiset"` to leave the numbering out, None for the runner's own
+            `rows`; and the reason it stays, or None."""
+        sequence = self._rows == "sequence" or (
+            reproducible is not None and reproducible.rows == "sequence"
+        )
+        if sequence:
+            return ("multiset" if checked and self._sequence_determined else None), None
+        if choices := self._margin_choices(target):
+            return None, (
+                f"the rows keep Lean's order: the margin check evaluates {choices} "
+                "in a statement of its own, which reads the run's choices only so"
+            )
+        return "multiset", None
+
+    def _margin_choices(self, target: str) -> str:
+        """The open choices (`open_choices`: a `LIMIT` or a window over ties)
+        below the sums of the margin checks that run on `target`, in words, or
+        `""`. A deterministic report has none: its choices give one result."""
+        from sverify.sql import parse_plan
+        from sverify.sql.core import open_choices
+
+        if self.deterministic:
+            return ""
+        found = {
+            c
+            for chk in self._margin_checks
+            if (chk.get("engines") or {}).get(target) is not None
+            for c in open_choices(
+                parse_plan(json.loads(written_plan(json.dumps(chk["plan"])))).root
+            )
+        }
+        return " and ".join(sorted(found))
 
     def _plan_to_run(self, kind: str | None, *, checked: bool, engine: str) -> str:
         """The plan `engine` runs on the route `kind`, as JSON text: the
@@ -1428,14 +1473,15 @@ class Report:
         marked = (
             checked and ((self._engines or {}).get(name) or {}).get("marks_theorem") is not None
         )
-        # On the same gate, a runner that numbers the rows to keep Lean's order
-        # (`ProfilePlugin.rows`) leaves the numbering out where the checker
-        # proved the observation cannot see it (`_ordinal_free`, ruling 223 O1).
-        rows: Literal["multiset"] | None = (
-            "multiset"
-            if checked and plugin is not None and plugin.rows == "sequence" and self._ordinal_free
-            else None
-        )
+        # A runner that numbers the rows to keep Lean's order (`ProfilePlugin.rows`)
+        # leaves the numbering out where the observation doesn't read the order
+        # (`_run_rows`, ruling 300 Q4).
+        rows: Literal["multiset"] | None = None
+        if plugin is not None and plugin.rows == "sequence":
+            rows, kept = self._run_rows(str(target), checked=checked, reproducible=reproducible)
+            if kept is not None and chosen is not None:
+                chosen = dataclasses.replace(chosen, warnings=(*chosen.warnings, kept))
+                self.routes[chosen.engine] = chosen
 
         def recheck(written: str) -> None:
             """The run's checks of the plan it runs, again for the plan as
@@ -1569,8 +1615,6 @@ class Report:
         """
 
         from sverify import profiles
-        from sverify.sql import parse_plan
-        from sverify.sql.core import open_choices
 
         total = 0
         for chk in self._margin_checks:
@@ -1591,15 +1635,14 @@ class Report:
             plan = written_plan(json.dumps(chk["plan"]))
             # Where the runner leaves ties and a LIMIT's rows open (`ProfilePlugin.rows`),
             # the check and the run each pick their own: its count says nothing
-            # about the run's sums. The ordinal of `rows="sequence"` makes them one.
+            # about the run's sums. The ordinal of `rows="sequence"` makes them one,
+            # and `Report.run` keeps it for such a check (`_run_rows`).
             runner = profiles.find(target)
             if (
                 runner is not None
                 and runner.rows == "multiset"
-                and not self.deterministic
-                and (open_ := open_choices(parse_plan(json.loads(plan)).root))
+                and (what := self._margin_choices(target))
             ):
-                what = " and ".join(sorted(set(open_)))
                 if self._on_inferred != "warn":
                     raise PreconditionError(
                         f"the margin check and the run each evaluate {what} on {target}, whose "
@@ -1659,8 +1702,6 @@ class Report:
         executor (`ProfilePlugin.fallbacks`: Polars's in-memory nodes of its
         streaming plan) in its route, and refuse it with
         `streaming="require"` if it has any."""
-        import dataclasses
-
         from sverify import routes
         from sverify.engine import read_tables
 
