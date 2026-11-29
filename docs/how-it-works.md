@@ -1,9 +1,8 @@
 # How it works
 
-How plans are checked, how the engines are made to agree, and exactly what
-is proved. The user-facing side is in [getting-started.md](getting-started.md) and [tasks.md](tasks.md); the map of the
-proofs, with each module's job and the theorems each guarantee rests
-on, is in [proofs.md](proofs.md).
+The user-facing side is in [Getting started](getting-started.md) and
+[Tasks](tasks.md). [Proofs](proofs.md) maps the proofs, with each module's
+job and the theorems each guarantee rests on.
 
 ```python
 import ibis
@@ -21,7 +20,8 @@ lake build                                                  # proofs + CLI
 tests/run.sh                                                # golden tests for the CLI
 ```
 
-The core package depends on Lean core alone. Mathlib is used only by the separate [`float-bounds/`](float-bounds.md) project.
+The core package depends on Lean core alone. Mathlib is used only by the
+separate [`float-bounds/`](float-bounds.md) project.
 
 ## Checking real plans
 
@@ -56,12 +56,14 @@ Substrait works.
 produced by `sverify`'s Ibis producer or its SQL lift, or by another
 Substrait producer (Substrait 0.77). It then:
 
-1. translates it into the formal `Rel` model, or rejects anything outside the fragment (exit 1);
-2. decides whether the plan is well formed (a decision the proofs show equals the formal one,
-   [proved-theorems.md](proved-theorems.md)), and checks that the root's output names match the
-   output arity (exit 2 if ill-formed);
-3. evaluates the plan. Named tables are schema-only (arity from `baseSchema`, no rows),
-   so only `VirtualTable` data produces output rows.
+1. translates it into the formal `Rel` model, or rejects anything outside
+   the fragment (exit 1);
+2. decides whether the plan is well formed (a decision the proofs show
+   equals the formal one, [Proved theorems](proved-theorems.md)), and checks
+   that the root's output names match the output arity (exit 2 if
+   ill-formed);
+3. evaluates the plan. Named tables are schema-only (arity from
+   `baseSchema`, no rows), so only `VirtualTable` data produces output rows.
 
 ```text
 $ substrait-check tests/fixtures/virtual_left_join.json
@@ -79,18 +81,18 @@ rows (3):
 ```
 
 What it accepts is the model's fragment (the operators are listed in
-[`core/Sverify/Core/Rel.lean`](../core/Sverify/Core/Rel.lean)): the coverage table under [What is supported](coverage.md)
-probes it from the Ibis side, and the catalogue's
+[`core/Sverify/Core/Rel.lean`](../core/Sverify/Core/Rel.lean)): the
+coverage table under [What is supported](coverage.md) probes it from the Ibis side, and the catalogue's
 [`features.toml`](../catalogue/features.toml) records it per feature. Function
 calls are matched by name in `extensions`, and anything else is rejected.
 
 The CLI also reports whether the plan is in the incremental fragment
-(`isIncremental`, which the proofs show equals the formal definition) and whether writing
-it back out as JSON and re-parsing gives the same plan (`roundtrip: ok`).
+(`isIncremental`, which the proofs show equals the formal definition) and
+whether writing it back out as JSON and re-parsing gives the same plan (`roundtrip: ok`).
 
 The parser ([Parse.lean](../frontend/Sverify/Frontend/Parse.lean)) and writer
-([Write.lean](../frontend/Sverify/Frontend/Write.lean)) are trusted, unproved code. The
-proofs are about `Rel`, so a parser bug would make the CLI check the wrong plan.
+([Write.lean](../frontend/Sverify/Frontend/Write.lean)) are trusted,
+unproved code. The proofs are about `Rel`, so a parser bug would make the CLI check the wrong plan.
 The golden tests in `tests/fixtures` are the guard against that. The
 `df_*.json` fixtures are real plans that DataFusion's Substrait producer wrote
 for the Ibis pipelines in `sverify_dev/examples.py`, kept as static golden
@@ -100,8 +102,7 @@ hand-written.
 ## How incremental views work
 
 `python/` holds `sverify`, which maintains query results incrementally on
-DuckDB (by default) or Polars, using delta plans
-from Lean. A
+DuckDB (by default) or Polars, using delta plans the checker derives. A
 node's `refresh` runs an incremental view (`sverify.incremental`, internal):
 
 ```python
@@ -161,8 +162,8 @@ schema and the source's filter. DuckDB reads it as a view over
 passes through Python. Columns are cast to the types DuckDB gives the Arrow
 schema, a column no file has is NULL, and doubles are read as the reference
 profile has them, which also keeps DuckDB from trusting Parquet's NaN-free statistics
-([`upstream/bugs/DD-4.json`](../upstream/bugs/DD-4.json)). Reading a scan as Arrow (`con.rows`, an engine other than DuckDB) reads it into
-Arrow, which is how the other engines get it. A refresh holds the table as the
+([`upstream/bugs/DD-4.json`](../upstream/bugs/DD-4.json)). Reading a scan as
+Arrow (`con.rows`, an engine other than DuckDB) reads it into Arrow, which is how the other engines get it. A refresh holds the table as the
 files of the new version, after DuckDB checks that the batch's deletes are in
 the old files. If those files were vacuumed, the views reading the table are
 recomputed on the new snapshot. `python/tests/test_io_native.py` compares
@@ -175,7 +176,7 @@ process's one DuckDB database, which the engine and every connection's Ibis
 backend share), and the view's rows are a DuckDB view of it. On Polars and
 Spark it is a list of Parquet parts that the engine writes and reads
 (`sverify._parts`). Either way, states and changes are added up by
-one plan Lean checks: the union of two weighted tables, grouped by every
+one plan `substrait-check` checks: the union of two weighted tables, grouped by every
 column, with the weights summed and the groups of weight 0 left out
 (`sverify._state.Merger`). Each engine's lowering groups rows as the reference
 compares them, so the merge gives the same state on every engine
@@ -246,34 +247,35 @@ pins pyspark 4.3, and on Maven Central (2026-11-21) the newest delta-spark,
 1.12.0, against Spark 4.1
 ([#2140](https://github.com/AlexanderNenninger/substrait-lean/issues/2140)).
 
-#### Doubles under the reference profile
+### Doubles under the reference profile
 
 The core has IEEE's doubles, both zeros and signed NaNs, and each profile
 chooses how to read them
 ([core, profiles and engines](core-and-profiles.md)).
 The reference profile reads them as users expect from SQL (PostgreSQL,
 DuckDB, Spark, Snowflake): −0.0 is 0.0, and every NaN is one NaN, equal to
-itself and above `inf` (`ONE_ZERO`, `ONE_NAN`, `NAN_IS_NAN`, NaN `GREATEST`). `-1 * 0.0` is `0.0`, `-0.0 >= 0` is TRUE, and `GROUP BY`, `DISTINCT`,
-joins, partitions and sorts put the two zeros (and all NaNs) together. Each
+itself and above `inf` (`ONE_ZERO`, `ONE_NAN`, `NAN_IS_NAN`, NaN
+`GREATEST`). `-1 * 0.0` is `0.0`, `-0.0 >= 0` is TRUE, and `GROUP BY`,
+`DISTINCT`, joins, partitions and sorts put the two zeros (and all NaNs) together. Each
 engine is made to agree:
 
-* DuckDB, Polars, Snowflake and Spark already compare this way. Their SQL (or
+- DuckDB, Polars, Snowflake and Spark already compare this way. Their SQL (or
   Polars expressions) makes a table's −0.0 zero on read, and adds `0.0` after
   every operation that IEEE lets produce −0.0 (negation, `*`, `/`, `POWER`,
   rounding, `AVG`): `-0.0 + 0.0` is `0.0`, and other values stay. Ibis
   queries on a connection run on DuckDB, so they agree too.
-* `Report.to_substrait` writes each double operation `x` for other consumers
+- `Report.to_substrait` writes each double operation `x` for other consumers
   as `if is_nan(x + 0.0) then NaN else x + 0.0` (ST-4), which gives every NaN
   the same sign and payload.
 
 ### The Ibis producer
 
 Ibis expressions become Substrait directly, without SQL:
-`sverify/ibis_substrait` is [ibis-substrait](https://github.com/ibis-project/ibis-substrait)
-(Apache 2.0, last released for Ibis 9), vendored and ported to Ibis 12. It
+`sverify/ibis_substrait` is
+[ibis-substrait](https://github.com/ibis-project/ibis-substrait) (Apache 2.0, last released for Ibis 9), vendored and ported to Ibis 12. It
 writes the functions and encodings the Lean parser reads, and each operation
-means what [the Ibis frontend](reference-semantics.md#the-ibis-frontend) says, with Ibis's
-type promotions written as explicit casts. That makes plans typed: `qty >
+means what [the Ibis frontend](reference-semantics.md#the-ibis-frontend)
+says, with Ibis's type promotions written as explicit casts. That makes plans typed: `qty >
 amount` compares as doubles. Upstream's mistakes are fixed
 (integer `/` divided integers, `where=` filters were dropped, sorts were always
 `NULLS FIRST`, promotions could cast a double down to an integer, timestamp
@@ -282,8 +284,8 @@ literals were read in local time), and anything outside the model raises
 coverage case against DuckDB running Ibis's own SQL on random tables, except
 where DuckDB's SQL computes something else (`coverage.NO_DUCKDB_SQL`).
 
-A few operations have no node of their own. Memtables and `ibis.literal(…).as_table()`
-become virtual tables, table-level `fill_null` a `COALESCE` per column (as Ibis
+A few operations have no node of their own. Memtables and
+`ibis.literal(…).as_table()` become virtual tables, table-level `fill_null` a `COALESCE` per column (as Ibis
 rewrites it), and a sort by an expression projects the key, sorts and drops it.
 SQL strings (`t.alias("v").sql(…)`) are compiled by sverify's SQL lift and
 spliced in, with reads of the alias replaced by its plan.
@@ -297,9 +299,9 @@ Subqueries: a correlated `[NOT] EXISTS` in a filter becomes a semi (anti) join
 on the subquery's condition; other correlated
 subqueries are refused. Uncorrelated ones go into the plan as Substrait
 subquery expressions, which the checker lifts into joins (`liftSubquery` in
-`frontend/Sverify/Frontend/Parse.lean`): a scalar subquery is a left join on `TRUE`, and
-the checker accepts it only where the derived keys prove at most one row (an aggregate without groups,
-`LIMIT 1`); `x IN (subquery)` outside a filter's conjuncts is a left join with
+`frontend/Sverify/Frontend/Parse.lean`): a scalar subquery is a left join on
+`TRUE`, and the checker accepts it only where the derived keys prove at most
+one row (an aggregate without groups, `LIMIT 1`); `x IN (subquery)` outside a filter's conjuncts is a left join with
 the subquery's distinct values plus a count of its `NULL`s, which gives SQL's
 three-valued answer; `EXISTS` compares a `COUNT(*)` with 0.
 
@@ -309,8 +311,7 @@ SQL strings are DuckDB's SQL, and go through sverify's own lift
 (`sverify.sql_lift`): SQLGlot parses the query and resolves its names against
 the input tables, and the lift writes a Substrait plan in which every choice
 DuckDB's SQL leaves implicit is explicit (casts, output types, function
-options, sort directions). It reads a subset of SQL and refuses the
-rest.
+options, sort directions). It reads a subset of SQL and refuses the rest.
 
 The parser also reads encodings other producers write: typed function names
 (`add:date_iday`), CHAR and VARCHAR literals, window functions inside
@@ -321,8 +322,7 @@ and timestamps at precision 0. It checks the argument kinds a signature names.
 
 Plans come from the Ibis producer or sverify's SQL lift, and run on DuckDB
 (the default), [Polars](https://pola.rs) or Spark
-([the engines](stability.md#engines)). You pick
-one with `engine="polars"` on `node.refresh`, `sv.connect` or
+([the engines](stability.md#engines)). You pick one with `engine="polars"` on `node.refresh`, `sv.connect` or
 `sverify.engines.run(con, plan, "polars")`. The tables stay in `con` and are
 handed to the engine as Arrow. Contracts take `engine=` for their runtime
 checks on data too:
@@ -335,29 +335,30 @@ def passthrough(orders): ...
 ```
 
 Each engine's translation, what it pins, how it is tested and its known gaps
-are in [engine-profiles.md](engine-profiles.md#the-translations-today).
+are in [Engine profiles](engine-profiles.md#the-translations-today).
 
 The parser and writer, the glue, the translators, each engine's execution
 and the size hypothesis are trusted, and covered by golden tests, round trips
-and the differential tests: [proofs.md, What is trusted](proofs.md#what-is-trusted)
+and the differential tests: [What is trusted](proofs.md#what-is-trusted)
 lists each.
 
 ## How the results are checked
 
-* Proofs: `lake build` re-checks every theorem. The main ones say that the
+- Proofs: `lake build` re-checks every theorem. The main ones say that the
   update plan computes exactly the change to the result, and that running it
   with the weight-column encoding gives that result. See
   [Proved theorems](proved-theorems.md).
-* Randomized testing: `uv run pytest` generates random tables and random batches of
-  inserts and deletes, including NULLs and duplicates. After every batch it
-  checks that the maintained result equals a full recompute. This covers the parts
-  the proofs don't: the JSON translation, the Python glue and the engine itself.
+- Randomized testing: `uv run pytest` generates random tables and random
+  batches of inserts and deletes, including NULLs and duplicates. After every
+  batch it checks that the maintained result equals a full recompute. This
+  covers the parts the proofs don't: the JSON translation, the Python glue and the engine itself.
 
 ## What is proved
 
-[Proved theorems](proved-theorems.md) lists what `lake build` re-checks for each guarantee: contracts,
-composition, runtime errors, incremental view maintenance and table formats. [proofs.md](proofs.md)
-maps each guarantee to its module.
+[Proved theorems](proved-theorems.md) lists what `lake build` re-checks for
+each guarantee: contracts, composition, runtime errors, incremental view
+maintenance and table formats. [Proofs](proofs.md) maps each guarantee to its
+module.
 
 ## Where an engine evaluates an expression
 
@@ -371,17 +372,17 @@ it reads alone, even when another input is empty, as DuckDB's filter pushdown
 and hash joins do (#1484). These assumptions are stated in
 [`Safety.lean`](../analysis/Sverify/Analysis/Safety.lean)'s header, and
 the checker proves that every issue they allow on every order of the ties is
-reported ([proved-theorems.md](proved-theorems.md#runtime-errors)).
+reported ([the runtime-error theorems](proved-theorems.md#runtime-errors)).
 
 ## Modelling choices
 
 How the Lean model represents and evaluates a plan (positional schemas,
 bags as lists, the parser's rewrites, overflow, strings, elementary
 functions and time) is in
-[reference-semantics.md](reference-semantics.md#how-the-model-holds-a-plan).
+[How the model holds a plan](reference-semantics.md#how-the-model-holds-a-plan).
 
 ## Prior work to build on
 
-[prior-work.md](prior-work.md) credits the work sverify builds on, the formal
+[Prior work](prior-work.md) credits the work sverify builds on, the formal
 semantics of SQL in Coq and Lean among it, and compares sverify with related
 tools.
