@@ -72,6 +72,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 from typing import ClassVar
 
 from sverify._plan_read import capture_groups
@@ -292,6 +293,8 @@ class SparkDialect(Dialect):
     canonical_zero_reps: ClassVar[frozenset[str]] = frozenset({"extreme"})
     # NaN equals NaN and sorts above `+inf` (spark-nan-order, spark-nan-equality).
     nan_orders: ClassVar[bool] = True
+    # `mode(v, true)` keeps the smallest of the tied values (spark-mode).
+    smallest_modes: ClassVar[bool] = True
 
     def quote(self, ident: str) -> str:
         return "`" + ident.replace("`", "``") + "`"
@@ -368,6 +371,30 @@ class SparkDialect(Dialect):
         if not order:
             return f"{fn}({v}, true)"
         return f"try_element_at({_sorted(v, order)}, {1 if fn == 'first' else -1}).v"
+
+    def quantile(self, cont: bool, v: str, q: str) -> str:
+        # `percentile_disc` reads its values as doubles (spark-quantile), so
+        # the value at `⌈n·q⌉` (at least the first) comes from the sorted
+        # values themselves, NaN last (spark-nan-order), the index in integers.
+        # `percentile_cont` interpolates as `lo + (hi − lo)·w`, a NaN or +inf
+        # beside an infinity: refused until a guard covers it (#2540).
+        if cont:
+            return super().quantile(cont, v, q)
+        f = Fraction(q)
+        if f.denominator > 10**18:
+            raise Unsupported(f"quantile fraction {q}: Spark's quantile takes at most 18 decimals")
+        n = f"CAST(COUNT({v}) AS DECIMAL(38, 0))"
+        at = f"greatest(({n} * {f.numerator} + {f.denominator - 1}) div {f.denominator}, 1)"
+        return f"try_element_at(array_sort(collect_list({v})), CAST({at} AS INT))"
+
+    def mode(self, v: str, order: Sequence[str]) -> str:
+        raise Unsupported(
+            "mode() sorted by anything but its own value, ascending, is not supported on Spark"
+        )
+
+    def smallest_mode(self, v: str) -> str:
+        # `mode(v, true)`: of the most frequent values, the smallest (spark-mode).
+        return f"mode({v}, true)"
 
     # Literals
 

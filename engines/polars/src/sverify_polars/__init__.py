@@ -174,7 +174,16 @@ PLUGIN = ProfilePlugin(
     guard_free_theorem="Rel.polars_sound",
     fallbacks=_fallbacks,
     functions=frozenset(
-        {"array_agg", "string_agg", "first", "last", "regexp_extract", "regexp_replace"}
+        {
+            "array_agg",
+            "string_agg",
+            "first",
+            "last",
+            "quantile_disc",
+            "mode",
+            "regexp_extract",
+            "regexp_replace",
+        }
     ),
     # Polars has no digests, and engine paths compute nothing in Python.
     refuses={
