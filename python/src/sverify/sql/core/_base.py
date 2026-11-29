@@ -6161,7 +6161,12 @@ class _Writer:
         pieces["%T"] = f"{pieces['%H']} || ':' || {pieces['%M']} || ':' || {pieces['%S']}"
         tokens = parse_format(fmt) or []
         out = [pieces.get(t, d.str_lit("%" if t == "%%" else t)) for t in tokens]
-        return "(" + " || ".join(out or [d.str_lit("")]) + ")"
+        text = "(" + " || ".join(out or [d.str_lit("")]) + ")"
+        if not any(t in pieces for t in tokens):
+            # A format without a field reads no part of `ts`: its text is a constant,
+            # which must still be NULL for a NULL timestamp (#2837).
+            return d.case_when(f"{ts} IS NULL", d.null("str"), text)
+        return text
 
     def date_range(
         self,
