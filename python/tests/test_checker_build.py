@@ -21,7 +21,7 @@ BOUNDED = {"orders": [_.total >= 0, _.total < 1000, sv.unique("id")]}
 
 
 def _verify(monkeypatch: pytest.MonkeyPatch, answer: bool | None) -> Report:
-    monkeypatch.setattr(_checker, "_generated_proofs", lambda path: answer)
+    monkeypatch.setattr(_checker, "_generated_proofs", lambda path, build: answer)
     monkeypatch.setenv("SVERIFY_CACHE", "off")
     _checker._run_checker.cache_clear()
     return sv.verify(
@@ -79,11 +79,12 @@ def _fake(tmp_path: Path, text: str) -> str:
 def test_reads_the_build_once_per_binary(tmp_path: Path, text: str, want: bool | None) -> None:
     path = _fake(tmp_path, text)
     _checker._generated_proofs.cache_clear()
-    assert _checker._generated_proofs(path) is want
-    assert _checker._generated_proofs(path) is want
+    build = _checker._build(path)
+    assert _checker._generated_proofs(path, build) is want
+    assert _checker._generated_proofs(path, build) is want
     assert _checker._generated_proofs.cache_info().hits == 1
 
 
 def test_missing_binary_is_unknown(tmp_path: Path) -> None:
     _checker._generated_proofs.cache_clear()
-    assert _checker._generated_proofs(str(tmp_path / "nope")) is None
+    assert _checker._generated_proofs(str(tmp_path / "nope"), None) is None

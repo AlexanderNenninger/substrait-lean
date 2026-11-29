@@ -102,7 +102,7 @@ def _check_protocol(path: str, build: _Build) -> None:
 
 
 @functools.cache
-def _generated_proofs(path: str) -> bool | None:
+def _generated_proofs(path: str, build: _Build) -> bool | None:
     try:
         out = subprocess.run(
             [path, "--build"], capture_output=True, text=True, timeout=60
@@ -116,9 +116,10 @@ def generated_proofs() -> bool | None:
     """Were the generated lift and lowering proofs checked in the build of the
     checker in use (`substrait-check --build`)? An unchecked build (every plain
     `lake build`, so an editable install, `SVERIFY_CHECKER` or a borrowed
-    sibling binary) holds them as `sorry`. Asked once per checker binary;
+    sibling binary) holds them as `sorry`. Asked once per checker build;
     None if the checker does not say."""
-    return _generated_proofs(str(_checker_file()))
+    path = str(_checker_file())
+    return _generated_proofs(path, _build(path))
 
 
 def checker_path() -> Path:

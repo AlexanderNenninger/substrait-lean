@@ -18,11 +18,14 @@ from sverify import _checker
 from sverify._checker import _CHECKER, PROTOCOL, run_checker
 
 # A `--serve` stand-in that answers each request with its own pid and its
-# build's tag.
+# build's tag, and `--build` with the tag.
 FAKE = f"""#!{sys.executable}
 import os, sys
 if sys.argv[1:] == ["--version"]:
     print("substrait-check protocol {PROTOCOL}")
+    sys.exit(0)
+if sys.argv[1:] == ["--build"]:
+    print("generated proofs TAG")
     sys.exit(0)
 while line := sys.stdin.buffer.readline():
     flag, n = line.split()
@@ -47,7 +50,7 @@ def _ask(stdin: str) -> tuple[int, str]:
 @pytest.fixture
 def fake(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     path = tmp_path / "substrait-check"
-    _install(path, "A")
+    _install(path, "checked")
     monkeypatch.setenv("SVERIFY_CHECKER", str(path))
     monkeypatch.setenv("SVERIFY_CACHE", "off")
     _CHECKER.close()
@@ -85,14 +88,26 @@ def test_a_forked_child_starts_its_own_process(fake: Path) -> None:
     assert seen["answer"][0] != parent
     # The parent's process lived through the child's exit and still answers it.
     assert _CHECKER.proc is proc and proc.poll() is None
-    assert _ask("b") == (parent, "A")
+    assert _ask("b") == (parent, "checked")
 
 
 def test_a_rebuild_in_place_gets_a_new_process_and_memo(fake: Path) -> None:
     first, tag = _ask("a")
-    assert tag == "A"
-    _install(fake, "B")
-    st = fake.stat()
-    os.utime(fake, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000_000))
+    assert tag == "checked"
+    _rebuild(fake, "unchecked")
     second, tag = _ask("a")
-    assert tag == "B" and second != first
+    assert tag == "unchecked" and second != first
+
+
+def test_a_rebuild_in_place_is_asked_for_its_build_again(fake: Path) -> None:
+    _checker._generated_proofs.cache_clear()
+    assert _checker.generated_proofs() is True
+    _rebuild(fake, "unchecked")
+    assert _checker.generated_proofs() is False
+
+
+def _rebuild(path: Path, tag: str) -> None:
+    """Rewrite the checker in place, with a later mtime."""
+    _install(path, tag)
+    st = path.stat()
+    os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000_000))
