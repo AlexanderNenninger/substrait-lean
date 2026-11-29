@@ -1105,9 +1105,14 @@ class Exprs:
         times: it then reads the column, not a copy of the operand's expression, so
         nested products stay linear in size where they would grow with each level
         and outgrow Polars's plan formatter (#2801, PL-20). A column or a literal
-        stays, and so does every `e` of a translator without `binds`."""
+        stays, and so does every `e` of a translator without `binds`. An operand
+        already bound reads its column: a measure and the `COUNT` beside it
+        (`Rel.aggShims`) read one argument, and its issues are then one flag."""
         if self.binds is None or e.meta.is_column() or e.meta.is_literal():
             return e
+        for name, bound in self.binds:
+            if bound.meta.eq(e):
+                return pl.col(name)
         name = f"__sv_b{next(_BIND_IDS)}"
         self.binds.append((name, e))
         return pl.col(name)
