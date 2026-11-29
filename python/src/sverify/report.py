@@ -661,7 +661,9 @@ class Report:
     of a group (#219)."""
     meaning: Meaning | None = None
     """Under an engine's own profile (`verify(semantics="polars")`), the verdict
-    on the plan's meaning there. None under every other semantics."""
+    on the plan's meaning there. None under every other semantics, and in a
+    report read back from its JSON form (`sverify.report_json`), which does not
+    keep it."""
     semantics: Semantics = "portable"
     """The profile the report is under (`verify(semantics=...)`):
     `"portable"`, sverify's portable semantics (the reference profile); `"duckdb"`, what DuckDB
