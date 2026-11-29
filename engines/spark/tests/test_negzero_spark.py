@@ -48,13 +48,16 @@ def test_a_stored_zero_is_the_models_on_spark(label: str) -> None:
     assert on_spark(STORED[label], rows) == model(STORED[label], rows), label
 
 
-@pytest.mark.parametrize("d", [2, -1])
+@pytest.mark.parametrize("d", [2, -1, -309, -1000])
 def test_round_to_digits_gives_the_models_zero_on_spark(d: int) -> None:
     """Ruling 292: a non-zero value that rounds to zero is `0.0`, as the model's
-    `round(x, d)` gives it. The input `-0.0` is left out: Spark's `ROUND` gives
+    `round(x, d)` gives it, and where `10^|d|` is infinite every finite input is `0.0`,
+    `-0.0` included (E3). Elsewhere the input `-0.0` is left out: Spark's `ROUND` gives
     `0.0` there, where the model keeps `-0.0` (#2685)."""
     expr = T.select(T.k, v=X.round(d))
-    rows = [(0, -0.004), (1, 0.004), (2, -4.0), (3, 0.0), (4, -0.4), (5, 1.5)]
+    rows = [(0, -0.004), (1, 0.004), (2, -4.0), (3, 0.0), (4, -0.4), (5, 1.5), (6, -42.0)]
+    if d < -308:
+        rows.append((7, NEG_ZERO))
     assert on_spark(expr, rows) == model(expr, rows), d
 
 

@@ -82,7 +82,7 @@ theorem Lowering.duckdb_noneOnDbl : Lowering.duckdb.NoneOnDbl :=
   ⟨fun f => by
     cases f
     case froundTo d =>
-      show (Lowering.froundToEntry d).onDbl = false
+      show (!(Lowering.froundToEntry d).onDbl) = true
       unfold Lowering.froundToEntry; split <;> rfl
     all_goals repeat (first | rfl | (rename_i a; cases a)),
    fun f => by cases f <;> repeat (first | rfl | (rename_i a; cases a))⟩

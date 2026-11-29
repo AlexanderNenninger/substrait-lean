@@ -67,6 +67,21 @@ def render_dtrunc(x: str, width: str = "HUGEINT") -> str:
     return f"CAST(trunc({x}) AS {width})"
 
 
+def render_round_to(x: str, d: int, float_lit: Callable[[float], str]) -> str:
+    """DuckDB's `round(x, d)` as its entry writes it (`Lowering.froundToEntry`,
+    `--lowering-table`'s `"froundTo"`, ruling 292): DuckDB's own `round(x, d)` below
+    `native_below`, where it is the reference's, and from there the zero template over
+    it, `0.0` where a negative value rounds to zero."""
+    entry = _export()["froundTo"]
+    t = entry["template"]
+    assert t["if"]["fn"] == "and" and t["else"]["fn"].startswith("Substrait.UnFn.froundTo"), t
+    native = f"round({x}, {d})"
+    if d < entry["native_below"]:
+        return native
+    zero = float_lit(0.0)
+    return f"(CASE WHEN (({x} < {zero}) AND ({native} = {zero})) THEN {zero} ELSE {native} END)"
+
+
 @functools.cache
 def asks(engine: str) -> Mapping[tuple[str, str], str]:
     """What an engine's rendering of a function asks for (ruling 282's C8): the
