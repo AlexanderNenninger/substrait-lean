@@ -318,6 +318,16 @@ def write (plan : Plan) : IO UInt32 := do
     plan.names).compress
   return 0
 
+/-- `--write-sorts`: the plan with every sort key's NULL placement stated
+(`Rel.writeSorts`) and nothing else rewritten: no arguments bound to columns
+and no decimal gate (#27), so a plan a writer ran before is not refused
+(ruling 289 O1). `sverify.engine.stated_plan` asks it for a plan whose keys
+are not all stated. -/
+def writeSortsMode (plan : Plan) : IO UInt32 := do
+  IO.println (Write.writePlan (Write.planSchemas plan) plan.catalog plan.root.writeSorts
+    plan.names).compress
+  return 0
+
 open Lean (Json toJson) in
 /-- A `--contract` report under the profile the request names (`"profile"`).
 Under the reference it is the report as it is. Under Substrait, the
@@ -520,6 +530,8 @@ def modes (es : List EngineProfile) : List (Flag (String → IO UInt32)) := [
   planMode "--eval-choices" .check "the rows with every value the ties allow, as JSON"
     evalChoices,
   planMode "--write" .check "the plan Rel.eval runs, as Substrait JSON" write,
+  planMode "--write-sorts" .check "the plan with every sort key's NULL placement stated"
+    writeSortsMode,
   planMode "--delta" .check "the plan an engine runs to maintain this one incrementally" delta,
   planMode "--reads" .check "per table, the columns the output needs (#1329), as JSON" reads,
   { flag := "--contract", group := .check, arg := "<contract.json>",

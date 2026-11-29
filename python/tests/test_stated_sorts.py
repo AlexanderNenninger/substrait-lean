@@ -119,21 +119,18 @@ def test_to_sql_writes_the_stated_plans_sql(con, sql, direction, dialect):
     assert to_sql(_with(stated, direction), dialect) == to_sql(stated, dialect)
 
 
-@pytest.mark.parametrize("direction", [*DIRECTIONS, "SORT_DIRECTION_ASC_NULLS_LAST"])
-def test_stating_costs_no_checker_call(con, monkeypatch, direction):
-    """O2: `stated_plan` and `to_sql` never call the checker: a stated plan
-    passes through as it is, an open one is rewritten on the JSON."""
+def test_a_stated_plan_costs_no_checker_call(con, monkeypatch):
+    """O2: where every key states its placement, `stated_plan` and `to_sql`
+    pass the plan through without calling the checker."""
     stated = _stated(con, QUERIES[0])
-    plan = _with(stated, direction)
 
     def refuse(*_a, **_k):
         raise AssertionError("the checker was called")
 
     monkeypatch.setattr(sv_engine, "run_checker", refuse)
-    text = json.dumps(plan)
-    if direction == "SORT_DIRECTION_ASC_NULLS_LAST":
-        assert stated_plan(text) is text
-    assert to_sql(plan, "duckdb") == to_sql(stated, "duckdb")
+    text = json.dumps(stated)
+    assert stated_plan(text) is text
+    to_sql(stated, "duckdb")
 
 
 @pytest.mark.parametrize("direction", DIRECTIONS)
@@ -147,25 +144,23 @@ def test_the_sql_writer_asserts_a_stated_key(con, direction):
         write(plan, "duckdb")
 
 
-@pytest.mark.parametrize("engine", ["duckdb", "polars"])
-def test_an_unstated_window_key_runs_stated(con, engine):
-    """A window's key must state its direction in a plan the checker reads
-    (`parseSortKey`); a plan built by hand that leaves one open is stated as
-    the `SortRel`'s keys are, and runs, as the SQL writer ran it before."""
-    stated = _stated(con, QUERIES[1])
-    text = json.dumps(stated).replace("SORT_DIRECTION_ASC_NULLS_LAST", "SORT_DIRECTION_UNSPECIFIED")
-    assert json.loads(stated_plan(text)) == stated
-    assert (
-        run_plan(con, text, engine).to_pylist()
-        == run_plan(con, json.dumps(stated), engine).to_pylist()
+def test_an_unstated_window_key_is_refused(con):
+    """A window's key must state its direction (`parseSortKey`): the checker
+    refuses the plan, so no writer sees it."""
+    from sverify.errors import UnsupportedError
+
+    text = json.dumps(_stated(con, QUERIES[1])).replace(
+        "SORT_DIRECTION_ASC_NULLS_LAST", "SORT_DIRECTION_UNSPECIFIED"
     )
+    with pytest.raises(UnsupportedError, match="must be specified"):
+        stated_plan(text)
 
 
 @pytest.mark.parametrize("engine", ["duckdb", "polars"])
 def test_an_open_key_over_decimals_runs(engine):
     """No user-facing call starts refusing (ruling 289 O1): a plan built by hand
-    with an open key and decimal arithmetic, which `--write`'s gates may refuse
-    (#27), is stated without them, and runs and writes as before."""
+    with an open key and decimal arithmetic is stated by `--write-sorts`, which
+    has none of `--write`'s gates (#27), and runs and writes as before."""
     c = connect()
     put_table(
         c,
