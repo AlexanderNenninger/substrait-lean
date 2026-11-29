@@ -88,6 +88,16 @@ def test_atan2_of_a_zero_and_a_negative_raises_in_the_model_and_on_duckdb(y: str
         written(expr, rows)
 
 
+@pytest.mark.parametrize("y", [0.0, NEG_ZERO])
+def test_atan2_of_a_zero_and_nan_is_nan_in_the_model_and_on_duckdb(y: float) -> None:
+    """A NaN `x` is not at most 0 (D36: NaN is above every number), so
+    `atan2(±0.0, NaN)` does not raise: its NaN passes, in the model and in
+    the written plan."""
+    expr = T.select(T.k, v=X.atan2(ibis.literal(math.nan)))
+    rows = [(0, y)]
+    assert model(expr, rows) == written(expr, rows) == [(0, "nan")]
+
+
 @pytest.mark.parametrize(
     ("label", "expr", "want"),
     [

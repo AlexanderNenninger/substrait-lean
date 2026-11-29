@@ -42,7 +42,7 @@ keeps the reference's raise there): integer `+ - *` wrap around
 (polars-int-arith), integer `//` and `%` by zero are `NULL`
 (polars-int-divide, polars-int-modulus), and double operations are IEEE's, NaN
 for `∞ - ∞`, `0 · ∞`, `∞ / ∞` and `power`'s domain (polars-double-arith),
-and `±π` for `atan2` of a zero and a negative `x` (D76).
+and `±π` for `atan2` of a zero and a negative `x` (polars-atan2, D76).
 Elsewhere the reference's function: no call reaches it where the profile
 gives a value. -/
 def errBin : BinFn → Value → Value → Value
@@ -51,8 +51,8 @@ def errBin : BinFn → Value → Value → Value
   | .mul, .int a, .int b => .int (wrap64 (a * b))
   | .idiv, .int a, .int b => if b = 0 then .null else BinFn.apply .idiv (.int a) (.int b)
   | .imod, .int a, .int b => if b = 0 then .null else BinFn.apply .imod (.int a) (.int b)
-  -- `atan2` of a zero and a negative `x` is `±π` (`arctan2`), where the
-  -- reference raises (D76).
+  -- `atan2` of a zero and a negative `x` is `±π` (`arctan2`, polars-atan2), where
+  -- the reference raises (D76).
   | .fatan2, .float a, .float b =>
     if FloatCode.canon a = 0 ∧ FloatCode.canon b < 0 then .float (FloatCode.lift₂ Float.atan2 a b)
     else BinFn.apply .fatan2 (.float a) (.float b)
