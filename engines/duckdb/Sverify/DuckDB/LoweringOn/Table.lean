@@ -275,7 +275,7 @@ def Substrait.duckdbOn.coverage : List (String × String × Nat) := [
   ("BinFn.levenshtein", "native", 0),
   ("BinFn.dateAdd", "native", 0),
   ("BinFn.dateDiff", "native", 0),
-  ("BinFn.fatan2", "CASE WHEN (#0 = 0 AND #1 = 0) THEN error('domain error', #1) ELSE fatan2(#0, #1) END", 0),
+  ("BinFn.fatan2", "hand-written schema: CASE WHEN (#0 = 0 AND NOT (0 < #1)) THEN error('domain error', #1) ELSE fatan2(#0, #1) END", 0),
   ("BinFn.flogb", "native", 0),
   ("BinFn.bit .and", "bit(#0, #1)", 0),
   ("BinFn.bit .or", "bit(#0, #1)", 0),

@@ -377,7 +377,8 @@ def FMath.safe (f : FMath) (a : AVal) : Bool :=
 /-- Is every pair of arguments the intervals describe in the function's
 domain? -/
 def BinFn.domainSafe : BinFn → Option Bound → Option Bound → Bool
-  | .fatan2, x, y => x.all (!·.has0) || y.all (!·.has0)
+  -- `atan2(y, x)` raises where `y` is a zero and `x ≤ 0` (D76).
+  | .fatan2, x, y => x.all (!·.has0) || y.all (·.lo.any (0 < ·))
   | .flogb, x, y => x.all (·.allGe 1) && y.all fun y =>
       y.allGe 1 && (y.allGe (FloatCode.one + 1) || y.allLe (FloatCode.one - 1))
   | .bit op, _, y => !op.isShift || y.all fun y => y.allGe 0 && y.allLe 63

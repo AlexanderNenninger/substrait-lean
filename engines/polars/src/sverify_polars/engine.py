@@ -1779,7 +1779,8 @@ class Exprs:
                 raise Unsupported(f"{name} of {ta} and {tb}")
             x, y = a.expr.cast(pl.Float64), b.expr.cast(pl.Float64)
             if name == "atan2":
-                bad = (x == 0.0) & (y == 0.0)
+                # A zero `y` with `x <= 0` raises (`atan2?`, D76).
+                bad = (x == 0.0) & (y <= 0.0)
                 return self.domain(bad, pl.arctan2(x, y), pl.Float64, name, a, b)
             # `ln x / ln b` (`logb?`), with the arguments made safe where it fails.
             bad = x.is_not_null() & y.is_not_null() & ((x <= 0.0) | (y <= 0.0) | (y == 1.0))

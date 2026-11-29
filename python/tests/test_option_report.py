@@ -130,14 +130,14 @@ def test_g1_md5_is_missing_on_polars(tmp_path):
 
 
 def test_b2_double_group_keys(tmp_path):
-    """B2: grouping by a double meets NaN equality and the zeros; Polars is
-    the reference's up to one zero, or after the `one_zero` shim."""
+    """B2: grouping by a double meets NaN equality and the zeros; Polars's keys
+    hold the zeros as one (`rel.keys`' row, polars-join-float-keys), so it
+    refines the reference there with no shim."""
     r = dependencies(lift("SELECT b, COUNT(*) AS n FROM t GROUP BY b", STRINGS).plan, tmp_path)
     keys = {o["option"]: o for o in r["options"] if o["group"] == "rel.keys"}
     assert set(keys) == {"nan_equality", "zero_sign"}
     row = keys["zero_sign"]["polars"]["row"]
-    assert row["class"] == "refines_up_to" and row["q"]["zeros"] == "canon"
-    assert row["shim"] == "one_zero"
+    assert row["class"] == "refines" and not row.get("shim")
 
 
 def test_options_rows_for_python():

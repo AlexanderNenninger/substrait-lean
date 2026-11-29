@@ -33,23 +33,51 @@ theorem Substrait.liftDuckDB.divInt_agree : ∀ (x y : Substrait.Value),
               (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
                 (Substrait.Expr.lit (Substrait.Value.int 0))))
             (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.nan))
-            (Substrait.Expr.bin Substrait.BinFn.fdivIeee
-              (Substrait.Expr.un Substrait.UnFn.itof (Substrait.Expr.field 0))
-              (Substrait.Expr.un Substrait.UnFn.itof (Substrait.Expr.field 1)))))
+            (Substrait.Expr.ifThen
+              (Substrait.Expr.bin Substrait.BinFn.and
+                (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
+                  (Substrait.Expr.lit (Substrait.Value.int 0)))
+                (Substrait.Expr.bin Substrait.BinFn.lt (Substrait.Expr.lit (Substrait.Value.int 0))
+                  (Substrait.Expr.field 0)))
+              (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.posInf))
+              (Substrait.Expr.ifThen
+                (Substrait.Expr.bin Substrait.BinFn.and
+                  (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
+                    (Substrait.Expr.lit (Substrait.Value.int 0)))
+                  (Substrait.Expr.bin Substrait.BinFn.lt (Substrait.Expr.field 0)
+                    (Substrait.Expr.lit (Substrait.Value.int 0))))
+                (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.negInf))
+                (Substrait.Expr.bin Substrait.BinFn.fdiv
+                  (Substrait.Expr.un Substrait.UnFn.itof (Substrait.Expr.field 0))
+                  (Substrait.Expr.un Substrait.UnFn.itof (Substrait.Expr.field 1)))))))
         (Substrait.DuckFn.eval Substrait.Semantics.duckdb Substrait.DuckFn.divInt [x, y]) := by
   lift_tac2
 
 abbrev Substrait.liftDuckDB.divInt : Substrait.LiftEntry Substrait.Semantics.duckdb Substrait.DuckFn.divInt :=
-  ⟨"{\"ifThen\":{\"else\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"cast\":{\"failureBehavior\":\"FAILURE_BEHAVIOR_THROW_EXCEPTION\",\"input\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}},\"type\":{\"fp64\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}},{\"value\":{\"cast\":{\"failureBehavior\":\"FAILURE_BEHAVIOR_THROW_EXCEPTION\",\"input\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":1}},\"rootReference\":{}}},\"type\":{\"fp64\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}}],\"functionReference\":2,\"options\":[{\"name\":\"on_division_by_zero\",\"preference\":[\"IEEE\"]}],\"outputType\":{\"fp64\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}},\"ifs\":[{\"if\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}},{\"value\":{\"literal\":{\"i64\":0}}}],\"functionReference\":29,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}},{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":1}},\"rootReference\":{}}}},{\"value\":{\"literal\":{\"i64\":0}}}],\"functionReference\":29,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}}],\"functionReference\":34,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}},\"then\":{\"literal\":{\"fp64\":\"nan\"}}}]}}", Substrait.Expr.ifThen
+  ⟨"{\"ifThen\":{\"else\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"cast\":{\"failureBehavior\":\"FAILURE_BEHAVIOR_THROW_EXCEPTION\",\"input\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}},\"type\":{\"fp64\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}},{\"value\":{\"cast\":{\"failureBehavior\":\"FAILURE_BEHAVIOR_THROW_EXCEPTION\",\"input\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":1}},\"rootReference\":{}}},\"type\":{\"fp64\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}}],\"functionReference\":2,\"options\":[],\"outputType\":{\"fp64\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}},\"ifs\":[{\"if\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}},{\"value\":{\"literal\":{\"i64\":0}}}],\"functionReference\":29,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}},{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":1}},\"rootReference\":{}}}},{\"value\":{\"literal\":{\"i64\":0}}}],\"functionReference\":29,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}}],\"functionReference\":34,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}},\"then\":{\"literal\":{\"fp64\":\"nan\"}}},{\"if\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":1}},\"rootReference\":{}}}},{\"value\":{\"literal\":{\"i64\":0}}}],\"functionReference\":29,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}},{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"literal\":{\"i64\":0}}},{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}}],\"functionReference\":30,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}}],\"functionReference\":34,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}},\"then\":{\"literal\":{\"fp64\":\"inf\"}}},{\"if\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":1}},\"rootReference\":{}}}},{\"value\":{\"literal\":{\"i64\":0}}}],\"functionReference\":29,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}},{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}},{\"value\":{\"literal\":{\"i64\":0}}}],\"functionReference\":30,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}}],\"functionReference\":34,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}},\"then\":{\"literal\":{\"fp64\":\"-inf\"}}}]}}", Substrait.Expr.ifThen
   (Substrait.Expr.bin Substrait.BinFn.and
     (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 0)
       (Substrait.Expr.lit (Substrait.Value.int 0)))
     (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
       (Substrait.Expr.lit (Substrait.Value.int 0))))
   (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.nan))
-  (Substrait.Expr.bin Substrait.BinFn.fdivIeee
-    (Substrait.Expr.un Substrait.UnFn.itof (Substrait.Expr.field 0))
-    (Substrait.Expr.un Substrait.UnFn.itof (Substrait.Expr.field 1))),
+  (Substrait.Expr.ifThen
+    (Substrait.Expr.bin Substrait.BinFn.and
+      (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
+        (Substrait.Expr.lit (Substrait.Value.int 0)))
+      (Substrait.Expr.bin Substrait.BinFn.lt (Substrait.Expr.lit (Substrait.Value.int 0))
+        (Substrait.Expr.field 0)))
+    (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.posInf))
+    (Substrait.Expr.ifThen
+      (Substrait.Expr.bin Substrait.BinFn.and
+        (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
+          (Substrait.Expr.lit (Substrait.Value.int 0)))
+        (Substrait.Expr.bin Substrait.BinFn.lt (Substrait.Expr.field 0)
+          (Substrait.Expr.lit (Substrait.Value.int 0))))
+      (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.negInf))
+      (Substrait.Expr.bin Substrait.BinFn.fdiv
+        (Substrait.Expr.un Substrait.UnFn.itof (Substrait.Expr.field 0))
+        (Substrait.Expr.un Substrait.UnFn.itof (Substrait.Expr.field 1))))),
     Substrait.LiftEntry.of₂ rfl Substrait.liftDuckDB.divInt_agree⟩
 
 set_option maxHeartbeats 800000 in
