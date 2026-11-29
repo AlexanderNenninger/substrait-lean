@@ -1,0 +1,16 @@
+{
+  "id": "F307",
+  "date": "2026-11-29",
+  "decided_by": "fable",
+  "scope": "api",
+  "status": "in-force",
+  "summary": "Incremental views over open choices keep the row ordinal for 1.0: the store's promise stays \"the view matches its recomputation\", a fresh and a resumed build pick the same ties, and PR 2 of #2792 moves to after 1.0.",
+  "issues": [
+    2792
+  ],
+  "amends": [
+    "F300"
+  ],
+  "source": "fable-ruling-307-incremental-open-choices.md",
+  "note": "Narrows ruling 300's Q4. PR 1's substitution lemma `Rel.Allowed_subst` must read a permutation of the materialised result or require an order-insensitive parent."
+}

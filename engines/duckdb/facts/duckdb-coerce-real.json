@@ -66,6 +66,18 @@
         }
       ],
       "notes": "500 random unscaled values for each (precision, scale) with s in 31..38 and p in {s, 38} (seed 2), and the decimals within one unit of the last place of a midpoint between adjacent singles at s in {31, 35, 38}."
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/probes/facts_replay.py",
+          "note": "each recorded SQL query of this fact, run again: python facts_replay.py duckdb-coerce-real"
+        }
+      ],
+      "notes": "DuckDB 2.0.1 gives what is recorded at 2.0.0 for each of the 4 recorded queries (a multi-statement entry checked statement by statement). The two sweeps the fact describes in prose (42,600 and 16,500 decimals to REAL) were not run again."
     }
   ],
   "issues": [

@@ -61,6 +61,18 @@
           "url": "https://github.com/duckdb/duckdb/blob/v2.0.0/test/sql/function/string/test_substring.test"
         }
       ]
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/probes/facts_replay.py",
+          "note": "each recorded SQL query of this fact, run again: python facts_replay.py duckdb-substring-range"
+        }
+      ],
+      "notes": "DuckDB 2.0.1 gives what is recorded at 2.0.0 for each of the 5 recorded queries (a multi-statement entry checked statement by statement)."
     }
   ],
   "issues": [

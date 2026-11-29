@@ -1,0 +1,13 @@
+{
+  "id": "F304",
+  "date": "2026-11-29",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "Spark's lifted `CAST(double AS BIGINT)` takes a precondition read from `Spark.ftoiExcepted`; `sum(DOUBLE)` and `avg(DOUBLE)` lift under `sum_order` with no new level, `avg(BIGINT)` lifts to `avg(CAST(x AS DOUBLE))`, and `sign` stays refused until a probe and a fact exist.",
+  "issues": [
+    866
+  ],
+  "source": "fable-ruling-304-spark-lift-cast-and-sums.md",
+  "note": "Conditions C1-C3. Carries out ruling 290's P2 and keeps D73 true. No D-number."
+}

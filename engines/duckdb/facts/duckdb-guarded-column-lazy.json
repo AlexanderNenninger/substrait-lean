@@ -30,6 +30,19 @@
         }
       ],
       "notes": "Issue #1719 (D50-d). Probe rows: 3000, every third one the text `bad`, which a strict cast rejects."
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/probes/facts_2_0_1.py",
+          "sql": "WITH l0 AS (SELECT id, id < 2 AS r0 FROM range(4) t(id)), l1 AS (SELECT id, r0, CASE WHEN r0 THEN CAST(CASE WHEN id < 2 THEN '1' ELSE 'bad' END AS INTEGER) END AS c1 FROM l0), l2 AS (SELECT id, r0 AND (c1 IS NULL OR c1 = 1) AS r1, c1 FROM l1), l3 AS (SELECT id, CASE WHEN r1 THEN CAST(CASE WHEN id < 2 THEN '2' ELSE 'bad' END AS INTEGER) END AS c2 FROM l2) SELECT id, c2 FROM l3 ORDER BY id",
+          "observed": "[(0, 2), (1, 2), (2, None), (3, None)]"
+        }
+      ],
+      "notes": "DuckDB 2.0.1 gives what the fact states."
     }
   ],
   "issues": [
