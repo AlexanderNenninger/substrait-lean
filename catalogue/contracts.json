@@ -631,16 +631,22 @@
         "outcome": "tested"
       },
       "polars": {
-        "outcome": "refused",
-        "reason": "median() or quantile() (SQL median, quantile_cont) runs on duckdb only: run it with engine='duckdb' (polars does not run it yet; see #2540, https://github.com/AlexanderNenninger/substrait-lean/issues/2540)"
+        "causes": [
+          "row tested: agg.quant's nan_order (#2544)"
+        ],
+        "class": "shim",
+        "outcome": "tested"
       },
       "snowflake": {
         "outcome": "refused",
-        "reason": "median() or quantile() (SQL median, quantile_cont) runs on duckdb only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
+        "reason": "median() or quantile() (SQL median, quantile_cont) runs on duckdb, polars and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
       },
       "spark": {
-        "outcome": "refused",
-        "reason": "median() or quantile() (SQL median, quantile_cont) runs on duckdb only: run it with engine='duckdb' (spark does not run it yet; see #2540, https://github.com/AlexanderNenninger/substrait-lean/issues/2540)"
+        "causes": [
+          "row tested: agg.quant's nan_order (#2544)"
+        ],
+        "class": "shim",
+        "outcome": "tested"
       }
     },
     "pattern": "bound",
