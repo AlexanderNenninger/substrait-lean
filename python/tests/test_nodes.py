@@ -312,7 +312,7 @@ def test_the_engine_is_chosen_at_refresh(tmp_path, engine, monkeypatch):
     node = doubled(paid(orders))
     used = spy_on(
         monkeypatch,
-        "sverify.incremental.run_plan",
+        "sverify.incremental._run",
         lambda con, plan, eng=None, **_: eng or con.engine,
     )
     node.refresh(engine=engine)
