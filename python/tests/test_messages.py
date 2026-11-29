@@ -184,7 +184,7 @@ def test_conditions_keep_their_short_values() -> None:
 
 def test_a_report_starts_with_its_verdict(monkeypatch: pytest.MonkeyPatch) -> None:
     # CI's checker builds without `check_generated`, for speed; a released one checks.
-    monkeypatch.setattr(_checker, "_generated_proofs", lambda path: True)
+    monkeypatch.setattr(_checker, "_generated_proofs", lambda path, build: True)
     proved = sv.verify(ITEMS.select(x=ITEMS.price), ensures=[_.x.isnull() | _.x.notnull()])
     assert str(proved).splitlines()[0] == "proved"
     report = sv.verify(margins(ITEMS), ensures=[_.revenue >= 0], counterexamples=0)

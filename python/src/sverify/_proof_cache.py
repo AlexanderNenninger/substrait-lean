@@ -55,26 +55,33 @@ def _binary_hash(path: str, size: int, mtime_ns: int, inode: int) -> str:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+def build(path: str) -> tuple[str, int, int, int]:
+    """The build of the checker binary at `path` as the file system sees it:
+    the path, and the size, modification time and inode of the file it
+    names (through symlinks). A rebuild, also in place, changes it. One
+    `stat`, so cheaper than `binary_hash`, which it keys."""
+    st = os.stat(path)
+    return path, st.st_size, st.st_mtime_ns, st.st_ino
+
+
 def binary_hash(path: str) -> str:
     """A SHA-256 of the checker binary at `path`, once per process and build."""
-    real = os.path.realpath(path)
-    st = os.stat(real)
-    return _binary_hash(real, st.st_size, st.st_mtime_ns, st.st_ino)
+    return _binary_hash(*build(path))
 
 
 def _version() -> str:
     return VERSION
 
 
-def _build_dir(root: Path, path: str) -> Path:
-    return root / "checker" / f"{binary_hash(path)[:32]}-p{PROTOCOL}-{_version()}"
+def _build_dir(root: Path, binary: str) -> Path:
+    return root / "checker" / f"{binary[:32]}-p{PROTOCOL}-{_version()}"
 
 
-def key(path: str, flags: tuple[str, ...], stdin: str) -> str:
+def key(binary: str, flags: tuple[str, ...], stdin: str) -> str:
     """The entry's key: a SHA-256 of the request and everything its answer
-    depends on."""
+    depends on (`binary`: the checker's `binary_hash`)."""
     h = hashlib.sha256()
-    for part in (str(PROTOCOL), _version(), binary_hash(path), " ".join(flags) or "-"):
+    for part in (str(PROTOCOL), _version(), binary, " ".join(flags) or "-"):
         h.update(part.encode())
         h.update(b"\0")
     h.update(stdin.encode())
@@ -87,8 +94,9 @@ def _entry(path: str, flags: tuple[str, ...], stdin: str) -> Path | None:
     root = cache_dir()
     if root is None:
         return None
-    k = key(path, flags, stdin)
-    return _build_dir(root, path) / k[:2] / f"{k}.json"
+    binary = binary_hash(path)
+    k = key(binary, flags, stdin)
+    return _build_dir(root, binary) / k[:2] / f"{k}.json"
 
 
 def get(path: str, flags: tuple[str, ...], stdin: str) -> tuple[int, str, str] | None:
