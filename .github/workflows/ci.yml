@@ -47,6 +47,11 @@ permissions:
 # tests that read them. The replay ledgers `engines/duckdb/replay/<area>.json`
 # and `characterization/oracle-a/` feed oracle A, so they run everything.
 #
+# `polars-replay` replays Polars's own unit tests (#2615) as oracle A replays
+# DuckDB's, with the same paths filter, and fails `qa` on a new unexplained
+# disagreement: a sample of six modules on a pull request, every module in a
+# merge batch, on main and on release branches.
+#
 # Three jobs read fewer files than the others on a pull request, and run in
 # full in a merge batch (`batch/*`), on main and on release branches:
 # `outside-repo` (the tests from a copy outside the repository) runs when the
@@ -57,7 +62,8 @@ permissions:
 # (`outside-repo`) repeat what `test` runs from the source. One exception: the
 # dbt replay fails the job on an `unsound` entry (a test sverify-dbt proves
 # that dbt's own run fails), read from the fresh run: a wrong proof is a
-# correctness bug, where a changed outcome only warns.
+# correctness bug, where a changed outcome only warns. And `evidence` fails a
+# merge batch on drift, a new disagreement or a lost agreement (#747).
 #
 # The other pull requests run `test (core)` and `test (duckdb)` always, and
 # skip a job when every file they change is one the job cannot read: the
@@ -172,6 +178,7 @@ jobs:
       dbt: ${{ steps.diff.outputs.dbt }}
       dbtreplay: ${{ steps.diff.outputs.dbtreplay }}
       evidence: ${{ steps.diff.outputs.evidence }}
+      batch: ${{ steps.diff.outputs.batch }}
       python: ${{ steps.diff.outputs.python }}
       action: ${{ steps.diff.outputs.action }}
       matrix: ${{ steps.diff.outputs.matrix }}
@@ -317,6 +324,7 @@ jobs:
           # ones below only when a file they read changes.
           batch=false
           [[ "$HEAD_REF" == batch/* ]] && batch=true
+          out "batch=$batch"
           # The tests outside the repository (`outside-repo`) run the fast set
           # from a copy of the tests, as the wheel's test does; the `test`
           # jobs run the same tests from the source. A pull request runs it
@@ -327,9 +335,9 @@ jobs:
           else
             out python=false
           fi
-          # The `sverify check` action (`actions/check/`), which only `action` reads; the
-          # CLI it runs counts too.
-          if [ "$batch" = true ] || grep -qE '^(actions/|python/src/sverify/cli/|\.github/workflows/ci\.yml$)' <<< "$files"; then
+          # The `sverify check` action (`actions/check/`) and the pre-commit hook, which
+          # only `action` reads; the CLI they run counts too.
+          if [ "$batch" = true ] || grep -qE '^(actions/|\.pre-commit-hooks\.yaml$|python/src/sverify/cli/|\.github/workflows/ci\.yml$)' <<< "$files"; then
             out action=true
           else
             out action=false
@@ -349,7 +357,7 @@ jobs:
           # code can move them; its I/O, CLI, skills and schemas cannot.
           vsrc=$(grep -E '^python/src/sverify/' <<< "$files" | grep -vE '^python/src/sverify/(io|cli|skills|schemas)/' || true)
           engsrc=$(grep -E '^engines/[^/]+/src/' <<< "$files" || true)
-          ibis_in="^(python/tools/sverify_dev/(ibis_replay|substrait_validator|polars_tests|spark_replay)\.py$|python/tests/(ibis_replay/|substrait_validator\.json$)|engines/(polars|spark)/replay/|python/uv\.lock$|\.github/workflows/ci\.yml$)|$lean"
+          ibis_in="^(python/tools/sverify_dev/(ibis_replay|substrait_validator|spark_replay)\.py$|python/tests/(ibis_replay/|substrait_validator\.json$)|engines/spark/replay/|python/uv\.lock$|\.github/workflows/ci\.yml$)|$lean"
           dbt_in="^(dbt/|python/uv\.lock$|\.github/workflows/ci\.yml$)|$lean"
           gate() { [ "$batch" = true ] || [ -n "$vsrc" ] || [ -n "$engsrc" ] || grep -qE "$1" <<< "$files"; }
           out "evidence=$(gate "$ibis_in" && echo true || echo false)"
@@ -761,6 +769,7 @@ jobs:
         include:
           - leg: branch
             source: -e ./engines/duckdb -e ./python
+            dbt-source: -e ./engines/duckdb -e ./python -e ./dbt
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -768,8 +777,32 @@ jobs:
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - if: matrix.leg == 'branch'
         uses: ./.github/actions/checker
+      # The release leg installs sverify from PyPI, and the action and the hook need
+      # 0.10.0 (several targets in one `sverify check`): it is skipped until PyPI has it.
+      - name: The release leg waits for sverify 0.10.0 on PyPI
+        id: leg
+        env:
+          LEG: ${{ matrix.leg }}
+        run: |
+          latest=$(curl -fsSL https://pypi.org/pypi/sverify/json | python -c 'import json, sys; print(json.load(sys.stdin)["info"]["version"])')
+          if [ "$LEG" = branch ] || [ "$(printf '%s\n' 0.10.0 "$latest" | sort -V | head -1)" = 0.10.0 ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::the release leg is skipped until PyPI has sverify 0.10.0 (it has $latest)"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: An older sverify fails once, naming the minimum
+        id: older
+        continue-on-error: true
+        uses: ./actions/check
+        with:
+          targets: actions/check/example/orders.py
+          version: 0.9.0
+          upload: "false"
+          sarif-file: older.sarif
       - name: A proved pipeline exits 0
         id: proved
+        if: steps.leg.outputs.run == 'true'
         uses: ./actions/check
         with:
           targets: actions/check/example/orders.py
@@ -778,6 +811,7 @@ jobs:
           sarif-file: proved.sarif
       - name: An unproved one exits 1, beside the proved one, in one SARIF
         id: unproved
+        if: steps.leg.outputs.run == 'true'
         continue-on-error: true
         uses: ./actions/check
         with:
@@ -787,9 +821,9 @@ jobs:
           source: ${{ matrix.source }}
           upload: "false"
           sarif-file: both.sarif
-      - name: require-proved needs sverify 0.9.0
+      - name: require-proved passes a proved pipeline
         id: required
-        continue-on-error: true
+        if: steps.leg.outputs.run == 'true'
         uses: ./actions/check
         with:
           targets: actions/check/example/orders.py
@@ -797,23 +831,36 @@ jobs:
           require-proved: "true"
           upload: "false"
           sarif-file: required.sarif
+      - name: A dbt project, compiled and checked by sverify-dbt, beside a pipeline
+        id: dbt
+        if: steps.leg.outputs.run == 'true'
+        uses: ./actions/check
+        with:
+          targets: |
+            actions/check/example/orders.py
+            dbt/examples/shop
+          source: ${{ matrix.dbt-source }}
+          # dbt/uv.lock's version; users keep the action's unpinned default.
+          dbt-adapter: dbt-duckdb==1.11.1
+          upload: "false"
+          sarif-file: dbt.sarif
       - name: Read the results
+        if: steps.leg.outputs.run == 'true'
         env:
-          LEG: ${{ matrix.leg }}
+          OLDER: ${{ steps.older.outputs.exit-code }}
+          OLDER_OUTCOME: ${{ steps.older.outcome }}
           PROVED: ${{ steps.proved.outputs.exit-code }}
           UNPROVED: ${{ steps.unproved.outputs.exit-code }}
           UNPROVED_OUTCOME: ${{ steps.unproved.outcome }}
           REQUIRED: ${{ steps.required.outputs.exit-code }}
-          REQUIRED_OUTCOME: ${{ steps.required.outcome }}
+          DBT: ${{ steps.dbt.outputs.exit-code }}
+          DBT_SELECTORS: ${{ steps.dbt.outputs.selectors-file }}
+          DBT_PROVED: ${{ steps.dbt.outputs.proved-tests }}
         run: |
-          test "$PROVED" = 0
+          # An older sverify: one failure before any target runs.
+          test "$OLDER_OUTCOME" = failure && test -z "$OLDER"
+          test "$PROVED" = 0 && test "$REQUIRED" = 0
           test "$UNPROVED" = 1 && test "$UNPROVED_OUTCOME" = failure
-          if [ "$LEG" = release ]; then
-            # The release has no --require-proved: one failure before any target runs.
-            test "$REQUIRED_OUTCOME" = failure && test -z "$REQUIRED"
-          else
-            test "$REQUIRED_OUTCOME" = success && test "$REQUIRED" = 0
-          fi
           python - <<'PY'
           import json
           one = json.load(open("proved.sarif"))
@@ -824,6 +871,41 @@ jobs:
           assert {"may_be_false", "needs"} <= ids, ids
           assert {r["id"] for r in both["runs"][0]["tool"]["driver"]["rules"]} >= ids
           PY
+          # The dbt project: no contract fails, some tests are proved, and the merged SARIF
+          # names the models' files from the repository's root.
+          test "$DBT" = 0
+          test "$DBT_SELECTORS" = dbt/examples/shop/selectors.yml && test -f "$DBT_SELECTORS"
+          test "$DBT_PROVED" -gt 0
+          python - <<'PY'
+          import json
+          (run,) = json.load(open("dbt.sarif"))["runs"]
+          rules = [r["id"] for r in run["tool"]["driver"]["rules"]]
+          assert all(rules[r["ruleIndex"]] == r["ruleId"] for r in run["results"]), rules
+          uris = [loc["physicalLocation"]["artifactLocation"]["uri"]
+                  for r in run["results"] for loc in r["locations"]]
+          assert uris and all(u.startswith("dbt/examples/shop/") for u in uris), uris
+          PY
+
+      # The pre-commit hook (`.pre-commit-hooks.yaml`, #770 item 2) on a clean copy of
+      # the template, with the sverify the steps above installed: it passes on the
+      # template's pipelines, skips their `_` helpers, and fails beside an unproved one.
+      - name: The pre-commit hook on the template
+        if: steps.leg.outputs.run == 'true'
+        run: |
+          # pre-commit as tested locally; the template's other dependencies at python/uv.lock's
+          # versions (its requirements.txt would replace the sverify installed above).
+          python -m pip install --quiet "pre-commit==4.7.0" "deltalake==1.6.6" "ibis-framework[duckdb]==12.0.0"
+          hooks="$PWD"
+          cp -R templates/pipelines "$RUNNER_TEMP/template"
+          cd "$RUNNER_TEMP/template"
+          git init --quiet
+          git add -A
+          pre-commit try-repo "$hooks" sverify-check --all-files --verbose
+          cp "$hooks/actions/check/example/unproved.py" pipelines/
+          git add -A
+          if pre-commit try-repo "$hooks" sverify-check --all-files; then
+            echo "::error::the hook passed beside an unproved pipeline"; exit 1
+          fi
 
   # sverify without DuckDB (#1288, #1485 item 16): the base install, no extra,
   # in an environment that has no `duckdb`. `verify` proves a plan and writes
@@ -894,6 +976,58 @@ jobs:
         env:
           # Name the file each worker starts, so a replay that hangs shows where.
           SVERIFY_SLT_PROGRESS: "1"
+
+  # Polars's own unit tests (#2615): `sverify_dev.polars_tests` runs them with
+  # sverify as a plugin, translates each collect to Ibis, and compares the
+  # model, sverify's run on Polars and Polars's own result with the ledgers
+  # `engines/polars/replay/`. Like oracle A it fails on a new disagreement, an
+  # untriaged `unattributed` collect or a test that agreed and no longer does;
+  # other changes only drift. A pull request runs six modules (about a
+  # minute); a merge batch, main and release branches run every module (about
+  # 15 minutes at two workers, 6.7 GB at its peak), so it stays on GitHub's
+  # runners (16 GB), not the Hetzner slots (7.5 GB).
+  polars-replay:
+    needs: [route, changes, checker]
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.oracle == 'true'
+    runs-on: ${{ fromJSON(needs.route.outputs.runner) }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - uses: ./.github/actions/checker
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: true
+          cache-dependency-glob: python/uv.lock
+          prune-cache: true
+          cache-suffix: pruned
+      # The suite at the Polars release uv.lock pins (8 MB of sources), cached by its tag.
+      - id: polars
+        run: echo "key=$(sed -n 's/^TAG = "\(.*\)"$/\1/p' python/tools/sverify_dev/polars_tests.py)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/sverify/polars-tests
+          key: polars-tests-${{ steps.polars.outputs.key }}-${{ runner.environment }}
+      - name: Polars's unit tests (#2615)
+        working-directory: python
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          modules=""
+          if [ "$EVENT" = pull_request ] && [[ "$HEAD_REF" != batch/* ]]; then
+            modules="operations/test_filter.py operations/test_group_by.py operations/test_join.py operations/test_sort.py operations/test_window.py operations/test_over.py"
+          fi
+          set +e
+          # shellcheck disable=SC2086
+          uv run --locked python -m sverify_dev.polars_tests $modules --check > "$RUNNER_TEMP/polars.txt" 2>&1
+          code=$?
+          set -e
+          cat "$RUNNER_TEMP/polars.txt"
+          { echo "### Polars's unit tests (#2615)"; echo '```'; cat "$RUNNER_TEMP/polars.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
 
   notebooks:
     needs: [route, changes, checker]
@@ -975,7 +1109,8 @@ jobs:
       # test_probe_polars the probes' `probes.json`; test_polars_shims the
       # facts its shims cite and `areas.json`; test_substrait_cases the
       # ledger of Substrait's test cases and the ST entries it cites;
-      # test_unexplained that every engine disagreement names its explanation.
+      # test_unexplained that every engine disagreement names its explanation,
+      # and test_polars_tests the same of the Polars replay's ledgers and triage.
       - working-directory: python
         run: >-
           uv run --locked pytest -n auto --dist worksteal
@@ -983,6 +1118,7 @@ jobs:
           tests/test_probe.py ../engines/polars/tests/test_probe_polars.py
           ../engines/polars/tests/test_polars_shims.py
           tests/test_substrait_cases.py ../engines/duckdb/tests/test_unexplained.py
+          tests/test_polars_tests.py
       # A change to the lift's backlog changes how its tests report
       # (tests/conftest.py): run every test it lists before or after.
       - if: needs.changes.outputs.backlog == 'true'
@@ -1003,16 +1139,15 @@ jobs:
           EOF
 
   # The outside-evidence gates (#867): sverify's outputs checked by tools
-  # others wrote, each with a ledger of agree, refused and disagree. Gates
-  # report and never block: a gate that finds a change from its ledger warns
-  # here and in the run's summary, and `qa` does not wait on this job.
+  # others wrote, each with a ledger of agree, refused and disagree. A gate
+  # that finds a change from its ledger warns here and in the run's summary.
+  # Each gate's `--check` fails only on drift: a new disagreement, or a test
+  # that agreed and no longer does. In a merge batch (`batch/*`) drift fails
+  # the job and so `qa` (#747); on a pull request, main and release branches
+  # it warns only, and `qa` ignores the job's result there.
   #
   # Ibis's backend tests (#860): `sverify_dev.ibis_replay` runs them on
   # DuckDB with sverify as a plugin, and compares with the ledgers.
-  #
-  # Polars's unit tests (#2615): `sverify_dev.polars_tests` runs a slice of
-  # them with sverify as a plugin, translating each query to Ibis, and
-  # compares the model, sverify's run and Polars's result with the ledgers.
   #
   # Spark's golden files (#2615): `sverify_dev.spark_replay` judges a slice
   # of them through the Spark SQL lift against the ledgers, with no JVM.
@@ -1104,11 +1239,21 @@ jobs:
       - name: substrait-validator (#862)
         working-directory: python
         run: |
-          if ! uv run --no-sync python -m sverify_dev.substrait_validator --check > "$RUNNER_TEMP/gate.txt" 2>&1; then
+          if ! uv run --no-sync python -m sverify_dev.substrait_validator --check --out "$RUNNER_TEMP/substrait_validator.json" > "$RUNNER_TEMP/gate.txt" 2>&1; then
             echo "::warning title=substrait-validator gate::the export's validation differs from python/tests/substrait_validator.json; see the step's log and the summary"
+            echo "substrait-validator" >> "$RUNNER_TEMP/drift"
           fi
           cat "$RUNNER_TEMP/gate.txt"
           { echo '### substrait-validator (#862)'; echo '```'; cat "$RUNNER_TEMP/gate.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      # The fresh ledger, to commit when main's cases have moved on: only this
+      # job builds the validator.
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: substrait-validator-ledger
+          path: ${{ runner.temp }}/substrait_validator.json
+          if-no-files-found: ignore
+          retention-days: 14
       # Ibis's own backend tests on DuckDB (#860): the suite at the Ibis
       # release uv.lock pins and its test data (70 MB), cached by both pins.
       - id: ibis
@@ -1131,28 +1276,10 @@ jobs:
         run: |
           if ! uv run --no-sync python -m sverify_dev.ibis_replay --check > "$RUNNER_TEMP/ibis.txt" 2>&1; then
             echo "::warning title=Ibis replay gate::outcomes differ from python/tests/ibis_replay/; see the step's log and the summary"
+            echo "Ibis replay" >> "$RUNNER_TEMP/drift"
           fi
           cat "$RUNNER_TEMP/ibis.txt"
           { echo "### Ibis's backend tests (#860)"; echo '```'; cat "$RUNNER_TEMP/ibis.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      # Polars's own unit tests (#2615): a slice of the suite at the Polars
-      # release uv.lock pins (8 MB of sources), cached by its tag.
-      - id: polars
-        run: echo "key=$(sed -n 's/^TAG = "\(.*\)"$/\1/p' python/tools/sverify_dev/polars_tests.py)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/sverify/polars-tests
-          key: polars-tests-${{ steps.polars.outputs.key }}-${{ runner.environment }}
-      - name: Polars's unit tests (#2615)
-        working-directory: python
-        run: |
-          # A sample of the modules: the full replay is a homelab run (15 minutes).
-          sample="operations/test_filter.py operations/test_group_by.py operations/test_join.py operations/test_sort.py operations/test_window.py operations/test_over.py"
-          # shellcheck disable=SC2086
-          if ! uv run --no-sync python -m sverify_dev.polars_tests $sample --check > "$RUNNER_TEMP/polars.txt" 2>&1; then
-            echo "::warning title=Polars replay gate::outcomes differ from engines/polars/replay/; see the step's log and the summary"
-          fi
-          cat "$RUNNER_TEMP/polars.txt"
-          { echo "### Polars's unit tests (#2615)"; echo '```'; cat "$RUNNER_TEMP/polars.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       # Spark's golden files (#2615) at the release the facts are about (28 MB,
       # a sparse clone), cached by its tag.
       - id: sparktests
@@ -1169,9 +1296,17 @@ jobs:
           # shellcheck disable=SC2086
           if ! uv run --no-sync python -m sverify_dev.spark_replay $sample --check > "$RUNNER_TEMP/spark.txt" 2>&1; then
             echo "::warning title=Spark replay gate::outcomes differ from engines/spark/replay/; see the step's log and the summary"
+            echo "Spark replay" >> "$RUNNER_TEMP/drift"
           fi
           grep -v '^{"ts"' "$RUNNER_TEMP/spark.txt" | tail -60
           { echo "### Spark's golden files (#2615)"; echo '```'; grep -v '^{"ts"' "$RUNNER_TEMP/spark.txt" | tail -60; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Drift fails a merge batch (#747)
+        if: needs.changes.outputs.batch == 'true'
+        run: |
+          if [ -s "$RUNNER_TEMP/drift" ]; then
+            echo "::error title=Evidence drift::$(paste -sd, "$RUNNER_TEMP/drift") changed from their ledgers: a new disagreement or a lost agreement. Fix it, or record it with its issue in the ledger."
+            exit 1
+          fi
 
   # sverify-dbt (dbt/): lint, typecheck and tests, then its check of the
   # sample project, `dbt build` without the tests it proved, and `dbt test`
@@ -1366,12 +1501,26 @@ jobs:
   # follows a failed `changes` or `checker`, which this catches. A pull request
   # into another branch fails it (see the header).
   qa:
-    needs: [changes, checker, lean, golden, static, test, outside-repo, action, no-duckdb, notebooks, bench, dbt, template, float-bounds, oracle-a, ledger]
+    needs: [changes, checker, lean, golden, static, test, outside-repo, action, no-duckdb, notebooks, bench, dbt, template, float-bounds, oracle-a, polars-replay, ledger, evidence]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - if: needs.changes.result != 'success' || contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+      # Every job but `evidence` passed or was skipped; `evidence` counts only
+      # in a merge batch (#747), so a pull request's run never fails on its
+      # infrastructure (the checker, uv, its timeout).
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          failed=$(jq -r 'to_entries[] | select(.key != "evidence") | select(.value.result == "failure" or .value.result == "cancelled") | .key' <<< "$NEEDS")
+          if [ -n "$failed" ]; then echo "::error::failed or cancelled: $(paste -sd, <<< "$failed")"; exit 1; fi
+      - if: needs.changes.result != 'success'
         run: exit 1
+      - if: needs.changes.outputs.batch == 'true' && needs.evidence.result != 'success' && needs.evidence.result != 'skipped'
+        env:
+          RESULT: ${{ needs.evidence.result }}
+        run: |
+          echo "::error::evidence: $RESULT in a merge batch (#747)"
+          exit 1
       - if: needs.changes.outputs.upstack == 'true'
         run: |
           echo "::error::The base is not main: only static ran. The full matrix runs when the pull request is retargeted to main."

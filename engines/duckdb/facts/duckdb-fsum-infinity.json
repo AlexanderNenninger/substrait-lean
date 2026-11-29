@@ -2,8 +2,8 @@
   "id": "duckdb-fsum-infinity",
   "engine": "duckdb",
   "engine_version": "2.0.1",
-  "title": "`fsum`, `kahan_sum`, `sumkahan` and `favg` of an infinity and finite values: NaN at 2.0.0, the infinity at 2.0.1",
-  "verdict": "`fsum` and `favg` (also `kahan_sum`, `sumkahan`) of one kind of infinity with finite values give that infinity at 2.0.1, grouped and over a window; at 2.0.0 they gave NaN once a finite value followed the infinity; both infinities still give NaN",
+  "title": "`fsum`, `kahan_sum`, `sumkahan` and `favg` at 2.0.1: Neumaier's summation; an infinity with finite values gives the infinity (NaN at 2.0.0)",
+  "verdict": "At 2.0.1 `fsum` and `favg` (also `kahan_sum`, `sumkahan`) are Neumaier's summation, not classic Kahan; one kind of infinity with finite values gives that infinity, grouped and over a window, where 2.0.0 gave NaN once a finite value followed the infinity; both infinities still give NaN",
   "area": "aggregates",
   "options": [],
   "rows": [],
@@ -16,7 +16,8 @@
   "settings": {},
   "description": [
     "The observation `sum-avg-infinities` (`engines/duckdb/replay/probes.json`) over a table of 9 rows: `fsum` and `favg` of a group of `+inf` and `1.0` give NaN at 2.0.0 and `inf` at 2.0.1 (DD-19); of `-inf` and `1.0`, NaN and `-inf`; the window frames `w1` to `w7` the same. `sum` and `avg` are unchanged (the infinity at both versions), `+inf` with `-inf` still gives NaN at every function, and finite groups are unchanged.",
-    "These are DuckDB's own functions, which sverify reaches only as black boxes (`python/src/sverify/black_box.py`, `engines/duckdb/Sverify/DuckDB/Boxes.lean`): their only law is `nonNull`, which a NaN and an infinity both meet, so no theorem about a plan that calls them changes, and no profile row reads them. The model's `AggFn.fsum` is not this function: it is written as DuckDB's `SUM`, which the probe shows unchanged. It supersedes the infinite-input claim of `duckdb-kahan-sum` (true at 2.0.0)."
+    "At 2.0.1 the summation is Neumaier's, not classic Kahan: DuckDB rewrote `KahanAddInternal` as TwoSum (each addition's exact rounding error accumulated in `err`), finishes with `summed - err` (`KahanFinalize`, the sum itself once it is infinite) and merges states by adding their errors. `fsum` of 1e100, 1.0 and -1e100 is 1.0, where classic Kahan gives 0.0. The core's `COMPENSATED` order is classic Kahan (`kahanSum`, ruling 313), which duckdb-kahan-sum backs at 2.0.0; no table allows Neumaier's sum, and none needs to, since sverify reaches these functions only as black boxes.",
+    "These are DuckDB's own functions, which sverify reaches only as black boxes (`python/src/sverify/black_box.py`, `engines/duckdb/Sverify/DuckDB/Boxes.lean`): their only law is `nonNull`, which a NaN and an infinity both meet, so no theorem about a plan that calls them changes, and no profile row reads them. The model's `AggFn.fsum` is not this function: it is written as DuckDB's `SUM`, which the probe shows unchanged. It supersedes `duckdb-kahan-sum` for 2.0.1: its infinite-input claim and its algorithm (both true at 2.0.0)."
   ],
   "reference": "A black box is the engine's own function; Lean has no evaluator for an aggregate black box (`evalAgg` is `unevaluated`).",
   "status": "no-finding",
@@ -32,6 +33,31 @@
           "probe": "sum-avg-infinities"
         }
       ]
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/probes/facts_2_0_1.py",
+          "sql": "SELECT fsum(x), sum(x) FROM (VALUES (1e100), (1.0), (-1e100)) t(x)",
+          "observed": "[(1.0, 0.0)]"
+        }
+      ],
+      "notes": "At 2.0.1 `fsum` is Neumaier's summation, not classic Kahan: 1.0 here, where classic Kahan gives 0.0 and `sum` gives 0.0. DuckDB 2.0.1 rewrote `KahanAddInternal` as TwoSum (`err -= rounding`), finishes with `summed - err` (`KahanFinalize`) and merges states by adding their errors (#2827, ruling 313)."
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "source-reading",
+      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
+      "evidence": [
+        {
+          "url": "https://github.com/duckdb/duckdb/blob/v2.0.1/extension/core_functions/include/core_functions/aggregate/sum_helpers.hpp",
+          "note": "KahanAddInternal (Neumaier's TwoSum), KahanFinalize, KahanSumState::Combine"
+        }
+      ],
+      "notes": "Read at tag v2.0.1 beside v2.0.0: the comment reads \"Neumaier summation: the exact rounding error of each addition (TwoSum) is accumulated in err\"."
     }
   ],
   "issues": [

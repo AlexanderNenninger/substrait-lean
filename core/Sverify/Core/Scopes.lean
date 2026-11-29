@@ -96,6 +96,32 @@ def floorDiffers : List Value → Bool
 /-- Is an integer `SUM` of `vs` outside 64 bits? -/
 def sumOverflows (vs : List Value) : Bool := !inI64 (intSum vs)
 
+/-- A literal without lists or structs. -/
+def Value.scalar : Value → Bool
+  | .list _ | .struct _ => false
+  | _ => true
+
+/-- `=` and `<` against a scalar read the other side's canonical value
+(ruling 305, N1). -/
+theorem cmp_canonV_left {f : BinFn} (hf : f = .eq ∨ f = .lt) (w : Value) {v : Value}
+    (hv : v.scalar = true) : BinFn.apply f w.canonV v = BinFn.apply f w v := by
+  rcases hf with rfl | rfl <;> cases w <;> cases v <;>
+    simp_all [Value.scalar, Value.canonV, BinFn.apply, FloatCode.canon_idem]
+
+theorem cmp_canonV_right {f : BinFn} (hf : f = .eq ∨ f = .lt) (w : Value) {v : Value}
+    (hv : v.scalar = true) : BinFn.apply f v w.canonV = BinFn.apply f v w := by
+  rcases hf with rfl | rfl <;> cases w <;> cases v <;>
+    simp_all [Value.scalar, Value.canonV, BinFn.apply, FloatCode.canon_idem]
+
+/-- Is the call `=` or `<` of two scalars? It reads no zero's sign: the
+reference compares canonical values (`cmp_canonV_left`, `cmp_canonV_right`),
+IEEE's `==` and `<` hold `-0.0` and `0.0` equal, and so does every engine
+(`duckdb-float-signs`, `polars-zero-order`, `spark-zero-order`; ruling 305). A
+list or struct argument may still tell its elements' zeros apart. -/
+@[simp] def scalarCmp : Ctor → List Value → Bool
+  | .bin .eq, [a, b] | .bin .lt, [a, b] => a.scalar && b.scalar
+  | _, _ => false
+
 /-- Can a call of `c` show a zero's sign? Not the connectives and `IS NULL`, whose
 results are booleans that a zero of either sign gives alike (ruling 282, C1). -/
 def zeroSignReads : Ctor → Bool
@@ -140,8 +166,9 @@ def optionScope (o : String) (c : Ctor) (args : List Value) : Bool :=
         (f == .fdiv && FloatCode.canon a == 0 && FloatCode.canon b == 0)
     | .agg f, vs => !Value.anyNaN vs && f.nanCase vs
     | _, _ => false
-  -- A zero argument or a zero result (underflow, `x − x`, a sum rounding to zero).
-  | "zero_sign" => zeroSignReads c && (Value.anyZero args || r.hasZero)
+  -- A zero argument or a zero result (underflow, `x − x`, a sum rounding to
+  -- zero), at a call that can show its sign: not `=` or `<` of scalars.
+  | "zero_sign" => zeroSignReads c && !scalarCmp c args && (Value.anyZero args || r.hasZero)
   -- The reference's result is a zero (`round(-0.4)`, `ceil(-0.4)`).
   | "round_zero_sign" => r.hasZero
   -- `power` of `±1` to `±∞`, or of `1` to NaN (D40).
@@ -160,14 +187,19 @@ def optionScope (o : String) (c : Ctor) (args : List Value) : Bool :=
   | "char_set" => true
   | "null_handling" => args.any (· == .null)
   | "date_range" => iss == some .overflow
-  | "time_interval_months" => true
+  -- Months added to a TIME, which the parser refuses (`Parse.temporalArith`): no call.
+  | "time_interval_months" => false
   -- A list among the arguments: `MIN`, `MAX` and `list_lt` of anything else order no list (#2439).
   | "list_null_order" => args.any Value.mayList
   -- Aggregates, windows and relations.
   | "sum_order" => true
   | "stat_algo" => true
   | "window_sum_algo" => true
-  | "stat_degenerate" => true
+  -- The reference's NULL branches and the one-value population variance of a
+  -- NaN or an infinity (`AggFn.degenerate`, ruling 295).
+  | "stat_degenerate" => match c with
+    | .agg f => f.degenerate args
+    | _ => true
   -- An `AVG` with an integer result (`AggFn.iavg`): a `SUM` never meets it.
   | "avg_int_result" => c == .agg .iavg
   | "quantile_interp" => true
@@ -188,14 +220,21 @@ def optionScope (o : String) (c : Ctor) (args : List Value) : Bool :=
   | _ => true
 
 /-- Can option `o` apply to a call of `c` at all? A call reads only its
-group's options that apply to it (`ctorReads`). -/
+group's options that apply to it (`ctorReads`). `time_interval_months` is
+months added to a TIME, which the parser refuses (`Parse.temporalArith`), so
+it applies to no call: `addMonths` adds them to a date or a timestamp. -/
 def optionApplies (o : String) (c : Ctor) : Bool :=
   match o with
   | "avg_int_result" => c == .agg .iavg
   | "empty_group_aggregates" => match c with | .agg _ => true | _ => false
   | "zero_sign" => zeroSignReads c
   | "string_positions" => positionReads c
+  | "time_interval_months" => false
   | _ => true
+
+-- Date arithmetic does not read `time_interval_months` (#2545).
+#guard letI := Boxes.Ambient.none; [Ctor.bin .dateAdd, .un (.addMonths 1 false), .un (.addMonths 1 true), .bin .dateDiff,
+  .un (.bucket 1 0)].all fun c => !optionApplies "time_interval_months" c
 
 /-- An option applies wherever a call may be in its scope. -/
 theorem optionApplies_of_scope {o : String} {c : Ctor} {args : List Value}
@@ -204,8 +243,9 @@ theorem optionApplies_of_scope {o : String} {c : Ctor} {args : List Value}
   split
   · simpa [optionScope] using h
   · cases c <;> simp_all [optionScope]
-  · simp only [optionScope, Bool.and_eq_true] at h; exact h.1
+  · simp only [optionScope, Bool.and_eq_true] at h; exact h.1.1
   · simpa [optionScope] using h
+  · simp [optionScope] at h
   · rfl
 
 /-- The options whose scope is stated above, in the catalogue's order. -/
@@ -254,6 +294,14 @@ def scopedOptions : List String :=
 #guard letI := Boxes.Ambient.none;
   optionScope "list_null_order" (.agg .max) [.list [.int 1, .null], .list [.int 1]] &&
     !optionScope "list_null_order" (.agg .max) [.int 1, .int 2, .null]
+
+-- `=` and `<` of two scalars read no zero's sign (ruling 305, N2), so `x = NaN` is exact under
+-- a table with `zero_sign = IEEE`; of a list holding `-0.0`, and in arithmetic, they still do.
+#guard letI := Boxes.Ambient.none;
+  !optionScope "zero_sign" (.bin .eq) [.float FloatCode.negZero, .float 0] &&
+    !optionScope "zero_sign" (.bin .lt) [.float FloatCode.negZero, .float 0] &&
+    optionScope "zero_sign" (.bin .eq) [.list [.float FloatCode.negZero], .list [.float 0]] &&
+    optionScope "zero_sign" (.bin .fadd) [.float FloatCode.negZero, .float 0]
 
 -- `pow_one_inf` is `power`'s alone (D40): it sits on the group of `power` and on no other, and
 -- `atan2`, whose `zero_sign` is not the unary functions', has a group of its own (ruling 163).

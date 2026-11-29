@@ -1,0 +1,20 @@
+{
+  "id": "F300",
+  "date": "2026-11-29",
+  "decided_by": "fable",
+  "scope": "reference-semantics",
+  "status": "in-force",
+  "summary": "The zero sign of every double result and the sign of every NaN is promised only up to its class; `abs` of a double gives IEEE's value under D75; the row ordinal is dropped under every lens whose `rows` is not `sequence`; Polars's `ieee_zero_sum` and `ieee_zero_power` rows go.",
+  "amends": [
+    "D31",
+    "D36",
+    "D47",
+    "D48"
+  ],
+  "amended_by": [
+    "F301",
+    "F307"
+  ],
+  "source": "fable-ruling-300-strictness-audit.md",
+  "note": "Q1-Q5 and the bugs B1-B3. Ruling 298's W1 is amended to allow a relation for an engine whose member is not a function of the inputs. Q4's ordinal rule is narrowed by ruling 307. The maintainer's side is U-2026-11-29-equivalence-classes."
+}

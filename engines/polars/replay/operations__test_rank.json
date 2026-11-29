@@ -1,0 +1,48 @@
+{
+  "polars": "py-2.1.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_rank.py",
+  "license": "MIT",
+  "module": "operations__test_rank",
+  "summary": {
+    "agree": 2,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 0,
+    "unproved": 0,
+    "skipped": 6
+  },
+  "results": {
+    "test_rank_df": {
+      "outcome": "skipped",
+      "reason": "translator: Function Rank"
+    },
+    "test_rank_nulls": {
+      "outcome": "skipped",
+      "reason": "translator: Function Rank"
+    },
+    "test_rank_random_expr": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Function"
+    },
+    "test_rank_random_series": {
+      "outcome": "skipped",
+      "reason": "translator: Function Rank"
+    },
+    "test_rank_series": {
+      "outcome": "skipped",
+      "reason": "translator: Function Rank"
+    },
+    "test_rank_so_4109[False]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_rank_so_4109[True]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_rank_string_null_11252": {
+      "outcome": "skipped",
+      "reason": "translator: Function Rank"
+    }
+  }
+}

@@ -55,7 +55,7 @@ the project's one axiom (the trusted table below).
 | `Lowering.duckdb_exact` | Each generated lowering entry is exact | `DuckDB/LoweringOn.lean` | propext, Classical.choice, Quot.sound |
 | `liftDuckDB.total` | The lift of DuckDB's SQL covers every generated entry | `DuckDB/Lift/Duckdb.lean` | propext, Classical.choice, Quot.sound |
 | `Engine.duckdb_sound` | A proved contract holds on the model of DuckDB (default settings), given `NoRaiseSide`, which an empty `Rel.mayIssues` discharges (`Engine.duckdb_noRaise_of_mayIssues`). The model differs from the reference only in its scalar functions: its relational behaviour is the reference's, and that the engine runs it is the assumption `Engine.Runs` ([below](#the-trusted-parts-in-detail)) | `DuckDB/Engine.lean` | propext, Classical.choice, Quot.sound |
-| `Engine.polars_sound` | … on the model of Polars, given `PolarsSide`: the plan lowered by exact entries (`Rel.ExactOnB`, decided by the checker) and `GuardFreeSide`, or the lowered plan not raising (`NoRaiseSide`); `GuardFreeSide`'s plan part the checker decides (`Engine.GuardFreePlan`) and whose data part is assumed of the data (`Engine.GuardFreeData`) (scalar functions; the model's relational behaviour is the reference's, and that the engine runs it is `Engine.Runs`) | `Polars/Engine.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
+| `Engine.polars_sound` | … on the model of Polars, given `PolarsSide`: the plan lowered by exact entries (`Rel.ExactOnB`) or by entries exact where the inputs' descriptions bound their operands (`Rel.ExactOnAB`), both decided by the checker, and `GuardFreeSide`, or the lowered plan not raising (`NoRaiseSide`); `GuardFreeSide`'s plan part the checker decides (`Engine.GuardFreePlan`) and whose data part is assumed of the data (`Engine.GuardFreeData`) (scalar functions; the model's relational behaviour is the reference's, and that the engine runs it is `Engine.Runs`) | `Polars/Engine.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
 | `Engine.spark_sound` | … on the model of Spark, given `SparkSide`: a catalog of doubles, a plan whose constants are doubles (the checker's check), and either `GuardFreeSide` for a plan without IEEE division, whose plan part the checker decides (`Engine.GuardFreePlan`) and whose data part is assumed of the data (`Engine.GuardFreeData`), or `NoRaiseSide`, every guard kept (scalar functions; the model's relational behaviour is the reference's, and that the engine runs it is `Engine.Runs`) | `Spark/Engine.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
 | `Engine.contract_sound_runs` | … on an engine's run, given the engine runs its model (`Engine.Runs`) | `Sound.lean` | propext, Classical.choice, Quot.sound |
 | `Engine.contract_sound_runs_near` | … on an engine's run with open float rows, given `Rel.FloatOpenSafeP` over its table, which `Rel.floatOpenSafeP_aggregate` discharges for a root aggregate's double `SUM` and `AVG`, and `Rel.floatOpenSafeP_of_noDouble` for a closed plan without doubles; other shapes are #929's | `Sound.lean` | propext, Classical.choice, Quot.sound |
@@ -127,11 +127,6 @@ Each limit below names the theorem that is missing and where it is tracked.
 Sverify's words claim no more than these theorems give
 ([#1484](https://github.com/AlexanderNenninger/substrait-lean/issues/1484)).
 
-- Spark's `ROUND` and `BROUND` give `0.0` at the input `-0.0`, where the
-  reference keeps `-0.0`, and `Profile.spark` states the reference's value, so
-  `sparkOn.fround_native`, `sparkOn.froundEven_native` and `sparkOn.froundTo_native`
-  state a zero Spark does not give. It shows only under `zeros="exact"`; the
-  profile's fix is [#2685](https://github.com/AlexanderNenninger/substrait-lean/issues/2685).
 - The engine models are the reference's relational evaluator with each
   engine's scalar functions. A proof on an engine is a proof on that model:
   DuckDB's, Polars's and Spark's lowerings are generated and proved against
@@ -293,7 +288,9 @@ Sverify's words claim no more than these theorems give
   `contract_sound_all` on the data, for any data with the request's tables
   that meets its schemas, preconditions, keys and row caps; what it leaves
   trusted is the step before and after: `parse` (JSON to plans, and
-  `schemaEnv`, the declared types as abstract values), `Report.json`, the
+  `schemaEnv`, the declared types as abstract values; a decimal column's
+  declared precision is among them, and Polars's guard-free decimal products
+  rest on it, `Polars.dmulSafe`), `Report.json`, the
   `--serve` loop and `runOn` that call `check` and print its report, and
   `underProfile`, which marks a request under an engine's profile pending
   and returns the reference's report (an engine's own report waits for
@@ -340,7 +337,8 @@ Sverify's words claim no more than these theorems give
   condition on one input of a join before any pair exists (a pushed-down
   filter, a hash join's key), and the facts record what each engine does
   ([duckdb-exec-filter-pushdown](../engines/duckdb/facts/duckdb-exec-filter-pushdown.json),
-  [DD-7](../upstream/bugs/DD-7.json); `Safety.lean`'s header).
+  [polars-raising-constant](../engines/polars/facts/polars-raising-constant.json),
+  and [DD-7](../upstream/bugs/DD-7.json) at DuckDB 2.0.0; `Safety.lean`'s header).
 - Doubles. Lean's `Float` is an opaque `extern` to C `double`, trusted to be
   IEEE binary64 where the model still calls it: `pow`, `log` and the other
   libm functions. The conversions between integers, decimals
@@ -384,6 +382,7 @@ Sverify's words claim no more than these theorems give
   | DuckDB's `split_part(s, t, 1)` (`sverify_split_first`) | a string and an empty `t` (`Lowering.splitExcepted`) | the first code point, where the reference gives `s` | duckdb-split-part | `Lowering.split_native_not_excepted` | — |
   | Polars's `str.find` (`strpos`) | every input | a 0-based byte offset, NULL when absent | polars-strpos | no entry calls it (`Polars/Engine.lean`'s `#guard`) | — |
   | Polars's `str.slice` (`substring`) | a string and an offset outside `Text.substrInRange` (`Polars.sliceExcepted`) | clips the window, where the reference raises | polars-substring-range | `Polars.substr_native_not_excepted` | — |
+  | Polars's `%` of doubles (`fmod`) | doubles where Polars's `x - y * floor(x / y)` differs from `fmod` (`Polars.fmodExcepted`) | floors, rounds each operation, and gives `0.0` for a zero remainder, where the reference's `fmod` truncates exactly and keeps the dividend's sign | polars-double-modulus | `Lowering.polars_no_fmod` (no entry calls it) | none: no `fp.mod` option covers the rounding; one is after 1.0 (ruling 259, B) |
   | Spark's `CAST(x AS BIGINT)` (`ftoi`) | the double 2⁶³ (`Spark.ftoiExcepted`) | 2⁶³ − 1, where the reference raises | spark-cast-double-to-int | `Spark.ftoi_native_not_excepted` | — |
   | Spark's `TRY_CAST(x AS BIGINT)` (`ftoiOrNull`) | the double 2⁶³ | 2⁶³ − 1, where the reference gives NULL | spark-cast-double-to-int | `Spark.ftoi_native_not_excepted` | — |
   | DuckDB's `CAST` of a decimal to an integer (`dtrunc k`) | a decimal that is not an integer at scale `k` (`DuckDB.dtruncExcepted`) | rounds half away from zero, where the reference truncates | duckdb-R9, duckdb-decimal-trunc | `Lowering.dtrunc_native_not_excepted` | covered by `cast.num`'s `float_to_int`; the profile statement deferred for proof cost |
@@ -391,8 +390,23 @@ Sverify's words claim no more than these theorems give
   The `dtrunc` entry's `x − x % 10ᵏ` is written `trunc(x)`, which duckdb-decimal-trunc
   shows is that value at every one of the 779 decimal types.
 
-  Polars's `%` of doubles and its Int128 product join the table in the next
-  change to each (#2641).
+  Polars's Int128 product joins the table in the next change to it (#2641).
+- Where a profile keeps the reference's member of a class the reference leaves open,
+  though the engine gives another member ("within an open class", ruling 298). The
+  engine's own function is written as data beside the profile and proved equal to the
+  profile's after `canon` on every input. The class is only for an option whose tool is
+  `leaveOpen`, observed up to `canon`, whose scope covers the inputs; a `#guard` checks
+  both (`Spark/Engine.lean`). What is trusted: `Engine.Sound` for Spark speaks of the
+  model, whose member is the reference's, and real Spark gives the other member of the
+  class at these calls, within the class (D47 rule 1, as amended). A later call that reads
+  the member (IEEE division's divisor and `atan2`'s first argument: the reference's
+  readers, which a `#guard` computes over the function table, modulo the reference's
+  issues, and pins) gives
+  the result for the member picked, and such a plan is not class-determined (D48):
+
+  | Function | Inputs | The engine's value | Fact | Lemma | Option |
+  |---|---|---|---|---|---|
+  | Spark's `ROUND`, `BROUND` and `ROUND(x, d)` (`fround`, `froundEven`, `froundTo d`) | the input `-0.0`, for `d ≥ -308` (`Spark.roundOwnExcepted`) | `+0.0`, the class's other member, where the reference keeps `-0.0` (`Spark.roundOwn`) | spark-round | `Spark.roundOwn_canon` | `round_zero_sign` |
 - The table formats' change feeds (`ChangeFeed`, `TableFormat.lean`), a
   hypothesis of `Rel.cdf_sound` wherever sverify reads a Delta change data
   feed; it is proved when the change is computed from two snapshots.

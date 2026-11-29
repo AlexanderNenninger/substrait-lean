@@ -18,13 +18,31 @@
   "description": "DuckDB has collations (`NOCASE`, `NOACCENT`), macros that shadow functions, and case-insensitive identifiers.",
   "reference": "The replay skips queries under a collation or macro, and follows the identifiers.",
   "status": "no-finding",
-  "evidence": "engine_test",
+  "evidence": "probe",
   "provenance": [
     {
       "checked_at": "2026-11-01",
       "method": "replay",
       "checked_by": "commit 20b02e9",
       "notes": "Recorded from the replay's translation of DuckDB's SQL to DataFusion's (`sverify_dev.slt.translate`)."
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/probes/facts_2_0_1.py",
+          "sql": "SELECT 'a' = 'A', 'a' COLLATE NOCASE = 'A', 'é' COLLATE NOACCENT = 'e'",
+          "observed": "[(False, True, True)]"
+        },
+        {
+          "file": "engines/duckdb/probes/facts_2_0_1.py",
+          "sql": "SELECT MyCol FROM (SELECT 1 AS mycol)",
+          "observed": "[(1,)]"
+        }
+      ],
+      "notes": "DuckDB 2.0.1 gives what the fact states."
     }
   ]
 }

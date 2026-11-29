@@ -24,9 +24,7 @@ from ibis import _
 
 import sverify as sv
 from sverify import report_json, routes
-from sverify.errors import PreconditionError, ProfilePendingWarning, RouteError
-
-pytestmark = pytest.mark.filterwarnings("ignore::sverify.errors.ProfilePendingWarning")
+from sverify.errors import PreconditionError, RouteError
 
 ENGINES = ("duckdb", "polars")
 DIVIDENDS = [-7, 2, 4, 3, -1, 5, 6]
@@ -276,9 +274,9 @@ def _non_negative(con) -> sv.engine.Connection:
 
 def test_b2_group_by_a_double_key_with_zeros_and_nan(con) -> None:
     """`GROUP BY` a double holding `-0.0`, `0.0` and NaN: NaN equality is
-    native, but Polars keeps the first zero it sees. Without
-    `zeros="canon"` the q-refinement check refuses Polars (or writes the
-    canon shim); with it, Polars refines up to `canon`."""
+    native, and Polars keeps the first zero it sees, a member of the key's
+    class, which the model admits (ruling 309 K2): Polars's route is exact
+    without `zeros="canon"` too."""
     z = sv.connect()
     z.put("d", pa.table({"x": [-0.0, 0.0, float("nan"), float("nan"), 1.0], "v": [1, 2, 3, 4, 5]}))
     d = z.table("d")
@@ -286,11 +284,11 @@ def test_b2_group_by_a_double_key_with_zeros_and_nan(con) -> None:
     exact = sv.verify(expr, ensures=[sv.equivalent(floats="plan")])
     assert exact.verdict == sv.Verdict.PROVED, str(exact)
     strict = routes.choose(exact, "polars")
-    assert (strict.refused and "zeros" in strict.why) or strict.cls == "shim", strict
+    assert not strict.refused and strict.cls == "exact", strict
     canon = sv.verify(expr, ensures=[sv.equivalent(zeros="canon")])
     out = run_both(canon, z)
     assert sorted(out["polars"].column("n").to_pylist()) == [1, 2, 2]
-    assert route_of(canon, "polars").cls == "observed"
+    assert route_of(canon, "polars").cls == "exact"
     assert route_of(canon, "duckdb").cls in ("exact", "observed")
 
 
@@ -433,10 +431,11 @@ def _floor_report(con, **kw) -> sv.Report:
 
 
 def test_f1_a_polars_request_runs_translated_on_polars(con) -> None:
-    """Route (a): the request is reported under the reference (#271), so the
-    plan reaches Polars by the translation, which computes the stated `FLOOR`."""
-    with pytest.warns(ProfilePendingWarning):
-        report = _floor_report(con)
+    """Route (a): the run rests on the portable route's verdict (ruling 308, V1),
+    so the plan reaches Polars by the translation, which computes the stated
+    `FLOOR`; the verdict under Polars's profile is `meaning` (#2545)."""
+    report = _floor_report(con)
+    assert report.meaning is not None and report.meaning.profile == "polars"
     assert report.verdict == sv.Verdict.PROVED and report.semantics == "portable", str(report)
     out = report.run(con, "polars", route="auto")
     r = report.routes["polars"]

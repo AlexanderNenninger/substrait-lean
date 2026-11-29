@@ -734,6 +734,68 @@ theorem Rel.exprRows_true (cat : Catalog) : ∀ r : Rel, r.ExprRows (fun _ => Tr
   | .cross a b | .unionAll a b => ⟨exprRows_true cat a, exprRows_true cat b⟩
   | .join a b _ _ | .semi a b _ _ => ⟨exprRows_true cat a, exprRows_true cat b, fun _ _ _ _ => trivial⟩
 
+/-- `P` holds of each expression of the plan at every row the reference evaluates it on: a
+filter's condition, a projection's expressions and an aggregate's keys and measures at their
+input's rows, a join's condition at its pairs. `Rel.ExprRows` with the expression in the
+predicate (`Rel.exprRowsAt_of`), as a per-node description of the input gives (ruling 296). -/
+def Rel.ExprRowsAt (P : Expr → Row → Prop) (cat : Catalog) : Rel → Prop
+  | .read _ | .values _ _ => True
+  | .filter r c => r.ExprRowsAt P cat ∧ ∀ row ∈ r.eval cat, P c row
+  | .project r es => r.ExprRowsAt P cat ∧ ∀ row ∈ r.eval cat, ∀ e ∈ es, P e row
+  | .aggregate r gs ms =>
+    r.ExprRowsAt P cat ∧ ∀ row ∈ r.eval cat, ∀ e ∈ gs ++ ms.flatMap Measure.exprs, P e row
+  | .emit r _ | .orderBy r _ | .distinct r | .unnest r _ | .window r _ _ _ | .fetch r _ _ =>
+    r.ExprRowsAt P cat
+  | .cross a b | .unionAll a b => a.ExprRowsAt P cat ∧ b.ExprRowsAt P cat
+  | .join a b _ on | .semi a b _ on =>
+    a.ExprRowsAt P cat ∧ b.ExprRowsAt P cat ∧ ∀ x ∈ a.eval cat, ∀ y ∈ b.eval cat, P on (x ++ y)
+
+theorem Rel.exprRowsAt_of {Q : Expr → Prop} {R : Row → Prop} {cat : Catalog} :
+    ∀ {r : Rel}, r.ExprRows R cat → (∀ e ∈ r.mappedExprs, Q e) →
+      r.ExprRowsAt (fun e row => Q e ∧ R row) cat
+  | .read _, _, _ | .values _ _, _, _ => trivial
+  | .filter _ c, hR, hQ => ⟨exprRowsAt_of hR.1 fun e he => hQ e (List.mem_cons_of_mem _ he),
+      fun row hr => ⟨hQ c (List.mem_cons_self ..), hR.2 row hr⟩⟩
+  | .project _ _, hR, hQ => ⟨exprRowsAt_of hR.1 fun e he => hQ e (List.mem_append_right _ he),
+      fun row hr e he => ⟨hQ e (List.mem_append_left _ he), hR.2 row hr⟩⟩
+  | .aggregate _ _ _, hR, hQ => ⟨exprRowsAt_of hR.1 fun e he => hQ e (List.mem_append_right _ he),
+      fun row hr e he => ⟨hQ e (List.mem_append_left _ he), hR.2 row hr⟩⟩
+  | .emit r _, hR, hQ | .orderBy r _, hR, hQ | .distinct r, hR, hQ | .unnest r _, hR, hQ
+  | .window r _ _ _, hR, hQ | .fetch r _ _, hR, hQ => exprRowsAt_of (r := r) hR hQ
+  | .cross _ _, hR, hQ | .unionAll _ _, hR, hQ =>
+    ⟨exprRowsAt_of hR.1 fun e he => hQ e (List.mem_append_left _ he),
+      exprRowsAt_of hR.2 fun e he => hQ e (List.mem_append_right _ he)⟩
+  | .join _ _ _ on, hR, hQ | .semi _ _ _ on, hR, hQ =>
+    ⟨exprRowsAt_of hR.1 fun e he => hQ e (List.mem_cons_of_mem _ (List.mem_append_left _ he)),
+      exprRowsAt_of hR.2.1 fun e he => hQ e (List.mem_cons_of_mem _ (List.mem_append_right _ he)),
+      fun x hx y hy => ⟨hQ on (List.mem_cons_self ..), hR.2.2 x hx y hy⟩⟩
+
+/-- `Rel.ExprRowsAt` of a weaker predicate, given a fact `Q` of each expression of the plan. -/
+theorem Rel.ExprRowsAt.imp_mapped {P P' : Expr → Row → Prop} {Q : Expr → Prop} {cat : Catalog}
+    (himp : ∀ e row, Q e → P e row → P' e row) :
+    ∀ {r : Rel}, r.ExprRowsAt P cat → (∀ e ∈ r.mappedExprs, Q e) → r.ExprRowsAt P' cat
+  | .read _, _, _ | .values _ _, _, _ => trivial
+  | .filter _ c, hP, hQ =>
+    ⟨Rel.ExprRowsAt.imp_mapped himp hP.1 fun e he => hQ e (List.mem_cons_of_mem _ he),
+      fun row hr => himp c row (hQ c (List.mem_cons_self ..)) (hP.2 row hr)⟩
+  | .project _ _, hP, hQ =>
+    ⟨Rel.ExprRowsAt.imp_mapped himp hP.1 fun e he => hQ e (List.mem_append_right _ he),
+      fun row hr e he => himp e row (hQ e (List.mem_append_left _ he)) (hP.2 row hr e he)⟩
+  | .aggregate _ _ _, hP, hQ =>
+    ⟨Rel.ExprRowsAt.imp_mapped himp hP.1 fun e he => hQ e (List.mem_append_right _ he),
+      fun row hr e he => himp e row (hQ e (List.mem_append_left _ he)) (hP.2 row hr e he)⟩
+  | .emit r _, hP, hQ | .orderBy r _, hP, hQ | .distinct r, hP, hQ | .unnest r _, hP, hQ
+  | .window r _ _ _, hP, hQ | .fetch r _ _, hP, hQ => Rel.ExprRowsAt.imp_mapped himp (r := r) hP hQ
+  | .cross _ _, hP, hQ | .unionAll _ _, hP, hQ =>
+    ⟨Rel.ExprRowsAt.imp_mapped himp hP.1 fun e he => hQ e (List.mem_append_left _ he),
+      Rel.ExprRowsAt.imp_mapped himp hP.2 fun e he => hQ e (List.mem_append_right _ he)⟩
+  | .join _ _ _ on, hP, hQ | .semi _ _ _ on, hP, hQ =>
+    ⟨Rel.ExprRowsAt.imp_mapped himp hP.1 fun e he =>
+        hQ e (List.mem_cons_of_mem _ (List.mem_append_left _ he)),
+      Rel.ExprRowsAt.imp_mapped himp hP.2.1 fun e he =>
+        hQ e (List.mem_cons_of_mem _ (List.mem_append_right _ he)),
+      fun x hx y hy => himp on _ (hQ on (List.mem_cons_self ..)) (hP.2.2 x hx y hy)⟩
+
 theorem leftJoinRowI_map {I : Impl} {on on' : Expr} {n : Nat} {ys : Relation} {x : Row}
     (h : ∀ y ∈ ys, on'.eval (x ++ y) I = on.eval (x ++ y)) :
     leftJoinRow on' n ys x I = leftJoinRow on n ys x := by
@@ -811,6 +873,91 @@ theorem aggregateEvalI_map {I : Impl} {f : Expr → Expr} {gs : List Expr} {ms :
     exact congrArg (k ++ ·) (List.map_congr_left fun m hmm =>
       hm m hmm _ fun _ hr => (List.mem_filter.mp hr).1)
 
+/-- **A plan whose expressions are exact on the rows they are evaluated on computes
+`Rel.eval`'s rows unless it raises**: `f` exact on each expression of the plan at each row
+`P` holds of, and `P` holds of every row the plan evaluates each expression on
+(`Rel.ExprRowsAt`), as a per-node description of its input gives (ruling 296). `f` must keep
+columns as they are (a measure's sort keys). -/
+theorem Rel.evalI_mapExprs_at {p : Profile} {f : Expr → Expr} {P : Expr → Row → Prop}
+    (hx : ∀ e row, P e row → Expr.ExactAt p (f e) e row)
+    (hf : ∀ i, f (.field i) = .field i) {cat : Catalog} :
+    ∀ {r : Rel}, r.ExprRowsAt P cat → ¬(r.mapExprs f).Raises p cat →
+      (r.mapExprs f).eval cat p.impl = r.eval cat
+  | .read _, _, _ | .values _ _, _, _ => rfl
+  | .filter r c, hR, h => by
+    simp only [mapExprs, Raises, not_or, not_exists, not_and] at h
+    have ih := evalI_mapExprs_at hx hf (r := r) hR.1 h.1
+    have h2 := h.2; rw [ih] at h2
+    simp only [mapExprs, eval, ih]
+    exact List.filter_congr fun row hr => by rw [(hx c row (hR.2 row hr)).eq (h2 row hr)]
+  | .project r es, hR, h => by
+    simp only [mapExprs, Raises, not_or, not_exists, not_and] at h
+    have ih := evalI_mapExprs_at hx hf (r := r) hR.1 h.1
+    have h2 := h.2; rw [ih] at h2
+    simp only [mapExprs, eval, ih, List.map_map]
+    exact List.map_congr_left fun row hr => congrArg (row ++ ·) (List.map_congr_left fun e he =>
+      (hx e row (hR.2 row hr e he)).eq (h2 row hr (f e) (List.mem_map_of_mem he)))
+  | .emit r _, hR, h | .orderBy r _, hR, h | .distinct r, hR, h
+  | .unnest r _, hR, h | .window r _ _ _, hR, h => by
+    simp only [mapExprs, Raises] at h
+    simp only [mapExprs, eval, evalI_mapExprs_at hx hf (r := r) hR h]
+  | .fetch r _ cnt, hR, h => by
+    simp only [mapExprs, Raises] at h
+    have ih := evalI_mapExprs_at hx hf (r := r) hR h
+    cases cnt <;> simp only [mapExprs, eval, ih]
+  | .cross a b, hR, h | .unionAll a b, hR, h => by
+    simp only [mapExprs, Raises, not_or] at h
+    simp only [mapExprs, eval,
+      evalI_mapExprs_at hx hf (r := a) hR.1 h.1,
+      evalI_mapExprs_at hx hf (r := b) hR.2 h.2]
+  | .join a b .inner on, hR, h => by
+    simp only [mapExprs, Raises, not_or, not_exists, not_and] at h
+    have iha := evalI_mapExprs_at hx hf (r := a) hR.1 h.1
+    have ihb := evalI_mapExprs_at hx hf (r := b) hR.2.1 h.2.1
+    have h2 := h.2.2; rw [iha, ihb] at h2
+    simp only [mapExprs, eval, iha, ihb]
+    exact List.filter_congr fun row hr => by
+      obtain ⟨x, hx', y, hy, rfl⟩ := mem_crossRows.mp hr
+      rw [(hx on _ (hR.2.2 x hx' y hy)).eq (h2 x hx' y hy)]
+  | .join a b .left on, hR, h => by
+    simp only [mapExprs, Raises, not_or, not_exists, not_and] at h
+    have iha := evalI_mapExprs_at hx hf (r := a) hR.1 h.1
+    have ihb := evalI_mapExprs_at hx hf (r := b) hR.2.1 h.2.1
+    have h2 := h.2.2; rw [iha, ihb] at h2
+    simp only [mapExprs, eval, iha, ihb, arity_mapExprs]
+    exact flatMap_congr fun x hx' => leftJoinRowI_map fun y hy =>
+      (hx on _ (hR.2.2 x hx' y hy)).eq (h2 x hx' y hy)
+  | .semi a b _ on, hR, h => by
+    simp only [mapExprs, Raises, not_or, not_exists, not_and] at h
+    have iha := evalI_mapExprs_at hx hf (r := a) hR.1 h.1
+    have ihb := evalI_mapExprs_at hx hf (r := b) hR.2.1 h.2.1
+    have h2 := h.2.2; rw [iha, ihb] at h2
+    simp only [mapExprs, eval, iha, ihb]
+    exact List.filter_congr fun x hx' => by
+      rw [hasMatchI_map fun y hy => (hx on _ (hR.2.2 x hx' y hy)).eq (h2 x hx' y hy)]
+  | .aggregate r gs ms, hR, h => by
+    simp only [mapExprs, Raises, not_or, not_exists, not_and] at h
+    have ih := evalI_mapExprs_at hx hf (r := r) hR.1 h.1
+    have h2 := h.2; rw [ih] at h2
+    simp only [mapExprs, eval, ih]
+    refine aggregateEvalI_map fun row hr e he => ?_
+    have hPe := hR.2 row hr e he
+    have hmem : ∀ e' ∈ gs.map f ++ (ms.map (Measure.mapExpr f)).flatMap Measure.exprs,
+        ¬e'.RaisesOn p row := h2 row hr
+    simp only [List.mem_append, List.mem_flatMap] at he
+    rcases he with he | ⟨m, hm, he⟩
+    · exact (hx e row hPe).eq (hmem _ (List.mem_append_left _ (List.mem_map_of_mem he)))
+    · have hin : ∀ e' ∈ (m.mapExpr f).exprs, ¬e'.RaisesOn p row := fun e' he' =>
+        hmem e' (List.mem_append_right _ (List.mem_flatMap.mpr ⟨_, List.mem_map_of_mem hm, he'⟩))
+      rw [Measure.mapExpr_exprs] at hin
+      simp only [Measure.exprs, List.mem_cons, List.mem_append, List.mem_map] at he
+      rcases he with (rfl | he) | ⟨k, _, rfl⟩
+      · exact (hx _ row hPe).eq (hin _ (List.mem_cons_self ..))
+      · exact (hx e row hPe).eq
+          (hin _ (List.mem_cons_of_mem _ (List.mem_append_left _ (List.mem_map_of_mem he))))
+      · rw [hf]; rfl
+
+
 /-- **A plan whose expressions are exact computes `Rel.eval`'s rows unless it
 raises.** `f` need only be exact on the expressions `Q` holds of, and `Q`
 holds of every expression the plan maps (`Rel.mappedExprs`): a partial
@@ -820,92 +967,11 @@ expression on (`Rel.ExprRows`): a lowering stated on rows of doubles. `f` must k
 columns as they are (a measure's sort keys). -/
 theorem Rel.evalI_mapExprs_rows {p : Profile} {f : Expr → Expr} {Q : Expr → Prop}
     {R : Row → Prop} (hx : ∀ e, Q e → ∀ row, R row → Expr.ExactAt p (f e) e row)
-    (hf : ∀ i, f (.field i) = .field i) {cat : Catalog} :
-    ∀ {r : Rel}, r.ExprRows R cat → (∀ e ∈ r.mappedExprs, Q e) → ¬(r.mapExprs f).Raises p cat →
-      (r.mapExprs f).eval cat p.impl = r.eval cat
-  | .read _, _, _, _ | .values _ _, _, _, _ => rfl
-  | .filter r c, hR, hQ, h => by
-    simp only [mappedExprs, List.mem_cons, forall_eq_or_imp] at hQ
-    simp only [mapExprs, Raises, not_or, not_exists, not_and] at h
-    have ih := evalI_mapExprs_rows hx hf (r := r) hR.1 hQ.2 h.1
-    have h2 := h.2; rw [ih] at h2
-    simp only [mapExprs, eval, ih]
-    exact List.filter_congr fun row hr => by rw [(hx c hQ.1 row (hR.2 row hr)).eq (h2 row hr)]
-  | .project r es, hR, hQ, h => by
-    simp only [mappedExprs, List.mem_append] at hQ
-    simp only [mapExprs, Raises, not_or, not_exists, not_and] at h
-    have ih := evalI_mapExprs_rows hx hf (r := r) hR.1 (fun e he => hQ e (.inr he)) h.1
-    have h2 := h.2; rw [ih] at h2
-    simp only [mapExprs, eval, ih, List.map_map]
-    exact List.map_congr_left fun row hr => congrArg (row ++ ·) (List.map_congr_left fun e he =>
-      (hx e (hQ e (.inl he)) row (hR.2 row hr)).eq (h2 row hr (f e) (List.mem_map_of_mem he)))
-  | .emit r _, hR, hQ, h | .orderBy r _, hR, hQ, h | .distinct r, hR, hQ, h
-  | .unnest r _, hR, hQ, h | .window r _ _ _, hR, hQ, h => by
-    simp only [mappedExprs] at hQ
-    simp only [mapExprs, Raises] at h
-    simp only [mapExprs, eval, evalI_mapExprs_rows hx hf (r := r) hR hQ h]
-  | .fetch r _ cnt, hR, hQ, h => by
-    simp only [mappedExprs] at hQ
-    simp only [mapExprs, Raises] at h
-    have ih := evalI_mapExprs_rows hx hf (r := r) hR hQ h
-    cases cnt <;> simp only [mapExprs, eval, ih]
-  | .cross a b, hR, hQ, h | .unionAll a b, hR, hQ, h => by
-    simp only [mappedExprs, List.mem_append] at hQ
-    simp only [mapExprs, Raises, not_or] at h
-    simp only [mapExprs, eval,
-      evalI_mapExprs_rows hx hf (r := a) hR.1 (fun e he => hQ e (.inl he)) h.1,
-      evalI_mapExprs_rows hx hf (r := b) hR.2 (fun e he => hQ e (.inr he)) h.2]
-  | .join a b .inner on, hR, hQ, h => by
-    simp only [mappedExprs, List.mem_cons, List.mem_append, forall_eq_or_imp] at hQ
-    simp only [mapExprs, Raises, not_or, not_exists, not_and] at h
-    have iha := evalI_mapExprs_rows hx hf (r := a) hR.1 (fun e he => hQ.2 e (.inl he)) h.1
-    have ihb := evalI_mapExprs_rows hx hf (r := b) hR.2.1 (fun e he => hQ.2 e (.inr he)) h.2.1
-    have h2 := h.2.2; rw [iha, ihb] at h2
-    simp only [mapExprs, eval, iha, ihb]
-    exact List.filter_congr fun row hr => by
-      obtain ⟨x, hx', y, hy, rfl⟩ := mem_crossRows.mp hr
-      rw [(hx on hQ.1 _ (hR.2.2 x hx' y hy)).eq (h2 x hx' y hy)]
-  | .join a b .left on, hR, hQ, h => by
-    simp only [mappedExprs, List.mem_cons, List.mem_append, forall_eq_or_imp] at hQ
-    simp only [mapExprs, Raises, not_or, not_exists, not_and] at h
-    have iha := evalI_mapExprs_rows hx hf (r := a) hR.1 (fun e he => hQ.2 e (.inl he)) h.1
-    have ihb := evalI_mapExprs_rows hx hf (r := b) hR.2.1 (fun e he => hQ.2 e (.inr he)) h.2.1
-    have h2 := h.2.2; rw [iha, ihb] at h2
-    simp only [mapExprs, eval, iha, ihb, arity_mapExprs]
-    exact flatMap_congr fun x hx' => leftJoinRowI_map fun y hy =>
-      (hx on hQ.1 _ (hR.2.2 x hx' y hy)).eq (h2 x hx' y hy)
-  | .semi a b _ on, hR, hQ, h => by
-    simp only [mappedExprs, List.mem_cons, List.mem_append, forall_eq_or_imp] at hQ
-    simp only [mapExprs, Raises, not_or, not_exists, not_and] at h
-    have iha := evalI_mapExprs_rows hx hf (r := a) hR.1 (fun e he => hQ.2 e (.inl he)) h.1
-    have ihb := evalI_mapExprs_rows hx hf (r := b) hR.2.1 (fun e he => hQ.2 e (.inr he)) h.2.1
-    have h2 := h.2.2; rw [iha, ihb] at h2
-    simp only [mapExprs, eval, iha, ihb]
-    exact List.filter_congr fun x hx' => by
-      rw [hasMatchI_map fun y hy => (hx on hQ.1 _ (hR.2.2 x hx' y hy)).eq (h2 x hx' y hy)]
-  | .aggregate r gs ms, hR, hQ, h => by
-    simp only [mappedExprs, List.mem_append] at hQ
-    simp only [mapExprs, Raises, not_or, not_exists, not_and] at h
-    have ih := evalI_mapExprs_rows hx hf (r := r) hR.1 (fun e he => hQ e (.inr he)) h.1
-    have h2 := h.2; rw [ih] at h2
-    simp only [mapExprs, eval, ih]
-    refine aggregateEvalI_map fun row hr e he => ?_
-    have hQe : Q e := hQ e (.inl (List.mem_append.mp he))
-    have hRr := hR.2 row hr
-    have hmem : ∀ e' ∈ gs.map f ++ (ms.map (Measure.mapExpr f)).flatMap Measure.exprs,
-        ¬e'.RaisesOn p row := h2 row hr
-    simp only [List.mem_append, List.mem_flatMap] at he
-    rcases he with he | ⟨m, hm, he⟩
-    · exact (hx e hQe row hRr).eq (hmem _ (List.mem_append_left _ (List.mem_map_of_mem he)))
-    · have hin : ∀ e' ∈ (m.mapExpr f).exprs, ¬e'.RaisesOn p row := fun e' he' =>
-        hmem e' (List.mem_append_right _ (List.mem_flatMap.mpr ⟨_, List.mem_map_of_mem hm, he'⟩))
-      rw [Measure.mapExpr_exprs] at hin
-      simp only [Measure.exprs, List.mem_cons, List.mem_append, List.mem_map] at he
-      rcases he with (rfl | he) | ⟨k, _, rfl⟩
-      · exact (hx _ hQe row hRr).eq (hin _ (List.mem_cons_self ..))
-      · exact (hx e hQe row hRr).eq
-          (hin _ (List.mem_cons_of_mem _ (List.mem_append_left _ (List.mem_map_of_mem he))))
-      · rw [hf]; rfl
+    (hf : ∀ i, f (.field i) = .field i) {cat : Catalog} {r : Rel} (hR : r.ExprRows R cat)
+    (hQ : ∀ e ∈ r.mappedExprs, Q e) (h : ¬(r.mapExprs f).Raises p cat) :
+    (r.mapExprs f).eval cat p.impl = r.eval cat :=
+  evalI_mapExprs_at (P := fun e row => Q e ∧ R row) (fun e row h => hx e h.1 row h.2) hf
+    (exprRowsAt_of hR hQ) h
 
 /-- **A plan of exact expressions computes `Rel.eval`'s rows unless it
 raises.** `f` must keep columns as they are (a measure's sort keys). -/

@@ -400,17 +400,17 @@ where the two profiles differ, published in
 one, which Substrait could close with an option, are on the
 [upstream ledger](https://alexandernenninger.github.io/substrait-lean/ledgers/spec-gaps.html) as `ST` entries.
 
-## 9. Polars's profile, still pending
+## 9. Polars's own profile
 
 Polars floors integer `//` and `%`, so `-7 % 2` is `1` there. A plan checked
 under Polars's own profile (the
-[engine profiles](engine-profiles.md) page describes it) would
-prove a postcondition that holds only of the floored remainder. The checker
-does not report under that profile yet, so
-`semantics="polars"` gives the reference's report with a
-`ProfilePendingWarning`. The plan still states `division_type: FLOOR`, which
-the core reads as the floored remainder, so the proof holds, and the plan runs
-on Polars by the translated route:
+[engine profiles](engine-profiles.md) page describes it) proves a
+postcondition that holds only of the floored remainder.
+`semantics="polars"` gives the verdict under that profile as `Report.meaning`,
+and the rest of the report is the portable route's, which the run takes. The
+plan states `division_type: FLOOR`, which the core reads as the floored
+remainder, so the proof holds, and the plan runs on Polars by the translated
+route:
 
 ```python
 con.put("signed", pa.table({"x": [-7, -2, 3, 8]}))
@@ -429,8 +429,7 @@ print(parity.routes["polars"].taken)
 # translated
 ```
 
-Only the report's profile is pending: the floored remainder holds on the
-run. A zero divisor and integer
+The floored remainder holds on the run. A zero divisor and integer
 overflow raise under the reference, so `verify` infers the same preconditions.
 [engine-profiles.md](engine-profiles.md#polars-as-a-profile) says which choices
 the profile takes from Polars.
@@ -515,7 +514,7 @@ The most common, and what sverify does about each:
 | Integer overflow | Polars wraps silently; DuckDB raises; Snowflake's NUMBER(38) doesn't overflow | an error at the declared width, reported as `may fail` unless a precondition rules it out; at the probed versions DuckDB and Spark raise there ([DuckDB](../engines/duckdb/facts/duckdb-R15-int-arith.json), [Spark](../engines/spark/facts/spark-int-arith.json)) and sverify guards Polars ([Polars](../engines/polars/facts/polars-int-arith.json)). A `SUM` that may overflow is assumed to fit (inferred) and checked on the data before the run |
 | NaN | in SQL engines NaN equals itself and is above every number (`NaN > 30` is TRUE); in Python and pandas it compares False | one NaN, as SQL engines have it, on every engine; contracts see it (`~_.v.isnan()` is refused unless proved; `isnan()` of NULL is NULL, so a column that may be NULL asks for `(~_.v.isnan()).fill_null(True)`) |
 | `NOT IN` with a NULL | standard SQL returns no rows | refused; write an anti join |
-| Guards that don't guard | DuckDB and Polars evaluate both operands of `AND` and `OR`, so `WHERE n <> 0 AND x / n > 1` can still fail; DuckDB evaluates a `CASE`'s constant conditions while it plans the query | the runtime-error analysis only counts guards that hold: a `CASE` branch, `NULLIF`, a filter below a projection ([Guards](how-to-guards.md#guards)); a constant that raises makes the whole plan raise |
+| Guards that don't guard | DuckDB and Polars evaluate both operands of `AND` and `OR`, so `WHERE n <> 0 AND x / n > 1` can still fail; Polars evaluates a constant `when` branch once for the whole query, so it raises even where no row takes it | the runtime-error analysis only counts guards that hold: a `CASE` branch, `NULLIF`, a filter below a projection ([Guards](how-to-guards.md#guards)); a constant that raises makes the whole plan raise |
 | NULL ordering | PostgreSQL and Snowflake put NULLs last ascending and first descending, DuckDB last both ways, Spark first ascending, a Polars sort first | every `ORDER BY` says where NULLs go |
 
 Front ends change meaning too: the catalogue found Ibis rewriting TPC-H Q11's

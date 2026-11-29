@@ -80,6 +80,11 @@ def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line("markers", "backend(name): the backend a test runs under")
     config.addinivalue_line("markers", "slow: left out of `poe test`, run by CI and `poe test-all`")
     config.addinivalue_line("markers", "chaos: crash injection, only run by `-m chaos`")
+    config.addinivalue_line(
+        "markers",
+        "polars_uninspectable: its Polars plan is longer than Polars's plan formatter "
+        "takes (PL-20), so the streaming check skips it: an exact double sum's limb state",
+    )
     config._lift_refused = []  # type: ignore[attr-defined]
     for name in BACKENDS:
         config.addinivalue_line("markers", f"{name}: set from the test's backend")
@@ -245,25 +250,26 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 
 
 @pytest.fixture(autouse=True)
-def _polars_plans_stream(monkeypatch: pytest.MonkeyPatch) -> None:
+def _polars_plans_stream(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest) -> None:
     """Every plan the tests run on Polars runs on the streaming engine with no
     node on the in-memory engine but those `ALLOWED_FALLBACKS` lists, each
     an operation Polars 2.1.0 cannot stream (#444). A new fallback fails the
-    test that meets it."""
+    test that meets it, and so does a plan Polars cannot describe, except in
+    a test marked `polars_uninspectable` (#2801)."""
     try:
         from sverify_polars import engine as polars_engine
     except ImportError:
         return
     collect = polars_engine.collect
+    uninspectable = request.node.get_closest_marker("polars_uninspectable") is not None
 
     def checked(lf):
         try:
             found = polars_engine.disallowed_fallbacks(lf)
         except Exception:  # noqa: BLE001 - the plan's own error comes from `collect`
             found = []
-        # A plan with an expression too long for Polars's plan formatter
-        # cannot be inspected; `streaming="require"` refuses those.
-        found = [n for n in found if n != polars_engine.UNINSPECTABLE]
+        if uninspectable:
+            found = [n for n in found if n != polars_engine.UNINSPECTABLE]
         if found:
             raise AssertionError(
                 "the streaming plan runs these nodes on the in-memory engine, which "

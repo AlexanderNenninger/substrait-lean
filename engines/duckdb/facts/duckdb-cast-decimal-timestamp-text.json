@@ -35,6 +35,18 @@
           "observed": "-0.500, 0.500000000000000000, -0.5000000000000000000000000000000000000 (widening by one digit of precision gives the integer part; DECIMAL(38,38) cannot be widened)"
         }
       ]
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/probes/facts_replay.py",
+          "note": "each recorded SQL query of this fact, run again: python facts_replay.py duckdb-cast-decimal-timestamp-text"
+        }
+      ],
+      "notes": "DuckDB 2.0.1 gives what is recorded at 2.0.0 for each of the 4 recorded queries (a multi-statement entry checked statement by statement)."
     }
   ],
   "issues": [

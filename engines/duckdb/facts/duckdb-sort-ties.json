@@ -174,10 +174,22 @@
       "evidence": [
         {
           "sql": "CREATE TABLE w AS SELECT i, i % 10 k FROM range(1000000) r(i); SELECT i FROM w ORDER BY k; SELECT row_number() / ntile(7) / lag(i) OVER (ORDER BY k) FROM w; SELECT list(i ORDER BY k) FROM w  -- five runs each per SET threads = 1, 4",
-          "observed": "threads = 1: the same result in all five runs for each, but not the input order (row_number 1 … 5 go to i = 20, 40, 30, 0, 10); threads = 4: five distinct results in five runs for each; ORDER BY k LIMIT 5 gives 0, 10, 20, 30, 40 every time at both"
+          "observed": "threads = 1: the same result in all five runs for each, but not the input order (row_number 1 … 5 go to i = 20, 40, 30, 0, 10); threads = 4: five distinct results in five runs for each; ORDER BY k LIMIT 5 gives 0, 10, 20, 30, 40 every time at both (at 2.0.1 it varied at 4 threads: 2 of 5 runs gave 122880, 122890, 122900, 122910, 122920)"
         }
       ],
       "notes": "A scratch script outside the harness, since the results vary run to run."
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/probes/facts_replay.py",
+          "note": "python facts_replay.py duckdb-sort-ties, five runs at threads = 1 and threads = 4"
+        }
+      ],
+      "notes": "DuckDB 2.0.1: ties come in a different order run to run at 4 threads and repeat at 1 thread, as recorded; the top-N's LIMIT 5 is no longer stable at 4 threads (2 of 5 runs differed), which the `tie_order` row's rerun (`tiesPermuted`) already allows."
     }
   ]
 }

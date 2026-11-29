@@ -86,9 +86,6 @@ Warnings:
   although its contract is not proved; `.report` has the details.
 * `InferredWarning`: an inferred precondition is assumed
   (`on_inferred="warn"`); `.report` has the details.
-* `ProfilePendingWarning`: `verify` was asked for an engine's own profile
-  the checker has no report under yet (#1288); the report is the
-  reference's.
 * `ProfilePluginWarning`: an entry point of `sverify.profiles` did not load
   a `ProfilePlugin`, and is skipped.
 """
@@ -103,7 +100,7 @@ from sverify._unsupported import (
     UnsupportedError,
 )
 from sverify.conditions import PreconditionError
-from sverify.contracts import CompositionError, ProfilePendingWarning, UnprovedWarning
+from sverify.contracts import CompositionError, UnprovedWarning
 from sverify.engine import CheckerVersionError, SQLError
 from sverify.incremental import AuditError, NotIncrementalError, SchemaError
 from sverify.io._common import ConcurrentWriteError
@@ -146,7 +143,6 @@ __all__ = [
     "SecretError",
     "SQLError",
     "SverifyError",
-    "ProfilePendingWarning",
     "ProfilePluginWarning",
     "SverifyWarning",
     "UnprovedWarning",

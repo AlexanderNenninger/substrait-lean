@@ -539,9 +539,9 @@ def verify(
             inside an Ibis transformation keeps its own `semantics`. Unstated
             (None), it is `"duckdb"` for a transformation whose SQL is all
             `sv.sql(..., semantics="duckdb")`, else `"portable"`.
-            `"polars"` and `"spark"` name the engine's own profile, under
-            which the checker has no report yet (#2545): `verify` warns
-            `ProfilePendingWarning` and returns the reference's report
+            `"polars"` and `"spark"` name the engine's own profile: the
+            report's `meaning` is the verdict under it, and the rest of the
+            report is the portable route's, which runs rest on
             (`Report.semantics` is `"portable"`).
             `"substrait"` checks an Ibis transformation under Substrait's
             own semantics (`Profile.substrait`): the proof under the
@@ -762,12 +762,6 @@ def infer_bounds(
 
 
 OnUnproved = Literal["error", "check", "warn"]
-
-
-class ProfilePendingWarning(_SverifyWarning):
-    """`verify` was asked for an engine's own profile (`semantics="spark"`)
-    that the checker has no report under yet (#1288): the report is the
-    reference's, and says so (`Report.semantics` is `"portable"`)."""
 
 
 class UnprovedWarning(_SverifyWarning):
@@ -1482,15 +1476,11 @@ def _prove_once(
     from sverify.routes import Printed
 
     out = json.loads(stdout, parse_float=Printed)
-    if semantics in _profile_requests() and out.get("pending") == semantics:
-        # The engine's profile is its own, with no report under it yet
-        # (#1288): the reference's report, labelled as such.
-        warnings.warn(
-            f'semantics="{semantics}": the checker has no report under {semantics}\'s own '
-            "profile yet (#1288); this report is the reference's",
-            ProfilePendingWarning,
-            stacklevel=3,
-        )
+    meaning = out.get("meaning")
+    if semantics in _profile_requests() and (meaning or {}).get("profile") == semantics:
+        # The verdict under the engine's own profile comes as `meaning` (#2545);
+        # the rest of the report, and every run, is the portable route's until
+        # the engine runs its own semantics natively (ruling 308, V1).
         semantics = "portable"
     elif semantics in _profile_requests() and out.get("profile") != semantics:
         raise ValueError(
@@ -2601,6 +2591,10 @@ class ViewContract:
     a class (`Report.deterministic`): the model of each engine holds the same
     rows of it (that it matches the engine rests on tests,
     `docs/trusted-base.md`). False where no single report speaks for the view."""
+    rows: Literal["sequence", "multiset"] = "multiset"
+    """What the report's observation reads of the rows (`Report._rows`): their
+    order only under a `rows="sequence"` lens. Where no single report speaks
+    for the view, the view's state is the observation: a bag."""
 
 
 def view_contract(expr: ir.Table) -> ViewContract:
@@ -2640,6 +2634,7 @@ def view_contract(expr: ir.Table) -> ViewContract:
         {t: {lab: set(ps) for lab, ps in by.items()} for t, by in policies.items()},
         profile=prov.report.semantics if prov else "portable",
         deterministic=bool(prov and prov.report.deterministic),
+        rows=prov.report._rows if prov else "multiset",
     )
 
 

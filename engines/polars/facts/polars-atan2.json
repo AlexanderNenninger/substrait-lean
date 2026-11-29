@@ -23,6 +23,7 @@
   },
   "description": [
     "`pl.arctan2(y, x)` is Rust's `atan2`: `atan2(0, 0)` is 0 and the infinities give the IEEE angles. It is the only edge case that differs.",
+    "A zero `y` with a negative `x`, `-inf` included, gives `±π` by `y`'s sign, where the reference raises (D76); a NaN `x` gives NaN.",
     "The docs are silent on `atan2(0, 0)` and the infinities: a docs gap.",
     "No upstream test pins this; it may change between versions."
   ],
@@ -97,6 +98,18 @@
         }
       ],
       "notes": "Float32 and Float64 `atan2`: `atan2(0, 0)` is 0, the infinities give the IEEE angles, no error."
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "lift-audit session (D76 part 1, #2808), Polars 2.1.0 on macOS arm64",
+      "evidence": [
+        {
+          "sql": "import math, polars as pl; ys = [0.0, -0.0, 0.0, -0.0, 0.0, -0.0]; xs = [-1.0, -1.0, -math.inf, -math.inf, math.nan, math.nan]; [pl.LazyFrame({'y': ys, 'x': xs}, schema={'y': t, 'x': t}).select(pl.arctan2('y', 'x')).collect(engine=e)['y'].to_list() for e in ['in-memory', 'streaming'] for t in [pl.Float64, pl.Float32]]",
+          "observed": "Float64, both engines: [3.141592653589793, -3.141592653589793, 3.141592653589793, -3.141592653589793, nan, nan]; Float32, both engines: [3.141592502593994, -3.141592502593994, 3.141592502593994, -3.141592502593994, nan, nan]"
+        }
+      ],
+      "notes": "(±0, -1) and (±0, -inf) give ±π by y's sign, and (±0, NaN) gives NaN, in memory and streaming, Float64 and Float32."
     }
   ]
 }

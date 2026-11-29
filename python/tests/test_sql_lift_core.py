@@ -154,14 +154,25 @@ def test_division_states_its_meaning():
     query = "SELECT amount / qty AS r, amount // qty AS q FROM orders"
     duck, ref = (lift(query, SCHEMAS, s).plan for s in ("duckdb", "portable"))
     zero = {"name": "on_division_by_zero"}
-    # `/` divides doubles: by zero DuckDB gives inf, the reference raises (its
-    # proved template keeps the function's default, an error).
-    assert options(duck, "divide")[0] == [{**zero, "preference": ["IEEE"]}]
+    # `/` of integers gives a double: by zero DuckDB gives NaN or ±inf, which the
+    # lift writes as branches of its own (D76), so its division keeps the
+    # default, an error, as the reference's proved template does.
+    assert options(duck, "divide")[0] == []
     assert options(ref, "divide")[0] == []
     # `//` divides integers, and raises by zero in both.
     for plan in (duck, ref):
         assert {**zero, "preference": ["ERROR"]} in options(plan, "divide")[1]
     assert lift(query, SCHEMAS).schema == ibis.schema({"r": "float64", "q": "int64"})
+
+
+def test_double_division_states_ieee_under_duckdb():
+    """`/` of doubles keeps `on_division_by_zero = IEEE` under DuckDB's semantics:
+    D76's division half waits for a ruling (#2787)."""
+    query = "SELECT CAST(amount AS DOUBLE) / CAST(qty AS DOUBLE) AS r FROM orders"
+    duck, ref = (lift(query, SCHEMAS, s).plan for s in ("duckdb", "portable"))
+    zero = {"name": "on_division_by_zero"}
+    assert options(duck, "divide") == [[{**zero, "preference": ["IEEE"]}]]
+    assert options(ref, "divide") == [[]]
 
 
 def test_nested_double_arithmetic_lifts_to_a_linear_plan():
@@ -885,3 +896,46 @@ def test_the_remainder_verdict_does_not_depend_on_the_engine():
         _support.check(plan, engine)
     with pytest.raises(ValueError, match="integer % under semantics="):
         _support.check(plan, "snowflake")
+
+
+# #2799: a zero's sign where DuckDB types a literal as a DECIMAL, and a folded negation.
+ZERO_SIGN_ROWS = [(1, 2.0), (2, -1.0), (3, 0.0)]
+ZERO_SIGN_QUERIES = [
+    # `-0.0` is a `DECIMAL(2,1)`, whose one zero casts to `+0.0` beside a DOUBLE.
+    "SELECT k, CASE WHEN x > 0 THEN -0.0 ELSE x END AS v FROM r",
+    "SELECT k, x * -0.0 AS v FROM r",
+    "SELECT k, x + -0.0 AS v FROM r",
+    "SELECT k, CAST(-0.0 AS DOUBLE) AS v FROM r",
+    "SELECT k, CAST(CAST('-0.0' AS DECIMAL(4, 2)) AS DOUBLE) AS v FROM r",
+    # `-0.0::DOUBLE` negates the DOUBLE `0.0`: IEEE's `-0.0`, folded or not.
+    "SELECT k, -0.0::DOUBLE AS v FROM r",
+    "SELECT k, -(0.0::DOUBLE) AS v FROM r",
+    "SELECT k, -(-0.0::DOUBLE) AS v FROM r",
+    "SELECT k, -0e0 AS v FROM r",
+    "SELECT k, -x AS v FROM r",
+]
+
+
+def _signed(v: Any) -> Any:
+    import math
+
+    return (v, math.copysign(1.0, v)) if isinstance(v, float) and v == 0 else v
+
+
+@pytest.mark.parametrize("query", ZERO_SIGN_QUERIES)
+def test_a_zeros_sign_is_duckdbs(query):
+    """The lift's `Rel.eval` gives DuckDB's zero, its sign included (#2799,
+    duckdb-literal-sign)."""
+    from sverify.testing import inline_tables
+
+    schema = {"r": ibis.schema({"k": "int64", "x": "float64"})}
+    plan = lift(query, schema).plan
+    model = sorted(
+        (r[0], _signed(float(r[1])))
+        for r in lean_values(json.dumps(inline_tables(plan, {"r": ZERO_SIGN_ROWS})))
+    )
+    con = duckdb.connect()
+    con.execute("CREATE TABLE r (k BIGINT, x DOUBLE)")
+    con.executemany("INSERT INTO r VALUES (?, ?)", ZERO_SIGN_ROWS)
+    native = sorted((k, _signed(float(v))) for k, v in con.execute(query).fetchall())
+    assert model == native, query

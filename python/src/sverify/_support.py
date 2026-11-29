@@ -160,30 +160,22 @@ def check(plan: Any, engine: str, err: type[Exception] = ValueError) -> None:
     not run, in the plan's order (a node before its arguments)."""
     fns = _plan_read.function_names(plan, err)
 
-    def walk(node: Any) -> None:
-        if isinstance(node, dict):
-            for key in _CALLS:
-                call = node.get(key)
-                if isinstance(call, dict):
-                    # Protobuf JSON leaves out anchor 0.
-                    name = fns.get(call.get("functionReference", 0))
-                    window = key == "windowFunction"
-                    ok = window_supported if window else supported
-                    base = _plan_read.base_name(name) if name is not None else None
-                    guard = _guard_engines(call) if base == "sverify_raise" else None
-                    if guard is not None:
-                        if engine.lower() not in guard:
-                            runs = _listed(sorted(guard))
-                            raise err(
-                                f"{_guard_text(call)} runs on {runs} only: {engine} has "
-                                f"no way to raise its guard ({not_yet(engine)})"
-                            )
-                    elif name is not None and not ok(name, engine):
-                        raise err(refusal(_plan_read.base_name(name), engine, window))
-            for v in node.values():
-                walk(v)
-        elif isinstance(node, list):
-            for v in node:
-                walk(v)
-
-    walk(plan.get("relations", []) if isinstance(plan, dict) else plan)
+    for node in _plan_read.objects(plan.get("relations", []) if isinstance(plan, dict) else plan):
+        for key in _CALLS:
+            call = node.get(key)
+            if isinstance(call, dict):
+                # Protobuf JSON leaves out anchor 0.
+                name = fns.get(call.get("functionReference", 0))
+                window = key == "windowFunction"
+                ok = window_supported if window else supported
+                base = _plan_read.base_name(name) if name is not None else None
+                guard = _guard_engines(call) if base == "sverify_raise" else None
+                if guard is not None:
+                    if engine.lower() not in guard:
+                        runs = _listed(sorted(guard))
+                        raise err(
+                            f"{_guard_text(call)} runs on {runs} only: {engine} has "
+                            f"no way to raise its guard ({not_yet(engine)})"
+                        )
+                elif name is not None and not ok(name, engine):
+                    raise err(refusal(_plan_read.base_name(name), engine, window))

@@ -91,3 +91,21 @@ def test_drift_prints_and_a_lost_validation_fails(ledger) -> None:
     f = next(iter(ledger["findings"]))
     fresh["results"][agreed] = {"outcome": "disagree", "findings": [f]}
     assert gate.problems(fresh, ledger)[0] == [f"{agreed}: validated, now disagree"]
+
+
+def test_out_writes_the_fresh_ledger_and_check_reads_the_committed_one(
+    ledger, tmp_path, monkeypatch
+) -> None:
+    """`--check --out`, as CI's `evidence` job runs it: the fresh ledger goes
+    to `--out` for a commit, and the check compares with the committed one,
+    which stays as it is."""
+    import copy
+
+    fresh = copy.deepcopy(ledger)
+    fresh["results"]["coverage/new/case [apply]"] = {"outcome": "agree"}
+    monkeypatch.setattr(gate, "ledger", lambda python, only: fresh)
+    before = gate.LEDGER.read_text(encoding="utf-8")
+    out = tmp_path / "substrait_validator.json"
+    assert gate.main(["--python", "unused", "--check", "--out", str(out)]) == 0
+    assert json.loads(out.read_text(encoding="utf-8")) == fresh
+    assert gate.LEDGER.read_text(encoding="utf-8") == before

@@ -177,11 +177,11 @@ cd python && uv run python -m sverify_dev.slt --jobs 2
 ```
 
 <!-- slt:start -->
-Totals over 49225 queries of DuckDB's tests: 13332 agree, 39 disagree, 22780 refused, 13074 skipped (1237 files skipped whole). The fuzzer's ledgers (`fuzz/*`) hold 75299 generated queries: 75299 agree, 0 disagree.
+Totals over 49225 queries of DuckDB's tests: 13332 agree, 37 disagree, 22782 refused, 13074 skipped (1237 files skipped whole). The fuzzer's ledgers (`fuzz/*`) hold 75299 generated queries: 75299 agree, 0 disagree.
 
 | Area | Agree | Oracle A only | Disagree | Disagree side | Refused | Skipped | Files skipped | Refused by |
 |---|---:|---:|---:|---|---:|---:|---:|---|
-| [aggregate](../replay/aggregate.json) | 898 | 6 | 4 | both 2, engine 1, lean 1 | 1470 | 943 | 17 | lift 1386, checker 71 |
+| [aggregate](../replay/aggregate.json) | 898 | 6 | 2 | engine 1, lean 1 | 1472 | 943 | 17 | lift 1390, checker 69 |
 | [alter](../replay/alter.json) | 137 | 35 | 0 |  | 42 | 129 | 2 | lift 40, tables 2 |
 | [attach](../replay/attach.json) | 9 | 0 | 0 |  | 181 | 113 | 18 | lift 114, tables 67 |
 | [binder](../replay/binder.json) | 65 | 1 | 0 |  | 141 | 105 | 3 | lift 132, checker 9 |

@@ -113,8 +113,8 @@ def options : List OptionSpec := [
   -- Aggregates, windows and relations
   -- `EXACT`: the correctly rounded exact sum, the reference's (D25, `floatSumCR`).
   -- `ANY`: a tree of additions in any order (`FloatSums`); `SEQUENTIAL` and
-  -- `PAIRWISE` are such trees. `COMPENSATED` (Kahan's) and `SCALED_CONSTANT`
-  -- (a constant vector added as one `fl(k · x)`) are not known to be (#633):
+  -- `PAIRWISE` are such trees. `COMPENSATED` (Kahan's, DuckDB 2.0.0's `kahan_sum`) and
+  -- `SCALED_CONSTANT` (a constant vector added as one `fl(k · x)`) are not known to be (#633):
   -- they are within #85's bound only.
   { id := "sum_order", substrait := none,
     core := ["ANY", "SEQUENTIAL", "PAIRWISE", "COMPENSATED", "SCALED_CONSTANT", "EXACT"],
@@ -135,6 +135,10 @@ def options : List OptionSpec := [
   -- not, and has no bound relative to the frame's own values.
   { id := "window_sum_algo", substrait := none,
     core := ["RECOMPUTE", "TREE", "RUNNING_ADD", "SLIDING"] },
+  -- Its scope (`AggFn.degenerate`, ruling 295): the reference's `NULL` names
+  -- the statistic of too few values or a constant side; on the one extra, a
+  -- population variance or deviation of one NaN or infinity, its value is
+  -- `varOf`'s NaN.
   { id := "stat_degenerate", substrait := none, core := ["NULL", "NAN", "ERROR"],
     extra := [("NAN", "duckdb-corr")] },
   { id := "avg_int_result", substrait := none, core := ["DECLARED_TYPE", "FP64", "EXACT_TRUNCATE"],

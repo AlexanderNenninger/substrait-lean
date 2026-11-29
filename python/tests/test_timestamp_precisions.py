@@ -41,8 +41,8 @@ def test_a_coarser_timestamp_is_read_as_microseconds(engine, unit):
 @pytest.mark.parametrize("engine", ENGINES)
 @pytest.mark.parametrize(("ty", "per"), [("timestamp(3)", 1000), ("timestamp(0)", 1_000_000)])
 def test_a_narrowing_cast_floors_on_the_timeline(engine, ty, per):
-    """DuckDB truncates toward zero below 1970 (`duckdb-ts-narrow-toward-zero`);
-    the reference floors, as `date_trunc` does."""
+    """DuckDB's cast rounds to the nearest unit, ties away from the epoch
+    (`duckdb-ts-narrow-rounds`); the reference floors, as `date_trunc` does."""
     t = ibis.table({"x": "timestamp(6)"}, name="t")
     report = sv.verify(t.select(y=t.x.cast(ty)), on_inferred="ignore")
     counts = [1999, -1, -1_500_001, 0, None]
