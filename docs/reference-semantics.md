@@ -4,24 +4,22 @@ What sverify's plans mean. `Rel.eval` (`core/Sverify/Core/Rel.lean`) is the
 reference semantics, the strict profile plans are proved under:
 `verify` proves things about it, and every engine's row of the realizability
 table is its difference from it. The reference is one profile of the core,
-which does a superset of operations; the other profiles and the engines are
-in [The core and the profiles](core-and-profiles.md), and what a result
-rests on in [trusted-base.md](trusted-base.md). This page collects the
-choices the reference makes, the options where it leaves a choice open
-([Open choices](#open-choices)), each option's value
-([Options](#options)), and says for each row whether it holds on `main`.
-The reasons behind each choice are in the [decision log](decisions.md), for
+which leaves open every point where engines or Substrait differ; the other
+profiles and the engines are in
+[The core and the profiles](core-and-profiles.md), and what a result rests
+on in [What a result rests on](trusted-base.md). Below are the choices the
+reference makes, the options where it leaves a choice open
+([Open choices](#open-choices)) and each option's value
+([Options](#options)), with whether each row holds on `main`. The reasons
+behind each choice are in the [decision log](decisions.md), for
 contributors.
 
 Status marks: ✓ holds on `main`. A row that holds "on DuckDB" runs there
 only: the other engines refuse it until their lowerings exist, tracked in
-[an issue](https://github.com/AlexanderNenninger/substrait-lean/issues/2540).
+[issue #2540](https://github.com/AlexanderNenninger/substrait-lean/issues/2540).
 
 Where this page and the code disagree, the code is what `verify` proves, and
 this page has a bug.
-
-After the general sections, each area has its own section: core (numbers and
-NULLs), strings, temporal, nested, casts, aggregates, windows and relations.
 
 ## What it is
 
@@ -32,26 +30,26 @@ The reference is a relation: for each input it allows a set of results
 (`Rel.Allowed`, `core/Sverify/Core/Allowed.lean`). An engine runs a plan
 correctly when, on every input, it returns an allowed result, or raises
 only where the reference may raise; resource errors, such as running out of
-memory, are excluded. Lean
-proves partial correctness today, an allowed result or an error
-(`Rel.duckdb_shim_sound`); for a plan proved to never raise the two agree
-(`Rel.duckdb_sound`). `Rel.eval` (`core/Sverify/Core/Rel.lean`) computes one allowed result, a
-witness (`Rel.eval_allowed`), and `verify` proves its theorems through it.
+memory, are excluded. A Lean theorem proves partial correctness today, an
+allowed result or an error (`Rel.duckdb_shim_sound`); for a plan proved to
+never raise the two agree (`Rel.duckdb_sound`). `Rel.eval`
+(`core/Sverify/Core/Rel.lean`) computes one allowed result, a witness
+(`Rel.eval_allowed`), and `verify` proves its theorems through it.
 
 The set holds more than one result only where the reference leaves a choice
 to the engine:
 
-* the order of rows, except what an `ORDER BY` promises, and how ties in an
+- the order of rows, except what an `ORDER BY` promises, and how ties in an
   `ORDER BY` or a window's order are broken;
-* the row `FIRST`, `LAST`, `collect` and `STRING_AGG` take first where their
+- the row `FIRST`, `LAST`, `collect` and `STRING_AGG` take first where their
   order ties (any row without an order, as in Ibis's `distinct(on=)`);
-* a statistical aggregate's value (`VARIANCE`, `STDDEV`, `COVAR_*`, `CORR`),
+- a statistical aggregate's value (`VARIANCE`, `STDDEV`, `COVAR_*`, `CORR`),
   in an engine: the reference's own is the exact moments rounded once, and
   an engine's is any value with the generic properties (`StatProps`,
   [Statistical aggregates](#statistical-aggregates));
-* the value `QUANTILE_CONT` interpolates between neighbours;
-* which zero `round` and `ceil` give a negative value that rounds to zero;
-* which member of a class of doubles (`-0.0` and `0.0`, NaNs of both signs) a
+- the value `QUANTILE_CONT` interpolates between neighbours;
+- which zero `round` and `ceil` give a negative value that rounds to zero;
+- which member of a class of doubles (`-0.0` and `0.0`, NaNs of both signs) a
   `GROUP BY` key, a `DISTINCT` row, a `MIN` or a `MAX` returns, and the sign of a
   NaN an operation produces.
 
@@ -91,7 +89,7 @@ characterized as a diff against it (`engines/<engine>/facts/`): which
 behaviours it has natively, which need a shim (a guard, a cast, a `CASE`), and
 which the translation refuses. The shims are proved against the reference in
 Lean, and that each engine matches its profile is tested; both are in
-[engine-profiles.md](engine-profiles.md#profiles-and-shims-in-lean).
+[Profiles and shims in Lean](engine-profiles.md#profiles-and-shims-in-lean).
 
 New functions run on DuckDB first, and the other engines refuse them until
 their lowerings exist.
@@ -114,8 +112,8 @@ result, so a proved postcondition holds whichever value the engine picks.
 Every other option has one value in the reference, listed in
 [Options](#options). `sum_order` and `stat_algo` are among them: the
 reference's value is `EXACT` for both (D25, D30), and the engines' own orders
-and algorithms stay bounded choices of the engines (D35). An engine whose pick is one the reference allows runs
-the plan natively at that option; elsewhere its result is within the plan's
+and algorithms stay bounded choices of the engines (D35). An engine whose
+pick is one the reference allows runs the plan natively at that option; elsewhere its result is within the plan's
 bound of an allowed one, or the plan is refused there
 ([Verifying: the two paths](verifying.md)).
 
@@ -156,7 +154,7 @@ Where the reference departs from Substrait, and why:
 | One NaN | One NaN, equal to itself and greater than every number, `+∞` included. | DuckDB, Polars and Spark compare, group and sort NaN this way (`nan_equality` `NAN_IS_NAN`, `nan_order` `GREATEST` in their tables); IEEE's NaN, unequal to itself, would split `GROUP BY` and `DISTINCT` and drop rows from joins. |
 | The size hypothesis | Every string has fewer than 2³² characters (`Text.sizeCap`), every relation a window reads fewer than 2⁶² rows, and every relation an aggregate reads fewer than 2⁶³ rows (`Rel.Small`). | Substrait's types are unbounded; DuckDB's strings hold fewer than 2³² bytes, no machine's memory holds 2⁶² rows, `COUNT(*)` is a 64-bit integer in the reference and in every engine, and the range analysis needs a bound for `CHARACTER_LENGTH`, `strpos`, `ROW_NUMBER` and `SUM`. |
 
-Engine quirks belong in profiles, never in the reference. While sverify is on
+Engine quirks belong in the profiles; the reference has none. While sverify is on
 0.x, a change to the reference ships in a minor version bump, with a
 `changelog.d/` fragment that says what changed
 ([changing the reference](decisions.md#d17-changing-the-reference)).
@@ -168,9 +166,9 @@ wrong, and `verify` reports separately where the plan may raise
 (`Rel.mayIssues`, `analysis/Sverify/Analysis/Safety.lean`). On a row where an error issue
 fires, `Rel.eval`'s value is not the answer.
 
-* An error means "may raise". The reference may raise wherever the plan
+- An error means "may raise". The reference may raise wherever the plan
   hits an error issue. ✓
-* Rewrites are refinements. An optimized plan may raise in fewer cases
+- Rewrites are refinements. An optimized plan may raise in fewer cases
   than the original, and allow fewer results. It never gives a result the
   original doesn't allow, up to an observation, and never raises where the
   original didn't (`Rel.RefinesUpTo`). `Rel.Refines` is the exact case,
@@ -180,7 +178,7 @@ fires, `Rel.eval`'s value is not the answer.
   `Rel.refines_of_same`); `optimize`'s rewrites do (`Rel.optimize_refines`).
   An unsorted plan refines its `ORDER BY` twin up to the order of rows and
   not exactly (`Rel.unsorted_refinesBag_not_refines`). ✓
-* An error that can't be ruled out makes the report unproved. A
+- An error that can't be ruled out makes the report unproved. A
   precondition sverify infers to rule one out (`total // qty` needs
   `qty != 0`) leaves the report unproved until `requires` states it, by
   default (`on_inferred="error"`); `"warn"` and `"ignore"` assume it and
@@ -189,7 +187,7 @@ fires, `Rel.eval`'s value is not the answer.
   by zero, casts out of range, domain errors, decimal precision and the
   other error issues, and for integer `+ - *` and negation overflow at the
   declared width. Inferred bounds discharge most overflows.
-* An overflow to `±∞` raises; an inferred precondition rules it out.
+- An overflow to `±∞` raises; an inferred precondition rules it out.
   An operation on finite doubles whose result is `±∞` raises
   ([Floating point](#floating-point)). `verify` rules it out by an inferred
   precondition, as for a `SUM` below: proved from the bounds where they do
@@ -197,7 +195,7 @@ fires, `Rel.eval`'s value is not the answer.
   written SQL while the job runs. The proof holds
   under these assumptions (`Rel.noIssue_of_assumedHold`). With
   `on_inferred="off"` it is an error that makes the report unproved.
-* `SUM` overflow is an assumption, checked at run time.
+- `SUM` overflow is an assumption, checked at run time.
   A group's integer sum may leave 64 bits, and a decimal sum its precision
   (`DECIMAL(min(38, p + 10), s)`);
   the reference raises there, and so does DuckDB past 38 digits.
@@ -235,7 +233,7 @@ fires, `Rel.eval`'s value is not the answer.
 | Topic | Reference | Status |
 |---|---|---|
 | `fp64` | IEEE 754 binary64. `+ − × ÷` are the exact result rounded once, to nearest, ties to even (`FloatArith.lean`), with IEEE 754's rules for infinities, NaN and the sign of zero; `pow`, `log` and the other libm functions use Lean's native `Float`. | ✓ |
-| `fp32` | IEEE binary32. | Not yet. `fp32` arithmetic is refused (fact [duckdb-R12](../engines/duckdb/facts/duckdb-R12.json)); modelling it is tracked in [an issue](https://github.com/AlexanderNenninger/substrait-lean/issues/417). |
+| `fp32` | IEEE binary32. | Not yet. `fp32` arithmetic is refused (fact [duckdb-R12](../engines/duckdb/facts/duckdb-R12.json)); modelling it is tracked in [issue #417](https://github.com/AlexanderNenninger/substrait-lean/issues/417). |
 | Zero | Values keep their sign: a read gives the stored double, and every scalar function gives IEEE's result, so `0.0 * -1.0` is `-0.0` and `atan2(-0.0, -1.0)` is `-π`. At the identity boundaries (`=`, `<`, `ORDER BY` and the keys of `GROUP BY`, `DISTINCT`, joins and partitions) `-0.0` equals `0.0`. A `GROUP BY` key, a `DISTINCT` row, a `MIN` or a `MAX` over both zeros may be either zero, as the engines differ there: DuckDB and Spark give `0.0`, Polars the one present. Where the engines disagree on a value, the reference raises: `x / -0.0` and `x % -0.0` raise as `x / 0.0` does. Domains read one zero: `ln(-0.0)` raises as `ln(0.0)` does. `CAST(-0.0 AS BIGINT)` is `0`. | ✓ |
 | Rounding to zero | `round` and `ceil` of a negative value that rounds to zero may give either zero: DuckDB and Polars give `-0.0`, Spark `0.0` ([spark-round](../engines/spark/facts/spark-round.json)). The option is `round_zero_sign`, open in the reference. | ✓ |
 | NaN | One NaN, equal to itself, greater than every number, `+∞` included. `GROUP BY`, `DISTINCT` and sorting treat all NaNs alike. A NaN's sign is no value of the reference: the sign of a NaN an operation creates depends on the platform, negative on Linux x86_64 and positive on macOS arm64, in DuckDB and Polars alike ([duckdb-exec-platform](../engines/duckdb/facts/duckdb-exec-platform.json)). | ✓ |
@@ -247,7 +245,7 @@ fires, `Rel.eval`'s value is not the answer.
 | Division by zero | An error when `on_division_by_zero` is omitted or `ERROR`. `IEEE`, `LIMIT` and `NULL` when the plan asks. With `IEEE`, `x / ±0.0` is `±∞` with the sign of the dividend times the sign of the divisor, read from the divisor's own zero; `0 / 0` and `±∞ / ±∞` would create a NaN, so they still raise under the reference. DuckDB's `/` is this division, and the lift of DuckDB's SQL under `semantics="duckdb"` states it. | ✓ |
 | Domain errors | `sqrt`, `log`, `asin`, `acos`, `logb`, `atan2(0, 0)` and shifts outside their domain raise (`on_domain_error`, `on_log_zero` = `ERROR`). | ✓ |
 | `round(x, d)` | DuckDB-defined (runs on DuckDB only until a second engine decides the value). Halves away from zero, as DuckDB 2.0 computes it ([`duckdb-round-digits-2`](../engines/duckdb/facts/duckdb-round-digits-2.json)): with `m = 10^abs(d)`, `round(x · m) / m` for `d ≥ 0` and `round(x / m) · m` for `d < 0`, `x` itself where that is not finite (`round(1.5e308, -308)` is `1.5e308`), and 0 for `d < 0` when `m` is infinite (`round(42, -1000)` is 0). `±∞` and NaN stay. | ✓ |
-| `%` on doubles | Substrait has no such function, so the reference defines its own, `sverify_fmod`: C's `fmod`, exact, with the dividend's sign. A zero divisor is an error (`NULL` if the plan asks), an infinite dividend is an error, an infinite divisor gives the dividend, and a NaN passes through. Lean also reads a `modulus` of doubles as the same function. DuckDB's own `%` of doubles gives NaN for a zero divisor, where its documentation says it raises ([DD-8](../upstream/bugs/DD-8.json), [duckdb-R15-double-modulus](../engines/duckdb/facts/duckdb-R15-double-modulus.json)). | ✓: Lean writes `sverify_fmod`, the Ibis producer and the SQLGlot lift emit it for `%` of doubles |
+| `%` on doubles | Substrait has no such function, so the reference defines its own, `sverify_fmod`: C's `fmod`, exact, with the dividend's sign. A zero divisor is an error (`NULL` if the plan asks), an infinite dividend is an error, an infinite divisor gives the dividend, and a NaN passes through. The parser also reads a `modulus` of doubles as the same function. DuckDB's own `%` of doubles gives NaN for a zero divisor, where its documentation says it raises ([DD-8](../upstream/bugs/DD-8.json), [duckdb-R15-double-modulus](../engines/duckdb/facts/duckdb-R15-double-modulus.json)). | ✓: the checker writes `sverify_fmod`, the Ibis producer and the SQLGlot lift emit it for `%` of doubles |
 | Casts to and from decimals | See [Decimals](#decimals) and [Casts](#casts). | ✓ |
 
 ### Decimals
@@ -275,7 +273,7 @@ zero. Casts are in [Casts](#casts).
 
 DuckDB computes some of these differently (result types, `×` past 18 digits,
 `AVG` as a `DOUBLE`); its translation compensates, see
-[engine-profiles.md](engine-profiles.md#decimals).
+[decimals in Engine profiles](engine-profiles.md#decimals).
 
 ### NULL
 
@@ -339,16 +337,16 @@ DuckDB computes some of these differently (result types, `×` past 18 digits,
 | `list_contains`, `list_position` | `list_contains(l, x)`: TRUE if an element equals `x`, NULL elements equal to nothing; NULL for a NULL `l` or `x`. `list_position(l, x)`: the position from 1 of the first element equal to `x`, a NULL `x` finding the first NULL element; NULL when none is or `l` is NULL, an `INTEGER`. Lists of doubles, decimals and nested values are refused, which DuckDB compares otherwise (`-0.0 = 0.0`). | ✓ on DuckDB; other engines refuse it |
 | `flatten` | The elements of a list's lists in order, a NULL inner list adding none; NULL for a NULL list (`UnFn.flatten`). DuckDB's `list(x)`, which keeps NULLs, is `flatten(array_agg([x]))`. | ✓ on DuckDB; other engines refuse it |
 
-Design notes: [nested-values.md](nested-values.md).
+Design notes: [Nested values](nested-values.md).
 
 ## Casts
 
 | Cast | Reference | Status |
 |---|---|---|
 | Out of range (`BIGINT` from a wider value, `i8`…`i32` from a larger integer, a double that is NaN, infinite or out of range) | An error: `FAILURE_BEHAVIOR_THROW_EXCEPTION`. | ✓ (`badCast`) |
-| Double or decimal to integer | Truncates toward zero. Monotone, so a double's bounds bound the integer: a computed double within its error bound `[x − ε, x + ε]` ([float-bounds.md](float-bounds.md#in-contracts)) casts to `[trunc(x − ε), trunc(x + ε)]`. DuckDB's own cast rounds a double half to even and a decimal half away from zero (`CAST(2.5::DOUBLE AS INTEGER)` is 2, `CAST(2.5 AS INTEGER)` is 3, [duckdb-R9](../engines/duckdb/facts/duckdb-R9.json)), so the SQL lift refuses `CAST(x AS BIGINT)` of a double or decimal under the reference and names `CAST(round(x) AS BIGINT)`, `floor` and `ceil` ([D54](decisions.md#d54-the-lift-refines-the-dialect)); the SQL writers truncate a double first, `CAST(trunc(x) AS BIGINT)`. | ✓ |
+| Double or decimal to integer | Truncates toward zero. Monotone, so a double's bounds bound the integer: a computed double within its error bound `[x − ε, x + ε]` ([float bounds in contracts](float-bounds.md#in-contracts)) casts to `[trunc(x − ε), trunc(x + ε)]`. DuckDB's own cast rounds a double half to even and a decimal half away from zero (`CAST(2.5::DOUBLE AS INTEGER)` is 2, `CAST(2.5 AS INTEGER)` is 3, [duckdb-R9](../engines/duckdb/facts/duckdb-R9.json)), so the SQL lift refuses `CAST(x AS BIGINT)` of a double or decimal under the reference and names `CAST(round(x) AS BIGINT)`, `floor` and `ceil` ([D54](decisions.md#d54-the-lift-refines-the-dialect)); the SQL writers truncate a double first, `CAST(trunc(x) AS BIGINT)`. | ✓ |
 | `TRY_CAST` (`failureBehavior: RETURN_NULL`) | NULL where the cast would raise, and then no error: a double to an integer (NaN, `±∞`, outside 64 bits), an integer to a narrower one, and a string (below). `TRY_CAST` to a DECIMAL and of a DECIMAL to an integer are refused. | ✓ on DuckDB |
-| A string to a BIGINT, DOUBLE, BOOLEAN, DATE or TIMESTAMP | DuckDB-defined (runs on DuckDB only until a second engine decides the value). DuckDB's rules ([`duckdb-cast-varchar`](../engines/duckdb/facts/duckdb-cast-varchar.json)): spaces around dropped; numbers with a sign, fraction and exponent, a BIGINT rounding the exact decimal half away from zero, a DOUBLE correctly rounded; `true`/`t`/`yes`/`y`/`1` and `false`/`f`/`no`/`n`/`0` in any case; dates and timestamps in ISO form. `CAST` raises on a string DuckDB rejects, and is not NULL for a string; `TRY_CAST` is NULL there. A narrower integer is the BIGINT cast down. Black boxes ([Black boxes](#black-boxes)); a string to a DECIMAL is refused, tracked in [an issue](https://github.com/AlexanderNenninger/substrait-lean/issues/27). | ✓ on DuckDB |
+| A string to a BIGINT, DOUBLE, BOOLEAN, DATE or TIMESTAMP | DuckDB-defined (runs on DuckDB only until a second engine decides the value). DuckDB's rules ([`duckdb-cast-varchar`](../engines/duckdb/facts/duckdb-cast-varchar.json)): spaces around dropped; numbers with a sign, fraction and exponent, a BIGINT rounding the exact decimal half away from zero, a DOUBLE correctly rounded; `true`/`t`/`yes`/`y`/`1` and `false`/`f`/`no`/`n`/`0` in any case; dates and timestamps in ISO form. `CAST` raises on a string DuckDB rejects, and is not NULL for a string; `TRY_CAST` is NULL there. A narrower integer is the BIGINT cast down. Black boxes ([Black boxes](#black-boxes)); a string to a DECIMAL is refused, tracked in [issue #27](https://github.com/AlexanderNenninger/substrait-lean/issues/27). | ✓ on DuckDB |
 | Decimal to a smaller scale | Rounds half away from zero. | ✓ |
 | Integer to decimal | Exact; an error if it doesn't fit the precision. | ✓ |
 | Double to decimal | `round(x · 10ˢ)` computed in doubles, half away from zero (`-2.675` gives `-2.68`). NaN, `±∞` and a product that overflows raise. Monotone, so a double's bounds bound the decimal, and `verify` reports neither the failed cast nor the precision overflow where the casts of the bounds fit (`FloatCode.toDecimal?_between`). | ✓ |
@@ -372,28 +370,33 @@ construct or lists it:
 
 - `float_to_int`: `CAST(x AS BIGINT)` of a double rounds half to even on DuckDB
   and truncates in the reference (R9). The lift reads it, under both semantics,
-  as the cast of `round(x, rounding: TIE_TO_EVEN)` (D55, #322). Narrower integer
-  targets are refused; the hint names `CAST(x AS BIGINT)` and `CAST(round(x) AS the type)`.
+  as the cast of `round(x, rounding: TIE_TO_EVEN)` (D55, #322). Narrower
+  integer targets are refused; the hint names `CAST(x AS BIGINT)` and
+  `CAST(round(x) AS the type)`.
 - A cast of a decimal to an integer rounds half away from zero on DuckDB. The
   lift reads it, under both semantics, as the rescale to scale 0 (which rounds
   half away from zero) and the exact cast (#322).
-- `CAST(DECIMAL(p, p) AS VARCHAR)`: DuckDB prints `.500` and the reference `0.500`, so the lift
-  refuses it, under both semantics. The message names the cast to `DECIMAL(p + 1, p)` first
+- `CAST(DECIMAL(p, p) AS VARCHAR)`: DuckDB prints `.500` and the reference
+  `0.500`, so the lift refuses it, under both semantics. The message names
+  the cast to `DECIMAL(p + 1, p)` first
   ([D72](decisions.md#d72-decimal-text), ruling 245).
 - `corr_degenerate`: `corr` of one pair or of a side whose values are all equal
   is NULL here and NaN on DuckDB. `Report.dialect_differences` lists it.
 - `list_contains_null_needle`: `list_contains([], NULL)` is NULL here and FALSE
-  on DuckDB 2.0.1 (NULL at 2.0.0); every other list gives NULL. The report lists
-  each `list_contains` whose needle is not a literal, under every semantics: the plan
-  gives NULL, and the SQL run natively on 2.0.1 gives FALSE.
-- `list_null_order`: an ordering comparison of lists (`<`, `<=`, `>`, `>=`, `BETWEEN`, `greatest`, `least`)
-  is lexicographic, and a NULL element against a value makes it NULL here; DuckDB orders the NULL
-  last. `[1,2] < [1,NULL,3]` is NULL here and TRUE on DuckDB (R11, #2163). The report lists each
-  such comparison, under every semantics, unless every operand is a constant list without a NULL
-  element.
+  on DuckDB 2.0.1 (NULL at 2.0.0); every other list gives NULL. The report
+  lists each `list_contains` whose needle is not a literal, under every
+  semantics: the plan gives NULL, and the SQL run natively on 2.0.1 gives
+  FALSE.
+- `list_null_order`: an ordering comparison of lists (`<`, `<=`, `>`, `>=`,
+  `BETWEEN`, `greatest`, `least`) is lexicographic, and a NULL element
+  against a value makes it NULL here; DuckDB orders the NULL last.
+  `[1,2] < [1,NULL,3]` is NULL here and TRUE on DuckDB (R11, #2163). The
+  report lists each such comparison, under every semantics, unless every
+  operand is a constant list without a NULL element.
 
-The verdict is unchanged by the list. The list is empty for an Ibis transformation, and
-under `semantics="duckdb"` it holds only `list_contains` and `list_null_order`.
+The verdict is unchanged by the list. The list is empty for an Ibis
+transformation, and under `semantics="duckdb"` it holds only `list_contains`
+and `list_null_order`.
 
 ## Aggregates
 
@@ -408,8 +411,8 @@ under `semantics="duckdb"` it holds only `list_contains` and `list_null_order`.
 
 | Topic | Reference | Status |
 |---|---|---|
-| `SUM` / `AVG` | The exact sum of the values as dyadic rationals, rounded once to the nearest double, ties to even; `AVG` the exact sum divided by the count, rounded once (`floatSumCR`, `floatAvgCR`). A NaN, or `+∞` with `-∞`, gives NaN; one kind of infinity gives it; a sum past the largest double is `±∞`. The value does not depend on the order of the rows (`floatSumCR_perm`), and the mean of three `0.1` is `0.1`. Contracts get exact signs (a `SUM` or `AVG` of values `≥ 0` is `≥ 0`) and, for inputs with a row cap (`sv.max_rows(n)`, `n ≤ 2³²`) and values within `2⁴⁰⁰`, the interval of the exact result widened by half an ulp (`floatSumCR_mem`, `floatAvgCR_mem`, proved without axioms). An engine adds in its own order, within the plan's bound of this value (`epsilon_sum_cr` in [`float-bounds/`](float-bounds.md)). `sv.approx` states a postcondition up to that rounding. A sharded or parallel sum may differ in the last bits, so `--shard` refuses it unless `reproducible=` accepts a tolerance on doubles, and `tolerance=True` reports a proved bound on the difference (`floatSplit_sum`); engines that don't fix the order are refused unless `deterministic=True` justifies it. | ✓ order; error bounds tracked in [an issue](https://github.com/AlexanderNenninger/substrait-lean/issues/85) |
-| `VARIANCE` / `STDDEV` | Of a sample (`n - 1`, the default) or a population (`n`, `distribution: POPULATION`), of doubles; integers are converted first. The exact moments rounded once; each engine's own algorithm is within the plan's bound of it ([Statistical aggregates](#statistical-aggregates)): the model claims a double ≥ 0 or NULL, exactly NULL for no values and for a sample of one value. A NaN passes through; an infinite value raises, as a deviation from the mean would be NaN. | ✓ grouped, approximate; over a window on DuckDB, tested ([Windows](#windows)); the bound `report.lenses` prints bounds a `VAR_*` column, proved on DuckDB and Spark (`epsilon_var_cr`) and tested on Polars ([`float-bounds.md`](float-bounds.md)); Snowflake runs it on values shifted by their group's mean, a `DISTINCT` one refused; the checker keeps "a double ≥ 0 or NULL" |
+| `SUM` / `AVG` | The exact sum of the values as dyadic rationals, rounded once to the nearest double, ties to even; `AVG` the exact sum divided by the count, rounded once (`floatSumCR`, `floatAvgCR`). A NaN, or `+∞` with `-∞`, gives NaN; one kind of infinity gives it; a sum past the largest double is `±∞`. The value does not depend on the order of the rows (`floatSumCR_perm`), and the mean of three `0.1` is `0.1`. Contracts get exact signs (a `SUM` or `AVG` of values `≥ 0` is `≥ 0`) and, for inputs with a row cap (`sv.max_rows(n)`, `n ≤ 2³²`) and values within `2⁴⁰⁰`, the interval of the exact result widened by half an ulp (`floatSumCR_mem`, `floatAvgCR_mem`, proved without axioms). An engine adds in its own order, within the plan's bound of this value (`epsilon_sum_cr` in [float bounds](float-bounds.md)). `sv.approx` states a postcondition up to that rounding. A sharded or parallel sum may differ in the last bits, so `--shard` refuses it unless `reproducible=` accepts a tolerance on doubles, and `tolerance=True` reports a proved bound on the difference (`floatSplit_sum`); engines that don't fix the order are refused unless `deterministic=True` justifies it. | ✓ order; error bounds tracked in [issue #85](https://github.com/AlexanderNenninger/substrait-lean/issues/85) |
+| `VARIANCE` / `STDDEV` | Of a sample (`n - 1`, the default) or a population (`n`, `distribution: POPULATION`), of doubles; integers are converted first. The exact moments rounded once; each engine's own algorithm is within the plan's bound of it ([Statistical aggregates](#statistical-aggregates)): the model claims a double ≥ 0 or NULL, exactly NULL for no values and for a sample of one value. A NaN passes through; an infinite value raises, as a deviation from the mean would be NaN. | ✓ grouped, approximate; over a window on DuckDB, tested ([Windows](#windows)); the bound `report.lenses` prints bounds a `VAR_*` column, proved on DuckDB and Spark (`epsilon_var_cr`) and tested on Polars ([float bounds](float-bounds.md)); Snowflake runs it on values shifted by their group's mean, a `DISTINCT` one refused; the checker keeps "a double ≥ 0 or NULL" |
 | `COVAR_SAMP` / `COVAR_POP` / `CORR` | Of pairs of doubles (integers converted), rows with a NULL in either skipped (`BinFn.pair`). The exact co-moments rounded once; each engine's own algorithm is within the plan's bound of it ([Statistical aggregates](#statistical-aggregates)): the model claims a double or NULL. NULL for no pairs, for a sample covariance of one pair, and for `CORR` of fewer than two pairs or of a side whose values are all equal, as the SQL standard says (DuckDB's own `CORR` gives NaN there, and so does the SQL lift with `semantics="duckdb"`, `duckdb-corr`). An infinite value raises, as a deviation from the mean would be NaN. | ✓ grouped, on DuckDB; the bound `report.lenses` prints bounds a `COVAR_*` column from the pair's two ranges (`epsilon_cov_cr`), and gives `CORR` none: its error grows as a side's variance shrinks; other engines refuse it; refused over windows |
 | `MIN` / `MAX` of doubles | By the order `-∞ < … < +∞ < NaN`, with one zero and one NaN. Where a group holds both zeros, or NaNs of both signs, either member may be returned. | ✓ on DuckDB and Polars, whose `max` skips NaN, by the shim `max_nan_greatest` |
 
@@ -452,7 +455,7 @@ vary by about `1`, the variance of `10⁶` of them is within about `2 · 10⁻²
 `StatProps` states each square root by a rational witness above it, so the
 core needs no square roots. The bounds are proved for the two-pass algorithm
 and for DuckDB's Welford update with Chan's merge in any
-tree ([`float-bounds.md`](float-bounds.md)), and a property test checks
+tree ([float bounds](float-bounds.md)), and a property test checks
 DuckDB's results against them (`tests/test_float_bounds.py`). The textbook
 formula `Σx² − (Σx)²/n` cancels and is outside them. A NaN or an infinity
 among the values gives the reference's own value. Finite values outside the
@@ -471,8 +474,8 @@ These need every value of a group.
 NULLs are skipped, no values give NULL, and `DISTINCT` and `FILTER` apply
 as for the others. The fraction `q` of a quantile is a constant decimal in
 `[0, 1]`, exact (`0.1` is one tenth); the frontends write it as a DECIMAL
-literal, which DuckDB reads exactly. Approximate quantiles are refused, tracked in
-[an issue](https://github.com/AlexanderNenninger/substrait-lean/issues/469).
+literal, which DuckDB reads exactly. Approximate quantiles are refused,
+tracked in [issue #469](https://github.com/AlexanderNenninger/substrait-lean/issues/469).
 
 | Topic | Reference | Status |
 |---|---|---|
@@ -534,22 +537,21 @@ the writers in `python/src/sverify/black_box.py`.
 | Contracts | The range analysis knows a black box's result only from its type and laws (`BlackBox.lawsAbs`): `entropy(x) >= 0`, `base64(encode(s)) IS NOT NULL` for a non-NULL `s`, `strlen(s) >= 0`, `yearweek(d) <= 588158053` and `array_cosine_similarity(a, b) >= -1` are proved. | ✓ |
 | Errors | A scalar that may raise reports a domain error (`Issue.domain`) on the arguments it raises on, which the function decides (`rawRaises`). An aggregate that may raise reports one on the groups it raises on (`rawAggRaises`), as a variance of an infinity does (`AggFn.makesNan`). | ✓ |
 | Plans | A call is the extension function of the row's name under the URN `extension:io.sverify:black_box`, anchors 700–799 (`frontend/Sverify/Frontend/Write.lean`). One or two arguments for a scalar, one for an aggregate, which is not decomposable (shards refuse it) and not over a window yet. | ✓ |
-| `base64` | `base64(encode(s))` (also `to_base64`): the UTF-8 bytes of a string in base64. Strict, and not NULL for a string. Lean evaluates it. | ✓ on DuckDB; other engines refuse it |
-| `printf`, `format` | `printf(fmt, x)` (C's format strings) and `format(fmt, x)` (`{}` fields) of one integer, string or boolean. Strict; raise where a field does not fit the value or has none, which `verify` reports as a domain error; a string where they do not. A double or a date is refused: the model's value of either is an integer, which the function could not tell apart from one (`duckdb-printf`). More values are refused. Lean does not evaluate them. | ✓ on DuckDB; other engines refuse them |
-| `octet_length`, `strlen` | `octet_length(encode(s))` and `strlen(s)`: the number of UTF-8 bytes of a string. Strict, not NULL for a string, and at least 0. Lean evaluates them. | ✓ on DuckDB; other engines refuse them |
-| `signbit` | `signbit(x)` of a double: its sign bit, TRUE for `-0.0` and a negative NaN. Strict, and not NULL for a double. The reference's doubles keep a zero's sign and have one NaN, so Lean evaluates it everywhere but at NaN and refuses to print rows there (`duckdb-signbit`). | ✓ on DuckDB; other engines refuse it |
-| `yearweek` | `yearweek(d)` of a date: its ISO year times 100 plus its ISO week, the week subtracted in the years up to 0 (`duckdb-yearweek`). Strict, between -587764053 and 588158053, and NULL for an infinite date and before 5877641-01-04 BC, where DuckDB raises (as `date_part` is NULL outside chrono's dates). Lean evaluates it. | ✓ on DuckDB; other engines refuse it |
+| `base64` | `base64(encode(s))` (also `to_base64`): the UTF-8 bytes of a string in base64. Strict, and not NULL for a string. The checker evaluates it. | ✓ on DuckDB; other engines refuse it |
+| `printf`, `format` | `printf(fmt, x)` (C's format strings) and `format(fmt, x)` (`{}` fields) of one integer, string or boolean. Strict; raise where a field does not fit the value or has none, which `verify` reports as a domain error; a string where they do not. A double or a date is refused: the model's value of either is an integer, which the function could not tell apart from one (`duckdb-printf`). More values are refused. The checker does not evaluate them. | ✓ on DuckDB; other engines refuse them |
+| `octet_length`, `strlen` | `octet_length(encode(s))` and `strlen(s)`: the number of UTF-8 bytes of a string. Strict, not NULL for a string, and at least 0. The checker evaluates them. | ✓ on DuckDB; other engines refuse them |
+| `signbit` | `signbit(x)` of a double: its sign bit, TRUE for `-0.0` and a negative NaN. Strict, and not NULL for a double. The reference's doubles keep a zero's sign and have one NaN, so the checker evaluates it everywhere but at NaN and refuses to print rows there (`duckdb-signbit`). | ✓ on DuckDB; other engines refuse it |
+| `yearweek` | `yearweek(d)` of a date: its ISO year times 100 plus its ISO week, the week subtracted in the years up to 0 (`duckdb-yearweek`). Strict, between -587764053 and 588158053, and NULL for an infinite date and before 5877641-01-04 BC, where DuckDB raises (as `date_part` is NULL outside chrono's dates). The checker evaluates it. | ✓ on DuckDB; other engines refuse it |
 | `weekday` | `weekday(d)` is `dayofweek(d)`, `date_part('dow', d)`: modelled exactly, Sunday 0. | ✓ |
-| Vectors | `list_cosine_similarity`, `list_cosine_distance`, `list_distance`, `list_inner_product` (also `list_dot_product`), `list_negative_inner_product` and `array_cross_product` of two lists of doubles. Strict; raise where a list holds a NULL or the two differ in length (the cross product: are not of length 3). The similarity is at least `-1.0` and the cosine distance at least `+0.0`: NULL for empty lists, NaN for a zero vector or one with NaN or an infinity, so neither has an upper bound. The distance is not NULL and at least `+0.0`; the inner products and the cross product are not NULL (`duckdb-list-vectors`). The model has no fixed-size ARRAY, so DuckDB's `array_cosine_similarity`, `array_distance`, `array_inner_product`, … are read as the functions of lists. Lean does not evaluate them. | ✓ on DuckDB; other engines refuse them |
-| `list_sum` | `list_sum(l)` of a list of integers: the sum of its values, NULLs skipped, NULL without any. DuckDB's is a HUGEINT; the model's a BIGINT, which raises past its range, as `SUM` (`duckdb-list-sum`). Lean evaluates it. Of doubles it is refused. | ✓ on DuckDB; other engines refuse it |
+| Vectors | `list_cosine_similarity`, `list_cosine_distance`, `list_distance`, `list_inner_product` (also `list_dot_product`), `list_negative_inner_product` and `array_cross_product` of two lists of doubles. Strict; raise where a list holds a NULL or the two differ in length (the cross product: are not of length 3). The similarity is at least `-1.0` and the cosine distance at least `+0.0`: NULL for empty lists, NaN for a zero vector or one with NaN or an infinity, so neither has an upper bound. The distance is not NULL and at least `+0.0`; the inner products and the cross product are not NULL (`duckdb-list-vectors`). The model has no fixed-size ARRAY, so DuckDB's `array_cosine_similarity`, `array_distance`, `array_inner_product`, … are read as the functions of lists. The checker does not evaluate them. | ✓ on DuckDB; other engines refuse them |
+| `list_sum` | `list_sum(l)` of a list of integers: the sum of its values, NULLs skipped, NULL without any. DuckDB's is a HUGEINT; the model's a BIGINT, which raises past its range, as `SUM` (`duckdb-list-sum`). The checker evaluates it. Of doubles it is refused. | ✓ on DuckDB; other engines refuse it |
 | `list_extract`, `array_value` | `list_extract(l, i)`, `list_element` and `array_extract` of a list are `l[i]`, and `array_value(a, …)` is the list literal `[a, …]`: modelled exactly, with their limits (a constant index, constant elements). | ✓ |
-| `bit_count` | `bit_count(x)` of a BIGINT: the 1 bits of its 64-bit two's complement. Strict, not NULL, in [0, 64]. DuckDB counts the bits of the argument's own width, so narrower integers are refused. Lean evaluates it. | ✓ on DuckDB; other engines refuse it |
-| `string_split` | `string_split(s, sep)` (also `str_split`): the pieces of `s` between the occurrences of `sep`, found left to right without overlapping, a list of strings. Its characters (code points) for `sep = ''`, and `['']` for `s = ''`. NULL for a NULL `s`, and `[s]` for a NULL `sep`, so not strict; not NULL otherwise. Lean evaluates it. | ✓ on DuckDB; other engines refuse it |
-| Casts from VARCHAR | `varchar_bigint`, `varchar_double`, `varchar_boolean`, `varchar_date` and `varchar_timestamp` are `CAST(s AS …)` of a string: strict, raising on a string DuckDB rejects, and not NULL. Their `try_` rows are `TRY_CAST`: strict, never raising, NULL there (`duckdb-cast-varchar`). Lean evaluates them on a subset (`engines/duckdb/Sverify/DuckDB/VarcharCasts.lean`): numbers without `_`, hexadecimal or binary, ISO dates of the years 1 to 9999 and times to 23:59:59, and the strings DuckDB rejects for sure; elsewhere it refuses to print rows. | ✓ on DuckDB; other engines refuse them |
-| `age` | `age(a, b)` is an INTERVAL of months, days and microseconds, which the model lacks; `age(ts)` reads the clock. Refused, tracked in [an issue](https://github.com/AlexanderNenninger/substrait-lean/issues/328). | Refused |
-| `entropy` | `entropy(x)` of any type: the Shannon entropy, in bits, of the counts of the distinct values; `0.0` without values. Not NULL and at least `+0.0`. Lean does not evaluate it, so `substrait-check` refuses to print rows of a plan with it. | ✓ on DuckDB; other engines refuse it |
-
-| Statistical aggregates | `product`, `kahan_sum` (also `fsum`, `sumkahan`), `favg`, `sem`, `mad`, `kurtosis`, `kurtosis_pop` and `skewness` of doubles, integers converted as DuckDB converts them. NULL without values. `product`, `kahan_sum` and `favg` are not NULL over values; `sem` and `mad` are not NULL and at least `+0.0`. `kurtosis`, `kurtosis_pop` and `skewness` are NULL for few or equal values and raise on an infinity, NaN, or a value whose fourth (third) power overflows (`duckdb-moments`). `mad` of a DECIMAL or a temporal type is refused. `histogram` (a MAP) and `weighted_avg` (two arguments) are refused (`duckdb-statistical-aggregates`). Lean does not evaluate them. | ✓ on DuckDB; other engines refuse them |
+| `bit_count` | `bit_count(x)` of a BIGINT: the 1 bits of its 64-bit two's complement. Strict, not NULL, in [0, 64]. DuckDB counts the bits of the argument's own width, so narrower integers are refused. The checker evaluates it. | ✓ on DuckDB; other engines refuse it |
+| `string_split` | `string_split(s, sep)` (also `str_split`): the pieces of `s` between the occurrences of `sep`, found left to right without overlapping, a list of strings. Its characters (code points) for `sep = ''`, and `['']` for `s = ''`. NULL for a NULL `s`, and `[s]` for a NULL `sep`, so not strict; not NULL otherwise. The checker evaluates it. | ✓ on DuckDB; other engines refuse it |
+| Casts from VARCHAR | `varchar_bigint`, `varchar_double`, `varchar_boolean`, `varchar_date` and `varchar_timestamp` are `CAST(s AS …)` of a string: strict, raising on a string DuckDB rejects, and not NULL. Their `try_` rows are `TRY_CAST`: strict, never raising, NULL there (`duckdb-cast-varchar`). The checker evaluates them on a subset (`engines/duckdb/Sverify/DuckDB/VarcharCasts.lean`): numbers without `_`, hexadecimal or binary, ISO dates of the years 1 to 9999 and times to 23:59:59, and the strings DuckDB rejects for sure; elsewhere it refuses to print rows. | ✓ on DuckDB; other engines refuse them |
+| `age` | `age(a, b)` is an INTERVAL of months, days and microseconds, which the model lacks; `age(ts)` reads the clock. Refused, tracked in [issue #328](https://github.com/AlexanderNenninger/substrait-lean/issues/328). | Refused |
+| `entropy` | `entropy(x)` of any type: the Shannon entropy, in bits, of the counts of the distinct values; `0.0` without values. Not NULL and at least `+0.0`. The checker does not evaluate it, so `substrait-check` refuses to print rows of a plan with it. | ✓ on DuckDB; other engines refuse it |
+| Statistical aggregates | `product`, `kahan_sum` (also `fsum`, `sumkahan`), `favg`, `sem`, `mad`, `kurtosis`, `kurtosis_pop` and `skewness` of doubles, integers converted as DuckDB converts them. NULL without values. `product`, `kahan_sum` and `favg` are not NULL over values; `sem` and `mad` are not NULL and at least `+0.0`. `kurtosis`, `kurtosis_pop` and `skewness` are NULL for few or equal values and raise on an infinity, NaN, or a value whose fourth (third) power overflows (`duckdb-moments`). `mad` of a DECIMAL or a temporal type is refused. `histogram` (a MAP) and `weighted_avg` (two arguments) are refused (`duckdb-statistical-aggregates`). The checker does not evaluate them. | ✓ on DuckDB; other engines refuse them |
 
 ## The Ibis frontend
 
@@ -604,9 +606,8 @@ they would differ.
 Ibis writes as `FIRST` (or `LAST`) of each other column, take any row's
 value. `verify` proves what holds for every row an engine may take,
 and reports the result as not `deterministic` unless the grouping (`on`)
-columns form a key
-([tie order](#tie-order-and-determinism)). Each column is chosen on its own: `FIRST` skips NULLs column by column,
-so `distinct(on="name")` may keep `a` from one row and `b` from another, and
+columns form a key ([tie order](#tie-order-and-determinism)). Each column
+is chosen on its own: `FIRST` skips NULLs column by column, so `distinct(on="name")` may keep `a` from one row and `b` from another, and
 a fact about every input row, such as `a <= b`, need not hold of the result.
 `keep=None` keeps the groups of one row, but the report still calls it
 not `deterministic`. The plan runs on DuckDB only.
@@ -620,7 +621,7 @@ The report is then about the expression with those values, and says so
 (`Report.notes`): a proof for `p = 5` says nothing about `p = 0`. A
 parameter left unbound is refused. Proving a contract for every value of a
 parameter, as an unknown value of its type, is tracked in
-[an issue](https://github.com/AlexanderNenninger/substrait-lean/issues/354).
+[issue #354](https://github.com/AlexanderNenninger/substrait-lean/issues/354).
 
 ## Options
 
@@ -642,7 +643,7 @@ the first column are the names the tables below use.
 | `division_type` (`modulus`) | `TRUNCATE`, `FLOOR` | the two | `TRUNCATE` by default; `FLOOR` when the plan asks (integers, doubles: D41) | `TRUNCATE` native ([R3](../engines/duckdb/facts/duckdb-R3.json)) |
 | `min_mod_neg_one` (sverify's: `MIN % -1`) | `0`, raise | not an option: the remainder, `0`, fits | `0` | raises, written out ([R15-int-modulus](../engines/duckdb/facts/duckdb-R15-int-modulus.json)) |
 | `shift_range` (sverify's: `<<`, `>>` by `< 0` or `≥ 64`, bits shifted out) | raise, `0`, drop the bits | `shift_left` drops the bits shifted out | drop the bits; raise outside `[0, 63]` | `<<` raises on a negative operand and on lost bits, `>>` gives `0` outside `[0, 63]`; both shimmed ([R15-shift-left](../engines/duckdb/facts/duckdb-R15-shift-left.json), [R15-shift-right](../engines/duckdb/facts/duckdb-R15-shift-right.json)) |
-| `decimal_rescale` (sverify's: a result scale smaller than the exact one) | `TIE_AWAY_FROM_ZERO`, `TIE_TO_EVEN`, `TRUNCATE` | `functions_arithmetic_decimal.yaml` gives result types, no rounding | `TIE_AWAY_FROM_ZERO` | `TIE_AWAY_FROM_ZERO`; its own result types, which the translation compensates ([engine-profiles.md](engine-profiles.md#decimals-27), [decimal-arith](../engines/duckdb/facts/duckdb-decimal-arith.json)) |
+| `decimal_rescale` (sverify's: a result scale smaller than the exact one) | `TIE_AWAY_FROM_ZERO`, `TIE_TO_EVEN`, `TRUNCATE` | `functions_arithmetic_decimal.yaml` gives result types, no rounding | `TIE_AWAY_FROM_ZERO` | `TIE_AWAY_FROM_ZERO`; its own result types, which the translation compensates ([decimals in Engine profiles](engine-profiles.md#decimals-27), [decimal-arith](../engines/duckdb/facts/duckdb-decimal-arith.json)) |
 
 ### Doubles
 
@@ -707,25 +708,27 @@ in every profile.
 Choices of the Lean model that shape how a plan is represented and
 evaluated.
 
-* Positional schemas. Substrait field references are ordinals, so a
+- Positional schemas. Substrait field references are ordinals, so a
   schema is an arity, with a kind per column that the kind checker keeps
   (`Rel.kinds_sound` in `Kinds.lean`).
-* Project appends, Emit narrows. This matches Substrait's `ProjectRel` +
+- Project appends, Emit narrows. This matches Substrait's `ProjectRel` +
   `RelCommon.emit`. Here `Emit` is its own node, and no rel carries an emit field.
-* Bags as lists. `Rel.eval` returns a `List`, and plan equivalence is `List.Perm`.
+- Bags as lists. `Rel.eval` returns a `List`, and plan equivalence is `List.Perm`.
   Several rewrites are stronger than that and hold as exact list equality.
-* Semi joins and `DISTINCT` are their own operators. `Rel.semi` keeps the left
+- Semi joins and `DISTINCT` are their own operators. `Rel.semi` keeps the left
   rows with some (or, for anti joins, no) matching right row; `Rel.distinct` keeps
   the first occurrence of every row (NULLs equal, doubles by their codes as
   the reference reads them: one zero and one NaN). `DISTINCT` rows are a key (`Rel.keys`). The parser
   reads an aggregate with one empty grouping and no measures as `DISTINCT`
   of all columns.
-* Aggregates have one grouping set. `Rel.aggregate` outputs one row per
+- Aggregates have one grouping set. `Rel.aggregate` outputs one row per
   distinct grouping value (NULLs group together; doubles by their codes, so
   -0.0 and 0.0 are one group), or exactly one row without
   grouping expressions, even on an empty input. Measures skip NULLs; on no
-  values `COUNT` is 0 and the rest are NULL. Integer `SUM` is exact (the reference raises outside 64 bits, checked while the job runs), double `SUM`/`AVG` are the correctly
-  rounded exact sum and mean ([Of doubles](#of-doubles)), and `AVG` of integers is the `AVG` of their
+  values `COUNT` is 0 and the rest are NULL. Integer `SUM` is exact (the
+  reference raises outside 64 bits, checked while the job runs), double
+  `SUM`/`AVG` are the correctly rounded exact sum and mean
+  ([Of doubles](#of-doubles)), and `AVG` of integers is the `AVG` of their
   conversion to double. `MIN`/`MAX` of doubles compare in the order
   `-∞ < … < +∞ < NaN` with one zero and one NaN, and return either member of
   a class a group holds. Contracts see `MIN`, `MAX`, an integer `AVG` and a decimal `AVG` within
@@ -733,9 +736,9 @@ evaluated.
   never NULL, and `MIN ≤ MAX`. An `AVG` of doubles rounds, so it is some
   double.
   The grouping columns are a key of the result.
-* Ill-typed calls evaluate to `null`. This keeps `eval` total. `Rel.WF` rules out
+- Ill-typed calls evaluate to `null`. This keeps `eval` total. `Rel.WF` rules out
   out-of-range field references.
-* Some operations are rewrites in the parser. `IN` lists become `OR`s of
+- Some operations are rewrites in the parser. `IN` lists become `OR`s of
   equalities; `COALESCE`, `NULLIF`, `GREATEST`, `LEAST` and `ABS` become
   conditionals; `RIGHT JOIN` becomes a `LEFT JOIN` with its sides swapped;
   `FULL OUTER JOIN` becomes the left join plus the anti join of the right side,
@@ -744,11 +747,11 @@ evaluated.
   conditional. The rewrites are trusted code, checked against DuckDB by
   `python/tests/test_rewrites.py` and `python/tests/test_relations.py`. (`ABS` of the smallest `BIGINT` is
   reported as an overflow.)
-* Overflow is an error at the declared width. `Rel.eval` computes exact
+- Overflow is an error at the declared width. `Rel.eval` computes exact
   integers, and [Safety.lean](../analysis/Sverify/Analysis/Safety.lean) reports every operation whose
   result may not fit its declared width (64 bits, or narrower integers). Where division, `POWER` or a cast fails, the
   value in the model is `NULL`.
-* Strings are Unicode scalar values. `substring`, `strpos`, `LIKE`, `btrim`, `||`,
+- Strings are Unicode scalar values. `substring`, `strpos`, `LIKE`, `btrim`, `||`,
   `character_length`, `repeat`, `reverse`, `replace`, `ascii` and `levenshtein` are
   computed exactly, by Rust's string functions: `python/tests/test_text.py` checks
   them against DuckDB where DuckDB computes them so, and Polars and DuckDB running
@@ -761,7 +764,7 @@ evaluated.
   (for `regexp_match`) or refused (for `regexp_extract` and `regexp_replace`) unless
   `Text.simpleRegex` accepts it, a conservative subset of Rust's and RE2's syntax that is
   tested to compile in both.
-* Elementary functions follow Substrait, with errors outside their domains.
+- Elementary functions follow Substrait, with errors outside their domains.
   `sqrt`, `exp`, `ln`, `log10`, `log2`, `logb`, the trigonometric functions and
   `atan2` are computed with C's libm ([Numeric.lean](../core/Sverify/Core/Numeric.lean)), and
   contracts treat each result as "some double". Outside a function's domain (`sqrt` of a
@@ -770,16 +773,16 @@ evaluated.
   Substrait's `on_domain_error` = ERROR when a plan omits the option; NaN is in every
   domain. Bitwise operations are exact in 64-bit two's complement, and a shift count
   outside 0–63, which Substrait leaves open, is an error too. Polars and the SQL of
-  DuckDB raise where Lean reports a domain error. Spark runs `sqrt` and the bitwise
+  DuckDB raise where the checker reports a domain error. Spark runs `sqrt` and the bitwise
   operations (its other functions are Java's `StrictMath`); Snowflake runs `&`, `|` and
   `^` only (its shifts are not 64-bit, and its libm is not documented). Checked by
   `python/tests/test_math.py`.
-* Timestamps are microseconds (UTC). `date_part` and `date_trunc` are computed
+- Timestamps are microseconds (UTC). `date_part` and `date_trunc` are computed
   exactly, checked against DuckDB and Python's calendar by `python/tests/test_time.py`,
   including at the ends of the nanosecond range; dates are in [Temporal](#temporal).
-* Integer `//` from Ibis is exact. Ibis compiles it through doubles
+- Integer `//` from Ibis is exact. Ibis compiles it through doubles
   (`CAST(FLOOR(CAST(a AS DOUBLE) / b) AS BIGINT)`), which is wrong beyond 2⁵³;
-  `sverify` compiles it to integer division instead.
+  sverify compiles it to integer division.
 
 ## Trusted assumptions
 
@@ -788,7 +791,7 @@ is trusted: the size hypothesis (an override of Substrait,
 [Overrides](#overrides)), the frontends, black boxes as DuckDB's functions,
 the engines' match with their profiles, the printers and the parser, and
 native `Float` for `pow`, `log` and the other libm functions (`+ − × ÷` are
-exact). [proofs.md, What is trusted](proofs.md#what-is-trusted)
+exact). [What is trusted](proofs.md#what-is-trusted)
 states each, with its status.
 
 ## Where things are decided
@@ -800,5 +803,5 @@ states each, with its status.
 | Overflow and `SUM` | [Errors](#errors), [Integers](#integers) |
 | The engines | [the engines](stability.md#engines) |
 | DuckDB's findings, judged against this page | [`engines/duckdb/facts/`](../engines/duckdb/facts/) |
-| The core and the profiles | [core-and-profiles.md](core-and-profiles.md) |
-| Why each choice was made, for contributors | [the decision log](decisions.md), [core-semantics.md](core-semantics.md) |
+| The core and the profiles | [The core and the profiles](core-and-profiles.md) |
+| Why each choice was made, for contributors | [the decision log](decisions.md), [The loose core](core-semantics.md) |
