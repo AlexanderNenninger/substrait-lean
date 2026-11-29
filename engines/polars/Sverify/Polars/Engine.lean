@@ -154,10 +154,10 @@ theorem Profile.polars_un_within (f : UnFn) (v w : Value) (h : Profile.polars.un
   cases hf : f.polarsTmpl with
   | none => simp only [Profile.polars, hf] at h; exact .inl (raiseIf_ok h)
   | some t =>
-    have hfc : f = .fround ∨ f = .froundEven ∨ f = .fceil ∨ (∃ s, f = .ftod s) ∨
-        ∃ k, f = .dround k := by
+    have hfc : f = .fround ∨ f = .froundEven ∨ f = .fceil ∨ (∃ d, f = .froundTo d) ∨
+        (∃ s, f = .ftod s) ∨ ∃ k, f = .dround k := by
       cases f <;> simp only [UnFn.polarsTmpl, reduceCtorEq] at hf <;> simp
-    rcases hfc with rfl | rfl | rfl | ⟨s, rfl⟩ | ⟨k, rfl⟩
+    rcases hfc with rfl | rfl | rfl | ⟨d, rfl⟩ | ⟨s, rfl⟩ | ⟨k, rfl⟩
     · cases v
       case float c =>
         rw [Profile.polars_un_negZero (f := .fround) rfl (fun _ => rfl) FloatCode.round_negZero
@@ -194,6 +194,24 @@ theorem Profile.polars_un_within (f : UnFn) (v w : Value) (h : Profile.polars.un
         · simp only [hc, and_self, ↓reduceIte, Option.getD_some, Except.ok.injEq] at h
           subst h
           exact .inr (callExtra_of_at (hx _ (.inr (.inr rfl))) (by
+            simp [optionScope, Functions.Ctor.result, UnFn.apply, Value.hasZero,
+              FloatCode.isZeroCode, hc.2]))
+        · simp only [hc, ↓reduceIte, Option.getD_none, Except.ok.injEq] at h
+          exact .inl (by rw [← h]; rfl)
+      all_goals exact .inl (raiseIf_ok ((Profile.polars_un_not_float _ _ (fun _ h => by cases h)
+        (fun _ h => by cases h)).symm.trans h))
+    · -- `round(x, d)` reads the row of `round` (`Ctor.key`), whatever its digits.
+      have hxd : extraAtB Profile.polars.table (.un (.froundTo d)) "round_zero_sign" = true := by
+        show extraAtB Profile.polars.table (.un (.froundTo 0)) "round_zero_sign" = true
+        decide
+      cases v
+      case float c =>
+        rw [Profile.polars_un_negZero (f := .froundTo d) rfl (fun _ => rfl) (FloatCode.roundTo_negZero d)
+          (FloatCode.roundTo_negNan d) (fun _ h => FloatCode.canon_roundTo d h)] at h
+        by_cases hc : c < 0 ∧ FloatCode.roundTo d c = 0
+        · simp only [hc, and_self, ↓reduceIte, Option.getD_some, Except.ok.injEq] at h
+          subst h
+          exact .inr (callExtra_of_at hxd (by
             simp [optionScope, Functions.Ctor.result, UnFn.apply, Value.hasZero,
               FloatCode.isZeroCode, hc.2]))
         · simp only [hc, ↓reduceIte, Option.getD_none, Except.ok.injEq] at h
@@ -397,12 +415,13 @@ theorem Profile.polars_bin_within (f : BinFn) (v w x : Value) (h : Profile.polar
 
 theorem Lowering.polars_un_tmpl (f : UnFn) (en : UnEntry Profile.polars f)
     (h : Lowering.polars.un f = some en) : Functions.Ctor.bin .fmod ∉ en.tmpl.ctors := by
-  -- `round(x, d)`'s entry is partial (`Polars.froundToEntry`): native where it is some.
+  -- `round(x, d)`'s entry is partial (`Polars.froundToEntry`): the zero template where it is some.
   cases f
   case froundTo d =>
     simp only [Lowering.polars, polarsOn, Substrait.polarsOn.froundTo, Polars.froundToEntry] at h
     split at h
-    · simp only [Option.some.injEq] at h; subst h; simp [UnEntry.native, UnEntry.ofAgree, Expr.ctors]
+    · simp only [Option.some.injEq] at h; subst h
+      simp [UnEntry.ofAgree, Expr.ctors, Lowering.froundToTemplate, Lowering.zeroTemplate]
     · cases h
   all_goals
     simp only [Lowering.polars, polarsOn, Option.some.injEq, reduceCtorEq] at h <;>

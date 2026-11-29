@@ -52,12 +52,13 @@ theorem Lowering.polars_exact_except :
 -- that drops `excluding [BinFn.bit, BinFn.dmul, UnFn.froundTo]`
 -- (`scripts/RegenLoweringPolars.lean`) would make Polars's shifts, which it lacks, its
 -- rounding product of decimals and its `round(x, d)` for every `d` native again, and
--- fails here. `round(x, d)` is `Polars.froundToEntry`: native for 0 ≤ d ≤ 22, none past.
+-- fails here. `round(x, d)` is `Polars.froundToEntry`: the zero template over Polars's own
+-- `round(d, mode=…)` for 0 ≤ d ≤ 22 (ruling 292), none past.
 #guard letI := Boxes.Ambient.none
   (Lowering.polars.bin (.bit .shl)).any (·.tmpl == Polars.shlTemplate) &&
     (Lowering.polars.bin (.bit .shr)).any (·.tmpl == Polars.shrTemplate) &&
     (Lowering.polars.bin .dmul).any (·.tmpl == Polars.dmulTemplate) &&
-    [0, 2, 22].all (fun d => (Lowering.polars.un (.froundTo d)).isSome) &&
+    [0, 2, 22].all (fun d => (Lowering.polars.un (.froundTo d)).any (·.tmpl == Lowering.froundToTemplate d)) &&
     [-1, 23].all (fun d => (Lowering.polars.un (.froundTo d)).isNone)
 
 /-- No entry is stated on doubles only (`Lowering.NoneOnDbl`). -/

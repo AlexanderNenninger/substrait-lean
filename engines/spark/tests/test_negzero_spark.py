@@ -48,6 +48,16 @@ def test_a_stored_zero_is_the_models_on_spark(label: str) -> None:
     assert on_spark(STORED[label], rows) == model(STORED[label], rows), label
 
 
+@pytest.mark.parametrize("d", [2, -1])
+def test_round_to_digits_gives_the_models_zero_on_spark(d: int) -> None:
+    """Ruling 292: a non-zero value that rounds to zero is `0.0`, as the model's
+    `round(x, d)` gives it. The input `-0.0` is left out: Spark's `ROUND` gives
+    `0.0` there, where the model keeps `-0.0` (#2685)."""
+    expr = T.select(T.k, v=X.round(d))
+    rows = [(0, -0.004), (1, 0.004), (2, -4.0), (3, 0.0), (4, -0.4), (5, 1.5)]
+    assert on_spark(expr, rows) == model(expr, rows), d
+
+
 def test_atan2_is_refused_where_spark_differs_from_the_reference() -> None:
     """Spark adds `0.0` to `atan2`'s arguments: `atan2(-0.0, -1)` is `π` where
     the reference gives `-π` (spark-zero-sign), so the writer refuses it."""

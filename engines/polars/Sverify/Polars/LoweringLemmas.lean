@@ -515,11 +515,13 @@ def roundDigitsMax : Int := 22
 
 /-- **Polars's entry for `round(x, d)`**, hand-built and partial (ruling 282,
 #2586): for `0 ≤ d ≤ 22`, Polars's own `round(d, mode=…)`, rendered with the
-mode `Polars.asks` states, which `Profile.polars` states is the reference's
-(polars-round's probes, M1); for any other `d`, none, so the lowering refuses
-the plan before it runs. -/
+mode `Polars.asks` states, whose value `Profile.polars` states is the reference's
+but for IEEE's `-0.0` (polars-round's probes, M1), through `Lowering.zeroTemplate`
+(`Polars.froundTo_agree`, ruling 292); for any other `d`, none, so the lowering
+refuses the plan before it runs. -/
 def froundToEntry (d : Int) : Option (UnEntry Profile.polars (.froundTo d)) :=
-  if 0 ≤ d ∧ d ≤ roundDigitsMax then some (.native (.froundTo d) fun _ => Outcome.agree_refl _)
+  if 0 ≤ d ∧ d ≤ roundDigitsMax then
+    some (.ofAgree (Lowering.froundToTemplate d) (Lowering.froundToTemplate_must d) (Polars.froundTo_agree d))
   else none
 
 -- The range, at its ends and just past them.

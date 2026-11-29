@@ -501,12 +501,8 @@ theorem dbl_canon {c : Int} (h : Dbl c) : Dbl (canon c) := by
 theorem dbl_roundTo (d : Int) {c : Int} (h : Dbl c) : Dbl (roundTo d c) := by
   unfold roundTo
   dsimp only
-  split
-  · exact h
-  split
-  · exact dbl_zero
-  try dsimp only
-  split <;> split <;> first | exact h | exact dbl_ofFloat _
+  repeat' (split <;> try dsimp only)
+  all_goals first | exact h | exact dbl_zero | exact dbl_ofFloat _
 
 theorem dbl_nonFinite {vs : List Value} {c : Int} (h : nonFinite vs = some c) : Dbl c := by
   unfold nonFinite at h

@@ -1,0 +1,13 @@
+{
+  "id": "F292",
+  "date": "2026-11-28",
+  "decided_by": "fable",
+  "scope": "reference-semantics",
+  "status": "in-force",
+  "summary": "`round(x, d)`'s zero follows `round(x)`'s (`round_zero_sign`, the ruling of 2026-11-09 in duckdb-R15-round): `FloatCode.roundTo` keeps a zero input as it is and gives `+0.0` where a non-zero value rounds to zero, so `eval`'s `+0.0` holds for the whole `fp.round` group; `Rel.Allowed` is unchanged and no D-number is added.",
+  "issues": [
+    2586
+  ],
+  "source": "fable-ruling-292-roundto-zero-sign.md",
+  "note": "As amended after G1's probe: a zero stays (D31); `round(-0.0, d)` with an infinite `10^|d|` moves from `+0.0` to `-0.0`. Conditions G1-G7: DuckDB's entry is the zero template over its native ROUND(x, d) once duckdb-round-digits-2 covers it, Polars's entry is the zero template over its own round(d), Spark unchanged (its zero at the input -0.0 is #2685). The floor note was withdrawn."
+}
