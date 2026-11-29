@@ -10,6 +10,7 @@ change in any release.
 from __future__ import annotations
 
 import base64
+import copy
 import datetime as dt
 import json
 import math
@@ -17,6 +18,7 @@ import re
 import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from decimal import ROUND_HALF_UP, Decimal
+from typing import Any
 
 from sverify._checker import decode_double, run_checker
 from sverify._decimals import scaled
@@ -103,37 +105,127 @@ def typed_code(t: dict, v: int) -> dict:
     return literal(v)
 
 
-def inline_tables(plan: dict, rows: Mapping[str, list[tuple]]) -> dict:
-    """Replace the reads of the tables in `rows` by virtual tables (in place)."""
+def _typed(t: object) -> Callable[[object], dict]:
+    """How to write a value of the Substrait type `t` (a `baseSchema` type) as a
+    literal, without the `literal` key: a NULL, an empty list and a list's or a
+    struct's elements take their type from `t`, not from the Python value.
+    Built once per column, so each value costs one call."""
+    if not isinstance(t, dict) or len(t) != 1:
+        return lambda v: literal(v)["literal"]
+    ((kind, body),) = t.items()
+    bare = {k: x for k, x in body.items() if k != "nullability"}
+
+    def null() -> dict:
+        # New each time: callers may change a plan's literals in place. A
+        # scalar type's body is flat (a precision, a scale).
+        return {"null": {kind: copy.deepcopy(bare) if kind in ("list", "struct") else dict(bare)}}
+
+    if kind == "list":
+        elem = _typed(body["type"])
+
+        def lst(v: object) -> dict:
+            if v is None:
+                return null()
+            if not isinstance(v, list):
+                return literal(v)["literal"]
+            if not v:
+                return {"emptyList": {"type": copy.deepcopy(body["type"])}}
+            return {"list": {"values": [elem(x) for x in v]}}
+
+        return lst
+    if kind == "struct":
+        fs = [_typed(f) for f in body["types"]]
+
+        def struct(v: object) -> dict:
+            if v is None:
+                return null()
+            if not isinstance(v, (dict, tuple)):
+                return literal(v)["literal"]
+            vs = v.values() if isinstance(v, dict) else v
+            return {"struct": {"fields": [f(x) for f, x in zip(fs, vs, strict=True)]}}
+
+        return struct
+
+    def scalar(v: object) -> dict:
+        if v is None:
+            return null()
+        if kind == "decimal" and isinstance(v, Decimal):
+            return decimal_literal(v, body.get("precision", 38), body.get("scale", 0))["literal"]
+        if isinstance(v, int) and not isinstance(v, bool):
+            # A value given by its code takes its column's kind (#923).
+            return typed_code(t, v)["literal"]
+        return literal(v)["literal"]
+
+    return scalar
+
+
+def _columns(names: Sequence[str], types: Sequence[object]) -> list[str]:
+    """The top-level column names of a `baseSchema`, whose `names` also list
+    each struct's fields, depth first."""
+    it = iter(names)
+
+    def skip(t: object) -> None:
+        body = t.get("struct") if isinstance(t, dict) else None
+        for f in body.get("types", []) if isinstance(body, dict) else []:
+            next(it, None)
+            skip(f)
+
+    out = []
+    for t in types:
+        out.append(next(it, ""))
+        skip(t)
+    return out
+
+
+#: The rows of each table, by name: tuples of the read's columns, or mappings
+#: from column name to value (`inline_tables`).
+Rows = Mapping[str, Sequence[Sequence[object]] | Sequence[Mapping[str, Any]]]
+
+
+def inline_tables(plan: dict, rows: Rows) -> dict:
+    """Replace the reads of the tables in `rows` by virtual tables (in place).
+
+    A row is a tuple of the columns the read lists (its `baseSchema`), in
+    order, or a mapping from column name to value, of which the read's
+    columns are taken: a plan may read fewer columns than the table has.
+    Each value takes its column's type, so a NULL, an empty list or a
+    decimal is of the column's type."""
 
     def walk(node: object) -> None:
         if isinstance(node, dict):
             if "namedTable" in node:
                 name = ".".join(node.pop("namedTable")["names"])
-                # A decimal takes its column's type (`baseSchema`).
-                types = node.get("baseSchema", {}).get("struct", {}).get("types", [])
-                decs = [t.get("decimal") if isinstance(t, dict) else None for t in types]
+                schema = node.get("baseSchema", {})
+                types = schema.get("struct", {}).get("types", [])
                 # The model holds no value of an opaque column, so the reference
                 # evaluates no plan that reads a table with one.
                 if any(holds_opaque(t) for t in types):
                     raise TypeError(
                         f"the reference evaluator reads no opaque column (binary, map, ...): {name}"
                     )
+                columns = _columns(schema.get("names", []), types)
+                writers = [_typed(t) for t in types]
 
-                def cell(i: int, v: object) -> dict:
-                    d = decs[i] if i < len(decs) else None
-                    if isinstance(v, Decimal) and d is not None:
-                        return decimal_literal(v, d.get("precision", 38), d.get("scale", 0))
-                    t = types[i] if i < len(types) and isinstance(types[i], dict) else {}
-                    if isinstance(v, int) and not isinstance(v, bool):
-                        # A value given by its code takes its column's kind (#923).
-                        return typed_code(t, v)
-                    return literal(v)
+                def fields(row: Sequence[object] | Mapping[str, object]) -> list[dict]:
+                    # A tuple first: the `Mapping` check is the slower one.
+                    if not isinstance(row, (tuple, list)) and isinstance(row, Mapping):
+                        row = [row[c] for c in columns]
+                    elif types and len(row) != len(types):
+                        raise ValueError(
+                            f"a row of {name} has {len(row)} values, and the plan reads "
+                            f"{len(types)} columns ({', '.join(columns)}): give the rows "
+                            "as mappings from column name to value"
+                        )
+                    if not types:
+                        return [literal(v) for v in row]
+                    # Of the read's arity, as checked above.
+                    return [{"literal": w(v)} for w, v in zip(writers, row, strict=False)]
 
-                exprs = [{"fields": [cell(i, v) for i, v in enumerate(row)]} for row in rows[name]]
-                node["virtualTable"] = {"expressions": exprs}
-            for v in node.values():
-                walk(v)
+                node["virtualTable"] = {"expressions": [{"fields": fields(r)} for r in rows[name]]}
+            # A virtual table holds literals only: no read to inline below it.
+            for k, v in node.items():
+                if k != "virtualTable":
+                    walk(v)
         elif isinstance(node, list):
             for v in node:
                 walk(v)
@@ -142,7 +234,7 @@ def inline_tables(plan: dict, rows: Mapping[str, list[tuple]]) -> dict:
     return plan
 
 
-def with_tables(plan: object, rows: Mapping[str, list[tuple]]) -> object:
+def with_tables(plan: object, rows: Rows) -> object:
     """`plan` with the reads of the tables in `rows` replaced by virtual
     tables, as `inline_tables` does, as a new plan: one pass, where a copy
     of the plan (through JSON) and `inline_tables` took three. Lists and

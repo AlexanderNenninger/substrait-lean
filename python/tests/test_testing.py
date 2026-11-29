@@ -404,3 +404,40 @@ def test_assert_contract_takes_the_ibis_table_a_transform_returned():
         assert_contract(expr, data={"orders": [(1, -1)]})
     with pytest.raises(TypeError, match="has no contract"):
         assert_contract(orders)
+
+
+# -- inline_tables: the columns a plan reads, typed from the read --------------------
+
+
+def test_inline_tables_types_nested_values_from_the_columns():
+    """An empty list and a NULL take their column's type, and of rows given
+    by name only the columns the plan reads are inlined: the producer leaves
+    an unread struct column out of the read."""
+    import json
+
+    from sverify.ibis_substrait import to_substrait_json
+
+    t = ibis.table(
+        {"id": "int64", "ss": "array<string>", "st": "struct<a: int64, b: string>"}, name="t"
+    )
+    rows = [
+        {"id": 1, "ss": ["a", None], "st": {"a": 1, "b": "x"}},
+        {"id": 2, "ss": [], "st": None},
+        {"id": 3, "ss": None, "st": {"a": None, "b": None}},
+    ]
+
+    def lean(expr):
+        return testing.lean_values(
+            json.dumps(testing.inline_tables(json.loads(to_substrait_json(expr)), {"t": rows}))
+        )
+
+    assert sorted(lean(t.select("id", n=t.ss.length(), c=t.ss.contains("a")))) == [
+        (1, 2, True), (2, 0, False), (3, None, None)
+    ]  # fmt: skip
+    assert sorted(lean(t.select("id", a=t.st.a, b=t.st.b))) == [
+        (1, 1, "x"), (2, None, None), (3, None, None)
+    ]  # fmt: skip
+    # Tuples are the read's columns, in order: here the struct is not read.
+    plan = json.loads(to_substrait_json(t.select("id", n=t.ss.length())))
+    with pytest.raises(ValueError, match="reads 2 columns"):
+        testing.inline_tables(plan, {"t": [(1, ["a"], {"a": 1, "b": "x"})]})
