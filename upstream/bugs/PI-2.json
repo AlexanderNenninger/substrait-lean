@@ -1,0 +1,32 @@
+{
+  "id": "PI-2",
+  "project": "pyiceberg",
+  "kind": "bug",
+  "version": "0.12.0",
+  "status": "unverified",
+  "status_note": "Not reproduced: it needs Windows, and none is at hand. Seen in sverify's Windows CI (#183). apache/iceberg-python#3721 (Windows drive letters read as URI schemes) is related and was closed unmerged; no issue found for the `file://C:\\` form.",
+  "title": "On Windows the writer records `file://C:\\...` locations, a drive in the URI's host, as it can't open `file:///C:/...`",
+  "summary": "On Windows pyiceberg cannot open a `file:///C:/...` location, so a table's locations are written as `file://C:\\...`: the drive in the host and backslashes in the path. That is not a valid file URI (RFC 8089 puts the drive in the path), and other readers fail on it: DuckDB's iceberg extension refuses a host in a file URI, so it reads no table pyiceberg wrote there.",
+  "repro": "On Windows: create a table in a `SqlCatalog` whose warehouse is a local folder, append a row, and read `t.scan().plan_files()[0].file.file_path`: it starts `file://C:\\`. Then `iceberg_scan(<metadata_location>)` in DuckDB refuses it.",
+  "handling": "sverify's native scan reads a drive in the host as a path (`_scan.file_uri_path`), so its own reads of such a table work. The DuckDB `iceberg_scan` test is skipped on Windows (`tests/test_io_sink_readers.py`, `DUCKDB_READS_PYICEBERG`); sverify itself does not call `iceberg_scan`.",
+  "found_by": "the upstream-bug sweep of 2026-11-29: the comment in python/tests/test_io_sink_readers.py (#183)",
+  "issues": [
+    183
+  ],
+  "upstream": [
+    "https://github.com/apache/iceberg-python/pull/3721"
+  ],
+  "files": [
+    "python/src/sverify/_scan.py",
+    "python/tests/test_io_sink_readers.py"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "pyiceberg": "0.12.0"
+      },
+      "note": "not run (no Windows); the claim is from sverify's Windows CI and the test's comment"
+    }
+  ]
+}
