@@ -7,8 +7,8 @@
 #   docker build --build-arg VERSION=0.9.0 --tag sverify docker
 #
 # pip takes wheels in docker/wheels/ before PyPI, and with
-# docker/wheels/constraints.txt (python/uv.lock's versions, from `uv export`)
-# installs the dependencies the repository tests. The Wheels workflow's
+# docker/wheels/constraints.txt (python/uv.lock's versions, from
+# docker/constraints.sh) installs the dependencies the repository tests. The Wheels workflow's
 # `image` job builds the image so from its own wheels and smoke-tests it, and
 # pushes nothing. The registry and the name are the maintainer's (#770).
 #

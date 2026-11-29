@@ -492,8 +492,7 @@ jobs:
         run: |
           # The dependencies at python/uv.lock's versions; sverify and its engines
           # come from this run's wheels.
-          uv export --frozen --no-hashes --no-dev --project python \
-            --extra delta --extra iceberg --extra duckdb | grep -v '^-e ' > docker/wheels/constraints.txt
+          docker/constraints.sh
           wheel=$(ls docker/wheels/sverify-*.whl)
           version=$(basename "$wheel" | cut -d- -f2)
           docker build --build-arg VERSION="$version" --tag sverify:smoke docker

@@ -47,8 +47,7 @@ build it from a release, with the dependency versions of `python/uv.lock`:
 
 ```bash
 # skip: builds a container image on the reader's machine
-uv export --frozen --no-hashes --no-dev --project python \
-  --extra delta --extra iceberg --extra duckdb | grep -v '^-e ' > docker/wheels/constraints.txt
+docker/constraints.sh
 docker build --build-arg VERSION=0.9.0 --tag sverify docker
 docker run --rm --volume "$PWD:/work" sverify sverify check pipelines/orders.py
 ```
