@@ -64,17 +64,50 @@ end Polars
 (ruling 259): `%` of doubles. Polars computes it as `x - y * floor(x / y)`
 (polars-double-modulus, `Profile.polars_fmod`), which rounds twice where the
 reference's `fmod` is exact, and no option of `fp.mod` allows that; Polars's
-lowering refuses it (`Lowering.polars_no_fmod`), so no run calls it. -/
+lowering refuses it (`Lowering.polars_no_fmod`), so no run calls it. The inputs
+where the two differ are `Polars.fmodExcepted`. -/
 def Polars.implExceptions : List BinFn := [.fmod]
+
+/-- **P2 (ruling 290)**: the inputs where `Polars.impl` keeps the reference's `fmod` though
+Polars computes another value. Polars's own `%` of doubles is `Profile.polars`'s
+`floorFmodT`, `x - y * floor(x / y)` with each operation rounded, and `Polars.errBin` where
+that raises (polars-double-modulus): it floors where `fmod` truncates (`5.5 % -2` is `-0.5`,
+`fmod` gives `1.5`), rounds twice where `fmod` is exact (`1e20 % 3.0` is `0.0`, `fmod` gives
+`2.0`), and gives `0.0` where `fmod` keeps the dividend's `-0.0`. These inputs are the
+smallest set (P5): everywhere else the reference's value is Polars's own
+(`Polars.impl_fmod_of_not_excepted`). The fact shows Polars's `%` returns at every input,
+NaN for a zero divisor and for a finite `x % ±∞`, `±∞` where an intermediate overflows (P6),
+and the lowering never calls it (`Lowering.polars_no_fmod`, P1). -/
+def Polars.fmodExcepted (x y : Value) : Bool :=
+  (Profile.polars.okImplOr Polars.errImpl).bin .fmod x y != BinFn.fmod.apply x y
 
 /-- **Polars's functions**: `Profile.polars`'s value wherever the profile gives
 one, Polars's own (`Polars.errImpl`) where it raises (ruling 255). The value
 side is stated once, in the profile. At `Polars.implExceptions` the value is
-the reference's, for a call no lowered plan makes (ruling 259). -/
+the reference's, for a call no lowered plan makes (ruling 259), and it differs from
+Polars's own only at `Polars.fmodExcepted` (ruling 290). -/
 def Polars.impl : Impl :=
   ⟨(Profile.polars.okImplOr Polars.errImpl).un, fun f v w =>
     if f ∈ Polars.implExceptions then f.apply v w
     else (Profile.polars.okImplOr Polars.errImpl).bin f v w⟩
+
+/-- **P5 (ruling 290)**: off `Polars.fmodExcepted`, `Polars.impl`'s `%` of doubles is Polars's
+own, so the exception covers only the inputs where Polars's value differs. -/
+theorem Polars.impl_fmod_of_not_excepted {x y : Value} (h : Polars.fmodExcepted x y = false) :
+    Polars.impl.bin .fmod x y = (Profile.polars.okImplOr Polars.errImpl).bin .fmod x y := by
+  have hm : BinFn.fmod ∈ Polars.implExceptions := by simp [Polars.implExceptions]
+  show (if BinFn.fmod ∈ Polars.implExceptions then BinFn.fmod.apply x y
+    else (Profile.polars.okImplOr Polars.errImpl).bin .fmod x y) = _
+  simp only [hm, ↓reduceIte]
+  exact ((bne_eq_false_iff_eq).1 h).symm
+
+-- Ruling 290's P2, by polars-double-modulus's examples: Polars's `%` floors, rounds twice
+-- and gives one zero where `fmod` differs, and agrees elsewhere.
+#guard letI := Boxes.Ambient.none
+  let d (f : Float) : Value := .float (FloatCode.ofFloat f)
+  Polars.fmodExcepted (d 5.5) (d (-2.0)) && Polars.fmodExcepted (d 1e20) (d 3.0) &&
+    Polars.fmodExcepted (d (-4.0)) (d 2.0) && !Polars.fmodExcepted (d 5.5) (d 2.0) &&
+    !Polars.fmodExcepted (d 7.0) (d 0.5)
 
 /-- `Polars.impl` is the profile's functions with Polars's error side, at every
 call but `Polars.implExceptions`'. -/
@@ -470,6 +503,14 @@ theorem Lowering.polars_no_fmod {r r' : Rel} (hr : Lowering.polars.lowerRel? r =
     ∀ e ∈ r'.mappedExprs, Functions.Ctor.bin .fmod ∉ e.ctors := fun e' he' => by
   obtain ⟨e, t, ht, rfl⟩ := Lowering.mem_lowerRel? hr he'
   exact Lowering.lower_not_mem_ctors (Lowering.polars_un_tmpl) (Lowering.polars_bin_tmpl) ht
+
+-- Ruling 290's P4: no entry, of one argument or two, calls Polars's `%` of doubles
+-- (`Lowering.polars_no_fmod` proves it for every lowered plan).
+#guard letI := Boxes.Ambient.none
+  ((LoweringExport.unFns ++ [0, 2, 22].map UnFn.froundTo ++ (List.range 6).map UnFn.dround).all
+      fun f => (Lowering.polars.un f).all fun e => !e.tmpl.ctors.contains (Functions.Ctor.bin .fmod)) &&
+    LoweringExport.binFns.all fun f => (Lowering.polars.bin f).all fun e =>
+      !e.tmpl.ctors.contains (Functions.Ctor.bin .fmod)
 
 -- Ruling 282's T1: Polars's Int128 `*` (`dmul`) is exact below `2¹²⁷` only, and no
 -- template of the table calls it but `dmul`'s own, whose bound is proved
