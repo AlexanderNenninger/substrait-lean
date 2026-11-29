@@ -364,11 +364,12 @@ and `Report.meaning.open` names it. An option whose scope is every call
 basis of each option where the engine's table allows more (`bases`) and the
 options with none (`open`). The report's details give it in one line beside
 the portable verdict, such as `under polars's own profile: not proved:
-sum_order, nan_creation, float_overflow allow more` for a double `SUM`. A
-verdict of not proved with no option open says the postcondition fails under
-the profile: Spark's `%` truncates, so `ensures=[_.odd >= 0]` of `x % 2` gives
-`under spark's own profile: not proved`, and the report's counterexample is
-`x = -1`.
+sum_order, nan_creation, float_overflow allow more` for a double `SUM`. The
+profile's verdict carries over the portable one, so a verdict of not proved
+with no option open repeats a portable failure: `ensures=[_.odd >= 0]` of
+`x % 2` under `semantics="spark"` gives `under spark's own profile: not
+proved`, because the reference's `%` truncates, and the report's
+counterexample, `x = -1`, is the reference's.
 
 The rest of the report, and every run, rest on the portable route until the
 engine runs its own semantics natively. A plan proved under the engine's
