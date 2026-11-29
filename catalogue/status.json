@@ -242,7 +242,7 @@
   "engines": {
    "duckdb": "runs",
    "polars": "runs",
-   "snowflake": "refused: first() (SQL first) runs on duckdb and polars only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
+   "snowflake": "refused: first() (SQL first) runs on duckdb, polars and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
   }
  },
  "fin-bollinger": {
@@ -543,7 +543,7 @@
   "engines": {
    "duckdb": "runs (Lean's rows: null_at_extreme)",
    "polars": "refused: avg of doubles beside a list in one Polars grouping, which Polars runs on the in-memory engine (polars-exec-streaming-fallback); run it with engine='duckdb' (see #2540, https://github.com/AlexanderNen",
-   "snowflake": "refused: first() (SQL first) runs on duckdb and polars only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
+   "snowflake": "refused: first() (SQL first) runs on duckdb, polars and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
   }
  },
  "iot-latest-reading": {
@@ -1666,7 +1666,7 @@
   "engines": {
    "duckdb": "runs",
    "polars": "runs",
-   "snowflake": "refused: first() (SQL first) runs on duckdb and polars only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
+   "snowflake": "refused: first() (SQL first) runs on duckdb, polars and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
   }
  },
  "win-top-n-per-group": {

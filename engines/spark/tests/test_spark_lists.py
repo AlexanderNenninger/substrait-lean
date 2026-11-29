@@ -1,5 +1,6 @@
 """Spark runs lists (#94): `unnest`, a list literal, an element, the length and an unordered
-`collect()`, with the rows the reference gives. An ordered `collect()` stays refused."""
+`collect()`, with the rows the reference gives, and an ordered `collect()` in the reference's
+order (#2540)."""
 
 from __future__ import annotations
 
@@ -12,7 +13,7 @@ import pytest
 from sverify._lean_eval import inline_tables, lean_values
 from sverify.engine import written_plan
 from sverify.ibis_substrait import to_substrait
-from sverify.sql.core._base import Unsupported, to_sql
+from sverify.sql.core._base import to_sql
 from sverify_spark.dialect import SPARK
 from sverify_spark.engine import session
 
@@ -56,7 +57,12 @@ def test_spark_gives_the_references_rows(label: str) -> None:
     assert bag(got) == bag(want), label
 
 
-def test_an_ordered_collect_is_refused() -> None:
-    expr = T.group_by("name").aggregate(xs=T.qty.collect(order_by="qty"))
-    with pytest.raises(Unsupported, match="array_agg|collect"):
-        to_sql(written_plan(json.dumps(to_substrait(expr))), SPARK)
+def test_an_ordered_collect_keeps_the_references_order() -> None:
+    expr = T.group_by("name").aggregate(xs=T.qty.collect(order_by=T.id.desc()))
+    s = session()
+    s.createDataFrame(T_ROWS, "id BIGINT, name STRING, qty BIGINT").createOrReplaceTempView("t")
+    plan = written_plan(json.dumps(to_substrait(expr)))
+    got = [tuple(r) for r in s.sql(to_sql(plan, SPARK)).collect()]
+    want = lean_values(json.dumps(inline_tables(json.loads(plan), {"t": T_ROWS})))
+    assert sorted(got, key=repr) == sorted(want, key=repr)
+    assert ("a", [2, 1]) in got
