@@ -34,8 +34,7 @@ variable [Boxes.Ambient]
 def aggShimOptions : List String := ["empty_group_aggregates"]
 
 /-- Does `t` allow a behaviour the reference does not at the read `p`? -/
-def ProfileTable.opensAt (t : ProfileTable) (p : Read) : Bool :=
-  (t.allows p.1 p.2.1 p.2.2).any fun b => !(Profile.reference.table.allows p.1 p.2.1 p.2.2).contains b
+abbrev ProfileTable.opensAt (t : ProfileTable) (p : Read) : Bool := t.opens p.1 p.2.1 p.2.2
 
 /-- Does `f` read `empty_group_aggregates` where `t` opens it? -/
 def AggFn.emptyOpen (t : ProfileTable) (f : AggFn) : Bool :=
@@ -128,7 +127,7 @@ theorem ProfileTable.leAt_self_refAt {os : List String} {p : Read}
   by_cases ho : p.2.1 ∈ os
   · rw [ProfileTable.refAt_allows_of_mem ho]
     have hc := h ho
-    simp only [ProfileTable.opensAt, List.any_eq_false] at hc
+    simp only [ProfileTable.opensAt, ProfileTable.opens, List.any_eq_false] at hc
     simpa using hc b hb
   · rwa [ProfileTable.refAt_allows_of_not_mem ho]
 

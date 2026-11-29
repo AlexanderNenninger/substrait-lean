@@ -369,4 +369,48 @@ def degenerateFacts : List (String × AggFn × List Value × Bool × Bool) :=
 #guard degenerateFacts.all fun (_, f, vs, inScope, differs) =>
   f.degenerate vs == inScope && (!differs || inScope)
 
+/-! ## Options whose scope is every call (ruling 295 W, #2697) -/
+
+/-- Does `t` allow a behaviour the reference does not at option `o` of group
+`g`, for the plan's preferences `ps`? -/
+def ProfileTable.opens (t : ProfileTable) (g o : String) (ps : List Behaviour := []) : Bool :=
+  (t.allows g o ps).any fun b => !(Profile.reference.table.allows g o ps).contains b
+
+/-- The options whose scope is every call (D34: "one not pinned down yet is
+every call"): `optionScope` is `true` there whatever the call
+(`optionScope_everyCall`), and every other option of the function groups is
+narrower (the `#guard` below). -/
+def everyCallOptions : List String :=
+  ["shift_range", "decimal_rescale", "rounding", "case_sensitivity", "char_set",
+   "sum_order", "stat_algo", "window_sum_algo",
+   "quantile_interp", "tie_pick", "tie_order", "null_order", "clustered", "ntile_spread",
+   "float_to_int", "distribution", "null_join_keys"]
+
+theorem optionScope_everyCall [Boxes.Ambient] {o : String} (h : o ∈ everyCallOptions)
+    (c : Functions.Ctor) (args : List Value) : optionScope o c args = true := by
+  simp only [everyCallOptions, List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl <;>
+    simp [optionScope]
+
+-- Every other option of a function group has a call outside its scope: a small
+-- integer sum, `starts_with` (no position), a sample variance of two values.
+#guard letI := Boxes.Ambient.none;
+  (Functions.groups.flatMap (·.2)).all fun o => everyCallOptions.contains o ||
+    [((Functions.Ctor.bin .add), [Value.int 1, .int 2]),
+     (.bin .startsWith, [.str "a", .str "b"]),
+     (.agg (.var true false), [.float (FloatCode.ofInt 1), .float (FloatCode.ofInt 2)])].any
+      fun (c, args) => !optionScope o c args
+
+/-- **Where an engine's model allows any value at every call of a group** (ruling 295
+W): the group reads an option whose scope is every call, the option is not
+interpreted (`aggInterpreted`, `relInterpreted`), and the table `t` opens it. A row of such a
+group is never called proved. The list only shrinks: each entry goes when a
+proof needs its option's scope narrowed, as ruling 295 narrowed
+`stat_degenerate`'s (no longer in the list). -/
+def ProfileTable.anyValueReads (t : ProfileTable) : List (String × String) :=
+  Functions.groups.flatMap fun (g, os) =>
+    (os.filter fun o => everyCallOptions.contains o && !aggInterpreted.contains o &&
+      !relInterpreted.any (·.2 == o) && t.opens g o).map (g, ·)
+
 end Substrait
