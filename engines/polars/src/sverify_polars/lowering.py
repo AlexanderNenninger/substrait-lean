@@ -118,87 +118,12 @@ def round_to(a: pl.Expr, d: int) -> pl.Expr | None:
     return a.round(d, mode=_asked_mode("Substrait.UnFn.froundTo"))
 
 
-#: The bound of `Text.substrInRange` on offsets and lengths.
-SUBSTR_MAX = 2**32
-#: The longest `LEFT_OF_BEGINNING` length the padding's `repeat` holds (ruling 286's L2).
-LEFT_MAX = 2**31
-
-
-def _f(i: int) -> Json:
-    return {"field": i}
-
-
-def _i(i: int) -> Json:
-    return {"int": str(i)}
-
-
-def _call(fn: str, *args: Json, **extra: Any) -> Json:
-    return {"fn": fn, "args": list(args), **extra}
-
-
-def _if(c: Json, t: Json, e: Json) -> Json:
-    return {"if": c, "then": t, "else": e}
-
-
-def _slice(n: int | None, s: Json, o: Json) -> Json:
-    return _call("Substrait.BinFn.substr", s, o, n=n)
-
-
-def _not_lt(a: Json, b: Json) -> Json:
-    return _call("not", _call("lt", a, b))
-
-
 def substr_template(n: int | None, wrap: bool) -> Json | None:
-    """`substring(s, a[, n])`'s entry as `Polars.substrEntry` writes it, for any constant
-    length (`Polars.substrWrapT`, `Polars.substrLeftT`, ruling 286 B), in the export's
-    form; `tests/test_lowering_agrees.py` checks it against the export at its lengths.
-    None where the entry refuses the length."""
-    if n is not None and (n >= SUBSTR_MAX or (not wrap and n > LEFT_MAX)):
-        return None
-    out = _call(
-        "and",
-        _call("not", _call("isNull", _call("Substrait.UnFn.length", _f(0)))),
-        _call("or", _call("lt", _f(1), _i(-SUBSTR_MAX)), _not_lt(_f(1), _i(SUBSTR_MAX))),
-    )
-    err = _call("raise", _f(1), message="substring offset or length out of range")
-    is_int = _call("isNum", _f(1))
-    minus_one = _call("dsub", _f(1), _i(1))
-    null: Json = {"null": True}
-    if wrap:
-        body = _if(
-            _call("lt", _f(1), _i(0)),
-            _slice(n, _f(0), _f(1)),
-            _if(
-                _call("eq", _f(1), _i(0)),
-                _slice(None if n is None else max(n - 1, 0), _f(0), _i(0)),
-                _if(is_int, _slice(n, _f(0), minus_one), null),
-            ),
-        )
-    elif n is None:
-        body = _if(
-            _not_lt(_f(1), _i(1)),
-            _slice(None, _f(0), minus_one),
-            _if(is_int, _slice(None, _f(0), _i(0)), null),
-        )
-    else:
-        pad = _if(
-            _not_lt(_f(1), _i(1)),
-            _i(0),
-            _if(_not_lt(_i(1 - n), _f(1)), _i(0), _call("dsub", _i(1), _f(1))),
-        )
-        padded = _call(
-            "Substrait.BinFn.concat", _call("Substrait.BinFn.strRepeat", {"str": "x"}, pad), _f(0)
-        )
-        body = _if(
-            _not_lt(_f(1), _i(1)),
-            _slice(n, _f(0), minus_one),
-            _if(
-                _not_lt(_i(1 - n), _f(1)),
-                _slice(0, _f(0), _f(1)),
-                _if(is_int, _slice(None, _slice(n, padded, _i(0)), pad), null),
-            ),
-        )
-    return _if(out, err, body)
+    """`substring(s, a[, n])`'s entry, `Polars.substrEntry` at the length `n` and start
+    rule `wrap` as the checker writes it (ruling 286 B); None where it refuses."""
+    from sverify.sql import lowering as table_export
+
+    return table_export.polars_substr_entry(n, wrap)
 
 
 #: A row condition, and Polars's for "every row".

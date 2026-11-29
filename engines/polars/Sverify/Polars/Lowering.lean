@@ -104,16 +104,6 @@ theorem Rel.polars_lowered_sound {cat : Catalog} {r r' : Rel}
 /-- The Polars table, exported: its entries that are not the native call. -/
 def Lowering.polarsTableJson : Lean.Json := LoweringExport.tableJson polarsOn
 
-/-- `substring`'s entries (`Polars.substrEntry`, ruling 286 B) at a few lengths, for Python,
-which builds the same templates for any length and checks them against these, and the
-longest `LEFT_OF_BEGINNING` length the padding holds. -/
-def Lowering.polarsSubstrJson : Lean.Json :=
-  let at_ (t : Option Nat → Expr) : Lean.Json := Lean.Json.arr (#[none, some 0, some 1, some 5].map fun n =>
-    Lean.Json.mkObj [("n", match n with | some k => Lean.toJson k | none => Lean.Json.null),
-      ("template", LoweringExport.exprJson (t n))])
-  Lean.Json.mkObj [("wrap", at_ Polars.substrWrapT), ("left", at_ Polars.substrLeftT),
-    ("left_max", Lean.toJson (2 ^ 31 : Nat))]
-
 /-- **What Polars's rendering of a function asks for** (ruling 282's C8, M4): the
 option and the behaviour its call states, written once. `round` is rendered
 `round(0, mode="half_away_from_zero")`, Polars's own function with its mode

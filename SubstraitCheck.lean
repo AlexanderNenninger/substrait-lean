@@ -510,6 +510,23 @@ def planMode (flag : String) (group : Group) (help : String) (mode : Plan → IO
     Flag (String → IO UInt32) :=
   { flag, group, arg := "<plan.json>", help, run := onPlan mode }
 
+/-- `--polars-substr-entry < "<n|none>,<true|false>"`: Polars's `substring` entry
+(`Polars.substrEntry`, ruling 286 B) at a constant length and start rule, as JSON, or
+`null` where it refuses. The writer renders this template; it does not rebuild it. -/
+def polarsSubstrEntry : IO UInt32 := do
+  let arg := (← (← IO.getStdin).getLine).trimAscii.toString
+  match arg.splitOn "," with
+  | [ns, ws] =>
+    let n : Option (Option Nat) := if ns == "none" then some none else ns.toNat?.map some
+    match n, ws with
+    | some n, "true" | some n, "false" =>
+      let j := match Polars.substrEntry n (ws == "true") with
+        | some e => LoweringExport.exprJson e.tmpl
+        | none => Lean.Json.null
+      IO.println j.compress; return 0
+    | _, _ => IO.eprintln s!"error: expected <n|none>,<true|false>, got {arg}"; return 2
+  | _ => IO.eprintln s!"error: expected <n|none>,<true|false>, got {arg}"; return 2
+
 /-- The modes that read an input: from the file named after the flag, or as a
 `--serve` request. The default check's flag is empty. -/
 def modes (es : List EngineProfile) : List (Flag (String → IO UInt32)) := [
@@ -636,6 +653,9 @@ def commands (entries : List EngineEntry) : List (Flag (Unit → IO UInt32)) :=
   [{ flag := "--serve", group := .serve,
      help := "answer requests for the modes above on stdin, one process for many plans",
      run := fun _ => serve es },
+   { flag := "--polars-substr-entry", group := .tables, arg := "< n,wrap",
+     help := "Polars's substring entry at a length and start rule, as JSON (null where it refuses)",
+     run := fun _ => polarsSubstrEntry },
    { flag := "--transfer", group := .serve, arg := "< report.json",
      help := "the option-wise transfer check on a dependency report (#444)",
      run := fun _ => do
@@ -671,8 +691,7 @@ def commands (entries : List EngineEntry) : List (Flag (Unit → IO UInt32)) :=
      "the DuckDB lowering's templates, Polars's under \"polars\" and Spark's under \"spark\", as JSON (#241, #271)" fun _ =>
      (((Lowering.duckdbTableJson.setObjVal! "polars" Lowering.polarsTableJson).setObjVal! "spark"
        Lowering.sparkTableJson).setObjVal! "polars_asks" Lowering.polarsAsksJson
-       |>.setObjVal! "polars_round_digits" (Lean.toJson Polars.roundDigitsMax)
-       |>.setObjVal! "polars_substr" Lowering.polarsSubstrJson).compress ++ "\n",
+       |>.setObjVal! "polars_round_digits" (Lean.toJson Polars.roundDigitsMax)).compress ++ "\n",
    prints "--lowering-cache" .tables "a new LoweringCache.lean from this build's coverage (#242)"
      fun _ => loweringCacheSource,
    prints "--lift-table" .tables "what each DuckDB SQL function lifts to, as JSON (#268)" fun _ =>

@@ -84,11 +84,20 @@ def round_digits(engine: str) -> int | None:
     return None if d is None else int(d)
 
 
-def substr_export(engine: str) -> Json | None:
-    """An engine's `substring` entries at a few lengths, from `--lowering-table`'s
-    `"<engine>_substr"` (`Lowering.polarsSubstrJson`): `"wrap"` and `"left"`, each a
-    list of `{"n", "template"}`, and `"left_max"`. None for an engine without them."""
-    return _export().get(f"{engine}_substr")
+@functools.cache
+def polars_substr_entry(n: int | None, wrap: bool) -> Json | None:
+    """Polars's `substring` entry at a constant length `n` and start rule, as the checker
+    writes it (`--polars-substr-entry`, `Polars.substrEntry`, ruling 286 B), read once per
+    length; None where the entry refuses the length."""
+    arg = f"{'none' if n is None else n},{'true' if wrap else 'false'}"
+    out = subprocess.run(
+        [str(checker_path()), "--polars-substr-entry"],
+        input=arg,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    return json.loads(out)
 
 
 def floor_table() -> Mapping[str, Json]:

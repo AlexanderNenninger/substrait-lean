@@ -275,23 +275,20 @@ def _substr(s: str | None, a: int | None, n: int | None, wrap: bool) -> str | No
 SUBSTR_STRINGS = ["", "a", "abcdef", "héllo", "éx", "日本語テキスト", None]
 
 
-def test_the_substring_builder_is_the_exported_entry():
-    """Ruling 286 B: `lowering.substr_template` writes `Polars.substrWrapT` and
-    `Polars.substrLeftT` as the checker exports them, at each exported length, and
-    refuses what `Polars.substrEntry` refuses."""
-    export = table_export.substr_export("polars")
-    assert export is not None
-    for key, wrap in (("wrap", True), ("left", False)):
-        for case in export[key]:
-            assert lowering.substr_template(case["n"], wrap) == case["template"], (key, case["n"])
-    assert export["left_max"] == lowering.LEFT_MAX
+def test_the_substring_entry_is_the_checkers_and_refuses_past_its_bounds():
+    """Ruling 286 B: the writer renders `Polars.substrEntry` as the checker writes it at
+    each length (`--polars-substr-entry`), with no template of its own; the entry refuses a
+    length outside `Text.substrInRange`, and a `LEFT_OF_BEGINNING` length past `2³¹`."""
+    for n in (None, 0, 1, 5, 1000, 2**31):
+        for wrap in (True, False):
+            assert lowering.substr_template(n, wrap) is not None, (n, wrap)
     assert lowering.substr_template(2**31 + 1, False) is None
+    assert lowering.substr_template(2**31 + 1, True) is not None
     assert lowering.substr_template(2**32, True) is None
-    assert lowering.substr_template(2**31, False) is not None
 
 
 @pytest.mark.parametrize("wrap", [True, False])
-@pytest.mark.parametrize("n", [None, 0, 1, 2, 5])
+@pytest.mark.parametrize("n", [None, 0, 1, 2, 5, 37])
 def test_substring_is_the_reference_and_raises_out_of_range(n, wrap):
     """The entry over Polars's `str.slice` gives `Text.substr` (or `Text.substrWrap`) on
     every start from `-n - 2` to `2`, NULLs included, and raises for an offset outside
