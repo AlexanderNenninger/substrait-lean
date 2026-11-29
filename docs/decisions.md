@@ -1528,11 +1528,12 @@ members of their parts' classes. The classes of rows are D24's. A class
 needs facts that every tier-1 engine treats its members as one; doubles
 within a tolerance, decimals of one value at two scales, strings equal up
 to NFC or case, and timestamps equal up to a unit are not classes.
-`Rel.eval` picks one member (D31's raw values; D75 under rounding); that
-choice is the model's, not a promise. A function that tells members apart
-(`atan2` of a zero, IEEE division by a zero, `power` of a zero base) allows
-the result for each member, and D48 reports such a plan as not
-class-determined.
+`Rel.eval` picks one member (D31's raw values; D75 under rounding and
+`abs`); that choice is the model's, not a promise. A function that tells
+members apart (IEEE division's divisor, `power`'s base at a negative
+exponent, `atan2`'s arguments) allows the result for each member, and D48
+reports such a plan as not class-determined. A `#guard` over the reference's
+function table lists these readers and their argument positions.
 
 ### D48. A result is determined up to the classes its observation reads
 
