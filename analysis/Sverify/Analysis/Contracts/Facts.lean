@@ -1,4 +1,5 @@
 import Sverify.Analysis.Contracts.Refine
+import Sverify.Core.Scopes
 
 /-!
 # Contracts: Facts
