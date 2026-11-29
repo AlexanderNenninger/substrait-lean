@@ -1,8 +1,8 @@
 # Upgrading from 0.8 to 0.9
 
-This page gives each breaking change of 0.9.0 a migration note: what to write
-instead, with an example. [The changelog](../CHANGELOG.md)'s 0.9.0 section
-lists the changes, and [stability.md](stability.md#the-python-api) states
+Each breaking change of 0.9.0 has a migration note below: what to write in
+its place, with an example. [The changelog](../CHANGELOG.md)'s 0.9.0 section
+lists the changes, and [Stability in 1.x](stability.md#the-python-api) states
 the rule each break follows. The last section names the engine fact or
 upstream record behind each soundness fix of 0.9.0.
 

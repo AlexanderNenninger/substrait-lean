@@ -226,8 +226,7 @@ whose constants are doubles, and either the first branch's (no IEEE division,
 `Engine.GuardFreeSide`) or the second's (Spark does not raise on the lowered
 plan, every guard kept). -/
 def Engine.SparkSide (cat : Catalog) (r : Rel) : Prop :=
-  cat.Dbl ∧ r.ConstsDbl ∧
-    ((r.ExactOnB Lowering.spark = true ∧ Engine.GuardFreeSide cat r) ∨ Engine.spark.NoRaiseSide cat r)
+  cat.Dbl ∧ r.ConstsDbl ∧ Engine.spark.ExactOrNoRaiseSide Lowering.spark cat r
 
 /-- **Spark's run is sound** under `Engine.SparkSide`: `Rel.spark_sound` on
 the first branch, `Rel.spark_sound_or_raises` on the second. -/
@@ -272,5 +271,19 @@ end Example
 #guard letI := Boxes.Ambient.none
   nativeOffIs Profile.spark.table Profile.spark.obs Lowering.spark.nativeUn Lowering.spark.nativeBin
     []
+
+/-- The functions `Profile.spark` states as the reference's where Spark differs, with
+their fact and the entry that keeps them unreached (P2, P3). -/
+def Spark.trueWhereReached : List (Functions.Ctor × String × Expr) :=
+  [(.un .ftoi, "spark-cast-double-to-int", Spark.ftoiTemplate),
+   (.un .ftoiOrNull, "spark-cast-double-to-int", Spark.ftoiOrNullTemplate)]
+
+-- Ruling 290's P4: only the guarded entries call Spark's casts of a double to `BIGINT`.
+#guard letI := Boxes.Ambient.none
+  Spark.trueWhereReached.all fun (c, _, t) =>
+      (LoweringExport.unFns.all fun f => (Lowering.spark.un f).all fun e =>
+        e.tmpl == t || !e.tmpl.ctors.contains c) &&
+      LoweringExport.binFns.all fun f => (Lowering.spark.bin f).all fun e => !e.tmpl.ctors.contains c
+
 
 end Substrait

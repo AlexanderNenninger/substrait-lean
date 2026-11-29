@@ -40,7 +40,7 @@ the tables only. The shim count per engine is D9's measure of few shims.
 | Engine | Version | Sound by | Under | Shims | native | observed | observed (tolerance) | precondition | refused | not characterized | Refused functions |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | DuckDB | 2.0.0 | `Engine.duckdb_sound` | `Engine.NoRaiseSide` | 10 | 28 | 1 | 4 | 6 | 0 | 15 | 0 |
-| Polars | 2.1.0 | `Engine.polars_sound` | `Engine.GuardFreeSide` | 15 | 16 | 1 | 6 | 10 | 2 | 17 | 7 |
+| Polars | 2.1.0 | `Engine.polars_sound` | `Engine.PolarsSide` | 15 | 16 | 1 | 6 | 10 | 2 | 17 | 7 |
 | Spark | 4.3.0 | `Engine.spark_sound` | `Engine.SparkSide` | 6 | 31 | 1 | 7 | 5 | 5 | 16 | 0 |
 
 Rows per evidence level:
@@ -79,7 +79,7 @@ Rows per evidence level:
 | Polars | `sort on the keys` | sort | `clustered` |
 | Polars | `sum_empty_null` | expression | `empty_group_aggregates` |
 | Polars | `substring_wrap` | expression | str.sub: `string_positions` |
-| Polars | `strpos_chars` | expression | str.match: `string_positions` |
+| Polars | `strpos from the split` | expression | str.match: `string_positions` |
 | Spark | `decimal_negate_sub` | expression | dec.arith: `overflow` |
 | Spark | `int_sum_decimal` | expression | agg.isum: `overflow` |
 | Spark | `decimal_cast` | expression | cast.dec: `decimal_rescale` |
@@ -161,7 +161,7 @@ Rows per evidence level:
 
 ## Polars 2.1.0
 
-15 shims (2 argument, 12 expression, 1 sort). Its run is proved sound by `Engine.polars_sound`, under `Engine.GuardFreeSide`.
+15 shims (2 argument, 12 expression, 1 sort). Its run is proved sound by `Engine.polars_sound`, under `Engine.PolarsSide`.
 
 | Group | Option | Reference's tool | Reference | Polars | Case | Level | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -235,7 +235,7 @@ Rows per evidence level:
 | every | `null_join_keys` | choose | `NO_MATCH` | `NO_MATCH` | native | probe | tested: [polars-null-keys](../engines/polars/facts/polars-null-keys.json) |
 | every | `string_positions` | choose | `ONE_BASED_CHARS` | none | not characterized | missing |  |
 | str.sub | `string_positions` | choose | `ONE_BASED_CHARS` | `ZERO_BASED_CHARS` | shim `substring_wrap` (expression) | proof | proved `Polars.substring_wrap`; [polars-substring](../engines/polars/facts/polars-substring.json) |
-| str.match | `string_positions` | choose | `ONE_BASED_CHARS` | `ZERO_BASED_BYTES` | shim `strpos_chars` (expression) | proof | proved `Polars.strpos_chars`; [polars-strpos](../engines/polars/facts/polars-strpos.json) |
+| str.match | `string_positions` | choose | `ONE_BASED_CHARS` | `ZERO_BASED_BYTES` | shim `strpos from the split` (expression) | proof | proved `Polars.strpos_agree`; [polars-strpos](../engines/polars/facts/polars-strpos.json), [polars-split-first](../engines/polars/facts/polars-split-first.json) |
 
 Refused on Polars, with no expression there:
 

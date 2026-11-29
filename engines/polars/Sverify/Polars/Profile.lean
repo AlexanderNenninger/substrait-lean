@@ -139,7 +139,12 @@ def UnFn.polarsTmpl : UnFn → Option Expr
   | _ => none
 
 /-- The functions where Polars's profile differs from the reference: its
-template, in the reference's operations. -/
+template, in the reference's operations. Two functions keep the reference's value
+where Polars computes another, which the lowering never reaches (ruling 290, "true
+where reached"): `strpos`, as Polars's `str.find` counts bytes from 0
+(polars-strpos), which the lowering never calls (`Polars.strposTemplate`), and
+`sverify_split_first` of a string and an empty pattern, which Polars splits into
+code points (`Lowering.splitExcepted`, polars-split-first). -/
 def BinFn.polarsTmpl : BinFn → Option Expr
   | .idiv => some Polars.floorDivT
   | .imod => some Polars.floorModT
@@ -153,7 +158,10 @@ variable [Boxes.Ambient]
 for a negative value that rounds to zero (`round_zero_sign`); a double cast to a
 decimal rounds the product half to even, and a decimal cast to a smaller scale
 rounds half to even (`decimal_rescale`); every other function is the
-reference's. -/
+reference's. The product of decimals' unscaled integers (`dmul`) is the
+reference's exact one, which Polars's Int128 `*` gives only below `2¹²⁷`: past
+it Polars wraps (polars-int-arith), and the lowering's template raises before
+(`Polars.dmul_bound`, ruling 282's T3). -/
 def Profile.polars : Profile where
   un f v := match f.polarsTmpl with
     | some t => t.evalP Profile.reference [v]

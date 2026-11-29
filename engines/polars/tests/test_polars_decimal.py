@@ -76,6 +76,8 @@ CASES: dict[str, str | ibis.Table] = {
     "multiply by an integer": "SELECT a * i AS r FROM t",
     "multiply three": "SELECT a * b * c AS r FROM t",
     "add an integer": "SELECT a + i AS r FROM t",
+    # A NULL dividend over a zero divisor is NULL, not a division by zero (#2677).
+    "modulus by an integer": "SELECT a % i AS r FROM t",
     "negate": "SELECT -a AS r FROM t",
     "abs": T.select(r=T.a.abs()),
     # Compared exactly, across scales and with integers.
@@ -83,6 +85,13 @@ CASES: dict[str, str | ibis.Table] = {
     "equal across scales": "SELECT a = c AS r, a < c AS s FROM t",
     "compare with an integer": "SELECT a > i AS r, a = 0 AS s FROM t",
     "compare with a literal": "SELECT a = CAST('12.35' AS DECIMAL(10,2)) AS r FROM t",
+    # A literal past Python's 28 default digits keeps all of them (#2673).
+    "a literal past 28 digits": (
+        "SELECT a + CAST('17014118346046923173168730371588410.57' AS DECIMAL(37, 2)) AS r FROM t"
+    ),
+    "a literal of 38 digits": (
+        "SELECT CAST('-999999999999999999999999999999999999.99' AS DECIMAL(38, 2)) AS r, a FROM t"
+    ),
     "filter": "SELECT a FROM t WHERE a * b > 1",
     # Casts: a smaller scale rounds half away from zero (Polars: to even),
     # an integer truncates, a double is `round(x · 10ˢ)` in doubles.
@@ -271,3 +280,98 @@ def test_decimal_add_and_subtract_never_rescale() -> None:
     assert out.schema["s"] == pl.Decimal(38, 2) and out.schema["d"] == pl.Decimal(38, 2)
     assert out["s"].to_list() == [D("13.85"), D("2.45")]
     assert out["d"].to_list() == [D("10.85"), D("-2.55")]
+
+
+@pytest.fixture
+def guard_free_calls(monkeypatch) -> list[str]:
+    """The engines `report.run` ran guard-free (`sverify.report.run_guard_free`)."""
+    from sverify import report as report_module
+
+    calls: list[str] = []
+    real = report_module.run_guard_free
+
+    def spy(con, plan_json, engine, *args, **kwargs):
+        calls.append(engine)
+        return real(con, plan_json, engine, *args, **kwargs)
+
+    monkeypatch.setattr(report_module, "run_guard_free", spy)
+    return calls
+
+
+def _decimal_report(query):
+    con = sv.connect()
+    con.put(
+        "t",
+        pa.table(
+            {
+                "a": pa.array([D("12.35"), D("-0.05"), None], pa.decimal128(10, 2)),
+                "b": pa.array([D("1.5"), D("2.5"), D("-3.5")], pa.decimal128(5, 1)),
+            }
+        ),
+    )
+    report = sv.verify(query(con.table("t")))
+    assert report.verdict == sv.Verdict.PROVED, str(report)
+    assert report._guard_free, str(report)
+    return report, con
+
+
+def test_a_decimal_product_keeps_its_guards_on_polars(guard_free_calls) -> None:
+    """Ruling 282 Q5: `dmul`'s entry is one-sided, so a plan with a decimal
+    multiply is not `ExactOnB` on Polars (`exact_lowering`) and runs with its
+    guards there, guard-free elsewhere."""
+    report, con = _decimal_report(lambda t: t.select(r=t.a * t.b))
+    assert report._exact_lowering is not None
+    assert report._exact_lowering.get("polars") is False
+    out = report.run(con, "polars")
+    assert report.routes["polars"].taken == "translated", report.routes["polars"]
+    assert out.column("r").to_pylist() == [D("18.525"), D("-0.125"), None]
+    assert "polars" not in guard_free_calls
+
+
+def test_a_plan_without_a_decimal_product_runs_guard_free_on_polars(guard_free_calls) -> None:
+    """Ruling 282 Q5: every other entry is exact, so a guard-free plan without
+    `dmul` runs guard-free on Polars (`Rel.polars_sound`). The sum is of one
+    scale: a sum of two scales brings one to the other by a `dmul` by `10ᵏ`."""
+    report, con = _decimal_report(lambda t: t.select(r=t.a + t.a))
+    assert report._exact_lowering is not None
+    assert report._exact_lowering.get("polars", True) is True
+    out = report.run(con, "polars")
+    assert report.routes["polars"].taken == "translated", report.routes["polars"]
+    assert out.column("r").to_pylist() == [D("24.70"), D("-0.10"), None]
+    assert guard_free_calls == ["polars"]
+
+
+def test_without_exact_lowering_polars_keeps_its_guards(guard_free_calls) -> None:
+    """The gate fails closed: a report whose checker wrote no `exact_lowering`
+    (an older one) runs with its guards on Polars, even for a plan without
+    `dmul`."""
+    report, con = _decimal_report(lambda t: t.select(r=t.a + t.a))
+    report._exact_lowering = report._run_exact_lowering = None
+    out = report.run(con, "polars")
+    assert out.column("r").to_pylist() == [D("24.70"), D("-0.10"), None]
+    assert guard_free_calls == []
+
+
+def test_a_product_past_2_127_raises_an_overflow() -> None:
+    """Ruling 282 Q5: unscaled values whose product passes `2¹²⁷` (here
+    `(10³⁸ − 1)²`) raise an overflow on Polars, before its Int128 `*` wraps."""
+    big = pa.table({"x": pa.array([D("9" * 38)], pa.decimal128(38, 0))})
+    c = connect()
+    put_table(c, "z", big)
+    plan = written_plan(plan_of(c, "SELECT x * x AS r FROM z"))
+    with pytest.raises(polars_engine.IntegerOverflow, match="multiply leaves DECIMAL"):
+        run_plan(c, plan, "polars")
+
+
+def test_an_inlined_decimal_past_28_digits_keeps_every_digit_on_polars() -> None:
+    """A decimal literal of the plan, here an input inlined as its rows, was
+    rounded to Python's default 28 digits, and one of 38 digits came out NULL
+    (#2673)."""
+    big = D("-9999999999999999999999999999.9999999999")
+    c = connect()
+    put_table(c, "z", pa.table({"x": pa.array([big, None], pa.decimal128(38, 10))}))
+    inlined = inline_tables(
+        json.loads(plan_of(c, "SELECT x, -x AS y FROM z")), {"z": [(big,), (None,)]}
+    )
+    out = run_plan(c, written_plan(json.dumps(inlined)), "polars")
+    assert out.to_pylist() == [{"x": big, "y": big.copy_negate()}, {"x": None, "y": None}]

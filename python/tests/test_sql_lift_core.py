@@ -26,10 +26,11 @@ from sverify.engines import UnsupportedError
 from sverify.errors import VerificationError
 from sverify.io import StaticSource
 from sverify.plan_json import Unsupported as Refused
-from sverify.sql_lift import DUCKDB, PORTABLE, lift
+from sverify.sql_lift import DUCKDB, PORTABLE
 from sverify.testing import LeanRaised, lean_values
 from sverify_dev import catalogue, slt
 from sverify_dev.lift import check, duckdb_result, score
+from sverify_duckdb.sql import lift_duckdb as lift
 
 pytestmark = pytest.mark.backend("duckdb")
 
@@ -332,6 +333,135 @@ def test_duckdb_types_literals_and_decimals_its_own_way():
 def test_refusals_say_what(query, message):
     with pytest.raises(Refused, match=message):
         lift(query, SCHEMAS)
+
+
+#: A table for the precedence of IS beside a comparison (SG-14).
+_FLAGS = {
+    "t": pa.table(
+        {
+            "a": pa.array([1, -7, None], pa.int64()),
+            "b": pa.array([2, 2, 5], pa.int64()),
+            "c": pa.array([True, False, None]),
+        }
+    )
+}
+
+
+@pytest.mark.parametrize(
+    "condition",
+    [
+        "c = c IS NULL",
+        "c <> c IS NOT NULL",
+        "c = c IS TRUE",
+        "c = c ISNULL",
+        "c = c IS DISTINCT FROM c",
+        "a IS DISTINCT FROM b = false",
+        "a IS NOT DISTINCT FROM b < c",
+        "c IS DISTINCT FROM a IN (1, 3)",
+        "c IS DISTINCT FROM a BETWEEN 0 AND 2",
+        "NOT c = c IS NULL",
+        "c = NOT c IS NULL AND c = c IS NOT NULL",
+        # A closed IS whose first value a comparison to its left takes: SQLGlot
+        # binds `<` tighter than `<>`, `d <> ((c IS NULL) < c)` (review of #2666).
+        "c <> c IS NULL < c",
+        "c = c ISNULL < c",
+        "NULL <> c NOTNULL < c",
+        "NOT true <> NULL IS TRUE < false",
+    ],
+)
+def test_is_beside_a_comparison_needs_parentheses(condition):
+    """SQLGlot binds IS tighter than a comparison, where DuckDB binds it
+    looser (upstream/bugs/SG-14.json): `c = c IS NULL` is `(c = c) IS NULL`
+    to DuckDB. Each was lifted with SQLGlot's reading, and oracle A
+    disagreed on the first and on `a IS DISTINCT FROM b = false`."""
+    with pytest.raises(Refused, match="SG-14"):
+        lift(f"SELECT {condition} AS r FROM t", {"t": ibis.Schema.from_pyarrow(_FLAGS["t"].schema)})
+
+
+@pytest.mark.parametrize(
+    "condition",
+    [
+        "(c = c) IS NULL",
+        "c = (c IS NULL)",
+        "(a IS DISTINCT FROM b) = c",
+        "a IS NULL = c",
+        "a + 1 IS NULL",
+        "a IN (1, 3) IS NULL",
+        "c IN (a IS NULL)",
+        "a IS DISTINCT FROM b",
+        # A prefix NOT: `c = NOT (c IS NULL)` to both (parser.test).
+        "c = NOT c IS NULL",
+        "c = NOT c IS DISTINCT FROM NULL",
+        "c = NOT c IS NULL OR a IS NOT NULL",
+        "false < NOT c IS NULL = c",
+    ],
+)
+def test_is_written_in_parentheses_means_what_duckdb_computes(condition):
+    """The forms SG-14's refusal keeps: parenthesised, or read alike by
+    SQLGlot and DuckDB, through oracles A and C."""
+    result = check(f"SELECT {condition} AS r FROM t", _FLAGS)
+    assert result.ok, result.detail
+
+
+def _parenthesised(tree: Any) -> Any:
+    """`tree` with every operand that is not a name or a literal in parentheses:
+    SQLGlot's reading written so that DuckDB cannot read it otherwise."""
+    import sqlglot.expressions as sge
+
+    leaves = (sge.Column, sge.Literal, sge.Boolean, sge.Null, sge.Identifier)
+    tree = tree.copy()
+    for node in list(tree.walk()):
+        if not isinstance(node, sge.Not | sge.Binary | sge.Predicate):
+            continue
+        for key, child in list(node.args.items()):
+            if isinstance(child, sge.Expr) and not isinstance(child, leaves):
+                node.set(key, sge.Paren(this=child))
+    return tree
+
+
+def test_what_the_lift_keeps_of_is_beside_a_comparison_reads_as_duckdb_does():
+    """Random unparenthesised text of IS, comparisons, NOT, AND and OR over two
+    booleans: whatever `parse` keeps, SQLGlot's reading of it, fully
+    parenthesised, gives on DuckDB what the text gives, over all nine rows
+    (SG-14; the review of #2666 found `c <> c IS NULL < c` this way)."""
+    import random
+
+    from sverify.sql_lift import parse, reading
+    from sverify_duckdb.sql import DUCKDB_SQL
+
+    atoms = ["c", "d", "NULL", "true", "false"]
+    infix = ["=", "<>", "<", ">=", "IS DISTINCT FROM", "IS NOT DISTINCT FROM", "AND", "OR"]
+    postfix = ["IS NULL", "IS NOT NULL", "IS TRUE", "IS NOT FALSE", "ISNULL", "NOTNULL"]
+    con = duckdb.connect()
+    con.execute(
+        "CREATE TABLE t AS SELECT * FROM (VALUES (true, true), (true, false), (true, NULL),"
+        " (false, true), (false, false), (false, NULL), (NULL, true), (NULL, false),"
+        " (NULL, NULL)) v(c, d)"
+    )
+    schemas = {"t": ibis.schema({"c": "boolean", "d": "boolean"})}
+    rng = random.Random(2663)
+    kept = 0
+    for _ in range(3000):
+        words = []
+        for _ in range(rng.randint(2, 4)):
+            words += ["NOT"] * (rng.random() < 0.25) + [rng.choice(atoms)]
+            while rng.random() < 0.35:
+                words.append(rng.choice(postfix))
+            words.append(rng.choice(infix))
+        query = f"SELECT {' '.join(words[:-1])} AS r FROM t"
+        try:
+            want = con.sql(query + " ORDER BY rowid").fetchall()
+        except duckdb.Error:
+            continue  # DuckDB refuses it too: chained comparisons
+        try:
+            with reading(DUCKDB_SQL):
+                tree = parse(query, schemas)
+        except Refused:
+            continue
+        kept += 1
+        written = _parenthesised(tree).sql("duckdb")
+        assert con.sql(written + " ORDER BY rowid").fetchall() == want, (query, written)
+    assert kept > 500
 
 
 # --------------------------------------------------------------------------

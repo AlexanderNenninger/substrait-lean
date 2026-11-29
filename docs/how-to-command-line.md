@@ -87,11 +87,15 @@ change to any of them proves again
 in `SVERIFY_CACHE_DIR`, else `$XDG_CACHE_HOME/sverify`, else
 `~/.cache/sverify`; processes share it. `SVERIFY_CACHE_DIR` moves the cache
 and `SVERIFY_CACHE=off` (or `0`, `false`, `no`) turns it off; the two are
-independent, and `off` wins when both are set. Within a Python process or a command, one checker process answers
-every request. A request that a time budget or an interrupt stops ends that
+independent, and `off` wins when both are set.
+
+Within a Python process or a command, one checker process answers every
+request. A request that a time budget or an interrupt stops ends that
 process, and the next request starts another.
 
-## The command line
+<a id="the-command-line"></a>
+
+## Command line
 
 The `sverify` command checks, fixes and runs a pipeline's file from a
 shell, a CI job or an agent:
@@ -128,7 +132,7 @@ defaults (`sverify.sql` documents them). `--fix`, `--diff` and `--against-sink` 
 Python files only.
 
 A `DeltaSource` or `IcebergSource` opens its table to learn its schema, which
-on a pull request means credentials and a network. Declare it instead,
+on a pull request means credentials and a network. Declare its schema,
 `DeltaSource(uri, schema=pa.schema([...]))`: `check` proves from the declared
 schema and opens nothing, and every refresh compares the table's schema with
 the declared one and raises `SchemaError` where they differ, or where a column declared NOT NULL is nullable in the table.
@@ -174,7 +178,7 @@ contract added are not compared: the sink's record does not store them.
   exit code and its `status`, for each node its `status`, the plain words
   (`summary`) and its report as `Report.to_json()` writes it, and the
   `findings`, each with its code, level and line;
-- for `check`, `github`: GitHub's workflow commands, which annotate the
+- for `check`, `github`: GitHub's [workflow commands](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands), which annotate the
   transform's line on a pull request in any repository and in the mobile
   app;
 - `sarif`: a SARIF 2.1.0 log for code scanning
@@ -204,10 +208,11 @@ steps:
 
 The inputs are `targets`, `version` (default the latest release), `extras`
 (`delta,iceberg`), `source`, `timeout`, `require-proved` (it needs sverify
-0.9.0 or later), `python-version`, `upload` and `sarif-file`; the outputs are `exit-code` and `sarif-file`. A pull request
-from a fork has no token to upload with: set `upload: "false"`. The action
-imports the targets without running them, so use `pull_request`, not
-`pull_request_target`, for a fork.
+0.9.0 or later), `python-version`, `upload` and `sarif-file`; the outputs are
+`exit-code` and `sarif-file`. A pull request from a fork has no token to
+upload with: set `upload: "false"`. The action imports the targets without
+running them, as `check` does ([The command line](#the-command-line)), so run
+it under `pull_request`, and never `pull_request_target`, for a fork.
 
 The codes are snake case (`may_be_false`), as the report's `reason` and
 issue `kind` write them; `explain` reads kebab case too. The exit codes
@@ -233,8 +238,8 @@ data that otherwise stay out of CI artifacts and issues.
 
 `--timeout` (default 30 s, or `SVERIFY_TIMEOUT`; 0 turns it off) bounds
 proof, planning and checking. A refresh moving data has no time limit:
-`--memory-limit` (or `SVERIFY_MEMORY_LIMIT`, such as `2GB`) bounds it
-instead, as DuckDB's `memory_limit`, past which DuckDB spills to a
+`--memory-limit` (or `SVERIFY_MEMORY_LIMIT`, such as `2GB`) bounds it,
+as DuckDB's `memory_limit`, past which DuckDB spills to a
 temporary directory (`SVERIFY_TEMP_DIRECTORY`), and as Spark's driver
 memory. Sverify sets no default of its own: unset, each engine keeps its
 own, DuckDB 80 % of the machine's memory
@@ -242,7 +247,7 @@ own, DuckDB 80 % of the machine's memory
 Spark's driver 1 GB ([Spark's configuration](https://spark.apache.org/docs/latest/configuration.html)).
 The limit does not reach Polars, which has no memory cap to set; with
 `--engine polars` the command says so. A proof has its own cap,
-`SVERIFY_CHECKER_MEMORY_MB` (below), since its memory does not grow with
+`SVERIFY_CHECKER_MEMORY_MB` ([Environment variables](#environment-variables)), since its memory does not grow with
 the data. Past any of these budgets the call raises
 `sverify.errors.MemoryLimitError` (its `.stage`, `.limit` and `.setting`
 say which), a refresh commits nothing, and the command stops with the budget's exit

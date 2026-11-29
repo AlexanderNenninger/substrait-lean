@@ -19,10 +19,10 @@ variable [Boxes.Ambient]
 
 local macro "native_tac" : tactic => `(tactic| lowering_native [Substrait.Profile.polars, Substrait.UnFn.polarsTmpl, Substrait.BinFn.polarsTmpl])
 local macro "un_tac" : tactic =>
-  `(tactic| lowering_template [Substrait.Profile.polars, Substrait.UnFn.polarsTmpl, Substrait.BinFn.polarsTmpl] [Substrait.polarsOn.not_native, Substrait.polarsOn.isNull_native, Substrait.polarsOn.ffloor_native, Substrait.polarsOn.raise_native, Substrait.polarsOn.isNum_native, Substrait.polarsOn.eq_native, Substrait.polarsOn.lt_native, Substrait.polarsOn.and_native, Substrait.polarsOn.or_native, Substrait.polarsOn.dadd_native, Substrait.polarsOn.dsub_native, Substrait.polarsOn.dmul_native]
+  `(tactic| lowering_template [Substrait.Profile.polars, Substrait.UnFn.polarsTmpl, Substrait.BinFn.polarsTmpl] [Substrait.polarsOn.not_native, Substrait.polarsOn.isNull_native, Substrait.polarsOn.ffloor_native, Substrait.polarsOn.raise_native, Substrait.polarsOn.isNum_native, Substrait.polarsOn.eq_native, Substrait.polarsOn.lt_native, Substrait.polarsOn.and_native, Substrait.polarsOn.or_native, Substrait.polarsOn.dadd_native, Substrait.polarsOn.dsub_native]
     [] unary)
 local macro "bin_tac" : tactic =>
-  `(tactic| lowering_template [Substrait.Profile.polars, Substrait.UnFn.polarsTmpl, Substrait.BinFn.polarsTmpl] [Substrait.polarsOn.not_native, Substrait.polarsOn.isNull_native, Substrait.polarsOn.ffloor_native, Substrait.polarsOn.raise_native, Substrait.polarsOn.isNum_native, Substrait.polarsOn.eq_native, Substrait.polarsOn.lt_native, Substrait.polarsOn.and_native, Substrait.polarsOn.or_native, Substrait.polarsOn.dadd_native, Substrait.polarsOn.dsub_native, Substrait.polarsOn.dmul_native]
+  `(tactic| lowering_template [Substrait.Profile.polars, Substrait.UnFn.polarsTmpl, Substrait.BinFn.polarsTmpl] [Substrait.polarsOn.not_native, Substrait.polarsOn.isNull_native, Substrait.polarsOn.ffloor_native, Substrait.polarsOn.raise_native, Substrait.polarsOn.isNum_native, Substrait.polarsOn.eq_native, Substrait.polarsOn.lt_native, Substrait.polarsOn.and_native, Substrait.polarsOn.or_native, Substrait.polarsOn.dadd_native, Substrait.polarsOn.dsub_native]
     [])
 
 theorem Substrait.polarsOn.froundEven_agree : ∀ (x : Substrait.Value),
@@ -36,8 +36,17 @@ abbrev Substrait.polarsOn.froundEven : Substrait.UnEntry Substrait.Profile.polar
   (Substrait.Lowering.froundEvenTemplate)
   (by exact Substrait.Lowering.froundEvenTemplate_must) Substrait.polarsOn.froundEven_agree
 
+abbrev Substrait.polarsOn.froundTo : (d : Int) → Option (Substrait.UnEntry Substrait.Profile.polars (Substrait.UnFn.froundTo d)) :=
+  Substrait.Polars.froundToEntry
+
 abbrev Substrait.polarsOn.dround : (k : Nat) → Substrait.UnEntry Substrait.Profile.polars (Substrait.UnFn.dround k) :=
   Substrait.Polars.droundEntry
+
+abbrev Substrait.polarsOn.strpos : Substrait.BinEntry Substrait.Profile.polars Substrait.BinFn.strpos :=
+  Substrait.Polars.strposEntry
+
+abbrev Substrait.polarsOn.dmul : Substrait.BinEntry Substrait.Profile.polars Substrait.BinFn.dmul :=
+  Substrait.Polars.dmulEntry
 
 theorem Substrait.polarsOn.dmod_agree : ∀ (x y : Substrait.Value),
   Substrait.Outcome.Agree
@@ -49,4 +58,15 @@ abbrev Substrait.polarsOn.dmod : Substrait.BinEntry Substrait.Profile.polars Sub
   Substrait.BinEntry.ofAgree
   (Substrait.Polars.dmodTemplate)
   (by exact Substrait.Polars.dmodTemplate_must) Substrait.polarsOn.dmod_agree
+
+theorem Substrait.polarsOn.splitFirst_agree : ∀ (x y : Substrait.Value),
+  Substrait.Outcome.Agree
+    (Substrait.Expr.evalP Substrait.Profile.polars [x, y] Substrait.Lowering.splitFirstSchemaT)
+    (Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.splitFirst x y) := by
+  intros; apply Substrait.Polars.splitFirst_agree
+
+abbrev Substrait.polarsOn.splitFirst : Substrait.BinEntry Substrait.Profile.polars Substrait.BinFn.splitFirst :=
+  Substrait.BinEntry.ofAgree
+  (Substrait.Lowering.splitFirstSchemaT)
+  (by exact Substrait.Lowering.splitFirstSchemaT_must) Substrait.polarsOn.splitFirst_agree
 

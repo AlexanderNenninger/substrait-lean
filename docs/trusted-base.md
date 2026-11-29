@@ -1,8 +1,8 @@
 # What a result rests on
 
 Sverify's guarantee reaches from `sv.verify` to a theorem through the hops
-below. This page lists what each hop rests on, in three tables: what the
-Lean kernel checks, what a test checks, and what nothing checks.
+below. Each hop rests on what the Lean kernel checks, what a test checks,
+or what nothing checks, one table each.
 [`python/tests/test_trusted_base.py`](../python/tests/test_trusted_base.py)
 fails when a new `axiom`, `opaque`, `implemented_by`, `extern`, `unsafe def`,
 `sorry` or `native_decide` appears in the Lean sources without a row here,
@@ -46,7 +46,7 @@ the project's one axiom (the trusted table below).
 | `ContractCheck.check_proved_sound` | What `substrait-check --contract` reports proved holds on the data's every allowed order | `ContractCheck.lean` | propext, Classical.choice, Quot.sound |
 | `ContractCheck.check_proved_on` | … on the rows an engine's model computes for the translated plan, for a plan without open measures (`closed`), under the engine's side condition | `ProvedOn.lean` | propext, Classical.choice, Quot.sound |
 | `ContractCheck.check_proved_on_duckdb` | … on DuckDB's model (default route: verified under the reference, lowered by `Lowering.duckdb`), its side condition from a guard-free report without issues under the reference | `ProvedOn.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
-| `ContractCheck.check_proved_on_polars` | … on Polars's model, its side condition from a guard-free report | `ProvedOn.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
+| `ContractCheck.check_proved_on_polars` | … on Polars's model, its side condition from a guard-free report whose plan Polars's table lowers exactly (`exact_lowering`) | `ProvedOn.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
 | `ContractCheck.check_proved_on_spark` | … on Spark's model, its side condition from a guard-free report | `ProvedOn.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
 | `Rel.mayIssues_sound` | A plan with no reported issue raises no runtime error | `Safety.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
 | `Rel.mayIssues_sound_all` | … on every order of the ties the reference allows | `Safety.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
@@ -55,7 +55,7 @@ the project's one axiom (the trusted table below).
 | `Lowering.duckdb_exact` | Each generated lowering entry is exact | `DuckDB/LoweringOn.lean` | propext, Classical.choice, Quot.sound |
 | `liftDuckDB.total` | The lift of DuckDB's SQL covers every generated entry | `DuckDB/Lift/Duckdb.lean` | propext, Classical.choice, Quot.sound |
 | `Engine.duckdb_sound` | A proved contract holds on the model of DuckDB (default settings), given `NoRaiseSide`, which an empty `Rel.mayIssues` discharges (`Engine.duckdb_noRaise_of_mayIssues`). The model differs from the reference only in its scalar functions: its relational behaviour is the reference's, and that the engine runs it is the assumption `Engine.Runs` ([below](#the-trusted-parts-in-detail)) | `DuckDB/Engine.lean` | propext, Classical.choice, Quot.sound |
-| `Engine.polars_sound` | … on the model of Polars, given `GuardFreeSide`, whose plan part the checker decides (`Engine.GuardFreePlan`) and whose data part is assumed of the data (`Engine.GuardFreeData`) (scalar functions; the model's relational behaviour is the reference's, and that the engine runs it is `Engine.Runs`) | `Polars/Engine.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
+| `Engine.polars_sound` | … on the model of Polars, given `PolarsSide`: the plan lowered by exact entries (`Rel.ExactOnB`, decided by the checker) and `GuardFreeSide`, or the lowered plan not raising (`NoRaiseSide`); `GuardFreeSide`'s plan part the checker decides (`Engine.GuardFreePlan`) and whose data part is assumed of the data (`Engine.GuardFreeData`) (scalar functions; the model's relational behaviour is the reference's, and that the engine runs it is `Engine.Runs`) | `Polars/Engine.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
 | `Engine.spark_sound` | … on the model of Spark, given `SparkSide`: a catalog of doubles, a plan whose constants are doubles (the checker's check), and either `GuardFreeSide` for a plan without IEEE division, whose plan part the checker decides (`Engine.GuardFreePlan`) and whose data part is assumed of the data (`Engine.GuardFreeData`), or `NoRaiseSide`, every guard kept (scalar functions; the model's relational behaviour is the reference's, and that the engine runs it is `Engine.Runs`) | `Spark/Engine.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
 | `Engine.contract_sound_runs` | … on an engine's run, given the engine runs its model (`Engine.Runs`) | `Sound.lean` | propext, Classical.choice, Quot.sound |
 | `Engine.contract_sound_runs_near` | … on an engine's run with open float rows, given `Rel.FloatOpenSafeP` over its table, which `Rel.floatOpenSafeP_aggregate` discharges for a root aggregate's double `SUM` and `AVG`, and `Rel.floatOpenSafeP_of_noDouble` for a closed plan without doubles; other shapes are #929's | `Sound.lean` | propext, Classical.choice, Quot.sound |
@@ -67,7 +67,7 @@ the project's one axiom (the trusted table below).
 | `Refresh.no_corruption` | A sink's refreshes never apply a change to a table it was not computed from | `Refresh.lean` | propext, Quot.sound |
 <!-- axioms:end -->
 
-`docs/proofs.md` maps every module to its theorems.
+[The proof map](proofs.md) maps every module to its theorems.
 
 ## Tested
 
@@ -105,7 +105,7 @@ place, and what retires it.
 | opaque, `implemented_by`, unsafe def | `evalEngines`, `evalEnginesUnsafe` | `SubstraitLean/Obligations.lean` | The engine profiles' evaluation while the obligations elaborate | |
 | sorry | `checkGenerated` | `engines/Sverify/Engines/Generated.lean` | With `check_generated` off (a plain `lake build`, every editable install), the generated entries' proofs are `sorryAx`; CI, the wheels and `poe prove` check them. `substrait-check --build` says which build it is (`generated proofs checked` or `unchecked`); the report records it as `checker.generated_proofs`, and `str(report)` says "proved by a checker whose generated proofs are unchecked" for the second | |
 | compiled checker | `partial def` on the evaluation path, IO, `Lean.Json` | `SubstraitLean/`, `SubstraitCheck.lean`, `Main.lean` | The compiled code runs what the definitions state; a `partial def` is opaque to proofs | |
-| CLI glue | `parse`, `schemaEnv`, `Report.json`, `runOn`, `serve`, `underProfile` | `SubstraitLean/ContractCheck.lean`, `SubstraitCheck.lean` | Reading the request and writing the answer; `underProfile` marks a request under an engine's profile pending (the reference's report, labelled `reference`) | Engine profiles of their own ([tracked](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)) |
+| CLI glue | `parse`, `schemaEnv`, `Report.json`, `runOn`, `serve`, `underProfile` | `SubstraitLean/ContractCheck.lean`, `SubstraitCheck.lean` | Reading the request and writing the answer; `underProfile` marks a request under an engine's profile pending (the reference's report, labelled `reference`) | Engine profiles of their own ([issue #2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)) |
 | CLI glue | `"class_basis": "computed"`, `"sorted_basis": "computed"` | `SubstraitLean/Realize.lean` | The class and the sort per engine are computed from the rows; no theorem connects them to the engine's refinement | A theorem that does |
 | ε path | `"epsilon"`, `"rows_exact"`, `"margin_checks"` | `SubstraitLean/Epsilon.lean`, `core/Sverify/Core/MarginCheck.lean` | The [float bounds](float-bounds.md) and the threshold rule feed the per-engine verdict and the run-time checks; `check_proved_sound` covers the analysis without them | A second lemma that covers them |
 | Python glue | `verdict`, `_proof_cache`, `SVERIFY_CHECKER`, `Report.from_json` | `python/src/sverify/` | The one report of an answer; a cached answer for the same request and checker binary; a checker named by the environment or a plugin; a report read back from a file | |
@@ -133,6 +133,8 @@ Sverify's words claim no more than these theorems give
   profiles that evaluate their own relational operators (joins, sorts, an
   empty `SUM`, `NULL` order), with no shared `Rel.eval`, are
   [#2539](https://github.com/AlexanderNenninger/substrait-lean/issues/2539).
+  On Polars, `round(x, d)` with `d < 0` or `d > 22` is refused: the generated
+  entry covers the digits polars-round's probes cover (`Polars.froundToEntry`).
 - The report's `ε` (`SubstraitLean/Epsilon.lean`, `robust`, `rows_exact`,
   `margin_checks`) has no theorem that it bounds an engine's doubles. The
   bounds hold over the reals in `float-bounds/`, which `StdModel` links to the
@@ -165,6 +167,14 @@ Sverify's words claim no more than these theorems give
   or where nothing reads the precision (a comparison's side,
   `UnFn.apply_dkind_precision`).
 - DuckDB's implicit coercions are its facts and the lift's tests.
+- Spark's SQL (`sverify_spark.sql`, #866) is read as DuckDB's is, by the
+  same hand-written rules: tested Python, with no generated entry yet. SQLGlot
+  reads the text (`read="spark"`), and each construct the lift reads names the
+  Spark fact that states what Spark computes (`RULES`). The lift's results are
+  compared with Spark 4.3's own on a local session
+  (`engines/spark/tests/test_sql_lift_spark.py`), and the replay of Spark's
+  golden files ([#2615](https://github.com/AlexanderNenninger/substrait-lean/issues/2615))
+  is their outside evidence, as oracle A is DuckDB's.
 - `Report.output` is Ibis's schema, and integer widths live in the parser.
 - A generated lift or lowering entry proves that its template agrees with
   the engine's model (`DuckFn.eval .duckdb f`, the profiles), written from the
@@ -204,11 +214,20 @@ Sverify's words claim no more than these theorems give
 
 ## The trusted parts in detail
 
-- The `evalChoices` oracle. `Rel.evalChoices` (`lean_choices`) and the Python matching of rows to its choices (`allows_rows`) check engine results against the rows the reference allows. `Rel.evalChoices_allowed` proves that what it accepts is allowed by the reference, for the plans `Rel.ChoicesSupported` holds of: those without an `aggregate` with a measure that sorts its rows (`FIRST`, `LAST`, `STRING_AGG`, `collect`, `MODE`). For the others the oracle rests on tests. The converse is false (an allowed result can be rejected where a class pick reaches a sign-sensitive expression, or an `ORDER BY` has a clustered key), so a rejection is a false alarm at worst.
+- The `evalChoices` oracle. `Rel.evalChoices` (`lean_choices`) and the
+  Python matching of rows to its choices (`allows_rows`) check engine
+  results against the rows the reference allows. `Rel.evalChoices_allowed`
+  proves that what it accepts is allowed by the reference, for the plans
+  `Rel.ChoicesSupported` holds of: those without an `aggregate` with a
+  measure that sorts its rows (`FIRST`, `LAST`, `STRING_AGG`, `collect`,
+  `MODE`). For the others the oracle rests on tests. The converse is false
+  (an allowed result can be rejected where a class pick reaches a
+  sign-sensitive expression, or an `ORDER BY` has a clustered key), so a
+  rejection is a false alarm at worst.
 
 - The size hypothesis. Every string has fewer than 2³² characters
-  (`Text.sizeCap`, as DuckDB's strings hold fewer than 2³² bytes), every relation a window reads
-  fewer than 2⁶² rows (`Rel.Small`), and every relation an
+  (`Text.sizeCap`, as DuckDB's strings hold fewer than 2³² bytes), every
+  relation a window reads fewer than 2⁶² rows (`Rel.Small`), and every relation an
   aggregate reads fewer than 2⁶³, as `COUNT(*)` is a 64-bit integer
   (`Rel.sumRows`). `Rel.SmallAll` asks the same of every order of the ties
   the reference allows, for `Rel.mayIssues_sound_all` and
@@ -226,10 +245,11 @@ Sverify's words claim no more than these theorems give
   ([the size hypothesis](reference-semantics.md#overrides)).
 - The frontends produce the plan the user meant: the Ibis producer
   (`python/src/sverify/ibis_substrait/`) and the SQLGlot lift for DuckDB's
-  SQL (`python/src/sverify/sql_lift/`), which writes each function's options explicitly from the source
-  dialect. A plugin's SQL front-end (`ProfilePlugin.sql`, a dialect's parse name and
-  its lift) decides what that dialect's SQL means, so it is in the trusted base
-  as DuckDB's is, and a report of SQL it read names its package and version
+  SQL (`python/src/sverify/sql_lift/`), which writes each function's
+  options explicitly from the source dialect. A plugin's SQL front-end
+  (`ProfilePlugin.sql`, a dialect's parse name and its lift) decides what
+  that dialect's SQL means, so it is in the trusted base as DuckDB's is, and a
+  report of SQL it read names its package and version
   (`Report.notes`).
 - The parser and the writer, `Parse.lean` and `Write.lean`. The CLI checks
   that every plan it writes parses back to the same `Rel`, and the golden
@@ -250,11 +270,17 @@ Sverify's words claim no more than these theorems give
   `IS NOT NULL` included, and the Polars translator. The interpreters of the
   generated lowering tables are among them: `sverify/sql/lowering.py` writes a
   DuckDB template as SQL, and `sverify_polars/lowering.py` a Polars template
-  as a `pl.Expr` (#271). Golden, round-trip and
+  as a `pl.Expr` (#271). Polars's writes rest on two claims about Int128,
+  where `Profile.polars` takes the reference's exact integers: `dadd` and
+  `dsub` are exact on 64-bit operands, and `dmul` is exact below `2¹²⁷`
+  ([polars-int-arith](../engines/polars/facts/polars-int-arith.json)). Every
+  template calls `dmul` within a proved bound (`Polars.dmul_bound`, and a
+  `#guard` that no other template calls it, `Polars/Engine.lean`; ruling 282).
+  Golden, round-trip and
   differential tests cover them
   ([the translations](engine-profiles.md#the-translations-today)).
-- The CLI's glue, `Main.lean`, `SubstraitCheck.lean`, `ContractCheck.lean` and `ShardCheck.lean`:
-  they call the checkers and print JSON. `ContractCheck.check_proved_sound`
+- The CLI's glue, `Main.lean`, `SubstraitCheck.lean`, `ContractCheck.lean`
+  and `ShardCheck.lean`: they call the checkers and print JSON. `ContractCheck.check_proved_sound`
   takes a postcondition `check` reports proved to
   `contract_sound_all` on the data, for any data with the request's tables
   that meets its schemas, preconditions, keys and row caps; what it leaves
@@ -263,8 +289,9 @@ Sverify's words claim no more than these theorems give
   `--serve` loop and `runOn` that call `check` and print its report, and
   `underProfile`, which marks a request under an engine's profile pending
   and returns the reference's report (an engine's own report waits for
-  [#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)). On the Python side, the glue of
-  incremental views (change tables, consolidation, merge, and the finish that
+  [#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)).
+  On the Python side, the glue of incremental views (change tables,
+  consolidation, merge, and the finish that
   turns the state back into the view's rows). The checker parses and writes
   each maintenance plan (`init`, `contrib`, `merge`, `regroup`, the finish and
   those of `_semi.py` and `_touched.py`) and does not contract-check them. A
@@ -272,7 +299,7 @@ Sverify's words claim no more than these theorems give
   lists no issue (`contrib`'s product at the edge of a type, `merge`'s partial
   sums); the refresh then applies nothing.
 - The exact state of a maintained `SUM` or `AVG` of doubles
-  (`python/src/sverify/_exact_sum.py`). Lean proves that the state, an
+  (`python/src/sverify/_exact_sum.py`). Lean theorems prove that the state, an
   integer per group, finishes to `floatSumCR` of the current rows after any
   sequence of batches (`LinearAgg.fsum_no_drift`), and the same of the
   moments of `VAR_*`, `STDDEV_*`, `COVAR_*` and `CORR` (`LinearAgg.no_drift`,
@@ -297,7 +324,7 @@ Sverify's words claim no more than these theorems give
   among the values, and the finish against the
   checker's `floatSumCR`, `floatAvgCR`, `varOf`, `covOf` and `corrOf`, NaN,
   `±∞`, `-0.0` and subnormals among the values.
-- Where an engine evaluates an expression. Lean proves which rows an
+- Where an engine evaluates an expression. Lean theorems prove which rows an
   expression may raise on under `Rel.eval`; which expressions an engine
   evaluates, on which rows, is trusted. `Rel.loose` models an engine that
   evaluates an expression on more rows than the plan says (merged filters,
@@ -316,8 +343,9 @@ Sverify's words claim no more than these theorems give
   largest finite double. The one axiom left is `FloatCode.exp_fin`
   (`Safety.lean`, libm's `exp`). `+ − × ÷` need none: they are the
   exact result rounded once (`FloatArith.lean`), and their bounds
-  (`FloatCode.add_scaled` …) are theorems; `FloatArithCheck.lean` checks those operations against native
-  doubles on every build, and each engine's fact states that its own are
+  (`FloatCode.add_scaled` …) are theorems; `FloatArithCheck.lean` checks
+  those operations against native doubles on every build, and each engine's
+  fact states that its own are
   IEEE 754's. A `SUM` or `AVG` of doubles needs none: `floatSumCR`'s
   bounds are theorems (`FloatExact.lean`). `VAR_*`, `STDDEV_*`, `COVAR_*` and
   `CORR` need none: the reference's values are the exact moments
@@ -337,13 +365,34 @@ Sverify's words claim no more than these theorems give
   (`engines/<engine>/facts/`, [how they are judged](../characterization/README.md)).
   DuckDB's own tests are replayed and fuzzed against the model; the profiles
   are tested on the engines and trusted.
+- Where a profile keeps the reference's value though the engine computes
+  another ("true where reached", ruling 290). The lowering never reaches those
+  inputs, which a lemma proves, and a `#guard` fails if an entry calls the
+  engine's function without it:
+
+  | Function | Inputs | The engine's behaviour | Fact | Unreached by | Option |
+  |---|---|---|---|---|---|
+  | Polars's `str.split(t).list.first()` (`sverify_split_first`) | a string and an empty `t` (`Lowering.splitExcepted`) | the first code point, NULL for `''`, where the reference gives `s` | polars-split-first | `Lowering.split_native_not_excepted` | — |
+  | DuckDB's `split_part(s, t, 1)` (`sverify_split_first`) | a string and an empty `t` (`Lowering.splitExcepted`) | the first code point, where the reference gives `s` | duckdb-split-part | `Lowering.split_native_not_excepted` | — |
+  | Polars's `str.find` (`strpos`) | every input | a 0-based byte offset, NULL when absent | polars-strpos | no entry calls it (`Polars/Engine.lean`'s `#guard`) | — |
+  | Spark's `CAST(x AS BIGINT)` (`ftoi`) | the double 2⁶³ (`Spark.ftoiExcepted`) | 2⁶³ − 1, where the reference raises | spark-cast-double-to-int | `Spark.ftoi_native_not_excepted` | — |
+  | Spark's `TRY_CAST(x AS BIGINT)` (`ftoiOrNull`) | the double 2⁶³ | 2⁶³ − 1, where the reference gives NULL | spark-cast-double-to-int | `Spark.ftoi_native_not_excepted` | — |
+  | DuckDB's `CAST` of a decimal to an integer (`dtrunc k`) | a decimal that is not an integer at scale `k` (`DuckDB.dtruncExcepted`) | rounds half away from zero, where the reference truncates | duckdb-R9, duckdb-decimal-trunc | `Lowering.dtrunc_native_not_excepted` | covered by `cast.num`'s `float_to_int`; the profile statement deferred for proof cost |
+
+  The `dtrunc` entry's `x − x % 10ᵏ` is written `trunc(x)`, which duckdb-decimal-trunc
+  shows is that value at every one of the 779 decimal types.
+
+  Polars's `%` of doubles and its Int128 product join the table in the next
+  change to each (#2641).
 - The table formats' change feeds (`ChangeFeed`, `TableFormat.lean`), a
-  hypothesis of `Rel.cdf_sound` wherever Sverify reads a Delta change data
+  hypothesis of `Rel.cdf_sound` wherever sverify reads a Delta change data
   feed; it is proved when the change is computed from two snapshots.
 - An engine's run of a proved plan. `Engine.contract_sound` proves the
   contract on the rows the engine's model computes for the translated plan
-  (`r'.eval cat E.impl`), under the engine's side condition (`Engine.NoRaiseSide` for DuckDB, `Engine.GuardFreeSide` for Polars, `Engine.SparkSide` for Spark, none for the reference). The chain from there to the engine's actual
-  result, in order:
+  (`r'.eval cat E.impl`), under the engine's side condition
+  (`Engine.NoRaiseSide` for DuckDB, `Engine.GuardFreeSide` for Polars,
+  `Engine.SparkSide` for Spark, none for the reference). The chain from
+  there to the engine's actual result, in order:
   1. the Lean theorem, `Engine.contract_sound` with the engine's
      `Engine.Sound` (`Sound.lean`); `Engine.polars_sound` and
      `Engine.spark_sound` also take `Engine.GuardFreeData`, preconditions on
@@ -372,9 +421,10 @@ Sverify's words claim no more than these theorems give
      Polars with only `Engine.Runs` open. For a `SUM`, the checker's own
      tolerance covers D35's bound where `SumTolCovers` holds
      (`Measure.sumNear_of_tol`); for an `AVG`, `Rel.SumsNear` stays a
-     hypothesis until track A's follow-up (rulings 135 (b) and 146). Other shapes (a double `SUM` read by
-     a filter, a join or a key) are the tolerance bound
-     [tracked](https://github.com/AlexanderNenninger/substrait-lean/issues/929).
+     hypothesis until track A's follow-up (rulings 135 (b) and 146). Other
+     shapes (a double `SUM` read by a filter, a join or a key) are the
+     tolerance bound of
+     [issue #929](https://github.com/AlexanderNenninger/substrait-lean/issues/929).
      For a plan in which no double occurs (`Rel.mayDouble`) and no measure
      is open (`Rel.closedB`), `Rel.floatOpenSafeP_of_noDouble` discharges it
      where the table, with the reference's choices at the options only
@@ -382,8 +432,9 @@ Sverify's words claim no more than these theorems give
      plan's `near` gate checks both at each built-in engine (ruling 154).
      The rows are taken to have the request's kinds (`Catalog.HasKinds`),
      which the gate reads as `Request.tableKinds` and does not check of the
-     data, and a plugin's table stays open. It stays open for plans with a double, and for plans without one that read
-     an option where the table leaves the reference outside that list (an
+     data, and a plugin's table stays open. It stays open for plans with a
+     double, and for plans without one that read an option where the table
+     leaves the reference outside that list (an
      integer `MIN`, `MAX` or `AVG` at every built-in engine, through
      `list_null_order` and `avg_int_result`).
 
@@ -392,17 +443,19 @@ Sverify's words claim no more than these theorems give
   engine error and on a check that fires
   (`python/tests/test_raise_commits_nothing.py`). The Spark session sverify
   starts is read back against `SPARK_CONF` before it runs anything
-  (`sverify_spark.engine.check_pinned`). Raising only where the reference may is a separate claim
-  (`Rel.duckdb_refines`' second part), outside this chain.
+  (`sverify_spark.engine.check_pinned`). Raising only where the reference
+  may is a separate claim (`Rel.duckdb_refines`' second part), outside this
+  chain.
 
-  Beside `Engine.Runs`, the margin check of a threshold filter on a double `SUM` or
-  `AVG` (`Rel.marginCheck`): that the check's aggregate and the plan's
+  Beside `Engine.Runs`, the margin check of a threshold filter on a double
+  `SUM` or `AVG` (`Rel.marginCheck`): that the check's aggregate and the plan's
   read the same rows per group, from one snapshot, and that each group's
   `Σ|xᵢ| + n · 2⁻¹⁰²²` stays below a quarter of the largest double
   (`margin_sum`, `margin_avg`). The check's arithmetic and constants are
   proved in codes (`margin_row`, `check_sum`, `check_avg`); `float-bounds`'
-  `StdModel.margin_check` is the same argument over the reals. `Report.run` makes the snapshot a condition of the run
-  (`Report._check_margins`): every input the check reads is an Arrow table, a
+  `StdModel.margin_check` is the same argument over the reals. `Report.run`
+  makes the snapshot a condition of the run (`Report._check_margins`): every
+  input the check reads is an Arrow table, a
   table DuckDB holds (`Resident`), or a Delta or Iceberg table pinned to one
   version (`Scan`, `name@vN`). An input of another kind, which may change
   between the two reads, warns, and refuses the run under the deterministic
@@ -428,14 +481,14 @@ Sverify's words claim no more than these theorems give
 - Black boxes are DuckDB's functions: each black box means the function
   DuckDB computes under its name, and keeps its row's laws, tested by
   `python/tests/test_black_box.py` (DuckDB on the SQL against DuckDB on the
-  plan Lean writes back, and the laws on random data). The evaluators behind
+  plan the checker writes back, and the laws on random data). The evaluators behind
   black boxes and regular expressions (`implemented_by` in `BlackBox.lean`,
   `Regex.lean` and `Digest.lean`, and `Text.lean`'s six:
   `ilike`, `regexMatch`, `regexExtract`, `regexReplace`, `md5`, `sha256`) are
   read by no proof;
   the proofs use only each black box's declared laws, which hold of the
   model by the clamp (`Scalar.call` keeps the sample where a law breaks) and
-  of DuckDB by the tests; the checker refuses rows where the clamp applies. The search evaluators
-  (`implemented_by` in `LoweringSearch.lean`, `DuckDB/LiftSearch.lean` and
+  of DuckDB by the tests; the checker refuses rows where the clamp applies.
+  The search evaluators (`implemented_by` in `LoweringSearch.lean`, `DuckDB/LiftSearch.lean` and
   `Obligations.lean`) read profiles, functions and hints while a generator
   or a table check elaborates; no theorem reads them.

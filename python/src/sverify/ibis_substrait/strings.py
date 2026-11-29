@@ -95,9 +95,9 @@ def _capitalize(x: Exprs, op: Any) -> Json:
 
 def _pad(left: bool) -> Callable[[Exprs, Any], Json]:
     def rule(x: Exprs, op: Any) -> Json:
-        # Ibis's DataFusion SQL: `s` if it has `length` characters or more,
-        # otherwise `pad` repeated `length - length(s)` times on that side (a
-        # longer `pad` is not cut to `length`).
+        # `s` if it has `length` characters or more, otherwise `pad` repeated
+        # `length - length(s)` times on that side (a longer `pad` is not cut
+        # to `length`).
         arg, n = x(op.arg), x(op.length, dt.int64)
         size = call("character_length", [arg])
         fill = call("repeat", [x(op.pad), call("subtract", [n, size])])
@@ -108,8 +108,7 @@ def _pad(left: bool) -> Callable[[Exprs, Any], Json]:
 
 
 def _str_right(x: Exprs, op: Any) -> Json:
-    # DataFusion's `right(s, n)`: the last `n` characters, or all but the
-    # first `-n` for a negative `n`.
+    # The last `n` characters, or all but the first `-n` for a negative `n`.
     arg, n, one = x(op.arg), x(op.nchars, dt.int64), literal(1, dt.int64)
     last = call("add", [call("subtract", [call("character_length", [arg]), n]), one])
     start = if_then([(call("lt", [n, literal(0, dt.int64)]), call("subtract", [one, n]))], last)
@@ -135,13 +134,12 @@ def _string_join(x: Exprs, op: Any) -> Json:
 
 
 def _find_in_set(x: Exprs, op: Any) -> Json:
-    # Ibis's DataFusion SQL: `array_position(make_array(values), needle) - 1`,
-    # -1 if absent; NULL finds a NULL value.
+    # Ibis's DuckDB SQL: `CASE WHEN needle IS NULL THEN NULL ELSE
+    # COALESCE(LIST_INDEXOF(values, needle), 0) END - 1`: the first equal
+    # value's index, -1 if absent, NULL for a NULL needle (#2688).
     needle = x(op.needle)
-    ifs = [
-        (call("is_not_distinct_from", [needle, x(v)]), literal(k, dt.int64))
-        for k, v in enumerate(op.values)
-    ]
+    ifs = [(call("is_null", [needle]), literal(None, dt.int64))]
+    ifs += [(call("equal", [needle, x(v)]), literal(k, dt.int64)) for k, v in enumerate(op.values)]
     return if_then(ifs, literal(-1, dt.int64))
 
 
@@ -212,8 +210,8 @@ def _string_find(x: Exprs, op: Any) -> Json:
     arg, sub, one = x(op.arg), x(op.substr), literal(1, dt.int64)
     if op.start is None:
         return call("subtract", [call("strpos", [arg, sub]), one])
-    # Ibis's DataFusion SQL: from `start`, as
-    # `COALESCE(NULLIF(strpos(substring(s, start + 1), t) + start, start), 0) - 1`.
+    # From `start`: `COALESCE(NULLIF(strpos(substring(s, start + 1), t) + start,
+    # start), 0) - 1`, -1 when absent.
     start = x(op.start, dt.int64)
     rest = substring_left([arg, call("add", [start, one])])
     pos = call("add", [call("strpos", [rest, sub]), start])
