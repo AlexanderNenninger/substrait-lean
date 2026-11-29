@@ -417,18 +417,16 @@ def test_an_input_is_shared_only_where_the_run_aggregates_it():
 
 def test_a_shared_input_whose_columns_change_kind_is_not_shared():
     """A table whose columns come back as other kinds than the input's (an
-    engine that widened a type) is not read: `fill` refuses it, and the run
+    engine that widened a type) is not read: `fill` says so, and the run
     keeps the ordinal."""
     from sverify._margin_input import share
-    from sverify.sql.core import Unsupported
 
     r = sv.verify(_top(4.0), requires=BOUNDED)
     got = share(_written(r), r._margin_checks)
     assert got is not None
     con = sv.connect()
     wrong = pa.table({c: pa.array(["a"]) for c in ("id", "k", "g", "x")})
-    with pytest.raises(Unsupported, match="came back"):
-        got.fill(con, lambda plan: wrong)
+    assert not got.fill(con, lambda plan: wrong)
     assert set(con._tables) == set()
 
 

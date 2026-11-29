@@ -62,7 +62,15 @@ LAYERS: list[tuple[str, list[str]]] = [
     ("conditions", ["observation", "counterexample", "conditions", "_quarantine"]),
     (
         "report",
-        ["routes", "report", "_verdict", "report_json", "substrait_export", "_substrait_shims"],
+        [
+            "routes",
+            "_margin_input",
+            "report",
+            "_verdict",
+            "report_json",
+            "substrait_export",
+            "_substrait_shims",
+        ],
     ),
     ("transform", ["proposers", "contracts"]),
     (

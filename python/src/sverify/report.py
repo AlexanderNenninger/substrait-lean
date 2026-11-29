@@ -1086,18 +1086,20 @@ class Report:
             return None
         try:
             # An aggregate reads the input, in any order (`Rel.allowed_substRead`).
-            shared.fill(
+            filled = shared.fill(
                 con,
                 lambda p: _run_plan(
                     con, p, engine, finite=finite, tie_free=self._exact, rows="multiset"
                 ),
             )
         except Unsupported:
-            shared.drop(con)
-            return None
+            filled = False
         except BaseException:
             shared.drop(con)
             raise
+        if not filled:
+            shared.drop(con)
+            return None
         return shared
 
     def _plan_to_run(self, kind: str | None, *, checked: bool, engine: str) -> str:

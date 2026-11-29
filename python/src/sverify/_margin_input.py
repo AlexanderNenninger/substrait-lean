@@ -48,25 +48,27 @@ class Shared:
     inputs: dict[str, _Input]
     """Per table name, the input it holds."""
 
-    def fill(self, con: Any, run: Any) -> None:
+    def fill(self, con: Any, run: Any) -> bool:
         """Run each input once (`run(plan) -> pa.Table`), add it to `con`, and
-        point each aggregate that reads it at it.
-
-        Raises:
-            Unsupported: A table's columns are not of the kinds the input's are
-                (an engine widened a type): the caller keeps the ordinal."""
-        from sverify.sql.core import Unsupported, kinds, lean_kinds
+        point each aggregate that reads it at it. False, with no table read,
+        where a table's columns are not of the kinds the input's are (an engine
+        widened a type): the caller keeps the ordinal."""
+        from sverify.sql.core import kinds, lean_kinds
         from sverify.sql.core._base import _Parser
 
+        reads = {}
         for name, inp in self.inputs.items():
             table: pa.Table = run(inp.plan)
             read = _read(name, table.schema)
             got = _Parser({}).rel(read)
             if kinds(got) != kinds(inp.rel) or lean_kinds(got) != lean_kinds(inp.rel):
-                raise Unsupported(f"the shared input's columns came back as {table.schema}")
+                return False
             con.put(name, table)
-            for body in inp.bodies:
+            reads[name] = read
+        for name, read in reads.items():
+            for body in self.inputs[name].bodies:
                 body["input"] = read
+        return True
 
     def drop(self, con: Any) -> None:
         """Remove the tables `fill` added from `con`."""
