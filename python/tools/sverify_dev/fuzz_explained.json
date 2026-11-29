@@ -10,12 +10,12 @@
     {
       "kind": "core:types:polars",
       "shape": "CAST\\(NULL AS \\w+\\)",
-      "issue": 2102
+      "issue": 2764
     },
     {
       "kind": "core:types:duckdb",
       "shape": "CAST\\(NULL AS \\w+\\)",
-      "issue": 2102
+      "issue": 2764
     }
   ]
 }
