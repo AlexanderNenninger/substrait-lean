@@ -1011,7 +1011,7 @@ jobs:
   # Each gate's `--check` fails only on drift: a new disagreement, or a test
   # that agreed and no longer does. In a merge batch (`batch/*`) drift fails
   # the job and so `qa` (#747); on a pull request, main and release branches
-  # the job never blocks (`continue-on-error`).
+  # it warns only, and `qa` ignores the job's result there.
   #
   # Ibis's backend tests (#860): `sverify_dev.ibis_replay` runs them on
   # DuckDB with sverify as a plugin, and compares with the ledgers.
@@ -1037,7 +1037,6 @@ jobs:
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.evidence == 'true'
     runs-on: ${{ fromJSON(needs.route.outputs.heavy) }}
     timeout-minutes: 30
-    continue-on-error: ${{ needs.changes.outputs.batch != 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1388,8 +1387,22 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - if: needs.changes.result != 'success' || contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+      # Every job but `evidence` passed or was skipped; `evidence` counts only
+      # in a merge batch (#747), so a pull request's run never fails on its
+      # infrastructure (the checker, uv, its timeout).
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          failed=$(jq -r 'to_entries[] | select(.key != "evidence") | select(.value.result == "failure" or .value.result == "cancelled") | .key' <<< "$NEEDS")
+          if [ -n "$failed" ]; then echo "::error::failed or cancelled: $(paste -sd, <<< "$failed")"; exit 1; fi
+      - if: needs.changes.result != 'success'
         run: exit 1
+      - if: needs.changes.outputs.batch == 'true' && needs.evidence.result != 'success' && needs.evidence.result != 'skipped'
+        env:
+          RESULT: ${{ needs.evidence.result }}
+        run: |
+          echo "::error::evidence: $RESULT in a merge batch (#747)"
+          exit 1
       - if: needs.changes.outputs.upstack == 'true'
         run: |
           echo "::error::The base is not main: only static ran. The full matrix runs when the pull request is retargeted to main."
