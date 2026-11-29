@@ -79,7 +79,7 @@ Rows per evidence level:
 | Polars | `sort on the keys` | sort | `clustered` |
 | Polars | `sum_empty_null` | expression | `empty_group_aggregates` |
 | Polars | `substring_wrap` | expression | str.sub: `string_positions` |
-| Polars | `strpos_chars` | expression | str.match: `string_positions` |
+| Polars | `strpos from the split` | expression | str.match: `string_positions` |
 | Spark | `decimal_negate_sub` | expression | dec.arith: `overflow` |
 | Spark | `int_sum_decimal` | expression | agg.isum: `overflow` |
 | Spark | `decimal_cast` | expression | cast.dec: `decimal_rescale` |
@@ -235,7 +235,7 @@ Rows per evidence level:
 | every | `null_join_keys` | choose | `NO_MATCH` | `NO_MATCH` | native | probe | tested: [polars-null-keys](../engines/polars/facts/polars-null-keys.json) |
 | every | `string_positions` | choose | `ONE_BASED_CHARS` | none | not characterized | missing |  |
 | str.sub | `string_positions` | choose | `ONE_BASED_CHARS` | `ZERO_BASED_CHARS` | shim `substring_wrap` (expression) | proof | proved `Polars.substring_wrap`; [polars-substring](../engines/polars/facts/polars-substring.json) |
-| str.match | `string_positions` | choose | `ONE_BASED_CHARS` | `ZERO_BASED_BYTES` | shim `strpos_chars` (expression) | proof | proved `Polars.strpos_chars`; [polars-strpos](../engines/polars/facts/polars-strpos.json) |
+| str.match | `string_positions` | choose | `ONE_BASED_CHARS` | `ZERO_BASED_BYTES` | shim `strpos from the split` (expression) | proof | proved `Polars.strpos_agree`; [polars-strpos](../engines/polars/facts/polars-strpos.json), [polars-split-first](../engines/polars/facts/polars-split-first.json) |
 
 Refused on Polars, with no expression there:
 
