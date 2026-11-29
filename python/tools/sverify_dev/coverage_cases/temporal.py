@@ -9,7 +9,6 @@ from ibis import _
 
 from sverify_dev.coverage_cases._common import (
     DAY0,
-    NOT_ON_POLARS,
     Case,
     R,
     V,
@@ -158,10 +157,10 @@ CASES: list[Case] = [
 #: big for Snowflake and Spark, and Polars has no lowering yet.
 DATE_GUARDS = {"polars": "see #2540", "snowflake": "208 MB", "spark": "heap"}
 REFUSED: dict[str, dict[str, str]] = {
-    "timestamp delta": NOT_ON_POLARS,
-    "timestamp + column interval": NOT_ON_POLARS,
-    "time + interval": {"polars": "see #2540", "snowflake": "Snowflake is out of tree"},
-    "time truncate": {"polars": "see #2540", "snowflake": "Snowflake is out of tree"},
+    "timestamp delta": {"snowflake": "Snowflake is out of tree"},
+    "timestamp + column interval": {"snowflake": "Snowflake is out of tree"},
+    "time + interval": {"snowflake": "Snowflake is out of tree"},
+    "time truncate": {"snowflake": "Snowflake is out of tree"},
     "date + column months": DATE_GUARDS,
     "date from columns": DATE_GUARDS,
 }
