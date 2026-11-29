@@ -172,7 +172,9 @@ PLUGIN = ProfilePlugin(
     run_tables=_run_tables,
     guard_free_theorem="Rel.polars_sound",
     fallbacks=_fallbacks,
-    functions=frozenset({"array_agg", "regexp_extract", "regexp_replace"}),
+    functions=frozenset(
+        {"array_agg", "string_agg", "first", "last", "regexp_extract", "regexp_replace"}
+    ),
     # Polars has no digests, and engine paths compute nothing in Python.
     refuses={
         fn: (f"Polars has no {fn} (polars-string-functions-missing)", ISSUE_2540)
