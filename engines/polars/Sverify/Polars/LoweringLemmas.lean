@@ -1862,6 +1862,28 @@ theorem substrLeft_agree {n : Option Nat} (hn : LenOk n) (hk : n.all (· ≤ 2 ^
         cases y <;> first | exact absurd rfl (hy _) |
           simp [BinFn.apply, Value.isTrue, Value.isNum, Value.numPair, Outcome.Agree]
 
+
+/-- **Polars's entry for `substring`**, hand-built and partial (ruling 286 B): for
+`negative_start` = `WRAP_FROM_END`, `substrWrapT`, and for `LEFT_OF_BEGINNING`,
+`substrLeftT`, the pad and slice, each exact. A constant length outside `Text.substrInRange`
+(or whose one shorter is, for the wrap's start of 0), or a `LEFT_OF_BEGINNING` length past
+`2³¹`, which the padding's `repeat` could not hold (L2), has none, so the lowering refuses the
+plan before it runs. -/
+def substrEntry (n : Option Nat) : (w : Bool) → Option (BinEntry Profile.polars (.substr n w))
+  | true =>
+    if h : Text.substrInRange 0 n = true ∧ Text.substrInRange 0 (n.map (· - 1)) = true then
+      some (.ofAgree (substrWrapT n) (substrWrapT_must n) (substrWrap_agree h.1 h.2))
+    else none
+  | false =>
+    if h : Text.substrInRange 0 n = true ∧ n.all (· ≤ 2 ^ 31) = true then
+      some (.ofAgree (substrLeftT n) (substrLeftT_must n) (substrLeft_agree h.1 h.2))
+    else none
+
+-- The entries exist for the lengths a plan writes, and not past the bounds.
+#guard letI := Boxes.Ambient.none
+  [none, some 0, some 1, some 5, some (2 ^ 31)].all (fun n => (substrEntry n true).isSome && (substrEntry n false).isSome) &&
+    (substrEntry (some (2 ^ 31 + 1)) false).isNone && (substrEntry (some (2 ^ 32)) true).isNone
+
 end Polars
 
 end Substrait
