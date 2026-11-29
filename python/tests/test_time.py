@@ -893,6 +893,27 @@ def polars_sums(rows: list[tuple]) -> list[tuple]:
     return [(*r[:-2], None if r[-1] == 0 else r[-2], r[-1]) for r in rows]
 
 
+def test_time_windows_of_no_values_are_null_on_polars():
+    """A time window's `SUM` over a frame without values, and a time bucket's,
+    are NULL through Polars's runner (`run_plan`, whose plan `engine_plan`
+    writes), as the reference gives (#2791's review): the range window's
+    first row holds only NULLs, and so does the second bucket."""
+    rows = [(1, datetime(2024, 1, 1), None), (1, datetime(2024, 1, 9), 3),
+            (1, datetime(2024, 1, 9, 0, 30), None)]  # fmt: skip
+    table = pa.table({
+        "g": pa.array([r[0] for r in rows], pa.int64()),
+        "ts": pa.array([r[1] for r in rows], pa.timestamp("us")),
+        "x": pa.array([r[2] for r in rows], pa.int64()),
+    })  # fmt: skip
+    con = connect()
+    put_table(con, "t", table)
+    for expr in (ROLLING, DYNAMIC):
+        lean = lean_values(json.dumps(inline_tables(to_substrait(expr), {"t": rows})))
+        got = run_plan(con, written_plan(to_substrait_json(expr)), "polars").to_pylist()
+        assert canonical([tuple(as_micros(v) for v in r.values()) for r in got]) == canonical(lean)
+        assert any(None in r[2:3] for r in lean)
+
+
 @settings(max_examples=40, deadline=None)
 @given(rows=w_rows())
 def test_time_windows_match_polars(rows):

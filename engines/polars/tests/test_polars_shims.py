@@ -208,6 +208,22 @@ def test_a_window_sum_over_an_empty_frame_is_null_and_proved():
     assert "Rel.AllowedI.aggShims" in route["theorems"]
 
 
+@pytest.mark.parametrize(
+    "frame",
+    ["ROWS BETWEEN 1 PRECEDING AND 1 PRECEDING", "ROWS BETWEEN 2 PRECEDING AND 1 PRECEDING"],
+)
+def test_an_empty_frame_sums_to_null_on_the_runner(frame):
+    """Through Polars's runner (`run_plan`), whose plan `engine_plan` writes:
+    a row whose frame holds no rows, or only NULLs, sums to NULL, as the
+    reference gives (#2791's review). Polars refuses a `RANGE` frame with
+    offsets over an integer (#2540); `test_time` has the time windows'."""
+    rows = [(1, 5, 0), (2, None, 0), (4, 7, 0), (5, None, 0)]
+    sql = f"SELECT g, SUM(a) OVER (ORDER BY g {frame}) AS s FROM r"
+    lean, polars = lean_and_polars(INTS, rows, sql)
+    assert sorted(lean) == sorted(polars)
+    assert None in [s for _, s in polars]
+
+
 def test_a_plan_without_an_aggregate_takes_no_checker_call(monkeypatch):
     import sverify.engine as se
 
