@@ -41,7 +41,7 @@
   ],
   "reference": "`quantile_disc` takes a value of the input; `quantile_cont` any double between the neighbours (`contAllowed`).",
   "status": "open",
-  "evidence": "probe",
+  "evidence": "fuzz",
   "provenance": [
     {
       "checked_at": "2026-11-04",
@@ -259,6 +259,17 @@
           "note": "`quantile_idx`: `float_idx = (nonnull_count - 1.0) * quantile + null_count` in `f64`; `base_idx = float_idx as usize` (truncation, `⌊f⌋`) clamped to the length, `top_idx = f64::ceil(float_idx)`; `linear_interpol`: `lower` where `lower == upper`, else `(float_idx - idx) * (upper - lower) + lower`."
         }
       ]
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "fuzz",
+      "checked_by": "Claude session for #2540 (S3b/P3), quantile_probe.py on homelab, job 1129-143935-daa15a",
+      "evidence": [
+        {
+          "note": "Polars 2.1.0, `df.group_by('g').agg(pl.col('v').quantile(q, method))`. `equiprobable`: 0 of 4800 doubles and 0 of 4800 int64 groups differ from `discIndex`, so it is the reference's QUANTILE_DISC (NULLs skipped, NaN greatest). `linear`: 0 of 4800 int64 groups and 177 of 4800 double groups outside `contAllowed`, the same groups as Spark's, each at a −inf lower neighbour where `linear` gives NaN (LINEAR_DIFF). `lower` (842 doubles, 683 int64), `higher` (1247, 1057), `nearest` (482, 388) and `midpoint` (1758, 1740) differ from `discIndex`."
+        }
+      ],
+      "notes": "400 random groups per type (double, int64, string), each of 0, 1, 2, 3, 4, 5, 7, 10, 26 or 50 rows plus one NULL, about 10 % NULLs; the doubles draw from NaN, ±0.0, ±inf, ±1.0, 2.5, ±1e308, 5e-324 and the integers −5 to 5. Twelve fractions q: 0, 0.001, 0.1, 0.25, 0.3, 0.333, 0.5, 0.6, 0.75, 0.9, 0.999, 1. Each result is compared with a Python model of the reference (core/Sverify/Core/Aggregate.lean): `discIndex` (the value at ⌈n·q⌉, at least the first, of the sorted non-NULL values, NaN greatest, one zero), `contAllowed` (the value at the exact position or any double between its neighbours) and the modes (the most frequent values, NaN one value, ±0 one value). "
     }
   ]
 }
