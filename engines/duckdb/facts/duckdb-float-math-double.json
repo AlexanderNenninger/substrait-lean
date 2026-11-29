@@ -54,7 +54,7 @@
   ],
   "reference": "The elementary functions and logarithms of `fp32` would round to binary32 (`rounding: TIE_TO_EVEN`); `on_domain_error` and `on_log_zero` are `ERROR`. Lean refuses arithmetic on FLOAT values (duckdb-R12), so a plan casts them to DOUBLE first, which is what DuckDB does itself. For `fp64` the reference is Lean's native `Float`, also a libm call.",
   "status": "open",
-  "evidence": "engine_test",
+  "evidence": "probe",
   "provenance": [
     {
       "checked_at": "2026-11-04",
@@ -126,6 +126,19 @@
       "evidence": [
         {"url": "https://duckdb.org/docs/2.0/sql/functions/numeric.html", "note": "no signatures or result types for the elementary functions"}
       ]
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/probes/facts_2_0_1.py",
+          "sql": "SELECT typeof(sqrt(2::FLOAT)), typeof(sin(1::FLOAT)), typeof(ln(2::FLOAT)), typeof(round(2.5::FLOAT)), sqrt(2::FLOAT) = sqrt(2::DOUBLE)",
+          "observed": "[('DOUBLE', 'DOUBLE', 'DOUBLE', 'FLOAT', True)]"
+        }
+      ],
+      "notes": "DuckDB 2.0.1 gives what the fact states."
     }
   ]
 }

@@ -5,9 +5,9 @@ public import FloatBounds.Tree
 /-!
 # Kahan's compensated sum (#444, `COMPENSATED`)
 
-DuckDB's `kahan_sum` (`fsum`, `sumkahan`; duckdb-kahan-sum) sums its doubles
-with Kahan's compensated sum, as does Polars's in-memory engine, which sverify
-does not run (polars-sum-float): from
+DuckDB's `kahan_sum` (`fsum`, `sumkahan`) sums its doubles with Kahan's compensated
+sum (classic Kahan at 2.0.0, duckdb-kahan-sum; Neumaier at 2.0.1, duckdb-fsum-infinity), as does Polars's
+in-memory engine, which sverify does not run (polars-sum-float). Classic Kahan, from
 `(s, c) = (0, 0)`, each value `x` takes
 
     y = fl(x − c),  t = fl(s + y),  c = fl(fl(t − s) − y),  s = t,

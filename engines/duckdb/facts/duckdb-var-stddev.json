@@ -140,6 +140,18 @@
           "note": "DuckDB 2.0.0: `var_pop` of [1e150, 3e150]: 9.999999999999999e+299 (the exact variance, rounded once, is 1.0000000000000002e+300); of [1e130, 2e130, 4e130]: 1.5555555555555556e+260 (exact 1.555555555555556e+260)."
         }
       ]
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/probes/facts_replay.py",
+          "note": "each recorded SQL query of this fact, run again: python facts_replay.py duckdb-var-stddev"
+        }
+      ],
+      "notes": "DuckDB 2.0.1 gives what is recorded at 2.0.0 for each of the 5 recorded queries (a multi-statement entry checked statement by statement)."
     }
   ],
   "issues": [

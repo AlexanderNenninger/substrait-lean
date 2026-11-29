@@ -24,7 +24,7 @@
   ],
   "status": "fixed",
   "ledger_entries": 60,
-  "evidence": "engine_test",
+  "evidence": "probe",
   "provenance": [
     {
       "checked_at": "2026-11-01",
@@ -60,6 +60,19 @@
       "method": "source-reading",
       "checked_by": "commit f861bdd (#206)",
       "notes": "Date and timestamp casts converted."
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/probes/facts_2_0_1.py",
+          "sql": "SELECT CAST(DATE '2024-02-29' AS TIMESTAMP), CAST(TIMESTAMP '2024-02-29 23:59:59.999999' AS DATE), CAST(DATE '1969-12-31' AS TIMESTAMP)",
+          "observed": "[(datetime.datetime(2024, 2, 29, 0, 0), datetime.date(2024, 2, 29), datetime.datetime(1969, 12, 31, 0, 0))]"
+        }
+      ],
+      "notes": "DuckDB 2.0.1 gives what the fact states."
     }
   ],
   "issues": [

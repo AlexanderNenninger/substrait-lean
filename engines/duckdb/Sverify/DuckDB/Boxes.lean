@@ -300,8 +300,9 @@ def aggregateRows : List Aggregate := [
   -- integers to doubles, as DuckDB does. NULL without values.
   -- `product(x)`: the product, in DuckDB's order.
   { name := "product", arg := .double, result := .double, laws := [.nonNull], sample := .float 0 },
-  -- `kahan_sum(x)` (also `fsum`, `sumkahan`) and `favg(x)`: Kahan's
-  -- compensated sum and its mean (`duckdb-kahan-sum`).
+  -- `kahan_sum(x)` (also `fsum`, `sumkahan`) and `favg(x)`: a compensated sum and its
+  -- mean (classic Kahan at 2.0.0, `duckdb-kahan-sum`; Neumaier at 2.0.1,
+  -- `duckdb-fsum-infinity`).
   { name := "kahan_sum", arg := .double, result := .double, laws := [.nonNull], sample := .float 0 },
   { name := "favg", arg := .double, result := .double, laws := [.nonNull], sample := .float 0 },
   -- `sem(x)`: the standard error of the mean, `0.0` for one value.
