@@ -11,6 +11,7 @@ import json
 import re
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -186,7 +187,7 @@ def test_the_renderings_are_the_lowering_tables() -> None:
     assert listed == labelled
 
 
-def _checker_json(flag: str) -> object:
+def _checker_json(flag: str) -> Any:
     from sverify.engine import checker_path
 
     out = subprocess.run([str(checker_path()), flag], capture_output=True, text=True, check=True)
