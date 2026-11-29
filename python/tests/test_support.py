@@ -61,14 +61,15 @@ def test_duckdb_only(name: str, dialect: str) -> None:
 
 
 def test_some_engines() -> None:
-    """A function DuckDB and Polars run (#2540), and a digest Polars has none of."""
+    """A function DuckDB, Polars and Spark run (#2540), and a digest Polars has none of."""
     with pytest.raises(
         Unsupported,
-        match=r"^re_extract\(\) \(SQL regexp_extract\) runs on duckdb and polars only: "
-        r"run it with engine='duckdb' \(spark does not run it yet; ",
+        match=r"^re_extract\(\) \(SQL regexp_extract\) runs on duckdb, polars and spark only: "
+        r"run it with engine='duckdb' \(snowflake does not run it yet; ",
     ):
-        _support.check(plan("regexp_extract"), "spark", Unsupported)
-    _support.check(plan("regexp_extract"), "polars", Unsupported)
+        _support.check(plan("regexp_extract"), "snowflake", Unsupported)
+    for engine in ("polars", "spark"):
+        _support.check(plan("regexp_extract"), engine, Unsupported)
     with pytest.raises(
         Unsupported,
         match=r"^hexdigest\('md5'\) \(SQL md5\): Polars has no md5 "

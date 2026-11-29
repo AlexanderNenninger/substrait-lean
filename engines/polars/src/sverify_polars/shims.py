@@ -28,6 +28,7 @@ from dataclasses import dataclass
 
 import polars as pl
 
+from sverify._unsupported import unstated_sort
 from sverify_polars import lowering
 
 I64_MIN, I64_MAX = -(2**63), 2**63 - 1
@@ -111,23 +112,23 @@ GUARDS: tuple[Guard, ...] = (
 # --- Sorts ---------------------------------------------------------------------
 
 #: `(descending, nulls_last)` per Substrait direction. Polars puts NULLs first
-#: in both directions by default (polars-null-order), so every key states its
-#: placement. An `UNSPECIFIED` direction (or none: protobuf's JSON leaves the
-#: default out) is the model's default `SortKey`: ascending, NULLs last (D8).
-SORT_DIRECTIONS: dict[str | None, tuple[bool, bool]] = {
+#: in both directions by default (polars-null-order), so every key is written
+#: with its placement. A plan's open and clustered keys are stated before it
+#: reaches the writer (`sverify.engine.stated_plan`, `Rel.writeSorts`).
+SORT_DIRECTIONS: dict[str, tuple[bool, bool]] = {
     "SORT_DIRECTION_ASC_NULLS_FIRST": (False, False),
     "SORT_DIRECTION_ASC_NULLS_LAST": (False, True),
     "SORT_DIRECTION_DESC_NULLS_FIRST": (True, False),
     "SORT_DIRECTION_DESC_NULLS_LAST": (True, True),
-    "SORT_DIRECTION_UNSPECIFIED": (False, True),
-    None: (False, True),
 }
 
 
-def null_order(direction: str | None) -> tuple[bool, bool] | None:
-    """`(descending, nulls_last)` for a sort key's direction; None for one the
-    reference has no order for (`CLUSTERED`)."""
-    return SORT_DIRECTIONS.get(direction)
+def null_order(direction: str | None) -> tuple[bool, bool]:
+    """`(descending, nulls_last)` for a sort key's stated direction."""
+    d = SORT_DIRECTIONS.get(direction or "")
+    if d is None:
+        raise unstated_sort("Polars", direction)
+    return d
 
 
 #: Ties keep their input order, as `Rel.eval`'s stable `mergeSort` does. The

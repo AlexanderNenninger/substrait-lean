@@ -62,7 +62,7 @@ def delta (plan : Plan) : IO UInt32 := do
   -- `Rel.weighted_eval` needs the delta plan to be incremental and well-formed.
   if !d.isIncremental || !d.checkWF (Write.deltaCatalog plan) then
     IO.eprintln "the delta plan failed its static checks"; return 2
-  IO.println (Write.writeDeltaPlan plan d).compress
+  IO.println (Write.writeDeltaPlan plan d.writeSorts).compress
   return 0
 
 /-- `--reads`: the columns of each table the plan needs. `Rel.zeval_prune`
@@ -312,8 +312,20 @@ def write (plan : Plan) : IO UInt32 := do
   if plan.root.decimalOps && !Write.roundtrips plan then
     IO.eprintln "error: this decimal arithmetic cannot be written for the engines yet (#27)"
     return 1
-  -- Arguments of nested calls become columns (`Parse.Plan.writtenRoot`).
-  IO.println (Write.writePlan (Write.planSchemas plan) plan.catalog plan.writtenRoot plan.names).compress
+  -- Arguments of nested calls become columns (`Parse.Plan.writtenRoot`), and
+  -- every sort key states its placement (`Rel.writeSorts`, ruling 289 O1).
+  IO.println (Write.writePlan (Write.planSchemas plan) plan.catalog plan.writtenRoot.writeSorts
+    plan.names).compress
+  return 0
+
+/-- `--write-sorts`: the plan with every sort key's NULL placement stated
+(`Rel.writeSorts`) and nothing else rewritten: no arguments bound to columns
+and no decimal gate (#27), so a plan a writer ran before is not refused
+(ruling 289 O1). `sverify.engine.stated_plan` asks it for a plan whose keys
+are not all stated. -/
+def writeSortsMode (plan : Plan) : IO UInt32 := do
+  IO.println (Write.writePlan (Write.planSchemas plan) plan.catalog plan.root.writeSorts
+    plan.names).compress
   return 0
 
 open Lean (Json toJson) in
@@ -521,6 +533,8 @@ def modes (es : List EngineProfile) : List (Flag (String → IO UInt32)) := [
   planMode "--eval-choices" .check "the rows with every value the ties allow, as JSON"
     evalChoices,
   planMode "--write" .check "the plan Rel.eval runs, as Substrait JSON" write,
+  planMode "--write-sorts" .check "the plan with every sort key's NULL placement stated"
+    writeSortsMode,
   planMode "--delta" .check "the plan an engine runs to maintain this one incrementally" delta,
   planMode "--reads" .check "per table, the columns the output needs (#1329), as JSON" reads,
   { flag := "--contract", group := .check, arg := "<contract.json>",

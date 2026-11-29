@@ -62,6 +62,17 @@ ROWS_HELD = '; to hold the batch instead, use `on_violation="hold"`, or raise th
 ROWS_ASIDE = '; to set such rows aside, use `on_violation="quarantine"` or `"hold"`'
 
 
+def unstated_sort(writer: str, direction: object) -> AssertionError:
+    """The internal error a writer raises on a sort key that leaves its NULL
+    placement open or is clustered: every plan reaches a writer through
+    `stated_plan`, so only a bug in sverify brings one there."""
+    return AssertionError(
+        f"internal error: the {writer} writer was given the sort direction {direction!r}, "
+        "which `stated_plan` states before every run; "
+        "report it at https://github.com/AlexanderNenninger/substrait-lean/issues/new"
+    )
+
+
 class SverifyError(Exception):
     """The base of every exception sverify raises on purpose: a refusal
     (`Unsupported`), a proof that fails (`VerificationError`), data that

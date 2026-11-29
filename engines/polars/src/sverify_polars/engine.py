@@ -471,6 +471,9 @@ def arith_type(name: str, a: DType, b: DType) -> DType:
         ("add", US, INTERVAL): US,
         ("add", INTERVAL, US): US,
         ("add", INTERVAL, INTERVAL): INTERVAL,
+        ("add", US, pl.Int64): US,
+        ("add", pl.Int64, US): US,
+        ("subtract", US, pl.Int64): US,
         ("subtract", pl.Int64, pl.Int64): pl.Int64,
         ("subtract", US, INTERVAL): US,
         ("subtract", US, US): INTERVAL,
@@ -1002,6 +1005,20 @@ def add_months(m: int, v: Val) -> Val:
     return Val(value, US, (*v.issues, issue(bad, Overflow, message)))
 
 
+#: A time of day's truncation units, in microseconds.
+_CLOCK_UNITS = {"hour": 3_600_000_000, "minute": 60_000_000, "second": 1_000_000,
+                "millisecond": 1000, "microsecond": 1, "day": US_PER_DAY}  # fmt: skip
+
+
+def time_trunc(unit: str, v: Val) -> Val:
+    """`Time.trunc` of a time of day (`UnFn.dateTrunc`): down to a multiple of `unit`."""
+    k = _CLOCK_UNITS.get(unit)
+    if k is None:
+        raise Unsupported(f"date_trunc of a time of day to a {unit!r}")
+    us = wide(v) // 1000
+    return Val(((us - us % k) * 1000).cast(pl.Int64).cast(pl.Time), pl.Time, v.issues)
+
+
 def ts_only(v: Val, value: pl.Expr, dtype: DType, what: str) -> Val:
     """`value`, an error (`Overflow`) where the timestamp `v` is outside the
     reference's timestamps (D32)."""
@@ -1182,7 +1199,7 @@ class Exprs:
                 if ts.dtype == pl.Time and name == "date_part":
                     return date_part(which.lower(), ts)
                 if ts.dtype == pl.Time:
-                    raise Unsupported("date_trunc of a time of day is not yet supported on Polars")
+                    return time_trunc(which.lower(), ts)
                 if ts.dtype == pl.Date:
                     if name == "date_part":
                         return day_part(which.lower(), ts)
@@ -1381,10 +1398,10 @@ class Exprs:
         return Val(substr(s, a, n), pl.String, (*issues(s, a), err))
 
     def cast(self, c: dict) -> Val:
-        if c.get("failureBehavior") == "FAILURE_BEHAVIOR_RETURN_NULL":
-            raise Unsupported("TRY_CAST is not yet supported on Polars")
         v = self(c["input"])
         target = c.get("type", {})
+        if c.get("failureBehavior") == "FAILURE_BEHAVIOR_RETURN_NULL":
+            return self.try_cast(v, target)
         if "decimal" in target or is_decimal(v.dtype):
             return self.decimal_cast(v, target)
         if ("fp64" in target or "fp32" in target) and v.dtype in (pl.Int64, pl.Null):
@@ -1423,11 +1440,34 @@ class Exprs:
             return Val(
                 safe, US, (*v.issues, issue(bad, Overflow, f"CAST to TIMESTAMP {OUTSIDE_TS}"))
             )
+        if "precisionTimestamp" in target and v.dtype == pl.Date:
+            # `UnFn.dateTime`: the date's midnight, within the reference's dates.
+            x = _days(v)
+            bad = (x < DAY_MIN) | (x > DAY_MAX)
+            value = pl.when(bad).then(None).otherwise(v.expr).cast(US)
+            message = "CAST to TIMESTAMP outside the reference's dates (0001-01-01 to 9999-12-31)"
+            return Val(value, US, (*v.issues, issue(bad, Overflow, message)))
         if "date" in target and v.dtype == US:
             # `UnFn.toDate`: days since 1970-01-01, rounding down.
             days = v.expr.dt.epoch("us") // US_PER_DAY
             return Val(days.cast(pl.Int32).cast(pl.Date), pl.Date, v.issues)
         raise Unsupported(f"unsupported cast from {v.dtype} to {json.dumps(target)}")
+
+    @staticmethod
+    def try_cast(v: Val, target: dict) -> Val:
+        """`TRY_CAST` (`UnFn.ftoiOrNull`, `UnFn.narrowOrNull`): NULL where
+        `CAST` would fail. A double to BIGINT and an integer to a narrower one:
+        the cast's own value, which is NULL where its issue is, without the issue."""
+        if "i64" in target and v.dtype == pl.Float64:
+            out = ftoi(v)
+        elif (bits := next((n for n in (8, 16, 32) if f"i{n}" in target), None)) and v.dtype in (
+            pl.Int64,
+            pl.Null,
+        ):
+            out = narrow_int(v, bits)
+        else:
+            raise Unsupported(f"TRY_CAST from {v.dtype} to {json.dumps(target)}")
+        return Val(out.expr, out.dtype, v.issues)
 
     def decimal_cast(self, v: Val, target: dict) -> Val:
         """Casts to and from decimals (#27), as the parser reads them."""
@@ -1775,8 +1815,13 @@ class Exprs:
             # `NULL / 0.0` is NULL.
             zero = issue(x.is_not_null() & y.eq(0.0), DivisionByZero, f"{name} by zero")
             return Val(ops[name], pl.Float64, (*issues(a, b), zero, *tiny, nan, *inf))
-        if name in ("add", "subtract") and ta == pl.Time:
-            raise Unsupported("a time of day plus an interval is not yet supported on Polars")
+        if name in ("add", "subtract") and ta == pl.Time and tb in (INTERVAL, pl.Null):
+            # `Time.addTod`: microseconds since midnight, wrapping past it;
+            # Polars's times are nanoseconds.
+            us = wide(a) // 1000
+            iv = wide(b)
+            m = ((us + iv if name == "add" else us - iv) % US_PER_DAY + US_PER_DAY) % US_PER_DAY
+            return Val((m * 1000).cast(pl.Int64).cast(pl.Time), pl.Time, issues(a, b))
         if name == "add" and ta == pl.Date:
             # `BinFn.dateAdd`: days, as an interval or a count.
             if tb == INTERVAL:
@@ -1802,6 +1847,14 @@ class Exprs:
             x, y = wide(a), wide(b)
             w = {"add": x + y, "subtract": x - y, "multiply": x * y}[name]
             return narrow(w, out, name, a, b)
+        if (
+            name in ("divide", "modulus")
+            and INTERVAL in (ta, tb)
+            and {ta, tb} <= {INTERVAL, pl.Null}
+        ):
+            # The model's intervals are their microseconds, divided as integers.
+            a, b = (Val(v.expr.to_physical(), pl.Int64, v.issues) for v in (a, b))
+            ta = tb = pl.Int64
         if name in ("divide", "modulus", "power"):
             if unify(ta, tb, name) not in (pl.Int64, pl.Null):
                 raise Unsupported(f"{name} of {ta} and {tb}")
@@ -2138,10 +2191,6 @@ def materialize(t: DType) -> DType:
 def _int_output(f: dict) -> bool:
     """Does an `avg` declare an integer output type (`AggFn.iavg`)?"""
     return any(k in f.get("outputType", {}) for k in ("i8", "i16", "i32", "i64"))
-
-
-#: `(descending, nulls_last)` per direction (`shims.null_order`).
-SORT_DIRECTIONS = shims.SORT_DIRECTIONS
 
 
 @dataclass(frozen=True)
@@ -2877,18 +2926,12 @@ class Translator:
 
     def sort_specs(self, ex: Exprs, sorts: list[dict]) -> list[tuple[int, bool, bool]]:
         """`(column, desc, nulls_first)` of each sort key."""
-        directions = {
-            "SORT_DIRECTION_ASC_NULLS_FIRST": (False, True),
-            "SORT_DIRECTION_ASC_NULLS_LAST": (False, False),
-            "SORT_DIRECTION_DESC_NULLS_FIRST": (True, True),
-            "SORT_DIRECTION_DESC_NULLS_LAST": (True, False),
-        }
         out: list[tuple[int, bool, bool]] = []
         for s in sorts:
-            d = directions.get(s.get("direction", ""))
-            if "selection" not in s["expr"] or d is None:
-                raise Unsupported("window sort keys must be columns with a direction")
-            out.append((ex.field(s["expr"]["selection"]), d[0], d[1]))
+            if "selection" not in s["expr"]:
+                raise Unsupported("window sort keys must be columns")
+            desc, nulls_last = shims.null_order(s.get("direction"))
+            out.append((ex.field(s["expr"]["selection"]), desc, not nulls_last))
         return out
 
     def window_spec(
@@ -2947,20 +2990,13 @@ class Translator:
             return WindowSpec("agg", out.get(fn, materialize(t)), agg=fn, col=idx, frame=frame)
         raise Unsupported(f"unsupported window function {name}/{len(args)}")
 
-    def sorted(
-        self, lf: pl.LazyFrame, ex: Exprs, sorts: list[dict], rel: bool = False
-    ) -> pl.LazyFrame:
+    def sorted(self, lf: pl.LazyFrame, ex: Exprs, sorts: list[dict]) -> pl.LazyFrame:
         """`mergeSort (sortLe keys)`: stable, each key with its direction and
         NULL placement, values in `Value.le` order (strings by code point,
         which is UTF-8 byte order, as Polars sorts them)."""
         by, desc, nulls_last = [], [], []
         for s in sorts:
             d = shims.null_order(s.get("direction"))
-            # A `SortRel`'s clustered key: a sort realizes it (D6).
-            if d is None and rel and s.get("direction") == "SORT_DIRECTION_CLUSTERED":
-                d = (False, True)
-            if d is None:
-                raise Unsupported(f"unsupported sort direction {s.get('direction')}")
             key = self.column(ex, s["expr"])
             by.append(ordered(key.expr, key.dtype))
             desc.append(d[0])
@@ -2972,7 +3008,7 @@ class Translator:
     def sort(self, r: dict) -> Frame:
         """`Rel.orderBy`."""
         lf, dtypes = self.rel(r["input"])
-        return self.sorted(lf, self.exprs(dtypes), r.get("sorts", []), rel=True), dtypes
+        return self.sorted(lf, self.exprs(dtypes), r.get("sorts", [])), dtypes
 
     def aggregate(self, r: dict) -> Frame:
         """`Rel.distinct` (a grouping by every column in order, no measures) or
@@ -3151,12 +3187,10 @@ class Translator:
             fn = name
         if fn is None:
             raise Unsupported(f"unsupported aggregate {name} of {t}")
-        sorts = []
-        for s in m.get("sorts", []):
-            d = s.get("direction")
-            if d not in SORT_DIRECTIONS:
-                raise Unsupported(f"unsupported sort direction {d}")
-            sorts.append((self.column(ex, s["expr"]), *SORT_DIRECTIONS[d]))
+        sorts = [
+            (self.column(ex, s["expr"]), *shims.null_order(s.get("direction")))
+            for s in m.get("sorts", [])
+        ]
         distinct = invocation == "AGGREGATION_INVOCATION_DISTINCT"
         return Measure(fn, arg, distinct, cond, tuple(sorts))
 

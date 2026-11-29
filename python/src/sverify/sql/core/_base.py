@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 from sverify import _case_tables, _decimals, _functions, _plan_read, _support, black_box
 from sverify._functions import FixedKind
 from sverify._support import ISSUE_2540
-from sverify._unsupported import DECIMAL_38_38, DECIMAL_MOD_38, ISSUE_1725
+from sverify._unsupported import DECIMAL_38_38, DECIMAL_MOD_38, ISSUE_1725, unstated_sort
 from sverify._unsupported import Unsupported as _Unsupported
 from sverify.black_box import BlackBox
 
@@ -1833,8 +1833,16 @@ def lean_expr_kind(e: Expr, cols: list[LeanKind]) -> LeanKind:
             return _lean_lit_kind(v) if isinstance(o, Lit) else lean_expr_kind(o, cols)
         case If(then=Un(op="raise"), orelse=o):
             return lean_expr_kind(o, cols)
-        case If(then=t):
-            return lean_expr_kind(t, cols)
+        case If(then=t, orelse=o):
+            return _widest(lean_expr_kind(t, cols), lambda: lean_expr_kind(o, cols))
+
+
+def _widest(k: Any, other: Callable[[], Any]) -> Any:
+    """A `CASE`'s kind from its first branch's `k`: decimal branches of one scale
+    give the most digits (`Expr.kind`, #2693); `other` is the rest's kind."""
+    if isinstance(k, Dec) and isinstance(o := other(), Dec) and o.s == k.s:
+        return Dec(max(k.p, o.p), k.s)
+    return k
 
 
 def expr_kind(e: Expr, cols: list[Kind | None]) -> Kind | None:
@@ -1890,7 +1898,8 @@ def expr_kind(e: Expr, cols: list[Kind | None]) -> Kind | None:
         case Bin():
             return "bool"
         case If(then=t, orelse=o):
-            return expr_kind(t, cols) or expr_kind(o, cols)
+            kt = expr_kind(t, cols)
+            return _widest(kt, lambda: expr_kind(o, cols)) if kt else expr_kind(o, cols)
 
 
 # --------------------------------------------------------------------------
@@ -3108,13 +3117,11 @@ class _Parser:
             "SORT_DIRECTION_ASC_NULLS_LAST": (False, False),
             "SORT_DIRECTION_DESC_NULLS_FIRST": (True, True),
             "SORT_DIRECTION_DESC_NULLS_LAST": (True, False),
-            # Ascending with NULLs last, the reference's choice (D6, D8 of
-            # `docs/core-semantics.md`); a sort realizes a clustered key. Lean
-            # reads both only in a `SortRel`.
-            "SORT_DIRECTION_UNSPECIFIED": (False, False),
-            "SORT_DIRECTION_CLUSTERED": (False, False),
         }
         d = d or "SORT_DIRECTION_UNSPECIFIED"
+        if d in ("SORT_DIRECTION_UNSPECIFIED", "SORT_DIRECTION_CLUSTERED"):
+            # `stated_plan` (`Rel.writeSorts`) states every placement first.
+            raise unstated_sort("SQL", d)
         if d not in dirs:
             raise WriterUnsupported(
                 f"unsupported sort direction: {d}",

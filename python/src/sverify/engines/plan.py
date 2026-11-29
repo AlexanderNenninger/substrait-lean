@@ -17,8 +17,22 @@ in a minor release (`docs/stability.md`).
 
 from __future__ import annotations
 
-from sverify.engine import substrait_json, written_plan
+import functools
+import json
+from typing import Any
+
+from sverify.engine import sorts_stated, stated_plan, substrait_json, written_plan
 from sverify.incremental import delta_plans
-from sverify.sql import to_sql
+from sverify.sql.core import to_sql as _to_sql
+
+
+@functools.wraps(_to_sql)
+def to_sql(plan: dict | str, dialect: Any, **kwargs: Any) -> str:
+    # Every sort key states its NULL placement before the writer sees it
+    # (`stated_plan`, ruling 289 O1); a plan that does already costs no checker call.
+    if not sorts_stated(json.loads(plan) if isinstance(plan, str) else plan):
+        plan = stated_plan(plan if isinstance(plan, str) else json.dumps(plan))
+    return _to_sql(plan, dialect, **kwargs)
+
 
 __all__ = ["delta_plans", "substrait_json", "to_sql", "written_plan"]

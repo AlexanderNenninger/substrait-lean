@@ -74,7 +74,7 @@
   "engines": {
    "duckdb": "runs",
    "polars": "runs",
-   "snowflake": "refused: re_replace() (SQL regexp_replace) runs on duckdb and polars only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
+   "snowflake": "refused: re_replace() (SQL regexp_replace) runs on duckdb, polars and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
   },
   "contract": {
    "proved": true,
@@ -714,7 +714,7 @@
   "engines": {
    "duckdb": "runs",
    "polars": "refused: hexdigest('md5') (SQL md5): Polars has no md5 (polars-string-functions-missing); run it with engine='duckdb' (see #2540, https://github.com/AlexanderNenninger/substrait-lean/issues/2540)",
-   "snowflake": "refused: hexdigest('md5') (SQL md5) runs on duckdb only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
+   "snowflake": "refused: hexdigest('md5') (SQL md5) runs on duckdb and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
   }
  },
  "dbt-union-sources": {

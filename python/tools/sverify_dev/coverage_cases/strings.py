@@ -8,7 +8,6 @@ import ibis
 import ibis.expr.types as ir
 
 from sverify_dev.coverage_cases._common import (
-    NOT_ON_SPARK,
     Case,
     R,
     V,
@@ -64,10 +63,13 @@ CASE_MAPPING = {"snowflake": "case mapping is recorded privately"}
 REFUSED: dict[str, dict[str, str]] = {
     "upper": CASE_MAPPING,
     "capitalize": CASE_MAPPING,
-    "re_extract": NOT_ON_SPARK,
-    "re_replace": NOT_ON_SPARK,
+    "re_extract": {"snowflake": "Snowflake is out of tree"},
+    "re_replace": {"snowflake": "Snowflake is out of tree"},
     # Polars has no digests (polars-string-functions-missing).
-    "hexdigest": {**NOT_ON_SPARK, "polars": "polars-string-functions-missing"},
+    "hexdigest": {
+        "polars": "polars-string-functions-missing",
+        "snowflake": "Snowflake is out of tree",
+    },
     # Polars has no levenshtein (#1270).
     "levenshtein": {"polars": "polars-string-functions-missing"},
 }

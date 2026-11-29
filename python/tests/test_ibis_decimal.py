@@ -90,6 +90,46 @@ def con():
     return c
 
 
+#: A 38-digit decimal beside a narrow one, for the type of a CASE of both (#2693).
+_BIG = D("-9999999999999999999999999999.4999443457")
+_CASE_ROWS = [(True, D("1.00"), D("1.0")), (False, D("2.00"), _BIG), (False, None, D("3"))]
+
+
+@pytest.mark.parametrize("label", ["sum of a case", "constant plus a case"])
+def test_a_decimal_case_has_its_widest_branchs_digits(label):
+    """The parser typed a CASE by its first branch: `ifelse(b, d2, dw)` as
+    `DECIMAL(18, 10)`, so a `SUM` or `+` of it overflowed on `dw`'s 38 digits,
+    where Ibis on DuckDB gives the value (#2693)."""
+    import duckdb
+
+    t = ibis.table({"b": "boolean", "d2": "decimal(10, 2)", "dw": "decimal(38, 10)"}, name="t")
+    wide: Any = ibis.ifelse(t.b, t.d2, t.dw)
+    narrow: Any = ibis.ifelse(ibis.literal(False), ibis.literal(D("1.5")), t.dw)
+    one_half: Any = ibis.literal(D("1.5"))
+    e = {
+        "sum of a case": t.aggregate(r=wide.sum()),
+        "constant plus a case": t.select(r=one_half + narrow),
+    }[label]
+    data = pa.table(
+        {
+            "b": [r[0] for r in _CASE_ROWS],
+            "d2": pa.array([r[1] for r in _CASE_ROWS], pa.decimal128(10, 2)),
+            "dw": pa.array([r[2] for r in _CASE_ROWS], pa.decimal128(38, 10)),
+        }
+    )
+    dc = duckdb.connect()
+    dc.register("t", data)
+    want = sorted(
+        tuple(r.values()) for r in ibis.duckdb.from_connection(dc).to_pyarrow(e).to_pylist()
+    )
+    plan = json.dumps(to_substrait(e))
+    lean = sorted(lean_values(json.dumps(inline_tables(json.loads(plan), {"t": _CASE_ROWS}))))
+    c = connect()
+    put_table(c, "t", data)
+    ran = sorted(tuple(r.values()) for r in run_plan(c, written_plan(plan), "duckdb").to_pylist())
+    assert lean == ran == want
+
+
 @pytest.mark.parametrize("label", list(CASES))
 def test_plans_mean_what_ibis_sql_means(con, label):
     expr = CASES[label]()
