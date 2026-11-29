@@ -73,6 +73,9 @@ _BINARY: dict[str, Callable[[pl.Expr, pl.Expr], pl.Expr]] = {
     # `sverify_split_first` (ruling 286): the first part of a split on the literal `t`
     # (polars-split-first).
     "Substrait.BinFn.splitFirst": lambda a, b: a.str.split(b).list.first(),
+    # String concatenation and repetition, NULL where an operand is (polars-string-natives).
+    "Substrait.BinFn.concat": lambda a, b: a + b,
+    "Substrait.BinFn.strRepeat": lambda a, b: a.repeat_by(b).list.join(""),
 }
 _UNARY: dict[str, Callable[[pl.Expr], pl.Expr]] = {
     "not": lambda a: ~a,
@@ -118,6 +121,14 @@ def round_to(a: pl.Expr, d: int) -> pl.Expr | None:
     return pl.when((a < 0.0) & (r == 0.0)).then(pl.lit(0.0)).otherwise(r)
 
 
+def substr_template(n: int | None, wrap: bool) -> Json | None:
+    """`substring(s, a[, n])`'s entry, `Polars.substrEntry` at the length `n` and start
+    rule `wrap` as the checker writes it (ruling 286 B); None where it refuses."""
+    from sverify.sql import lowering as table_export
+
+    return table_export.entry("polars", "Substrait.BinFn.substr", n=n, wrap=wrap)
+
+
 #: A row condition, and Polars's for "every row".
 Rows = pl.Expr | None
 
@@ -139,6 +150,17 @@ def render(
     tmpl = table_export.table("polars").get(fn)
     if tmpl is None:
         return None
+    return render_template(tmpl, args, raise_, fn)
+
+
+def render_template(
+    tmpl: Json,
+    args: Sequence[pl.Expr],
+    raise_: Callable[[str, pl.Expr], None] | None = None,
+    fn: str = "a template",
+) -> pl.Expr:
+    """A template of the export's form as a Polars expression (`render`'s walk), for an
+    entry the table does not list by name (`substr_template`)."""
 
     def go(t: Json, rows: Rows) -> pl.Expr:
         if "field" in t:
@@ -152,6 +174,8 @@ def render(
             return pl.lit(i, pl.Int64 if -(2**63) <= i < 2**63 else pl.Int128)
         if "code" in t:
             return pl.lit(decode_double(int(t["code"])), pl.Float64)
+        if "str" in t:
+            return pl.lit(t["str"], pl.String)
         if "if" in t:
             c = go(t["if"], rows)
             # `pl.when` takes the `else` branch where the condition is NULL.
@@ -167,6 +191,10 @@ def render(
                 raise ValueError(f"lowering table: {fn} raises, and nothing takes its rows")
             raise_(t["message"], _both(rows, pl.lit(True)))
             return pl.lit(None)
+        if name == "Substrait.BinFn.substr":
+            # Polars's own slice: code points from 0, a negative offset from the end
+            # (`Polars.sliceT`).
+            return xs[0].str.slice(xs[1], t["n"])
         if len(xs) == 1 and name in _UNARY:
             return _UNARY[name](xs[0])
         if len(xs) == 2 and name in _BINARY:

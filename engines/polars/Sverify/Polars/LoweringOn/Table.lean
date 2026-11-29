@@ -114,7 +114,7 @@ def Substrait.polarsOn : Substrait.Lowering (Substrait.Profile.polars) :=
     | Substrait.BinFn.startsWith  => some (Substrait.polarsOn.startsWith )
     | Substrait.BinFn.endsWith  => some (Substrait.polarsOn.endsWith )
     | Substrait.BinFn.like  => some (Substrait.polarsOn.like )
-    | Substrait.BinFn.substr a0 a1 => some (Substrait.polarsOn.substr a0 a1)
+    | Substrait.BinFn.substr a0 a1 => (Substrait.polarsOn.substr a0 a1)
     | Substrait.BinFn.trim a0 a1 => some (Substrait.polarsOn.trim a0 a1)
     | Substrait.BinFn.strRepeat  => some (Substrait.polarsOn.strRepeat )
     | Substrait.BinFn.ilike  => some (Substrait.polarsOn.ilike )
@@ -224,7 +224,7 @@ def Substrait.polarsOn.coverage : List (String × String × Nat) := [
   ("BinFn.startsWith", "native", 0),
   ("BinFn.endsWith", "native", 0),
   ("BinFn.like", "native", 0),
-  ("BinFn.substr", "native", 0),
+  ("BinFn.substr", "hand-built entry: Substrait.Polars.substrEntry", 0),
   ("BinFn.trim", "native", 0),
   ("BinFn.strRepeat", "native", 0),
   ("BinFn.ilike", "native", 0),

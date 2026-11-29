@@ -101,6 +101,23 @@ def round_digits(engine: str) -> int | None:
     return None if d is None else int(d)
 
 
+def entry(engine: str, fn: str, **params: Any) -> Json | None:
+    """One lowering table entry's template, as the checker writes it (`--entry`): the
+    function by its export name, with its parameters for those that take one (`substr`'s
+    `n` and `wrap`, `froundTo`'s `d`, `dtrunc`'s and `dround`'s `k`); None where the table
+    has no entry. Read once per request (`_entry`), so a writer renders the proved template
+    and rebuilds none of its own."""
+    return _entry(json.dumps({"engine": engine, "fn": fn, "params": params}, sort_keys=True))
+
+
+@functools.cache
+def _entry(request: str) -> Json | None:
+    out = subprocess.run(
+        [str(checker_path()), "--entry"], input=request, capture_output=True, text=True, check=True
+    ).stdout
+    return json.loads(out)
+
+
 def floor_table() -> Mapping[str, Json]:
     """The core's `FLOOR` templates as JSON by kind (`"div"`, `"mod"`, `"fmod"`),
     from the `"floor"` key (`LoweringExport.floorJson`)."""

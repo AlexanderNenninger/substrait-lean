@@ -709,17 +709,6 @@ abbrev Substrait.polarsOn.like : Substrait.BinEntry Substrait.Profile.polars Sub
   Substrait.BinEntry.native Substrait.BinFn.like
   (Substrait.Lowering.bin_agree_of_eq Substrait.polarsOn.like_native)
 
-theorem Substrait.polarsOn.substr_native : ∀ (n : Option Nat) (wrap : Bool) (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.polars (Substrait.BinFn.substr n wrap) x y =
-    Substrait.Profile.bin Substrait.Profile.reference (Substrait.BinFn.substr n wrap) x y := by
-  native_tac
-
-abbrev Substrait.polarsOn.substr : (n : Option Nat) →
-  (wrap : Bool) → Substrait.BinEntry Substrait.Profile.polars (Substrait.BinFn.substr n wrap) :=
-  fun n wrap =>
-  Substrait.BinEntry.native (Substrait.BinFn.substr n wrap)
-    (Substrait.Lowering.bin_agree_of_eq (Substrait.polarsOn.substr_native n wrap))
-
 theorem Substrait.polarsOn.trim_native : ∀ (left right : Bool) (x y : Substrait.Value),
   Substrait.Profile.bin Substrait.Profile.polars (Substrait.BinFn.trim left right) x y =
     Substrait.Profile.bin Substrait.Profile.reference (Substrait.BinFn.trim left right) x y := by

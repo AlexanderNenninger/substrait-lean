@@ -311,8 +311,7 @@ part, as `Profile.duckdb` is for DuckDB):
 
 - the value shims: `sum_empty_null` NULL for no values, `avg_int_declared` the
   reference's truncated mean (which its clamp leaves), `round_half_away`
-  `roundMag`, `one_zero` `canon` on the float codes, `strpos_chars`
-  and `substring_wrap` `Text.strpos` and `Text.substrWrap`, `null_order` the
+  `roundMag`, `one_zero` `canon` on the float codes, `null_order` the
   key order `sortLe`, and `tie_order` `List.mergeSort` (any stable sort of a
   total preorder is it);
 - the guards, each flagging exactly the rows or groups where the reference's

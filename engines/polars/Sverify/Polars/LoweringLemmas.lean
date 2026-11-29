@@ -1437,6 +1437,480 @@ theorem strpos_agree (x y : Value) :
 def strposEntry : BinEntry Profile.polars .strpos :=
   .ofAgree strposTemplate strposTemplate_must strpos_agree
 
+/-! ## `substring` (ruling 286 B)
+
+Polars's `str.slice(o, n)` is `Polars.sliceT`: code points from 0, a negative offset from the
+end, both ends clamped. The templates write the reference's one-based `substring` over it,
+with the one-based conversion in core constructs. A start outside `Text.substrInRange`
+raises first, as the reference does, where Polars would clip (`sliceExcepted`, ruling 290):
+the native slice is reached only in range. -/
+
+/-- Polars's own slice: the native call, whatever its flag (`Polars.sliceT`). -/
+def sliceE (n : Option Nat) (s o : Expr) : Expr := .bin (.substr n true) s o
+
+/-- The error of a string with a start outside `Text.substrInRange`. -/
+def substrOut : Expr :=
+  .bin .and (.un .not (.un .isNull (.un .length (.field 0))))
+    (.bin .or (.bin .lt (.field 1) (.lit (.int (-Text.substrMax))))
+      (.un .not (.bin .lt (.field 1) (.lit (.int Text.substrMax)))))
+
+def substrRaise : Expr := .un (.raise "substring offset or length out of range") (.field 1)
+
+/-- **`substring` with `negative_start` = `WRAP_FROM_END`** over Polars's slice: a negative
+start is Polars's own offset from the end, a start of 0 keeps one character fewer, and a
+positive start is one more than Polars's offset. A start that is not an integer gives NULL,
+as the reference's does. -/
+def substrWrapT (n : Option Nat) : Expr :=
+  .ifThen substrOut substrRaise
+    (.ifThen (.bin .lt (.field 1) (.lit (.int 0))) (sliceE n (.field 0) (.field 1))
+      (.ifThen (.bin .eq (.field 1) (.lit (.int 0))) (sliceE (n.map (· - 1)) (.field 0) (.lit (.int 0)))
+        (.ifThen (.un (.isNum .int) (.field 1)) (sliceE n (.field 0) (.bin .dsub (.field 1) (.lit (.int 1))))
+          (.lit .null))))
+
+omit [Boxes.Ambient] in
+theorem substrWrapT_must (n : Option Nat) : 0 ∈ (substrWrapT n).must ∧ 1 ∈ (substrWrapT n).must := by
+  simp [Expr.must, substrWrapT, substrOut, substrRaise, sliceE]
+
+/-- **Polars's slice** as `Profile.polars` states it (`Polars.sliceT`). -/
+theorem polars_slice (n : Option Nat) (w : Bool) (x y : Value) :
+    Profile.polars.bin (.substr n w) x y = (Polars.sliceT n).evalP Profile.reference [x, y] := rfl
+
+omit [Boxes.Ambient] in
+theorem substr_zero (s : String) (n : Option Nat) :
+    Text.substr s 0 n = Text.substr s 1 (n.map (· - 1)) := by
+  cases n with
+  | none => rfl
+  | some k =>
+    simp only [Text.substr, Option.map_some]
+    have h1 : ((0 : Int) - 1 + (k : Int)).toNat = ((1 : Int) - 1 + ((k - 1 : Nat) : Int)).toNat := by omega
+    rw [h1]; rfl
+
+theorem ref_substr (n : Option Nat) (w : Bool) (x y : Value) :
+    Profile.reference.bin (.substr n w) x y = raiseIf (BinFn.issue (.substr n w) x y)
+      (BinFn.apply (.substr n w) x y) := rfl
+
+theorem polars_isNull (x : Value) :
+    Profile.polars.un .isNull x = .ok (.bool (match x with | .null => true | _ => false)) :=
+  Lowering.ref_isNull x
+theorem polars_not (x : Value) :
+    Profile.polars.un .not x = .ok (match x with | .bool b => .bool !b | _ => .null) := Lowering.ref_not x
+theorem polars_raise (m : String) (x : Value) : Profile.polars.un (.raise m) x = .error .raised :=
+  Lowering.ref_raise m x
+
+theorem ref_substr_str (n : Option Nat) (w : Bool) (s : String) (b : Int) :
+    Profile.reference.bin (.substr n w) (.str s) (.int b) =
+      if Text.substrInRange b n then .ok (.str (if w then Text.substrWrap s b n else Text.substr s b n))
+      else .error .domain := by
+  rw [ref_substr]; by_cases h : Text.substrInRange b n <;> simp [BinFn.issue, BinFn.apply, raiseIf, h, Issue.isError]
+
+/-- Polars's slice at a string and an integer offset: the reference's wrapped substring at
+the offset shifted to one-based where it is not negative. -/
+theorem sliceT_eval (n : Option Nat) (s : String) (o : Int) :
+    (Polars.sliceT n).evalP Profile.reference [.str s, .int o] =
+      Profile.reference.bin (.substr n true) (.str s) (.int (if o < 0 then o else o + 1)) := by
+  by_cases h : o < 0 <;>
+    simp [Polars.sliceT, Expr.evalP, Lowering.ref_lt, Lowering.ref_dadd, BinFn.apply, Value.unscaled?,
+      Value.isTrue, h, bind, Except.bind]
+
+/-- The constant length is within `Text.substrInRange` (the entry refuses any other). The
+check is kept as the Boolean `substrInRange` gives, not as an inequality: the kernel would
+evaluate `2³²`. -/
+def LenOk (n : Option Nat) : Prop := Text.substrInRange 0 n = true
+
+omit [Boxes.Ambient] in
+theorem inRange_of {a : Int} {n : Option Nat} (hn : LenOk n) (h1 : -Text.substrMax ≤ a)
+    (h2 : a < Text.substrMax) : Text.substrInRange a n = true := by
+  simp only [LenOk, Text.substrInRange, Bool.and_eq_true, decide_eq_true_eq] at hn ⊢
+  exact ⟨⟨h1, h2⟩, hn.2⟩
+
+omit [Boxes.Ambient] in
+theorem not_inRange_of {a : Int} {n : Option Nat} (h : ¬ (-Text.substrMax ≤ a ∧ a < Text.substrMax)) :
+    Text.substrInRange a n = false := by
+  unfold Text.substrInRange
+  by_cases h1 : -Text.substrMax ≤ a
+  · have h2 : ¬ a < Text.substrMax := fun h2 => h ⟨h1, h2⟩
+    simp [h1, h2]
+  · simp [h1]
+
+theorem polars_dsub (x y : Value) : Profile.polars.bin .dsub x y = .ok (BinFn.apply .dsub x y) := by
+  show Profile.reference.bin .dsub x y = _
+  cases x <;> cases y <;> rfl
+
+omit [Boxes.Ambient] in
+theorem and3_false_l (v : Value) : and3 (.bool false) v = .bool false := by cases v <;> rfl
+
+/-- `substring` of anything but a string is NULL, with no error. -/
+theorem ref_substr_nonstr (n : Option Nat) (w : Bool) {x : Value} (hx : ∀ s, x ≠ .str s) (y : Value) :
+    Profile.reference.bin (.substr n w) x y = .ok .null := by
+  rw [ref_substr]
+  cases x <;> first | exact absurd rfl (hx _) | rfl
+
+/-- `substring` of a string from anything but an integer is NULL, with no error. -/
+theorem ref_substr_nonint (n : Option Nat) (w : Bool) (s : String) {y : Value} (hy : ∀ a, y ≠ .int a) :
+    Profile.reference.bin (.substr n w) (.str s) y = .ok .null := by
+  rw [ref_substr]
+  cases y <;> first | exact absurd rfl (hy _) | rfl
+
+/-- Polars's slice never raises of its own: it is the reference's substring at the shifted
+offset, which `<` and the 128-bit `+` compute without an error. -/
+theorem sliceT_eval_gen (n : Option Nat) (x y : Value) :
+    (Polars.sliceT n).evalP Profile.reference [x, y] = Profile.reference.bin (.substr n true) x
+      (if (BinFn.apply .lt y (.int 0)).isTrue then y else BinFn.apply .dadd y (.int 1)) := by
+  simp only [Polars.sliceT, Expr.evalP, List.getD, List.getElem?_cons_zero, List.getElem?_cons_succ,
+    Option.getD_some, Lowering.ref_lt, Lowering.ref_dadd, bind, Except.bind]
+  by_cases h : (BinFn.apply .lt y (.int 0)).isTrue = true <;> simp [h]
+
+theorem substrWrap_agree {n : Option Nat} (hn : LenOk n) (hn' : LenOk (n.map (· - 1))) (x y : Value) :
+    ((substrWrapT n).evalP Profile.polars [x, y]).Agree (Profile.reference.bin (.substr n true) x y) := by
+  simp only [substrWrapT, substrOut, substrRaise, sliceE, Expr.evalP, List.getD, List.getElem?_cons_zero,
+    List.getElem?_cons_succ, Option.getD_some, bind, Except.bind, polars_length, polars_ltV, polars_eq,
+    polars_and3, polars_slice, polars_isNull, polars_not, polars_or, Lowering.ref_or, polars_raise,
+    polars_isNum]
+  by_cases hxs : ∃ s, x = .str s
+  · obtain ⟨s, rfl⟩ := hxs
+    by_cases hyi : ∃ a, y = .int a
+    · obtain ⟨a, rfl⟩ := hyi
+      have hM : Text.substrMax = 2 ^ 32 := rfl
+      simp only [Lowering.lenV, apply_lt_int, or3_bool, and3_bool, Polars.isTrue_bool, ref_substr_str,
+        apply_eq_int]
+      by_cases hin : -Text.substrMax ≤ a ∧ a < Text.substrMax
+      · have h1 : ¬ a < -Text.substrMax := by omega
+        simp only [h1, hin.2, decide_false, decide_true, Bool.not_true, Bool.false_or,
+          ]
+        by_cases hneg : a < 0
+        · simp [hneg, sliceT_eval, ref_substr_str, inRange_of hn hin.1 hin.2, Outcome.Agree]
+        · by_cases h0 : a = 0
+          · subst h0
+            have h01 : -Text.substrMax ≤ (0 : Int) := by rw [hM]; decide
+            have h02 : (0 : Int) < Text.substrMax := by rw [hM]; decide
+            have h11 : -Text.substrMax ≤ (1 : Int) := by rw [hM]; decide
+            have h12 : (1 : Int) < Text.substrMax := by rw [hM]; decide
+            simp [sliceT_eval, ref_substr_str, inRange_of hn h01 h02, inRange_of hn' h11 h12,
+              Text.substrWrap, substr_zero, Outcome.Agree]
+          · have hpos : 1 ≤ a := by omega
+            have hs : Profile.polars.bin .dsub (.int a) (.int 1) = .ok (.int (a - 1)) := by
+              rw [polars_dsub]; rfl
+            have hnn : ¬ a - 1 < 0 := by omega
+            have hi : Value.isNum .int (.int a) = true := rfl
+            simp [hneg, h0, hs, hnn, hi, sliceT_eval, ref_substr_str, inRange_of hn hin.1 hin.2,
+              Outcome.Agree]
+      · have hr := not_inRange_of (n := n) hin
+        have hor : (decide (a < -Text.substrMax) || !decide (a < Text.substrMax)) = true := by
+          by_cases h1 : a < -Text.substrMax
+          · simp [h1]
+          · have : ¬ a < Text.substrMax := fun h2 => hin ⟨by omega, h2⟩
+            simp [h1, this]
+        simp [hor, hr, Outcome.Agree]
+    · have hy : ∀ a, y ≠ .int a := fun a h => hyi ⟨a, h⟩
+      rw [ref_substr_nonint _ _ s hy]
+      cases y <;> first | exact absurd rfl (hy _) |
+        simp [Lowering.lenV, BinFn.apply, Value.isTrue, and3, or3, Value.isNum, Outcome.Agree,
+          Value.numPair]
+  · have hx : ∀ s, x ≠ .str s := fun s h => hxs ⟨s, h⟩
+    have hl : Lowering.lenV x = .null := by cases x <;> first | exact absurd rfl (hx _) | rfl
+    rw [ref_substr_nonstr _ _ hx]
+    simp only [hl, sliceT_eval_gen, ref_substr_nonstr _ _ hx, polars_dsub, Bool.not_true, and3_false_l,
+      Polars.isTrue_bool, Bool.false_eq_true, ite_false]
+    simp only [ite_self]; rfl
+
+
+
+/-- The padding count of `substrLeftT` (ruling 286's L1): `1 − a` where the window starts left
+of the string and is not empty, `0` on every other row, so `repeat` never gets more than
+`k − 1` (Polars computes every branch of a `when` on every row). -/
+def padCount (k : Nat) : Expr :=
+  .ifThen (.un .not (.bin .lt (.field 1) (.lit (.int 1)))) (.lit (.int 0))
+    (.ifThen (.un .not (.bin .lt (.lit (.int (1 - k))) (.field 1))) (.lit (.int 0))
+      (.bin .dsub (.lit (.int 1)) (.field 1)))
+
+/-- **`substring` with `negative_start` = `LEFT_OF_BEGINNING`** over Polars's slice (ruling 286's
+G3): a positive start is one more than Polars's offset; a window that ends before the string is
+empty (L2); a window that starts left of the string pads it with `1 − a` characters and drops
+them again, so both slices have a constant length or none. With no length, a start left of the
+string keeps all of it. A start that is not an integer gives NULL. -/
+def substrLeftT : Option Nat → Expr
+  | none =>
+    .ifThen substrOut substrRaise
+      (.ifThen (.un .not (.bin .lt (.field 1) (.lit (.int 1))))
+        (sliceE none (.field 0) (.bin .dsub (.field 1) (.lit (.int 1))))
+        (.ifThen (.un (.isNum .int) (.field 1)) (sliceE none (.field 0) (.lit (.int 0))) (.lit .null)))
+  | some k =>
+    .ifThen substrOut substrRaise
+      (.ifThen (.un .not (.bin .lt (.field 1) (.lit (.int 1))))
+        (sliceE (some k) (.field 0) (.bin .dsub (.field 1) (.lit (.int 1))))
+        (.ifThen (.un .not (.bin .lt (.lit (.int (1 - k))) (.field 1))) (sliceE (some 0) (.field 0) (.field 1))
+          (.ifThen (.un (.isNum .int) (.field 1))
+            (sliceE none
+              (sliceE (some k) (.bin .concat (.bin .strRepeat (.lit (.str "x")) (padCount k)) (.field 0))
+                (.lit (.int 0)))
+              (padCount k))
+            (.lit .null))))
+
+omit [Boxes.Ambient] in
+theorem substrLeftT_must (n : Option Nat) : 0 ∈ (substrLeftT n).must ∧ 1 ∈ (substrLeftT n).must := by
+  cases n <;> simp [Expr.must, substrLeftT, substrOut, substrRaise, sliceE, padCount]
+
+omit [Boxes.Ambient] in
+theorem drop_take_pad {α : Type} (x : α) (l : List α) {c k : Nat} (h : c ≤ k) :
+    ((List.replicate c x ++ l).take k).drop c = l.take (k - c) := by
+  rw [List.take_append, List.take_of_length_le (by simp; omega)]
+  simp
+
+omit [Boxes.Ambient] in
+theorem repeat_x (c : Nat) : (Text.repeatStr "x" c).toList = List.replicate c 'x' := by
+  rw [Text.repeatStr_eq]
+  simp only [Int.toNat_natCast]
+  induction c with
+  | zero => rfl
+  | succ c ih => simp [List.replicate_succ, String.join_cons, ih]
+
+omit [Boxes.Ambient] in
+/-- The pad branch's value: dropping the `c` padding characters from the first `k` of the
+padded string keeps the first `k − c` characters of `s`. -/
+theorem pad_substr (s r : String) {k c : Nat} (hc : c ≤ k) (hr : r.toList = List.replicate c 'x') :
+    Text.substr (Text.substr (r ++ s) 1 (some k)) ((c : Int) + 1) none =
+      String.ofList (s.toList.take (k - c)) := by
+  simp only [Text.substr, String.toList_append, hr]
+  have h0 : ((1 : Int) - 1).toNat = 0 := rfl
+  have h1 : ((1 : Int) - 1 + (k : Int)).toNat = k := by omega
+  have h2 : ((c : Int) + 1 - 1).toNat = c := by omega
+  rw [h0, h1, h2]
+  simp only [List.drop_zero, Nat.sub_zero, String.toList_ofList]
+  rw [drop_take_pad _ _ hc, List.take_of_length_le (by simp; omega)]
+
+omit [Boxes.Ambient] in
+/-- The reference's window for a start left of the string: its first `k − c` characters, `c`
+being how far the start is left of the first. -/
+theorem substr_left (s : String) {k c : Nat} :
+    Text.substr s (1 - (c : Int)) (some k) = String.ofList (s.toList.take (k - c)) := by
+  simp only [Text.substr]
+  have h0 : ((1 : Int) - c - 1).toNat = 0 := by omega
+  have h1 : ((1 : Int) - c - 1 + k).toNat = k - c := by omega
+  rw [h0, h1]; simp
+
+omit [Boxes.Ambient] in
+theorem substr_empty_len (s : String) (b : Int) : Text.substr s b (some 0) = "" := by
+  simp [Text.substr]
+
+omit [Boxes.Ambient] in
+theorem substr_short (s : String) {a : Int} {k : Nat} (h : a - 1 + k ≤ 0) : Text.substr s a (some k) = "" := by
+  simp only [Text.substr]
+  have : (a - 1 + (k : Int)).toNat = 0 := by omega
+  rw [this]; simp
+
+omit [Boxes.Ambient] in
+theorem substr_nonpos_none (s : String) {a : Int} (h : a ≤ 0) : Text.substr s a none = Text.substr s 1 none := by
+  simp only [Text.substr]
+  have h1 : (a - 1).toNat = 0 := by omega
+  have h2 : ((1 : Int) - 1).toNat = 0 := rfl
+  rw [h1, h2]
+
+omit [Boxes.Ambient] in
+theorem substrWrap_nonneg (s : String) {a : Int} (h : 0 ≤ a) (n : Option Nat) :
+    Text.substrWrap s a n = Text.substr s a n := by
+  simp [Text.substrWrap, show ¬ a < 0 by omega]
+
+/-- In the pad branch the padding count is `1 − a`. -/
+theorem padCount_eval {k : Nat} {a : Int} (h1 : a < 1) (h2 : 1 - (k : Int) < a) (x : Value) :
+    (padCount k).evalP Profile.polars [x, .int a] = .ok (.int (1 - a)) := by
+  simp only [padCount, Expr.evalP, List.getD, List.getElem?_cons_zero, List.getElem?_cons_succ,
+    Option.getD_some, bind, Except.bind, polars_ltV, polars_not, polars_dsub, apply_lt_int,
+    Polars.isTrue_bool, h1, h2, decide_true, Bool.not_true, Bool.false_eq_true, ite_false]
+  rfl
+
+theorem substrLeft_agree {n : Option Nat} (hn : LenOk n) (hk : n.all (· ≤ 2 ^ 31) = true) (x y : Value) :
+    ((substrLeftT n).evalP Profile.polars [x, y]).Agree (Profile.reference.bin (.substr n false) x y) := by
+  have hM : Text.substrMax = 2 ^ 32 := rfl
+  have h01 : -Text.substrMax ≤ (0 : Int) := by rw [hM]; decide
+  have h02 : (0 : Int) < Text.substrMax := by rw [hM]; decide
+  have h11 : -Text.substrMax ≤ (1 : Int) := by rw [hM]; decide
+  have h12 : (1 : Int) < Text.substrMax := by rw [hM]; decide
+  have hnone : LenOk none := by simp only [LenOk, Text.substrInRange]; rw [hM]; decide
+  have hzero : LenOk (some 0) := by simp only [LenOk, Text.substrInRange]; rw [hM]; decide
+  by_cases hxs : ∃ s, x = .str s
+  · obtain ⟨s, rfl⟩ := hxs
+    by_cases hyi : ∃ a, y = .int a
+    · obtain ⟨a, rfl⟩ := hyi
+      by_cases hin : -Text.substrMax ≤ a ∧ a < Text.substrMax
+      · have h1 : ¬ a < -Text.substrMax := by omega
+        have hr := inRange_of hn hin.1 hin.2
+        cases n with
+        | none =>
+          simp only [substrLeftT, substrOut, substrRaise, sliceE, Expr.evalP, List.getD,
+            List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, bind, Except.bind,
+            polars_length, polars_ltV, polars_and3, polars_slice, polars_isNull, polars_not, polars_or,
+            Lowering.ref_or, polars_raise, polars_isNum, polars_dsub, Lowering.lenV, apply_lt_int,
+            or3_bool, and3_bool, Polars.isTrue_bool, ref_substr_str, h1, hin.2, decide_false,
+            decide_true, Bool.not_true, Bool.false_or, Bool.false_eq_true, ite_false]
+          by_cases hp : 1 ≤ a
+          · have hn1 : ¬ a < 1 := by omega
+            have hd : BinFn.apply .dsub (.int a) (.int 1) = .int (a - 1) := rfl
+            simp [hn1, hd, sliceT_eval, ref_substr_str, show ¬ a - 1 < 0 by omega, hr,
+              substrWrap_nonneg s (show (0 : Int) ≤ a by omega), Outcome.Agree]
+          · have hn1 : a < 1 := by omega
+            have hi : Value.isNum .int (.int a) = true := rfl
+            simp [hn1, hi, sliceT_eval, ref_substr_str, inRange_of hnone h11 h12, hr,
+              substrWrap_nonneg s (show (0 : Int) ≤ 1 by omega), substr_nonpos_none s (show a ≤ 0 by omega),
+              Outcome.Agree]
+        | some k =>
+          have hk2 : k ≤ 2 ^ 31 := by simpa using hk
+          simp only [substrLeftT, substrOut, substrRaise, sliceE, Expr.evalP, List.getD,
+            List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, bind, Except.bind,
+            polars_length, polars_ltV, polars_and3, polars_slice, polars_isNull, polars_not, polars_or,
+            Lowering.ref_or, polars_raise, polars_isNum, polars_dsub, Lowering.lenV, apply_lt_int,
+            or3_bool, and3_bool, Polars.isTrue_bool, ref_substr_str, h1, hin.2, decide_false,
+            decide_true, Bool.not_true, Bool.false_or, Bool.false_eq_true, ite_false]
+          by_cases hp : 1 ≤ a
+          · have hn1 : ¬ a < 1 := by omega
+            have hd : BinFn.apply .dsub (.int a) (.int 1) = .int (a - 1) := rfl
+            simp [hn1, hd, sliceT_eval, ref_substr_str, show ¬ a - 1 < 0 by omega, hr,
+              substrWrap_nonneg s (show (0 : Int) ≤ a by omega), Outcome.Agree]
+          · have hn1 : a < 1 := by omega
+            by_cases hs : a ≤ 1 - (k : Int)
+            · have hlt : ¬ (1 - (k : Int)) < a := by omega
+              have hz := inRange_of hzero hin.1 hin.2
+              by_cases hneg : a < 0
+              · simp [hn1, hlt, hneg, sliceT_eval, ref_substr_str, hz, hr, Text.substrWrap,
+                  substr_empty_len, substr_short s (show a - 1 + (k : Int) ≤ 0 by omega), Outcome.Agree]
+              · have ha0 : a = 0 := by omega
+                subst ha0
+                simp [hn1, hlt, sliceT_eval, ref_substr_str, inRange_of hzero h11 h12, hr,
+                  Text.substrWrap, substr_empty_len, substr_short s (show (0 : Int) - 1 + (k : Int) ≤ 0 by omega),
+                  Outcome.Agree]
+            · -- The pad branch: `1 − k < a ≤ 0`, `c = 1 − a` padding characters.
+              have hlt : (1 - (k : Int)) < a := by omega
+              obtain ⟨c, hc⟩ : ∃ c : Nat, (c : Int) = 1 - a := ⟨(1 - a).toNat, by omega⟩
+              have hck : c ≤ k := by omega
+              have hi : Value.isNum .int (.int a) = true := rfl
+              have hd : BinFn.apply .dsub (.int 1) (.int a) = .int (1 - a) := rfl
+              have hfits : Text.repeatFits "x" (1 - a) = true := by
+                have hu : "x".utf8ByteSize = 1 := by decide
+                simp only [Text.repeatFits, Text.repeatMax, hu, Nat.one_mul]
+                rw [← hc, Int.toNat_natCast]
+                exact decide_eq_true (by omega)
+              have hrep : Profile.polars.bin .strRepeat (.str "x") (.int (1 - a)) =
+                  .ok (.str (Text.repeatStr "x" (1 - a))) := by
+                show raiseIf (BinFn.issue .strRepeat (.str "x") (.int (1 - a)))
+                  (BinFn.apply .strRepeat (.str "x") (.int (1 - a))) = _
+                simp [BinFn.issue, BinFn.apply, raiseIf, hfits]
+              have hcat (u v : String) : Profile.polars.bin .concat (.str u) (.str v) = .ok (.str (u ++ v)) := rfl
+              have hx : (Text.repeatStr "x" (1 - a)).toList = List.replicate c 'x' := by
+                rw [← hc]; exact repeat_x c
+              have h21 : -Text.substrMax ≤ (c : Int) + 1 := by omega
+              have h22 : (c : Int) + 1 < Text.substrMax := by rw [hM]; omega
+              have ha : a = 1 - (c : Int) := by omega
+              simp [hn1, show ¬ (¬ (1 - (k : Int)) < a) by omega, hi, hrep,
+                padCount_eval hn1 hlt,
+                hcat, sliceT_eval, ref_substr_str, inRange_of hn h11 h12, hr,
+                show ¬ (1 - a < 0) by omega, show 1 - a + 1 = (c : Int) + 1 by omega,
+                inRange_of hnone h21 h22, Text.substrWrap, Outcome.Agree]
+              simp only [show ¬ ((c : Int) + 1 < 0) by omega, ite_false]
+              rw [pad_substr s _ hck hx, ha, substr_left]
+      · have hr := not_inRange_of (n := n) hin
+        have hor : (decide (a < -Text.substrMax) || !decide (a < Text.substrMax)) = true := by
+          by_cases h1 : a < -Text.substrMax
+          · simp [h1]
+          · have : ¬ a < Text.substrMax := fun h2 => hin ⟨by omega, h2⟩
+            simp [h1, this]
+        cases n <;>
+          simp only [substrLeftT, substrOut, substrRaise, sliceE, Expr.evalP, List.getD,
+            List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, bind, Except.bind,
+            polars_length, polars_ltV, polars_and3, polars_slice, polars_isNull, polars_not, polars_or,
+            Lowering.ref_or, polars_raise, Lowering.lenV, apply_lt_int, or3_bool, and3_bool,
+            Polars.isTrue_bool, ref_substr_str] <;>
+          simp [hor, hr, Outcome.Agree]
+    · have hy : ∀ a, y ≠ .int a := fun a h => hyi ⟨a, h⟩
+      rw [ref_substr_nonint _ _ s hy]
+      cases n <;>
+        simp only [substrLeftT, substrOut, substrRaise, sliceE, Expr.evalP, List.getD,
+          List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, bind, Except.bind,
+          polars_length, polars_ltV, polars_and3, polars_slice, polars_isNull, polars_not, polars_or,
+          Lowering.ref_or, polars_raise, polars_isNum, Lowering.lenV] <;>
+        cases y <;> first | exact absurd rfl (hy _) |
+          simp [BinFn.apply, Value.isTrue, and3, or3, Value.isNum, Outcome.Agree, Value.numPair]
+  · have hx : ∀ s, x ≠ .str s := fun s h => hxs ⟨s, h⟩
+    have hl : Lowering.lenV x = .null := by cases x <;> first | exact absurd rfl (hx _) | rfl
+    rw [ref_substr_nonstr _ _ hx]
+    cases n <;>
+    simp only [substrLeftT, substrOut, substrRaise, sliceE, Expr.evalP, List.getD, List.getElem?_cons_zero,
+      List.getElem?_cons_succ, Option.getD_some, bind, Except.bind, polars_length, polars_ltV, polars_and3,
+      polars_slice, polars_isNull, polars_not, polars_or, Lowering.ref_or, polars_raise, polars_isNum, hl,
+      sliceT_eval_gen, ref_substr_nonstr _ _ hx, polars_dsub, Bool.not_true, and3_false_l,
+      Polars.isTrue_bool, Bool.false_eq_true, ite_false]
+    · simp only [ite_self]; rfl
+    · rename_i k
+      have hk2 : k ≤ 2 ^ 31 := by simpa using hk
+      by_cases hyi : ∃ a, y = .int a
+      · obtain ⟨a, rfl⟩ := hyi
+        simp only [apply_lt_int, Polars.isTrue_bool]
+        by_cases h1 : a < 1
+        · by_cases h2 : 1 - (k : Int) < a
+          · obtain ⟨c, hc⟩ : ∃ c : Nat, (c : Int) = 1 - a := ⟨(1 - a).toNat, by omega⟩
+            have hfits : Text.repeatFits "x" (1 - a) = true := by
+              have hu : "x".utf8ByteSize = 1 := by decide
+              simp only [Text.repeatFits, Text.repeatMax, hu, Nat.one_mul]
+              rw [← hc, Int.toNat_natCast]
+              exact decide_eq_true (by omega)
+            have hrep : Profile.polars.bin .strRepeat (.str "x") (.int (1 - a)) =
+                .ok (.str (Text.repeatStr "x" (1 - a))) := by
+              show raiseIf (BinFn.issue .strRepeat (.str "x") (.int (1 - a)))
+                (BinFn.apply .strRepeat (.str "x") (.int (1 - a))) = _
+              simp [BinFn.issue, BinFn.apply, raiseIf, hfits]
+            have hcat : ∀ u, Profile.polars.bin .concat (.str u) x = .ok .null := fun u => by
+              show raiseIf (BinFn.issue .concat (.str u) x) (BinFn.apply .concat (.str u) x) = _
+              cases x <;> first | exact absurd rfl (hx _) | rfl
+            have hi : Value.isNum .int (.int a) = true := rfl
+            simp [h1, h2, hi, padCount_eval h1 h2, hrep, hcat, ref_substr_nonstr,
+              Outcome.Agree]
+          · simp [h1, h2, Outcome.Agree]
+        · simp [h1, Outcome.Agree]
+      · have hy : ∀ a, y ≠ .int a := fun a h => hyi ⟨a, h⟩
+        cases y <;> first | exact absurd rfl (hy _) |
+          simp [BinFn.apply, Value.isTrue, Value.isNum, Value.numPair, Outcome.Agree]
+
+
+/-- **P1 (ruling 290)**: the templates reach Polars's slice only where the range guard does
+not hold, and there the offset is in range, so not `Polars.sliceExcepted`. -/
+theorem substr_native_not_excepted {x y : Value}
+    (h : ∀ v, substrOut.evalP Profile.polars [x, y] = .ok v → v.isTrue = false) :
+    Polars.sliceExcepted x y = false := by
+  cases x <;> cases y <;> try rfl
+  rename_i s a
+  by_cases hin : -Text.substrMax ≤ a ∧ a < Text.substrMax
+  · simp [Polars.sliceExcepted, hin.1, hin.2]
+  · have hor : (decide (a < -Text.substrMax) || !decide (a < Text.substrMax)) = true := by
+      by_cases h1 : a < -Text.substrMax
+      · simp [h1]
+      · have : ¬ a < Text.substrMax := fun h2 => hin ⟨by omega, h2⟩
+        simp [h1, this]
+    have hv := h (.bool true) (by
+      simp only [substrOut, Expr.evalP, List.getD, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.getD_some, bind, Except.bind, polars_length, polars_ltV, polars_and3, polars_isNull,
+        polars_not, polars_or, Lowering.ref_or, Lowering.lenV, apply_lt_int, or3_bool, and3_bool, hor]
+      rfl)
+    simp [] at hv
+
+/-- **Polars's entry for `substring`**, hand-built and partial (ruling 286 B): for
+`negative_start` = `WRAP_FROM_END`, `substrWrapT`, and for `LEFT_OF_BEGINNING`,
+`substrLeftT`, the pad and slice, each exact. A constant length outside `Text.substrInRange`
+(or whose one shorter is, for the wrap's start of 0), or a `LEFT_OF_BEGINNING` length past
+`2³¹`, which the padding's `repeat` could not hold (L2), has none, so the lowering refuses the
+plan before it runs. -/
+def substrEntry (n : Option Nat) : (w : Bool) → Option (BinEntry Profile.polars (.substr n w))
+  | true =>
+    if h : Text.substrInRange 0 n = true ∧ Text.substrInRange 0 (n.map (· - 1)) = true then
+      some (.ofAgree (substrWrapT n) (substrWrapT_must n) (substrWrap_agree h.1 h.2))
+    else none
+  | false =>
+    if h : Text.substrInRange 0 n = true ∧ n.all (· ≤ 2 ^ 31) = true then
+      some (.ofAgree (substrLeftT n) (substrLeftT_must n) (substrLeft_agree h.1 h.2))
+    else none
+
+-- The entries exist for the lengths a plan writes, and not past the bounds.
+#guard letI := Boxes.Ambient.none
+  [none, some 0, some 1, some 5, some (2 ^ 31)].all (fun n => (substrEntry n true).isSome && (substrEntry n false).isSome) &&
+    (substrEntry (some (2 ^ 31 + 1)) false).isNone && (substrEntry (some (2 ^ 32)) true).isNone
+
 end Polars
 
 end Substrait
