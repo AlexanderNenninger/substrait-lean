@@ -632,15 +632,16 @@ class _Typer:
     name its impl: a new anchor per URN and compound name, and its output
     type."""
 
-    def __init__(self, plan: Json):
+    def __init__(self, plan: Json, *, wrap: bool = True):
         self.plan = plan
         self.names = function_names(plan)
         self.anchors: dict[tuple[str, str], int] = {}
         self.calls: list[Call] = []
         self.canonical = False
         """Whether the plan canonicalises doubles (`_canonical`)."""
-        self.wrap = True
-        """Whether to canonicalise doubles; off while `_peek` types a copy."""
+        self.wrap = wrap
+        """Whether to canonicalise doubles: off while `_peek` types a copy, and
+        on every pass after the first, which typed and wrapped them already."""
         self.aggregates: list[Agg] = []
         self.sorts: list[tuple[Json, Ty]] = []
         self.casts: list[tuple[Json, Ty]] = []
@@ -1678,8 +1679,11 @@ def _export(report: Report, shims: Shims = "apply") -> tuple[Json, Any]:
         handling = Handling()
     elif report.semantics == "portable":
         handling = _pin(report, typer, shims)
-        # Shims add calls: type the plan again, for their URNs and types.
-        _Typer(plan).run()
+        # Shims add calls: type the plan again, for their URNs and types. The
+        # first pass wrapped each double operation, and the shims' doubles are
+        # canonical as written (`Builder.canonical`), so this pass wraps none
+        # (#2743).
+        _Typer(plan, wrap=False).run()
     else:
         raise ExportError(
             f"a plan verified with semantics={report.semantics!r} holds on that engine only; "
@@ -2026,9 +2030,7 @@ def _skeleton(rel: Json) -> Json:
 
 def _types(plan: Json, rel: Json) -> list[Any]:
     """The column types of `rel`, a relation of `plan`."""
-    typer = _Typer(copy.deepcopy(plan))
-    typer.wrap = False
-    return typer.rel(copy.deepcopy(rel))
+    return _Typer(copy.deepcopy(plan), wrap=False).rel(copy.deepcopy(rel))
 
 
 def _over(transform: Json, cond: Json, text: str) -> Json:
