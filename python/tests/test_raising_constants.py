@@ -1,8 +1,10 @@
 """#609, D21: a constant subexpression that raises raises for the whole plan.
-DuckDB folds a `CASE`'s constant conditions when it plans the query, with the
-evaluator that raises (DD-7), so the plan raises on any data, an empty table
-included, whichever branch the rows take. The reference counts every such
-constant as raising, and no precondition rules it out."""
+Polars evaluates a constant `when` branch once for the query, so it raises on
+any data, an empty frame included, whichever branch the rows take
+(polars-raising-constant, ruling 303); a raise that depends on no data needs
+no precondition. DuckDB 2.0.0 raised too, folding a `CASE`'s constant
+conditions when it planned the query (DD-7, fixed in 2.0.1). The reference
+counts every such constant as raising, and no precondition rules it out."""
 
 from __future__ import annotations
 
