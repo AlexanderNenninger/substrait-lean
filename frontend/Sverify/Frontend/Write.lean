@@ -841,35 +841,35 @@ def exprSize : Expr → Nat
   | .ifThen c t e => exprSize c + exprSize t + exprSize e + 1
   | .hof _ l b => exprSize l + exprSize b + 1
 
-/-- The most nodes `unbindProject` lets a projection's expressions reach. -/
+/-- The most nodes `declaredKinds` lets a projection's expressions reach. -/
 def unbindBudget : Nat := 2048
 
-/-- The expressions of a projection over `below` with the columns that the
-projections under it bind (`Rel.bindStep`) written back in, level by level
-while they stay within `unbindBudget` nodes: a binding exists because an
-argument repeats, so each level can double them (#2338). The expressions as
-they stand when the next level would pass the budget, which find no declared
-kinds. -/
-def unbindProject (cat : Catalog) : Nat → Rel → List Expr → List Expr
-  | fuel + 1, .project r ss, es =>
+/-- The kinds the source plan declares for a projection of `es` over `below`
+(`Parse.projectKey`), `[]` where it declares none. The plan the writer prints
+binds the arguments of nested calls as columns (`Rel.bindArgs`, #821), so the
+expressions it projects read them and are not the ones the source plan
+declared kinds for: substituting the bound columns back gives those
+(`Rel.bindStep_spec`, #2102). The projections below are written back in level
+by level, and each level is looked up, since the source plan's own projections
+sit under the writer's and the kinds belong to the level above them (#2764).
+The search stops where the next level would pass `unbindBudget` nodes: a
+binding exists because an argument repeats, so each level can double them
+(#2338). -/
+def declaredKinds (schemas : Schemas) (cat : Catalog) (fuel : Nat) (below : Rel)
+    (es : List Expr) : List Kind :=
+  match Parse.schemaKinds (schemas (Parse.projectKey es) 0), fuel, below with
+  | [], fuel + 1, .project r ss =>
     let es' := es.map (·.subst ((List.range (r.arity cat)).map .field ++ ss))
-    if (es'.map exprSize).foldl (· + ·) 0 > unbindBudget then es
-    else unbindProject cat fuel r es'
-  | _, _, es => es
+    if (es'.map exprSize).foldl (· + ·) 0 > unbindBudget then []
+    else declaredKinds schemas cat fuel r es'
+  | ks, _, _ => ks
 
 /-- The kinds of a projection's expressions over columns of kinds `ks`:
 `wkind`, or the kind the source plan declares where `Parse.projectKey`
 records one (a projected `0.0`, timestamp or typed `NULL`, #96). -/
 def projKinds (schemas : Schemas) (cat : Catalog) (below : Rel) (ks : List WKind)
     (es : List Expr) : List WKind :=
-  let declared := Parse.schemaKinds (schemas (Parse.projectKey es) 0)
-  -- The plan the writer prints binds the arguments of nested calls as columns
-  -- (`Rel.bindArgs`, #821), so this projection's expressions read them and
-  -- are not the ones the source plan declared kinds for: substituting the
-  -- bound columns back gives those (`Rel.bindStep_spec`, #2102).
-  let declared := if declared.isEmpty then
-      Parse.schemaKinds (schemas (Parse.projectKey (unbindProject cat 64 below es)) 0)
-    else declared
+  let declared := declaredKinds schemas cat 64 below es
   es.zipIdx.map fun (e, i) => match declared[i]? with
     | some k => if k == .other then wkind ks e else .ofKind k
     | none => wkind ks e
