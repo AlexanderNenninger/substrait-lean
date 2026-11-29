@@ -48,7 +48,7 @@ def verdict(
         final.
     """
     from sverify.conditions import RelationRows
-    from sverify.report import Report, black_boxes_from_json, class_places, tie_places
+    from sverify.report import Meaning, Report, black_boxes_from_json, class_places, tie_places
     from sverify.routes import probed_version
 
     semantics = context.get("semantics", "portable")
@@ -90,6 +90,7 @@ def verdict(
         _generated_proofs=generated_proofs(),
         _contract=dict(request),
         _transfer=(out.get("transfer") or {}).get("failures") if semantics == "substrait" else None,
+        meaning=Meaning.from_json(out.get("meaning")),
         engine_version=probed_version(semantics),
         **context,
     )

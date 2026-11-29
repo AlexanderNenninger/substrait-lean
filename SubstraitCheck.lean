@@ -329,27 +329,53 @@ def writeSortsMode (plan : Plan) : IO UInt32 := do
   return 0
 
 open Lean (Json toJson) in
+/-- The report's verdict under an engine's own profile (#2545, rulings 308 to
+310): the reference's postconditions and keys, proved under the engine's table
+`u` where every option the transformation reads that `u` moves off the
+reference has a basis (`Rel.allowed_of_basis`, `contract_sound_profile`). Each
+option says its basis: `unreached: issue` (the issue analysis reports none),
+`no double`, `non-empty`, or `null` where none applies, which unproves them. An
+option `AllowedP` does not model is never absorbed (`ProfileTable.unmodelled`). -/
+def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String)
+    (report : Json) : Json := Id.run do
+  let some p := R.transform | return Json.null
+  let T := p.root
+  let os := T.untransferred u
+  let a := T.absorbers R.cat R.kenv.cols R.kenv.facts (R.kenv.windows R.cat) R.tableKinds os
+  let ok := os.all fun o => (a.basis o).isSome
+  let rows := (T.reads.eraseDups.filter fun q => !u.leAtB Profile.reference.table q).map
+    fun (g, o, ps) => Json.mkObj [("group", toJson g), ("option", toJson o),
+      ("preferences", toJson ps), (name, toJson (u.allows g o ps)),
+      ("reference", toJson (Profile.reference.table.allows g o ps)),
+      ("basis", match a.basis o with | some b => toJson b | none => Json.null)]
+  let mark (k : String) : Json :=
+    match report.getObjValAs? (Array Json) k with
+    | .ok xs => Json.arr (xs.map fun x =>
+        x.setObjVal! "proved" (toJson ((x.getObjValAs? Bool "proved").toOption.getD false && ok)))
+    | .error _ => Json.arr #[]
+  return Json.mkObj [("profile", toJson name), ("ok", toJson ok), ("ensures", mark "ensures"),
+    ("keys", mark "keys"), ("options", Json.arr rows.toArray)]
+
+open Lean (Json toJson) in
 /-- A `--contract` report under the profile the request names (`"profile"`).
 Under the reference it is the report as it is. Under Substrait, the
 reference's proof carries over when the transfer check passes on the
 transformation: Substrait allows only behaviours the reference allows at every
 option it meets (`Rel.transfer_of_transferB`). Where it does not, no
 postcondition or key is proved under Substrait, and `"transfer"` names the
-options. An engine of `es` (DuckDB, Polars, Spark, or one from outside)
-has no report under its profile yet (#1288, #271): its
-request gets the reference's report, labelled `"reference"`, with `"pending"`
-naming the profile asked for. Polars's plan is built with `division_type:
-FLOOR`, which the parser reads as the reference's templates
-(`Polars.elaborate_eq`, `engines/polars/Sverify/Polars/Profile.lean`), so the
-plan's meaning is the same; only the label differs. A name the checker does
-not know gets the reference's report alone. -/
-def underProfile (es : List EngineProfile) (j : Json) (report : Json) (proved : Bool) :
-    Except String (Json × Bool) := do
+options. Under an engine of `es` (DuckDB, Polars, Spark, or one from outside)
+the report keeps the reference's verdict, which the runs rest on until an
+engine runs its own semantics natively (ruling 308, V1), and adds `"meaning"`:
+the verdict under the engine's own profile (`profileMeaning`). A name the
+checker does not know gets the reference's report alone. -/
+def underProfile (R : ContractCheck.Request) (es : List EngineProfile) (j : Json) (report : Json)
+    (proved : Bool) : Except String (Json × Bool) := do
   let name := (j.getObjValAs? String "profile").toOption.getD "reference"
   unless name == "substrait" do
     let report := report.setObjVal! "profile" "reference"
-    return (if (engineNamed? es name).isSome then report.setObjVal! "pending" name else report,
-      proved)
+    return (match engineNamed? es name with
+      | some e => report.setObjVal! "meaning" (profileMeaning R e.table name report)
+      | none => report, proved)
   let tj ← j.getObjVal? "transform"
   let plan ← ContractCheck.parseJsonPlan tj
   let P := Profile.reference.table
@@ -471,7 +497,7 @@ def contract (es : List EngineProfile) (input : String) : IO UInt32 := do
         -- The black boxes the transformation calls, with their laws (#1484).
         |>.setObjVal! "black_boxes"
           ((R.transform.map fun T => blackBoxesOf T.root).getD (Lean.Json.arr #[]))
-    match underProfile es j (engines.foldl (fun r (k, v) => r.setObjVal! k v) base)
+    match underProfile R es j (engines.foldl (fun r (k, v) => r.setObjVal! k v) base)
         (report.allProved && source.isEmpty) with
     | .error e => IO.eprintln s!"error: {e}"; return 1
     | .ok (out, proved) =>

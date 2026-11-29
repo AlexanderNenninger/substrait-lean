@@ -961,4 +961,40 @@ theorem Rel.allowed_of_basis {cat : Catalog} (hcat : cat.WF) {A : String → Lis
   exact Rel.allowed_of_unreached hos hl
     (Rel.not_hitsAll_append hnI (Rel.not_hitsAll_append hnD hnE)) h
 
+/-! ## The contract under an engine's profile -/
+
+/-- **The contract under an engine's own profile** (#2545, ruling 308's M2): on data
+meeting the preconditions, the postconditions hold on every result the engine's
+table `u` allows for the transformation `T`, where every option `T` reads that
+`u` moves off the reference has a basis (`Rel.allowed_of_basis`).
+
+Its hypotheses are `contract_sound_allowed`'s, which proves the same of every
+result the reference allows, and three more: the tables' kinds `tk` (A2), the
+issue analysis's inputs `A`, `F` and `T'` on the data (A1 and (c)), the size
+hypothesis on every order (`Rel.SmallAll`, A1), and the decision `hb`. -/
+theorem contract_sound_profile {cat : Catalog} (hcat : cat.WF) {S : String → List AVal}
+    {pre : String → List Expr} {T : Rel} {es : List Expr} {mp : List Nat}
+    (hS : ∀ t, ∀ row ∈ (cat t).rows, EnvMem (S t) row)
+    (hpre : ∀ t, ∀ row ∈ (cat t).rows, ∀ e ∈ pre t, (e.eval row).isTrue = true)
+    (hT : T.WF cat) {q : Obs} {ctx : ObsCtx} (hq : q.rows = .multiset)
+    (hsafe : T.FloatOpenSafe q ctx cat) {sh : Nat → Option Shift}
+    (hsh : ∀ i s, sh i = some s → s.Sound q ctx i)
+    (hrob : ∀ j ∈ mp, (postExpr (T.arity cat) es j).robustB q ctx sh = true)
+    (hQ : (Rel.emit (.project T (es.map (·.narrow sh))) mp).WF cat) {W : WindowKeys}
+    (hW : W.SoundAll cat)
+    (hproved : ((Rel.emit (.project T (es.map (·.narrow sh))) mp).aeval cat
+      (fun t => tableEnv (S t) (pre t)) (fun t => (pre t).flatMap Expr.factsOf) W).all
+        AVal.certainlyTrue = true)
+    {A : String → List AVal} {F : String → List Fact}
+    (hA : ∀ t, ∀ row ∈ (cat t).rows, EnvMem (A t) row)
+    (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {T' : WindowKeys} (hT' : T'.SoundAll cat)
+    {tk : String → List Kind} (hk : cat.HasKinds tk) (hsm : T.SmallAll cat) {u : ProfileTable}
+    (hb : (T.untransferred u).all (fun o =>
+      ((T.absorbers cat A F T' tk (T.untransferred u)).basis o).isSome) = true)
+    {t : Relation} (ht : T.AllowedP u cat t) :
+    ∀ row ∈ (t.map fun row => row ++ es.map (·.eval row)).map (fun row => mp.map (row.getD · .null)),
+      ∀ v ∈ row, v = .bool true :=
+  contract_sound_allowed hcat hS hpre hT hq hsafe hsh hrob hQ hW hproved
+    ⟨_, ⟨t, Rel.allowed_of_basis hcat hA hF hT' hk hT hsm hb ht, rfl⟩, rfl⟩
+
 end Substrait

@@ -539,9 +539,9 @@ def verify(
             inside an Ibis transformation keeps its own `semantics`. Unstated
             (None), it is `"duckdb"` for a transformation whose SQL is all
             `sv.sql(..., semantics="duckdb")`, else `"portable"`.
-            `"polars"` and `"spark"` name the engine's own profile, under
-            which the checker has no report yet (#2545): `verify` warns
-            `ProfilePendingWarning` and returns the reference's report
+            `"polars"` and `"spark"` name the engine's own profile: the
+            report's `meaning` is the verdict under it (#2545), and the
+            rest of the report is the portable route's, which runs rest on
             (`Report.semantics` is `"portable"`).
             `"substrait"` checks an Ibis transformation under Substrait's
             own semantics (`Profile.substrait`): the proof under the
@@ -762,12 +762,6 @@ def infer_bounds(
 
 
 OnUnproved = Literal["error", "check", "warn"]
-
-
-class ProfilePendingWarning(_SverifyWarning):
-    """`verify` was asked for an engine's own profile (`semantics="spark"`)
-    that the checker has no report under yet (#1288): the report is the
-    reference's, and says so (`Report.semantics` is `"portable"`)."""
 
 
 class UnprovedWarning(_SverifyWarning):
@@ -1482,15 +1476,11 @@ def _prove_once(
     from sverify.routes import Printed
 
     out = json.loads(stdout, parse_float=Printed)
-    if semantics in _profile_requests() and out.get("pending") == semantics:
-        # The engine's profile is its own, with no report under it yet
-        # (#1288): the reference's report, labelled as such.
-        warnings.warn(
-            f'semantics="{semantics}": the checker has no report under {semantics}\'s own '
-            "profile yet (#1288); this report is the reference's",
-            ProfilePendingWarning,
-            stacklevel=3,
-        )
+    meaning = out.get("meaning")
+    if semantics in _profile_requests() and (meaning or {}).get("profile") == semantics:
+        # The verdict under the engine's own profile comes as `meaning` (#2545);
+        # the rest of the report, and every run, is the portable route's until
+        # the engine runs its own semantics natively (ruling 308, V1).
         semantics = "portable"
     elif semantics in _profile_requests() and out.get("profile") != semantics:
         raise ValueError(
