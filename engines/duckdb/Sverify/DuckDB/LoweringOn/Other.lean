@@ -89,3 +89,8 @@ abbrev Substrait.duckdbOn.dtextFull : Substrait.UnEntry (Substrait.Profile.duckd
   (Substrait.Lowering.dtextFullTemplate)
   (by exact Substrait.Lowering.dtextFullTemplate_must) Substrait.duckdbOn.dtextFull_agree
 
+abbrev Substrait.duckdbOn.dtrunc : (k : Nat) →
+  Substrait.UnEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
+    (Substrait.UnFn.dtrunc k) :=
+  Substrait.Lowering.dtruncEntry
+
