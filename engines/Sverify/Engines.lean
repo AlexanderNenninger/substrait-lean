@@ -17,4 +17,5 @@ import Sverify.Engines.Tables
 import Sverify.Engines.Transfer
 
 /-! Engines-common (#1189): what every engine shares. It imports only the
-core, which the standalone build of this package checks. -/
+core, the analysis and the frontend, which the standalone build of this
+package checks. -/
