@@ -1419,7 +1419,7 @@ theorem Request.deterministicIn_eq (R : Request) (K : KnowledgeEnv) :
         Bool.eq_iff_iff.mpr (by rw [List.isEmpty_iff, tiePlaces_eq_nil])
       rw [← he]
       cases h₁ : (tiePlaces R.cat K.cols K.facts K.keys T.root).isEmpty <;>
-        cases h₂ : T.root.allFixed R.cat K.cols K.facts K.keys <;> simp [h₁, h₂]
+        cases T.root.allFixed R.cat K.cols K.facts K.keys <;> simp [h₁]
 
 /-- Is the transformation well-formed and determined up to the class
 (`Rel.detClass`, D48) under the description `K` of the inputs: the report's
