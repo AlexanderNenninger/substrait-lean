@@ -281,6 +281,10 @@ def Profile.polars.reruns : RerunTable := [
   rerunExactOn (some "time.arith") "date_range" ["polars-date-range"],
   rerunExactOn (some "time.arith") "time_interval_months" ["polars-month-arith"],
   rerunExactOn (some "fp.floor") "float_to_int" ["polars-cast-double-to-int"],
+  rerunExactOn (some "fp.round") "float_to_int" ["polars-float-round-floor-elem", "polars-cast-double-to-int"],
+  rerunExactOn (some "int.shift") "shift_range" ["polars-int-shift"],
+  rerunExactOn (some "str.case") "case_mapping" ["polars-case"],
+  rerunExactOn (some "str.case") "char_set" ["polars-case"],
   rerunExactOn (some "fp.log") "on_log_zero" ["polars-math-domain"],
   rerunExactOn (some "str.ascii") "non_ascii_text" ["polars-reverse", "polars-regex"],
   rerunExactOn (some "str.sub") "substring_range" ["polars-substring-range"]]
