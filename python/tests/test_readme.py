@@ -150,7 +150,21 @@ def run_blocks(path: Path, text: str) -> None:
             )
 
 
-@pytest.mark.parametrize("readme", READMES, ids=lambda p: str(p.relative_to(ROOT)))
+#: The pages whose examples write an exact double sum on Polars: its limb state is longer
+#: than Polars's plan formatter takes (PL-20, #2801).
+UNINSPECTABLE_ON_POLARS = {"getting-started.md", "how-to-production.md"}
+
+
+@pytest.mark.parametrize(
+    "readme",
+    [
+        pytest.param(p, marks=pytest.mark.polars_uninspectable)
+        if p.name in UNINSPECTABLE_ON_POLARS
+        else p
+        for p in READMES
+    ],
+    ids=lambda p: str(p.relative_to(ROOT)),
+)
 def test_readme_examples_run(readme, tmp_path, monkeypatch):
     # The Wheels workflow runs these tests against the installed wheel, with
     # only `python/tests` copied out: there the READMEs are not here.
