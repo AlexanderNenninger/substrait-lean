@@ -1,0 +1,89 @@
+{
+  "polars": "py-2.1.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_sets.py",
+  "license": "MIT",
+  "module": "operations__test_sets",
+  "summary": {
+    "agree": 0,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 1,
+    "unproved": 0,
+    "skipped": 17
+  },
+  "results": {
+    "test_set_intersection_13765": {
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 3
+    },
+    "test_set_intersection_st_17129": {
+      "outcome": "skipped",
+      "reason": "translator: Over with an order or another mapping"
+    },
+    "test_set_invalid_types": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_set_operations_cats[set_difference-outcome0]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_set_operations_cats[set_intersection-outcome1]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_set_operations_cats[set_symmetric_difference-outcome2]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_set_opts_set_input[set_difference-input0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ListExpr"
+    },
+    "test_set_opts_set_input[set_difference-input1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ListExpr"
+    },
+    "test_set_opts_set_input[set_difference-input2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ListExpr"
+    },
+    "test_set_opts_set_input[set_intersection-input0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ListExpr"
+    },
+    "test_set_opts_set_input[set_intersection-input1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ListExpr"
+    },
+    "test_set_opts_set_input[set_intersection-input2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ListExpr"
+    },
+    "test_set_opts_set_input[set_symmetric_difference-input0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ListExpr"
+    },
+    "test_set_opts_set_input[set_symmetric_difference-input1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ListExpr"
+    },
+    "test_set_opts_set_input[set_symmetric_difference-input2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ListExpr"
+    },
+    "test_set_opts_set_input[set_union-input0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ListExpr"
+    },
+    "test_set_opts_set_input[set_union-input1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ListExpr"
+    },
+    "test_set_opts_set_input[set_union-input2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ListExpr"
+    }
+  }
+}

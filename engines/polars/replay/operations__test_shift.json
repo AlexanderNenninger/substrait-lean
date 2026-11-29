@@ -1,0 +1,100 @@
+{
+  "polars": "py-2.1.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_shift.py",
+  "license": "MIT",
+  "module": "operations__test_shift",
+  "summary": {
+    "agree": 0,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 0,
+    "unproved": 0,
+    "skipped": 21
+  },
+  "results": {
+    "test_shift": {
+      "outcome": "skipped",
+      "reason": "translator: Function Shift"
+    },
+    "test_shift_and_fill_n_exceeds_len[values0-fill_value0-dtype0-0--3]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [[…, {…: N"
+    },
+    "test_shift_and_fill_n_exceeds_len[values0-fill_value0-dtype0-0-3]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [[…, {…: N"
+    },
+    "test_shift_and_fill_n_exceeds_len[values0-fill_value0-dtype0-2--3]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [[…, {…: N"
+    },
+    "test_shift_and_fill_n_exceeds_len[values0-fill_value0-dtype0-2-3]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [[…, {…: N"
+    },
+    "test_shift_and_fill_n_exceeds_len[values1-z-dtype1-0--3]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a categorical column"
+    },
+    "test_shift_and_fill_n_exceeds_len[values1-z-dtype1-0-3]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a categorical column"
+    },
+    "test_shift_and_fill_n_exceeds_len[values1-z-dtype1-2--3]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a categorical column"
+    },
+    "test_shift_and_fill_n_exceeds_len[values1-z-dtype1-2-3]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a categorical column"
+    },
+    "test_shift_array_list_eval_24672": {
+      "outcome": "skipped",
+      "reason": "translator: Eval"
+    },
+    "test_shift_categorical": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a categorical column"
+    },
+    "test_shift_expr": {
+      "outcome": "skipped",
+      "reason": "translator: Function Shift"
+    },
+    "test_shift_fill_value": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: []}}"
+    },
+    "test_shift_fill_value_group_logicals": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Function"
+    },
+    "test_shift_fill_value_nonscalar": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_shift_frame": {
+      "outcome": "skipped",
+      "reason": "translator: Function Shift"
+    },
+    "test_shift_frame_with_fill": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: []}}"
+    },
+    "test_shift_n_nonscalar": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_shift_object": {
+      "outcome": "skipped",
+      "reason": "translator: no JSON plan"
+    },
+    "test_streaming_shift_25226": {
+      "outcome": "skipped",
+      "reason": "translator: Function Shift"
+    },
+    "test_streaming_shift_with_head_26098": {
+      "outcome": "skipped",
+      "reason": "translator: Slice without a Sort below it"
+    }
+  }
+}

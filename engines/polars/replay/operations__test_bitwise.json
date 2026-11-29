@@ -1,0 +1,556 @@
+{
+  "polars": "py-2.1.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_bitwise.py",
+  "license": "MIT",
+  "module": "operations__test_bitwise",
+  "summary": {
+    "agree": 3,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 0,
+    "unproved": 0,
+    "skipped": 132
+  },
+  "results": {
+    "test_bit_aggregations[dtype0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations[dtype1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations[dtype2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations[dtype3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations[dtype4]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_bit_aggregations[dtype5]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations[dtype6]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations[dtype7]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations[dtype8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations[dtype9]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_bit_aggregations_lazy_all_nulls[expr0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations_lazy_all_nulls[expr1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations_lazy_all_nulls[expr2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations_lazy_no_nulls[dtype0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations_lazy_no_nulls[dtype1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations_lazy_no_nulls[dtype2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations_lazy_no_nulls[dtype3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations_lazy_no_nulls[dtype4]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_bit_aggregations_lazy_no_nulls[dtype5]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations_lazy_no_nulls[dtype6]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations_lazy_no_nulls[dtype7]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations_lazy_no_nulls[dtype8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations_lazy_no_nulls[dtype9]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_bit_aggregations_lazy_some_nulls[dtype0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations_lazy_some_nulls[dtype1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations_lazy_some_nulls[dtype2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations_lazy_some_nulls[dtype3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations_lazy_some_nulls[dtype4]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_bit_aggregations_lazy_some_nulls[dtype5]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations_lazy_some_nulls[dtype6]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations_lazy_some_nulls[dtype7]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations_lazy_some_nulls[dtype8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_aggregations_lazy_some_nulls[dtype9]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_bit_counts[Boolean-0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[Boolean-12297829382473034410]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[Boolean-18442521818797305601]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[Boolean-1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[Boolean-4243521827]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[Boolean-4294967295]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[Boolean-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype0-0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype0-12297829382473034410]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype0-18442521818797305601]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype0-1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype0-4243521827]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype0-4294967295]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype0-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype1-0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype1-12297829382473034410]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype1-18442521818797305601]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype1-1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype1-4243521827]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype1-4294967295]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype1-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype2-0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype2-12297829382473034410]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype2-18442521818797305601]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype2-1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype2-4243521827]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype2-4294967295]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype2-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype3-0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype3-12297829382473034410]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype3-18442521818797305601]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype3-1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype3-4243521827]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype3-4294967295]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype3-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype4-0]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_bit_counts[dtype4-12297829382473034410]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_bit_counts[dtype4-18442521818797305601]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_bit_counts[dtype4-1]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_bit_counts[dtype4-4243521827]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_bit_counts[dtype4-4294967295]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_bit_counts[dtype4-None]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_bit_counts[dtype5-0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype5-12297829382473034410]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype5-18442521818797305601]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype5-1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype5-4243521827]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype5-4294967295]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype5-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype6-0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype6-12297829382473034410]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype6-18442521818797305601]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype6-1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype6-4243521827]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype6-4294967295]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype6-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype7-0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype7-12297829382473034410]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype7-18442521818797305601]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype7-1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype7-4243521827]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype7-4294967295]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype7-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype8-0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype8-12297829382473034410]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype8-18442521818797305601]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype8-1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype8-4243521827]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype8-4294967295]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype8-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_counts[dtype9-0]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_bit_counts[dtype9-12297829382473034410]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_bit_counts[dtype9-18442521818797305601]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_bit_counts[dtype9-1]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_bit_counts[dtype9-4243521827]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_bit_counts[dtype9-4294967295]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_bit_counts[dtype9-None]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_bit_group_by[dtype0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_group_by[dtype1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_group_by[dtype2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_group_by[dtype3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_group_by[dtype4]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_bit_group_by[dtype5]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_group_by[dtype6]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_group_by[dtype7]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_group_by[dtype8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_bit_group_by[dtype9]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_bitwise_boolean[expr0-result0]": {
+      "outcome": "skipped",
+      "reason": "translator: Selector"
+    },
+    "test_bitwise_boolean[expr1-result1]": {
+      "outcome": "skipped",
+      "reason": "translator: Selector"
+    },
+    "test_bitwise_boolean[expr2-result2]": {
+      "outcome": "skipped",
+      "reason": "translator: Selector"
+    },
+    "test_bitwise_boolean_evict_path": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_bitwise_in_group_by": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_bitwise_integral_schema[and_]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_bitwise_integral_schema[or_]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_bitwise_single_null_value_schema[and_]": {
+      "outcome": "agree",
+      "collects": 1
+    },
+    "test_bitwise_single_null_value_schema[or_]": {
+      "outcome": "agree",
+      "collects": 1
+    },
+    "test_bitwise_single_null_value_schema[xor]": {
+      "outcome": "skipped",
+      "reason": "translator: BinaryExpr Xor"
+    },
+    "test_bool_bitwise_with_nulls_23314[expr0-result0]": {
+      "outcome": "skipped",
+      "reason": "translator: Selector"
+    },
+    "test_bool_bitwise_with_nulls_23314[expr1-result1]": {
+      "outcome": "skipped",
+      "reason": "translator: Selector"
+    },
+    "test_bool_bitwise_with_nulls_23314[expr2-result2]": {
+      "outcome": "skipped",
+      "reason": "translator: Selector"
+    },
+    "test_bool_xor_group_by_with_nulls": {
+      "outcome": "skipped",
+      "reason": "translator: Function Bitwise"
+    },
+    "test_scalar_bitwise_xor": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    }
+  }
+}

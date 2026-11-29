@@ -237,3 +237,45 @@ def test_a_double_to_decimal_cast_is_not_spark_native() -> None:
     tables = {"v": pa.table({"x": pa.array([1.005, -1.005, 2.675], pa.float64())})}
     out = spark_engine.run(written_plan(plan), tables, session())
     assert [str(r["r"]) for r in out.to_pylist()] == ["1.00", "-1.00", "2.68"]
+
+
+def _by_decimal(p: int) -> str:
+    """The SQL of a quotient by a `DECIMAL(p, 0)` divisor (`sverify_decimal_div`)."""
+    import ibis.expr.datatypes as dt
+
+    from sverify.ibis_substrait.core import DecimalDiv
+
+    t = ibis.table({"a": "decimal(38, 0)", "b": f"decimal({p}, 0)"}, name="dv")
+    expr = t.select(r=DecimalDiv(t.a.op(), t.b.op(), dt.Decimal(38, 6)).to_expr())  # type: ignore[abstract]
+    return to_sql(written_plan(to_substrait_json(expr)), SPARK)
+
+
+def test_a_decimal_divisor_of_18_digits_runs_at_its_largest() -> None:
+    """#2844: the widest decimal divisor the writers take, at its largest, with
+    the largest remainder it leaves; Spark's quotient holds it in `DECIMAL(20, 0)`."""
+    from sverify_spark import engine as spark_engine
+
+    n = 10**18 - 1
+    rows = [(10**31 + n - 1, n), (-(n - 1), -n), (n // 2, n)]
+    data = pa.table(
+        {
+            "a": pa.array([D(a) for a, _ in rows], pa.decimal128(38, 0)),
+            "b": pa.array([D(b) for _, b in rows], pa.decimal128(18, 0)),
+        }
+    )
+    spark = session()
+    spark_engine.put_tables({"dv": data}, spark)
+    got = [r[0] for r in spark.sql(_by_decimal(18)).collect()]
+    want = []
+    for a, b in rows:
+        q = (2 * abs(a) * 10**6 + abs(b)) // (2 * abs(b))
+        want.append(D(q if (a < 0) == (b < 0) else -q).scaleb(-6))
+    assert got == want
+
+
+def test_a_decimal_divisor_past_64_bits_is_refused() -> None:
+    """#2844: a `DECIMAL(19, 0)` divisor can pass 2⁶³, past Spark's `DECIMAL(20, 0)`
+    step once doubled."""
+    for p in (19, 38):
+        with pytest.raises(Unsupported, match="64 bits"):
+            _by_decimal(p)

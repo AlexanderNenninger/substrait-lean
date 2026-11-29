@@ -1,0 +1,40 @@
+{
+  "polars": "py-2.1.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_drop_nulls.py",
+  "license": "MIT",
+  "module": "operations__test_drop_nulls",
+  "summary": {
+    "agree": 0,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 0,
+    "unproved": 0,
+    "skipped": 6
+  },
+  "results": {
+    "test_df_drop_nulls_struct": {
+      "outcome": "skipped",
+      "reason": "translator: Selector"
+    },
+    "test_drop_nulls_in_agg_25349[False]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_drop_nulls_in_agg_25349[True]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_drop_nulls_on_literal_25355[False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function DropNulls"
+    },
+    "test_drop_nulls_on_literal_25355[True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function DropNulls"
+    },
+    "test_drop_nulls_parametric": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "polars": "py-2.1.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_clip.py",
+  "license": "MIT",
+  "module": "operations__test_clip",
+  "summary": {
+    "agree": 4,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 0,
+    "unproved": 0,
+    "skipped": 9
+  },
+  "results": {
+    "test_clip_bound_invalid_for_original_dtype": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_clip_bound_nan": {
+      "outcome": "skipped",
+      "reason": "translator: Literal: a non-finite float, which the JSON plan loses"
+    },
+    "test_clip_datetime": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_clip_decimal": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_clip_float": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_clip_int": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_clip_length_one_input_broadcasts_to_bounds_29644": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+    },
+    "test_clip_length_one_input_broadcasts_to_bounds_lazy_29644": {
+      "outcome": "skipped",
+      "reason": "translator: Function Clip"
+    },
+    "test_clip_mixed_scalar_series_bound_with_nulls_27086": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+    },
+    "test_clip_mixed_scalar_series_bound_with_nulls_lazy_27086": {
+      "outcome": "agree",
+      "collects": 6
+    },
+    "test_clip_non_numeric_dtype_fails": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_clip_string_input": {
+      "outcome": "skipped",
+      "reason": "translator: Function Clip"
+    },
+    "test_clip_unequal_lengths_22018": {
+      "outcome": "skipped",
+      "reason": "raises"
+    }
+  }
+}
