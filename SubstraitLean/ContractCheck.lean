@@ -1937,6 +1937,28 @@ theorem check_proved_conds {input : Json} {R : Request} {rep : Report}
     simp [List.getD_eq_getElem?_getD, List.getElem?_append_right, List.getElem?_eq_getElem hi]
   rwa [hcol] at h
 
+/-- The exact level from either of its checks: without choices (`Rel.detPlan`)
+or with every class pick tied down (`Rel.allFixed`, ruling 301), every allowed
+result is `Rel.eval`'s up to row order. Both `check_deterministic_sound` and
+`check_class_determined_sound` take it. -/
+theorem DataMeets.allowed_perm_of_exact {R : Request} {data : Catalog} (hD : DataMeets R data)
+    {T : Plan} (hwf : T.root.checkWF R.cat = true)
+    (hx : (T.root.detPlan R.cat R.kenv.cols R.kenv.facts R.kenv.keys ||
+      T.root.allFixed R.cat R.kenv.cols R.kenv.facts R.kenv.keys) = true) :
+    ∀ {out : Relation}, T.root.Allowed data out → out.Perm (T.root.eval data) := by
+  intro out ho
+  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
+  have hw : T.root.WF data := Rel.wf_congr hD.arity (Rel.checkWF_iff.mp hwf)
+  rcases Bool.or_eq_true_iff.mp hx with hdp | hfx
+  · have hd : T.root.detPlan data R.kenv.cols R.kenv.facts R.kenv.keys = true := by
+      rw [Rel.detPlan_congr hD.arity]
+      exact hdp
+    exact Knowledge.allowed_perm_eval hD.wf hK hw hd ho
+  · have hd : T.root.allFixed data R.kenv.cols R.kenv.facts R.kenv.keys = true := by
+      rw [Rel.allFixed_congr hD.arity]
+      exact hfx
+    exact Rel.allowed_perm_eval_of_allFixed hD.wf hK.cols hK.facts hK.keys hw hd ho
+
 /-- **The checker's `deterministic` is a theorem** (#1484, finding 9). When
 `check` reports the transformation deterministic, every result the reference
 allows for it (`Rel.Allowed`), is `Rel.eval`'s
@@ -1949,20 +1971,9 @@ theorem check_deterministic_sound {input : Json} {R : Request} {rep : Report}
     {data : Catalog} (hD : DataMeets R data)
     {T : Plan} (hT : R.transform = some T) (hdet : rep.deterministic = true) :
     ∀ {out : Relation}, T.root.Allowed data out → out.Perm (T.root.eval data) := by
-  intro out ho
   rw [check_deterministic hR hc] at hdet
-  simp only [Request.deterministicIn, hT, Bool.and_eq_true, Bool.or_eq_true] at hdet
-  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
-  have hwf : T.root.WF data := Rel.wf_congr hD.arity (Rel.checkWF_iff.mp hdet.1)
-  rcases hdet.2 with hdp | hfx
-  · have hd : T.root.detPlan data R.kenv.cols R.kenv.facts R.kenv.keys = true := by
-      rw [Rel.detPlan_congr hD.arity]
-      exact hdp
-    exact Knowledge.allowed_perm_eval hD.wf hK hwf hd ho
-  · have hd : T.root.allFixed data R.kenv.cols R.kenv.facts R.kenv.keys = true := by
-      rw [Rel.allFixed_congr hD.arity]
-      exact hfx
-    exact Rel.allowed_perm_eval_of_allFixed hD.wf hK.cols hK.facts hK.keys hwf hd ho
+  simp only [Request.deterministicIn, hT, Bool.and_eq_true] at hdet
+  exact hD.allowed_perm_of_exact hdet.1 hdet.2
 
 /-- **A deterministic report means one result up to `Obs.members`** (the instance
 of `Rel.DeterminedUpTo` at the exact level, in every context: a multiset of rows
@@ -2041,22 +2052,16 @@ theorem check_class_determined_sound {input : Json} {R : Request} {rep : Report}
       (out.map Row.canon).Perm ((T.root.eval data).map Row.canon) := by
   intro out ho
   rw [check_classDetermined hR hc] at hdet
-  simp only [Request.classDeterminedIn, hT, Bool.and_eq_true, Bool.or_eq_true] at hdet
-  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
-  have hwf : T.root.WF data := Rel.wf_congr hD.arity (Rel.checkWF_iff.mp hdet.1)
-  rcases hdet.2 with hdc | hdp | hfx
-  · have hd : T.root.detClass data R.kenv.cols R.kenv.facts R.kenv.keys = true := by
+  simp only [Request.classDeterminedIn, hT, Bool.and_eq_true] at hdet
+  rcases Bool.or_eq_true_iff.mp hdet.2 with hdc | hx
+  · have hK : R.kenv.Sound data :=
+      R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
+    have hwf : T.root.WF data := Rel.wf_congr hD.arity (Rel.checkWF_iff.mp hdet.1)
+    have hd : T.root.detClass data R.kenv.cols R.kenv.facts R.kenv.keys = true := by
       rw [Rel.detClass_congr hD.arity]
       exact hdc
     exact Knowledge.allowed_canon_perm_eval hD.wf hK hwf hd ho
-  · have hd : T.root.detPlan data R.kenv.cols R.kenv.facts R.kenv.keys = true := by
-      rw [Rel.detPlan_congr hD.arity]
-      exact hdp
-    exact (Knowledge.allowed_perm_eval hD.wf hK hwf hd ho).map Row.canon
-  · have hd : T.root.allFixed data R.kenv.cols R.kenv.facts R.kenv.keys = true := by
-      rw [Rel.allFixed_congr hD.arity]
-      exact hfx
-    exact (Rel.allowed_perm_eval_of_allFixed hD.wf hK.cols hK.facts hK.keys hwf hd ho).map Row.canon
+  · exact (hD.allowed_perm_of_exact hdet.1 hx ho).map Row.canon
 
 /-- **A class-determined report means one result up to `Obs.classes`** (the
 instance of `Rel.DeterminedUpTo` at the class level), in a context that reads
