@@ -1,11 +1,11 @@
 # Float error bounds
 
 Doubles round. Sverify models them exactly where it can (comparisons, `MIN`,
-`MAX`), computes `+ − × ÷` as the exact result rounded once ([double arithmetic](reference-semantics.md#floating-point)),
-and computes `pow`, `log` and the other libm functions with Lean's native
-`Float`. Proved error bounds cover the aggregates that add up doubles: `SUM`,
-`AVG`, `VAR_*`, `STDDEV_*`, `COVAR_*` and `CORR`. This note records the model,
-where the proofs live, and what each bound says.
+`MAX`), computes `+ − × ÷` as the exact result rounded once
+([double arithmetic](reference-semantics.md#floating-point)), and computes
+`pow`, `log` and the other libm functions with Lean's native `Float`. Proved
+error bounds cover the aggregates that add up doubles: `SUM`, `AVG`,
+`VAR_*`, `STDDEV_*`, `COVAR_*` and `CORR`.
 
 ## Where the proofs live
 
@@ -238,8 +238,8 @@ bound the checker proves on that column (`ε`, below). Three cases:
   engine that sums in another order. An engine where the double is exact runs
   it, and `route="auto"` picks one.
 
-The notebook
-[05](../notebooks/05_pipelines_and_engines.py) ("Averages round") runs both.
+[Notebook 05](../notebooks/05_pipelines_and_engines.py) ("Averages round")
+runs both.
 
 <a id="the-engines-orders-and-epsilon-444"></a>
 
@@ -525,7 +525,6 @@ For those timestamps (`10⁶` rows near `10⁶`, spread `1`), Welford's bound
 on the variance is about `32 · 10⁶ · 1.1 · 10⁻¹⁶ · 10⁶ ≈ 3.6 · 10⁻³`, the
 parallel one's about `1.6 · 10⁻²`, and two-pass's about `10⁻⁶`, against a
 variance of `1`.
-
 
 DuckDB's own results have the properties the reference allows:
 [`Chan.lean`](../float-bounds/FloatBounds/Chan.lean) and
