@@ -48,7 +48,7 @@ theorem SumGuard.canon_valid {c : Int} (h : SumGuard.Valid c) :
     · by_cases b : c = posInf
       · subst b; left; rw [canon_posInf]; exact ⟨h1, Int.le_refl _⟩
       · left; rw [canon_of_bounds ⟨by omega, by omega⟩]; exact ⟨h1, h2⟩
-  · right; subst h; exact DuckDBSQL.canon_nan
+  · right; subst h; exact LiftLemmas.canon_nan
   · left; subst h; rw [show canon negZero = 0 from fp64.canon_negZero]
     have := negInf_lt_zero; have := one_lt_posInf; have := zero_lt_one; omega
   · right; subst h; exact fp64.canon_negNan
@@ -65,12 +65,12 @@ theorem SumGuard.eval_plain (fn : AggFn)
     List.map_map, Function.comp_def]
 
 theorem SumGuard.arg_null : SumGuard.arg.eval [Value.null] = .null := by
-  simp [SumGuard.arg, Expr.eval, DuckDBSQL.apply_lt_null_l, Value.isTrue]
+  simp [SumGuard.arg, Expr.eval, LiftLemmas.apply_lt_null_l, Value.isTrue]
 
 theorem SumGuard.arg_float (c : Int) :
     SumGuard.arg.eval [Value.float c] = if canon c < posInf then .float c else .null := by
   by_cases h : canon c < posInf <;>
-    simp [SumGuard.arg, Expr.eval, DuckDBSQL.apply_lt_float, canon_posInf, Value.isTrue, h]
+    simp [SumGuard.arg, Expr.eval, LiftLemmas.apply_lt_float, canon_posInf, Value.isTrue, h]
 
 theorem SumGuard.inputs_guard (vs : List Value) (hv : ∀ v ∈ vs, v = .null ∨ ∃ c, v = .float c) :
     ((vs.map ([·])).map fun row => SumGuard.arg.eval row).filter (· != .null) =
@@ -111,7 +111,7 @@ theorem SumGuard.finish_eval (s : Value) (h l : Int) :
         else if canon h = posInf ∧ canon l = negInf then .float nan
         else if canon h = posInf then .float posInf else s) := by
   simp only [SumGuard.finish, Expr.evalP, List.getD_cons_zero, List.getD_cons_succ, Outcome.ok_bind,
-    Lowering.ref_eq, Lowering.ref_and, DuckDBSQL.apply_eq_float, DuckDBSQL.canon_nan, canon_posInf,
+    Lowering.ref_eq, Lowering.ref_and, LiftLemmas.apply_eq_float, LiftLemmas.canon_nan, canon_posInf,
     canon_negInf]
   by_cases a : canon h = nan <;> by_cases b : canon h = posInf <;> by_cases d : canon l = negInf <;>
     (try have hpn : posInf ≠ nan := fun e => a (b.trans e)) <;>
@@ -204,7 +204,7 @@ theorem SumGuard.agree (f : AggFn) (hf : f = .fsum ∨ f = .avg) (vs : List Valu
   · subst hnil
     rcases hf with rfl | rfl <;>
       simp [AggFn.apply, SumGuard.finish, Expr.evalP, Lowering.ref_eq, Outcome.ok_bind,
-        DuckDBSQL.apply_eq_null_l, Lowering.ref_and, and3, Value.isTrue, Outcome.Agree]
+        LiftLemmas.apply_eq_null_l, Lowering.ref_and, and3, Value.isTrue, Outcome.Agree]
   · obtain ⟨w0, ws', hcons⟩ := List.exists_cons_of_ne_nil hnil
     have hmx : AggFn.max.apply ws ∈ ws := by rw [hcons]; exact pickFold_mem _ w0 ws'
     have hmn : AggFn.min.apply ws ∈ ws := by rw [hcons]; exact pickFold_mem _ w0 ws'
