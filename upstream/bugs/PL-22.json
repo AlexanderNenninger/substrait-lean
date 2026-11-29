@@ -1,0 +1,25 @@
+{
+  "id": "PL-22",
+  "project": "polars",
+  "kind": "bug",
+  "version": "2.1.0",
+  "status": "unverified",
+  "status_note": "Reproduced on Polars 2.1.0, the release uv.lock pins; not checked on the latest release (2.2.0). No upstream issue found.",
+  "title": "`var` of `[1e308, 1e308]` is NaN: the exact variance is 0",
+  "summary": "`var(ddof=0)` of two equal values near the top of the double range is NaN, ungrouped and grouped, where the variance is exactly 0; an intermediate overflows. DuckDB's `var_pop` of the same values is 0.0.",
+  "repro": "```python\nimport polars as pl\nv = pl.DataFrame({'x': [1e308, 1e308]})\nv.select(pl.col('x').var(ddof=0)).item()                                   # nan\nv.with_columns(g=pl.lit(1)).group_by('g').agg(pl.col('x').var(ddof=0))   # nan\n```",
+  "handling": "The engine fact bounds Polars's `var` error; sverify's tolerance excludes the overflow range.",
+  "found_by": "the upstream-bug sweep of 2026-11-29: engine fact polars-var-bound",
+  "facts": [
+    "polars-var-bound"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "polars": "2.1.0"
+      },
+      "note": "ungrouped and grouped; DuckDB 2.0.1's var_pop gives 0.0"
+    }
+  ]
+}

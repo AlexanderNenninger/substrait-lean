@@ -15,7 +15,7 @@
     "ATTACH ... (TYPE unity_catalog)"
   ],
   "description": [
-    "`ATTACH '<catalog>' AS x (TYPE unity_catalog)` uses only the default (unnamed) `unity_catalog` secret. With a named secret (`CREATE SECRET uc (TYPE unity_catalog, ...)`) and no `SECRET` option, it does not fail on the missing secret: it requests the API with an empty endpoint, `/api/2.1/unity-catalog/...` with no host, and fails with `Could not resolve hostname`.",
+    "`ATTACH '<catalog>' AS x (TYPE unity_catalog)` uses only the default (unnamed) `unity_catalog` secret (DD-22). With a named secret (`CREATE SECRET uc (TYPE unity_catalog, ...)`) and no `SECRET` option, it does not fail on the missing secret: it requests the API with an empty endpoint, `/api/2.1/unity-catalog/...` with no host, and fails with `Could not resolve hostname`.",
     "Workaround: create the secret without a name, or name it in the ATTACH: `(TYPE unity_catalog, SECRET uc)`. The endpoint is the server's root (`http://host:port`, with or without a trailing slash): one with the API path gets the path twice (404), and one without a scheme is refused (`Unsupported URL scheme`)."
   ],
   "status": "workaround",

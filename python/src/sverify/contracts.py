@@ -2777,7 +2777,7 @@ class ContractedTransform:
             p for p in body.op().find(ops.ScalarParameter) if isinstance(p, ops.ScalarParameter)
         ]
         if params:
-            # Ibis's SQL compiler raises a bare KeyError on them (#440).
+            # Ibis's SQL compiler raises a bare KeyError on them (#440, IB-14).
             names = ", ".join(f"ibis.param({p.dtype})" for p in params)
             name = getattr(self.fn, "__name__", "the transformation")
             raise TypeError(

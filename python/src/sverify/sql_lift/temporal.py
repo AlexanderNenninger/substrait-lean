@@ -89,7 +89,7 @@ def _temporal(e: E, t: Any) -> E:
     if t.is_time():
         return _time(e)
     # DuckDB reads a date with spaces around it, and a timestamp with spaces
-    # before it, or after it if it has a time of day.
+    # before it, or after it if it has a time of day (DD-16).
     text = e.value
     if isinstance(text, str):
         if t.is_date() or re.search(r"\d[ T]\d", text.strip()):

@@ -1,0 +1,27 @@
+{
+  "id": "PL-18",
+  "project": "polars",
+  "kind": "bug",
+  "version": "2.1.0",
+  "status": "duplicate",
+  "status_note": "Reproduces on Polars 2.1.0. pola-rs/polars#22435 (open, \"Supertyping of TimeUnit is lossy\") covers it.",
+  "upstream": [
+    "https://github.com/pola-rs/polars/issues/22435"
+  ],
+  "summary": "A comparison of `Datetime(\"ms\")` with `Datetime(\"us\")` casts both sides to the coarser unit, so 1.5 s equals 1.5005 s. DuckDB compares in the finer unit: `=` false, `<` true.",
+  "repro": "```python\nimport polars as pl\ndf = pl.DataFrame({'ms': [1500], 'us': [1_500_500]}).select(\n    ms=pl.col('ms').cast(pl.Datetime('ms')), us=pl.col('us').cast(pl.Datetime('us')))\ndf.select(eq=pl.col('ms') == pl.col('us'), lt=pl.col('ms') < pl.col('us'))\n# eq True, lt False\n```",
+  "handling": "The engine fact records it; sverify's Polars translation casts to the finer unit first.",
+  "found_by": "the upstream-bug sweep of 2026-11-29: engine fact polars-ts-units-compare-coarse",
+  "facts": [
+    "polars-ts-units-compare-coarse"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "polars": "2.1.0"
+      },
+      "note": "the repro above"
+    }
+  ]
+}
