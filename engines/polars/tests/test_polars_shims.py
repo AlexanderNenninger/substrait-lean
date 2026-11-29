@@ -187,6 +187,27 @@ def test_the_plan_writes_the_empty_sum_shim_for_polars_only():
     assert rows_of(run_plan(con, plan, "polars")) == [(2, None)]
 
 
+def test_a_window_sum_over_an_empty_frame_is_null_and_proved():
+    """A window `SUM` over a frame that can hold no values: the checker writes
+    its guard into the plan too (`shimWindow`), so the first row's empty frame
+    and the second's frame of a NULL are NULL, as the reference gives, and
+    the route cites `Rel.AllowedI.aggShims` for the windowed plan as well."""
+    from sverify import report_json
+
+    rows = [(1, 5, 0), (2, None, 0), (3, None, 0), (4, 7, 0)]
+    frame = "OVER (ORDER BY g ROWS BETWEEN 1 PRECEDING AND 1 PRECEDING)"
+    sql = f"SELECT g, SUM(a) {frame} AS s, AVG(a) {frame} AS m FROM r"
+    lean, polars = lean_and_polars(INTS, rows, sql, doubles=True)
+    assert sorted(lean) == sorted(polars)
+    assert [r[1:] for r in sorted(polars)] == [(None, None), (5, 5.0), (None, None), (None, None)]
+    con = connect()
+    con.create("r", INTS, rows)
+    plan = written_plan(substrait_json(con, sql, "portable"))
+    assert '"ifThen"' in engine_plan(plan, "polars")
+    route = report_json.route_json(sv.verify(sql, tables={"r": INTS}).route("polars"))
+    assert "Rel.AllowedI.aggShims" in route["theorems"]
+
+
 def test_a_plan_without_an_aggregate_takes_no_checker_call(monkeypatch):
     import sverify.engine as se
 

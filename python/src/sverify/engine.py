@@ -615,14 +615,14 @@ def engine_plan(plan_json: str, engine: str) -> str:
     allows an aggregate a behaviour the reference does not, at an option the
     shims decide (`aggShimOptions`: a `SUM` or `AVG` of no values), the plan
     computes the reference's value itself, so the writer renders the native
-    aggregate. A plan without an aggregate takes no checker call
-    (`stated_plan`).
+    aggregate. A plan without an aggregate or a window function takes no
+    checker call (`stated_plan`).
 
     Raises:
         UnsupportedError: The checker cannot read the plan, or knows no
             engine `engine`.
     """
-    if '"aggregate"' not in plan_json:
+    if '"aggregate"' not in plan_json and '"windowFunction"' not in plan_json:
         return stated_plan(plan_json)
     request = json.dumps({"engine": engine, "plan": json.loads(plan_json)})
     code, out, err = run_checker(("--write-engine",), request)

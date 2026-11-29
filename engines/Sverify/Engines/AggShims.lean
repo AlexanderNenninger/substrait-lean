@@ -12,6 +12,8 @@ decide it. The writers then render the plan as it is.
 * `empty_group_aggregates` (no values): a measure whose group reads it, where
   `t` opens it, gets a `COUNT` of the same values beside it, and the result is
   `CASE WHEN COUNT = 0 THEN NULL ELSE native END` (Polars's `sum_empty_null`).
+  A window's aggregate gets the same over its frame (`shimWindow`), so a frame
+  without values is NULL too.
 
 Every guard reads only integers (a `COUNT`, `n = 0`), where no option of
 `zero_sign`, `nan_equality` or `nan_order` applies, so the guard is exact under
@@ -19,9 +21,9 @@ every table (`emptyGuard_eval`).
 
 `Rel.AllowedI.aggShims`: a result `t` allows for the rewritten plan is one
 `t.refAt aggShimOptions` allows for the plan, the engine's table with the
-reference's behaviour at those options. A window's aggregate is not
-rewritten, so the plan's windows must read no option `t` opens there
-(`Rel.windowsClosed`).
+reference's behaviour at those options, for a well-formed plan on a
+well-formed catalog (a window's guard reads its columns past the input's,
+`Rel.AllowedI.arity`).
 -/
 
 namespace Substrait
@@ -61,39 +63,52 @@ def shimAggregate (t : ProfileTable) (r : Rel) (gs : List Expr) (ms : List Measu
   .emit (.project (.aggregate r gs (ms ++ ms.map Measure.counted)) (shimExprs t gs.length ms))
     (shimSel gs.length ms.length)
 
-/-- **The plan with the aggregate shims of `t` written** (ruling 289 R3). -/
-def Rel.aggShims (t : ProfileTable) : Rel → Rel
+/-- A window function's `COUNT` beside it: an aggregate's measure counted
+over the same frame; any other function as it is, whose copy is not read. -/
+def WinFn.counted : WinFn → WinFn
+  | .agg m sort fr => .agg m.counted sort fr
+  | f => f
+
+/-- Does the window function's aggregate read `empty_group_aggregates` where
+`t` opens it? -/
+def WinFn.emptyOpen (t : ProfileTable) : WinFn → Bool
+  | .agg m _ _ => m.fn.emptyOpen t
+  | _ => false
+
+/-- Each window function's column, after the input's `a`: its own (`a + j`),
+or the guard of it by its `COUNT` (`a + n + j`). -/
+def winShimExprs (t : ProfileTable) (a : Nat) (fns : List WinFn) : List Expr :=
+  fns.mapIdx fun j f => if f.emptyOpen t then emptyGuard (a + j) (a + fns.length + j) else .field (a + j)
+
+/-- The window with each function's `COUNT` beside it, each function read
+through its guard, and the input's `a` columns kept. -/
+def shimWindow (t : ProfileTable) (a : Nat) (r : Rel) (part : List Nat) (sort : List SortKey)
+    (fns : List WinFn) : Rel :=
+  .emit (.project (.window r part sort (fns ++ fns.map WinFn.counted)) (winShimExprs t a fns))
+    (shimSel a fns.length)
+
+/-- **The plan with the aggregate shims of `t` written** (ruling 289 R3). The
+catalog gives a window's input arity. -/
+def Rel.aggShims (t : ProfileTable) (cat : Catalog) : Rel → Rel
   | .read tb => .read tb
   | .values n rows => .values n rows
-  | .filter r c => .filter (r.aggShims t) c
-  | .project r es => .project (r.aggShims t) es
-  | .emit r m => .emit (r.aggShims t) m
-  | .cross a b => .cross (a.aggShims t) (b.aggShims t)
-  | .join a b ty on => .join (a.aggShims t) (b.aggShims t) ty on
-  | .fetch r o c => .fetch (r.aggShims t) o c
-  | .unionAll a b => .unionAll (a.aggShims t) (b.aggShims t)
-  | .window r part sort fns => .window (r.aggShims t) part sort fns
-  | .semi a b anti on => .semi (a.aggShims t) (b.aggShims t) anti on
-  | .orderBy r keys => .orderBy (r.aggShims t) keys
-  | .distinct r => .distinct (r.aggShims t)
+  | .filter r c => .filter (r.aggShims t cat) c
+  | .project r es => .project (r.aggShims t cat) es
+  | .emit r m => .emit (r.aggShims t cat) m
+  | .cross a b => .cross (a.aggShims t cat) (b.aggShims t cat)
+  | .join a b ty on => .join (a.aggShims t cat) (b.aggShims t cat) ty on
+  | .fetch r o c => .fetch (r.aggShims t cat) o c
+  | .unionAll a b => .unionAll (a.aggShims t cat) (b.aggShims t cat)
+  | .window r part sort fns =>
+    if fns.any (·.emptyOpen t) then shimWindow t (r.arity cat) (r.aggShims t cat) part sort fns
+    else .window (r.aggShims t cat) part sort fns
+  | .semi a b anti on => .semi (a.aggShims t cat) (b.aggShims t cat) anti on
+  | .orderBy r keys => .orderBy (r.aggShims t cat) keys
+  | .distinct r => .distinct (r.aggShims t cat)
   | .aggregate r gs ms =>
-    if ms.any (·.fn.emptyOpen t) then shimAggregate t (r.aggShims t) gs ms
-    else .aggregate (r.aggShims t) gs ms
-  | .unnest r c => .unnest (r.aggShims t) c
-
-/-- A window function's aggregate reads no option of `aggShimOptions` that `t`
-opens. -/
-def WinFn.closedAt (t : ProfileTable) (f : WinFn) : Bool :=
-  f.reads.all fun p => !(p.2.1 ∈ aggShimOptions && t.opensAt p)
-
-/-- **No window of `r` reads an option of `aggShimOptions` that `t` opens**:
-`Rel.aggShims` rewrites no window. -/
-def Rel.windowsClosed (t : ProfileTable) : Rel → Bool
-  | .read _ | .values _ _ => true
-  | .filter r _ | .project r _ | .emit r _ | .fetch r _ _ | .orderBy r _ | .distinct r
-  | .unnest r _ | .aggregate r _ _ => r.windowsClosed t
-  | .cross a b | .join a b _ _ | .unionAll a b | .semi a b _ _ => a.windowsClosed t && b.windowsClosed t
-  | .window r _ _ fns => r.windowsClosed t && fns.all (·.closedAt t)
+    if ms.any (·.fn.emptyOpen t) then shimAggregate t (r.aggShims t cat) gs ms
+    else .aggregate (r.aggShims t cat) gs ms
+  | .unnest r c => .unnest (r.aggShims t cat) c
 
 /-! ## The table with the reference's behaviour at the shims' options -/
 
@@ -556,16 +571,231 @@ theorem shimAggregate_allowedP {t : ProfileTable} {I : Impl} (hI : I.Within t) {
     rw [hl] at he
     exact ⟨evs, he, hevs⟩
 
+/-! ## Rows' lengths -/
+
+omit [Boxes.Ambient] in
+theorem windowRowsWith_mem {A : List Row → Row → List Row → WinFn → Value → Prop}
+    {part : List Nat} {fns : List WinFn} :
+    ∀ {before s : List Row} {out : Relation}, windowRowsWith A part fns before s out →
+      ∀ row ∈ out, ∃ x ∈ s, ∃ vs, row = x ++ vs ∧ vs.length = fns.length
+  | _, [], _, h, row, hr => by simp only [windowRowsWith] at h; subst h; simp at hr
+  | _, x :: _, _, ⟨vs, _, rfl, hv, hr⟩, row, hrow => by
+    rcases List.mem_cons.mp hrow with rfl | hrow
+    · exact ⟨x, List.mem_cons_self .., vs, rfl, hv.length_eq.symm⟩
+    · obtain ⟨y, hy, ws, rfl, hl⟩ := windowRowsWith_mem hr row hrow
+      exact ⟨y, List.mem_cons_of_mem _ hy, ws, rfl, hl⟩
+
+theorem aggAllowedP_mem {t : ProfileTable} {I : Impl} {gs : List Expr} {ms : List Measure}
+    {i o : Relation} (h : aggAllowedP t I gs ms i o) :
+    ∀ row ∈ o, row.length = gs.length + ms.length := by
+  intro row hrow
+  by_cases hg : gs.isEmpty = true
+  · simp only [aggAllowedP, hg, ↓reduceIte] at h
+    obtain ⟨vs, rfl, hv⟩ := h
+    simp only [List.mem_singleton] at hrow
+    subst hrow
+    simp [List.isEmpty_iff.mp hg, hv.length_eq]
+  · simp only [aggAllowedP, hg, Bool.false_eq_true, ↓reduceIte] at h
+    obtain ⟨ks, hks, h⟩ := h
+    obtain ⟨k, hk, vs, rfl, hv⟩ := Forall2.mem_right h hrow
+    obtain ⟨y, hy, -, he⟩ := hks.2.1 k hk
+    obtain ⟨x, -, rfl⟩ := List.mem_map.mp hy
+    rcases he with rfl | rfl <;> simp [groupKey, Row.canon, hv.length_eq]
+
+/-- **Every row `t` allows for a well-formed plan has its arity**, as
+`Rel.eval_arity` for the reference's. -/
+theorem Rel.AllowedI.arity {t : ProfileTable} {I : Impl} {cat : Catalog} (hcat : cat.WF) :
+    ∀ {r : Rel}, r.WF cat → ∀ {out : Relation}, r.AllowedI t I cat out →
+      ∀ row ∈ out, row.length = r.arity cat
+  | .read tb, _, _, ho, row, h => hcat tb row (ho.mem_iff.mp h)
+  | .values _ _, hwf, _, ho, row, h => hwf row (ho.mem_iff.mp h)
+  | .filter r _, hwf, _, ⟨i, hi, ho⟩, row, h => by
+    subst ho
+    exact Rel.AllowedI.arity hcat (r := r) hwf.1 hi row (List.mem_filter.mp h).1
+  | .project r _, hwf, _, ⟨i, hi, ho⟩, row, h => by
+    subst ho
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp h
+    simp [Rel.arity, Rel.AllowedI.arity hcat (r := r) hwf.1 hi x hx]
+  | .emit _ _, _, _, ⟨_, _, ho⟩, row, h => by
+    subst ho
+    obtain ⟨x, _, rfl⟩ := List.mem_map.mp h
+    simp [Rel.arity]
+  | .cross a b, hwf, _, ⟨x, y, hx, hy, ho⟩, row, h => by
+    obtain ⟨u, hu, v, hv, rfl⟩ := mem_crossRows.mp (ho.mem_iff.mp h)
+    simp [Rel.arity, Rel.AllowedI.arity hcat (r := a) hwf.1 hx u hu,
+      Rel.AllowedI.arity hcat (r := b) hwf.2 hy v hv]
+  | .join a b .inner _, hwf, _, ⟨x, y, hx, hy, ho⟩, row, h => by
+    have h' := ho.mem_iff.mp h
+    simp only [List.mem_filter, mem_crossRows] at h'
+    obtain ⟨⟨u, hu, v, hv, rfl⟩, -⟩ := h'
+    simp [Rel.arity, Rel.AllowedI.arity hcat (r := a) hwf.1 hx u hu,
+      Rel.AllowedI.arity hcat (r := b) hwf.2.1 hy v hv]
+  | .join a b .left _, hwf, _, ⟨x, y, hx, hy, ho⟩, row, h => by
+    have h' := ho.mem_iff.mp h
+    simp only [List.mem_flatMap] at h'
+    obtain ⟨u, hu, h'⟩ := h'
+    have hul := Rel.AllowedI.arity hcat (r := a) hwf.1 hx u hu
+    unfold leftJoinRow at h'
+    simp only [] at h'
+    split at h'
+    · simp only [List.mem_singleton] at h'
+      subst h'
+      simp [Rel.arity, hul]
+    · simp only [List.mem_filter, List.mem_map] at h'
+      obtain ⟨⟨v, hv, rfl⟩, _⟩ := h'
+      simp [Rel.arity, hul, Rel.AllowedI.arity hcat (r := b) hwf.2.1 hy v hv]
+  | .fetch r _ cnt, hwf, _, ⟨i, hi, ho⟩, row, h => by
+    subst ho
+    have := Rel.AllowedI.arity hcat (r := r) hwf hi
+    cases cnt with
+    | none => exact this row (List.mem_of_mem_drop h)
+    | some n => exact this row (List.mem_of_mem_drop (List.mem_of_mem_take h))
+  | .unionAll a b, hwf, _, ⟨x, y, hx, hy, ho⟩, row, h => by
+    rcases List.mem_append.mp (ho.mem_iff.mp h) with h | h
+    · exact Rel.AllowedI.arity hcat (r := a) hwf.1 hx row h
+    · simp only [Rel.arity, hwf.2.2]; exact Rel.AllowedI.arity hcat (r := b) hwf.2.1 hy row h
+  | .window r _ _ fns, hwf, _, ⟨i, hi, s, hs, _, o, hp, ho⟩, row, h => by
+    obtain ⟨x, hx, vs, rfl, hl⟩ := windowRowsWith_mem ho row (hp.mem_iff.mp h)
+    simp [Rel.arity, hl, Rel.AllowedI.arity hcat (r := r) hwf.1 hi x (hs.mem_iff.mp hx)]
+  | .semi a _ _ _, hwf, _, ⟨x, y, hx, _, ho⟩, row, h =>
+    Rel.AllowedI.arity hcat (r := a) hwf.1 hx row (List.mem_filter.mp (ho.mem_iff.mp h)).1
+  | .orderBy r _, hwf, _, ⟨i, hi, hp, _⟩, row, h =>
+    Rel.AllowedI.arity hcat (r := r) hwf.1 hi row (hp.mem_iff.mp h)
+  | .distinct r, hwf, _, ⟨i, hi, d, hd, hp⟩, row, h => by
+    obtain ⟨y, hy, -, he⟩ := hd.2.1 row (hp.mem_iff.mp h)
+    have := Rel.AllowedI.arity hcat (r := r) hwf hi y hy
+    simp only [Rel.arity]
+    rcases he with rfl | rfl
+    · exact this
+    · simpa [Row.canon] using this
+  | .aggregate _ _ _, _, _, ⟨_, _, o, hp, ha⟩, row, h => by
+    simpa [Rel.arity] using aggAllowedP_mem ha row (hp.mem_iff.mp h)
+  | .unnest r _, hwf, _, ⟨i, hi, ho⟩, row, h => by
+    obtain ⟨x, hx, h⟩ := List.mem_flatMap.mp (ho.mem_iff.mp h)
+    obtain ⟨_, _, _, _, rfl⟩ := mem_unnestRow h
+    simp [Rel.arity, Rel.AllowedI.arity hcat (r := r) hwf.1 hi x hx]
+
+/-! ## Windows -/
+
+omit [Boxes.Ambient] in
+theorem AggFn.sorts_of_emptyOpen {t : ProfileTable} {f : AggFn} (h : f.emptyOpen t = true) :
+    f.sorts = false ∧ f.orderFree = true := by
+  rcases AggFn.sums_of_emptyOpen h with rfl | rfl | rfl | rfl <;> decide
+
+/-- A shimmed measure of no values is the reference's NULL. -/
+theorem Measure.allowedP_null {t : ProfileTable} {I : Impl} {m : Measure} {rows s : Relation}
+    (hm : m.fn.emptyOpen t = true) (hs : s.Perm rows) (hv : m.inputs s I = []) :
+    m.AllowedP (t.refAt aggShimOptions) I rows .null := by
+  refine ⟨s, hs, fun hso => absurd hso (by simp [(AggFn.sorts_of_emptyOpen hm).1]), .inl ?_⟩
+  rw [hv]
+  rcases AggFn.sums_of_emptyOpen hm with he | he | he | he <;> rw [he] <;>
+    simp [AggFn.AllowedChoice, AggFn.Picks, AggFn.apply]
+
+omit [Boxes.Ambient] in
+theorem WinFn.leAt_refAt {t : ProfileTable} {f : WinFn} (hf : f.emptyOpen t = false) :
+    ∀ p ∈ f.reads, t.LeAt (t.refAt aggShimOptions) p := by
+  cases f with
+  | agg m _ _ =>
+    intro p hp
+    simp only [WinFn.reads, List.mem_append] at hp
+    rcases hp with hp | hp
+    · exact Measure.leAt_refAt hf p hp
+    · refine ProfileTable.leAt_refAt fun ho => ?_
+      split at hp
+      · simp only [List.mem_singleton] at hp; subst hp; simp [aggShimOptions] at ho
+      · simp at hp
+  | _ => intro p hp; simp [WinFn.reads] at hp
+
+/-- **One shimmed window function**: its native value `a` and its `COUNT`'s
+`b` over the frame, as `t` allows them, give through the guard a value
+`t.refAt` allows. A double sum `t` lets the engine keep sliding stays one. -/
+theorem WinFn.shim_allowedP {t : ProfileTable} {pb : List Row} {x : Row} {pa : List Row}
+    {f : WinFn} {a b : Value} (hf : f.emptyOpen t = true) (ha : WinFn.AllowedP t pb x pa f a)
+    (hb : WinFn.AllowedP t pb x pa f.counted b) :
+    ∃ k : Int, b = .int k ∧
+      WinFn.AllowedP (t.refAt aggShimOptions) pb x pa f (if k = 0 then .null else a) := by
+  cases f with
+  | agg m sort fr =>
+    have hof := (AggFn.sorts_of_emptyOpen (t := t) hf).2
+    simp only [WinFn.AllowedP, WinFn.counted, Measure.orderFree, hof, ↓reduceIte] at ha hb ⊢
+    have hb : m.counted.AllowedP t Impl.lean (fr.rows sort pb x pa) b := hb.resolve_right
+      (fun ⟨h, _⟩ => by rcases h with h | h <;> simp [Measure.counted] at h)
+    rcases ha with ha | hsl
+    · obtain ⟨k, hk, hv⟩ := Measure.shim_allowedP hf ha hb
+      exact ⟨k, hk, .inl hv⟩
+    · obtain ⟨s', hs', rfl⟩ := Measure.counted_allowedP hb
+      refine ⟨_, rfl, ?_⟩
+      split
+      · rename_i h0
+        exact .inl (Measure.allowedP_null hf hs' (List.eq_nil_of_length_eq_zero (by omega)))
+      · exact .inr ⟨hsl.1, by
+          rw [ProfileTable.refAt_allows_of_not_mem (by simp [aggShimOptions])]; exact hsl.2⟩
+  | _ => simp [WinFn.emptyOpen] at hf
+
+/-- The projected window functions are ones `t.refAt` allows. -/
+theorem winShimExprs_allowedP {t : ProfileTable} {I : Impl} (hI : I.Within t) {fns : List WinFn}
+    {pb : List Row} {x : Row} {pa : List Row} {a b : List Value}
+    (ha : Forall2 (fun f v => WinFn.AllowedP t pb x pa f v) fns a)
+    (hb : Forall2 (fun f v => WinFn.AllowedP t pb x pa f v) (fns.map WinFn.counted) b) :
+    Forall2 (fun f v => WinFn.AllowedP (t.refAt aggShimOptions) pb x pa f v) fns
+      ((winShimExprs t x.length fns).map (·.eval (x ++ (a ++ b)) I)) := by
+  obtain ⟨hla, ha⟩ := forall2_iff_getElem.mp ha
+  obtain ⟨hlb, hb⟩ := forall2_iff_getElem.mp hb
+  simp only [List.length_map] at hlb
+  refine forall2_iff_getElem.mpr ⟨by simp [winShimExprs], fun j hj => ?_⟩
+  have hbj := hb j (by simpa using hj)
+  simp only [List.getElem_map] at hbj
+  simp only [winShimExprs, List.getElem_map, List.getElem_mapIdx]
+  split
+  · rename_i hf
+    obtain ⟨c, hc, hv⟩ := WinFn.shim_allowedP hf (ha j hj) hbj
+    have hn : (x ++ (a ++ b)).getD (x.length + fns.length + j) .null = .int c := by
+      rw [hla, getD_right (by omega), hc]
+    rw [emptyGuard_eval hI hn, getD_mid (by omega)]
+    exact hv
+  · rename_i hf
+    simp only [Expr.eval, getD_mid (by omega : j < a.length)]
+    exact WinFn.AllowedP.monoOn (WinFn.leAt_refAt (by simpa using hf)) (ha j hj)
+
+/-- **A shimmed window's rows**, read back through its projection, are ones
+`t.refAt` allows for the window, on an input whose rows have `n` columns. -/
+theorem shimWindow_rows {t : ProfileTable} {I : Impl} (hI : I.Within t) {part : List Nat}
+    {fns : List WinFn} {n : Nat} :
+    ∀ {before s : List Row} {out : Relation}, (∀ x ∈ s, x.length = n) →
+      windowRowsP t part (fns ++ fns.map WinFn.counted) before s out →
+      windowRowsP (t.refAt aggShimOptions) part fns before s
+        (out.map fun row => (shimSel n fns.length).map
+          ((row ++ (winShimExprs t n fns).map (·.eval row I)).getD · .null))
+  | _, [], _, _, h => by simp only [windowRowsP, windowRowsWith] at h ⊢; simp [h]
+  | before, x :: after, _, hl, ⟨vs, rest, rfl, hv, hr⟩ => by
+    obtain ⟨a, b, rfl, ha, hb⟩ := Forall2.append_inv hv
+    have hla := ha.length_eq
+    have hlb := hb.length_eq
+    simp only [List.length_map] at hlb
+    have hx : x.length = n := hl x (List.mem_cons_self ..)
+    subst hx
+    have he := shimSel_row (k := x) (rest := a ++ b) (n := fns.length)
+      (evs := (winShimExprs t x.length fns).map (·.eval (x ++ (a ++ b)) I))
+      (by simp; omega) (by simp [winShimExprs])
+    refine ⟨(winShimExprs t x.length fns).map (·.eval (x ++ (a ++ b)) I), _, ?_,
+      winShimExprs_allowedP hI ha hb,
+      shimWindow_rows hI (fun y hy => hl y (List.mem_cons_of_mem _ hy)) hr⟩
+    simp only [List.map_cons, List.cons.injEq, and_true]
+    exact he
+
 /-! ## The plan -/
 
 omit [Boxes.Ambient] in
 theorem Rel.arity_aggShims (t : ProfileTable) (cat : Catalog) :
-    ∀ r : Rel, (r.aggShims t).arity cat = r.arity cat
+    ∀ r : Rel, (r.aggShims t cat).arity cat = r.arity cat
   | .read _ | .values _ _ => rfl
   | .filter r _ | .fetch r _ _ | .orderBy r _ | .distinct r | .unnest r _ =>
     Rel.arity_aggShims t cat r
-  | .project r _ | .window r _ _ _ => by
+  | .project r _ => by
     simp only [Rel.aggShims, Rel.arity, Rel.arity_aggShims t cat r]
+  | .window r _ _ _ => by
+    simp only [Rel.aggShims]
+    split <;> simp [shimWindow, Rel.arity, shimSel, Rel.arity_aggShims t cat r]
   | .emit _ _ => rfl
   | .cross a b | .join a b _ _ => by
     simp only [Rel.aggShims, Rel.arity, Rel.arity_aggShims t cat a, Rel.arity_aggShims t cat b]
@@ -579,59 +809,73 @@ theorem sortReads_leAt {t : ProfileTable} {keys : List SortKey} :
     ∀ p ∈ sortReads keys, t.LeAt (t.refAt aggShimOptions) p :=
   fun _ hp => ProfileTable.leAt_refAt fun ho => absurd ho (sortReads_not_shim hp)
 
-omit [Boxes.Ambient] in
-theorem windowReads_leAt {t : ProfileTable} {fns : List WinFn} (h : fns.all (·.closedAt t) = true) :
-    ∀ p ∈ fns.flatMap WinFn.reads, t.LeAt (t.refAt aggShimOptions) p := by
-  intro p hp
-  obtain ⟨f, hf, hp⟩ := List.mem_flatMap.mp hp
-  have hc := List.all_eq_true.mp (List.all_eq_true.mp h f hf) p hp
-  refine ProfileTable.leAt_refAt fun ho => ?_
-  simpa [ho] using hc
-
 /-- **The aggregate shims are sound** (ruling 289 R3): a result `t` allows for
 the rewritten plan, with functions `t` allows, is one `t.refAt aggShimOptions`
-allows for the plan, where its windows read no option `t` opens there. -/
-theorem Rel.AllowedI.aggShims {t : ProfileTable} {I : Impl} (hI : I.Within t) {cat : Catalog} :
-    ∀ {r : Rel}, r.windowsClosed t = true → ∀ {out : Relation},
-      (r.aggShims t).AllowedI t I cat out → r.AllowedI (t.refAt aggShimOptions) I cat out
+allows for the plan, for a well-formed plan on a well-formed catalog. -/
+theorem Rel.AllowedI.aggShims {t : ProfileTable} {I : Impl} (hI : I.Within t) {cat : Catalog}
+    (hcat : cat.WF) :
+    ∀ {r : Rel}, r.WF cat → ∀ {out : Relation},
+      (r.aggShims t cat).AllowedI t I cat out → r.AllowedI (t.refAt aggShimOptions) I cat out
   | .read _, _, _, ho | .values _ _, _, _, ho => ho
   | .filter r _, hw, _, ⟨i, hi, ho⟩ | .project r _, hw, _, ⟨i, hi, ho⟩
-  | .emit r _, hw, _, ⟨i, hi, ho⟩ | .fetch r _ _, hw, _, ⟨i, hi, ho⟩
-  | .unnest r _, hw, _, ⟨i, hi, ho⟩ | .distinct r, hw, _, ⟨i, hi, ho⟩ =>
-    ⟨i, Rel.AllowedI.aggShims (r := r) hI hw hi, ho⟩
+  | .emit r _, hw, _, ⟨i, hi, ho⟩ | .unnest r _, hw, _, ⟨i, hi, ho⟩ =>
+    ⟨i, Rel.AllowedI.aggShims hI hcat (r := r) hw.1 hi, ho⟩
+  | .fetch r _ _, hw, _, ⟨i, hi, ho⟩ | .distinct r, hw, _, ⟨i, hi, ho⟩ =>
+    ⟨i, Rel.AllowedI.aggShims hI hcat (r := r) hw hi, ho⟩
   | .orderBy r _, hw, _, ⟨i, hi, hp, hs⟩ =>
-    ⟨i, Rel.AllowedI.aggShims (r := r) hI hw hi, hp, SortedP.monoOn sortReads_leAt hs⟩
-  | .cross _ _, hw, _, ⟨x, y, hx, hy, ho⟩ | .unionAll _ _, hw, _, ⟨x, y, hx, hy, ho⟩
-  | .join _ _ .inner _, hw, _, ⟨x, y, hx, hy, ho⟩ | .semi _ _ _ _, hw, _, ⟨x, y, hx, hy, ho⟩ => by
-    simp only [Rel.windowsClosed, Bool.and_eq_true] at hw
-    exact ⟨x, y, Rel.AllowedI.aggShims hI hw.1 hx, Rel.AllowedI.aggShims hI hw.2 hy, ho⟩
-  | .join _ b .left _, hw, _, ⟨x, y, hx, hy, ho⟩ => by
-    simp only [Rel.windowsClosed, Bool.and_eq_true] at hw
-    refine ⟨x, y, Rel.AllowedI.aggShims hI hw.1 hx, Rel.AllowedI.aggShims hI hw.2 hy, ?_⟩
+    ⟨i, Rel.AllowedI.aggShims hI hcat (r := r) hw.1 hi, hp, SortedP.monoOn sortReads_leAt hs⟩
+  | .cross a b, hw, _, ⟨x, y, hx, hy, ho⟩ =>
+    ⟨x, y, Rel.AllowedI.aggShims hI hcat (r := a) hw.1 hx,
+      Rel.AllowedI.aggShims hI hcat (r := b) hw.2 hy, ho⟩
+  | .unionAll a b, hw, _, ⟨x, y, hx, hy, ho⟩ | .join a b .inner _, hw, _, ⟨x, y, hx, hy, ho⟩
+  | .semi a b _ _, hw, _, ⟨x, y, hx, hy, ho⟩ =>
+    ⟨x, y, Rel.AllowedI.aggShims hI hcat (r := a) hw.1 hx,
+      Rel.AllowedI.aggShims hI hcat (r := b) hw.2.1 hy, ho⟩
+  | .join a b .left _, hw, _, ⟨x, y, hx, hy, ho⟩ => by
+    refine ⟨x, y, Rel.AllowedI.aggShims hI hcat (r := a) hw.1 hx,
+      Rel.AllowedI.aggShims hI hcat (r := b) hw.2.1 hy, ?_⟩
     rwa [Rel.arity_aggShims] at ho
-  | .window _ _ _ _, hw, _, ⟨i, hi, s, hs, hsort, o, hp, ho⟩ => by
-    simp only [Rel.windowsClosed, Bool.and_eq_true] at hw
-    exact ⟨i, Rel.AllowedI.aggShims hI hw.1 hi, s, hs, NullsSortedP.monoOn sortReads_leAt hsort, o,
-      hp, windowRowsP.monoOn (windowReads_leAt hw.2) ho⟩
+  | .window r part sort fns, hw, out, h => by
+    simp only [Rel.aggShims] at h
+    split at h
+    · obtain ⟨i₁, ⟨i₂, ⟨i, hi, s, hs, hsort, o, hp, ho⟩, rfl⟩, rfl⟩ := h
+      have hi' := Rel.AllowedI.aggShims hI hcat (r := r) hw.1 hi
+      have hl : ∀ x ∈ s, x.length = r.arity cat :=
+        fun x hx => Rel.AllowedI.arity hcat hw.1 hi' x (hs.mem_iff.mp hx)
+      refine ⟨i, hi', s, hs, NullsSortedP.monoOn sortReads_leAt hsort, _, ?_,
+        shimWindow_rows hI hl ho⟩
+      rw [List.map_map]
+      exact hp.map _
+    · rename_i hm
+      obtain ⟨i, hi, s, hs, hsort, o, hp, ho⟩ := h
+      refine ⟨i, Rel.AllowedI.aggShims hI hcat (r := r) hw.1 hi, s, hs,
+        NullsSortedP.monoOn sortReads_leAt hsort, o, hp,
+        windowRowsP.monoOn (fun p hp => ?_) ho⟩
+      obtain ⟨f, hf, hp⟩ := List.mem_flatMap.mp hp
+      have hf' : f.emptyOpen t = false := by
+        simpa using (List.any_eq_false.mp (by simpa using hm)) f hf
+      exact WinFn.leAt_refAt hf' p hp
   | .aggregate r gs ms, hw, out, h => by
     simp only [Rel.aggShims] at h
     split at h
     · obtain ⟨i₁, ⟨i₂, ⟨i, hi, o, hp, ha⟩, rfl⟩, rfl⟩ := h
-      refine ⟨i, Rel.AllowedI.aggShims (r := r) hI hw hi, _, ?_, shimAggregate_allowedP hI ha⟩
+      refine ⟨i, Rel.AllowedI.aggShims hI hcat (r := r) hw.1 hi, _, ?_,
+        shimAggregate_allowedP hI ha⟩
       rw [List.map_map]
       exact hp.map _
     · rename_i hm
       obtain ⟨i, hi, o, hp, ha⟩ := h
-      refine ⟨i, Rel.AllowedI.aggShims (r := r) hI hw hi, o, hp, aggAllowedP.monoOn (fun p hp => ?_) ha⟩
+      refine ⟨i, Rel.AllowedI.aggShims hI hcat (r := r) hw.1 hi, o, hp,
+        aggAllowedP.monoOn (fun p hp => ?_) ha⟩
       obtain ⟨m, hmem, hp⟩ := List.mem_flatMap.mp hp
       have hf : m.fn.emptyOpen t = false := by
         simpa using (List.any_eq_false.mp (by simpa using hm)) m hmem
       exact Measure.leAt_refAt hf p hp
 
 /-- **The aggregate shims are sound**, for some functions `t` allows. -/
-theorem Rel.AllowedP.aggShims {t : ProfileTable} {cat : Catalog} {r : Rel}
-    (hw : r.windowsClosed t = true) {out : Relation} :
-    (r.aggShims t).AllowedP t cat out → r.AllowedP (t.refAt aggShimOptions) cat out :=
-  fun ⟨I, hI, h⟩ => ⟨I, hI.refAt, Rel.AllowedI.aggShims hI hw h⟩
+theorem Rel.AllowedP.aggShims {t : ProfileTable} {cat : Catalog} (hcat : cat.WF) {r : Rel}
+    (hw : r.WF cat) {out : Relation} :
+    (r.aggShims t cat).AllowedP t cat out → r.AllowedP (t.refAt aggShimOptions) cat out :=
+  fun ⟨I, hI, h⟩ => ⟨I, hI.refAt, Rel.AllowedI.aggShims hI hcat hw h⟩
 
 end Substrait

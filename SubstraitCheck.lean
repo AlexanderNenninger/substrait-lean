@@ -344,7 +344,7 @@ def writeEngine (es : List EngineProfile) (input : String) : IO UInt32 := do
   | .error e => IO.eprintln s!"error: {e}"; return 1
   | .ok (plan, e) =>
     IO.println (Write.writePlan (Write.planSchemas plan) plan.catalog
-      (plan.root.aggShims e.table).writeSorts plan.names).compress
+      (plan.root.aggShims e.table plan.catalog).writeSorts plan.names).compress
     return 0
 
 open Lean (Json toJson) in
