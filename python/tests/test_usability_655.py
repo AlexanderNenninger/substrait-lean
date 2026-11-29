@@ -209,11 +209,11 @@ def test_null_and_key_hints(con) -> None:
 def test_an_engine_refusal_names_the_users_function(con) -> None:
     t = con.table("t")
     report = sv.verify(
-        t.group_by("k").aggregate(m=t.x.median()), requires={"t": [_.x.between(0, 10)]}
+        t.group_by("k").aggregate(m=t.x.argmin(t.qty)), requires={"t": [_.x.between(0, 10)]}
     )
     with pytest.raises(
         RouteError,
-        match=r"median\(\) or quantile\(\) .*runs on duckdb only: run it with engine='duckdb' "
+        match=r"argmin\(\) \(SQL arg_min\) runs on duckdb only: run it with engine='duckdb' "
         r".*https://github.com/AlexanderNenninger/substrait-lean/issues/2540",
     ):
         report.run(con, "polars")

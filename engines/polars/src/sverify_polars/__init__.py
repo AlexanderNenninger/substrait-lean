@@ -180,6 +180,8 @@ PLUGIN = ProfilePlugin(
             "first",
             "last",
             "quantile_disc",
+            "quantile_cont",
+            "median",
             "mode",
             "regexp_extract",
             "regexp_replace",

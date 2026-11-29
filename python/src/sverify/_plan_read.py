@@ -17,6 +17,7 @@ import json
 import math
 import re
 from collections.abc import Iterator, Mapping
+from fractions import Fraction
 from typing import Any
 
 #: `Text.substrMax`: `substring`'s offsets lie in `[-SUBSTR_MAX, SUBSTR_MAX)`,
@@ -81,6 +82,23 @@ def union_inputs(r: Mapping[str, Any]) -> list[Any]:
         tails.append(xs[1:])
         xs = inner["inputs"]
     return [*xs, *(x for tail in reversed(tails) for x in tail)]
+
+
+def quantile_fraction(
+    q: str | Fraction, engine: str, err: Err = ValueError, digits: int = 18
+) -> tuple[int, int]:
+    """A quantile's fraction `q`, a decimal read exactly, as `(numerator,
+    denominator)` in lowest terms, for an engine that finds the quantile's
+    neighbours by integer arithmetic on `n·numerator` (Spark's `DECIMAL(38)`,
+    Polars's `Int128`). Past `digits` decimals that product may leave them:
+    refused with `err`."""
+    f = Fraction(q)
+    if f.denominator > 10**digits:
+        raise err(
+            f"quantile fraction {q}: {engine}'s quantile takes at most {digits} decimals; "
+            f"write the fraction with at most {digits} decimals"
+        )
+    return f.numerator, f.denominator
 
 
 def short(j: Any) -> str:
