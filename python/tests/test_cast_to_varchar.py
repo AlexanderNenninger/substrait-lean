@@ -1,6 +1,5 @@
 """Casts to VARCHAR of booleans and dates (#346): `true`/`false` and `YYYY-MM-DD`, the text every
-tier-1 engine gives, from Ibis and from DuckDB SQL. Booleans run on DuckDB and Polars, dates on
-DuckDB: Polars has no cast from a date to a timestamp (#271) and refuses the plan. Timestamps and
+tier-1 engine gives, from Ibis and from DuckDB SQL, on DuckDB and Polars (#2540). Timestamps and
 decimals have `test_decimal_text.py`; timestamps stay refused."""
 
 import datetime as dt
@@ -36,22 +35,12 @@ def _sql():
     return sv.verify(sv.sql(SQL, dialect="duckdb", t=T), counterexamples=0)
 
 
+@pytest.mark.parametrize("engine", ["duckdb", "polars"])
 @pytest.mark.parametrize("make", [_ibis, _sql], ids=["ibis", "sql"])
-def test_casts_of_booleans_and_dates_give_their_text_on_duckdb(make):
-    out = _run(make(), "duckdb")
+def test_casts_of_booleans_and_dates_give_their_text(make, engine):
+    out = _run(make(), engine)
     assert out.column("b").to_pylist() == WANT["b"]
     assert out.column("d").to_pylist() == WANT["d"]
-
-
-@pytest.mark.parametrize("make", [_ibis, _sql], ids=["ibis", "sql"])
-def test_polars_refuses_the_date_cast(make):
-    with pytest.raises(Exception, match="unsupported cast from Date"):
-        _run(make(), "polars")
-
-
-def test_boolean_casts_give_their_text_on_polars():
-    report = sv.verify(T.select(b=T.b.cast("string")), counterexamples=0)
-    assert _run(report, "polars").column("b").to_pylist() == WANT["b"]
 
 
 def test_constant_casts_fold_to_their_text():

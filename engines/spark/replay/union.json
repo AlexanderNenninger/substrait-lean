@@ -1,0 +1,69 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/union.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/union.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 6,
+  "skipped": 3
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 26,
+   "query": "b90e6b68f3e5fabf",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 40,
+   "query": "cc6d80d1dbe81bc1",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 70,
+   "query": "6f491a7aaff48001",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 108,
+   "query": "f7e2a697f9fe5f9e",
+   "cls": "skipped",
+   "reason": "setup: p1 not read"
+  },
+  {
+   "line": 124,
+   "query": "8b644f9c47f24e13",
+   "cls": "refused",
+   "construct": "function var_map"
+  },
+  {
+   "line": 151,
+   "query": "d516b2d2b0650e0f",
+   "cls": "refused",
+   "construct": "function array"
+  },
+  {
+   "line": 186,
+   "query": "2518324552578dc9",
+   "cls": "skipped",
+   "reason": "setup: t3 not read"
+  },
+  {
+   "line": 199,
+   "query": "0f138496513c9acf",
+   "cls": "skipped",
+   "reason": "setup: t3 not read"
+  },
+  {
+   "line": 211,
+   "query": "54fc9b2a48d3417a",
+   "cls": "refused",
+   "construct": "function nullif"
+  }
+ ]
+}

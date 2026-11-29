@@ -1,0 +1,81 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/postgreSQL/limit.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/postgreSQL/limit.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 11
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "4eb7a4db880e7a84",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 13,
+   "query": "964f70ced4899cf1",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 27,
+   "query": "0668907736934f6c",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 38,
+   "query": "475753026886a052",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 50,
+   "query": "04f564e9edf59d39",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 60,
+   "query": "6fb7c358f4cc7707",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 80,
+   "query": "9d9b727a84b29c82",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 99,
+   "query": "9563a90231702e96",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 128,
+   "query": "4f6ddbe1c186809f",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 151,
+   "query": "b9c7ce6c91fdb049",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 182,
+   "query": "8acc9637102e9942",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  }
+ ]
+}

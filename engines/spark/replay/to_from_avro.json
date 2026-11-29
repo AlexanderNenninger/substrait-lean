@@ -1,0 +1,45 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/to_from_avro.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/to_from_avro.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 1,
+  "skipped": 4
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 29,
+   "query": "fdb4cdfe44ad6b83",
+   "cls": "skipped",
+   "reason": "setup: t not read"
+  },
+  {
+   "line": 53,
+   "query": "67b5062714166e7e",
+   "cls": "skipped",
+   "reason": "setup: t not read"
+  },
+  {
+   "line": 77,
+   "query": "e1057cf82fd3ea18",
+   "cls": "skipped",
+   "reason": "setup: t not read"
+  },
+  {
+   "line": 101,
+   "query": "a53979dad3f03710",
+   "cls": "skipped",
+   "reason": "setup: t not read"
+  },
+  {
+   "line": 116,
+   "query": "c40ceff7c4497963",
+   "cls": "refused",
+   "construct": "DOT"
+  }
+ ]
+}

@@ -1,0 +1,159 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/postgreSQL/interval.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/postgreSQL/interval.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 10,
+  "skipped": 14
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "9eb7d5ab28cb6706",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 10,
+   "query": "70eb839fb185ab9a",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 18,
+   "query": "44433cbe62b2546f",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 26,
+   "query": "a04e9a861f1e1ea9",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 34,
+   "query": "8fbd47fdf2df6af5",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 42,
+   "query": "acc5e023712afef9",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 50,
+   "query": "dbd60ef556373f9f",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 58,
+   "query": "625da1e5fd9834f0",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 66,
+   "query": "7f376a45376a329c",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 74,
+   "query": "789d40110b5fcff5",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 82,
+   "query": "d888fccfd903e259",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 90,
+   "query": "b8732cda7fdf7161",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 98,
+   "query": "271c2313473de171",
+   "cls": "refused",
+   "construct": "INTERVAL"
+  },
+  {
+   "line": 123,
+   "query": "aeff01bef109808e",
+   "cls": "refused",
+   "construct": "INTERVAL"
+  },
+  {
+   "line": 148,
+   "query": "67010b034a39bf30",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 156,
+   "query": "8579a793c01716aa",
+   "cls": "refused",
+   "construct": "INTERVAL"
+  },
+  {
+   "line": 181,
+   "query": "1f0e19fe50838b79",
+   "cls": "refused",
+   "construct": "INTERVAL"
+  },
+  {
+   "line": 206,
+   "query": "9f8715608d8372ae",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 214,
+   "query": "9e1f08ed41225e91",
+   "cls": "refused",
+   "construct": "INTERVAL"
+  },
+  {
+   "line": 239,
+   "query": "1d59717b1c51843e",
+   "cls": "refused",
+   "construct": "INTERVAL"
+  },
+  {
+   "line": 264,
+   "query": "1b97e3dc69837474",
+   "cls": "refused",
+   "construct": "INTERVAL"
+  },
+  {
+   "line": 289,
+   "query": "f3627100211fd3a6",
+   "cls": "refused",
+   "construct": "INTERVAL"
+  },
+  {
+   "line": 314,
+   "query": "592c9c00757d709a",
+   "cls": "refused",
+   "construct": "INTERVAL"
+  },
+  {
+   "line": 339,
+   "query": "05e7879c3dbc0a69",
+   "cls": "refused",
+   "construct": "INTERVAL"
+  }
+ ]
+}

@@ -1,0 +1,81 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/try_datetime_functions.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/try_datetime_functions.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 4,
+  "skipped": 7
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "470415a7c951ed32",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 10,
+   "query": "5b33080aaa8a1ee6",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 18,
+   "query": "c386a1c8bffd873f",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 26,
+   "query": "316982ec72a54a98",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 34,
+   "query": "97e6d204c2abd192",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 42,
+   "query": "3b2f7e5df04e8431",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 59,
+   "query": "c710108b9f6eccbd",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 67,
+   "query": "fee7fbb65b5b1360",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 93,
+   "query": "3f8275ed8b250c29",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 101,
+   "query": "0e8a02a7693940a1",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 109,
+   "query": "61c16eec5cfda270",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  }
+ ]
+}

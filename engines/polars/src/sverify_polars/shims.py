@@ -28,6 +28,7 @@ from dataclasses import dataclass
 
 import polars as pl
 
+from sverify._unsupported import unstated_sort
 from sverify_polars import lowering
 
 I64_MIN, I64_MAX = -(2**63), 2**63 - 1
@@ -80,8 +81,6 @@ SHIMS: tuple[Shim, ...] = (
     Shim("one_zero", "zero_sign", "ONE_ZERO, also as a group key: on read and after each "
          "operation that can give -0.0", "IEEE: -0.0 kept; a group's key is its first zero",
          "polars-zero-sign-streaming", "expression"),
-    Shim("strpos_chars", "negative_start", "1-based characters, 0 when absent",
-         "str.find: 0-based bytes, NULL when absent", "polars-strpos", "expression"),
     Shim("substring_wrap", "negative_start", "WRAP_FROM_END",
          "str.slice: a negative offset counts from the end, by characters",
          "polars-substring", "expression"),
@@ -113,23 +112,23 @@ GUARDS: tuple[Guard, ...] = (
 # --- Sorts ---------------------------------------------------------------------
 
 #: `(descending, nulls_last)` per Substrait direction. Polars puts NULLs first
-#: in both directions by default (polars-null-order), so every key states its
-#: placement. An `UNSPECIFIED` direction (or none: protobuf's JSON leaves the
-#: default out) is the model's default `SortKey`: ascending, NULLs last (D8).
-SORT_DIRECTIONS: dict[str | None, tuple[bool, bool]] = {
+#: in both directions by default (polars-null-order), so every key is written
+#: with its placement. A plan's open and clustered keys are stated before it
+#: reaches the writer (`sverify.engine.stated_plan`, `Rel.writeSorts`).
+SORT_DIRECTIONS: dict[str, tuple[bool, bool]] = {
     "SORT_DIRECTION_ASC_NULLS_FIRST": (False, False),
     "SORT_DIRECTION_ASC_NULLS_LAST": (False, True),
     "SORT_DIRECTION_DESC_NULLS_FIRST": (True, False),
     "SORT_DIRECTION_DESC_NULLS_LAST": (True, True),
-    "SORT_DIRECTION_UNSPECIFIED": (False, True),
-    None: (False, True),
 }
 
 
-def null_order(direction: str | None) -> tuple[bool, bool] | None:
-    """`(descending, nulls_last)` for a sort key's direction; None for one the
-    reference has no order for (`CLUSTERED`)."""
-    return SORT_DIRECTIONS.get(direction)
+def null_order(direction: str | None) -> tuple[bool, bool]:
+    """`(descending, nulls_last)` for a sort key's stated direction."""
+    d = SORT_DIRECTIONS.get(direction or "")
+    if d is None:
+        raise unstated_sort("Polars", direction)
+    return d
 
 
 #: Ties keep their input order, as `Rel.eval`'s stable `mergeSort` does. The
@@ -266,24 +265,6 @@ def decimal_div_half_away(x: pl.Expr, n: pl.Expr, k: int) -> tuple[pl.Expr, pl.E
 
 
 # --- Strings -------------------------------------------------------------------
-
-
-def strpos_chars(s: pl.Expr, t: pl.Expr) -> pl.Expr:
-    """`Text.strpos`: the 1-based character position of the first `t` in `s`,
-    0 where there is none, 1 for an empty `t`. Polars's `str.find` counts
-    bytes from 0 and is NULL where `t` is absent (polars-strpos); the
-    characters before the first `t` are the first part of a split."""
-    before = s.str.split(t).list.first().str.len_chars().cast(pl.Int64)
-    found = s.str.find(t, literal=True)
-    return (
-        pl.when(s.is_null() | t.is_null())
-        .then(None)
-        .when(t == "")
-        .then(pl.lit(1, pl.Int64))
-        .when(found.is_null())
-        .then(pl.lit(0, pl.Int64))
-        .otherwise(before + 1)
-    )
 
 
 def substring_wrap(start: pl.Expr, s: pl.Expr) -> pl.Expr:

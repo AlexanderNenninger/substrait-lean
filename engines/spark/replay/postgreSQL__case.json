@@ -1,0 +1,135 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/postgreSQL/case.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/postgreSQL/case.sql.out",
+ "summary": {
+  "agree": 6,
+  "disagree": 0,
+  "refused": 2,
+  "skipped": 13
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 104,
+   "query": "e019031132b84db1",
+   "cls": "agree"
+  },
+  {
+   "line": 115,
+   "query": "97fb05adfbab173c",
+   "cls": "agree"
+  },
+  {
+   "line": 126,
+   "query": "37b7a257a9c6f213",
+   "cls": "agree"
+  },
+  {
+   "line": 138,
+   "query": "1e35dba445a1fac5",
+   "cls": "agree"
+  },
+  {
+   "line": 150,
+   "query": "1578c3b721457fd7",
+   "cls": "agree"
+  },
+  {
+   "line": 163,
+   "query": "83ffc52499f79a93",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 173,
+   "query": "a00f0cd7de4d7e16",
+   "cls": "refused",
+   "construct": "DIV"
+  },
+  {
+   "line": 181,
+   "query": "4240ce01ab8efb93",
+   "cls": "refused",
+   "construct": "DIV"
+  },
+  {
+   "line": 189,
+   "query": "2d7fe30f580e3312",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 200,
+   "query": "83be62993d716e8a",
+   "cls": "agree"
+  },
+  {
+   "line": 208,
+   "query": "d26447213ab781f1",
+   "cls": "skipped",
+   "reason": "setup: CASE_TBL not read"
+  },
+  {
+   "line": 223,
+   "query": "85cc62105773546b",
+   "cls": "skipped",
+   "reason": "setup: CASE_TBL not read"
+  },
+  {
+   "line": 238,
+   "query": "22921d94e499f25e",
+   "cls": "skipped",
+   "reason": "setup: CASE_TBL not read"
+  },
+  {
+   "line": 256,
+   "query": "756b935c4cbf1ca1",
+   "cls": "skipped",
+   "reason": "setup: CASE_TBL not read"
+  },
+  {
+   "line": 274,
+   "query": "f7b011341651de14",
+   "cls": "skipped",
+   "reason": "setup: CASE_TBL not read"
+  },
+  {
+   "line": 282,
+   "query": "aa09abed138a8442",
+   "cls": "skipped",
+   "reason": "setup: CASE_TBL not read"
+  },
+  {
+   "line": 290,
+   "query": "a27d6bd32d95e29d",
+   "cls": "skipped",
+   "reason": "setup: CASE2_TBL not read"
+  },
+  {
+   "line": 322,
+   "query": "759f95897b742eb9",
+   "cls": "skipped",
+   "reason": "setup: CASE2_TBL not read"
+  },
+  {
+   "line": 333,
+   "query": "bcd3d6d41dc0da78",
+   "cls": "skipped",
+   "reason": "setup: CASE2_TBL not read"
+  },
+  {
+   "line": 366,
+   "query": "592e58550277f168",
+   "cls": "skipped",
+   "reason": "setup: CASE2_TBL not read"
+  },
+  {
+   "line": 377,
+   "query": "7161460ddddc2266",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  }
+ ]
+}

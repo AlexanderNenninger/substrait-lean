@@ -1,0 +1,63 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/unpivot.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/unpivot.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 6,
+  "skipped": 2
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 13,
+   "query": "1016833358179e94",
+   "cls": "refused",
+   "construct": "PIVOT"
+  },
+  {
+   "line": 28,
+   "query": "151309654b222ab5",
+   "cls": "refused",
+   "construct": "PIVOT"
+  },
+  {
+   "line": 44,
+   "query": "4d9830b363963493",
+   "cls": "refused",
+   "construct": "PIVOT"
+  },
+  {
+   "line": 70,
+   "query": "90fd39fef8ad66c7",
+   "cls": "refused",
+   "construct": "PIVOT"
+  },
+  {
+   "line": 85,
+   "query": "d4c2d0603a723561",
+   "cls": "refused",
+   "construct": "PIVOT"
+  },
+  {
+   "line": 101,
+   "query": "4bbf0a758a0f12f7",
+   "cls": "refused",
+   "construct": "PIVOT"
+  },
+  {
+   "line": 128,
+   "query": "66d5f08fbd64129c",
+   "cls": "skipped",
+   "reason": "setup: mixedTypeValues not read"
+  },
+  {
+   "line": 145,
+   "query": "f4eaba994ef1cfbf",
+   "cls": "skipped",
+   "reason": "setup: mixedTypeValues not read"
+  }
+ ]
+}

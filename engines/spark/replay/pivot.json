@@ -1,0 +1,201 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/pivot.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/pivot.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 22,
+  "skipped": 9
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 38,
+   "query": "61bc6611a3b97e11",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 53,
+   "query": "de05a56565d513eb",
+   "cls": "refused",
+   "construct": "PIVOT"
+  },
+  {
+   "line": 66,
+   "query": "801ac2c6fece14fb",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 81,
+   "query": "cd9d2d2f8a5f4d60",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 95,
+   "query": "d4ce6b37e09e739e",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 109,
+   "query": "b0b3479471b0ad47",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 128,
+   "query": "9301a59a091ee2f0",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 145,
+   "query": "5299f3d8fd70279f",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 162,
+   "query": "bcb549ca21c79eb6",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 177,
+   "query": "2c7a4656cdda4145",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 192,
+   "query": "c9252402f4dbaa48",
+   "cls": "refused",
+   "construct": "PIVOT"
+  },
+  {
+   "line": 210,
+   "query": "f74d9fa993b6982d",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 230,
+   "query": "cc9853022641ed09",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 259,
+   "query": "eaa77691807ba309",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 274,
+   "query": "f9ddbba51232fa5d",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 299,
+   "query": "98c466d9c874d6c0",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 316,
+   "query": "0ef621f58b1a4ed4",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 333,
+   "query": "5e34d51f891c9ba0",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 358,
+   "query": "6d6c30649f6bc85e",
+   "cls": "refused",
+   "construct": "PIVOT"
+  },
+  {
+   "line": 385,
+   "query": "9084a44f578af522",
+   "cls": "refused",
+   "construct": "PIVOT"
+  },
+  {
+   "line": 404,
+   "query": "ff5b4a82fc0c77a9",
+   "cls": "skipped",
+   "reason": "setup: yearsWithComplexTypes not read"
+  },
+  {
+   "line": 421,
+   "query": "0169b0ecd80466f2",
+   "cls": "skipped",
+   "reason": "setup: yearsWithComplexTypes not read"
+  },
+  {
+   "line": 438,
+   "query": "29930d4dc8530b53",
+   "cls": "skipped",
+   "reason": "setup: yearsWithComplexTypes not read"
+  },
+  {
+   "line": 455,
+   "query": "5c3b586284f02bb0",
+   "cls": "skipped",
+   "reason": "setup: yearsWithComplexTypes not read"
+  },
+  {
+   "line": 472,
+   "query": "1ee6b59bc71afe1b",
+   "cls": "skipped",
+   "reason": "setup: yearsWithComplexTypes not read"
+  },
+  {
+   "line": 489,
+   "query": "2ccc84591422df28",
+   "cls": "skipped",
+   "reason": "setup: yearsWithComplexTypes not read"
+  },
+  {
+   "line": 506,
+   "query": "b6d1323700a5d58b",
+   "cls": "skipped",
+   "reason": "setup: yearsWithComplexTypes not read"
+  },
+  {
+   "line": 529,
+   "query": "211dbb82f525dd03",
+   "cls": "skipped",
+   "reason": "setup: yearsWithComplexTypes not read"
+  },
+  {
+   "line": 552,
+   "query": "b78e9c7708584d7a",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 567,
+   "query": "1b43ead77e7e627f",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 582,
+   "query": "40fb188ef1f70847",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  }
+ ]
+}

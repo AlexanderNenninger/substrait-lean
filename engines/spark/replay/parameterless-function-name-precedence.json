@@ -1,0 +1,75 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/parameterless-function-name-precedence.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/parameterless-function-name-precedence.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 10
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 18,
+   "query": "23a491c897429893",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 26,
+   "query": "a6e31bfc1568c428",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 34,
+   "query": "2edf286bf6e75d7b",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 42,
+   "query": "15883774e10d2549",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 58,
+   "query": "efa12f771324f079",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 74,
+   "query": "133cde635076ad3b",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 83,
+   "query": "3d8b136dce0884a0",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 92,
+   "query": "0f32d4f1345350dd",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 101,
+   "query": "3e1063c2c34dc54f",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 110,
+   "query": "69b01adede3f061e",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  }
+ ]
+}

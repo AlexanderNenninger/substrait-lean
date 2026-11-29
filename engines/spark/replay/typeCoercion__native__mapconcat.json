@@ -1,0 +1,57 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/typeCoercion/native/mapconcat.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/typeCoercion/native/mapconcat.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 7
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 44,
+   "query": "1cae1ddbeba4864c",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  },
+  {
+   "line": 68,
+   "query": "f42d49ae16ffe9a6",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  },
+  {
+   "line": 102,
+   "query": "c6e9e29601876073",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  },
+  {
+   "line": 128,
+   "query": "13d8449d214a5586",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  },
+  {
+   "line": 154,
+   "query": "691a3d02b4aebf49",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  },
+  {
+   "line": 180,
+   "query": "6f7b5d71dee94b97",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  },
+  {
+   "line": 206,
+   "query": "64aa657b5ba73575",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  }
+ ]
+}

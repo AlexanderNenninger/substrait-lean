@@ -1,0 +1,114 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/order-by-alias.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/order-by-alias.sql.out",
+ "summary": {
+  "agree": 3,
+  "disagree": 0,
+  "refused": 11,
+  "skipped": 3
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 12,
+   "query": "6b0fe8fa18f918a1",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 28,
+   "query": "145461136a8c7e98",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 44,
+   "query": "71e630ff5763dc22",
+   "cls": "refused",
+   "construct": "ORDERED"
+  },
+  {
+   "line": 60,
+   "query": "27efa873b3996423",
+   "cls": "refused",
+   "construct": "ORDERED"
+  },
+  {
+   "line": 76,
+   "query": "7aab11f43126d681",
+   "cls": "refused",
+   "construct": "function concat_ws"
+  },
+  {
+   "line": 92,
+   "query": "7a83147f0b9f8c1a",
+   "cls": "agree"
+  },
+  {
+   "line": 108,
+   "query": "b875725f1d5d3f72",
+   "cls": "agree"
+  },
+  {
+   "line": 124,
+   "query": "fa43969ef65b61aa",
+   "cls": "agree"
+  },
+  {
+   "line": 132,
+   "query": "3b4e88eab3d94863",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 148,
+   "query": "09bccbbf64c593b9",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 167,
+   "query": "6204fb9d0186be8e",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 189,
+   "query": "05bfca7fe62d698a",
+   "cls": "refused",
+   "construct": "function exists"
+  },
+  {
+   "line": 211,
+   "query": "77b282301783a108",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 234,
+   "query": "82f33465e665440b",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 242,
+   "query": "4c6a7cd177b97503",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 250,
+   "query": "2c9a88ffe92123f5",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 258,
+   "query": "3a14b96c28dfc40f",
+   "cls": "refused",
+   "construct": "VALUES"
+  }
+ ]
+}

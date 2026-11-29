@@ -93,7 +93,9 @@ Within a Python process or a command, one checker process answers every
 request. A request that a time budget or an interrupt stops ends that
 process, and the next request starts another.
 
-## The command line
+<a id="the-command-line"></a>
+
+## Command line
 
 The `sverify` command checks, fixes and runs a pipeline's file from a
 shell, a CI job or an agent:

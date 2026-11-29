@@ -1,0 +1,27 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/view-conf.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/view-conf.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 2
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 36,
+   "query": "e4640de2940cefd3",
+   "cls": "skipped",
+   "reason": "setup: view_ansi not read"
+  },
+  {
+   "line": 76,
+   "query": "a1cbbd7130b15abc",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  }
+ ]
+}

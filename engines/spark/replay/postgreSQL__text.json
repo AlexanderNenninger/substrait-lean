@@ -1,0 +1,242 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/postgreSQL/text.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/postgreSQL/text.sql.out",
+ "summary": {
+  "agree": 1,
+  "disagree": 0,
+  "refused": 32,
+  "skipped": 5
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "0c306155266e2abe",
+   "cls": "refused",
+   "construct": "function cast"
+  },
+  {
+   "line": 10,
+   "query": "d104506d370ef92d",
+   "cls": "refused",
+   "construct": "function cast"
+  },
+  {
+   "line": 42,
+   "query": "ef536a0ad2693db4",
+   "cls": "agree"
+  },
+  {
+   "line": 51,
+   "query": "2ff08ad8540f92e5",
+   "cls": "refused",
+   "construct": "function length"
+  },
+  {
+   "line": 59,
+   "query": "902073352520b9bc",
+   "cls": "refused",
+   "construct": "function cast"
+  },
+  {
+   "line": 84,
+   "query": "992dcdea994578cb",
+   "cls": "refused",
+   "construct": "function ||"
+  },
+  {
+   "line": 109,
+   "query": "7d4b9381d1a4fbfd",
+   "cls": "refused",
+   "construct": "LITERAL"
+  },
+  {
+   "line": 117,
+   "query": "59a03b3b81c742b4",
+   "cls": "refused",
+   "construct": "function concat"
+  },
+  {
+   "line": 128,
+   "query": "6b53b1c11849c6cf",
+   "cls": "refused",
+   "construct": "function concat"
+  },
+  {
+   "line": 136,
+   "query": "ac63ba55927c095d",
+   "cls": "refused",
+   "construct": "function concat_ws"
+  },
+  {
+   "line": 144,
+   "query": "f2d35e368cd8ce2e",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 152,
+   "query": "a37b812240bf45f9",
+   "cls": "refused",
+   "construct": "function concat_ws"
+  },
+  {
+   "line": 160,
+   "query": "2ff097a798b4b910",
+   "cls": "refused",
+   "construct": "function concat_ws"
+  },
+  {
+   "line": 168,
+   "query": "2a1520fa47e74631",
+   "cls": "refused",
+   "construct": "function concat_ws"
+  },
+  {
+   "line": 176,
+   "query": "c956bf454b4e650a",
+   "cls": "refused",
+   "construct": "function reverse"
+  },
+  {
+   "line": 184,
+   "query": "e5c1af53853d8635",
+   "cls": "refused",
+   "construct": "function left"
+  },
+  {
+   "line": 202,
+   "query": "e2182964066a1cf0",
+   "cls": "refused",
+   "construct": "function format"
+  },
+  {
+   "line": 213,
+   "query": "eda13b045a7d6a6c",
+   "cls": "refused",
+   "construct": "function format"
+  },
+  {
+   "line": 221,
+   "query": "b4f3156b4dc22347",
+   "cls": "refused",
+   "construct": "function format"
+  },
+  {
+   "line": 229,
+   "query": "0bf43ee3f8d700cc",
+   "cls": "refused",
+   "construct": "function format"
+  },
+  {
+   "line": 237,
+   "query": "889ef35ac6f4d5ea",
+   "cls": "refused",
+   "construct": "function format"
+  },
+  {
+   "line": 245,
+   "query": "d0de21cbb1b2eb8a",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 254,
+   "query": "9bbbb10060fa0516",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 263,
+   "query": "70b5d4e7a6e88d94",
+   "cls": "refused",
+   "construct": "function format"
+  },
+  {
+   "line": 271,
+   "query": "0c60c9b6a8ca9f60",
+   "cls": "refused",
+   "construct": "function format"
+  },
+  {
+   "line": 279,
+   "query": "e55ef545907b2904",
+   "cls": "refused",
+   "construct": "function format"
+  },
+  {
+   "line": 287,
+   "query": "4e0b5cb310c1ceb4",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 296,
+   "query": "d2ffd1084e2a343b",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 305,
+   "query": "3abe85b7edab9e4d",
+   "cls": "refused",
+   "construct": "function format"
+  },
+  {
+   "line": 328,
+   "query": "2a504f5b3973ef5c",
+   "cls": "refused",
+   "construct": "function format"
+  },
+  {
+   "line": 336,
+   "query": "2f020bc516516b8e",
+   "cls": "refused",
+   "construct": "function format"
+  },
+  {
+   "line": 344,
+   "query": "4472652b03ddf4a7",
+   "cls": "refused",
+   "construct": "function format"
+  },
+  {
+   "line": 352,
+   "query": "efd30a82d4b20960",
+   "cls": "refused",
+   "construct": "function format"
+  },
+  {
+   "line": 360,
+   "query": "f0bed9c07fc6d717",
+   "cls": "refused",
+   "construct": "function format"
+  },
+  {
+   "line": 368,
+   "query": "e08d45e9d3e8f082",
+   "cls": "refused",
+   "construct": "function format"
+  },
+  {
+   "line": 376,
+   "query": "09411539e7e8c473",
+   "cls": "refused",
+   "construct": "function format"
+  },
+  {
+   "line": 384,
+   "query": "679f61e7a5daaa99",
+   "cls": "refused",
+   "construct": "function format"
+  },
+  {
+   "line": 392,
+   "query": "62a566c56db14f94",
+   "cls": "refused",
+   "construct": "function format"
+  }
+ ]
+}

@@ -259,7 +259,18 @@ PLUGIN = ProfilePlugin(
     # `collect()` of an unordered list (the dialect refuses an ordered one), and
     # `group_concat` (spark-string-agg).
     functions=frozenset(
-        {"array_agg", "string_agg", "covar_samp", "covar_pop", "corr", "sverify_pair"}
+        {
+            "array_agg",
+            "string_agg",
+            "covar_samp",
+            "covar_pop",
+            "corr",
+            "sverify_pair",
+            "md5",
+            "sha256",
+            "regexp_extract",
+            "regexp_replace",
+        }
     ),
     # The variance over a frame: Spark's own `VAR_*` and `STDDEV_*` (spark-var-stddev).
     window_functions=frozenset({"variance", "std_dev"}),

@@ -1,0 +1,93 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/struct.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/struct.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 7,
+  "skipped": 6
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 14,
+   "query": "591a625c5aa4fedb",
+   "cls": "refused",
+   "construct": "function struct"
+  },
+  {
+   "line": 22,
+   "query": "6731fcea8e5f7f93",
+   "cls": "refused",
+   "construct": "function struct"
+  },
+  {
+   "line": 30,
+   "query": "f26af81db6fb444f",
+   "cls": "skipped",
+   "reason": "setup: tbl_x not read"
+  },
+  {
+   "line": 40,
+   "query": "445844ce427d93dc",
+   "cls": "skipped",
+   "reason": "setup: tbl_x not read"
+  },
+  {
+   "line": 50,
+   "query": "9e9473308000914f",
+   "cls": "skipped",
+   "reason": "setup: tbl_x not read"
+  },
+  {
+   "line": 60,
+   "query": "33ad6ff68c1473b7",
+   "cls": "skipped",
+   "reason": "setup: tbl_x not read"
+  },
+  {
+   "line": 70,
+   "query": "9f8bae26a5a4a198",
+   "cls": "skipped",
+   "reason": "setup: tbl_x not read"
+  },
+  {
+   "line": 80,
+   "query": "c191369175fa2477",
+   "cls": "skipped",
+   "reason": "setup: tbl_x not read"
+  },
+  {
+   "line": 90,
+   "query": "d2416061ba18539d",
+   "cls": "refused",
+   "construct": "function struct"
+  },
+  {
+   "line": 98,
+   "query": "f60e3f50407afb02",
+   "cls": "refused",
+   "construct": "function struct"
+  },
+  {
+   "line": 106,
+   "query": "9f99c7c25bba9fc3",
+   "cls": "refused",
+   "construct": "function struct"
+  },
+  {
+   "line": 114,
+   "query": "37c36c4d49ff6d70",
+   "cls": "refused",
+   "construct": "function struct"
+  },
+  {
+   "line": 122,
+   "query": "ca73e6bdce974b06",
+   "cls": "refused",
+   "construct": "function struct"
+  }
+ ]
+}

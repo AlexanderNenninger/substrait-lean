@@ -1,0 +1,135 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/postgreSQL/window_part3.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/postgreSQL/window_part3.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 9,
+  "skipped": 11
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 88,
+   "query": "992a4a4ec4aafcf3",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 118,
+   "query": "347e92757acd2895",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 148,
+   "query": "e43da806b5b19231",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 187,
+   "query": "3ff3ae121653b91b",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 226,
+   "query": "d0da94d08e023db8",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 250,
+   "query": "09d579ba32e53782",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 274,
+   "query": "911ea00d8b9f9729",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 285,
+   "query": "b30a493b1eca3ba8",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 296,
+   "query": "8af71b55286c9179",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 307,
+   "query": "e92bd9850b207932",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 315,
+   "query": "706376aff771b7ff",
+   "cls": "skipped",
+   "reason": "setup: empsalary not read"
+  },
+  {
+   "line": 330,
+   "query": "289338f49f0de1fb",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 353,
+   "query": "877f90937505fcd0",
+   "cls": "skipped",
+   "reason": "setup: empsalary not read"
+  },
+  {
+   "line": 376,
+   "query": "241656e5b19f6949",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 392,
+   "query": "0f0416b94b9c9c28",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 407,
+   "query": "24b99b560d5a3147",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 422,
+   "query": "e31f8ee9a6158d40",
+   "cls": "skipped",
+   "reason": "setup: no table tenk1"
+  },
+  {
+   "line": 438,
+   "query": "fa6db8299d3bb96f",
+   "cls": "skipped",
+   "reason": "setup: empsalary not read"
+  },
+  {
+   "line": 460,
+   "query": "65d0c10ac4854f7d",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 485,
+   "query": "f9b60ae58d1dccd8",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  }
+ ]
+}

@@ -1085,6 +1085,10 @@ class Postcondition:
             why += ", where a column it reads is NULL"
         elif self.nullable:
             why += f", where {', '.join(self.nullable)} is NULL"
+        if "NULL" in bad and (cols := _ISNAN.findall(self.label)):
+            # `isnan()` of NULL is NULL (D74), as every predicate of a NULL is.
+            spell = ", ".join(f"`(~_.{c}.isnan()).fill_null(True)`" for c in dict.fromkeys(cols))
+            why += f"; isnan() of NULL is NULL: where a NULL may pass, write {spell}"
         return why
 
     @property
@@ -1099,6 +1103,10 @@ class Postcondition:
         if self.checked:
             mark += f"; {DATA_CHECK}"
         return mark
+
+
+#: The columns a condition's label calls `isnan()` on (`~_.v.isnan()`).
+_ISNAN = re.compile(r"_\.(\w+)\.isnan\(\)")
 
 
 #: How a report marks a postcondition `on_unproved="check"` checks on data.

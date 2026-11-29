@@ -1,0 +1,112 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/intersect-all.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/intersect-all.sql.out",
+ "summary": {
+  "agree": 5,
+  "disagree": 0,
+  "refused": 5,
+  "skipped": 7
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 33,
+   "query": "4d900cee83a30302",
+   "cls": "agree"
+  },
+  {
+   "line": 47,
+   "query": "e95e04596ff1ec5a",
+   "cls": "agree"
+  },
+  {
+   "line": 60,
+   "query": "58ba0f0804e59930",
+   "cls": "agree"
+  },
+  {
+   "line": 70,
+   "query": "e7d815b7aaee86f9",
+   "cls": "agree"
+  },
+  {
+   "line": 80,
+   "query": "ac6362fb80d1c720",
+   "cls": "refused",
+   "construct": "function try_cast"
+  },
+  {
+   "line": 90,
+   "query": "c51ec922b838b376",
+   "cls": "refused",
+   "construct": "function array"
+  },
+  {
+   "line": 119,
+   "query": "36707ff2b290dfff",
+   "cls": "refused",
+   "construct": "INTERSECT"
+  },
+  {
+   "line": 146,
+   "query": "fbc1638903acfcc8",
+   "cls": "agree"
+  },
+  {
+   "line": 162,
+   "query": "c66c40e7bb167ae7",
+   "cls": "refused",
+   "construct": "INTERSECT"
+  },
+  {
+   "line": 181,
+   "query": "41bf233e8248ccd2",
+   "cls": "refused",
+   "construct": "INTERSECT"
+  },
+  {
+   "line": 215,
+   "query": "266b36aff4009097",
+   "cls": "skipped",
+   "reason": "setup: tab1 not read"
+  },
+  {
+   "line": 243,
+   "query": "8b6b980bd6fc404f",
+   "cls": "skipped",
+   "reason": "setup: tab1 not read"
+  },
+  {
+   "line": 263,
+   "query": "50b49fc55e79ab85",
+   "cls": "skipped",
+   "reason": "setup: tab1 not read"
+  },
+  {
+   "line": 283,
+   "query": "c66c40e7bb167ae7",
+   "cls": "skipped",
+   "reason": "setup: tab1 not read"
+  },
+  {
+   "line": 301,
+   "query": "fe45dc9c739783ed",
+   "cls": "skipped",
+   "reason": "setup: tab1 not read"
+  },
+  {
+   "line": 333,
+   "query": "6468e2aea37380b6",
+   "cls": "skipped",
+   "reason": "setup: tab3 not read"
+  },
+  {
+   "line": 345,
+   "query": "0696b8afb8161c01",
+   "cls": "skipped",
+   "reason": "setup: tab3 not read"
+  }
+ ]
+}

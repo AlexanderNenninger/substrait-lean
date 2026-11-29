@@ -8,7 +8,6 @@ import ibis
 import ibis.expr.types as ir
 
 from sverify_dev.coverage_cases._common import (
-    DUCKDB_ONLY,
     Case,
     R,
     V,
@@ -64,12 +63,15 @@ CASE_MAPPING = {"snowflake": "case mapping is recorded privately"}
 REFUSED: dict[str, dict[str, str]] = {
     "upper": CASE_MAPPING,
     "capitalize": CASE_MAPPING,
-    # DuckDB only until the generated lowerings (#271).
-    "re_extract": DUCKDB_ONLY,
-    "re_replace": DUCKDB_ONLY,
-    "hexdigest": DUCKDB_ONLY,
-    # Polars has no levenshtein (polars-string-functions-missing, #1270).
-    "levenshtein": {"polars": "no levenshtein"},
+    "re_extract": {"snowflake": "Snowflake is out of tree"},
+    "re_replace": {"snowflake": "Snowflake is out of tree"},
+    # Polars has no digests (polars-string-functions-missing).
+    "hexdigest": {
+        "polars": "polars-string-functions-missing",
+        "snowflake": "Snowflake is out of tree",
+    },
+    # Polars has no levenshtein (#1270).
+    "levenshtein": {"polars": "polars-string-functions-missing"},
 }
 
 NO_DUCKDB_SQL = {

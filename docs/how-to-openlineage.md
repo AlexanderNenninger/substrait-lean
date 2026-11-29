@@ -33,6 +33,8 @@ stored = shop_orders.pipe(paid_orders).write(paid_sink)
 stored.refresh(lineage=openlineage.Lineage("events.jsonl", namespace="shop"))
 ```
 
+## Targets
+
 The target is a file (JSON lines), `"console"`, a URL such as
 `"http://marquez:5000"`, or `True` for the OpenLineage client's
 configuration (`openlineage.yml`, `OPENLINEAGE_*`).
@@ -45,11 +47,14 @@ sverify refresh pipelines/orders.py:paid --lineage http://marquez:5000
 Sverify sends nothing and opens no connection unless a refresh gets
 `lineage=` (`--lineage` on the command line). `OPENLINEAGE_DISABLED=true`
 turns it off again, `OPENLINEAGE_NAMESPACE` sets the jobs' namespace and
-`OPENLINEAGE_API_KEY` a bearer token (`api_key=` takes a `Secret`). A target that fails warns with
+`OPENLINEAGE_API_KEY` a bearer token (`api_key=` takes a `Secret`).
+A target that fails warns with
 `openlineage.LineageWarning`, and the refresh goes on. The file, console
 and HTTP targets need nothing; `lineage=True` reads the OpenLineage
 client's configuration (any of its transports, Kafka included) and needs
 `pip install 'sverify[openlineage]'`.
+
+## Events
 
 Each node is a job named after the node, and each refresh of it a run:
 START, then COMPLETE, or FAIL with the error (a node held by a failed
@@ -61,7 +66,7 @@ nodes it reads, at their versions, with the `schema`, `dataSource` and
 `dataSource`, `version`, `outputStatistics`, the postconditions checked on
 the data as `dataQualityAssertions`, and two more facets:
 
-- `columnLineage`, from the plan Lean checked: each output column with the
+- `columnLineage`, from the plan the checker proved: each output column with the
   input columns it is copied (`IDENTITY`), computed (`TRANSFORMATION`) or
   aggregated (`AGGREGATION`) from, and the columns that pick the rows
   (`FILTER`, `JOIN`, `GROUP_BY`, `SORT`, `WINDOW`);
@@ -82,6 +87,8 @@ Datasets are named by OpenLineage's conventions: a Delta table in object
 storage is `s3://bucket` and its path, a local one `file` and its absolute
 path, an Iceberg table `iceberg://<catalog>` and its identifier, and other
 sources `sverify` and their name.
+
+## Reading upstream lineage
 
 `openlineage.read(path)` reads events from a JSON lines file (or a list of
 events), and `openlineage.marquez(url, namespace, name)` reads a dataset
@@ -112,13 +119,17 @@ print(upstream.verified, doubled_paid.verify(paid=upstream.schema).verdict)
 # True proved
 ```
 
+## Marquez and DataHub
+
 The tests validate every emitted event and facet against OpenLineage's
 published JSON schemas and check a refresh's events against Marquez: the job,
 its input and output datasets, the completed run and the contract facet.
 `python/scripts/marquez.sh start` runs Marquez 0.51.1 and its Postgres in
 containers, with the API on port 5000, and
 `SVERIFY_MARQUEZ_URL=http://localhost:5000 pytest tests/test_openlineage.py -k marquez`
-runs the check; CI runs it on main and in the merge queue. DataHub takes OpenLineage events at
+runs the check; CI runs it on main and in the merge queue.
+
+DataHub takes OpenLineage events at
 `/openapi/openlineage/api/v1/lineage` on its GMS, so its target is the
 GMS's URL with that prefix, such as
 `Lineage("http://datahub-gms:8080/openapi/openlineage", api_key=token)` with a

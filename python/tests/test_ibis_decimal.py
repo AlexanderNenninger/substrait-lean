@@ -19,6 +19,7 @@ from ibis import _
 from sverify.contracts import decode_double
 from sverify.engine import connect, put_table, run_plan, written_plan
 from sverify.ibis_substrait import exact, to_substrait
+from sverify.plan_json import Unsupported
 from sverify.testing import inline_tables, lean_values
 
 li = ibis.table(
@@ -89,6 +90,46 @@ def con():
     return c
 
 
+#: A 38-digit decimal beside a narrow one, for the type of a CASE of both (#2693).
+_BIG = D("-9999999999999999999999999999.4999443457")
+_CASE_ROWS = [(True, D("1.00"), D("1.0")), (False, D("2.00"), _BIG), (False, None, D("3"))]
+
+
+@pytest.mark.parametrize("label", ["sum of a case", "constant plus a case"])
+def test_a_decimal_case_has_its_widest_branchs_digits(label):
+    """The parser typed a CASE by its first branch: `ifelse(b, d2, dw)` as
+    `DECIMAL(18, 10)`, so a `SUM` or `+` of it overflowed on `dw`'s 38 digits,
+    where Ibis on DuckDB gives the value (#2693)."""
+    import duckdb
+
+    t = ibis.table({"b": "boolean", "d2": "decimal(10, 2)", "dw": "decimal(38, 10)"}, name="t")
+    wide: Any = ibis.ifelse(t.b, t.d2, t.dw)
+    narrow: Any = ibis.ifelse(ibis.literal(False), ibis.literal(D("1.5")), t.dw)
+    one_half: Any = ibis.literal(D("1.5"))
+    e = {
+        "sum of a case": t.aggregate(r=wide.sum()),
+        "constant plus a case": t.select(r=one_half + narrow),
+    }[label]
+    data = pa.table(
+        {
+            "b": [r[0] for r in _CASE_ROWS],
+            "d2": pa.array([r[1] for r in _CASE_ROWS], pa.decimal128(10, 2)),
+            "dw": pa.array([r[2] for r in _CASE_ROWS], pa.decimal128(38, 10)),
+        }
+    )
+    dc = duckdb.connect()
+    dc.register("t", data)
+    want = sorted(
+        tuple(r.values()) for r in ibis.duckdb.from_connection(dc).to_pyarrow(e).to_pylist()
+    )
+    plan = json.dumps(to_substrait(e))
+    lean = sorted(lean_values(json.dumps(inline_tables(json.loads(plan), {"t": _CASE_ROWS}))))
+    c = connect()
+    put_table(c, "t", data)
+    ran = sorted(tuple(r.values()) for r in run_plan(c, written_plan(plan), "duckdb").to_pylist())
+    assert lean == ran == want
+
+
 @pytest.mark.parametrize("label", list(CASES))
 def test_plans_mean_what_ibis_sql_means(con, label):
     expr = CASES[label]()
@@ -103,6 +144,17 @@ def test_plans_mean_what_ibis_sql_means(con, label):
     plan = inline_tables(to_substrait(expr), {"li": ROWS})
     got = rows(lean_values(json.dumps(plan)))
     assert got == rows([tuple(r.values()) for r in duck.to_pylist()])
+
+
+@pytest.mark.parametrize("rounding", ["floor", "ceil", "round"])
+def test_a_rounded_decimal_constant_in_a_branch_is_refused_with_a_reason(rounding):
+    """Ibis types `floor`, `ceil` and `round` of a decimal constant as a decimal of
+    unknown precision; as a branch of `fill_null` the producer raised a TypeError
+    computing the common type (#2691)."""
+    t = ibis.table({"i": "int64"}, name="t")
+    e = t.select(r=getattr(ibis.literal(D("1.5")), rounding)().fill_null(0))
+    with pytest.raises(Unsupported, match="unknown precision"):
+        to_substrait(e)
 
 
 def test_decimal_arithmetic_is_exact():
@@ -183,3 +235,28 @@ def test_duckdb_runs_decimal_plans_as_the_reference(con_ed, label):
     lean = rows(lean_values(json.dumps(inlined)))
     assert on_tables == lean
     assert duckdb(inlined) == lean
+
+
+#: A decimal constant past the 28 digits of Python's default context.
+WIDE = D("-9999999999999999999999999999999.99")
+
+
+@pytest.mark.parametrize("label", ["coalesce", "case", "isin"])
+def test_a_constant_past_28_digits_is_brought_to_a_scale_exactly(label):
+    """`rescaled` tested a constant against its new scale in the default
+    context, which raised `InvalidOperation` past 28 digits (#2680); the plan
+    now gives what DuckDB runs."""
+    t = ibis.table({"a": "decimal(38, 4)", "i": "int64"}, name="t")
+    e = {
+        "coalesce": t.select(r=t.a.fill_null(WIDE)),
+        "case": t.select(r=ibis.cases((t.i > 0, t.a), else_=WIDE)),
+        "isin": t.select(r=t.a.isin([WIDE, D(1)])),
+    }[label]
+    rows = [(D("1.5000"), 1), (None, -1)]
+    c = connect()
+    put_table(
+        c, "t", pa.table({"a": pa.array([r[0] for r in rows], pa.decimal128(38, 4)), "i": [1, -1]})
+    )
+    plan = json.dumps(to_substrait(e))
+    lean = [r[0] for r in lean_values(json.dumps(inline_tables(json.loads(plan), {"t": rows})))]
+    assert run_plan(c, written_plan(plan), "duckdb").column(0).to_pylist() == lean

@@ -1,0 +1,105 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/postgreSQL/timestamp.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/postgreSQL/timestamp.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 2,
+  "skipped": 13
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 66,
+   "query": "9d6af8585445b907",
+   "cls": "skipped",
+   "reason": "setup: TIMESTAMP_TBL not read"
+  },
+  {
+   "line": 74,
+   "query": "22a880ba7cb4bfc5",
+   "cls": "skipped",
+   "reason": "setup: TIMESTAMP_TBL not read"
+  },
+  {
+   "line": 82,
+   "query": "e98caf8e9009f1e7",
+   "cls": "skipped",
+   "reason": "setup: TIMESTAMP_TBL not read"
+  },
+  {
+   "line": 138,
+   "query": "88250b2dfc75b132",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 150,
+   "query": "db626205aab294bc",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 161,
+   "query": "95e3a393738b5eb0",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 170,
+   "query": "aea3a26001d29387",
+   "cls": "skipped",
+   "reason": "setup: TIMESTAMP_TBL not read"
+  },
+  {
+   "line": 179,
+   "query": "2268b58d8848aa09",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 191,
+   "query": "0adfc97d8d588deb",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 201,
+   "query": "dd2c7b4adafbc9eb",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 213,
+   "query": "072ea8a626b7a431",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 226,
+   "query": "44fca0e85347accf",
+   "cls": "refused",
+   "construct": "function timestamp_trunc"
+  },
+  {
+   "line": 234,
+   "query": "5b7302edef85fa41",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 249,
+   "query": "c0523b6b50be843c",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 265,
+   "query": "7c9f57279ccc7312",
+   "cls": "refused",
+   "construct": "function timestamp_from_parts"
+  }
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/column-resolution-sort.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/column-resolution-sort.sql.out",
+ "summary": {
+  "agree": 1,
+  "disagree": 0,
+  "refused": 2,
+  "skipped": 0
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 18,
+   "query": "f62efb46b80c951b",
+   "cls": "agree"
+  },
+  {
+   "line": 27,
+   "query": "66b58f16cd14b5e0",
+   "cls": "refused",
+   "construct": "VAR"
+  },
+  {
+   "line": 36,
+   "query": "9818175cde7d121d",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  }
+ ]
+}

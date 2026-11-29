@@ -404,3 +404,67 @@ def test_assert_contract_takes_the_ibis_table_a_transform_returned():
         assert_contract(expr, data={"orders": [(1, -1)]})
     with pytest.raises(TypeError, match="has no contract"):
         assert_contract(orders)
+
+
+# -- inline_tables: the columns a plan reads, typed from the read --------------------
+
+
+def test_inline_tables_types_nested_values_from_the_columns():
+    """An empty list and a NULL take their column's type, and of rows given
+    by name only the columns the plan reads are inlined: the producer leaves
+    an unread struct column out of the read."""
+    import json
+
+    from sverify.ibis_substrait import to_substrait_json
+
+    t = ibis.table(
+        {"id": "int64", "ss": "array<string>", "st": "struct<a: int64, b: string>"}, name="t"
+    )
+    rows = [
+        {"id": 1, "ss": ["a", None], "st": {"a": 1, "b": "x"}},
+        {"id": 2, "ss": [], "st": None},
+        {"id": 3, "ss": None, "st": {"a": None, "b": None}},
+    ]
+
+    def lean(expr):
+        return testing.lean_values(
+            json.dumps(testing.inline_tables(json.loads(to_substrait_json(expr)), {"t": rows}))
+        )
+
+    assert sorted(lean(t.select("id", n=t.ss.length(), c=t.ss.contains("a")))) == [
+        (1, 2, True), (2, 0, False), (3, None, None)
+    ]  # fmt: skip
+    assert sorted(lean(t.select("id", a=t.st.a, b=t.st.b))) == [
+        (1, 1, "x"), (2, None, None), (3, None, None)
+    ]  # fmt: skip
+    # Tuples are the read's columns, in order: here the struct is not read.
+    plan = json.loads(to_substrait_json(t.select("id", n=t.ss.length())))
+    with pytest.raises(ValueError, match="reads 2 columns"):
+        testing.inline_tables(plan, {"t": [(1, ["a"], {"a": 1, "b": "x"})]})
+
+
+def test_inline_tables_reads_rows_and_structs_by_name():
+    """The schema's `names` list struct fields depth first, also inside a
+    list, so a column after `array<struct>` keeps its name; a struct given
+    as a dict is read by its field names, whatever the dict's order."""
+    import json
+
+    from sverify.ibis_substrait import to_substrait_json
+
+    t = ibis.table(
+        {
+            "l": "array<struct<w: int64, v: string>>",
+            "s": "struct<b: string, a: struct<c: int64, d: int64>>",
+            "k": "int64",
+        },
+        name="t",
+    )
+    rows = [
+        {"k": 1, "l": [{"v": "x", "w": 7}], "s": {"a": {"d": 4, "c": 3}, "b": "y"}},
+        {"k": 2, "l": [], "s": None},
+    ]
+    expr = t.select("k", n=t.l.length(), w=t.l[0].w, b=t.s.b, c=t.s.a.c, d=t.s.a.d)
+    plan = testing.inline_tables(json.loads(to_substrait_json(expr)), {"t": rows})
+    assert sorted(testing.lean_values(json.dumps(plan))) == [
+        (1, 1, 7, "y", 3, 4), (2, 0, None, None, None, None)
+    ]  # fmt: skip

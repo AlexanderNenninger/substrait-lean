@@ -258,7 +258,8 @@ def check (input : Json) : Except String Json := do
     return Json.mkObj ([
       ("mode", toJson (if linear then "linear" else "two_phase")),
       ("proved", toJson proved),
-      ("partial", writePlan schemas cat p (if linear then plan.names else colNames pk.length)),
-      ("combine", writePlan schemas' cat' q plan.names)] ++ bounds)
+      ("partial", writePlan schemas cat p.writeSorts
+        (if linear then plan.names else colNames pk.length)),
+      ("combine", writePlan schemas' cat' q.writeSorts plan.names)] ++ bounds)
 
 end Substrait.ShardCheck

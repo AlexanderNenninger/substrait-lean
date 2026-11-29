@@ -1,0 +1,39 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/typeCoercion/native/elt.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/typeCoercion/native/elt.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 4,
+  "skipped": 0
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "3a754e862af4d9b9",
+   "cls": "refused",
+   "construct": "function elt"
+  },
+  {
+   "line": 28,
+   "query": "f3782420989e5d65",
+   "cls": "refused",
+   "construct": "function elt"
+  },
+  {
+   "line": 61,
+   "query": "bdf2d1e398f1a42d",
+   "cls": "refused",
+   "construct": "function elt"
+  },
+  {
+   "line": 92,
+   "query": "98db63f66fca7c37",
+   "cls": "refused",
+   "construct": "function elt"
+  }
+ ]
+}

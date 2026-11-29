@@ -1,0 +1,45 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/subquery/negative-cases/subq-input-typecheck.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/subquery/negative-cases/subq-input-typecheck.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 3,
+  "skipped": 2
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 52,
+   "query": "0b9fd977f0fd0511",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 80,
+   "query": "5e2e26a929a26410",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 108,
+   "query": "8b8ef371ecaa66fc",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 138,
+   "query": "103fed42a63925f8",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 168,
+   "query": "1d0a25cf5b10cdbe",
+   "cls": "skipped",
+   "reason": "setup: t4 not read"
+  }
+ ]
+}

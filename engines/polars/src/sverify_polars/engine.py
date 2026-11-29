@@ -59,11 +59,12 @@ Semantics are pinned to `Rel.eval` rather than left to Polars:
 
 from __future__ import annotations
 
+import functools
 import itertools
 import json
 import math
 import re
-from collections.abc import Callable, Collection, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Literal
@@ -307,8 +308,39 @@ def null_type(t: dict) -> DType:
 
 def struct_type(fields: list[DType]) -> DType:
     """A struct of these field dtypes. The model's structs are positional:
-    fields are named `f0`, `f1`, … (`conform` renames a column's)."""
+    a struct the plan builds names its fields `f0`, `f1`, …; a table's
+    struct keeps the names its read declares (`named_type`)."""
     return pl.Struct([pl.Field(f"f{i}", t) for i, t in enumerate(fields)])
+
+
+def positional_type(t: Any) -> DType:
+    """`t` with every struct's fields named `f0`, `f1`, …, nested ones too:
+    its shape, which is all the model sees of a struct."""
+    if isinstance(t, pl.Struct):
+        return struct_type([positional_type(f.dtype) for f in t.fields])
+    if isinstance(t, pl.List):
+        return pl.List(positional_type(t.inner))
+    return t
+
+
+def relabel(e: pl.Expr, have: Any, want: Any) -> pl.Expr:
+    """`e` of type `have` with the field names of `want`, a type of the same
+    shape (`positional_type`). Polars casts a struct by field name, nulling
+    the fields it does not find, so structs are renamed, never cast."""
+    if have == want or have == pl.Null:
+        return e
+    if isinstance(have, pl.Struct) and isinstance(want, pl.Struct):
+        hs, ws = have.fields, want.fields
+        if all(h.dtype == w.dtype for h, w in zip(hs, ws, strict=True)):
+            return e.struct.rename_fields([w.name for w in ws])
+        fields = [
+            relabel(e.struct.field(h.name), h.dtype, w.dtype).alias(w.name)
+            for h, w in zip(hs, ws, strict=True)
+        ]
+        return pl.when(e.is_null()).then(None).otherwise(pl.struct(fields))
+    if isinstance(have, pl.List) and isinstance(want, pl.List):
+        return e.list.eval(relabel(pl.element(), have.inner, want.inner))
+    return e
 
 
 def literal(lit: dict) -> tuple[Any, DType]:
@@ -327,7 +359,7 @@ def literal(lit: dict) -> tuple[Any, DType]:
             return v, pl.Float64  # raw, -0.0 too (D31)
         case "decimal":
             m, p, s = v
-            return Decimal(m).scaleb(-s), decimal_type(p, s)
+            return _decimals.scaled(m, -s), decimal_type(p, s)
         case "null":
             return None, null_type(v)
         case "time":
@@ -403,6 +435,9 @@ def unify(a: DType, b: DType, what: str) -> DType:
         return b
     if b == pl.Null or a == b:
         return a
+    if positional_type(a) == positional_type(b):
+        # Structs of one shape: a table's field names win over `f0`, `f1`, ….
+        return b if a == positional_type(a) else a
     if is_decimal(a) and is_decimal(b) and a.scale == b.scale:  # pyrefly: ignore
         # One scale: the larger precision holds both (`Parse.decimalPassThrough`).
         return decimal_type(max(a.precision, b.precision), a.scale)  # pyrefly: ignore
@@ -436,6 +471,9 @@ def arith_type(name: str, a: DType, b: DType) -> DType:
         ("add", US, INTERVAL): US,
         ("add", INTERVAL, US): US,
         ("add", INTERVAL, INTERVAL): INTERVAL,
+        ("add", US, pl.Int64): US,
+        ("add", pl.Int64, US): US,
+        ("subtract", US, pl.Int64): US,
         ("subtract", pl.Int64, pl.Int64): pl.Int64,
         ("subtract", US, INTERVAL): US,
         ("subtract", US, US): INTERVAL,
@@ -572,14 +610,16 @@ def decimal_mod(a: Val, b: Val, p: int, s: int, floor: bool = False) -> Val:
     generated table's template (`Polars.dmodTemplate`), or Polars's own with `floor`
     (`division_type` FLOOR, `Profile.polars`). The types bound both operands to 38 digits at scale
     `s` (`_decimals.mod`), so they fit 128 bits. Polars raises for a zero
-    divisor, which the issue raises as the reference does."""
+    divisor, which the issue raises as the reference does, for a dividend
+    that is not NULL (`shims.zero_divisor`): `NULL % 0` is NULL."""
     (_, s1), (_, s2) = decimal_of(a.dtype, "modulus"), decimal_of(b.dtype, "modulus")
     x, y = unscaled(a) * i128(10 ** (s - s1)), unscaled(b) * i128(10 ** (s - s2))
     zero = y == 0
     safe = pl.when(zero).then(i128(1)).otherwise(y)
     u = x % safe if floor else lowered("dmod", x, safe)
     out = fit_decimal(u, p, s, "modulus", a, b)
-    return Val(out.expr, out.dtype, (*out.issues, issue(zero, DivisionByZero, "modulus by zero")))
+    by_zero = issue(shims.zero_divisor(x, y), DivisionByZero, "modulus by zero")
+    return Val(out.expr, out.dtype, (*out.issues, by_zero))
 
 
 #: The smallest normal double, 2⁻¹⁰²².
@@ -776,6 +816,24 @@ def substr(s: Val, a: Val, n: int | None) -> pl.Expr:
     return pl.when(a.expr.is_null()).then(None).otherwise(s.expr.str.slice(lo, length))
 
 
+def rust_replacement(r: str) -> str:
+    """The reference's replacement `r` (`Text.rewriteOk`: `\\0` … `\\9` name
+    groups and `\\\\` is a backslash) as the `regex` crate's, which names
+    groups `${0}` … `${9}` and writes a literal `$` as `$$` (polars-regex)."""
+    out, k = [], 0
+    while k < len(r):
+        c = r[k]
+        if c == "\\" and k + 1 < len(r):
+            k += 1
+            c = r[k]
+            out.append(f"${{{c}}}" if c.isdigit() else c)
+        else:
+            out.append("$$" if c == "$" else c)
+        k += 1
+    return "".join(out)
+
+
+@functools.cache
 def regex_groups(p: str) -> int | None:
     """Entries of `regexp_match(s, p)` on a match (`_plan_read.regex_groups`).
     `None` if the pattern does not compile, asked of Polars, which compiles
@@ -947,6 +1005,20 @@ def add_months(m: int, v: Val) -> Val:
     return Val(value, US, (*v.issues, issue(bad, Overflow, message)))
 
 
+#: A time of day's truncation units, in microseconds.
+_CLOCK_UNITS = {"hour": 3_600_000_000, "minute": 60_000_000, "second": 1_000_000,
+                "millisecond": 1000, "microsecond": 1, "day": US_PER_DAY}  # fmt: skip
+
+
+def time_trunc(unit: str, v: Val) -> Val:
+    """`Time.trunc` of a time of day (`UnFn.dateTrunc`): down to a multiple of `unit`."""
+    k = _CLOCK_UNITS.get(unit)
+    if k is None:
+        raise Unsupported(f"date_trunc of a time of day to a {unit!r}")
+    us = wide(v) // 1000
+    return Val(((us - us % k) * 1000).cast(pl.Int64).cast(pl.Time), pl.Time, v.issues)
+
+
 def ts_only(v: Val, value: pl.Expr, dtype: DType, what: str) -> Val:
     """`value`, an error (`Overflow`) where the timestamp `v` is outside the
     reference's timestamps (D32)."""
@@ -1090,6 +1162,8 @@ class Exprs:
                 return self.round_to(self(arg_js[0]), arg_js[1])
             if name == "array_length" and len(arg_js) == 1:
                 return self.regex_match(arg_js[0])
+            if name in ("regexp_extract", "regexp_replace") and len(arg_js) >= 2:
+                return self.regex_rewrite(name, arg_js)
             if name == "replace" and len(arg_js) == 3:
                 # `Text.replace` is Python's `str.replace`, except that an empty
                 # pattern matches nowhere (D44).
@@ -1125,7 +1199,7 @@ class Exprs:
                 if ts.dtype == pl.Time and name == "date_part":
                     return date_part(which.lower(), ts)
                 if ts.dtype == pl.Time:
-                    raise Unsupported("date_trunc of a time of day is not yet supported on Polars")
+                    return time_trunc(which.lower(), ts)
                 if ts.dtype == pl.Date:
                     if name == "date_part":
                         return day_part(which.lower(), ts)
@@ -1259,16 +1333,54 @@ class Exprs:
         args = [a["value"] for a in f.get("arguments", [])]
         if len(args) != 2:
             raise Unsupported("regexp_match with flags is not supported")
-        s, p = self(args[0]), self.constant(args[1], "a regular expression")
-        if s.dtype not in (pl.String, pl.Null) or not isinstance(p, str):
-            raise Unsupported(f"regexp_match of {s.dtype} and {p!r}")
-        groups = regex_groups(p)
-        if groups is None:
-            # The pattern is compiled whatever the input (`UnFn.issue`).
-            bad = issue(pl.lit(True), BadRegex, f"invalid regular expression {p!r}")
-            return Val(pl.lit(None, pl.Int64), pl.Int64, (*s.issues, bad))
+        s, p, groups, bad = self.regex_args("regexp_match", args, pl.Int64)
+        if bad is not None:
+            return bad
         found = s.expr.str.contains(p)
         return Val(pl.when(found).then(pl.lit(groups, pl.Int64)), pl.Int64, s.issues)
+
+    def regex_args(
+        self, name: str, args: list[dict], dtype: DType
+    ) -> tuple[Val, str, int, Val | None]:
+        """The text, the constant pattern and its group count
+        (`regex_groups`) of a regular expression's call, and the call's
+        value of type `dtype` where the pattern does not compile: NULL, with
+        the issue that raises it (`UnFn.issue`), since the pattern is
+        compiled whatever the input."""
+        s, p = self(args[0]), self.constant(args[1], "a regular expression")
+        if s.dtype not in (pl.String, pl.Null) or not isinstance(p, str):
+            raise Unsupported(f"{name} of {s.dtype} and {p!r}")
+        groups = regex_groups(p)
+        if groups is None:
+            bad = issue(pl.lit(True), BadRegex, f"invalid regular expression {p!r}")
+            return s, p, 0, Val(pl.lit(None, dtype), dtype, (*s.issues, bad))
+        return s, p, groups, None
+
+    def regex_rewrite(self, name: str, arg_js: list[dict]) -> Val:
+        """`regexp_extract(s, p, g)` and `regexp_replace(s, p, r[, 'g'])` of a
+        constant pattern (`UnFn.regexExtract`, `UnFn.regexReplace`, #50), with
+        the `regex` crate (polars-regex). Polars's `extract` is NULL where the
+        reference's is `''`: no match, a group that took no part, or no such
+        group. Its replacement names groups `${1}` where the reference's names
+        them `\\1`."""
+        s, p, _, bad = self.regex_args(name, arg_js, pl.String)
+        if bad is not None:
+            return bad
+        rest = [self.constant(a, f"{name}'s argument") for a in arg_js[2:]]
+        if name == "regexp_extract":
+            g = rest[0] if rest else 0
+            if not isinstance(g, int) or isinstance(g, bool) or g < 0:
+                raise Unsupported(f"regexp_extract's group {g!r}")
+            out = s.expr.str.extract(p, g).fill_null("")
+        else:
+            r, *flags = rest
+            if not isinstance(r, str) or flags not in ([], ["g"]):
+                raise Unsupported(f"regexp_replace with {r!r} and flags {flags!r}")
+            if flags:
+                out = s.expr.str.replace_all(p, rust_replacement(r))
+            else:
+                out = s.expr.str.replace(p, rust_replacement(r), n=1)
+        return Val(pl.when(s.expr.is_null()).then(None).otherwise(out), pl.String, s.issues)
 
     def substring(self, s: Val, a: Val, n: int | None, wrap: bool = True) -> Val:
         if s.dtype not in (pl.String, pl.Null) or a.dtype not in (pl.Int64, pl.Null):
@@ -1286,10 +1398,10 @@ class Exprs:
         return Val(substr(s, a, n), pl.String, (*issues(s, a), err))
 
     def cast(self, c: dict) -> Val:
-        if c.get("failureBehavior") == "FAILURE_BEHAVIOR_RETURN_NULL":
-            raise Unsupported("TRY_CAST is not yet supported on Polars")
         v = self(c["input"])
         target = c.get("type", {})
+        if c.get("failureBehavior") == "FAILURE_BEHAVIOR_RETURN_NULL":
+            return self.try_cast(v, target)
         if "decimal" in target or is_decimal(v.dtype):
             return self.decimal_cast(v, target)
         if ("fp64" in target or "fp32" in target) and v.dtype in (pl.Int64, pl.Null):
@@ -1328,11 +1440,34 @@ class Exprs:
             return Val(
                 safe, US, (*v.issues, issue(bad, Overflow, f"CAST to TIMESTAMP {OUTSIDE_TS}"))
             )
+        if "precisionTimestamp" in target and v.dtype == pl.Date:
+            # `UnFn.dateTime`: the date's midnight, within the reference's dates.
+            x = _days(v)
+            bad = (x < DAY_MIN) | (x > DAY_MAX)
+            value = pl.when(bad).then(None).otherwise(v.expr).cast(US)
+            message = "CAST to TIMESTAMP outside the reference's dates (0001-01-01 to 9999-12-31)"
+            return Val(value, US, (*v.issues, issue(bad, Overflow, message)))
         if "date" in target and v.dtype == US:
             # `UnFn.toDate`: days since 1970-01-01, rounding down.
             days = v.expr.dt.epoch("us") // US_PER_DAY
             return Val(days.cast(pl.Int32).cast(pl.Date), pl.Date, v.issues)
         raise Unsupported(f"unsupported cast from {v.dtype} to {json.dumps(target)}")
+
+    @staticmethod
+    def try_cast(v: Val, target: dict) -> Val:
+        """`TRY_CAST` (`UnFn.ftoiOrNull`, `UnFn.narrowOrNull`): NULL where
+        `CAST` would fail. A double to BIGINT and an integer to a narrower one:
+        the cast's own value, which is NULL where its issue is, without the issue."""
+        if "i64" in target and v.dtype == pl.Float64:
+            out = ftoi(v)
+        elif (bits := next((n for n in (8, 16, 32) if f"i{n}" in target), None)) and v.dtype in (
+            pl.Int64,
+            pl.Null,
+        ):
+            out = narrow_int(v, bits)
+        else:
+            raise Unsupported(f"TRY_CAST from {v.dtype} to {json.dumps(target)}")
+        return Val(out.expr, out.dtype, v.issues)
 
     def decimal_cast(self, v: Val, target: dict) -> Val:
         """Casts to and from decimals (#27), as the parser reads them."""
@@ -1394,7 +1529,11 @@ class Exprs:
             then = self(clause["then"])
             taken = is_true(c.expr)
             dtype = unify(then.dtype, out.dtype, "IF branches")
-            value = pl.when(taken).then(then.expr).otherwise(out.expr)
+            value = (
+                pl.when(taken)
+                .then(relabel(then.expr, then.dtype, dtype))
+                .otherwise(relabel(out.expr, out.dtype, dtype))
+            )
             out = Val(
                 value.cast(dtype) if is_decimal(dtype) else value,
                 dtype,
@@ -1676,8 +1815,13 @@ class Exprs:
             # `NULL / 0.0` is NULL.
             zero = issue(x.is_not_null() & y.eq(0.0), DivisionByZero, f"{name} by zero")
             return Val(ops[name], pl.Float64, (*issues(a, b), zero, *tiny, nan, *inf))
-        if name in ("add", "subtract") and ta == pl.Time:
-            raise Unsupported("a time of day plus an interval is not yet supported on Polars")
+        if name in ("add", "subtract") and ta == pl.Time and tb in (INTERVAL, pl.Null):
+            # `Time.addTod`: microseconds since midnight, wrapping past it;
+            # Polars's times are nanoseconds.
+            us = wide(a) // 1000
+            iv = wide(b)
+            m = ((us + iv if name == "add" else us - iv) % US_PER_DAY + US_PER_DAY) % US_PER_DAY
+            return Val((m * 1000).cast(pl.Int64).cast(pl.Time), pl.Time, issues(a, b))
         if name == "add" and ta == pl.Date:
             # `BinFn.dateAdd`: days, as an interval or a count.
             if tb == INTERVAL:
@@ -1703,6 +1847,14 @@ class Exprs:
             x, y = wide(a), wide(b)
             w = {"add": x + y, "subtract": x - y, "multiply": x * y}[name]
             return narrow(w, out, name, a, b)
+        if (
+            name in ("divide", "modulus")
+            and INTERVAL in (ta, tb)
+            and {ta, tb} <= {INTERVAL, pl.Null}
+        ):
+            # The model's intervals are their microseconds, divided as integers.
+            a, b = (Val(v.expr.to_physical(), pl.Int64, v.issues) for v in (a, b))
+            ta = tb = pl.Int64
         if name in ("divide", "modulus", "power"):
             if unify(ta, tb, name) not in (pl.Int64, pl.Null):
                 raise Unsupported(f"{name} of {ta} and {tb}")
@@ -1728,7 +1880,7 @@ class Exprs:
             t = unify(ta, tb, name)
             if name == "lt" and t not in (*ORDERED, pl.Null):
                 raise Unsupported(f"lt of {t}")
-            ka, kb = ordered(a.expr, t), ordered(b.expr, t)
+            ka, kb = ordered(relabel(a.expr, ta, t), t), ordered(relabel(b.expr, tb, t), t)
             return Val(ka == kb if name == "equal" else ka < kb, pl.Boolean, issues(a, b))
         raise Unsupported(f"unsupported function {name}/2 on {[ta, tb]}")
 
@@ -1817,7 +1969,8 @@ class Exprs:
             e = x.str.starts_with(y) if name == "starts_with" else x.str.ends_with(y)
             return Val(e, pl.Boolean, found)
         if name == "strpos":
-            return Val(shims.strpos_chars(x, y), pl.Int64, found)
+            # The generated table's template (`Polars.strposTemplate`, ruling 286).
+            return Val(lowered("Substrait.BinFn.strpos", x, y), pl.Int64, found)
         if name == "levenshtein":
             raise Unsupported(
                 "levenshtein on Polars: Polars has no levenshtein "
@@ -1938,17 +2091,31 @@ def guard(lf: pl.LazyFrame, vals: list[Val], checks: frozenset[str] = ALL_GUARDS
 Frame = tuple[pl.LazyFrame, list[DType]]
 
 
-def _nested_names(t: dict) -> int:
-    """How many names a type adds to a schema's flattened `names` below its own:
-    the fields of a struct (and theirs), the elements of lists and maps."""
-    ((kind, body),) = t.items()
-    if kind == "struct":
-        return sum(1 + _nested_names(c) for c in body.get("types", []))
-    if kind == "list":
-        return _nested_names(body["type"])
-    if kind == "map":
-        return _nested_names(body["key"]) + _nested_names(body["value"])
-    return 0
+def named_type(t: Any, names: Iterator[str]) -> DType:
+    """`t` with its structs' fields named from `names`, a schema's flattened
+    names below a column, in `_plan_read.nested_names`'s order."""
+    if isinstance(t, pl.Struct):
+        return pl.Struct([pl.Field(next(names), named_type(f.dtype, names)) for f in t.fields])
+    if isinstance(t, pl.List):
+        return pl.List(named_type(t.inner, names))
+    return t
+
+
+def read_types(schema: dict) -> list[DType]:
+    """The dtypes of a read's `baseSchema` (`type_of`), its structs' fields
+    named as the schema names them. An opaque column (D67) is `pl.Null`:
+    it is read as the table has it."""
+    names, out, i = schema.get("names", []), [], 0
+    for t in schema.get("struct", {}).get("types", []):
+        n = _plan_read.nested_names(t)
+        if _plan_read.holds_opaque(t):
+            out.append(pl.Null)
+        else:
+            below = names[i + 1 : i + 1 + n]
+            dtype = type_of(t)
+            out.append(named_type(dtype, iter(below)) if len(below) == n else dtype)
+        i += 1 + n
+    return out
 
 
 def top_level_names(schema: dict) -> list[str]:
@@ -1957,7 +2124,7 @@ def top_level_names(schema: dict) -> list[str]:
     names, out, i = schema.get("names", []), [], 0
     for t in schema.get("struct", {}).get("types", []):
         out.append(names[i])
-        i += 1 + _nested_names(t)
+        i += 1 + _plan_read.nested_names(t)
     return out
 
 
@@ -2011,10 +2178,8 @@ def conform(e: pl.Expr, have: DType, want: DType, where: str) -> pl.Expr:
         raise Unsupported(f"{where}: categorical strings are not supported")
     if have == pl.Null:
         return e.cast(want)
-    if isinstance(have, pl.Struct) and isinstance(want, pl.Struct):
-        hs, ws = have.fields, want.fields
-        if len(hs) == len(ws) and all(h.dtype == w.dtype for h, w in zip(hs, ws, strict=True)):
-            return e.struct.rename_fields([w.name for w in ws])
+    if positional_type(have) == positional_type(want):
+        return relabel(e, have, want)
     raise Unsupported(f"{where}: column has type {have}, the plan expects {want}")
 
 
@@ -2026,10 +2191,6 @@ def materialize(t: DType) -> DType:
 def _int_output(f: dict) -> bool:
     """Does an `avg` declare an integer output type (`AggFn.iavg`)?"""
     return any(k in f.get("outputType", {}) for k in ("i8", "i16", "i32", "i64"))
-
-
-#: `(descending, nulls_last)` per direction (`shims.null_order`).
-SORT_DIRECTIONS = shims.SORT_DIRECTIONS
 
 
 @dataclass(frozen=True)
@@ -2612,7 +2773,7 @@ class Translator:
         raw = schema.get("struct", {}).get("types", [])
         # An opaque column (D67) is read as the table has it: the plan carries it.
         opaque = [_plan_read.holds_opaque(t) for t in raw]
-        types = [pl.Null if o else type_of(t) for t, o in zip(raw, opaque, strict=True)]
+        types = read_types(schema)
         if "namedTable" in r:
             name = ".".join(r["namedTable"]["names"])
             if name not in self.tables:
@@ -2746,7 +2907,7 @@ class Translator:
                         raise Unsupported(f"{name} defaults must be literals")
                     v, dt = literal(args[2]["literal"])
                     unify(t, dt, f"{name} default")
-                    default = lit_expr(v, t if dt == pl.Null else dt)
+                    default = relabel(lit_expr(v, t if dt == pl.Null else dt), dt, t)
                 e = c.shift(offset if name == "lag" else -offset, fill_value=default)
             else:
                 spec = self.window_spec(ex, name, args, w, dtypes, sorts)
@@ -2765,18 +2926,12 @@ class Translator:
 
     def sort_specs(self, ex: Exprs, sorts: list[dict]) -> list[tuple[int, bool, bool]]:
         """`(column, desc, nulls_first)` of each sort key."""
-        directions = {
-            "SORT_DIRECTION_ASC_NULLS_FIRST": (False, True),
-            "SORT_DIRECTION_ASC_NULLS_LAST": (False, False),
-            "SORT_DIRECTION_DESC_NULLS_FIRST": (True, True),
-            "SORT_DIRECTION_DESC_NULLS_LAST": (True, False),
-        }
         out: list[tuple[int, bool, bool]] = []
         for s in sorts:
-            d = directions.get(s.get("direction", ""))
-            if "selection" not in s["expr"] or d is None:
-                raise Unsupported("window sort keys must be columns with a direction")
-            out.append((ex.field(s["expr"]["selection"]), d[0], d[1]))
+            if "selection" not in s["expr"]:
+                raise Unsupported("window sort keys must be columns")
+            desc, nulls_last = shims.null_order(s.get("direction"))
+            out.append((ex.field(s["expr"]["selection"]), desc, not nulls_last))
         return out
 
     def window_spec(
@@ -2835,20 +2990,13 @@ class Translator:
             return WindowSpec("agg", out.get(fn, materialize(t)), agg=fn, col=idx, frame=frame)
         raise Unsupported(f"unsupported window function {name}/{len(args)}")
 
-    def sorted(
-        self, lf: pl.LazyFrame, ex: Exprs, sorts: list[dict], rel: bool = False
-    ) -> pl.LazyFrame:
+    def sorted(self, lf: pl.LazyFrame, ex: Exprs, sorts: list[dict]) -> pl.LazyFrame:
         """`mergeSort (sortLe keys)`: stable, each key with its direction and
         NULL placement, values in `Value.le` order (strings by code point,
         which is UTF-8 byte order, as Polars sorts them)."""
         by, desc, nulls_last = [], [], []
         for s in sorts:
             d = shims.null_order(s.get("direction"))
-            # A `SortRel`'s clustered key: a sort realizes it (D6).
-            if d is None and rel and s.get("direction") == "SORT_DIRECTION_CLUSTERED":
-                d = (False, True)
-            if d is None:
-                raise Unsupported(f"unsupported sort direction {s.get('direction')}")
             key = self.column(ex, s["expr"])
             by.append(ordered(key.expr, key.dtype))
             desc.append(d[0])
@@ -2860,7 +3008,7 @@ class Translator:
     def sort(self, r: dict) -> Frame:
         """`Rel.orderBy`."""
         lf, dtypes = self.rel(r["input"])
-        return self.sorted(lf, self.exprs(dtypes), r.get("sorts", []), rel=True), dtypes
+        return self.sorted(lf, self.exprs(dtypes), r.get("sorts", [])), dtypes
 
     def aggregate(self, r: dict) -> Frame:
         """`Rel.distinct` (a grouping by every column in order, no measures) or
@@ -3039,12 +3187,10 @@ class Translator:
             fn = name
         if fn is None:
             raise Unsupported(f"unsupported aggregate {name} of {t}")
-        sorts = []
-        for s in m.get("sorts", []):
-            d = s.get("direction")
-            if d not in SORT_DIRECTIONS:
-                raise Unsupported(f"unsupported sort direction {d}")
-            sorts.append((self.column(ex, s["expr"]), *SORT_DIRECTIONS[d]))
+        sorts = [
+            (self.column(ex, s["expr"]), *shims.null_order(s.get("direction")))
+            for s in m.get("sorts", [])
+        ]
         distinct = invocation == "AGGREGATION_INVOCATION_DISTINCT"
         return Measure(fn, arg, distinct, cond, tuple(sorts))
 
@@ -3204,7 +3350,10 @@ class Translator:
                 t = unify(t, ts[i], f"union column {i}")
             out.append(t)
         frames = [
-            lf.with_columns([pl.col(col(i)).cast(t) for i, t in enumerate(out)]) for lf, _ in inputs
+            lf.with_columns(
+                [relabel(pl.col(col(i)), ts[i], t).cast(t).alias(col(i)) for i, t in enumerate(out)]
+            )
+            for lf, ts in inputs
         ]
         return pl.concat(frames, how="vertical"), out
 

@@ -1,0 +1,110 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/double-quoted-identifiers-enabled.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/double-quoted-identifiers-enabled.sql.out",
+ "summary": {
+  "agree": 1,
+  "disagree": 0,
+  "refused": 3,
+  "skipped": 12
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "6032d27744945d8d",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 86,
+   "query": "68fbed514c5f80c6",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 109,
+   "query": "65087c6ce1994267",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 132,
+   "query": "ca57293ef1ef02c2",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 155,
+   "query": "2d2a9f2cfb7235e2",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 178,
+   "query": "102b3bab5e57bd39",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 201,
+   "query": "87f20943590e457a",
+   "cls": "skipped",
+   "reason": "setup: no table hello"
+  },
+  {
+   "line": 285,
+   "query": "d3a701cedac05b44",
+   "cls": "skipped",
+   "reason": "setup: no table not_exist"
+  },
+  {
+   "line": 308,
+   "query": "a13a0bc91d3eaa4b",
+   "cls": "skipped",
+   "reason": "setup: no table not_exist"
+  },
+  {
+   "line": 331,
+   "query": "27e748402474f9cd",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 354,
+   "query": "512c5bf6fb128a7f",
+   "cls": "refused",
+   "construct": "DOT"
+  },
+  {
+   "line": 377,
+   "query": "dc182e303db71d4f",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 431,
+   "query": "ee46d66f82330881",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 447,
+   "query": "9d2febb93723ace1",
+   "cls": "agree"
+  },
+  {
+   "line": 471,
+   "query": "c7046e2a7bcb8726",
+   "cls": "refused",
+   "construct": "INTERVAL"
+  },
+  {
+   "line": 496,
+   "query": "e5ecf8076a8a0206",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  }
+ ]
+}

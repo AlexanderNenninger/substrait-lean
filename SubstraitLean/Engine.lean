@@ -3,6 +3,7 @@ import Sverify.DuckDB.Engine
 import Sverify.Polars.Engine
 import Sverify.Spark.Engine
 import SubstraitLean.EngineTables
+import Sverify.Engines.RelShims
 
 /-!
 # The engines' Engine values, together (#900)
@@ -42,6 +43,16 @@ def builtinEntries : List EngineEntry := [
 are the registry's: each engine's table and observation rows come from its
 `Engine` value here and from its profile there, and they agree. -/
 theorem builtinEntries_rows : builtinEntries.map (·.rows) = builtinEngines := rfl
+
+/-- **Every builtin engine keeps a key's stated NULL placement**
+(`ProfileTable.HonoursNulls`), the hypothesis of `Rel.AllowedI.writeSorts`
+(#2539): its `null_order` row answers a stated placement with that placement,
+and its `clustered` row allows only the reference's. An external engine's
+table is checked through the same decidable predicate. -/
+theorem builtinEntries_honoursNulls :
+    builtinEntries.all (fun e => letI := Boxes.Ambient.none; e.engine.table.honoursNullsB) =
+      true := by
+  decide +kernel
 
 #check_engine_profiles builtinEntries
 

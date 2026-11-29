@@ -1,0 +1,93 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/subquery/exists-subquery/exists-count-bug.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/subquery/exists-subquery/exists-count-bug.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 13,
+  "skipped": 0
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 26,
+   "query": "b091b567f81a4ae2",
+   "cls": "refused",
+   "construct": "function exists"
+  },
+  {
+   "line": 35,
+   "query": "c4a0e2a08c543fb1",
+   "cls": "refused",
+   "construct": "function exists"
+  },
+  {
+   "line": 43,
+   "query": "affd3a93e64eb466",
+   "cls": "refused",
+   "construct": "function exists"
+  },
+  {
+   "line": 52,
+   "query": "105cdd5f80a06c3e",
+   "cls": "refused",
+   "construct": "function exists"
+  },
+  {
+   "line": 61,
+   "query": "0e78e3b52b478cfe",
+   "cls": "refused",
+   "construct": "function exists"
+  },
+  {
+   "line": 72,
+   "query": "5458eece53470370",
+   "cls": "refused",
+   "construct": "function exists"
+  },
+  {
+   "line": 84,
+   "query": "7298f728012ac4f7",
+   "cls": "refused",
+   "construct": "function exists"
+  },
+  {
+   "line": 101,
+   "query": "b091b567f81a4ae2",
+   "cls": "refused",
+   "construct": "function exists"
+  },
+  {
+   "line": 109,
+   "query": "c4a0e2a08c543fb1",
+   "cls": "refused",
+   "construct": "function exists"
+  },
+  {
+   "line": 117,
+   "query": "affd3a93e64eb466",
+   "cls": "refused",
+   "construct": "function exists"
+  },
+  {
+   "line": 126,
+   "query": "105cdd5f80a06c3e",
+   "cls": "refused",
+   "construct": "function exists"
+  },
+  {
+   "line": 135,
+   "query": "0e78e3b52b478cfe",
+   "cls": "refused",
+   "construct": "function exists"
+  },
+  {
+   "line": 146,
+   "query": "7298f728012ac4f7",
+   "cls": "refused",
+   "construct": "function exists"
+  }
+ ]
+}

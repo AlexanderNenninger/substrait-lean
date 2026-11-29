@@ -82,8 +82,7 @@ def _exists(p: Any) -> tuple[Any, bool] | None:
 
 def _filter(op: Any) -> Json:
     # `[NOT] EXISTS (SELECT … FROM s WHERE c)` conjuncts become semi (anti)
-    # joins with `s` on `c`, which may refer to the outer row, as DataFusion
-    # decorrelates them.
+    # joins with `s` on `c`, which may refer to the outer row.
     x = Exprs({op.parent: 0})
     n = len(op.parent.schema)
     conds: list[Json] = []
@@ -304,7 +303,7 @@ def _sort(op: Any) -> Json:
 
 def _limit(op: Any) -> Json:
     # Ibis writes any other LIMIT as a subquery over the table (one row per
-    # row, NULL when it is empty), which DataFusion refuses to run.
+    # row, NULL when it is empty), which the model does not read.
     if not isinstance(op.offset, int) or not (op.n is None or isinstance(op.n, int)):
         raise Unsupported(
             "LIMIT and OFFSET must be integers (Ibis writes a subquery otherwise)",
@@ -402,7 +401,7 @@ def _set_op(op: Any) -> Json:
         kind = "SET_OP_UNION_DISTINCT" if op.distinct else "SET_OP_UNION_ALL"
         return {"set": {"inputs": [left, right], "op": kind}}
     # INTERSECT and EXCEPT are a semi or anti join on all columns, NULLs
-    # equal: DISTINCT of it, as DataFusion plans them, or with ALL the k-th
+    # equal: DISTINCT of it, or with ALL the k-th
     # copy of a row matching the k-th copy on the right, which keeps
     # min(m, n) or max(m - n, 0) copies (SQL's bag semantics, as DuckDB
     # computes them).

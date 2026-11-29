@@ -66,6 +66,7 @@ import importlib
 # Re-exported: what other modules, tests and tools import from `sverify.sql_lift`.
 from sverify.sql_lift._base import (  # noqa: F401
     DUCKDB,
+    IS_PREDICATES,
     PORTABLE,
     RULES,
     Lifted,

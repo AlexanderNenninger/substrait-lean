@@ -1,0 +1,135 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/max-min-by-k.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/max-min-by-k.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 18,
+  "skipped": 2
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 16,
+   "query": "9a1cb477a8dd7457",
+   "cls": "refused",
+   "construct": "function arg_max"
+  },
+  {
+   "line": 24,
+   "query": "baf82bf1b2e7153e",
+   "cls": "refused",
+   "construct": "function arg_min"
+  },
+  {
+   "line": 32,
+   "query": "c97c3f2db6606ec5",
+   "cls": "refused",
+   "construct": "function arg_max"
+  },
+  {
+   "line": 40,
+   "query": "bd1da4052464e338",
+   "cls": "refused",
+   "construct": "function arg_min"
+  },
+  {
+   "line": 48,
+   "query": "486579f6ff1fb48c",
+   "cls": "refused",
+   "construct": "function arg_max"
+  },
+  {
+   "line": 56,
+   "query": "0905e49c95a95a92",
+   "cls": "refused",
+   "construct": "function arg_min"
+  },
+  {
+   "line": 79,
+   "query": "3cff2f0cf6135fde",
+   "cls": "refused",
+   "construct": "function arg_max"
+  },
+  {
+   "line": 88,
+   "query": "36b7aa4db1896261",
+   "cls": "refused",
+   "construct": "function arg_min"
+  },
+  {
+   "line": 110,
+   "query": "8b47bb868e4bc21f",
+   "cls": "refused",
+   "construct": "function arg_max"
+  },
+  {
+   "line": 118,
+   "query": "0978e83800ace15a",
+   "cls": "refused",
+   "construct": "function arg_min"
+  },
+  {
+   "line": 138,
+   "query": "96691ae803874465",
+   "cls": "refused",
+   "construct": "function arg_max"
+  },
+  {
+   "line": 146,
+   "query": "0df8aca33d647a4a",
+   "cls": "refused",
+   "construct": "function arg_min"
+  },
+  {
+   "line": 166,
+   "query": "5d3eed9aba7f3bfa",
+   "cls": "refused",
+   "construct": "function arg_max"
+  },
+  {
+   "line": 174,
+   "query": "83df2b3081087ca4",
+   "cls": "refused",
+   "construct": "function arg_min"
+  },
+  {
+   "line": 194,
+   "query": "d8dcf42c3bf060e2",
+   "cls": "skipped",
+   "reason": "setup: date_data not read"
+  },
+  {
+   "line": 202,
+   "query": "0c15d1a706ec567a",
+   "cls": "skipped",
+   "reason": "setup: date_data not read"
+  },
+  {
+   "line": 210,
+   "query": "9669fff85ccf0ac2",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 227,
+   "query": "54b0e7af73fa80a6",
+   "cls": "refused",
+   "construct": "function arg_max"
+  },
+  {
+   "line": 252,
+   "query": "3f608d178d35f123",
+   "cls": "refused",
+   "construct": "function arg_max"
+  },
+  {
+   "line": 277,
+   "query": "cd136097e61f6ced",
+   "cls": "refused",
+   "construct": "function arg_max"
+  }
+ ]
+}

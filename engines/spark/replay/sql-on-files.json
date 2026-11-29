@@ -1,0 +1,93 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/sql-on-files.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/sql-on-files.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 4,
+  "skipped": 9
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 18,
+   "query": "2b7ca712cf405b0d",
+   "cls": "refused",
+   "construct": "FROM"
+  },
+  {
+   "line": 40,
+   "query": "b670800fd17081be",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 55,
+   "query": "9d352a8e41c61266",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 79,
+   "query": "3e16fd58130d18d9",
+   "cls": "refused",
+   "construct": "FROM"
+  },
+  {
+   "line": 101,
+   "query": "fe295ddf9a017dc5",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 116,
+   "query": "8f20f4f617a84841",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 140,
+   "query": "ba34c38f633a5392",
+   "cls": "refused",
+   "construct": "FROM"
+  },
+  {
+   "line": 162,
+   "query": "59988c07e3378fd2",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 177,
+   "query": "ad9da822d2683060",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 201,
+   "query": "37c5a61855893960",
+   "cls": "refused",
+   "construct": "FROM"
+  },
+  {
+   "line": 223,
+   "query": "4cb7095e6b1d391d",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 238,
+   "query": "199af2b71348ab39",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 262,
+   "query": "a4fae90467309ccb",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  }
+ ]
+}

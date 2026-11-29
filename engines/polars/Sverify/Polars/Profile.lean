@@ -139,7 +139,12 @@ def UnFn.polarsTmpl : UnFn → Option Expr
   | _ => none
 
 /-- The functions where Polars's profile differs from the reference: its
-template, in the reference's operations. -/
+template, in the reference's operations. Two functions keep the reference's value
+where Polars computes another, which the lowering never reaches (ruling 290, "true
+where reached"): `strpos`, as Polars's `str.find` counts bytes from 0
+(polars-strpos), which the lowering never calls (`Polars.strposTemplate`), and
+`sverify_split_first` of a string and an empty pattern, which Polars splits into
+code points (`Lowering.splitExcepted`, polars-split-first). -/
 def BinFn.polarsTmpl : BinFn → Option Expr
   | .idiv => some Polars.floorDivT
   | .imod => some Polars.floorModT

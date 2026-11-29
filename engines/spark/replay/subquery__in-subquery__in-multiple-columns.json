@@ -1,0 +1,45 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/subquery/in-subquery/in-multiple-columns.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/subquery/in-subquery/in-multiple-columns.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 5
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 66,
+   "query": "e8657a599f010d6c",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 86,
+   "query": "88ed9f95bd6ce3c8",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 104,
+   "query": "6e0c0be0b288dec6",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 125,
+   "query": "4213868e98c7bbf8",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 150,
+   "query": "38e5040ca4890e1b",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  }
+ ]
+}

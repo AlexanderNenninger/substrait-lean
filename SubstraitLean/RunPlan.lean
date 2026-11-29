@@ -522,7 +522,9 @@ def runPlanJson : Except String (List (String × Json)) :=
     let A := K.cols
     let F := K.facts
     let W := K.windows R.cat
-    .ok [("run_plan", Write.writePlan (Write.planSchemas p) R.cat s p.names),
+    -- Every sort key states its placement (`Rel.writeSorts`): the rows are `s`'s
+    -- (`Rel.eval_writeSorts`).
+    .ok [("run_plan", Write.writePlan (Write.planSchemas p) R.cat s.writeSorts p.names),
       ("run_gate", .null),
       ("run_unchecked", if s.looseSub then s.marksJson (s.marks R.cat A F W R.caps false) else .null),
       ("run_exact_lowering", s.exactLoweringJson)]

@@ -1,0 +1,69 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/group-by-all-duckdb.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/group-by-all-duckdb.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 9,
+  "skipped": 0
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 15,
+   "query": "b878f18548ffe511",
+   "cls": "refused",
+   "construct": "function sum"
+  },
+  {
+   "line": 24,
+   "query": "8ef5501609ab132d",
+   "cls": "refused",
+   "construct": "function sum"
+  },
+  {
+   "line": 33,
+   "query": "add43661ff6a1767",
+   "cls": "refused",
+   "construct": "function sum"
+  },
+  {
+   "line": 43,
+   "query": "a07363d0f7e3f06f",
+   "cls": "refused",
+   "construct": "function sum"
+  },
+  {
+   "line": 53,
+   "query": "9fe499d4c1f4f4c1",
+   "cls": "refused",
+   "construct": "function sum"
+  },
+  {
+   "line": 72,
+   "query": "5eff911bf1d47862",
+   "cls": "refused",
+   "construct": "function sum"
+  },
+  {
+   "line": 83,
+   "query": "d4aeae94117af3b9",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 91,
+   "query": "0c629fdd6c79039d",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 99,
+   "query": "7c2ace82158e9796",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  }
+ ]
+}

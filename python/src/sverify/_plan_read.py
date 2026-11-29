@@ -16,6 +16,7 @@ import base64
 import json
 import math
 import re
+from collections.abc import Mapping
 from typing import Any
 
 #: `Text.substrMax`: `substring`'s offsets lie in `[-SUBSTR_MAX, SUBSTR_MAX)`,
@@ -101,6 +102,39 @@ def holds_opaque(t: Any) -> bool:
     if isinstance(t, list):
         return any(holds_opaque(x) for x in t)
     return False
+
+
+def nested_names(t: Any) -> int:
+    """How many names the Substrait type `t` adds to a `NamedStruct`'s
+    `names` after its own: the fields of a struct (and theirs), and those of
+    a struct inside a list or map, depth first."""
+    if not isinstance(t, dict) or len(t) != 1:
+        return 0
+    ((kind, body),) = t.items()
+    if kind == "struct":
+        return sum(1 + nested_names(c) for c in body.get("types", []))
+    if kind == "list":
+        return nested_names(body.get("type"))
+    if kind == "map":
+        return nested_names(body.get("key")) + nested_names(body.get("value"))
+    return 0
+
+
+def column_names(schema: Mapping[str, Any]) -> list[str]:
+    """The top-level column names of a `NamedStruct` (a read's `baseSchema`),
+    without the names of struct fields below them. A schema without types
+    names columns only."""
+    names = list(schema.get("names") or [])
+    types = (schema.get("struct") or {}).get("types")
+    if types is None:
+        return names
+    out, i = [], 0
+    for t in types:
+        if i >= len(names):
+            break
+        out.append(names[i])
+        i += 1 + nested_names(t)
+    return out
 
 
 def type_kind(t: Any) -> tuple[str, Any] | None:
@@ -399,8 +433,13 @@ def simple_regex(p: str) -> bool:
 
 def regex_groups(p: str, err: Err = ValueError) -> int:
     """The entries `regexp_match(s, p)` has on a match: its capture groups, or
-    the whole match if there are none (`Text.regexGroups`). Groups are counted
-    as `(` outside classes and escapes, but `(?:`; any other `(?` is refused,
+    the whole match if there are none."""
+    return max(capture_groups(p, err), 1)
+
+
+def capture_groups(p: str, err: Err = ValueError) -> int:
+    """The capture groups of the pattern `p` (`Text.regexGroups`), counted as
+    `(` outside classes and escapes, but `(?:`; any other `(?` is refused,
     as `Text.simpleRegex` does."""
     groups, k, in_class = 0, 0, False
     while k < len(p):
@@ -426,4 +465,4 @@ def regex_groups(p: str, err: Err = ValueError) -> int:
             else:
                 groups += 1
         k += 1
-    return max(groups, 1)
+    return groups

@@ -1,0 +1,75 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/group-by-all-mosha.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/group-by-all-mosha.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 10
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 14,
+   "query": "8cfb3c69c2921e72",
+   "cls": "skipped",
+   "reason": "setup: stuff not read"
+  },
+  {
+   "line": 23,
+   "query": "9643cdc790d63899",
+   "cls": "skipped",
+   "reason": "setup: stuff not read"
+  },
+  {
+   "line": 33,
+   "query": "3d241ad93dd6a50d",
+   "cls": "skipped",
+   "reason": "setup: stuff not read"
+  },
+  {
+   "line": 43,
+   "query": "b7583857b50ca3cd",
+   "cls": "skipped",
+   "reason": "setup: stuff not read"
+  },
+  {
+   "line": 54,
+   "query": "0dda0e7542381b0b",
+   "cls": "skipped",
+   "reason": "setup: stuff not read"
+  },
+  {
+   "line": 73,
+   "query": "62f7700155968905",
+   "cls": "skipped",
+   "reason": "setup: stuff not read"
+  },
+  {
+   "line": 83,
+   "query": "1107bafb66ff4268",
+   "cls": "skipped",
+   "reason": "setup: stuff not read"
+  },
+  {
+   "line": 91,
+   "query": "873b12adddad1c89",
+   "cls": "skipped",
+   "reason": "setup: stuff not read"
+  },
+  {
+   "line": 99,
+   "query": "36e3b4034432d007",
+   "cls": "skipped",
+   "reason": "setup: stuff not read"
+  },
+  {
+   "line": 122,
+   "query": "fea103ea3525b4e4",
+   "cls": "skipped",
+   "reason": "setup: stuff not read"
+  }
+ ]
+}

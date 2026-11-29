@@ -18,6 +18,8 @@ where it lives:
 | `azure-kv:my-vault/lake` | Azure Key Vault (`sverify[secrets-azure]`) |
 | `keychain:service/account` | the OS keychain, for local runs (`sverify[secrets-keychain]`) |
 
+## Names and configuration
+
 A bare name such as `"lake"` is looked up in `[tool.sverify.secrets]` of the
 project's `pyproject.toml`, or in the TOML file `SVERIFY_SECRETS` names;
 names it does not list are environment variables (`flight-token` reads
@@ -35,6 +37,8 @@ eurostat = "env:EUROSTAT_TOKEN"
 lake = { ref = "bao:kv/pipelines/production", writes = ["s3://lake/production/"] }
 ```
 
+## Where the names go
+
 Sources, sinks and catalogs take the names: `Storage(credentials="lake")`
 for a table's object store (the secret's fields are delta-rs options), a
 `Secret` as one option's value, `FlightSource(..., credentials="flight-token")`,
@@ -48,6 +52,8 @@ reports, contract records, exports, logs and errors show the name.
 every source and sink type and greps every output for them. Answers from
 OpenBao and the cloud secret managers are kept for a minute
 (`cache_seconds`), so a refresh that opens many tables asks once.
+
+## What each node uses
 
 Each refresh entry lists the credentials its node used, by name, for
 reading or writing (`StageRefresh.credentials`, `"credentials"` in
@@ -66,8 +72,9 @@ a pattern that is not a prefix leaves the scope unknown, as does a session that
 cannot read its own policies. Session policies, permissions boundaries and
 bucket policies are not in the identity's policies, so the scope is what they
 grant: a session policy or boundary can narrow the session below it, and a
-bucket policy can widen it, so neither `in_scope` value is a guarantee. Other stores (GCS, Azure, a vended catalog credential) report nothing
-yet and need `reads=` and `writes=`.
+bucket policy can widen it, so neither `in_scope` value is a guarantee.
+Other stores (GCS, Azure, a vended catalog credential) report nothing yet
+and need `reads=` and `writes=`.
 Every URI sverify records, reports, exports or sends is written without
 userinfo, query string or fragment: a sink's `location`, `started`,
 `credentials[].location`, the ODCS `physicalName` and the OpenLineage

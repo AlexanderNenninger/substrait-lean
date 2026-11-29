@@ -378,19 +378,15 @@ def test_try_cast_is_null_where_cast_fails(rows):
     assert lean_values(json.dumps(inline_tables(json.loads(plan), {"t": rows}))) == want
     con = connect()
     con.create("t", TC.schema(), rows)
-    got = run_plan(con, written_plan(plan), "duckdb").to_pylist()
-    assert [tuple(r.values()) for r in got] == want
+    for engine in ("duckdb", "polars"):  # Polars runs TRY_CAST (#2540)
+        got = run_plan(con, written_plan(plan), engine).to_pylist()
+        assert [tuple(r.values()) for r in got] == want, engine
 
 
 def test_try_cast_is_no_error_and_cast_is():
     assert sv.verify(try_casts(TC)).issues == []
     plain = TC.select(a=TC.f.cast("int64"), b=TC.i.cast("int8"))
     assert [i.kind for i in sv.verify(plain, on_inferred="off").issues] == ["cast out of range"] * 2
-    con = connect()
-    con.create("t", TC.schema(), [(1.5, 1)])
-    plan = written_plan(to_substrait_json(try_casts(TC)))
-    with pytest.raises(Exception, match="see #2540"):
-        run_plan(con, plan, "polars")
     with pytest.raises(Exception, match="TRY_CAST to DECIMAL"):
         written_plan(to_substrait_json(TC.select(d=TC.f.try_cast("decimal(10, 2)"))))
 

@@ -414,3 +414,27 @@ def test_a_date_part_of_a_constant_computed_from_literals():
     lit = ibis.literal(D.date(2024, 12, 30))
     report = __import__("sverify").verify(lit.iso_year().name("x").as_table())  # pyrefly: ignore
     assert report.run(connect(), engine="duckdb").to_pylist() == [{"x": 2025}]
+
+
+def test_find_in_set_of_null_is_null_as_on_ibis_duckdb():
+    """`find_in_set` is Ibis's DuckDB SQL: the first equal value's index, -1 if
+    absent, NULL for a NULL needle, which a NULL value does not find (#2688)."""
+    import duckdb
+    import pyarrow as pa
+
+    from sverify.ibis_substrait import to_substrait_json
+    from sverify.testing import inline_tables, lean_values
+
+    t = ibis.table({"s": "string"}, name="t")
+    e = t.select(a=t.s.find_in_set(["ABC", None, "hello"]))
+    rows = [("hello",), (None,), ("zz",), ("ABC",)]
+    dc = duckdb.connect()
+    dc.register("t", pa.table({"s": [r[0] for r in rows]}))
+    want = [r["a"] for r in ibis.duckdb.from_connection(dc).to_pyarrow(e).to_pylist()]
+    got = [
+        r[0]
+        for r in lean_values(
+            json.dumps(inline_tables(json.loads(to_substrait_json(e)), {"t": rows}))
+        )
+    ]
+    assert got == want == [2, None, -1, 0]
