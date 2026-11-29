@@ -3437,7 +3437,8 @@ class Translator:
     def set(self, r: dict) -> Frame:
         if r.get("op") != "SET_OP_UNION_ALL":
             raise Unsupported(f"unsupported set operation {r.get('op')}")
-        inputs = [self.rel(i) for i in r.get("inputs", [])]
+        # A left-deep chain of UNION ALLs is one concat of its leaves (#2769).
+        inputs = [self.rel(i) for i in _plan_read.union_inputs(r)]
         if not inputs:
             raise Unsupported("SetRel without inputs")
         arity = len(inputs[0][1])

@@ -76,3 +76,12 @@ Spark's parser refuses a statement nested about 80 levels deep (a nest of
 bound guards in a contract); sverify then raises `Unsupported` naming the
 fact
 ([`spark-exec-parser-depth`](../engines/spark/facts/spark-exec-parser-depth.json)).
+
+The writers that turn a plan into an engine's SQL or Polars query recurse
+once per level of nested relations, so a plan more than about 400 relations
+deep, such as hundreds of filters or joins stacked on each other, raises
+`RecursionError` before it runs. A chain of `UNION ALL`s, as
+`a.union(b).union(c)` builds it, is one level however many inputs it has: a
+union of 1,000 inputs runs on every engine
+([`test_deep_plans.py`](../python/tests/test_deep_plans.py),
+[#2769](https://github.com/AlexanderNenninger/substrait-lean/issues/2769)).

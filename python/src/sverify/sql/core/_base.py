@@ -1212,8 +1212,10 @@ class Dialect:
         at or before `l.on` (#1447, ruling 162). New on DuckDB only."""
         raise self.not_written("an ASOF JOIN")
 
-    def union_all(self, a: str, b: str) -> str:
-        return f"{a} UNION ALL {b}"
+    def union_all(self, *branches: str) -> str:
+        """The branches, each a plain `SELECT`, in one flat `UNION ALL`: one
+        operator throughout, so no engine reads it nested otherwise."""
+        return " UNION ALL ".join(branches)
 
 
 def _timestamp_text(micros: int) -> str:
@@ -1492,8 +1494,11 @@ class Fetch:
 
 @dataclass(frozen=True)
 class UnionAll:
-    left: Rel
-    right: Rel
+    """`Rel.unionAll`, of two or more inputs: Lean's left fold
+    `((a ∪ b) ∪ c) ∪ ...` kept flat, so a wide union is no deeper than one
+    (#2769)."""
+
+    inputs: tuple[Rel, ...]
 
 
 @dataclass(frozen=True)
@@ -1624,8 +1629,8 @@ def kinds(r: Rel) -> list[Kind | None]:
             return [ks[j] if j < len(ks) else None for j in m]
         case Cross(left=a, right=b) | Join(left=a, right=b):
             return kinds(a) + kinds(b)
-        case UnionAll(left=a):
-            return kinds(a)
+        case UnionAll(inputs=xs):
+            return kinds(xs[0])
         case Unnest(input=i, col=c):
             ks = kinds(i)
             k = ks[c]
@@ -1659,8 +1664,8 @@ def lean_kinds(r: Rel) -> list[LeanKind]:
             return [ks[j] if j < len(ks) else "other" for j in m]
         case Cross(left=a, right=b) | Join(left=a, right=b):
             return lean_kinds(a) + lean_kinds(b)
-        case UnionAll(left=a):
-            return lean_kinds(a)
+        case UnionAll(inputs=xs):
+            return lean_kinds(xs[0])
         case Unnest(input=i, col=c):
             ks = lean_kinds(i)
             k = ks[c]
@@ -3507,7 +3512,7 @@ class _Parser:
                     case "JOIN_TYPE_OUTER":
                         # The left join, plus the right rows nothing matches, padded.
                         pad = Project(Semi(right, left, True, swapped), (Lit(None, None),) * n)
-                        core = UnionAll(Join(left, right, "left", on), Emit(pad, back))
+                        core = UnionAll((Join(left, right, "left", on), Emit(pad, back)))
                     case _:
                         raise WriterUnsupported(
                             f"unsupported join type: {'unspecified' if t is None else t}",
@@ -3533,15 +3538,14 @@ class _Parser:
             case "aggregate":
                 core = self.aggregate(r)
             case _:
-                inputs = [self.rel(i) for i in _arr(r, "inputs")]
+                _arr(r, "inputs")  # an array, or the writer's own error
+                inputs = [self.rel(i) for i in _plan_read.union_inputs(r)]
                 if not inputs:
                     raise WriterUnsupported(
                         "SetRel without inputs",
                         hint=MALFORMED_PLAN,
                     )
-                core = inputs[0]
-                for i in inputs[1:]:
-                    core = UnionAll(core, i)
+                core = inputs[0] if len(inputs) == 1 else UnionAll(tuple(inputs))
                 op = _field(r, "op")
                 if op == "SET_OP_UNION_DISTINCT":
                     core = Distinct(core)
@@ -4405,8 +4409,10 @@ def order_matters(r: Rel) -> bool:
             return order_matters(i)
         case Semi(left=a) | Unnest(input=a):
             return order_matters(a)
-        case Cross(left=a, right=b) | Join(left=a, right=b) | UnionAll(left=a, right=b):
+        case Cross(left=a, right=b) | Join(left=a, right=b):
             return order_matters(a) or order_matters(b)
+        case UnionAll(inputs=xs):
+            return any(map(order_matters, xs))
 
 
 def chain_orders(r: Rel) -> bool:
@@ -4428,8 +4434,10 @@ def inputs(r: Rel) -> list[Rel]:
     match r:
         case Read() | Values():
             return []
-        case Cross(left=a, right=b) | Join(left=a, right=b) | UnionAll(left=a, right=b):
+        case Cross(left=a, right=b) | Join(left=a, right=b):
             return [a, b]
+        case UnionAll(inputs=xs):
+            return list(xs)
         case Semi(left=a, right=b):
             return [a, b]
         case _:
@@ -4476,19 +4484,32 @@ def unchecked_slots(r: Rel, marks: dict) -> dict[int, frozenset[int]]:
     Raises `Unsupported` when the marks are for another plan."""
     out: dict[int, frozenset[int]] = {}
 
-    def walk(x: Rel, m: Any) -> None:
-        kids = inputs(x)
+    def node(x: Rel, m: Any, arity: int) -> list[Any]:
         if (
             not isinstance(m, dict)
             or m.get("node") != type(x).__name__
-            or len(m.get("inputs", ())) != len(kids)
+            or len(m.get("inputs", ())) != arity
         ):
             raise WriterUnsupported(
                 "the unchecked expressions are for another plan",
                 hint=MALFORMED_PLAN,
             )
-        out[id(x)] = frozenset(m.get("slots", ()))
-        for k, mk in zip(kids, m["inputs"], strict=True):
+        return m["inputs"]
+
+    def walk(x: Rel, m: Any) -> None:
+        kids = inputs(x)
+        out[id(x)] = frozenset(m.get("slots", ()) if isinstance(m, dict) else ())
+        if isinstance(x, UnionAll):
+            # Lean's marks nest the union as its left fold: `((a ∪ b) ∪ c)`.
+            rights: list[Any] = []
+            for _ in kids[2:]:
+                left, right = node(x, m, 2)
+                rights.append(right)
+                m = left
+            marks = [*node(x, m, 2), *reversed(rights)]
+        else:
+            marks = node(x, m, len(kids))
+        for k, mk in zip(kids, marks, strict=True):
             walk(k, mk)
 
     walk(r, marks)
@@ -4837,15 +4858,15 @@ class _Writer:
                 return self.select(
                     self.passthrough(a, n, ordered), d.subquery(self.rel(i, True), a), rest
                 )
-            case UnionAll(left=left, right=right):
-                if arity(left) != arity(right):
+            case UnionAll(inputs=xs):
+                if len({arity(x) for x in xs}) != 1:
                     raise WriterUnsupported(
                         "UNION ALL inputs have different numbers of columns",
                         hint=MALFORMED_PLAN,
                     )
                 if not ordered:
                     branches = []
-                    for b in (left, right):
+                    for b in xs:
                         a = self.alias()
                         branches.append(
                             self.select(
@@ -4855,7 +4876,9 @@ class _Writer:
                     return d.union_all(*branches)
                 branch = d.quote("b")
                 branches = []
-                for tag, b in enumerate((left, right)):
+                # Each input's rows in its own order, the inputs in turn: the
+                # order of Lean's nested binary unions, flat.
+                for tag, b in enumerate(xs):
                     a = self.alias()
                     items = self.passthrough(a, n, True) + [f"{d.int_lit(tag)} AS {branch}"]
                     branches.append(self.select(items, d.subquery(self.rel(b, True), a)))
