@@ -4,7 +4,7 @@
   "decided_by": "fable",
   "scope": "reference-semantics",
   "status": "in-force",
-  "summary": "For 1.0 the reference raises (issue kind `domain`) where a zero's member would decide the result at `atan2(y, x)` with `y` a zero and `x < 0`. The same raise for `x / y` with `on_division_by_zero: IEEE` and `y` a zero is pending: ruling 306 holds it for the maintainer's decision.",
+  "summary": "For 1.0 the reference raises (issue kind `domain`) where a zero's member would decide the result at `atan2(y, x)` with `y` a zero and `x < 0`. The same raise for `x / y` with `on_division_by_zero: IEEE` and `y` a zero was held by ruling 306 for the maintainer, who chose it on 2026-11-29 (U-2026-11-29-d76-division-nonzero).",
   "amends": [
     "F301",
     "D47",

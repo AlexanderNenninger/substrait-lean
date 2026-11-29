@@ -1,0 +1,14 @@
+{
+  "id": "U-2026-11-29-d76-division-nonzero",
+  "date": "2026-11-29",
+  "decided_by": "user",
+  "scope": "reference-semantics",
+  "status": "in-force",
+  "summary": "D76's division half, option (b) of ruling 306: under semantics=\"duckdb\", DuckDB's double x / y requires a nonzero divisor, as the default semantics does. Contracts over the ±inf DuckDB gives at x / 0.0 and over cot(±0) are no longer proved; NULLIF(y, 0) still verifies.",
+  "issues": [],
+  "amends": [
+    "F306"
+  ],
+  "source": "fable-ruling-306-d76-division-conflict.md",
+  "note": "The maintainer answered \"Yes\" to the theory advisor's recommendation of (b) on 2026-11-29. W4's reader pin becomes empty; D39 and D54 get amendment lines in the PR that builds it."
+}
