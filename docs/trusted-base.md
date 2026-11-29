@@ -104,6 +104,8 @@ lowering coverage labels these entries `rendered` (`Lowering.duckdbRenderings`,
 | Spark | `UnFn.dateTrunc` | `date_trunc` | [spark-temporal-renderings](../engines/spark/facts/spark-temporal-renderings.json) | the same |
 | Spark | `UnFn.addMonths` | `add_months` | [spark-temporal-renderings](../engines/spark/facts/spark-temporal-renderings.json) | the same |
 | Spark | `UnFn.timeOfDay` | `time_add` | [spark-time-type](../engines/spark/facts/spark-time-type.json) | the same |
+| DuckDB | `BinFn.pair` | `pair` | [duckdb-pair-rendering](../engines/duckdb/facts/duckdb-pair-rendering.json) | `engines/duckdb/tests/test_duckdb_renderings.py` |
+| Spark | `BinFn.pair` | `pair` | [spark-pair-rendering](../engines/spark/facts/spark-pair-rendering.json) | `engines/spark/tests/test_spark_renderings.py` |
 
 ## Trusted
 

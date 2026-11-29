@@ -276,3 +276,62 @@ def test_a_quotient_past_the_renderings_bounds_is_refused(k: Dec) -> None:
     """Past 12 places, 32 integer digits, or 37 digits at more than 6 places."""
     with pytest.raises(Unsupported, match="spark-decimal-arith"):
         SPARK.decimal_div("a", "n", 0, k)
+
+
+# -- `BinFn.pair` (#2824 S10): `CASE … IS NULL … THEN NULL ELSE array(a, b) END` ----------
+
+PAIR = ibis.table({"g": "int64", "x": "float64", "y": "float64"}, name="pt")
+#: One group per edge class: complete pairs only; a NULL in `x`, in `y` and in both beside
+#: complete pairs; one complete pair; no complete pair. Small integers keep every
+#: covariance exact.
+PAIR_ROWS = [
+    (0, 1.0, 2.0), (0, 2.0, 4.0), (0, 3.0, 7.0),
+    (1, 1.0, 2.0), (1, None, 5.0), (1, 2.0, 4.0), (1, 3.0, 7.0),
+    (2, 1.0, 2.0), (2, 4.0, None), (2, 2.0, 4.0), (2, 3.0, 7.0),
+    (3, None, None), (3, 1.0, 2.0), (3, 2.0, 4.0), (3, 3.0, 7.0),
+    (4, 5.0, 1.0), (4, None, 3.0),
+    (5, None, 1.0), (5, 2.0, None), (5, None, None),
+]  # fmt: skip
+
+
+def _close(a: Any, b: Any) -> bool:
+    if isinstance(a, float) and isinstance(b, float):
+        return a == b or (a != a and b != b) or abs(a - b) <= 5e-7
+    return a == b
+
+
+@pytest.mark.parametrize(
+    "agg",
+    [lambda t: t.x.cov(t.y, how="sample"), lambda t: t.x.cov(t.y, how="pop"),
+     lambda t: t.x.corr(t.y)],
+    ids=["covar_samp", "covar_pop", "corr"],
+)  # fmt: skip
+def test_pair_skips_a_row_with_a_null_on_either_side(agg) -> None:
+    """The covariance and the correlation read the complete pairs only."""
+    spark = spark_engine.session()
+    table = pa.table(
+        dict(zip("gxy", zip(*PAIR_ROWS, strict=True), strict=True)),
+        schema=pa.schema([("g", pa.int64()), ("x", pa.float64()), ("y", pa.float64())]),
+    )
+    spark_engine.put_tables({"pt": table}, spark)
+    plan = written_plan(json.dumps(to_substrait(PAIR.group_by("g").aggregate(v=agg(PAIR)))))
+    got = sorted(tuple(r) for r in spark.sql(to_sql(plan, SPARK)).collect())
+    want = sorted(lean_values(json.dumps(inline_tables(json.loads(plan), {"pt": PAIR_ROWS}))))
+    assert len(got) == len(want)
+    for r, w in zip(got, want, strict=True):
+        assert all(_close(a, b) for a, b in zip(r, w, strict=True)), (r, w)
+
+
+@pytest.mark.parametrize("a", [None, 1.5, -0.0, float("inf"), float("nan")])
+@pytest.mark.parametrize("b", [None, 2.0, 0.0, float("-inf")])
+def test_pair_is_the_models_pair(a, b) -> None:
+    """`pair` alone is `BinFn.pair`: NULL when either double is, else the two. Spark's
+    covariances skip such a row themselves, so the test above holds without the guard;
+    this one does not."""
+    lit = lambda v: "CAST(NULL AS DOUBLE)" if v is None else SPARK.float_lit(v)  # noqa: E731
+    sql = f"SELECT {SPARK.pair('a', 'b')} AS p FROM (SELECT {lit(a)} AS a, {lit(b)} AS b)"
+    got = spark_engine.session().sql(sql).collect()[0].p
+    if a is None or b is None:
+        assert got is None
+    else:
+        assert got is not None and all(_close(x, y) for x, y in zip(got, [a, b], strict=True))

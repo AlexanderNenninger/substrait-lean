@@ -1,0 +1,43 @@
+{
+  "id": "spark-pair-rendering",
+  "engine": "spark",
+  "engine_version": "4.3.0",
+  "title": "`pair`: `array(a, b)`, NULL when either double is",
+  "verdict": "The rendering gives `BinFn.pair` on every edge class probed, and `COVAR_SAMP`, `COVAR_POP` and `CORR` over it read the complete pairs only",
+  "area": "aggregates",
+  "constructs": [
+    "array",
+    "element_at",
+    "CASE",
+    "IS NULL",
+    "COVAR_SAMP",
+    "COVAR_POP",
+    "CORR"
+  ],
+  "description": [
+    "What `SparkDialect.pair` writes for `BinFn.pair`, the argument of a two-argument aggregate (`COVAR_SAMP(x, y)`, `COVAR_POP`, `CORR`, #54): `CASE WHEN a IS NULL OR b IS NULL THEN NULL ELSE array(a, b) END`. `array` alone keeps a NULL element, where the model's pair is NULL; the guard makes the rendering the model's. The aggregate reads the two items back with `element_at(v, 1)` and `element_at(v, 2)` (`pair_item`).",
+    "Spark's own covariances and correlation also skip a row with a NULL on either side, so the aggregates' results do not depend on the guard; the pair itself does."
+  ],
+  "reference": "`BinFn.pair`: NULL if either value is, else the list of the two (`core/Sverify/Core/Expr.lean`).",
+  "status": "shimmed",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824 R3 (ruling 314), Spark 4.3.0 local session on homelab",
+      "evidence": [
+        {
+          "file": "engines/spark/tests/test_spark_renderings.py",
+          "note": "The pair alone over NULL, 1.5, -0.0, ±inf and NaN on either side against the model's definition (20 cases); COVAR_SAMP, COVAR_POP and CORR over groups of complete pairs, a NULL in x, in y and in both, one complete pair and none, against lean_values."
+        }
+      ],
+      "notes": [
+        "Spark 4.3.0 (pyspark), local mode, Linux x86-64."
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}

@@ -110,7 +110,7 @@ BinFn.dmul	native
 BinFn.ddiv	rendered: decimal_div (spark-decimal-div-rendering)
 BinFn.dmod	native
 BinFn.splitFirst	refused
-BinFn.pair	native
+BinFn.pair	rendered: pair (spark-pair-rendering)
 BinFn.greatest	native
 BinFn.least	native
 BinFn.bbox2	native

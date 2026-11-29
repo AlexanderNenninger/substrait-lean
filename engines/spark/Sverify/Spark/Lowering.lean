@@ -148,7 +148,8 @@ def Lowering.sparkRenderings : List Rendering :=
       facts := ["spark-temporal-renderings"], test },
     { construct := "UnFn.dateTrunc", hook := "date_trunc", facts := ["spark-temporal-renderings"], test },
     { construct := "UnFn.addMonths", hook := "add_months", facts := ["spark-temporal-renderings"], test },
-    { construct := "UnFn.timeOfDay", hook := "time_add", facts := ["spark-time-type"], test } ]
+    { construct := "UnFn.timeOfDay", hook := "time_add", facts := ["spark-time-type"], test },
+    { construct := "BinFn.pair", hook := "pair", facts := ["spark-pair-rendering"], test } ]
 
 #guard Rendering.onNative Lowering.sparkRenderings sparkOn.coverage
 

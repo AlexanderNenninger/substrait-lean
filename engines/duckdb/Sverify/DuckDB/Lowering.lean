@@ -49,10 +49,12 @@ def loweringCacheSource : String :=
 
 /-- DuckDB's named renderings (ruling 314): what `sverify_duckdb.dialect` writes
 for these native entries, tested against the reference in
-`engines/duckdb/tests/test_duckdb_decimal_div.py`. -/
+`engines/duckdb/tests/test_duckdb_decimal_div.py` and `test_duckdb_renderings.py`. -/
 def Lowering.duckdbRenderings : List Rendering :=
   [ { construct := "BinFn.ddiv", hook := "decimal_div", facts := ["duckdb-decimal-div-rendering"],
-      test := "engines/duckdb/tests/test_duckdb_decimal_div.py" } ]
+      test := "engines/duckdb/tests/test_duckdb_decimal_div.py" },
+    { construct := "BinFn.pair", hook := "pair", facts := ["duckdb-pair-rendering"],
+      test := "engines/duckdb/tests/test_duckdb_renderings.py" } ]
 
 #guard Rendering.onNative Lowering.duckdbRenderings duckdbOn.coverage
 

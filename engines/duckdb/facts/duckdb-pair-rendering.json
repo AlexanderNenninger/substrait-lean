@@ -1,0 +1,42 @@
+{
+  "id": "duckdb-pair-rendering",
+  "engine": "duckdb",
+  "engine_version": "2.0.1",
+  "title": "`pair`: `list_value(a, b)`, NULL when either double is",
+  "verdict": "The rendering gives `BinFn.pair` on every edge class probed, and `COVAR_SAMP`, `COVAR_POP` and `CORR` over it read the complete pairs only",
+  "area": "aggregates",
+  "constructs": [
+    "list_value",
+    "CASE",
+    "IS NULL",
+    "COVAR_SAMP",
+    "COVAR_POP",
+    "CORR"
+  ],
+  "description": [
+    "What `DuckDBDialect.pair` writes for `BinFn.pair`, the argument of a two-argument aggregate (`COVAR_SAMP(x, y)`, `COVAR_POP`, `CORR`, #54): `CASE WHEN a IS NULL OR b IS NULL THEN NULL ELSE list_value(a, b) END`. `list_value` alone keeps a NULL element (`[1.5, NULL]`, duckdb-list-functions-nulls), where the model's pair is NULL; the guard makes the rendering the model's. The aggregate reads the two items back with `pair_item` (`v[1]`, `v[2]`).",
+    "DuckDB's own covariances and correlation also skip a row with a NULL on either side, so the aggregates' results do not depend on the guard; the pair itself does."
+  ],
+  "reference": "`BinFn.pair`: NULL if either value is, else the list of the two (`core/Sverify/Core/Expr.lean`).",
+  "status": "shimmed",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824 R3 (ruling 314), duckdb 2.0.1, Python 3.12, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/duckdb/tests/test_duckdb_renderings.py",
+          "note": "The pair alone over NULL, 1.5, -0.0, ±inf and NaN on either side against the model's definition (20 cases; without the guard the 9 with a NULL fail); COVAR_SAMP, COVAR_POP and CORR over groups of complete pairs, a NULL in x, in y and in both, one complete pair and none, against lean_values."
+        }
+      ],
+      "notes": [
+        "DuckDB 2.0.1 (Python), macOS arm64."
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}
