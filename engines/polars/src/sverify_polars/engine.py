@@ -69,6 +69,7 @@ import re
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
+from fractions import Fraction
 from typing import Any, Literal
 
 import pyarrow as pa
@@ -1041,12 +1042,13 @@ def strftime(fmt: str, v: Val) -> Val:
 
 
 def ftoi(v: Val) -> Val:
-    """`CAST(double AS BIGINT)`: truncation toward zero (`FloatCode.toInt?`);
-    NaN, ±∞ and results outside 64 bits are errors."""
+    """`CAST(double AS BIGINT)`: truncation toward zero (`FloatCode.toInt?`), Polars's
+    own cast (polars-cast-double-to-int); NaN, ±∞ and results outside 64 bits are
+    errors. No double lies strictly between -2⁶³ - 1 and -2⁶³, so the range check on the
+    double is the check on its truncation."""
     x = v.expr.cast(pl.Float64)
-    t = pl.when(x >= 0).then(x.floor()).otherwise(x.ceil())
-    bad = v.expr.is_nan() | v.expr.is_infinite() | (t < -(2.0**63)) | (t >= 2.0**63)
-    value = pl.when(bad).then(None).otherwise(t).cast(pl.Int64, strict=False)
+    bad = v.expr.is_nan() | v.expr.is_infinite() | (x < -(2.0**63)) | (x >= 2.0**63)
+    value = pl.when(bad).then(None).otherwise(x).cast(pl.Int64, strict=False)
     return Val(value, pl.Int64, (*v.issues, issue(bad, BadCast, "CAST to BIGINT out of range")))
 
 
@@ -2219,6 +2221,37 @@ def materialize(t: DType) -> DType:
     return pl.Int64 if t == pl.Null else t
 
 
+def _fraction(j: dict) -> tuple[int, int]:
+    """A quantile's fraction (`Parse.parseMeasure`, #53): a constant decimal,
+    or the integer 0 or 1, as `(numerator, denominator)` in lowest terms. Past
+    18 decimals `n·numerator` could leave the index's `Int128`: refused."""
+    kind, v = _plan_read.literal(j.get("literal", {}), Unsupported)
+    if kind == "decimal":
+        m, _, s = v
+        f = Fraction(m, 10**s)
+    elif kind == "int" and v[1] in (0, 1):
+        f = Fraction(v[1])
+    else:
+        raise Unsupported("a quantile needs a constant decimal fraction")
+    if f.denominator > 10**18:
+        raise Unsupported(
+            f"quantile fraction {f}: Polars's quantile takes at most 18 decimals; "
+            "write the fraction with at most 18 decimals"
+        )
+    return f.numerator, f.denominator
+
+
+def _by_value(m: dict, arg: dict) -> bool:
+    """Whether a `MODE`'s first sort key is its own argument, ascending: then
+    of the most frequent values the smallest wins (`AggFn.mode`)."""
+    sorts = m.get("sorts", [])
+    return (
+        bool(sorts)
+        and sorts[0].get("expr") == arg
+        and not shims.null_order(sorts[0].get("direction"))[0]
+    )
+
+
 def _int_output(f: dict) -> bool:
     """Does an `avg` declare an integer output type (`AggFn.iavg`)?"""
     return any(k in f.get("outputType", {}) for k in ("i8", "i16", "i32", "i64"))
@@ -2236,6 +2269,8 @@ class Measure:
     sorts: tuple[tuple[Val, bool, bool], ...] = ()
     #: `concat`'s separator.
     sep: str = ""
+    #: `qdisc`'s fraction, `(numerator, denominator)`.
+    q: tuple[int, int] = (0, 1)
 
     @property
     def vals(self) -> list[Val]:
@@ -2270,11 +2305,26 @@ class Measure:
         return a if self.filter is None else pl.when(is_true(self.filter.expr)).then(a)
 
     def result(self, values: pl.Expr) -> pl.Expr:
-        """`ARRAY_AGG`, `STRING_AGG`, `FIRST` and `LAST`, the measures without
-        a native aggregation, from the group's list of values in their sort
-        order, NULLs dropped (`Measure.eval`): the list, its values joined by
-        the separator, or its first or last value (`AggFn.pick`). NULL for no
-        values (Polars's list is empty). Every other measure is `native`'s."""
+        """`ARRAY_AGG`, `STRING_AGG`, `FIRST`, `LAST`, `QUANTILE_DISC` and
+        `MODE`, the measures without a native streaming aggregation, from the
+        group's list of values in their sort order, NULLs dropped
+        (`Measure.eval`): the list, its values joined by the separator, its
+        first or last value (`AggFn.pick`), the value at `⌈n·q⌉` (at least the
+        first) of the sorted values, or the smallest of the most frequent. NULL
+        for no values (Polars's list is empty). Every other measure is
+        `native`'s."""
+        if self.fn == "qdisc":
+            # `quantile` reads the values as doubles (polars-quantile): the
+            # index is taken in integers, the sort puts NaN last (polars-nan-order).
+            num, den = self.q
+            n = values.list.len().cast(pl.Int128)
+            at = ((n * num + den - 1) // den - 1).clip(lower_bound=0).cast(pl.Int64)
+            return values.list.sort().list.get(at, null_on_oob=True).cast(self.dtype)
+        if self.fn == "mode":
+            # One zero and one NaN (polars-mode); `min` skips NaN unless every
+            # mode is NaN (polars-min-max-nan), so NaN is the greatest.
+            w = _float_key(pl.element()) if self.arg.dtype == pl.Float64 else pl.element()
+            return values.list.eval(w.mode().min()).list.first().cast(self.dtype)
         if self.fn == "first":
             return values.list.first().cast(self.dtype)
         if self.fn == "last":
@@ -2400,7 +2450,7 @@ class Measure:
 #: only (`sum_order`, `stat_algo`): refused beside a list in one grouping,
 #: which Polars runs on the in-memory engine.
 #: The measures read from the group's list of values (`Measure.result`).
-_LISTED = frozenset({"collect", "concat", "first", "last"})
+_LISTED = frozenset({"collect", "concat", "first", "last", "qdisc", "mode"})
 _STREAMED_ONLY = frozenset({"fsum", "avg", "var_samp", "var_pop", "std_samp", "std_pop"})
 
 
@@ -3215,7 +3265,7 @@ class Translator:
         an optional `FILTER`."""
         m = j.get("measure", {})
         name = ex.function(m.get("functionReference"))
-        if m.get("sorts") and name not in ("array_agg", "string_agg", "first", "last"):
+        if m.get("sorts") and name not in ("array_agg", "string_agg", "first", "last", "mode"):
             raise Unsupported(f"ordered aggregates are not supported: {name}")
         invocation = m.get("invocation", "AGGREGATION_INVOCATION_ALL")
         if invocation not in ("AGGREGATION_INVOCATION_ALL", "AGGREGATION_INVOCATION_DISTINCT"):
@@ -3227,13 +3277,24 @@ class Translator:
             sep = args.pop().get("literal", {}).get("string")
             if sep is None:
                 raise Unsupported("string_agg needs a constant separator")
+        q = (0, 1)
+        if name == "quantile_disc" and len(args) == 2:
+            q = _fraction(args.pop())
         if len(args) != 1:
             raise Unsupported(f"{name} takes one argument in Lean's written form")
+        if name == "mode" and not _by_value(m, args[0]):
+            raise Unsupported(
+                "mode() sorted by anything but its own value, ascending, is not supported "
+                "on Polars: sort the MODE by its own value ascending"
+            )
         arg = ex(args[0])
         cond = ex(j["filter"]) if "filter" in j else None
         if cond is not None and cond.dtype not in (pl.Boolean, pl.Null):
             raise Unsupported(f"aggregate filter of type {cond.dtype}")
         t = arg.dtype
+        # The types sorted as `Value.le` sorts them; doubles too, NaN last.
+        sortable = t in (pl.Int64, pl.Float64, pl.String, pl.Boolean, US, NS, INSTANT, pl.Date)
+        sortable = sortable or is_decimal(t)
         fn: str | None = None
         if name == "count":
             fn = "count"
@@ -3255,12 +3316,9 @@ class Translator:
             fn = ("var" if name == "variance" else "std") + ("_pop" if pop else "_samp")
         elif name == "avg" and t == pl.Int64 and _int_output(m):
             fn = "iavg"
-        elif name in ("min", "max") and (
-            t in (pl.Int64, pl.String, pl.Boolean, US, NS, INSTANT, pl.Date) or is_decimal(t)
-        ):
-            fn = name
-        elif name in ("min", "max") and t == pl.Float64:
-            fn = "f" + name
+        elif name in ("min", "max") and sortable:
+            # Doubles skip NaN in Polars's own `min` and `max` (polars-min-max-nan).
+            fn = "f" + name if t == pl.Float64 else name
         elif name == "array_agg" and t in (pl.Int64, pl.Float64, pl.String, pl.Boolean):
             fn = "collect"
         elif name in ("first", "last"):
@@ -3269,6 +3327,8 @@ class Translator:
             fn = "concat"
         elif name in ("bit_and", "bit_or", "bit_xor") and t == pl.Int64:
             fn = name
+        elif name in ("quantile_disc", "mode") and sortable:
+            fn = "qdisc" if name == "quantile_disc" else name
         if fn is None:
             raise Unsupported(f"unsupported aggregate {name} of {t}")
         sorts = [
@@ -3276,7 +3336,9 @@ class Translator:
             for s in m.get("sorts", [])
         ]
         distinct = invocation == "AGGREGATION_INVOCATION_DISTINCT"
-        return Measure(fn, arg, distinct, cond, tuple(sorts), sep or "")
+        # A `MODE`'s sort decided it above; the native mode reads no keys.
+        keys = () if fn == "mode" else tuple(sorts)
+        return Measure(fn, arg, distinct, cond, keys, sep or "", q)
 
     @staticmethod
     def column(ex: Exprs, j: dict) -> Val:

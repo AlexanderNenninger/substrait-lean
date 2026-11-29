@@ -24,9 +24,7 @@ from ibis import _
 
 import sverify as sv
 from sverify import report_json, routes
-from sverify.errors import PreconditionError, ProfilePendingWarning, RouteError
-
-pytestmark = pytest.mark.filterwarnings("ignore::sverify.errors.ProfilePendingWarning")
+from sverify.errors import PreconditionError, RouteError
 
 ENGINES = ("duckdb", "polars")
 DIVIDENDS = [-7, 2, 4, 3, -1, 5, 6]
@@ -433,10 +431,11 @@ def _floor_report(con, **kw) -> sv.Report:
 
 
 def test_f1_a_polars_request_runs_translated_on_polars(con) -> None:
-    """Route (a): the request is reported under the reference (#271), so the
-    plan reaches Polars by the translation, which computes the stated `FLOOR`."""
-    with pytest.warns(ProfilePendingWarning):
-        report = _floor_report(con)
+    """Route (a): the run rests on the portable route's verdict (ruling 308, V1),
+    so the plan reaches Polars by the translation, which computes the stated
+    `FLOOR`; the verdict under Polars's profile is `meaning` (#2545)."""
+    report = _floor_report(con)
+    assert report.meaning is not None and report.meaning.profile == "polars"
     assert report.verdict == sv.Verdict.PROVED and report.semantics == "portable", str(report)
     out = report.run(con, "polars", route="auto")
     r = report.routes["polars"]

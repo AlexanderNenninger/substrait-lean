@@ -115,17 +115,16 @@ them ([DuckDB's profile](engine-profiles.md#profiles-and-shims-in-lean)). `sv.sq
 it for the SQL they lift themselves: a SQL transformation and SQL conditions.
 An `sv.sql` expression inside an Ibis transformation keeps its own. The report
 says which semantics it used (`Report.semantics`, a `semantics:` line).
-`semantics="polars"` is pending like Spark's: Polars floors integer `//` and
-`%`, so `-7 % 2` is `1` there, and until the checker reports under Polars's own
-profile
-the report is the reference's, with the stated `FLOOR` read by the core, and a
-`ProfilePendingWarning` says so ([Polars as a profile](engine-profiles.md#polars-as-a-profile)).
+`semantics="polars"` reads a plan under Polars's own profile: Polars floors
+integer `//` and `%`, so `-7 % 2` is `1` there. The verdict under the profile
+is `Report.meaning`, and the rest of the report is the portable route's, with
+the stated `FLOOR` read by the core ([Polars as a profile](engine-profiles.md#polars-as-a-profile)).
 `semantics="spark"` reads an Ibis transformation as Spark 4.3.0 computes it
 under ANSI mode, and doubles that overflow are ±inf with no precondition.
-Until the checker reports under Spark's own profile,
-the report is the reference's, `report.semantics` says `"portable"`, a
-`ProfilePendingWarning` says so, and the plan reaches Spark through its
-translation ([Spark as a profile](engine-profiles.md#spark-as-a-profile)).
+The verdict under Spark's own profile is `Report.meaning`; the rest of the
+report is the portable route's, `report.semantics` says `"portable"`, and the
+plan reaches Spark through its translation
+([Spark as a profile](engine-profiles.md#spark-as-a-profile)).
 
 ### What a refresh maintains
 

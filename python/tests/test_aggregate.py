@@ -1071,11 +1071,10 @@ def test_the_median_of_doubles_is_open():
     assert "between the two neighbours" in report._tie_places[0].what
 
 
-@pytest.mark.parametrize(
-    "agg",
-    [Q.i.median(), Q.x.quantile(0.5), Q.s.median(), Q.i.mode()],
-)
-def test_quantiles_are_refused_on_other_engines(agg):
+@pytest.mark.parametrize("agg", [Q.i.median(), Q.x.quantile(0.5)])
+def test_continuous_quantiles_are_refused_on_other_engines(agg):
+    """`QUANTILE_CONT` waits on a guard for an infinite neighbour (#2540); a
+    string's median (`QUANTILE_DISC`) and `MODE` run (test_polars_quantile_mode)."""
     con = connect()
     con.create("t", Q.schema(), [(1, 1, 1.0, "a")])
     written = written_plan(to_substrait_json(Q.group_by("k").aggregate(v=agg)))

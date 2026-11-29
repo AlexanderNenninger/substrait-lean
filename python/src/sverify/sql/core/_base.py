@@ -168,6 +168,11 @@ class Dialect:
     """Whether the engine's `QUANTILE_CONT` of equal zeros depends on row order, so the
     writer prints the class's canonical value (`Dialect.zero_rep`)."""
 
+    smallest_modes: ClassVar[bool] = False
+    """The engine has a `MODE` that keeps the smallest of the tied values
+    (`smallest_mode`): a measure sorted by its own value ascending first needs
+    no row order (spark-first-last)."""
+
     nan_orders: ClassVar[bool] = False
     """The engine compares and sorts doubles as `Value.le` does: NaN equal to
     NaN and above `+∞` (an engine fact, e.g. `duckdb-nan-order`). Then `=`,
@@ -1013,6 +1018,12 @@ class Dialect:
         values that tie the first in the order `order`; NULL without values."""
         raise self.refused("mode")
 
+    def smallest_mode(self, v: str) -> str:
+        """`AggFn.mode` of the column `v` where the measure is sorted by its own
+        value ascending first: of the values that tie, the smallest
+        (`smallest_modes`)."""
+        raise self.refused("mode")
+
     def pair(self, a: str, b: str) -> str:
         """`BinFn.pair`: the two doubles as a list, NULL if either is (#54)."""
         raise self.refused("sverify_pair")
@@ -1703,8 +1714,18 @@ BIT_AGGS = ("bit_and", "bit_or", "bit_xor")
 #: population (#54).
 VAR_FNS = ("var_samp", "var_pop", "std_samp", "std_pop")
 VAR_AGGS = (*VAR_FNS, "covar_samp", "covar_pop", "corr")
+
+
 #: The exact quantiles, the mode and `arg_min`/`arg_max` by their plan names
 #: (#53): DuckDB runs them, other engines refuse them for now (#271).
+def _by_value(m: Measure) -> bool:
+    """A `MODE` sorted by its own value ascending first: of the tied values the
+    smallest wins, and later keys only order equal values."""
+    first = m.sort[0] if m.sort else None
+    return (m.fn == "mode" and first is not None and not first.desc
+            and isinstance(m.arg, Field) and first.col == m.arg.index)  # fmt: skip
+
+
 EXACT_HOLISTIC = ("median", "quantile_cont", "quantile_disc", "mode", "arg_min", "arg_max")
 
 
@@ -5050,7 +5071,11 @@ class _Writer:
         # Under `rows="multiset"` a pick takes its keys alone: each measure has
         # its own arrangement of the group's rows in `Measure.Allowed`. `mode`
         # keeps the ordinal, since its tied values win by the first seen.
-        modes = any(ms.fn == "mode" for ms in measures)
+        smallest = [d.smallest_modes and _by_value(ms) for ms in measures]
+        modes = any(ms.fn == "mode" and not s for ms, s in zip(measures, smallest, strict=True))
+        if modes and d.smallest_modes:
+            # Another sort needs the row order; the dialect's refusal says which.
+            d.mode("", ())
         needs = needs or (picks and (self.seq or modes))
         if needs:
             items.append(f"{self.ordinal(a)} AS {d.quote(ORD)}")
@@ -5084,6 +5109,8 @@ class _Writer:
             v = col(d_cols[k] if ms.distinct and not native(ms) else m_cols[k])
             if native(ms):
                 sql = f"COUNT(DISTINCT {v})"
+            elif smallest[k]:
+                sql = d.smallest_mode(v)
             elif ms.fn in ("first", "last", "string_agg", "collect", "mode"):
                 # Ties go in Lean's list order, the ordinal's, where it is asked for.
                 order = [d.sort_key(col(c), key.desc, key.nulls_first, kind)

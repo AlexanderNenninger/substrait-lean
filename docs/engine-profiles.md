@@ -334,14 +334,47 @@ exact under `Profile.polars` (#271). The Polars rows of `--options` name these
 theorems as their evidence. The
 `clustered` row stays tested, and so do the rows these theorems do not cover.
 
+## The engine's own report
+
+`verify(semantics="polars")` and `semantics="spark"` give the verdict on the
+plan's meaning under the engine's profile as `Report.meaning`
+([#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)). The
+proof under the reference carries over where every option the plan reads is
+one of two kinds:
+
+- transferred: the engine's table allows only what the reference allows
+  there (`transferB`);
+- unreached: the engine's value at the option never matters for this plan.
+  The basis says why: `unreached: issue`, where the issue analysis reports no
+  issue, so no call is in an issue option's scope (`overflow`,
+  `on_domain_error`, `on_log_zero`, `date_range`, `float_overflow`,
+  `nan_creation`); `no double`, where no double occurs, so `zero_sign`,
+  `nan_order` and `nan_equality` never apply; and `non-empty`, where each
+  aggregate's groups are grouped rows with a NOT NULL argument and no
+  `FILTER`, so `empty_group_aggregates` never applies.
+
+`Rel.allowed_of_basis` and `contract_sound_profile`
+([ProfileReportCases.lean](../engines/Sverify/Engines/ProfileReportCases.lean))
+prove it: every result the engine's table allows is one the reference allows.
+An option with no basis leaves the postconditions unproved under the profile,
+and `Report.meaning.open` names it. An option whose scope is every call
+(`sum_order`, `stat_algo`, `decimal_rescale`, `rounding`) has none.
+
+The rest of the report, and every run, rest on the portable route until the
+engine runs its own semantics natively. A plan proved under the engine's
+profile and not on the portable route says so in the report's details.
+
 ### Polars as a profile
 
 `Profile.polars` ([Polars/Profile.lean](../engines/polars/Sverify/Polars/Profile.lean))
 is the profile `--contract` takes with `"profile": "polars"`. It is an
 evaluable `Profile`, as `Profile.duckdb` is, and it takes Polars's choice
-option by option. `verify(semantics="polars")` does not check under it yet:
-the report is the reference's, marked pending (`ProfilePendingWarning`, [#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)),
-and the plan runs on Polars by the translated route until then.
+option by option. `verify(semantics="polars")` reports two verdicts
+([#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)):
+`Report.meaning`, the verdict on the plan's meaning under Polars's profile, and
+the rest of the report, the portable route's, which the plan runs by on Polars
+(the translated route). The verdict under the profile is the reference's proof
+carried over ([the engine's own report](#the-engines-own-report)).
 
 | Option | `Profile.polars` | Polars 2.1.0 | Why |
 |---|---|---|---|
@@ -413,9 +446,9 @@ from its [facts](../engines/spark/facts/). Option by option:
 
 Spark runs the plan its generated lowering writes (`Lowering.spark`), so a
 plan the reference proves runs on Spark (`Engine.spark_sound`). Until the checker reports under
-Spark's profile ([#1288](https://github.com/AlexanderNenninger/substrait-lean/issues/1288)),
-a `"profile": "spark"` request gets the reference's report, labelled
-`"reference"`, with `"pending": "spark"`. `power(±1, ±∞)` is NaN on Spark
+Spark's profile natively, a `"profile": "spark"` request gets the reference's
+report, labelled `"reference"`, with the verdict under Spark's profile as
+`"meaning"` ([the engine's own report](#the-engines-own-report)). `power(±1, ±∞)` is NaN on Spark
 (`pow_one_inf`, [D40](decisions.md#d40-power1--is-cs-pow)) and `floor` and `ceil` of NaN are `0` (`float_to_int`);
 the lowering refuses double `power` and passes NaN through `floor` and `ceil`
 (`Lowering.spark_refuses`, `Spark.ffloorEntry`). `atan2` reads `-0.0` as
