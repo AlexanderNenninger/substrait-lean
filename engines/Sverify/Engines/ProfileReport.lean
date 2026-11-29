@@ -68,9 +68,11 @@ theorem Expr.eval_eq_of_leanOff {bad : Ctor → List Value → Prop} {I : Impl}
 
 /-! ## The options left unreached -/
 
-/-- A call of `c` on `args` in the scope of one of the options `os`. -/
+/-- A call of `c` on `args` in the scope of an option of `os` that `c`'s group
+has (`CallExtra`, `AggExtra`). -/
 def InScope (os : List String) (c : Ctor) (args : List Value) : Prop :=
-  ∃ o ∈ os, optionScope o c args = true
+  ∃ r, Functions.rowOf c = some r ∧ ∃ gos, Functions.groups.lookup r.group = some gos ∧
+    ∃ o ∈ gos, o ∈ os ∧ optionScope o c args = true
 
 /-- No option of `os` is one `AllowedP` reads a choice at: an aggregate's
 (`aggInterpreted`), a sort's or a window sum's. Those must be transferred. -/
@@ -125,7 +127,7 @@ theorem AggFn.allowedP_ref_of {u : ProfileTable} {os : List String} (hos : Scope
   rintro (hc | ⟨row, hr, os', hos', o, ho, hi, ⟨b, hb, hnb⟩, hs⟩)
   · exact hw (.inl ((AggFn.allowedChoice_refAt (fun o h => (hos o h).1) f vs v).mpr hc))
   · by_cases hoo : o ∈ os
-    · exact absurd ⟨o, hoo, hs⟩ hn
+    · exact absurd ⟨row, hr, os', hos', o, ho, hoo, hs⟩ hn
     · have hp : (row.group, o, ([] : List Behaviour)) ∈ f.reads := by
         simp only [AggFn.reads, ctorReads, hr, hos', Option.getD_some, List.mem_append,
           List.mem_map, List.mem_filter]
@@ -155,7 +157,7 @@ theorem Measure.inputs_eq_of_noHits {bad : Ctor → List Value → Prop} {I : Im
 theorem Measure.allowedP_lean_ref_of {u : ProfileTable} {os : List String} (hos : ScopedOnly os)
     {m : Measure} (hle : ∀ p ∈ m.reads, p.2.1 ∉ os → u.LeAt Profile.reference.table p)
     {rows : Relation}
-    (hgrp : ∀ s : Relation, (∀ y ∈ s, y ∈ rows) → ¬InScope os (.agg m.fn) (m.inputs s))
+    (hgrp : ∀ s : Relation, s.Perm rows → ¬InScope os (.agg m.fn) (m.inputs s))
     {v : Value} (h : m.AllowedP u Impl.lean rows v) :
     m.AllowedP Profile.reference.table Impl.lean rows v := by
   obtain ⟨s, hs, hsort, ha⟩ := h
@@ -165,13 +167,13 @@ theorem Measure.allowedP_lean_ref_of {u : ProfileTable} {os : List String} (hos 
   · exact sortReads_not_scoped hos p hp
   · exact AggFn.allowedP_ref_of hos
       (fun p hp => hle p (List.mem_append_right _ (List.mem_append_left _ hp)))
-      (hgrp s fun y hy => hs.mem_iff.mp hy) ha
+      (hgrp s hs) ha
 
 theorem Measure.allowedP_ref_of {u : ProfileTable} {os : List String} (hos : ScopedOnly os)
     {I : Impl} (hI : I.LeanOff (InScope os)) {m : Measure}
     (hle : ∀ p ∈ m.reads, p.2.1 ∉ os → u.LeAt Profile.reference.table p) {rows : Relation}
     (hrow : ∀ row ∈ rows, ∀ e ∈ m.exprs, ¬e.Hits (InScope os) row)
-    (hgrp : ∀ s : Relation, (∀ y ∈ s, y ∈ rows) → ¬InScope os (.agg m.fn) (m.inputs s))
+    (hgrp : ∀ s : Relation, s.Perm rows → ¬InScope os (.agg m.fn) (m.inputs s))
     {v : Value} (h : m.AllowedP u I rows v) : m.AllowedP Profile.reference.table Impl.lean rows v := by
   obtain ⟨s, hs, hsort, ha⟩ := h
   rw [Measure.inputs_eq_of_noHits hI fun row hr e he => hrow row (hs.mem_iff.mp hr) e he] at ha
@@ -191,7 +193,8 @@ theorem WinFn.allowedP_ref_of {u : ProfileTable} {os : List String} (hos : Scope
       simp only [ho, ite_true]
       rcases h with h | ⟨hf, hb⟩
       · refine .inl (Measure.allowedP_lean_ref_of hos (fun p hp => hle p (List.mem_append_left _ hp))
-          (fun s hs => hgrp m (by simp [WinFn.aggs]) s fun y hy => Frame.mem_rows (hs y hy)) h)
+          (fun s hs => hgrp m (by simp [WinFn.aggs]) s fun y hy =>
+            Frame.mem_rows (hs.mem_iff.mp hy)) h)
       · have hp : ("win.agg", "window_sum_algo", ([] : List String)) ∈ (WinFn.agg m sort fr).reads := by
           simp only [WinFn.reads, List.mem_append]
           exact .inr (by simp only [hf, ↓reduceIte]; exact List.mem_singleton_self _)
@@ -231,12 +234,23 @@ theorem windowRowsP_ref_of {u : ProfileTable} {os : List String} (hos : ScopedOn
       · exact .inr (.inl rfl)
       · exact .inr (.inr h)
 
+/-- A group of a key the aggregate may emit is one of `aggGroups`. -/
+theorem groupRows_mem_aggGroups {gs : List Expr} {rows : Relation} {ks : List Row}
+    (hge : gs.isEmpty = false) (hreps : IsReps Row.canon (rows.map (groupKey gs)) ks) {k : Row}
+    (hk : k ∈ ks) : groupRows gs rows k ∈ aggGroups gs rows := by
+  obtain ⟨ky, hky, hc, -⟩ := hreps.2.1 k hk
+  simp only [aggGroups, hge, Bool.false_eq_true, ↓reduceIte, List.mem_map]
+  refine ⟨_, classRep_mem_canonReps hky, ?_⟩
+  unfold groupRows
+  rw [classRep_canon (c := Row.canon) (le := Row.leRaw) (rows.map (groupKey gs)) ky, ← hc]
+
 theorem aggAllowedP_ref_of {u : ProfileTable} {os : List String} (hos : ScopedOnly os)
     {I : Impl} (hI : I.LeanOff (InScope os)) {gs : List Expr} {ms : List Measure}
     (hle : ∀ p ∈ ms.flatMap Measure.reads, p.2.1 ∉ os → u.LeAt Profile.reference.table p)
     {rows out : Relation}
     (hrows : ∀ row ∈ rows, ∀ e ∈ gs ++ ms.flatMap Measure.exprs, ¬e.Hits (InScope os) row)
-    (hgrp : ∀ m ∈ ms, ∀ s : Relation, (∀ y ∈ s, y ∈ rows) → ¬InScope os (.agg m.fn) (m.inputs s))
+    (hgrp : ∀ m ∈ ms, ∀ s : Relation, (∃ grp ∈ aggGroups gs rows, s.Perm grp) →
+      ¬InScope os (.agg m.fn) (m.inputs s))
     (h : aggAllowedP u I gs ms rows out) :
     aggAllowedP Profile.reference.table Impl.lean gs ms rows out := by
   have hk : ∀ row ∈ rows, groupKey gs row I = groupKey gs row := fun row hrow =>
@@ -244,27 +258,29 @@ theorem aggAllowedP_ref_of {u : ProfileTable} {os : List String} (hos : ScopedOn
       (hrows row hrow e (List.mem_append_left _ he))
   have hgr : ∀ k, groupRows gs rows k I = groupRows gs rows k := fun k => by
     unfold groupRows; exact List.filter_congr fun row hrow => by rw [hk row hrow]
-  have hms : ∀ {rows'}, (∀ y ∈ rows', y ∈ rows) → ∀ m ∈ ms, ∀ v, m.AllowedP u I rows' v →
-      m.AllowedP Profile.reference.table Impl.lean rows' v :=
-    fun hsub m hmem v hv => Measure.allowedP_ref_of hos hI
+  have hms : ∀ {rows'}, (∀ y ∈ rows', y ∈ rows) → rows' ∈ aggGroups gs rows → ∀ m ∈ ms, ∀ v,
+      m.AllowedP u I rows' v → m.AllowedP Profile.reference.table Impl.lean rows' v :=
+    fun {rows'} hsub hg m hmem v hv => Measure.allowedP_ref_of hos hI
       (fun p hp => hle p (List.mem_flatMap.mpr ⟨m, hmem, hp⟩))
       (fun row hr e he => hrows row (hsub row hr) e
         (List.mem_append_right _ (List.mem_flatMap.mpr ⟨m, hmem, he⟩)))
-      (fun s hs => hgrp m hmem s fun y hy => hsub y (hs y hy)) hv
+      (fun s hs => hgrp m hmem s ⟨rows', hg, hs⟩) hv
   unfold aggAllowedP at h ⊢
   by_cases hge : gs.isEmpty = true
   · simp only [hge, ↓reduceIte] at h ⊢
     obtain ⟨vs, rfl, h2⟩ := h
-    exact ⟨vs, rfl, Forall2.imp_mem (fun m hmem v hv => hms (fun _ h => h) m hmem v hv) h2⟩
+    exact ⟨vs, rfl, Forall2.imp_mem (fun m hmem v hv => hms (fun _ h => h)
+      (by simp [aggGroups, hge]) m hmem v hv) h2⟩
   · simp only [Bool.not_eq_true] at hge
     simp only [hge, Bool.false_eq_true, ↓reduceIte] at h ⊢
     obtain ⟨ks, hreps, h2⟩ := h
     rw [List.map_congr_left hk] at hreps
-    refine ⟨ks, hreps, Forall2.imp_mem (fun k _ row h' => ?_) h2⟩
+    refine ⟨ks, hreps, Forall2.imp_mem (fun k hk row h' => ?_) h2⟩
     obtain ⟨vs, hrow', hv⟩ := h'
     rw [hgr] at hv
     exact ⟨vs, hrow', Forall2.imp_mem (fun m hmem v hv' =>
-      hms (fun _ h => (List.mem_filter.mp h).1) m hmem v hv') hv⟩
+      hms (fun _ h => (List.mem_filter.mp h).1) (groupRows_mem_aggGroups hge hreps hk) m hmem v hv')
+      hv⟩
 
 /-! ## The induction -/
 
@@ -283,7 +299,7 @@ def Rel.HitsAll (cat : Catalog) (bad : Ctor → List Value → Prop) : Rel → P
       ∃ s : Relation, (∀ y ∈ s, y ∈ i) ∧ bad (.agg m.fn) (m.inputs s)
   | .aggregate r gs ms => r.HitsAll cat bad ∨ ∃ i, r.Allowed cat i ∧
       ((∃ row ∈ i, ∃ e ∈ gs ++ ms.flatMap Measure.exprs, e.Hits bad row) ∨
-        ∃ m ∈ ms, ∃ s : Relation, (∀ y ∈ s, y ∈ i) ∧ bad (.agg m.fn) (m.inputs s))
+        ∃ m ∈ ms, ∃ s : Relation, (∃ grp ∈ aggGroups gs i, s.Perm grp) ∧ bad (.agg m.fn) (m.inputs s))
 
 /-- **S1** (ruling 309): under the engine's table `u` and functions `I` Lean's
 outside the unreached scopes, a result is one the reference allows, where every
@@ -394,7 +410,7 @@ theorem Rel.allowed_of_unreached {u : ProfileTable} {os : List String} (hos : Sc
   have hx : ∀ c ∈ r.ctors, ∀ args, CallExtra u c args → InScope os c args :=
     fun c hc args ⟨row, hr, os', hos', o, ho, hi, ⟨b, hb, hnb⟩, hs⟩ => by
       by_cases hoo : o ∈ os
-      · exact ⟨o, hoo, hs⟩
+      · exact ⟨row, hr, os', hos', o, ho, hoo, hs⟩
       · have hp : (row.group, o, ([] : List Behaviour)) ∈ r.reads := Rel.ctorReads_sub hc _ (by
           simp only [ctorReads, hr, hos', Option.getD_some, List.mem_map, List.mem_filter]
           exact ⟨o, ⟨ho, optionApplies_of_scope hs⟩, rfl⟩)
