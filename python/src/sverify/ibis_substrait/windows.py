@@ -190,8 +190,9 @@ def window(x: Exprs, op: Any) -> Json:
                 construct="function first",
             )
         if isinstance(func, ops.First | ops.Last):
-            # The frame's first or last value, NULLs skipped, as Ibis on DuckDB
-            # gives it with either `include_null`.
+            # The frame's first or last value, NULL included: a plain
+            # FIRST_VALUE/LAST_VALUE, as Ibis on DuckDB gives it with either
+            # `include_null`.
             name = "first_value" if isinstance(func, ops.First) else "last_value"
             args = [x(func.arg)]
         else:
