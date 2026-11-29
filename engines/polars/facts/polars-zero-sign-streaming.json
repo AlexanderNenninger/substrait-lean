@@ -68,7 +68,7 @@
   },
   "description": [
     "Arithmetic keeps the sign of zero: `1.0 / -0.0` is -inf, `-(0.0)` and `0.0 * -1` are -0.0, `sqrt(-0.0)` is -0.0. Comparison, grouping and sorting are in polars-zero-order.",
-    "The streaming engine runs the in-memory kernels on each morsel. With a literal operand, a morsel of two rows or more takes the literal kernels' shortcuts: `x + 0.0` and `x - 0.0` return `x`, so `-0.0 + 0.0` and `-0.0 - (-0.0)` are -0.0, and `0.0 - x` is `-x`, so `0.0 - 0.0` is -0.0. A morsel of one row takes the IEEE operations (0.0 in those three cases).",
+    "The streaming engine runs the in-memory kernels on each morsel. With a literal operand, a morsel of two rows or more takes the literal kernels' shortcuts: `x + 0.0` and `x - 0.0` return `x`, so `-0.0 + 0.0` and `-0.0 - (-0.0)` are -0.0, and `0.0 - x` is `-x`, so `0.0 - 0.0` is -0.0 (PL-15). A morsel of one row takes the IEEE operations (0.0 in those three cases).",
     "Which rows land in a one-row morsel depends on the frame's size and the machine's thread count: on 10 cores every row of a frame of up to 10 rows did, so `-0.0 + 0.0` was 0.0 there and -0.0 in memory; from about 100 rows none did. The in-memory engine's behaviour is in polars-zero-sign.",
     "polars-zero-add records the literal-shortcut part of this finding from #590's probe and is the id the engine tables cite.",
     "No upstream test pins this; it may change between versions."

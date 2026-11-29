@@ -271,7 +271,7 @@ def _mod(lf: _Lift, node: sge.Mod, sub: Sub, scope: list[Column]) -> E:
     mod = _fn("modulus", [x, y], t, opts)
     positive = isinstance(node.expression, sge.Literal) and node.expression.is_int
     if lf.profile.min_mod_neg_one == "ERROR" and not positive:
-        # DuckDB raises at `MIN % -1` (`duckdb-R15-int-modulus`), where the
+        # DuckDB 2.0.0 raises at `MIN % -1` (`duckdb-R15-int-modulus`, DD-18), where the
         # reference's remainder, 0, fits: an in-plan raise, so a bound on
         # either operand discharges it (D54, #2058).
         low = -(1 << (8 * t.nbytes - 1))

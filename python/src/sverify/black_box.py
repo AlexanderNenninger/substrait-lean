@@ -100,7 +100,7 @@ TABLE: tuple[BlackBox, ...] = (
         "scalar",
         ("date",),
         "int",
-        # NULL where DuckDB raises (`BlackBox.yearweekMin`).
+        # NULL where DuckDB 2.0.0 raises (`BlackBox.yearweekMin`, DD-20).
         "(CASE WHEN {0} >= DATE '5877641-01-04 (BC)' THEN yearweek({0}) END)",
         laws=(("at_least", -587764053), ("at_most", 588158053)),
     ),

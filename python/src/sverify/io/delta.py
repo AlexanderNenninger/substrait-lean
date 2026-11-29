@@ -647,7 +647,7 @@ class DeltaSource(_TableSource):
     def _check_cdf(self, dt: DeltaTable, since: int, end: int) -> None:
         """Raise unless every commit after `since` up to `end` wrote its
         changes to the feed. delta-rs reads appends of a table without CDF
-        as inserts, but its deletes would be missing."""
+        as inserts, and a delete as whole-file changes (DL-4)."""
         ops = {c["version"]: c.get("operation") for c in dt.history(end - since)}
         versions = range(since + 1, end + 1)
         if any(ops.get(v) is None for v in versions):
@@ -974,7 +974,7 @@ class DeltaSink(_TableSink[DeltaTable]):
         options = resolve(self.storage_options)
         if _is_catalog(self.uri):
             # delta-rs 1.6.6's `is_deltatable` never returns for `uc://`
-            # (#451), and a sink can't register a table in the catalog.
+            # (#451, DL-5), and a sink can't register a table in the catalog.
             try:
                 return DeltaTable(self.uri, storage_options=options)
             except DeltaError as e:

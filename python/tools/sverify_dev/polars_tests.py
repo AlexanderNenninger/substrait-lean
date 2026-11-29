@@ -559,7 +559,7 @@ class Translator:
         if kind == "Dyn":
             t = _key(inner)
             if inner[t] is None:
-                # Polars's JSON writes a NaN or an infinite literal as `null`.
+                # Polars's JSON writes a NaN or an infinite literal as `null` (PL-16).
                 raise Untranslated("Literal: a non-finite float, which the JSON plan loses")
             if t in ("Int", "Float"):
                 return ibis.literal(inner[t])
