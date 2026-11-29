@@ -157,6 +157,13 @@ def rerunExactOn (g : Option String) (o : String) (ids : List String) :
     Option String × String × RerunStmt × Evidence :=
   (g, o, .upTo Obs.exact, .tested ids (some rerunIssue))
 
+/-- Two runs give the same zero up to its sign at `(g, o)`: the engine picks a member of the
+class of equal zeros by row order or partitioning, as the facts `ids` show (D47 rule 1, as
+amended; ruling 301). -/
+def rerunOneZeroOn (g : Option String) (o : String) (ids : List String) :
+    Option String × String × RerunStmt × Evidence :=
+  (g, o, .upTo { zeros := .canon }, .tested ids (some rerunIssue))
+
 /-- What a shim costs at run time. -/
 inductive ShimCost
   /-- A written argument or keyword (`NULLS LAST`, `nulls_last=True`): free. -/

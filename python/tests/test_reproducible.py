@@ -257,22 +257,6 @@ def test_deterministic_is_gone():
 # -- ruling 291: what reruns give where no row said -----------------------------------------
 
 
-def test_a_min_of_doubles_reruns_with_one_zero(con) -> None:
-    """`MIN` keeps the first of two equal zeros (spark-zero-order, polars-min-max-zero), and
-    every run's plan makes it one zero: Polars's lowering canonicalises before `min`, Spark's
-    writer adds `0.0` (`docs/trusted-base.md`). So a rerun under a lens that reads zero signs
-    (and not the class's members, which `sv.equivalent()`'s exact doubles would refuse
-    first) is met with the default verification lenses (ruling 291)."""
-    t = con.table("t")
-    report = sv.verify(t.group_by("k").aggregate(m=t.x.min()))
-    signs = sv.equivalent(floats="plan")
-    for engine in ("polars", "spark"):
-        route = routes.choose(report, engine, reproducible=signs)
-        assert route.taken == "translated", (engine, route.why)
-        problems, _ = routes.reproducibility(report, engine, signs)
-        assert not [p for p in problems if "zero_sign" in p], (engine, problems)
-
-
 def test_a_min_of_integers_reads_no_zero_sign(con) -> None:
     """A `MIN` of integers picks no zero: the dependency report drops `zero_sign` in
     `agg.order`, so no rerun refuses it (ruling 291, by ruling 282's per-function scopes)."""

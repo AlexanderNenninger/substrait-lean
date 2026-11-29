@@ -72,14 +72,14 @@ def test_atan2_is_refused_where_spark_differs_from_the_reference() -> None:
 
 @pytest.mark.parametrize("parts", [1, 4])
 @pytest.mark.parametrize("order", [[0, 1, 2, 3], [2, 3, 0, 1], [3, 2, 1, 0]])
-def test_min_and_max_of_mixed_zeros_are_the_canonical_zero(order, parts) -> None:
+def test_min_and_max_of_mixed_zeros_are_a_zero(order, parts) -> None:
     """Spark's `MIN` and `MAX` of equal zeros keep whichever it saw first, by
-    order and partitioning (spark-zero-order): the writer prints `+0.0`."""
+    order and partitioning (spark-zero-order), a member of the class."""
     base = [(0, NEG_ZERO), (1, 0.0), (2, NEG_ZERO), (3, 0.0)]
     rows = [base[i] for i in order]
     for agg in (X.min(), X.max()):
         expr = T.aggregate(v=agg).mutate(k=ibis.literal(0)).select("k", "v")
-        assert on_spark(expr, rows, parts) == [(0, (0.0, 1.0))]
+        assert [(k, v[0]) for k, v in on_spark(expr, rows, parts)] == [(0, 0.0)]
 
 
 @pytest.mark.parametrize("stored_right", [True, False])

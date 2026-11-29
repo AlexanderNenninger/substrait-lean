@@ -123,14 +123,11 @@ def Profile.polars.obs : ObsTable := [
   -- lowering's entries are native (`Lowering.polars_exact`, #271).
   (none, "rounding", (ObsRow.native ["polars-fp-ieee", "polars-ieee-arith-macos-arm64", "polars-ieee-arith-linux-x86-64"]).proved "Lowering.polars_exact"),
   (none, "nan_creation", (ObsRow.native ["polars-double-arith", "polars-nonfinite-aggregates"]).proved "Rel.polars_sound"),
-  -- Up to one zero; the shim `one_zero` makes it exact.
-  -- Two runs give the same zero (ruling 291): division, negation and the elementary
-  -- functions are IEEE's per row, with no morsel effect (polars-zero-sign-streaming), and the
-  -- lowering writes the shims of a literal's shortcut and of `MIN`/`MAX` on every plan,
-  -- whatever the lenses (`shims.ieee_zero_sum`, `ieee_zero_power`, `canon` before `fmin`
-  -- and `fmax`). That Python writes them is trusted (`docs/trusted-base.md`).
-  (none, "zero_sign", ({ ObsRow.upTo { zeros := .canon } ["polars-zero-sign-streaming", "polars-zero-order"]
-    with shim := some "one_zero", rerun := some Obs.exact }).proved "Shim.one_zero"),
+  -- Up to one zero: a zero result is a member of the class of IEEE's (D47 rule 1, as
+  -- amended; ruling 301), which the translation leaves as Polars gives it, and so are
+  -- reruns.
+  (none, "zero_sign", ({ ObsRow.upTo { zeros := .canon } ["polars-zero-sign-streaming",
+    "polars-zero-order"] with rerun := some { zeros := .canon } }).tracking 2544),
   -- `round` and `ceil` emit IEEE's `-0.0`: the reference's up to one zero, or
   -- exactly through the generated lowering's template (`Lowering.zeroTemplate`).
   (none, "round_zero_sign", ({ ObsRow.upTo { zeros := .canon } ["polars-round",
@@ -188,10 +185,10 @@ def Profile.polars.obs : ObsTable := [
   (some "agg.order", "nan_order", ({ ObsRow.shimmed "max_nan_greatest" ["polars-min-max-nan"] with
     note := "MIN and MAX; QUANTILE_DISC sorts its values, NaN last (polars-nan-order)." }).proved
     "Polars.max_nan_greatest"),
-  -- `min`/`max` of `-0.0` and `0.0`: up to one zero.
+  -- `min`/`max` of `-0.0` and `0.0`: either zero, up to one zero (`Polars.min_ignore_nan`).
   (some "agg.order", "zero_sign", ({ ObsRow.upTo { zeros := .canon }
     ["polars-zero-order", "polars-min-max-zero"] with
-    shim := some "one_zero", rerun := some Obs.exact }).proved "Shim.one_zero"),
+    rerun := some { zeros := .canon } }).proved "Polars.min_ignore_nan"),
   (none, "avg_int_result", (ObsRow.shimmed "avg_int_declared" ["polars-avg-int"]).proved "Polars.avg_int_declared"),
   (none, "empty_group_aggregates", (ObsRow.shimmed "sum_empty_null" ["polars-sum-int"]).proved "Shim.sum_empty_null"),
   -- Every stated placement is native, by `nulls_last`; where a key leaves it
@@ -231,11 +228,12 @@ def Profile.polars.obs : ObsTable := [
     cls := .refused
     note := "`%` of doubles floors the quotient, so the reference's truncating `fmod` has no exact form on Polars: refused under the reference, and Polars's lowering refuses it (`Lowering.polars_no_fmod`: no lowered plan calls it). Under `semantics=\"polars\"` (`division_type: FLOOR`, D41) it runs as `x - y * floor(x / y)` over the calls of the written plan (`Profile.polars_fmod`), on the translated route." }).tracking 2544),
   -- `x + 0.0`, `x - 0.0` and `0.0 - x` take the literal kernel's shortcut in a morsel of two
-  -- rows or more (polars-zero-sign-streaming); the lowering's `ieee_zero_sum` gives IEEE's
-  -- sign on every run, so reruns agree (ruling 291, trusted: `docs/trusted-base.md`).
+  -- rows or more (polars-zero-sign-streaming, polars-zero-add): a zero result is a member of
+  -- the class of IEEE's, which morsels pick, so not a function of the inputs (ruling 300),
+  -- and a rerun may give the other.
   (some "fp.arith", "zero_sign", ({ ObsRow.upTo { zeros := .canon }
     ["polars-zero-sign-streaming", "polars-zero-add"] with
-    shim := some "one_zero", rerun := some Obs.exact }).proved "Shim.one_zero"),
+    rerun := some { zeros := .canon } }).tracking 2544),
   (none, "float_overflow", (ObsRow.native ["polars-double-arith"]).proved "Shim.makes_infinite"),
   -- A variance or covariance whose correctly rounded value overflows is `+inf`
   -- (polars-nonfinite-aggregates, #1601); the guard flags it (`Polars.agg_makes_infinite`).
@@ -294,7 +292,7 @@ def Profile.polars.shimCosts : List (String × ShimCost) :=
    ("int_div_trunc", .expression), ("int_mod_trunc", .expression),
    ("round: 0.0 for a negative value that rounds to zero", .expression),
    ("sum_empty_null", .expression), ("avg_int_declared", .expression),
-   ("one_zero", .expression), ("strpos from the split", .expression),
+   ("strpos from the split", .expression),
    ("substring from the slice", .expression),
    ("decimal_round_half_away", .expression), ("decimal_div_half_away", .expression),
    ("max_nan_greatest", .expression), ("nan_through", .expression),

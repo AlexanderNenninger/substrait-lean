@@ -78,9 +78,6 @@ SHIMS: tuple[Shim, ...] = (
          "0 (sum0)", "polars-sum-int", "expression"),
     Shim("avg_int_declared", "avg_int_result", "DECLARED_TYPE: the exact mean, truncated",
          "Float64 mean", "polars-avg-int", "expression"),
-    Shim("one_zero", "zero_sign", "ONE_ZERO, also as a group key: on read and after each "
-         "operation that can give -0.0", "IEEE: -0.0 kept; a group's key is its first zero",
-         "polars-zero-sign-streaming", "expression"),
     Shim("decimal_round_half_away", "decimal_rescale",
          "TIE_AWAY_FROM_ZERO: a cast to a smaller scale; a product at scale s1 + s2",
          "TIE_TO_EVEN, and a product at scale max(s1, s2)", "polars-decimal-casts",
@@ -140,42 +137,6 @@ def tie_order() -> dict[str, bool]:
 
 
 # --- Doubles -------------------------------------------------------------------
-
-
-def one_zero(e: pl.Expr) -> pl.Expr:
-    """`-0.0` as `0.0` (`zero_sign = ONE_ZERO`). Not `e + 0.0`: eager Polars
-    skips adding a zero."""
-    return pl.when(e == 0.0).then(pl.lit(0.0, pl.Float64)).otherwise(e)
-
-
-def is_negative_zero(e: pl.Expr) -> pl.Expr:
-    """Is `e` `-0.0` (NULL for NULL)? `1 / e` is `-inf` only there."""
-    return (e == 0.0) & ((pl.lit(1.0, pl.Float64) / e) < 0.0)
-
-
-def ieee_zero_sum(r: pl.Expr, x: pl.Expr, y: pl.Expr, subtract: bool) -> pl.Expr:
-    """`r`, the sum or difference `x ± y`, with IEEE's sign where it is zero:
-    `-0.0` only for `-0.0 + -0.0` and `-0.0 - 0.0`, else `0.0`. Polars's literal
-    kernels return `-0.0 + 0.0` as `-0.0` and `0.0 - 0.0` as `-0.0`, and a
-    one-row morsel of the streaming engine gives `0.0` for two columns
-    (polars-zero-sign-streaming)."""
-    neg = is_negative_zero(x) & (
-        (y == 0.0) & ~is_negative_zero(y) if subtract else is_negative_zero(y)
-    )
-    return (
-        pl.when(r == 0.0)
-        .then(pl.when(neg).then(pl.lit(-0.0, pl.Float64)).otherwise(0.0))
-        .otherwise(r)
-    )
-
-
-def ieee_zero_power(r: pl.Expr, x: pl.Expr, y: pl.Expr) -> pl.Expr:
-    """`r`, `x ** y`, with libm's zero sign: `-0.0` only for a negative base (or
-    `-0.0`) to an odd integer power. Polars computes `x ** 0.5` as `sqrt(x)`, so
-    `(-0.0) ** 0.5` is `-0.0` there, where `pow` gives `+0.0`."""
-    odd = (y.abs() % 2.0) == 1.0
-    keeps = ((x < 0.0) | is_negative_zero(x)) & odd
-    return pl.when(is_negative_zero(r) & ~keeps).then(pl.lit(0.0, pl.Float64)).otherwise(r)
 
 
 def round_half_away(e: pl.Expr) -> pl.Expr:
@@ -302,14 +263,14 @@ def avg_int_declared(values: pl.Expr) -> pl.Expr:
 def float_sum(values: pl.Expr) -> pl.Expr:
     """`SUM` of doubles: Polars's own order (sequential per group, pairwise
     per morsel, polars-sum-float-streaming), within the plan's bound of the
-    reference's correctly rounded sum (D25); NULL for no values and one zero."""
-    return one_zero(sum_empty_null(values.sum(), values))
+    reference's correctly rounded sum (D25); NULL for no values."""
+    return sum_empty_null(values.sum(), values)
 
 
 def float_avg(values: pl.Expr) -> pl.Expr:
     """`AVG` of doubles: Polars's `mean` (polars-mean-float-streaming), NULL for no
-    values natively; one zero."""
-    return one_zero(values.mean())
+    values natively."""
+    return values.mean()
 
 
 def sum_makes_nan(values: pl.Expr) -> pl.Expr:
@@ -322,15 +283,6 @@ def agg_makes_infinite(result: pl.Expr, values: pl.Expr) -> pl.Expr:
     """Do finite values give a `±∞` `SUM` or `AVG` (`Measure.makesInf`,
     #575)?"""
     return values.is_finite().all() & result.is_infinite()
-
-
-def min_ignore_nan(minimum: pl.Expr) -> pl.Expr:
-    """`MIN` of doubles from Polars's `min`, which skips NaN unless every
-    value is NaN (polars-min-max-nan): that agrees with NaN as the greatest
-    double (`nan_order = GREATEST`). `f64::min` may keep either zero
-    (polars-min-max-zero), so the result is read with one zero
-    (`Polars.min_ignore_nan`)."""
-    return one_zero(minimum)
 
 
 def nan_through(var: pl.Expr, has_nan: pl.Expr) -> pl.Expr:
@@ -347,6 +299,6 @@ def max_nan_greatest(maximum: pl.Expr, has_nan: pl.Expr) -> pl.Expr:
     """`MAX` of doubles from Polars's `max` and whether the group holds a NaN:
     NaN if it does, as NaN is the greatest double (`nan_order = GREATEST`),
     where Polars's `max` skips it (polars-min-max-nan); otherwise the `max`,
-    read with one zero (polars-min-max-zero, `Polars.max_nan_greatest`). NULL
+    either zero of two (polars-min-max-zero, `Polars.max_nan_greatest`). NULL
     without values, as Polars gives."""
-    return pl.when(has_nan).then(pl.lit(float("nan"))).otherwise(one_zero(maximum))
+    return pl.when(has_nan).then(pl.lit(float("nan"))).otherwise(maximum)

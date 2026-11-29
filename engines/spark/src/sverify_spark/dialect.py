@@ -287,9 +287,6 @@ class SparkDialect(Dialect):
     decimals: bool = True
     # Strings by code point, `false < true` (spark-string-order).
     orders_text: bool = True
-    # A `MIN` or `MAX` of mixed zeros depends on order and partitioning
-    # (spark-zero-order); its keys are canonical already.
-    canonical_zero_reps: ClassVar[frozenset[str]] = frozenset({"extreme"})
     # NaN equals NaN and sorts above `+inf` (spark-nan-order, spark-nan-equality).
     nan_orders: ClassVar[bool] = True
 
@@ -713,8 +710,8 @@ class SparkDialect(Dialect):
         # NaN is the greatest double, and -0.0 equals 0.0, keeping whichever
         # came first (spark-nan-order, spark-zero-order): the codes' order up
         # to the zero. Which zero depends on row order and partitioning
-        # (spark-zero-order), so the class's canonical value stands for it.
-        return self.zero_rep(f"{fn}({v}) {over}" if over else f"{fn}({v})", "extreme")
+        # (spark-zero-order), a member of the class (D47 rule 1, as amended).
+        return f"{fn}({v}) {over}" if over else f"{fn}({v})"
 
     def like_pattern(self, p: str) -> str:
         odd = f"({p} RLIKE {self.str_lit(r'(^|[^\\])(\\\\)*\\$')})"

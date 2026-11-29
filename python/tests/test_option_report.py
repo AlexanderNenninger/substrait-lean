@@ -131,13 +131,13 @@ def test_g1_md5_is_missing_on_polars(tmp_path):
 
 def test_b2_double_group_keys(tmp_path):
     """B2: grouping by a double meets NaN equality and the zeros; Polars is
-    the reference's up to one zero, or after the `one_zero` shim."""
+    the reference's up to one zero, with no shim (ruling 301)."""
     r = dependencies(lift("SELECT b, COUNT(*) AS n FROM t GROUP BY b", STRINGS).plan, tmp_path)
     keys = {o["option"]: o for o in r["options"] if o["group"] == "rel.keys"}
     assert set(keys) == {"nan_equality", "zero_sign"}
     row = keys["zero_sign"]["polars"]["row"]
     assert row["class"] == "refines_up_to" and row["q"]["zeros"] == "canon"
-    assert row["shim"] == "one_zero"
+    assert row.get("shim") is None
 
 
 def test_options_rows_for_python():
@@ -256,17 +256,17 @@ def test_rerun_variation():
     for row in (
         polars[(None, "tie_pick")],
         duck[(None, "overflow")],
-        polars[("fp.arith", "zero_sign")],
-        # One zero on every run, after the shim the lowering always writes (ruling 291,
-        # `docs/trusted-base.md`).
-        polars[("agg.order", "zero_sign")],
     ):
         assert row["rerun"] == {} and row["deterministic"] is True, row
         assert row["rerun_evidence"] == "tested" and row["rerun_facts"], row
+    # Polars's zero, from its literal kernels, morsels and `min`/`max`, is a member of the
+    # class on every run, and the member may change (ruling 301).
+    for g in (None, "fp.arith", "agg.order"):
+        row = polars[(g, "zero_sign")]
+        assert row["rerun"] == {"zeros": "canon"} and row["rerun_facts"], row
     # Not known: no rerun at all.
     assert "rerun" not in polars[(None, "nan_kind")]
-    # DuckDB's zero in a `MIN`, `MAX` or key depends on row order, so the writer
-    # prints the class's canonical value (`Dialect.zero_rep`): a rerun is exact.
+    # DuckDB's arithmetic is IEEE's per row: a rerun is exact.
     z = duck[(None, "zero_sign")]
     assert z["rerun"] == {} and z["deterministic"] is True
     assert z["rerun_evidence"] == "probe" and z["rerun_facts"], z
