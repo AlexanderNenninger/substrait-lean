@@ -162,8 +162,8 @@ theorem Impl.Within.refAt {I : Impl} (h : I.Within t) : I.Within (t.refAt aggShi
 
 /-- An aggregate of some values is no extra of `t.refAt aggShimOptions` beyond
 `t`'s: `empty_group_aggregates`'s scope is no values. -/
-theorem AggExtra.refAt_of_ne_nil {f : AggFn} {vs : List Value} (hv : vs ≠ []) :
-    AggExtra t f vs → AggExtra (t.refAt aggShimOptions) f vs := by
+theorem AggExtra.refAt_of_ne_nil {f : AggFn} {q : Option Nat} {vs : List Value} (hv : vs ≠ []) :
+    AggExtra t f q vs → AggExtra (t.refAt aggShimOptions) f q vs := by
   rintro ⟨r, hr, os, hos, o, ho, hi, ⟨b, hb, hn⟩, hs⟩
   have hno : o ∉ aggShimOptions := by
     intro hm
