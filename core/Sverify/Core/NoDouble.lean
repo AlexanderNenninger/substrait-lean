@@ -355,8 +355,8 @@ def floatOnlyOptions : List String := aggInterpreted ++ ["zero_sign", "nan_order
 a call whose arguments and result hold no double. An option joins
 `floatOnlyOptions` only with its case here. -/
 theorem optionScope_floatOnly {o : String} (ho : o ∈ floatOnlyOptions) (hi : o ∉ aggInterpreted)
-    {c : Functions.Ctor} {args : List Value} (ha : ∀ v ∈ args, v.hasDouble = false)
-    (hr : (c.result args).hasDouble = false) : optionScope o c args = false := by
+    {c : Functions.Ctor} {args : List Value} {q : Option Nat} (ha : ∀ v ∈ args, v.hasDouble = false)
+    (hr : (c.result args).hasDouble = false) : optionScope o c args q = false := by
   have ha' := Value.anyDouble_eq_false.mpr ha
   simp only [floatOnlyOptions, List.mem_append] at ho
   rcases ho with ho | ho

@@ -426,7 +426,7 @@ omit [Boxes.Ambient] in
 the reference's integer `SUM` leaves 64 bits (`Measure.sumOk`, `sumWraps`). -/
 theorem sum_leaves_i64 (m : Measure) (hm : m.sumDigits = none) (vs : List Int) :
     sumLeavesI64 (sum0 vs) = !m.sumOk (intSum (vs.map .int)) := by
-  simp only [sumLeavesI64, intOverflows_eq, sum0, Measure.sumOk, hm, intSum_map_int]
+  simp only [sumLeavesI64, intOverflows_eq, sum0, Measure.sumOk, sumFits, hm, intSum_map_int]
 
 /-- `sum_makes_nan`: a group holds both `+∞` and `-∞`. -/
 def sumMakesNan (vs : List Value) : Bool :=

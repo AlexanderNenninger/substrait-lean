@@ -202,14 +202,23 @@ behaviour, so a table must be within the reference there
 def relInterpreted : List (String × String) :=
   [("rel.sort", "null_order"), ("rel.sort", "clustered"), ("win.agg", "window_sum_algo")]
 
+/-- Does `t` allow a call of `c` on `args` a behaviour the reference does
+not, at an option whose scope the call is in (D34)? Then the call may give
+another value than the reference's. At an aggregate, `q` are its measure's `SUM`
+digits (`optionScope`). -/
+def CallExtra (t : ProfileTable) (c : Functions.Ctor) (args : List Value)
+    (q : Option Nat := some minSumDigits) : Prop :=
+  ∃ r, Functions.rowOf c = some r ∧ ∃ os, Functions.groups.lookup r.group = some os ∧
+    ∃ o ∈ os, o ∉ aggInterpreted ∧ (∃ b ∈ t.allows r.group o [],
+      b ∉ Profile.reference.table.allows r.group o []) ∧ optionScope o c args q = true
+
 /-- Does `t` allow an aggregate of `vs` a behaviour the reference does not,
 at an option `AggFn.AllowedP` does not interpret (`overflow`, `avg_int_result`,
 `empty_group_aggregates`, …), with `vs` in that option's scope (D34)? Then it
-may give any value, as a call may (`CallExtra`). -/
-def AggExtra (t : ProfileTable) (f : AggFn) (vs : List Value) : Prop :=
-  ∃ r, Functions.rowOf (.agg f) = some r ∧ ∃ os, Functions.groups.lookup r.group = some os ∧
-    ∃ o ∈ os, o ∉ aggInterpreted ∧ (∃ b ∈ t.allows r.group o [],
-      b ∉ Profile.reference.table.allows r.group o []) ∧ optionScope o (.agg f) vs = true
+may give any value, as a call may. `q` are the measure's `SUM` digits
+(`Measure.sumDigits`), which `overflow`'s scope reads (ruling 311). -/
+abbrev AggExtra (t : ProfileTable) (f : AggFn) (q : Option Nat) (vs : List Value) : Prop :=
+  CallExtra t (.agg f) vs q
 
 /-! ## Sorts -/
 
@@ -254,14 +263,15 @@ def AggFn.AllowedChoice (t : ProfileTable) (f : AggFn) (vs : List Value) (v : Va
 
 /-- `AggFn.Allowed` with the choices of `t`, or any value where `t` allows a
 behaviour this does not model (`AggExtra`). -/
-def AggFn.AllowedP (t : ProfileTable) (f : AggFn) (vs : List Value) (v : Value) : Prop :=
-  f.AllowedChoice t vs v ∨ AggExtra t f vs
+def AggFn.AllowedP (t : ProfileTable) (f : AggFn) (q : Option Nat) (vs : List Value)
+    (v : Value) : Prop :=
+  f.AllowedChoice t vs v ∨ AggExtra t f q vs
 
 /-- `Measure.Allowed` with the choices of `t` and the functions of `I`. -/
 def Measure.AllowedP (t : ProfileTable) (I : Impl) (m : Measure) (rows : Relation)
     (v : Value) : Prop :=
   ∃ s, s.Perm rows ∧ (m.fn.sorts = true → NullsSortedP t m.sort s) ∧
-    m.fn.AllowedP t (m.inputs s I) v
+    m.fn.AllowedP t m.sumDigits (m.inputs s I) v
 
 /-- `aggAllowed` with the choices of `t` and the functions of `I`. -/
 def aggAllowedP (t : ProfileTable) (I : Impl) (gs : List Expr) (ms : List Measure)
@@ -300,14 +310,6 @@ def WinFn.AllowedP (t : ProfileTable) (pb : List Row) (x : Row) (pa : List Row) 
 abbrev windowRowsP (t : ProfileTable) := windowRowsWith (WinFn.AllowedP t)
 
 /-! ## Calls -/
-
-/-- Does `t` allow a call of `c` on `args` a behaviour the reference does
-not, at an option whose scope the call is in (D34)? Then the call may give
-another value than the reference's. -/
-def CallExtra (t : ProfileTable) (c : Functions.Ctor) (args : List Value) : Prop :=
-  ∃ r, Functions.rowOf c = some r ∧ ∃ os, Functions.groups.lookup r.group = some os ∧
-    ∃ o ∈ os, o ∉ aggInterpreted ∧ (∃ b ∈ t.allows r.group o [],
-      b ∉ Profile.reference.table.allows r.group o []) ∧ optionScope o c args = true
 
 /-- The functions `I` are ones `t` allows: each call gives the reference's
 value, unless `t` allows it another behaviour in whose option's scope it is. -/
@@ -356,7 +358,8 @@ section Mono
 variable {t u : ProfileTable} (h : t.Le u)
 include h
 
-theorem AggExtra.mono {f : AggFn} {vs : List Value} : AggExtra t f vs → AggExtra u f vs :=
+theorem AggExtra.mono {f : AggFn} {q : Option Nat} {vs : List Value} :
+    AggExtra t f q vs → AggExtra u f q vs :=
   fun ⟨r, hr, os, hos, o, ho, hi, ⟨b, hb, hn⟩, hs⟩ =>
     ⟨r, hr, os, hos, o, ho, hi, ⟨b, h _ _ _ _ hb, hn⟩, hs⟩
 
@@ -381,8 +384,8 @@ theorem AggFn.AllowedChoice.mono {f : AggFn} {vs : List Value} {v : Value} :
   case var | cov | corr => exact hb hf
   all_goals exact hf
 
-theorem AggFn.AllowedP.mono {f : AggFn} {vs : List Value} {v : Value} :
-    f.AllowedP t vs v → f.AllowedP u vs v :=
+theorem AggFn.AllowedP.mono {f : AggFn} {q : Option Nat} {vs : List Value} {v : Value} :
+    f.AllowedP t q vs v → f.AllowedP u q vs v :=
   Or.imp (AggFn.AllowedChoice.mono h) (AggExtra.mono h)
 
 omit [Boxes.Ambient] in
@@ -479,13 +482,13 @@ omit [Boxes.Ambient] in
 theorem reference_allows_clustered :
     Profile.reference.table.allows "rel.sort" "clustered" [] = ["ADJACENT"] := by decide +kernel
 
-theorem AggExtra.not_reference (f : AggFn) (vs : List Value) :
-    ¬AggExtra Profile.reference.table f vs :=
+theorem AggExtra.not_reference (f : AggFn) (q : Option Nat) (vs : List Value) :
+    ¬AggExtra Profile.reference.table f q vs :=
   fun ⟨_, _, _, _, _, _, _, ⟨_, hb, hn⟩, _⟩ => hn hb
 
-theorem AggFn.allowedP_reference (f : AggFn) (vs : List Value) (v : Value) :
-    f.AllowedP Profile.reference.table vs v ↔ f.Allowed vs v := by
-  rw [AggFn.AllowedP, or_iff_left (AggExtra.not_reference f vs)]
+theorem AggFn.allowedP_reference (f : AggFn) (q : Option Nat) (vs : List Value) (v : Value) :
+    f.AllowedP Profile.reference.table q vs v ↔ f.Allowed vs v := by
+  rw [AggFn.AllowedP, or_iff_left (AggExtra.not_reference f q vs)]
   cases f
   case quantile cont num scale =>
     cases cont <;> simp [AggFn.AllowedChoice, AggFn.Allowed, reference_allows_quant, QuantInterp]

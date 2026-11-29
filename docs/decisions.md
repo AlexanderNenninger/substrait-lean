@@ -988,7 +988,7 @@ never narrower; one not pinned down yet is every call.
 
 | Option | Scope |
 |---|---|
-| `overflow` | the exact result is outside the type's range (an integer `SUM` outside 64 bits) |
+| `overflow` | the exact result is outside the type's range: a `SUM` outside its own type (`Measure.sumOk`: 64 bits for integers, its digits for decimals), the other aggregates outside 64 bits |
 | `on_division_by_zero` | the divisor is zero |
 | `division_type` | the operands have opposite signs and the remainder is not zero |
 | `min_mod_neg_one` | `MIN % -1` |
