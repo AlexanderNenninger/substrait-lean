@@ -309,6 +309,10 @@
    "cpu_s": 30,
    "rss_mb": 2790
   },
+  "Sverify.Engines.LiftSearch": {
+   "cpu_s": 30,
+   "rss_mb": 2736
+  },
   "Sverify.Core.MarginCheck": {
    "cpu_s": 30,
    "rss_mb": 1536
