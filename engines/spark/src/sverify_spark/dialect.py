@@ -536,8 +536,9 @@ class SparkDialect(Dialect):
             "week": f"extract(WEEK FROM {ts})",
             "dow": f"(dayofweek({ts}) - 1)",
             "doy": f"dayofyear({ts})",
-            "second": f"CAST(FLOOR({sec}) AS BIGINT)",
-            "millisecond": f"CAST(FLOOR({sec} * 1000) AS BIGINT)",
+            # A second's fraction is never negative, so the cast's truncation floors it.
+            "second": f"second({ts})",
+            "millisecond": f"CAST({sec} * 1000 AS BIGINT)",
             "microsecond": f"CAST({sec} * 1000000 AS BIGINT)",
         }.get(part, f"{part}({ts})")
         return self.cast(value, "int")
