@@ -829,7 +829,9 @@ jobs:
       # template's pipelines, skips their `_` helpers, and fails beside an unproved one.
       - name: The pre-commit hook on the template
         run: |
-          python -m pip install --quiet "pre-commit>=4.4" "deltalake>=1.6.6" "ibis-framework[duckdb]>=12.0.0"
+          # pre-commit as tested locally; the template's other dependencies at python/uv.lock's
+          # versions (its requirements.txt would replace the sverify installed above).
+          python -m pip install --quiet "pre-commit==4.7.0" "deltalake==1.6.6" "ibis-framework[duckdb]==12.0.0"
           hooks="$PWD"
           cp -R templates/pipelines "$RUNNER_TEMP/template"
           cd "$RUNNER_TEMP/template"
