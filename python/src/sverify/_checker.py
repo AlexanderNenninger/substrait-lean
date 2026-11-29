@@ -60,9 +60,22 @@ _REBUILD = (
 )
 
 
+#: A checker binary's build (`sverify._proof_cache.build`), or None when it
+#: can't be read; running it then says why.
+_Build = tuple[str, int, int, int] | None
+
+
+def _build(path: str) -> _Build:
+    try:
+        return _proof_cache.build(path)
+    except OSError:
+        return None
+
+
 @functools.cache
-def _check_protocol(path: str) -> None:
-    """Ask the checker at `path` for its protocol, once per process."""
+def _check_protocol(path: str, build: _Build) -> None:
+    """Ask the checker at `path` for its protocol, once per process and
+    build."""
     try:
         out = subprocess.run(
             [path, "--version"], capture_output=True, text=True, timeout=60
@@ -112,12 +125,18 @@ def checker_path() -> Path:
     """`$SVERIFY_CHECKER` if set, else the checker an installed engine
     profile from outside names (`sverify.profiles`), else the
     `substrait-check` the wheel ships with (a symlink to the lake build in
-    an editable install). The first call for a path checks that the checker
+    an editable install). The first call for a build checks that the checker
     speaks this sverify's protocol
     (`CheckerVersionError` if not)."""
-    path = _checker_file()
-    _check_protocol(str(path))
-    return path
+    return Path(_checked()[0])
+
+
+def _checked() -> tuple[str, _Build]:
+    """The checker's path and build, its protocol checked."""
+    path = str(_checker_file())
+    build = _build(path)
+    _check_protocol(path, build)
+    return path, build
 
 
 def _checker_file() -> Path:
@@ -203,27 +222,31 @@ class _Checker:
     longer than a tenth of a second, and kills it past `memory_cap_mb`: the
     request raises `CheckerMemoryError`, and the next one starts a new
     process (#1074). A runaway evaluation fails its one request and leaves
-    the machine alone."""
+    the machine alone.
+
+    The process belongs to one checker build: a request after a rebuild,
+    also in place, starts a new one. A forked child leaves its parent's
+    process alone (`forget`) and starts its own."""
 
     def __init__(self) -> None:
         self.lock = threading.Lock()
         self.proc: subprocess.Popen[bytes] | None = None
-        self.path: str | None = None
+        self.build: _Build = None
         self.busy = threading.Event()
         self.over: int | None = None
         self.watchdog: threading.Thread | None = None
 
     def ask(self, flags: tuple[str, ...], stdin: str) -> tuple[int, str, str]:
-        path = str(checker_path())
+        path, build = _checked()
         flag = " ".join(flags) or "-"
         data = stdin.encode()
         with self.lock:
-            if self.proc is None or self.proc.poll() is not None or self.path != path:
+            if self.proc is None or self.proc.poll() is not None or self.build != build:
                 self.close()
                 self.proc = subprocess.Popen(
                     [path, "--serve"], stdin=subprocess.PIPE, stdout=subprocess.PIPE
                 )
-                self.path = path
+                self.build = build
             assert self.proc.stdin is not None and self.proc.stdout is not None
             cap = memory_cap_mb()
             if cap > 0 and _RSS is not None and self.watchdog is None:
@@ -280,13 +303,36 @@ class _Checker:
                     pipe.close()
             self.proc = None
 
+    def forget(self) -> None:
+        """In a forked child, start over without the parent's process. Its
+        pipes are the parent's too: the child writes to, closes or kills
+        none of them (`_INHERITED` keeps them from being finalized). A fork
+        copies a lock another thread holds but no thread, so the lock and
+        the watchdog start over too."""
+        if self.proc is not None:
+            _INHERITED.append(self.proc)
+        self.__init__()
+
 
 _CHECKER = _Checker()
 atexit.register(_CHECKER.close)
+#: In a forked child, the processes of its parent's checker.
+_INHERITED: list[subprocess.Popen[bytes]] = []
+
+
+def _forked() -> None:
+    _CHECKER.forget()
+    _run_checker.cache_clear()
+
+
+if hasattr(os, "register_at_fork"):  # not on Windows
+    os.register_at_fork(after_in_child=_forked)
 
 
 @functools.lru_cache(maxsize=8192)
-def _run_checker(path: str, flags: tuple[str, ...], stdin: str) -> tuple[int, str, str]:
+def _run_checker(
+    path: str, build: _Build, flags: tuple[str, ...], stdin: str
+) -> tuple[int, str, str]:
     if (answer := _proof_cache.get(path, flags, stdin)) is not None:
         _stages.hit("disk")
         return answer
@@ -304,10 +350,11 @@ def run_checker(flags: tuple[str, ...], stdin: str) -> tuple[int, str, str]:
     ~0.04 ms) and are memoized: the checker is a pure function of its input.
     The answers that prove or write a plan are also kept on disk
     (`sverify._proof_cache`), so the next process does not prove an
-    unchanged transform again."""
+    unchanged transform again. The memo is per checker build, so a checker
+    rebuilt in place answers afresh."""
     path = str(_checker_file())
     hits = _run_checker.cache_info().hits
-    answer = _run_checker(path, flags, stdin)
+    answer = _run_checker(path, _build(path), flags, stdin)
     if _run_checker.cache_info().hits > hits:
         _stages.hit("memo")
     return answer
