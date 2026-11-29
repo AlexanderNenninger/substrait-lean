@@ -558,6 +558,69 @@ def test_intersect_after_union_needs_parentheses(first):
         lift(q, _SETS)
 
 
+@pytest.mark.parametrize(
+    "query",
+    [
+        "SELECT a.*, b.* FROM a NATURAL JOIN b",
+        "SELECT b.* FROM a JOIN b USING (x)",
+        "SELECT * FROM a NATURAL JOIN b JOIN c ON a.x = c.x",
+        "SELECT * FROM a JOIN b USING (x) JOIN c ON a.x = c.x",
+    ],
+)
+def test_stars_qualify_expands_to_fewer_columns_are_refused(query):
+    """`qualify` drops key columns DuckDB keeps (upstream/bugs/SG-15.json)."""
+    with pytest.raises(Refused, match="SG-15"):
+        lift(query, {**_SETS, "c": ibis.schema({"x": "int32"})})
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "SELECT * FROM a NATURAL JOIN b",
+        "SELECT * FROM a NATURAL JOIN b NATURAL JOIN c",
+        "SELECT * FROM a JOIN b USING (x) JOIN c USING (x)",
+    ],
+)
+def test_a_star_over_a_chain_read_alike_lifts(query):
+    """DuckDB's own chains (test_using_chain.test, natural_join.test)."""
+    lifted = lift(query, {**_SETS, "c": ibis.schema({"x": "int32"})})
+    assert dict(lifted.schema.items()) == {"x": ibis.dtype("int32")}
+
+
+def test_the_star_chain_rule_matches_duckdb():
+    """`_star_chain_kept` allows only chains where `qualify` gives DuckDB's
+    columns, over three tables that share both key names (SG-15)."""
+    import duckdb
+    import sqlglot as sg
+    from sqlglot.optimizer.qualify import qualify
+
+    from sverify.sql_lift._base import _star_chain_kept
+
+    cols = {t: ["k", "x", f"v{t}"] for t in "abc"}
+    con = duckdb.connect()
+    for t, cs in cols.items():
+        con.execute(f"CREATE TABLE {t} AS SELECT " + ", ".join(f"1 AS {c}" for c in cs))
+    schema: dict[str, object] = {t: dict.fromkeys(cs, "int") for t, cs in cols.items()}
+    forms = ["NATURAL JOIN {}", "JOIN {} USING (k)", "JOIN {} USING (x)", "JOIN {} USING (k, x)",
+             "JOIN {} ON a.k = {}.k", "CROSS JOIN {}"]  # fmt: skip
+    allowed = 0
+    for f1 in forms:
+        for f2 in forms:
+            q = f"SELECT * FROM a {f1.format('b', 'b')} {f2.format('c', 'c')}"
+            tree = sg.parse_one(q, read="duckdb")
+            if not _star_chain_kept(tree.args["joins"]):
+                continue
+            try:
+                want = len(con.execute(q).description)
+            except duckdb.Error:
+                continue  # DuckDB refuses it too (an ambiguous name)
+            allowed += 1
+            got = qualify(tree, schema=schema, dialect="duckdb")
+            assert isinstance(got, sg.exp.Select)
+            assert len(got.selects) == want, q
+    assert allowed >= 4  # NATURAL twice, USING (k) or (x) twice, USING (k, x) twice
+
+
 def test_parenthesised_set_operations_mean_what_duckdb_computes():
     import duckdb
 
