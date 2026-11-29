@@ -1,0 +1,239 @@
+"""Polars's named renderings (#2824 R3, ruling 314): each one function the
+Polars translation writes as a fixed composition of Polars expressions over
+the call's own arguments, against the reference's function (`Rel.eval`)
+over the function's edge classes. `docs/trusted-base.md` names each under
+row 86's entry, with its fact.
+
+- P2 `greatest`/`least` of doubles (polars-min-max-nan)
+- P3 the integer power `ipow` (polars-int-pow-exponent)
+- P4 `regexp_extract`, `''` where nothing matches (polars-regex)
+- P5 `regexp_replace`'s replacement as the `regex` crate's (polars-regex)
+- P6 `replace` of an empty pattern (polars-string-natives, D44)
+- P7 `trim` of a NULL character set (polars-trim)
+- P8 `reverse` by code points, `ascii`, `repeat` (polars-reverse,
+  polars-string-functions-missing)
+- P10 `any_match`/`all_match`, Kleene (polars-list-any-null)
+- P11 a double to a decimal, half away from zero (polars-decimal-casts)
+- P12 `abs` of a double, `-0.0` kept (polars-abs-zero)"""
+
+import json
+import math
+import struct
+
+import ibis
+import pyarrow as pa
+import pytest
+
+from sverify.engine import connect, plan_json, put_table, run_plan, substrait_json, written_plan
+from sverify.incremental import arrow_rows
+from sverify.testing import inline_tables, lean_values
+
+pytestmark = pytest.mark.backend("polars")
+
+#: Doubles `lean_values` reads back (it prints six decimals).
+DOUBLES = [None, math.nan, -math.nan, 0.0, -0.0, math.inf, -math.inf, 1.0, -1.0, 2.5]
+TEXTS = [None, "", "a", "ab", "aXbX", "Ünï", "é", "👩‍💻", "日本語", "$\\", " a ", "xxax"]
+
+
+def _bits(v):
+    """A double by its bits, so `-0.0` and a NaN's sign show; others as they are."""
+    return struct.pack(">d", v).hex() if isinstance(v, float) else v
+
+
+def _same(lean: list, got: list) -> None:
+    assert len(got) == len(lean)
+    for a, b in zip(lean, got, strict=True):
+        if isinstance(a, float) and isinstance(b, float) and math.isnan(a):
+            assert math.isnan(b), (a, b)
+        elif isinstance(a, float) and isinstance(b, float):
+            assert a == b and math.copysign(1, a) == math.copysign(1, b), (a, b)
+        else:
+            assert a == b, (a, b)
+
+
+def _sql(sql: str, schema: dict[str, pa.DataType], rows: list[tuple]) -> tuple[list, list]:
+    """The plan of `sql` over `r` (DuckDB's SQL lifted under the reference):
+    `Rel.eval`'s column `o` and Polars's."""
+    con = connect()
+    names = list(schema)
+    table = pa.table({n: pa.array([r[i] for r in rows], schema[n]) for i, n in enumerate(names)})
+    put_table(con, "r", table)
+    plan = substrait_json(con, sql, "portable")
+    lean = lean_values(json.dumps(inline_tables(json.loads(plan), {"r": rows})))
+    got = run_plan(con, written_plan(plan), "polars").column("o").to_pylist()
+    return [r[0] for r in lean], got
+
+
+# P2
+@pytest.mark.parametrize("fn", ["greatest", "least"])
+def test_p2_greatest_least_of_doubles(fn):
+    rows = [(a, b) for a in DOUBLES for b in DOUBLES]
+    lean, got = _sql(f"SELECT {fn}(a, b) AS o FROM r", {"a": pa.float64(), "b": pa.float64()}, rows)
+    _same(lean, got)
+
+
+# P4, P5
+@pytest.mark.parametrize(
+    "sql",
+    ["SELECT regexp_extract(s, '(X)?b', 1) AS o FROM r",
+     "SELECT regexp_extract(s, 'z', 0) AS o FROM r",
+     "SELECT regexp_extract(s, '(.)$', 1) AS o FROM r",
+     "SELECT regexp_replace(s, 'X', '\\0\\0', 'g') AS o FROM r",
+     "SELECT regexp_replace(s, 'a', '$1$$\\\\', 'g') AS o FROM r",
+     "SELECT regexp_replace(s, '', '-', 'g') AS o FROM r",
+     "SELECT regexp_replace(s, '(a)(X)?', '[\\2|\\1]') AS o FROM r"],
+)  # fmt: skip
+def test_p4_p5_regex_rewrites(sql):
+    lean, got = _sql(sql, {"s": pa.string()}, [(s,) for s in TEXTS])
+    _same(lean, got)
+
+
+# P6: the plan's pattern and replacement are constants (`UnFn.replace`).
+@pytest.mark.parametrize("pattern", ["''", "'a'", "'xx'", "'X'", "'日本'"])
+@pytest.mark.parametrize("replacement", ["'-'", "''", "'$1'"])
+def test_p6_replace(pattern, replacement):
+    sql = f"SELECT replace(s, {pattern}, {replacement}) AS o FROM r"
+    lean, got = _sql(sql, {"s": pa.string()}, [(s,) for s in TEXTS])
+    _same(lean, got)
+
+
+# P7
+@pytest.mark.parametrize("fn", ["trim", "ltrim", "rtrim"])
+def test_p7_trim_of_a_character_set(fn):
+    sets = [None, "", " ", "ax", "Ü", "👩"]
+    rows = [(s, c) for s in TEXTS for c in sets]
+    lean, got = _sql(f"SELECT {fn}(s, c) AS o FROM r", {"s": pa.string(), "c": pa.string()}, rows)
+    _same(lean, got)
+
+
+# P8: `ascii` raises past ASCII in the reference (`Issue.nonAscii`).
+ASCII = [None, "", "a", "ab", "$\\", " a ", "~"]
+
+
+@pytest.mark.parametrize(("call", "texts"), [("ascii(s)", ASCII), ("repeat(s, n)", TEXTS)])
+def test_p8_ascii_repeat(call, texts):
+    rows = [(s, n) for s in texts for n in (None, -1, 0, 1, 3)]
+    lean, got = _sql(f"SELECT {call} AS o FROM r", {"s": pa.string(), "n": pa.int64()}, rows)
+    _same(lean, got)
+
+
+def _reverse_plan(texts: list) -> tuple:
+    con = connect()
+    put_table(con, "t", pa.table({"s": pa.array(texts, pa.string())}))
+    t = con.table("t")
+    return con, plan_json(con, t.select(o=t.s.reverse()))
+
+
+def test_p8_reverse_by_code_points():
+    con, plan = _reverse_plan(ASCII)
+    lean = lean_values(json.dumps(inline_tables(json.loads(plan), {"t": [(s,) for s in ASCII]})))
+    got = run_plan(con, written_plan(plan), "polars").column("o").to_pylist()
+    _same([r[0] for r in lean], got)
+
+
+# P10
+LISTS = [None, [], [None], [1], [1, None], [None, 2], [2, 2], [1, 2, 3]]
+
+
+@pytest.mark.parametrize("quantifier", ["any_match", "all_match"])
+@pytest.mark.parametrize("predicate", ["is_not_distinct_from", "equal"])
+@pytest.mark.parametrize("value", [2, None])
+def test_p10_any_all_match(quantifier, predicate, value):
+    """Kleene `any_match`/`all_match` (`HoFn.apply`): Ibis writes
+    `contains(v)` as `any_match(l, x -> x IS NOT DISTINCT FROM v)`; the other
+    quantifier and `=`, which is NULL on a NULL element, are its plan renamed."""
+    con = connect()
+    put_table(con, "t", pa.table({"l": pa.array(LISTS, pa.list_(pa.int64()))}))
+    t = con.table("t")
+    doc = json.loads(plan_json(con, t.select(o=t.l.contains(ibis.literal(value, "int64")))))
+    names = {"any_match": quantifier, "is_not_distinct_from": predicate}
+    for e in doc["extensions"]:
+        f = e["extensionFunction"]
+        f["name"] = names.get(f["name"], f["name"])
+    plan = json.dumps(doc)
+    lean = lean_values(json.dumps(inline_tables(json.loads(plan), {"t": [(v,) for v in LISTS]})))
+    got = arrow_rows(run_plan(con, written_plan(plan), "polars"))
+    assert sorted(map(repr, got)) == sorted(map(repr, lean))
+
+
+# P12
+def test_p12_abs_of_a_double():
+    lean, got = _sql("SELECT abs(a) AS o FROM r", {"a": pa.float64()}, [(a,) for a in DOUBLES])
+    _same(lean, got)
+
+
+# P3: `BinFn.ipow`, exact within 64 bits (Int128, the exponent clipped, the
+# sign by parity: polars-int-pow-exponent); overflow and a negative exponent
+# raise, as the reference does. `integer_powers` makes the lifted `pow` the
+# integer power, as test_polars_shims does.
+BASES = [0, 1, -1, 2, -2, 3, 10, -10, 2**31, -(2**31), 2**62, -(2**63)]
+EXPONENTS = [0, 1, 2, 31, 32, 62, 63, 64, 65, 200, -1]
+
+
+def _ipow_plan(con, b: int, e: int) -> str:
+    from _pipelines import integer_powers
+
+    put_table(con, "r", pa.table({"b": pa.array([b], pa.int64()), "e": pa.array([e], pa.int64())}))
+    plan = integer_powers(
+        json.loads(substrait_json(con, "SELECT pow(b, e) AS o FROM r", "portable"))
+    )
+    return json.dumps(plan)
+
+
+@pytest.mark.parametrize("b", BASES)
+def test_p3_integer_power(b):
+    con = connect()
+    for e in EXPONENTS:
+        plan = _ipow_plan(con, b, e)
+        try:
+            want = lean_values(json.dumps(inline_tables(json.loads(plan), {"r": [(b, e)]})))
+        except Exception:  # noqa: BLE001 - the reference raises: Polars must too
+            with pytest.raises(Exception):  # noqa: B017
+                run_plan(con, written_plan(plan), "polars")
+            continue
+        got = run_plan(con, written_plan(plan), "polars").column("o").to_pylist()
+        assert got == [want[0][0]], (b, e)
+
+
+# P11: a double to a decimal, `x · 10ˢ` rounded to a double and then half away
+# from zero (`FloatCode.toDecimal?`; Polars rounds half to even,
+# polars-decimal-casts). Reached by a proved plan (ruling 278: the translation's
+# shim, not a generated entry).
+@pytest.mark.parametrize("scale", [0, 1, 2, 3, 9, 18, 22])
+def test_p11_double_to_decimal(scale):
+    xs = [
+        0.0,
+        -0.0,
+        0.5,
+        -0.5,
+        1.5,
+        2.5,
+        -2.5,
+        0.125,
+        1.005,
+        2.675,
+        123.456,
+        -0.004,
+        1e-9,
+        99999.99,
+    ]
+    rows = [(x,) for x in xs]
+    con = connect()
+    put_table(con, "r", pa.table({"x": pa.array(xs, pa.float64())}))
+    sql = f"SELECT CAST(x AS DECIMAL(38, {scale})) AS o FROM r"
+    plan = substrait_json(con, sql, "portable")
+    lean = [r[0] for r in lean_values(json.dumps(inline_tables(json.loads(plan), {"r": rows})))]
+    got = run_plan(con, written_plan(plan), "polars").column("o").to_pylist()
+    assert got == lean
+
+
+def test_p11_nan_and_a_decimal_too_small_raise():
+    con = connect()
+    for x, target, message in [(math.nan, "DECIMAL(10, 2)", "NaN or infinity"),
+                               (1e9, "DECIMAL(5, 2)", "DECIMAL")]:  # fmt: skip
+        put_table(con, "r", pa.table({"x": pa.array([x], pa.float64())}))
+        plan = written_plan(
+            substrait_json(con, f"SELECT CAST(x AS {target}) AS o FROM r", "portable")
+        )
+        with pytest.raises(Exception, match=message):
+            run_plan(con, plan, "polars")
