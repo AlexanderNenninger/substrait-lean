@@ -44,7 +44,10 @@ def cmp(name, hook, plain, inputs):
     print(f"{name}: {'same on all' if not bad else f'differs on {len(bad)}: ' + repr(bad[:2])}")
 
 
-sec = lambda x: f"extract(SECOND FROM {ts(x)})"
+def sec(x):
+    return f"extract(SECOND FROM {ts(x)})"
+
+
 cmp(
     "date_part second (FLOOR vs second())",
     lambda x: f"CAST(CAST(FLOOR({sec(x)}) AS BIGINT) AS INT)",
