@@ -14,7 +14,8 @@
   ],
   "handling": [
     "No workaround yet: duckdb-exec-short-circuit records it for the evaluation-order analysis (#604). The fix upstream would be `TryEvaluateScalar` in `CaseSimplificationRule::Apply`, keeping the `WHEN` when folding fails (https://github.com/duckdb/duckdb/blob/v2.0.0/src/optimizer/rule/case_simplification.cpp#L15-L46).",
-    "Since D21 (docs/core-semantics.md, #609) the reference itself raises on a constant subexpression that raises, in any CASE branch and on an empty table too (`Rel.constIssues`), so DuckDB's plan-time fold (DD-7) no longer breaks a verified plan's no-error guarantee: such a plan is not verified error-free."
+    "Since D21 (docs/core-semantics.md, #609) the reference itself raises on a constant subexpression that raises, in any CASE branch and on an empty table too (`Rel.constIssues`), so DuckDB's plan-time fold (DD-7) no longer breaks a verified plan's no-error guarantee: such a plan is not verified error-free.",
+    "Since 2.0.1 this bug is history: the reference's raise on a constant that raises rests on Polars, which evaluates a constant `when` branch once for the query (engines/polars/facts/polars-raising-constant.json), and on D21's own reason, that a raise depending on no data needs no precondition (ruling 303)."
   ],
   "found_by": "characterization pipeline round 4 probe (#444), from round 2's source reading",
   "issues": [

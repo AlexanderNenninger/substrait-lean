@@ -333,7 +333,8 @@ Sverify's words claim no more than these theorems give
   condition on one input of a join before any pair exists (a pushed-down
   filter, a hash join's key), and the facts record what each engine does
   ([duckdb-exec-filter-pushdown](../engines/duckdb/facts/duckdb-exec-filter-pushdown.json),
-  [DD-7](../upstream/bugs/DD-7.json); `Safety.lean`'s header).
+  [polars-raising-constant](../engines/polars/facts/polars-raising-constant.json),
+  and [DD-7](../upstream/bugs/DD-7.json) at DuckDB 2.0.0; `Safety.lean`'s header).
 - Doubles. Lean's `Float` is an opaque `extern` to C `double`, trusted to be
   IEEE binary64 where the model still calls it: `pow`, `log` and the other
   libm functions. The conversions between integers, decimals
