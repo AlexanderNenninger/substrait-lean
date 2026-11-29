@@ -2,8 +2,8 @@
   "id": "duckdb-kahan-sum",
   "engine": "duckdb",
   "engine_version": "2.0.0",
-  "title": "`kahan_sum`, `fsum`, `sumkahan`, `favg`: classic Kahan at 2.0.0, Neumaier at 2.0.1",
-  "verdict": "classic Kahan at 2.0.0, Neumaier at 2.0.1; NaN with an infinite input at 2.0.0, superseded at 2.0.1 by duckdb-fsum-infinity (the infinity)",
+  "title": "`kahan_sum`, `fsum`, `sumkahan`, `favg`: classic Kahan at 2.0.0",
+  "verdict": "classic Kahan (not Neumaier); NaN with an infinite input at 2.0.0, superseded at 2.0.1 by duckdb-fsum-infinity (the infinity)",
   "area": "aggregates",
   "options": [
     "sum_order",
@@ -17,15 +17,14 @@
   ],
   "settings": {},
   "description": [
-    "`kahan_sum` (also `fsum`, `sumkahan`) is classic Kahan summation at 2.0.0, not Neumaier's. Merging a partial state Kahan-adds `other.value`, then `-other.err`. `favg` divides the Kahan sum by the count.",
-    "At 2.0.1 it is Neumaier's summation: each addition's exact rounding error (TwoSum) is accumulated, the result is the sum less that error (`KahanFinalize`), and merging adds the states' errors. `fsum` of 1e100, 1.0 and -1e100 is 1.0 at 2.0.1, where classic Kahan gives 0.0. The core's `COMPENSATED` order (`kahanSum`, `core/Sverify/Core/SumBound.lean`) is classic Kahan, so this fact backs `COMPENSATED` at 2.0.0 only. sverify writes no `fsum` or `favg` on DuckDB (`sum_order` reads `SUM`, duckdb-sum-double), and `kahan_sum` and `favg` are black boxes with `non_null` alone (`python/src/sverify/black_box.py`), so no plan's result depends on which of the two it is (#2827).",
+    "`kahan_sum` (also `fsum`, `sumkahan`) is classic Kahan summation, not Neumaier's. Merging a partial state Kahan-adds `other.value`, then `-other.err`. `favg` divides the Kahan sum by the count. This holds of 2.0.0, and backs `COMPENSATED` there; at 2.0.1 the functions are Neumaier's summation (duckdb-fsum-infinity, which supersedes this fact for 2.0.1).",
     "An infinite input makes the compensation `inf - inf`, so `fsum` and `favg` of `[inf, 1]` are NaN, where `sum` is `inf` (duckdb-nonfinite-aggregates).",
     "Order class: (a) Kahan's compensated summation per state, in the order values reach it; a constant run enters as one term fl(k·x) (`KahanAdd::AddConstant`, its product not compensated); partial states merge by two compensated steps (the other's sum, then its negated error), in the order threads finish. `favg` returns value/count − err/count. (b) Kahan: |ŝ − s| ≤ (2u + O(nu²)) Σ|x_i| (Higham §4.3); the merges are compensated steps over the partials' sums and errors, which keeps that form with n counting every step (not proved here); each constant run adds up to u·k|x|, so at most (3u + O(nu²)) Σ|x_i| in all, within #85's bound for n ≥ 3. (c) The source below; duckdb-float-sum-order round 4 (`fsum` gave one result at 1, 2 and 8 threads where `sum` varied), test_kahan_sum.test (9007199254740994). (d) No order the Lean side names: a Kahan result need not be any tree sum. Four doubles −554628673.5322614, −5523426119.001462, 2.685058088631258, 34728.84084343375 give −6078020061.007821 by Kahan, while every tree sum of them is −6078020061.007822 or −6078020061.007823. Refining it needs a behaviour such as COMPENSATED or a bound-only order (any double within #85's bound). `kahan_sum`, `fsum` and `favg` are DuckDB's own functions, so no `agg.fsum` row rests on this fact.",
     "The docs are silent on the NaN of an infinite input: a docs gap. No upstream test pins it; it may change between versions."
   ],
   "reference": "`AggFn.fsum` is `floatSumCR` (D25): the exact sum of the doubles, rounded once to nearest with ties to even; a NaN, or `+∞` with `-∞`, gives NaN, and one kind of infinity gives it. NULL without values. An engine's own order of additions is within the plan's bound (`sum_order`, `StdModel.epsilon_sum_cr`).",
   "status": "open",
-  "evidence": "probe",
+  "evidence": "engine_test",
   "provenance": [
     {
       "checked_at": "2026-11-03",
@@ -108,31 +107,6 @@
           "note": "state combines keep the compensation's sign: fsum(2^53, 1, 1) → 9007199254740994, favg → 3002399751580331.5; grouped and exported states; no test of an infinite input"
         }
       ]
-    },
-    {
-      "checked_at": "2026-11-29",
-      "method": "probe",
-      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
-      "evidence": [
-        {
-          "file": "engines/duckdb/probes/facts_2_0_1.py",
-          "sql": "SELECT fsum(x), sum(x) FROM (VALUES (1e100), (1.0), (-1e100)) t(x)",
-          "observed": "[(1.0, 0.0)]"
-        }
-      ],
-      "notes": "At 2.0.1 `fsum` is Neumaier's summation, not classic Kahan: 1.0 here, where classic Kahan gives 0.0 and `sum` gives 0.0. DuckDB 2.0.1 rewrote `KahanAddInternal` as TwoSum (`err -= rounding`), finishes with `summed - err` (`KahanFinalize`) and merges states by adding their errors (#2827)."
-    },
-    {
-      "checked_at": "2026-11-29",
-      "method": "source-reading",
-      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
-      "evidence": [
-        {
-          "url": "https://github.com/duckdb/duckdb/blob/v2.0.1/extension/core_functions/include/core_functions/aggregate/sum_helpers.hpp",
-          "note": "KahanAddInternal (Neumaier's TwoSum), KahanFinalize, KahanSumState::Combine"
-        }
-      ],
-      "notes": "Read at tag v2.0.1 beside v2.0.0: the comment reads \"Neumaier summation: the exact rounding error of each addition (TwoSum) is accumulated in err\"."
     }
   ],
   "issues": [

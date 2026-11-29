@@ -46,7 +46,7 @@
   ],
   "status": "shimmed",
   "ledger_entries": 22,
-  "evidence": "engine_test",
+  "evidence": "probe",
   "provenance": [
     {
       "checked_at": "2026-11-01",
@@ -134,6 +134,19 @@
         }
       ],
       "notes": "Read at tag v2.0.0 (commit d54cbbe3); the tests were not run. `MIN` and `MAX` of lists use the same order as the sort: NULL elements greatest."
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/probes/facts_2_0_1.py",
+          "sql": "SELECT [1, NULL] < [1, 3], [1, 2] < [1, 3], [1] < [1, 0], [NULL] > [5]",
+          "observed": "[(False, True, True, True)]"
+        }
+      ],
+      "notes": "DuckDB 2.0.1 gives what the fact states."
     }
   ],
   "issues": [

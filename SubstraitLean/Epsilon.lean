@@ -16,9 +16,9 @@ give (`Measure.abs`, `floatBound`):
 
 * every order the engine profiles allow (`SEQUENTIAL`, `ANY`, `PAIRWISE`,
   DuckDB's constant run `fl(k · x)` as `SCALED_CONSTANT`, Kahan's
-  compensated sum as `COMPENSATED`) gives a result within
-  `sumTolScaled n B` (`avgTolScaled` for an `AVG`) of the exact one, for at
-  most `n` values in `[-B, B]`;
+  compensated sum, DuckDB 2.0.0's `kahan_sum`, as `COMPENSATED`) gives a result
+  within `sumTolScaled n B` (`avgTolScaled` for an `AVG`) of the exact one, for
+  at most `n` values in `[-B, B]`;
 * the reference's value is within `u = 2⁻⁵³` of the exact one, relatively
   (`FloatCode.ofExact_rel`), so at most `u · n · B` (`u · B` for a mean);
 * so the engine's result is within the sum of the two: `"abs"`, as a

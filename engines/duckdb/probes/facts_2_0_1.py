@@ -60,6 +60,111 @@ CHECKS = {
 }
 
 
+#: Strings, temporal, nested, execution and relations: the facts whose evidence held no SQL.
+CHECKS |= {
+    "duckdb-F2": [
+        (
+            "SELECT list(x ORDER BY x ASC), list(x ORDER BY x DESC) "
+            "FROM (VALUES (2), (NULL), (1)) t(x)",
+            [([1, 2, None], [2, 1, None])],
+        ),
+    ],
+    "duckdb-F4": [
+        (
+            "SELECT 'a' = 'A', 'a' COLLATE NOCASE = 'A', 'é' COLLATE NOACCENT = 'e'",
+            [(False, True, True)],
+        ),
+        ("SELECT MyCol FROM (SELECT 1 AS mycol)", [(1,)]),
+    ],
+    "duckdb-R10": [
+        (
+            "SELECT CAST(DATE '2024-02-29' AS TIMESTAMP), CAST(TIMESTAMP '2024-02-29 "
+            "23:59:59.999999' AS DATE), "
+            "CAST(DATE '1969-12-31' AS TIMESTAMP)",
+            None,
+        ),
+    ],
+    "duckdb-R11": [
+        (
+            "SELECT [1, NULL] < [1, 3], [1, 2] < [1, 3], [1] < [1, 0], [NULL] > [5]",
+            [(False, True, True, True)],
+        ),
+    ],
+    "duckdb-R13": [
+        (
+            "SELECT substring('hello', -3, 2), substring('hello', 0, 2), substring('héllo', 2, 2)",
+            [("ll", "h", "él")],
+        ),
+    ],
+    "duckdb-exec-size-limits": [
+        ("SELECT CAST(1 AS DECIMAL(39, 0))", "BinderException"),
+        (
+            "SELECT CAST('99999999999999999999999999999999999999' AS DECIMAL(38, 0)) * 10",
+            "OutOfRangeException",
+        ),
+    ],
+    "duckdb-exec-try": [
+        (
+            "SELECT TRY_CAST('abc' AS INTEGER), TRY('abc'::INTEGER), TRY(1 // 0), "
+            "TRY(CAST(300 AS TINYINT))",
+            [(None, None, None, None)],
+        ),
+    ],
+    "duckdb-guarded-column-lazy": [
+        (
+            "WITH l0 AS (SELECT id, id < 2 AS r0 FROM range(4) t(id)), "
+            "l1 AS (SELECT id, r0, CASE WHEN r0 THEN CAST(CASE WHEN id < 2 THEN '1' ELSE 'bad' "
+            "END AS INTEGER) END AS c1 FROM l0), "
+            "l2 AS (SELECT id, r0 AND (c1 IS NULL OR c1 = 1) AS r1, c1 FROM l1), "
+            "l3 AS (SELECT id, CASE WHEN r1 THEN CAST(CASE WHEN id < 2 THEN '2' ELSE 'bad' END AS "
+            "INTEGER) END AS c2 FROM l2) "
+            "SELECT id, c2 FROM l3 ORDER BY id",
+            [(0, 2), (1, 2), (2, None), (3, None)],
+        ),
+    ],
+    "duckdb-string-order": [
+        (
+            "SELECT '￿' < '\U0001f600', 'B' < 'a', 'a' < 'b', false < true, "
+            "greatest('a', 'B'), least('\U0001f600', '￿')",
+            [(True, True, True, True, "a", "￿")],
+        ),
+    ],
+    "duckdb-window-arg-order": [
+        (
+            "SELECT id, rank(ORDER BY id) OVER (ORDER BY ch ROWS BETWEEN 1 PRECEDING AND 2 "
+            "PRECEDING), "
+            "percent_rank(ORDER BY id) OVER (ORDER BY ch ROWS BETWEEN 1 PRECEDING AND 2 "
+            "PRECEDING), "
+            "ntile(2 ORDER BY id) OVER (ORDER BY ch ROWS BETWEEN 1 PRECEDING AND 2 PRECEDING) "
+            "FROM (VALUES (1, 'b'), (2, 'a'), (3, 'c')) t(id, ch) ORDER BY id",
+            [(1, 1, 0.0, None), (2, 1, 0.0, None), (3, 1, 0.0, None)],
+        ),
+    ],
+}
+
+
+def chain_no_inlining() -> tuple[str, str, bool]:
+    """Forty stacked guarded levels, each reading the previous reach twice, plan and run fast."""
+    import time
+
+    levels = ["SELECT id, id >= 0 AS r0 FROM range(1000) t(id)"]
+    for i in range(1, 41):
+        levels.append(
+            f"SELECT id, r{i - 1} AND (r{i - 1} OR r{i - 1} IS NULL) AS r{i}, "
+            f"CASE WHEN r{i - 1} THEN id END AS c{i} FROM ({levels[-1]})"
+        )
+    sql = f"SELECT count(*), sum(c40) FROM ({levels[-1]})"
+    t = time.perf_counter()
+    got = con.sql(sql).fetchall()
+    took = time.perf_counter() - t
+    plan = len(con.sql("EXPLAIN " + sql).fetchall()[0][1])
+    return (
+        "40 stacked levels over range(1000), each reading the previous reach twice",
+        f"{got}, {took:.3f} s, optimized plan {plan:,} characters",
+        got == [(1000, 499500)] and took < 2.0 and plan < 200_000,
+    )
+
+
 def ieee() -> tuple[str, str, bool]:
     """`+`, `-`, `*`, `/` of doubles are IEEE's, rounded to nearest, ties to even."""
     rng = random.Random(7)
@@ -116,6 +221,7 @@ def main() -> None:
         ("duckdb-float-ieee", ieee),
         ("duckdb-kahan-sum", kahan),
         ("duckdb-ulp-casts", hugeint_to_double),
+        ("duckdb-guarded-chain-no-inlining", chain_no_inlining),
     ):
         sql, got, ok = check()
         print(f"{fact}\t{'ok' if ok else 'DIFFERS'}\t{sql}\t{got}")
