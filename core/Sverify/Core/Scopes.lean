@@ -160,7 +160,8 @@ def optionScope (o : String) (c : Ctor) (args : List Value) : Bool :=
   | "char_set" => true
   | "null_handling" => args.any (· == .null)
   | "date_range" => iss == some .overflow
-  | "time_interval_months" => true
+  -- Months added to a TIME, which the parser refuses (`Parse.temporalArith`): no call.
+  | "time_interval_months" => false
   -- A list among the arguments: `MIN`, `MAX` and `list_lt` of anything else order no list (#2439).
   | "list_null_order" => args.any Value.mayList
   -- Aggregates, windows and relations.
@@ -192,14 +193,21 @@ def optionScope (o : String) (c : Ctor) (args : List Value) : Bool :=
   | _ => true
 
 /-- Can option `o` apply to a call of `c` at all? A call reads only its
-group's options that apply to it (`ctorReads`). -/
+group's options that apply to it (`ctorReads`). `time_interval_months` is
+months added to a TIME, which the parser refuses (`Parse.temporalArith`), so
+it applies to no call: `addMonths` adds them to a date or a timestamp. -/
 def optionApplies (o : String) (c : Ctor) : Bool :=
   match o with
   | "avg_int_result" => c == .agg .iavg
   | "empty_group_aggregates" => match c with | .agg _ => true | _ => false
   | "zero_sign" => zeroSignReads c
   | "string_positions" => positionReads c
+  | "time_interval_months" => false
   | _ => true
+
+-- Date arithmetic does not read `time_interval_months` (#2545).
+#guard letI := Boxes.Ambient.none; [Ctor.bin .dateAdd, .un (.addMonths 1 false), .un (.addMonths 1 true), .bin .dateDiff,
+  .un (.bucket 1 0)].all fun c => !optionApplies "time_interval_months" c
 
 /-- An option applies wherever a call may be in its scope. -/
 theorem optionApplies_of_scope {o : String} {c : Ctor} {args : List Value}
@@ -210,6 +218,7 @@ theorem optionApplies_of_scope {o : String} {c : Ctor} {args : List Value}
   · cases c <;> simp_all [optionScope]
   · simp only [optionScope, Bool.and_eq_true] at h; exact h.1
   · simpa [optionScope] using h
+  · simp [optionScope] at h
   · rfl
 
 /-- The options whose scope is stated above, in the catalogue's order. -/
