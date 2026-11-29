@@ -42,8 +42,8 @@ theorem DuckDBSQL.duck_bin_of_ref {f : BinFn} (hf : f.liftDouble = true) {v w x 
   rename_i a b
   have h' := h
   cases f <;> simp only [BinFn.liftDouble, Bool.false_eq_true] at hf <;> simp only [duckBin] <;>
-    simp only [DuckDBSQL.ref_fadd_float, DuckDBSQL.ref_fsub_float, DuckDBSQL.ref_fmul_float,
-      DuckDBSQL.ref_fdiv_float, DuckDBSQL.ref_fmod_float, DuckDBSQL.ref_fpow_float] at h' <;>
+    simp only [LiftLemmas.ref_fadd_float, LiftLemmas.ref_fsub_float, LiftLemmas.ref_fmul_float,
+      LiftLemmas.ref_fdiv_float, LiftLemmas.ref_fmod_float, DuckDBSQL.ref_fpow_float] at h' <;>
     repeat' split
   all_goals first | (simp_all; done) | simpa using h
 
@@ -61,10 +61,10 @@ theorem DuckDBSQL.duck_un_of_ref {f : UnFn}
   cases f <;> simp only [duckUn, Option.getD_none] <;> try exact h
   case froundTo d => exact absurd rfl (hd d)
   case fmath g =>
-    rw [DuckDBSQL.ref_fmath_float] at h
+    rw [LiftLemmas.ref_fmath_float] at h
     split
     · rename_i hn; simp_all
-    · simp only [Option.getD_none]; rw [DuckDBSQL.ref_fmath_float]; exact h
+    · simp only [Option.getD_none]; rw [LiftLemmas.ref_fmath_float]; exact h
   all_goals simp_all
 
 /-- A unary step keeps the refinement. -/
