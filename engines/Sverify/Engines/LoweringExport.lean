@@ -22,8 +22,9 @@ def unName : UnFn → String
   | .isNum _ => "isNum" | .isNull => "isNull" | .not => "not" | .ffloor => "ffloor"
   | .raise _ => "raise" | .fmath f => s!"fmath:{f.name}"
   | .fit m w => s!"fit:{m.name}:{w.bits}"
-  -- One name for every digit count: the translations write it themselves.
+  -- One name for every digit count or scale: the count is the call's `"d"`, the scale its `"k"`.
   | .froundTo _ => "Substrait.UnFn.froundTo"
+  | .dtrunc _ => "Substrait.UnFn.dtrunc" | .dround _ => "Substrait.UnFn.dround"
   | f => reprStr f
 
 def binName : BinFn → String
@@ -52,7 +53,11 @@ def exprJson : Expr → Json
   | .field i => Json.mkObj [("field", i)]
   | .lit v => litJson v
   | .un f a => Json.mkObj ([("fn", Json.str (unName f)), ("args", Json.arr #[exprJson a])] ++
-      match f with | .raise m => [("message", Json.str m)] | _ => [])
+      match f with
+      | .raise m => [("message", Json.str m)]
+      | .froundTo d => [("d", Lean.toJson d)]
+      | .dtrunc k | .dround k => [("k", Lean.toJson k)]
+      | _ => [])
   | .bin f a b => Json.mkObj ([("fn", Json.str (binName f)),
       ("args", Json.arr #[exprJson a, exprJson b])] ++
       match f with | .substr n _ => [("n", match n with | some k => Lean.toJson k | none => Json.null)] | _ => [])
