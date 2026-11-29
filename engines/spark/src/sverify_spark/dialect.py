@@ -293,6 +293,21 @@ class SparkDialect(Dialect):
     # NaN equals NaN and sorts above `+inf` (spark-nan-order, spark-nan-equality).
     nan_orders: ClassVar[bool] = True
 
+    # The widest flat `UNION ALL` written for Spark. Spark reads one as a
+    # left-deep chain, and its analyzer (`DeduplicateRelations`) recurses once
+    # per input: a thousand overflow the driver's stack (#2769). A wider union
+    # is a balanced tree of parenthesised unions, as deep as the logarithm of
+    # its inputs, with the same rows in the same order.
+    union_width: ClassVar[int] = 32
+
+    def union_all(self, *branches: str) -> str:
+        if len(branches) <= self.union_width:
+            return super().union_all(*branches)
+        half = (len(branches) + 1) // 2
+        return (
+            f"({self.union_all(*branches[:half])}) UNION ALL ({self.union_all(*branches[half:])})"
+        )
+
     def quote(self, ident: str) -> str:
         return "`" + ident.replace("`", "``") + "`"
 

@@ -396,10 +396,20 @@ def numbered(input: Json, width: int) -> Json:
 
 
 def _set_op(op: Any) -> Json:
+    if isinstance(op, ops.Union) and not op.distinct:
+        # A left-deep chain `((a ∪ b) ∪ c) ∪ d`, as `a.union(b).union(c)` builds
+        # it, is one SetRel of its leaves: the checker folds a SetRel's inputs
+        # from the left, so the plan it reads is the same, and no step here
+        # recurses per input (#2769).
+        rights = []
+        while isinstance(op.left, ops.Union) and not op.left.distinct:
+            rights.append(op.right)
+            op = op.left
+        leaves = [op.left, op.right, *reversed(rights)]
+        return {"set": {"inputs": [rel(x) for x in leaves], "op": "SET_OP_UNION_ALL"}}
     left, right = rel(op.left), rel(op.right)
     if isinstance(op, ops.Union):
-        kind = "SET_OP_UNION_DISTINCT" if op.distinct else "SET_OP_UNION_ALL"
-        return {"set": {"inputs": [left, right], "op": kind}}
+        return {"set": {"inputs": [left, right], "op": "SET_OP_UNION_DISTINCT"}}
     # INTERSECT and EXCEPT are a semi or anti join on all columns, NULLs
     # equal: DISTINCT of it, or with ALL the k-th
     # copy of a row matching the k-th copy on the right, which keeps

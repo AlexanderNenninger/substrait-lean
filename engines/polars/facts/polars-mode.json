@@ -24,7 +24,7 @@
   ],
   "reference": "`MODE` returns one value, any of the tie (`tie_pick`). A writer takes one element of Polars's list.",
   "status": "open",
-  "evidence": "probe",
+  "evidence": "fuzz",
   "provenance": [
     {
       "checked_at": "2026-11-04",
@@ -109,6 +109,20 @@
           "note": "pl.LazyFrame({'x': [None, None, True]}).select(pl.col('x').mode()).collect(engine='streaming') is [None]: NULL counts as a value on the streaming engine too (polars 2.1.0)"
         }
       ]
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "fuzz",
+      "checked_by": "Claude session for #2540 (S3b/P3), quantile_probe.py on homelab, job 1129-143935-daa15a; mode().first() on the laptop",
+      "evidence": [
+        {
+          "note": "`pl.col('v').drop_nulls().mode()` per group: 0 of 400 groups each of doubles, int64 and strings differ from the set of modes, so NaN counts as one value and -0.0 and 0.0 as one."
+        },
+        {
+          "note": "`v.mode().first()` over the non-NULL values with each zero made 0.0 and each NaN the positive NaN (`pl.when(v == 0).then(0.0).when(v.is_nan()).then(nan).otherwise(v)`), on the in-memory and the streaming engine: 0 of 2400 results is not a mode. Which mode it picks among ties is unstated (above)."
+        }
+      ],
+      "notes": "400 random groups per type (double, int64, string), each of 0, 1, 2, 3, 4, 5, 7, 10, 26 or 50 rows plus one NULL, about 10 % NULLs; the doubles draw from NaN, ±0.0, ±inf, ±1.0, 2.5, ±1e308, 5e-324 and the integers −5 to 5. Twelve fractions q: 0, 0.001, 0.1, 0.25, 0.3, 0.333, 0.5, 0.6, 0.75, 0.9, 0.999, 1. Each result is compared with a Python model of the reference (core/Sverify/Core/Aggregate.lean): `discIndex` (the value at ⌈n·q⌉, at least the first, of the sorted non-NULL values, NaN greatest, one zero), `contAllowed` (the value at the exact position or any double between its neighbours) and the modes (the most frequent values, NaN one value, ±0 one value). "
     }
   ]
 }

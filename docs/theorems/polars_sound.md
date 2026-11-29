@@ -29,7 +29,8 @@ theorem Rel.polars_sound {cat : Catalog} (hcat : cat.WF) {A : String → List AV
     {r r' : Rel} (hr : Lowering.polars.lowerRel? r = .ok r') (hwf : r.WF cat)
     (hsmall : r.Small cat) (hs : r.looseSub = true)
     (hm : (r.mayIssues cat A F T false).all (·.1.assumed) = true)
-    (hx : r.ExactOnB Lowering.polars = true) :
+    (hx : r.ExactOnB Lowering.polars = true ∨
+      r.ExactOnAB Lowering.polars Polars.dmulSafe cat A F T = true) :
     r'.eval cat Polars.impl = r.eval cat
 ```
 
@@ -53,11 +54,15 @@ theorem Rel.polars_sound {cat : Catalog} (hcat : cat.WF) {A : String → List AV
 - `hm`: the checker's list of issues the plan may raise (`Rel.mayIssues`)
   holds nothing but issues assumed on the data, which the run checks first.
 - `hx`: every expression of the plan is lowered by an exact entry
-  (`Rel.ExactOnB`), which the checker reports as `exact_lowering`. It is
-  false where the plan multiplies decimals: that entry's guard raises before
-  the 128-bit product could wrap, where the reference has a value. Such a
-  plan keeps its guards on Polars, and `Rel.polars_sound_or_raises` covers it:
-  the lowered plan gives the reference's rows wherever it does not raise.
+  (`Rel.ExactOnB`), or by entries that are exact on the rows it is evaluated
+  on (`Rel.ExactOnAB`). The checker reports either as `exact_lowering`. The
+  decimal product's entry is not exact: its guard raises before the 128-bit
+  product could wrap, where the reference has a value. `Rel.ExactOnAB` takes
+  it where `A`'s bounds on the operands, as the analysis carries them to each
+  node (`Rel.aeval`, `Expr.abs`), keep the product below 2¹²⁶, so the guard
+  cannot fire (`Polars.dmulSafe`). Any other plan with a decimal product keeps
+  its guards on Polars, and `Rel.polars_sound_or_raises` covers it: the
+  lowered plan gives the reference's rows wherever it does not raise.
 - The conclusion: evaluating the lowered plan with Polars's functions
   (`Polars.impl`: its profile's values, and its own where the profile raises)
   gives the same rows as the reference's `Rel.eval`.

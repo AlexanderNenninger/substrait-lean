@@ -595,14 +595,18 @@ def decimal_rescale(v: Val, p: int, s: int, what: str) -> Val:
     return fit_decimal(shims.decimal_round_half_away(unscaled(v), s0 - s), p, s, what, v)
 
 
-def decimal_mul(a: Val, b: Val, p: int, s: int) -> Val:
+def decimal_mul(
+    a: Val, b: Val, p: int, s: int, bind: Callable[[pl.Expr], pl.Expr] = lambda e: e
+) -> Val:
     """`a × b` at scale `s₁ + s₂`, exactly (`BinFn.dmul`): the product of the
     unscaled values, as the generated table writes it (`Polars.dmulTemplate`).
     Polars's own product rounds to `max(s₁, s₂)`. The template raises an
     overflow before the Int128 product could leave 128 bits; the product's
-    digits are then `fit_decimal`'s."""
+    digits are then `fit_decimal`'s. The template reads each operand several
+    times, so `bind` (`Exprs.bind`) makes each a column of its own first."""
     raised: list[pl.Expr] = []
-    u = lowered("dmul", unscaled(a), unscaled(b), raise_=lambda _, rows: raised.append(rows))
+    x, y = bind(unscaled(a)), bind(unscaled(b))
+    u = lowered("dmul", x, y, raise_=lambda _, rows: raised.append(rows))
     return fit_decimal(u, p, s, "multiply", a, b, bad=pl.any_horizontal(raised))
 
 
@@ -1073,14 +1077,40 @@ def _rounds_to_even(f: dict) -> bool:
     )
 
 
+#: Numbers the columns `Exprs.bind` adds.
+_BIND_IDS = itertools.count()
+
+#: The columns `Exprs.bind` adds to a node's input, each `(name, expression)`, in order:
+#: a later one may read an earlier one (`Translator.bound`).
+Binds = list[tuple[str, pl.Expr]]
+
+
 class Exprs:
     """Translates expressions over input columns of the given dtypes, or, with
-    `param`, a lambda's body over its parameter of that dtype (#94)."""
+    `param`, a lambda's body over its parameter of that dtype (#94). With
+    `binds`, the node adds those columns to its input first (`bind`)."""
 
     def __init__(
-        self, functions: Mapping[int, str], dtypes: list[DType], param: DType | None = None
+        self,
+        functions: Mapping[int, str],
+        dtypes: list[DType],
+        param: DType | None = None,
+        binds: Binds | None = None,
     ):
         self.functions, self.dtypes, self.param = functions, dtypes, param
+        self.binds = binds
+
+    def bind(self, e: pl.Expr) -> pl.Expr:
+        """`e` as a column of its own, for a template that reads an operand several
+        times: it then reads the column, not a copy of the operand's expression, so
+        nested products stay linear in size where they would grow with each level
+        and outgrow Polars's plan formatter (#2801, PL-20). A column or a literal
+        stays, and so does every `e` of a translator without `binds`."""
+        if self.binds is None or e.meta.is_column() or e.meta.is_literal():
+            return e
+        name = f"__sv_b{next(_BIND_IDS)}"
+        self.binds.append((name, e))
+        return pl.col(name)
 
     def function(self, ref: Any) -> str:
         anchor = int(ref or 0)
@@ -1286,7 +1316,7 @@ class Exprs:
                         "a DECIMAL product with more than 38 decimal places is not supported"
                     )
                 p = dp if dp is not None else _decimals.mul((p1, s1), (p2, s2))[0]
-                return decimal_mul(a, b, p, sc)
+                return decimal_mul(a, b, p, sc, self.bind)
             case "modulus", [a, b], [d1, d2]:
                 if (t := _decimals.mod(d1, d2)) is None:
                     raise Unsupported(DECIMAL_MOD_38)
@@ -2757,8 +2787,16 @@ class Translator:
     def guard(self, lf: pl.LazyFrame, vals: list[Val]) -> pl.LazyFrame:
         return guard(lf, vals, self.checks)
 
-    def exprs(self, dtypes: list[DType]) -> Exprs:
-        return Exprs(self.functions, dtypes)
+    def exprs(self, dtypes: list[DType], binds: Binds | None = None) -> Exprs:
+        return Exprs(self.functions, dtypes, binds=binds)
+
+    @staticmethod
+    def bound(lf: pl.LazyFrame, binds: Binds) -> pl.LazyFrame:
+        """`lf` with the columns `Exprs.bind` added, one step each, since a later one
+        may read an earlier one."""
+        for name, e in binds:
+            lf = lf.with_columns(e.alias(name))
+        return lf
 
     def rel(self, j: dict) -> Frame:
         kinds = [
@@ -2877,10 +2915,12 @@ class Translator:
 
     def filter(self, r: dict) -> Frame:
         lf, dtypes = self.rel(r["input"])
-        cond = self.exprs(dtypes)(r["condition"])
+        binds: Binds = []
+        cond = self.exprs(dtypes, binds)(r["condition"])
         if cond.dtype not in (pl.Boolean, pl.Null):
             raise Unsupported(f"filter condition of type {cond.dtype}")
-        return self.guard(lf, [cond]).filter(is_true(cond.expr)), dtypes
+        lf = self.guard(self.bound(lf, binds), [cond]).filter(is_true(cond.expr))
+        return lf.drop([name for name, _ in binds]), dtypes
 
     def project(self, r: dict) -> Frame:
         lf, dtypes = self.rel(r["input"])
@@ -2890,20 +2930,21 @@ class Translator:
             if len(wins) != len(es):
                 raise Unsupported("a project mixing window functions and scalars is not written")
             return self.window(lf, dtypes, [e["windowFunction"] for e in es])
-        ex = self.exprs(dtypes)
+        binds: Binds = []
+        ex = self.exprs(dtypes, binds)
         new = [ex(e) for e in es]
         # An untyped NULL column stays untyped, so that a union can type it
         # (an outer join's padding meets the right side's columns there).
         out = [v.dtype for v in new]
         n = len(dtypes)
         # Every expression is evaluated on every row, used later or not.
-        lf = self.guard(lf, new).with_columns(
+        lf = self.guard(self.bound(lf, binds), new).with_columns(
             [
                 v.expr.cast(t).alias(col(n + k))
                 for k, (v, t) in enumerate(zip(new, out, strict=True))
             ]
         )
-        return lf, dtypes + out
+        return lf.drop([name for name, _ in binds]), dtypes + out
 
     def window(self, lf: pl.LazyFrame, dtypes: list[DType], ws: list[dict]) -> Frame:
         """`Rel.window`: sort stably by the keys (NULLs placed per key), then
@@ -3056,7 +3097,10 @@ class Translator:
         Keys are equal as `Value`s: NULLs equal, doubles by their codes."""
         lf, dtypes = self.rel(r["input"])
         n = len(dtypes)
-        ex = self.exprs(dtypes)
+        # The grouping keys and measures read their bound columns on the input, before
+        # the grouping drops them.
+        binds: Binds = []
+        ex = self.exprs(dtypes, binds)
         top = r.get("groupingExpressions", [])
         groupings = r.get("groupings", [])
         measures = r.get("measures", [])
@@ -3078,7 +3122,7 @@ class Translator:
         ms = [self.measure(m, ex) for m in measures]
         # Grouping expressions and every measure's argument and filter are
         # evaluated on every input row (`Rel.HasIssue`).
-        lf = self.guard(lf, [*groups, *(v for m in ms for v in m.vals)])
+        lf = self.guard(self.bound(lf, binds), [*groups, *(v for m in ms for v in m.vals)])
         keys = [f"__sv_g{k}" for k in range(len(groups))]
         multiset = not self.sequence
         lf = lf.with_columns(
@@ -3394,7 +3438,8 @@ class Translator:
     def set(self, r: dict) -> Frame:
         if r.get("op") != "SET_OP_UNION_ALL":
             raise Unsupported(f"unsupported set operation {r.get('op')}")
-        inputs = [self.rel(i) for i in r.get("inputs", [])]
+        # A left-deep chain of UNION ALLs is one concat of its leaves (#2769).
+        inputs = [self.rel(i) for i in _plan_read.union_inputs(r)]
         if not inputs:
             raise Unsupported("SetRel without inputs")
         arity = len(inputs[0][1])

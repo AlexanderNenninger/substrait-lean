@@ -430,6 +430,36 @@ theorem Lowering.exactOn_bin {p : Profile} {L : Lowering p} {f : BinFn} {a b : E
     en.exact = true ∧ L.exactOn a = true ∧ L.exactOn b = true := by
   simp only [exactOn, hen, Option.all_some, Bool.and_eq_true] at h; exact ⟨h.1.1, h.1.2, h.2⟩
 
+/-- **`exactOn` at one row** (ruling 296): each binary entry the expression uses agrees with
+the reference on the values its arguments take at `row`, which an exact entry does at every
+row (`Lowering.exactRow_of_exactOn`) and a one-sided one where its raise cannot fire. Unary
+entries are exact, and a lambda's body, which reads rows of its own, is exact as it is. -/
+def Lowering.ExactRow {p : Profile} (L : Lowering p) : Expr → Row → Prop
+  | .lit _, _ | .field _, _ => True
+  | .un f a, row => (L.un f).all (·.exact) = true ∧ L.ExactRow a row
+  | .bin f a b, row =>
+    (∀ en, L.bin f = some en → (en.onDbl = true → (a.eval row).dbl = true ∧ (b.eval row).dbl = true) →
+      (en.tmpl.evalP p [a.eval row, b.eval row]).Agree
+        (Profile.reference.bin f (a.eval row) (b.eval row))) ∧
+      L.ExactRow a row ∧ L.ExactRow b row
+  | .ifThen c t e, row => L.ExactRow c row ∧ L.ExactRow t row ∧ L.ExactRow e row
+  | .hof _ l b, row => L.ExactRow l row ∧ L.exactOn b = true
+
+theorem Lowering.exactRow_of_exactOn {p : Profile} {L : Lowering p} :
+    ∀ {e : Expr}, L.exactOn e = true → ∀ row, L.ExactRow e row
+  | .lit _, _, _ | .field _, _, _ => trivial
+  | .un _ _, h, row => by
+    simp only [exactOn, Bool.and_eq_true] at h; exact ⟨h.1, exactRow_of_exactOn h.2 row⟩
+  | .bin _ _ _, h, row => by
+    simp only [exactOn, Bool.and_eq_true] at h
+    exact ⟨fun en hen hd => en.agree_exact (by simpa [hen] using h.1.1) _ _ hd,
+      exactRow_of_exactOn h.1.2 row, exactRow_of_exactOn h.2 row⟩
+  | .ifThen _ _ _, h, row => by
+    simp only [exactOn, Bool.and_eq_true] at h
+    exact ⟨exactRow_of_exactOn h.1.1 row, exactRow_of_exactOn h.1.2 row, exactRow_of_exactOn h.2 row⟩
+  | .hof _ _ _, h, row => by
+    simp only [exactOn, Bool.and_eq_true] at h; exact ⟨exactRow_of_exactOn h.1 row, h.2⟩
+
 /-! ## Guards
 
 A template's **guards** are its outer chain of `CASE WHEN c THEN raise(m) ELSE …`:
@@ -667,7 +697,7 @@ theorem Lowering.lowerWith_correct {p : Profile} (L : Lowering p) {keep : String
     (hG : L.GuardsFor keep) :
     ∀ (e t : Expr), L.lowerWith keep e = some t → ∀ row : Row,
       (∀ q ∈ e.issues row, q.1.assumed = true ∨ keep q.1.name = true) →
-      L.exactOn e = true → L.ArgsOk e row →
+      L.ExactRow e row → L.ArgsOk e row →
       Outcome.Agree (t.evalP p row) (e.evalP Profile.reference row)
   | .lit _, t, h, _, _, _, _ => by
     simp only [lowerWith, Option.some.injEq] at h; subst h; exact Outcome.agree_refl _
@@ -676,7 +706,8 @@ theorem Lowering.lowerWith_correct {p : Profile} (L : Lowering p) {keep : String
   | .un f a, t, h, row, hk, hX, hD => by
     simp only [lowerWith, bind, Option.bind_eq_some_iff, Option.some.injEq] at h
     obtain ⟨en, hen, a', ha, rfl⟩ := h
-    obtain ⟨hex, hXa⟩ := exactOn_un hen hX
+    obtain ⟨hex, hXa⟩ := hX
+    have hex : en.exact = true := by simpa [hen] using hex
     obtain ⟨hDa, hdbl⟩ := argsOk_un hen hD
     have iha := L.lowerWith_correct hG a a' ha row (fun q hq => hk q (by simp [Expr.issues, hq])) hXa hDa
     cases hx : a'.evalP p row with
@@ -707,7 +738,7 @@ theorem Lowering.lowerWith_correct {p : Profile} (L : Lowering p) {keep : String
   | .bin f a b, t, h, row, hk, hX, hD => by
     simp only [lowerWith, bind, Option.bind_eq_some_iff, Option.some.injEq] at h
     obtain ⟨en, hen, a', ha, b', hb, rfl⟩ := h
-    obtain ⟨hex, hXa, hXb⟩ := exactOn_bin hen hX
+    obtain ⟨hXf, hXa, hXb⟩ := hX
     obtain ⟨hDa, hDb, hdbl⟩ := argsOk_bin hen hD
     have iha := L.lowerWith_correct hG a a' ha row (fun q hq => hk q (by simp [Expr.issues, hq])) hXa hDa
     have ihb := L.lowerWith_correct hG b b' hb row (fun q hq => hk q (by simp [Expr.issues, hq])) hXb hDb
@@ -751,7 +782,7 @@ theorem Lowering.lowerWith_correct {p : Profile} (L : Lowering p) {keep : String
             have hxe : x = a.eval row := Expr.evalP_reference_ok h'
             have hye : y = b.eval row := Expr.evalP_reference_ok h''
             refine Expr.keepGuards_agree (fun k hik => ?_) _ ((hG.2 f en hen).2 x y)
-              (en.agree_exact hex x y fun ho => hxe ▸ hye ▸ hdbl ho)
+              (by rw [hxe, hye]; exact hXf en hen hdbl)
             rcases hk (k, .bin f a b) (by simp [Expr.issues, ← hxe, ← hye, BinFn.issueAll, hik])
               with ha | hn
             · rw [Issue.not_assumed_of_bin hik] at ha; exact absurd ha (by decide)
@@ -759,10 +790,10 @@ theorem Lowering.lowerWith_correct {p : Profile} (L : Lowering p) {keep : String
   | .ifThen c t' e, t, h, row, hk, hX, hD => by
     simp only [lowerWith, bind, Option.bind_eq_some_iff, Option.some.injEq] at h
     obtain ⟨c', hc, t'', ht, e', he, rfl⟩ := h
-    simp only [exactOn, Bool.and_eq_true] at hX
+    obtain ⟨hXc, hXt, hXe⟩ := hX
     obtain ⟨hDc, hDt, hDe⟩ := argsOk_ifThen hD
     have ihc := L.lowerWith_correct hG c c' hc row (fun q hq => hk q (by simp [Expr.issues, hq]))
-      hX.1.1 hDc
+      hXc hDc
     simp only [Expr.evalP]
     cases hr : c.evalP Profile.reference row with
     | error k =>
@@ -781,14 +812,13 @@ theorem Lowering.lowerWith_correct {p : Profile} (L : Lowering p) {keep : String
         cases hct : v'.isTrue
         · simp only [Bool.false_eq_true, ↓reduceIte]
           exact L.lowerWith_correct hG e e' he row (fun q hq =>
-            hk q (by simp [Expr.issues, ← hv, hct, hq])) hX.2 hDe
+            hk q (by simp [Expr.issues, ← hv, hct, hq])) hXe hDe
         · simp only [↓reduceIte]
           exact L.lowerWith_correct hG t' t'' ht row (fun q hq =>
-            hk q (by simp [Expr.issues, ← hv, hct, hq])) hX.1.2 hDt
+            hk q (by simp [Expr.issues, ← hv, hct, hq])) hXt hDt
   | .hof f l b, t, h, row, hk, hX, hD => by
     simp only [lowerWith, bind, Option.bind_eq_some_iff, Option.some.injEq] at h
     obtain ⟨l', hl, b', hb, rfl⟩ := h
-    simp only [exactOn, Bool.and_eq_true] at hX
     obtain ⟨hDl, hDb⟩ := argsOk_hof hD
     have ihl := L.lowerWith_correct hG l l' hl row (fun q hq => hk q (by simp [Expr.issues, hq]))
       hX.1 hDl
@@ -810,12 +840,19 @@ theorem Lowering.lowerWith_correct {p : Profile} (L : Lowering p) {keep : String
         exact HoFn.applyP_agree f v' fun x hx => L.lowerWith_correct hG b b' hb (x :: row)
           (fun q hq => hk q (by
             simp only [Expr.issues, List.mem_append, List.mem_flatMap]
-            exact .inr ⟨x, hv ▸ hx, hq⟩)) hX.2 (hDb x (hv ▸ hx))
+            exact .inr ⟨x, hv ▸ hx, hq⟩)) (exactRow_of_exactOn hX.2 _) (hDb x (hv ▸ hx))
 
 /-- **A lowered expression has the reference's outcome** under the engine's
 profile: the same value, or an error, where every entry it uses is exact. -/
 theorem Lowering.lower_correct {p : Profile} (L : Lowering p) (e t : Expr) (h : L.lower e = some t)
     (row : Row) (hX : L.exactOn e = true) (hD : L.ArgsOk e row) :
+    Outcome.Agree (t.evalP p row) (e.evalP Profile.reference row) :=
+  L.lowerWith_correct L.guardsFor_all e t h row (fun _ _ => .inr rfl) (exactRow_of_exactOn hX row) hD
+
+/-- `Lowering.lower_correct` at one row (ruling 296): every entry the expression uses agrees
+with the reference on the values its arguments take there (`Lowering.ExactRow`). -/
+theorem Lowering.lower_correct_row {p : Profile} (L : Lowering p) (e t : Expr)
+    (h : L.lower e = some t) (row : Row) (hX : L.ExactRow e row) (hD : L.ArgsOk e row) :
     Outcome.Agree (t.evalP p row) (e.evalP Profile.reference row) :=
   L.lowerWith_correct L.guardsFor_all e t h row (fun _ _ => .inr rfl) hX hD
 
@@ -1013,7 +1050,7 @@ theorem Lowering.lowerEWith_exactAt {p : Profile} {L : Lowering p} (hL : L.Total
   obtain ⟨t, ht⟩ := Option.isSome_iff_exists.mp (lowerWith_isSome hL keep e)
   simp only [lowerEWith, ht, Option.getD_some]
   intro v hv
-  have hag := L.lowerWith_correct hG e t ht row hk hX hD
+  have hag := L.lowerWith_correct hG e t ht row hk (exactRow_of_exactOn hX row) hD
   rw [hv] at hag
   cases hr : e.evalP Profile.reference row with
   | error k => rw [hr] at hag; simp [Outcome.Agree] at hag
