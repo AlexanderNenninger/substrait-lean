@@ -4,9 +4,9 @@
  "license": "Apache-2.0",
  "file": "results/operators.sql.out",
  "summary": {
-  "agree": 9,
+  "agree": 7,
   "disagree": 0,
-  "refused": 61,
+  "refused": 63,
   "skipped": 7
  },
  "agree_ambiguous": 0,
@@ -355,12 +355,14 @@
   {
    "line": 522,
    "query": "33a7f704436fd155",
-   "cls": "agree"
+   "cls": "refused",
+   "construct": "function length"
   },
   {
    "line": 530,
    "query": "410389de24c95b0d",
-   "cls": "agree"
+   "cls": "refused",
+   "construct": "function length"
   },
   {
    "line": 538,

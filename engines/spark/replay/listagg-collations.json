@@ -21,7 +21,7 @@
    "line": 10,
    "query": "22b344c13be7c510",
    "cls": "refused",
-   "construct": "function regexp_count"
+   "construct": "function length"
   },
   {
    "line": 18,
@@ -39,7 +39,7 @@
    "line": 35,
    "query": "5e5a2e2d828820e3",
    "cls": "refused",
-   "construct": "function regexp_count"
+   "construct": "function length"
   },
   {
    "line": 43,
@@ -51,7 +51,7 @@
    "line": 51,
    "query": "1b940c834c9b0b3e",
    "cls": "refused",
-   "construct": "function regexp_count"
+   "construct": "function length"
   },
   {
    "line": 59,

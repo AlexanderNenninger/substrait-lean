@@ -105,7 +105,7 @@ type. A query enters the gate only where sverify's own Spark session, under
 one per golden file:
 
 <!-- replay:start -->
-Totals over 16290 queries of Spark's `v4.3.0` golden files: 270 agree, 0 disagree, 9680 refused, 6340 skipped; skipped by reason: settings 4304, setup 1888, nondeterministic 118, error 14, ties 10, unparsed 6.
+Totals over 16290 queries of Spark's `v4.3.0` golden files: 260 agree, 0 disagree, 9696 refused, 6334 skipped; skipped by reason: settings 4304, setup 1888, nondeterministic 118, error 14, ties 10. 1 of the agreements rest on a cell whose text is ambiguous (a string `NULL`).
 
 | File | Agree | Disagree | Refused | Skipped |
 |---|---:|---:|---:|---:|
@@ -129,10 +129,9 @@ Totals over 16290 queries of Spark's `v4.3.0` golden files: 270 agree, 0 disagre
 | [having](../replay/having.json) | 2 | 0 | 47 | 0 |
 | [inner-join](../replay/inner-join.json) | 1 | 0 | 0 | 0 |
 | [intersect-all](../replay/intersect-all.json) | 5 | 0 | 5 | 7 |
-| [join-resolution-edge-cases](../replay/join-resolution-edge-cases.json) | 4 | 0 | 7 | 0 |
 | [literals](../replay/literals.json) | 10 | 0 | 50 | 1 |
-| [natural-join](../replay/natural-join.json) | 10 | 0 | 13 | 7 |
-| [operators](../replay/operators.json) | 9 | 0 | 61 | 7 |
+| [natural-join](../replay/natural-join.json) | 8 | 0 | 21 | 1 |
+| [operators](../replay/operators.json) | 7 | 0 | 63 | 7 |
 | [order-by](../replay/order-by.json) | 2 | 0 | 29 | 4 |
 | [order-by-alias](../replay/order-by-alias.json) | 3 | 0 | 11 | 3 |
 | [order-by-ordinal](../replay/order-by-ordinal.json) | 3 | 0 | 17 | 4 |
@@ -148,14 +147,14 @@ Totals over 16290 queries of Spark's `v4.3.0` golden files: 270 agree, 0 disagre
 | [postgreSQL__select_distinct](../replay/postgreSQL__select_distinct.json) | 12 | 0 | 0 | 5 |
 | [postgreSQL__select_having](../replay/postgreSQL__select_having.json) | 2 | 0 | 8 | 0 |
 | [postgreSQL__select_implicit](../replay/postgreSQL__select_implicit.json) | 2 | 0 | 18 | 6 |
-| [postgreSQL__strings](../replay/postgreSQL__strings.json) | 2 | 0 | 111 | 5 |
+| [postgreSQL__strings](../replay/postgreSQL__strings.json) | 1 | 0 | 112 | 5 |
 | [postgreSQL__text](../replay/postgreSQL__text.json) | 1 | 0 | 32 | 5 |
 | [postgreSQL__union](../replay/postgreSQL__union.json) | 7 | 0 | 29 | 32 |
 | [postgreSQL__with](../replay/postgreSQL__with.json) | 6 | 0 | 38 | 21 |
 | [predicate-functions](../replay/predicate-functions.json) | 22 | 0 | 67 | 4 |
 | [sql-compatibility-functions](../replay/sql-compatibility-functions.json) | 2 | 0 | 11 | 1 |
 | [string-functions](../replay/string-functions.json) | 1 | 0 | 282 | 2 |
-| [typeCoercion__native__implicitTypeCasts](../replay/typeCoercion__native__implicitTypeCasts.json) | 2 | 0 | 41 | 3 |
+| [typeCoercion__native__implicitTypeCasts](../replay/typeCoercion__native__implicitTypeCasts.json) | 1 | 0 | 42 | 3 |
 | [typeCoercion__native__promoteStrings](../replay/typeCoercion__native__promoteStrings.json) | 4 | 0 | 311 | 0 |
 | [using-join](../replay/using-join.json) | 8 | 0 | 32 | 0 |
 | [view-schema-binding](../replay/view-schema-binding.json) | 3 | 0 | 0 | 3 |

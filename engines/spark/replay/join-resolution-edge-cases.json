@@ -4,9 +4,9 @@
  "license": "Apache-2.0",
  "file": "results/join-resolution-edge-cases.sql.out",
  "summary": {
-  "agree": 4,
+  "agree": 0,
   "disagree": 0,
-  "refused": 7,
+  "refused": 11,
   "skipped": 0
  },
  "agree_ambiguous": 0,
@@ -14,22 +14,26 @@
   {
    "line": 18,
    "query": "acfc1c3f9a5d0053",
-   "cls": "agree"
+   "cls": "refused",
+   "construct": "JOIN USING"
   },
   {
    "line": 27,
    "query": "2bd5ea3d3572f5df",
-   "cls": "agree"
+   "cls": "refused",
+   "construct": "JOIN USING"
   },
   {
    "line": 36,
    "query": "69ad6062a987e508",
-   "cls": "agree"
+   "cls": "refused",
+   "construct": "JOIN USING"
   },
   {
    "line": 45,
    "query": "dd89fc15511fceea",
-   "cls": "agree"
+   "cls": "refused",
+   "construct": "JOIN USING"
   },
   {
    "line": 54,

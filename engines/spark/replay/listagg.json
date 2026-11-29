@@ -15,19 +15,19 @@
    "line": 20,
    "query": "aea086b2d31990c4",
    "cls": "refused",
-   "construct": "function regexp_count"
+   "construct": "function length"
   },
   {
    "line": 30,
    "query": "604abe009fd0c258",
    "cls": "refused",
-   "construct": "function regexp_count"
+   "construct": "function length"
   },
   {
    "line": 40,
    "query": "8b5a2e1a3f667bf9",
    "cls": "refused",
-   "construct": "function regexp_count"
+   "construct": "function length"
   },
   {
    "line": 50,
@@ -39,19 +39,19 @@
    "line": 58,
    "query": "a1a9626e092675a9",
    "cls": "refused",
-   "construct": "function regexp_count"
+   "construct": "function length"
   },
   {
    "line": 68,
    "query": "c1c0670f782368f3",
    "cls": "refused",
-   "construct": "function regexp_count"
+   "construct": "function length"
   },
   {
    "line": 76,
    "query": "139ff3077b94b07d",
    "cls": "refused",
-   "construct": "function regexp_count"
+   "construct": "function length"
   },
   {
    "line": 84,
@@ -111,25 +111,25 @@
    "line": 160,
    "query": "d44d78abe342205c",
    "cls": "refused",
-   "construct": "function regexp_count"
+   "construct": "function length"
   },
   {
    "line": 168,
    "query": "7298515ecef5598f",
    "cls": "refused",
-   "construct": "function regexp_count"
+   "construct": "function length"
   },
   {
    "line": 176,
    "query": "51afec94c8e5c2ea",
    "cls": "refused",
-   "construct": "function regexp_count"
+   "construct": "function length"
   },
   {
    "line": 184,
    "query": "6aba1321d352c481",
    "cls": "refused",
-   "construct": "function regexp_count"
+   "construct": "function length"
   },
   {
    "line": 192,
@@ -219,13 +219,13 @@
    "line": 305,
    "query": "ad7c34c34228a402",
    "cls": "refused",
-   "construct": "function regexp_count"
+   "construct": "function length"
   },
   {
    "line": 313,
    "query": "e8b14c53779b1326",
    "cls": "refused",
-   "construct": "function regexp_count"
+   "construct": "function length"
   },
   {
    "line": 321,

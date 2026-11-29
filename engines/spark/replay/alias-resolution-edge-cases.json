@@ -15,13 +15,13 @@
    "line": 18,
    "query": "222b6ba269fbcc19",
    "cls": "refused",
-   "construct": "function lower"
+   "construct": "function length"
   },
   {
    "line": 26,
    "query": "e23a92046e716463",
    "cls": "refused",
-   "construct": "function lower"
+   "construct": "function length"
   },
   {
    "line": 34,

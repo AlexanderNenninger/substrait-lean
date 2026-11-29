@@ -4,9 +4,9 @@
  "license": "Apache-2.0",
  "file": "results/postgreSQL/strings.sql.out",
  "summary": {
-  "agree": 2,
+  "agree": 1,
   "disagree": 0,
-  "refused": 111,
+  "refused": 112,
   "skipped": 5
  },
  "agree_ambiguous": 0,
@@ -451,7 +451,8 @@
   {
    "line": 702,
    "query": "5a36d5a2b91a05c6",
-   "cls": "agree"
+   "cls": "refused",
+   "construct": "function length"
   },
   {
    "line": 710,

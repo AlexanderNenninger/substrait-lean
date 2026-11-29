@@ -4,10 +4,10 @@
  "license": "Apache-2.0",
  "file": "results/natural-join.sql.out",
  "summary": {
-  "agree": 10,
+  "agree": 8,
   "disagree": 0,
-  "refused": 13,
-  "skipped": 7
+  "refused": 21,
+  "skipped": 1
  },
  "agree_ambiguous": 0,
  "results": [
@@ -49,12 +49,14 @@
   {
    "line": 117,
    "query": "cb5c95b5f1179e64",
-   "cls": "agree"
+   "cls": "refused",
+   "construct": "JOIN USING"
   },
   {
    "line": 127,
    "query": "48c8eeccb0a4da72",
-   "cls": "agree"
+   "cls": "refused",
+   "construct": "JOIN USING"
   },
   {
    "line": 137,
@@ -71,8 +73,8 @@
   {
    "line": 157,
    "query": "552319730047f992",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "refused",
+   "construct": "JOIN USING"
   },
   {
    "line": 167,
@@ -136,32 +138,32 @@
   {
    "line": 281,
    "query": "ca90383d1d2698be",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "refused",
+   "construct": "JOIN USING"
   },
   {
    "line": 293,
    "query": "149eb7cd0f4ad937",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "refused",
+   "construct": "JOIN USING"
   },
   {
    "line": 305,
    "query": "29bf457c7e84e2d9",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "refused",
+   "construct": "JOIN USING"
   },
   {
    "line": 317,
    "query": "7b64bf47783b0d63",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "refused",
+   "construct": "JOIN USING"
   },
   {
    "line": 329,
    "query": "273601b53b4a7b05",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "refused",
+   "construct": "JOIN USING"
   },
   {
    "line": 345,
