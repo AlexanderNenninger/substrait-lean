@@ -55,6 +55,8 @@ A refusal raises `sverify.errors.ExportError`, which names the reason and
 the gap. So does an unproved report, a plan proved under an engine's
 profile, and a function outside Substrait's YAMLs.
 
+### Validation
+
 Sverify validates the plans it exports with Substrait's own validator,
 [`substrait-validator`](https://github.com/substrait-io/substrait-validator),
 built at the commit the gate pins (it implements Substrait 0.88.1; no
@@ -68,6 +70,8 @@ timestamp literals the validator does not implement yet,
 [ST-19](../upstream/bugs/ST-19.json), and a decimal precision,
 [#1904](https://github.com/AlexanderNenninger/substrait-lean/issues/1904)),
 190 refused with their reason, 146 not proved.
+
+### Nodes, transforms and the contract
 
 `node.to_substrait()` and `transform.to_substrait()` export the report of
 a node and of a transform's last call.
@@ -84,7 +88,7 @@ and as a Substrait plan of one boolean column, and a manifest
 ([`substrait-manifest.schema.json`](../python/src/sverify/schemas/substrait-manifest.schema.json)).
 Within 1.x the message and the manifest only gain fields, and
 `sv.Report.from_substrait` reads every earlier 1.x export
-([stability.md](stability.md#the-substrait-contract-message)):
+([the Substrait contract message](stability.md#the-substrait-contract-message)):
 
 | Key | What it holds |
 |---|---|
@@ -102,7 +106,7 @@ Within 1.x the message and the manifest only gain fields, and
 sidecar file. `sv.Report.from_substrait(exported)` reads a plan back, in either
 format, and proves its contract again with the checker; the report it
 returns has the same postconditions and verdict.
-[Example 10](getting-started.md#10-a-proved-plan-for-any-substrait-consumer)
+[Step 10 of Getting started](getting-started.md#10-a-proved-plan-for-any-substrait-consumer)
 exports a plan and shows the three modes.
 
 ## ODCS contracts
@@ -200,5 +204,5 @@ column that may be NULL a rule on values lets NULL through. The rules it
 cannot read (free text, another engine's rules, patterns, thresholds other
 than 0, shares of rows, lower bounds on the row count) are listed in
 `unread`, each with the reason, and `read` warns with
-`odcs.UnreadRuleWarning`; `strict=True` raises instead. A round trip, ODCS
+`odcs.UnreadRuleWarning`, or raises with `strict=True`. A round trip, ODCS
 to sverify and back, keeps every rule sverify reads.

@@ -2035,15 +2035,6 @@ partial def parseExpr (fns : List (Nat × String)) (cols : List Kind) (bits : Li
           if ← calendarInterval l then
             throw s!"{baseName name} with an interval of days or months is not supported: \
               durations compare as microseconds; write the interval in hours or seconds"
-    -- DataFusion casts a DATE argument of `date_part`/`date_trunc` to a
-    -- timestamp (midnight); the model has these functions of dates.
-    let argJs ← if !["date_part", "datepart", "date_trunc", "datetrunc"].contains (baseName name)
-      then pure argJs else argJs.mapM fun j => do
-        let some c := field? j "cast" | return j
-        let inp ← field c "input"
-        if typeKind ((field? c "type").getD .null) != .time then return j
-        if argKind cols inp (← parseExpr fns cols bits inp) == .date then return inp
-        return j
     -- Typed decimal NULLs have their declared decimal kind where no other argument gives the
     -- call one, so a call of only such NULLs (`negate(null::dec?<38,0>)`) is a decimal call
     -- (#2026): `DECIMAL(p, s)` of NULL is NULL. Next to a decimal argument they are left alone.

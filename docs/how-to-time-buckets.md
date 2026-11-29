@@ -53,16 +53,16 @@ print(rollup.refresh())  # samples until 4:50, so the hours before 2:00 are fina
   `FlightSource` floor, a Delta `VACUUM` of old partitions), when its row is
   in a final bucket of every view that drops buckets of `ts`. The views and
   their sinks keep those buckets as they were, and the report counts the
-  expired rows. Lean proves that the final buckets in the sink and the open
+  expired rows. A Lean theorem proves that the final buckets in the sink and the open
   ones in the state are then a full recompute over every row the source
-  received, less the deletes at or after the watermark (see [proved-theorems.md](proved-theorems.md)).
+  received, less the deletes at or after the watermark (see [the proved theorems](proved-theorems.md)).
   A delete before the watermark in a bucket that
   is still open rejects the batch. With no view that drops buckets of `ts`,
   every delete is applied as it is.
-- A bucket that ends at or before the watermark is final. Lean proves that
+- A bucket that ends at or before the watermark is final. A Lean theorem proves that
   no admissible batch changes a final bucket, for every measure, so the
   final buckets kept in the sink and the open ones in the state add up to a
-  full recompute (see [proved-theorems.md](proved-theorems.md)).
+  full recompute (see [the proved theorems](proved-theorems.md)).
 - After the sink has written a refresh, the node drops the final buckets
   from its state. At most `⌈lateness / width⌉ + 1` buckets stay open,
   so the state holds that many rows per group.
@@ -84,4 +84,4 @@ print(rollup.refresh())  # samples until 4:50, so the hours before 2:00 are fina
 The refresh still recomputes the aggregate from the source and keeps the
 buckets after the last one retired. Windows over time with bounded frames
 and interval joins keep every bucket; bounded state for them is tracked in
-[an issue](https://github.com/AlexanderNenninger/substrait-lean/issues/294).
+[issue #294](https://github.com/AlexanderNenninger/substrait-lean/issues/294).

@@ -27,7 +27,7 @@ from dataclasses import dataclass
 import pyarrow as pa
 import pyarrow.compute as pc
 
-from sverify._plan_read import type_kind
+from sverify._plan_read import nested_names, type_kind
 from sverify._scan import schema_mismatches
 
 _BITS = {"i8": 8, "i16": 16, "i32": 32, "i64": 64}
@@ -105,18 +105,8 @@ def _columns(base: dict) -> list[Declared]:
         body = next(iter(t.values()), {}) if isinstance(t, dict) and t else {}
         required = isinstance(body, dict) and body.get("nullability") == "NULLABILITY_REQUIRED"
         out.append(Declared(names[i], type_kind(t), required))
-        i += 1 + _nested_names(t)
+        i += 1 + nested_names(t)
     return out
-
-
-def _nested_names(t: object) -> int:
-    """The field names a type adds to `names` after its own (depth first)."""
-    match type_kind(t):
-        case ("struct", types):
-            return sum(1 + _nested_names(c) for c in types)
-        case ("list", elem):
-            return _nested_names(elem)
-    return 0
 
 
 def int_range(key: str) -> tuple[int, int]:
