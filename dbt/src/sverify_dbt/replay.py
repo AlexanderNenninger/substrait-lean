@@ -73,6 +73,10 @@ class Source:
     folders: tuple[str, ...] = ()
     """For a `repo-suite`, the directories under `project` whose classes are
     replayed: those whose projects carry tests or contracts."""
+    env: tuple[tuple[str, str], ...] = ()
+    """Environment variables the suite's fixtures set before dbt runs."""
+    vars: tuple[tuple[str, str], ...] = ()
+    """`--vars` the suite's tests pass to dbt, for the replay's DuckDB file."""
 
 
 SOURCES = {
@@ -111,12 +115,18 @@ SOURCES = {
                 "schema_tests",
                 "sources",
             ),
+            # `sources/common_source_setup.py`: `BaseSourcesTest.setEnvVars`
+            # and `_extend_cmd_with_vars`, with the replay's schema.
+            env=(("DBT_TEST_SCHEMA_NAME_VARIABLE", "test_run_schema"),),
+            vars=(("test_run_schema", "main"), ("test_loaded_at", '"updated_at"')),
         ),
         Source(
             "dbt-tests-adapter",
             "https://github.com/dbt-labs/dbt-adapters",
             "1.20.0",
-            "",
+            # The release commit, "Bump version from 1.19.7 to 1.20.0": the
+            # suite is read from the wheel uv.lock pins, not from a clone.
+            "61af28c2427601b60da3ce5c786615c17c8c4d9c",
             "dbt.tests.adapter",
             "Apache-2.0",
             kind="suite",
@@ -164,22 +174,39 @@ def extract(source: Source, dest: Path) -> Path:
     return project
 
 
-def _dbt(project: Path, *args: str, quiet: bool = False) -> None:
-    """A dbt command in `project`; a failing build is part of the record, and
-    its last lines are printed, for CI's log."""
+class DbtRefused(ValueError):
+    """dbt writes no manifest for the project: it does not parse or compile."""
+
+
+def _dbt(project: Path, *args: str, source: Source | None = None, quiet: bool = False) -> str:
+    """A dbt command in `project`, under the source's environment and vars;
+    its output. A failing build is part of the record, and its last lines are
+    printed, for CI's log."""
     exe = Path(sys.executable).with_name("dbt")
+    extra = ["--vars", json.dumps(dict(source.vars))] if source and source.vars else []
     done = subprocess.run(
-        [str(exe), *args, "--profiles-dir", str(project), "--project-dir", str(project)],
+        [str(exe), *args, *extra, "--profiles-dir", str(project), "--project-dir", str(project)],
         cwd=project,
         check=False,
         capture_output=True,
         text=True,
+        env={**os.environ, **dict(source.env)} if source else None,
     )
+    out = done.stdout + done.stderr
     if done.returncode != 0 and not quiet:
-        tail = (done.stdout + done.stderr).strip().splitlines()[-15:]
+        tail = out.strip().splitlines()[-15:]
         print(
             f"dbt {' '.join(args)} exited {done.returncode} in {project.name}:", *tail, sep="\n  "
         )
+    return out
+
+
+def dbt_error(output: str, project: Path) -> str:
+    """dbt's first error in `output`, without the project's own path, which
+    changes from run to run."""
+    lines = [ln.split("  ", 1)[-1].strip() for ln in output.splitlines()]
+    first = next((ln for ln in lines if re.search(r"\bError\b", ln)), "no manifest written")
+    return normalize(first.replace(str(project), "<project>"))
 
 
 def run(source: Source) -> dict[str, Any]:
@@ -195,14 +222,20 @@ def run(source: Source) -> dict[str, Any]:
     return {"packages": packages, "results": results}
 
 
-def _replay(project: Path, quiet: bool = False) -> dict[str, Any]:
-    """`dbt build` and `docs generate` in `project`, then the record of its tests."""
+def _replay(project: Path, source: Source | None = None, quiet: bool = False) -> dict[str, Any]:
+    """`dbt build` and `docs generate` in `project`, then the record of its tests.
+
+    Raises:
+        DbtRefused: dbt writes no manifest, with its first error.
+    """
     from sverify_dbt import check
     from sverify_dbt.manifest import load
 
-    _dbt(project, "build", quiet=quiet)
+    out = _dbt(project, "build", source=source, quiet=quiet)
+    if not (project / "target" / "manifest.json").exists():
+        raise DbtRefused(f"dbt refuses the project: {dbt_error(out, project)}")
     statuses = _statuses(project / "target" / "run_results.json")
-    _dbt(project, "docs", "generate", "--no-compile", quiet=quiet)
+    _dbt(project, "docs", "generate", "--no-compile", source=source, quiet=quiet)
     proj = load(project)
     result = check(proj, counterexamples=0)
     return _records(proj, result, statuses)
@@ -242,17 +275,25 @@ def _run_suite(source: Source) -> dict[str, Any]:
             replay_suites.write(case, project)
             label = case.name.removeprefix(package + ".")
             try:
-                records = _replay(project, quiet=True)
+                records = _replay(project, source, quiet=True)
+            except DbtRefused as e:
+                unextracted[case.name] = str(e)
+                continue
             except (ProjectError, ValueError) as e:
-                unextracted[case.name] = f"not replayed: {normalize(str(e))}"
+                unextracted[case.name] = f"not replayed: {_unpathed(e, tmp)}"
                 continue
             except Exception as e:  # noqa: BLE001 - one project's crash must not end the replay
                 # A sverify-dbt bug: listed, to be fixed.
-                unextracted[case.name] = f"crashed: {type(e).__name__}: {normalize(str(e))}"
+                unextracted[case.name] = f"crashed: {type(e).__name__}: {_unpathed(e, tmp)}"
                 continue
             for key, rec in records.items():
                 results[f"{label}::{key}"] = rec
     return {"packages": [], "results": results, "unextracted": dict(sorted(unextracted.items()))}
+
+
+def _unpathed(error: Exception, tmp: str) -> str:
+    """The error's reason, without the replay's temporary directory."""
+    return normalize(str(error).replace(tmp, "<tmp>"))
 
 
 def _packages(lock: Path) -> list[str]:
