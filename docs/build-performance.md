@@ -3,7 +3,7 @@
 Every session waits on the Lean build, so its time and memory are measured
 per module and reported in CI against a budget. The budget is a target: it
 never blocks a pull request, and a pull request that exceeds it says why in
-its body. This page has the method, the budget and the latest numbers.
+its body.
 
 ## The method
 
@@ -99,7 +99,8 @@ same run would take the runner out
 
 ## The checker's speed
 
-The build budget covers the proofs; this covers what they compile to.
+The build budget covers the proofs; a second check covers the checker they
+compile to.
 [`tests/checker-speed/requests.jsonl.gz`](../tests/checker-speed/requests.jsonl.gz)
 holds the catalogue's checker requests that take at least 5 ms (66, mostly
 `--contract`). On a pull request that changes a Lean input, CI's `checker`
@@ -108,10 +109,11 @@ through `--serve`, interleaved request by request, five rounds, each request
 at its fastest round
 ([`scripts/checker_speed.py`](../scripts/checker_speed.py)). A request that
 takes 1.3 times as long, or the whole set 1.1 times, is a warning on the job
-with its ratio, and the job's summary has the table of the slowest ratios. The
-job passes either way; a PR over these targets says why in its body. Main's checker is the `substrait-check` artifact of the run on the
-merge's first parent, or, without one, built in the job from main; the log
-says which.
+with its ratio, and the job's summary has the table of the slowest ratios.
+The job passes either way; a PR over these targets says why in its body.
+Main's checker is the `substrait-check` artifact of the run on the merge's
+first parent, or, without one, built in the job from main; the log says
+which.
 
 ```bash
 # skip: builds or tests the repository, which needs elan and takes minutes
@@ -126,9 +128,11 @@ The thresholds come from the noise on GitHub's runners, measured with the
 same binary under two names: within one job a request's ratio stays within
 1.12 (1.03 at the 95th percentile), while across runners the same binary's
 times differ by up to 1.42, which rules out absolute per-request ceilings.
-The regression this was made for, #1088's split of the contract check
-([#1330](https://github.com/AlexanderNenninger/substrait-lean/pull/1330)), made the set 2.0 times as slow and tpcds-q27 5.6
-times.
+The regression this was made for,
+[#1088](https://github.com/AlexanderNenninger/substrait-lean/issues/1088)'s
+split of the contract check
+([#1330](https://github.com/AlexanderNenninger/substrait-lean/pull/1330)),
+made the set 2.0 times as slow and tpcds-q27 5.6 times.
 
 ## CI's shards
 
@@ -161,9 +165,10 @@ Spark's table was first balanced from the 25 slowest tests of one run's
   ([#1293](https://github.com/AlexanderNenninger/substrait-lean/pull/1293)).
 - A case split over a wide inductive multiplies the cost of every tactic
   after it. `cases x <;> cases y` over `Value` made 25 goals before
-  [#923](https://github.com/AlexanderNenninger/substrait-lean/issues/923) and 121 after, and `On.Doubles` went from 32 s to
-  126 s. One `simp` unfolded the profiles, the issues and the functions at
-  once on every goal; three goal-only stages first brought it to 84 s
+  [#923](https://github.com/AlexanderNenninger/substrait-lean/issues/923)
+  and 121 after, and `On.Doubles` went from 32 s to 126 s. One `simp`
+  unfolded the profiles, the issues and the functions at once on every
+  goal; three goal-only stages first brought it to 84 s
   ([#1299](https://github.com/AlexanderNenninger/substrait-lean/pull/1299)).
 - Wide imports: a module imported by many rebuilds them all on any change.
   `import Lean` alone makes a module's process about 2 GB.
@@ -225,7 +230,7 @@ time on the runner.
 | `Sverify.Analysis.Contracts.TransferSound` | 41 | 16 | 1140 | 36 |
 | `Sverify.Core.Kinds` | 40 | 26 | 1074 | 32 |
 
-CPU time above wall time is Lean elaborating a module's theorems in
+CPU time above wall time is `lean` elaborating a module's theorems in
 parallel. `On.Doubles` comes down to 181 s CPU with
 [#1299](https://github.com/AlexanderNenninger/substrait-lean/pull/1299). Peak RSS falls
 into two tiers: about 0.5 to 1.3 GB for a module whose imports stop short of
