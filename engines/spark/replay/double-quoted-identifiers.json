@@ -1,0 +1,109 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/double-quoted-identifiers.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/double-quoted-identifiers.sql.out",
+ "summary": {
+  "agree": 2,
+  "disagree": 0,
+  "refused": 6,
+  "skipped": 8
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "6032d27744945d8d",
+   "cls": "skipped",
+   "reason": "setup: no table not_exist"
+  },
+  {
+   "line": 66,
+   "query": "68fbed514c5f80c6",
+   "cls": "skipped",
+   "reason": "setup: no table not_exist"
+  },
+  {
+   "line": 82,
+   "query": "65087c6ce1994267",
+   "cls": "skipped",
+   "reason": "setup: no table not_exist"
+  },
+  {
+   "line": 98,
+   "query": "ca57293ef1ef02c2",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 114,
+   "query": "2d2a9f2cfb7235e2",
+   "cls": "refused",
+   "construct": "DOT"
+  },
+  {
+   "line": 130,
+   "query": "102b3bab5e57bd39",
+   "cls": "skipped",
+   "reason": "setup: no table not_"
+  },
+  {
+   "line": 146,
+   "query": "87f20943590e457a",
+   "cls": "skipped",
+   "reason": "setup: no table hello"
+  },
+  {
+   "line": 230,
+   "query": "d3a701cedac05b44",
+   "cls": "skipped",
+   "reason": "setup: no table not_exist"
+  },
+  {
+   "line": 253,
+   "query": "a13a0bc91d3eaa4b",
+   "cls": "skipped",
+   "reason": "setup: no table not_exist"
+  },
+  {
+   "line": 276,
+   "query": "27e748402474f9cd",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 299,
+   "query": "512c5bf6fb128a7f",
+   "cls": "refused",
+   "construct": "DOT"
+  },
+  {
+   "line": 322,
+   "query": "dc182e303db71d4f",
+   "cls": "agree"
+  },
+  {
+   "line": 346,
+   "query": "ee46d66f82330881",
+   "cls": "refused",
+   "construct": "INTERVAL"
+  },
+  {
+   "line": 354,
+   "query": "9d2febb93723ace1",
+   "cls": "agree"
+  },
+  {
+   "line": 378,
+   "query": "c7046e2a7bcb8726",
+   "cls": "refused",
+   "construct": "INTERVAL"
+  },
+  {
+   "line": 419,
+   "query": "e5ecf8076a8a0206",
+   "cls": "skipped",
+   "reason": "setup: myview not read"
+  }
+ ]
+}

@@ -70,6 +70,9 @@ _BINARY: dict[str, Callable[[pl.Expr, pl.Expr], pl.Expr]] = {
     "Substrait.BinFn.mul": lambda a, b: a * b,
     "bit:bitwise_and": lambda a, b: a & b,
     "Substrait.BinFn.ipow": lambda a, b: a.pow(b),
+    # `sverify_split_first` (ruling 286): the first part of a split on the literal `t`
+    # (polars-split-first).
+    "Substrait.BinFn.splitFirst": lambda a, b: a.str.split(b).list.first(),
 }
 _UNARY: dict[str, Callable[[pl.Expr], pl.Expr]] = {
     "not": lambda a: ~a,
@@ -78,6 +81,7 @@ _UNARY: dict[str, Callable[[pl.Expr], pl.Expr]] = {
     "isNum": lambda a: a.is_not_null(),
     "Substrait.UnFn.fround": lambda a: a.round(0, mode=_asked_mode("Substrait.UnFn.fround")),
     "Substrait.UnFn.fceil": lambda a: a.ceil(),
+    "Substrait.UnFn.length": lambda a: a.str.len_chars().cast(pl.Int64),
 }
 
 
@@ -97,6 +101,18 @@ def _asked_mode(fn: str) -> RoundMode:
     from sverify.sql import lowering as table_export
 
     return _ROUND_MODES[table_export.asks("polars")[(fn, "rounding")]]
+
+
+def round_to(a: pl.Expr, d: int) -> pl.Expr | None:
+    """`round(x, d)` as `Polars.froundToEntry` writes it (ruling 282, #2586):
+    Polars's own `round(d, mode=…)` with the mode `Polars.asks` states, for
+    `0 ≤ d ≤ Polars.roundDigitsMax`; None where the entry refuses."""
+    from sverify.sql import lowering as table_export
+
+    top = table_export.round_digits("polars")
+    if top is None or not 0 <= d <= top:
+        return None
+    return a.round(d, mode=_asked_mode("Substrait.UnFn.froundTo"))
 
 
 #: A row condition, and Polars's for "every row".

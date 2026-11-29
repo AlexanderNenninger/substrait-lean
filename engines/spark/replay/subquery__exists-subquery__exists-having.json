@@ -1,0 +1,45 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/subquery/exists-subquery/exists-having.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/subquery/exists-subquery/exists-having.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 5
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 49,
+   "query": "fcddb86ab84a9f9c",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 67,
+   "query": "4f4700e9b4f5b315",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 88,
+   "query": "3541b2b10b6ee162",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 111,
+   "query": "7600bf81c0e6237b",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 132,
+   "query": "bce7dc10455bfbe2",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  }
+ ]
+}

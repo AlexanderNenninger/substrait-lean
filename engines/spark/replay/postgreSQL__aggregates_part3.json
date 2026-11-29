@@ -1,0 +1,45 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/postgreSQL/aggregates_part3.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/postgreSQL/aggregates_part3.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 1,
+  "skipped": 4
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "b5107e67316d00ad",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 21,
+   "query": "021903a42d52ce0a",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 29,
+   "query": "52d887e30b9dcf5c",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 37,
+   "query": "ea96d1a96bbcbab5",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 51,
+   "query": "6c040da5a533cf69",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  }
+ ]
+}

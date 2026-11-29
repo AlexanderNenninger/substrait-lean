@@ -95,8 +95,75 @@ uv run python -m sverify_dev.spark_tests search 'try_add\(' --file nonansi
 uv run python -m sverify_dev.spark_tests check
 ```
 
-A replay against `Rel.eval`, as `sverify_dev.slt` does for DuckDB's
-sqllogictests, would need a lift of Spark's SQL, which sverify does not have.
+`python -m sverify_dev.spark_replay` (`python/tools/sverify_dev/spark_replay.py`, #2615)
+replays the golden files against `Rel.eval`, as `sverify_dev.slt` does for DuckDB's
+sqllogictests. It reads each file's setup into tables, lifts each query with the Spark
+SQL front end (#866), and compares the model's rows with the golden output, parsed by
+type. A query enters the gate only where sverify's own Spark session, under
+`SPARK_CONF`, reproduces the golden output (the control, `--control` on homelab,
+[control.json](../replay/control.json)). The ledgers are in [../replay/](../replay/),
+one per golden file:
+
+<!-- replay:start -->
+Totals over 16290 queries of Spark's `v4.3.0` golden files: 262 agree, 0 disagree, 9694 refused, 6334 skipped; skipped by reason: settings 4304, setup 1888, nondeterministic 118, error 14, ties 10. 1 of the agreements rests on a cell whose text is ambiguous (a string `NULL`).
+
+| File | Agree | Disagree | Refused | Skipped |
+|---|---:|---:|---:|---:|
+| [column-resolution-aggregate](../replay/column-resolution-aggregate.json) | 1 | 0 | 4 | 4 |
+| [column-resolution-sort](../replay/column-resolution-sort.json) | 1 | 0 | 2 | 0 |
+| [columnresolution-views](../replay/columnresolution-views.json) | 6 | 0 | 0 | 7 |
+| [comments](../replay/comments.json) | 9 | 0 | 0 | 0 |
+| [cte](../replay/cte.json) | 4 | 0 | 24 | 19 |
+| [cte-command](../replay/cte-command.json) | 2 | 0 | 0 | 4 |
+| [cte-legacy](../replay/cte-legacy.json) | 2 | 0 | 11 | 11 |
+| [cte-nested](../replay/cte-nested.json) | 5 | 0 | 17 | 2 |
+| [cte-nonlegacy](../replay/cte-nonlegacy.json) | 3 | 0 | 13 | 8 |
+| [double-quoted-identifiers](../replay/double-quoted-identifiers.json) | 2 | 0 | 6 | 8 |
+| [double-quoted-identifiers-enabled](../replay/double-quoted-identifiers-enabled.json) | 1 | 0 | 3 | 12 |
+| [except](../replay/except.json) | 5 | 0 | 2 | 2 |
+| [except-all](../replay/except-all.json) | 13 | 0 | 6 | 0 |
+| [group-by](../replay/group-by.json) | 10 | 0 | 78 | 7 |
+| [group-by-alias](../replay/group-by-alias.json) | 4 | 0 | 24 | 6 |
+| [group-by-all](../replay/group-by-all.json) | 7 | 0 | 21 | 0 |
+| [group-by-ordinal](../replay/group-by-ordinal.json) | 3 | 0 | 28 | 2 |
+| [having](../replay/having.json) | 2 | 0 | 47 | 0 |
+| [inner-join](../replay/inner-join.json) | 1 | 0 | 0 | 0 |
+| [intersect-all](../replay/intersect-all.json) | 5 | 0 | 5 | 7 |
+| [literals](../replay/literals.json) | 10 | 0 | 50 | 1 |
+| [natural-join](../replay/natural-join.json) | 8 | 0 | 21 | 1 |
+| [operators](../replay/operators.json) | 7 | 0 | 63 | 7 |
+| [order-by](../replay/order-by.json) | 2 | 0 | 29 | 4 |
+| [order-by-alias](../replay/order-by-alias.json) | 3 | 0 | 11 | 3 |
+| [order-by-ordinal](../replay/order-by-ordinal.json) | 3 | 0 | 17 | 4 |
+| [parse-query-correctness](../replay/parse-query-correctness.json) | 21 | 0 | 10 | 0 |
+| [pipe-operators](../replay/pipe-operators.json) | 1 | 0 | 248 | 35 |
+| [postgreSQL__boolean](../replay/postgreSQL__boolean.json) | 3 | 0 | 37 | 31 |
+| [postgreSQL__case](../replay/postgreSQL__case.json) | 6 | 0 | 2 | 13 |
+| [postgreSQL__comments](../replay/postgreSQL__comments.json) | 5 | 0 | 0 | 1 |
+| [postgreSQL__create_view](../replay/postgreSQL__create_view.json) | 2 | 0 | 0 | 2 |
+| [postgreSQL__int4](../replay/postgreSQL__int4.json) | 5 | 0 | 12 | 29 |
+| [postgreSQL__join](../replay/postgreSQL__join.json) | 7 | 0 | 31 | 84 |
+| [postgreSQL__select](../replay/postgreSQL__select.json) | 6 | 0 | 5 | 20 |
+| [postgreSQL__select_distinct](../replay/postgreSQL__select_distinct.json) | 12 | 0 | 0 | 5 |
+| [postgreSQL__select_having](../replay/postgreSQL__select_having.json) | 2 | 0 | 8 | 0 |
+| [postgreSQL__select_implicit](../replay/postgreSQL__select_implicit.json) | 2 | 0 | 18 | 6 |
+| [postgreSQL__strings](../replay/postgreSQL__strings.json) | 1 | 0 | 112 | 5 |
+| [postgreSQL__text](../replay/postgreSQL__text.json) | 1 | 0 | 32 | 5 |
+| [postgreSQL__union](../replay/postgreSQL__union.json) | 7 | 0 | 29 | 32 |
+| [postgreSQL__with](../replay/postgreSQL__with.json) | 6 | 0 | 38 | 21 |
+| [predicate-functions](../replay/predicate-functions.json) | 22 | 0 | 67 | 4 |
+| [sql-compatibility-functions](../replay/sql-compatibility-functions.json) | 2 | 0 | 11 | 1 |
+| [string-functions](../replay/string-functions.json) | 1 | 0 | 282 | 2 |
+| [typeCoercion__native__implicitTypeCasts](../replay/typeCoercion__native__implicitTypeCasts.json) | 1 | 0 | 42 | 3 |
+| [typeCoercion__native__promoteStrings](../replay/typeCoercion__native__promoteStrings.json) | 4 | 0 | 311 | 0 |
+| [using-join](../replay/using-join.json) | 10 | 0 | 30 | 0 |
+| [view-schema-binding](../replay/view-schema-binding.json) | 3 | 0 | 0 | 3 |
+| [view-schema-binding-config](../replay/view-schema-binding-config.json) | 4 | 0 | 0 | 8 |
+| [view-schema-compensation](../replay/view-schema-compensation.json) | 2 | 0 | 0 | 8 |
+| [view-schema-evolution](../replay/view-schema-evolution.json) | 5 | 0 | 0 | 12 |
+| [view-schema-type-evolution](../replay/view-schema-type-evolution.json) | 2 | 0 | 0 | 8 |
+<!-- replay:end -->
+
 The golden files run each query once and sort the rows of a query without an
 `ORDER BY`, so they cannot show what varies between runs or partitionings
 (ties, the order of a sum); the [evidence table](#evidence-fact-by-fact) gives
@@ -204,6 +271,7 @@ Spark's own SQL gives the reference result.
 | sort key | `null_order` | as the key states | `NULLS FIRST` ascending, `NULLS LAST` descending by default; both honoured | [null-order](spark-null-order.json) |
 | sort, `fetch` | `tie_order` | any order | ties in partition order, varying between runs | [sort-stability](spark-sort-stability.json) |
 | sort key | `clustered` | equal keys adjacent | `CLUSTER BY` | [clustered](spark-clustered.json) |
+| `lt`, sorts, `greatest`, `least` (strings, booleans) | | code point order; `false < true` | native (UTF-8 bytes, `UTF8_BINARY`) | [string-order](spark-string-order.json) |
 | `aggregate` keys, joins | NULL keys | one group; `=` skips NULL | native; `<=>`, `IS NOT DISTINCT FROM` | [null-keys](spark-null-keys.json) |
 | `and`, `or`, `not`, `bool_and`, `bool_or` | | Kleene; aggregates skip NULLs | native | [kleene](spark-kleene.json) |
 | `first`, `last`, `mode`, `arg_min`, `arg_max` | `tie_pick` | any row | arrival order; `mode` any of a tie | [first-last](spark-first-last.json) |
@@ -319,6 +387,7 @@ link cases of Spark's tests, and the other 11 say why none fits.
 | [set-operations](spark-set-operations.json) | no-finding | probe | 7 cases | — |
 | [sort-stability](spark-sort-stability.json) | no-finding | probe | none: the suite sorts unordered output and runs each query once | — |
 | [string-plain](spark-string-plain.json) | no-finding | probe | 5 cases | — |
+| [string-order](spark-string-order.json) | no-finding | probe | none | — |
 | [strpos](spark-strpos.json) | no-finding | probe | 14 cases | — |
 | [substring-range](spark-substring-range.json) | open | fuzz | 2 cases | 794 of 794 |
 | [substring](spark-substring.json) | open | fuzz | 4 cases | 1200 of 1200 |

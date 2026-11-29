@@ -1,0 +1,153 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/distinct-map-aggregates.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/distinct-map-aggregates.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 3,
+  "skipped": 20
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 15,
+   "query": "8c37c22a56f1feaa",
+   "cls": "skipped",
+   "reason": "setup: distinct_map_data not read"
+  },
+  {
+   "line": 23,
+   "query": "90a01fdaad24f927",
+   "cls": "skipped",
+   "reason": "setup: distinct_map_data not read"
+  },
+  {
+   "line": 31,
+   "query": "a95534c27f5ad360",
+   "cls": "skipped",
+   "reason": "setup: distinct_map_data not read"
+  },
+  {
+   "line": 45,
+   "query": "82437082df68c6ea",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 54,
+   "query": "d3bc34f129398718",
+   "cls": "skipped",
+   "reason": "setup: distinct_map_data not read"
+  },
+  {
+   "line": 62,
+   "query": "aa3c95ebb80333e8",
+   "cls": "skipped",
+   "reason": "setup: distinct_map_data not read"
+  },
+  {
+   "line": 70,
+   "query": "75ec17cfae156c49",
+   "cls": "skipped",
+   "reason": "setup: distinct_map_data not read"
+  },
+  {
+   "line": 82,
+   "query": "6e503dff8a716dbb",
+   "cls": "skipped",
+   "reason": "setup: distinct_map_data not read"
+  },
+  {
+   "line": 94,
+   "query": "0d19e705d3d4d2f2",
+   "cls": "skipped",
+   "reason": "setup: distinct_map_data not read"
+  },
+  {
+   "line": 102,
+   "query": "fb0a3610da7e7c4a",
+   "cls": "skipped",
+   "reason": "setup: distinct_map_data not read"
+  },
+  {
+   "line": 112,
+   "query": "ac27344a87c9ca77",
+   "cls": "skipped",
+   "reason": "setup: distinct_map_data not read"
+  },
+  {
+   "line": 122,
+   "query": "bc1719bdcd805a49",
+   "cls": "skipped",
+   "reason": "setup: distinct_map_data not read"
+  },
+  {
+   "line": 134,
+   "query": "8a98e2c8c7b7c003",
+   "cls": "skipped",
+   "reason": "setup: distinct_map_data not read"
+  },
+  {
+   "line": 146,
+   "query": "d94930371924f920",
+   "cls": "skipped",
+   "reason": "setup: distinct_map_data not read"
+  },
+  {
+   "line": 154,
+   "query": "ab66fe3cf1a6d1a7",
+   "cls": "skipped",
+   "reason": "setup: distinct_map_data not read"
+  },
+  {
+   "line": 162,
+   "query": "899efe3d22a1d83e",
+   "cls": "skipped",
+   "reason": "setup: distinct_map_data not read"
+  },
+  {
+   "line": 170,
+   "query": "57aa4854ace14be2",
+   "cls": "refused",
+   "construct": "function array_agg"
+  },
+  {
+   "line": 183,
+   "query": "b6a4433b75e07f46",
+   "cls": "skipped",
+   "reason": "setup: distinct_map_data not read"
+  },
+  {
+   "line": 196,
+   "query": "8bf1be71f456ebb4",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 217,
+   "query": "8c37c22a56f1feaa",
+   "cls": "skipped",
+   "reason": "setup: distinct_map_data not read"
+  },
+  {
+   "line": 225,
+   "query": "5e2de70995c8b74b",
+   "cls": "skipped",
+   "reason": "setup: distinct_map_data not read"
+  },
+  {
+   "line": 240,
+   "query": "d94930371924f920",
+   "cls": "skipped",
+   "reason": "setup: distinct_map_data not read"
+  },
+  {
+   "line": 248,
+   "query": "425abe3f6396a4ad",
+   "cls": "skipped",
+   "reason": "setup: distinct_map_data not read"
+  }
+ ]
+}

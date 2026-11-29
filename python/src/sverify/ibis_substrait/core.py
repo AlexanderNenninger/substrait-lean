@@ -240,9 +240,8 @@ def _simple_case(x: Exprs, op: Any) -> Json:
 
 
 def _is_nan(x: Exprs, op: Any) -> Json:
-    # FALSE for NULL, as Ibis's DataFusion SQL writes it.
-    arg = x(op.arg)
-    return call("and", [call("is_not_null", [arg]), call("is_nan", [arg])])
+    # NULL for NULL, as Ibis's DuckDB SQL (`ISNAN(x)`) computes it (#2690).
+    return call("is_nan", [x(op.arg)])
 
 
 def _double(v: float) -> Json:
@@ -317,7 +316,7 @@ def _decimal_div(x: Exprs, op: Any) -> Json:
 
 
 def _xor(x: Exprs, op: Any) -> Json:
-    # Ibis's DataFusion SQL: `(a AND NOT b) OR (NOT a AND b)`.
+    # `(a AND NOT b) OR (NOT a AND b)`: NULL where either is.
     a, b = x(op.left), x(op.right)
     return call("or", [call("and", [a, call("not", [b])]), call("and", [call("not", [a]), b])])
 
@@ -363,13 +362,12 @@ register(
         ),
         ops.Clip: _clip,
         ops.IsNan: _is_nan,
-        # Elementary functions of doubles (DataFusion converts integers) and
+        # Elementary functions of doubles (an integer argument is converted) and
         # bitwise operations (`core/Sverify/Core/Numeric.lean`): the function table's.
         **table_rules("core", {"int.bit": _bitwise, "int.shift": _bitwise}),
         ops.Log: _log,
-        # DataFusion's `COT(x)` is `1 / tan(x)` in IEEE division, so `cot(0)` is
-        # `inf`; `DEGREES` and `RADIANS` multiply by Rust's constants
-        # (`f64::to_degrees`, `to_radians`).
+        # `COT(x)` is `1 / tan(x)` in IEEE division, so `cot(0)` is `inf`;
+        # `DEGREES` and `RADIANS` multiply by `180 / π` and `π / 180`.
         ops.Cot: lambda x, op: ieee_divide(_double(1.0), call("tan", [x(op.arg, dt.float64)])),
         ops.Degrees: lambda x, op: call(
             "multiply", [x(op.arg, dt.float64), _double(180 / math.pi)]
@@ -381,7 +379,7 @@ register(
         ops.Pi: lambda x, op: _double(math.pi),
         ops.Sign: _sign,
         ops.IsInf: _is_inf,
-        # `~x` is `x XOR -1`, as Ibis's DataFusion SQL writes it.
+        # `~x` is `x XOR -1`.
         ops.BitwiseNot: lambda x, op: call("bitwise_xor", [x(op.arg), literal(-1, op.dtype)]),
         ops.Xor: _xor,
         DecimalDiv: _decimal_div,

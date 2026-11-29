@@ -1,0 +1,33 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/udaf/udaf.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/udaf/udaf.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 3
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 20,
+   "query": "86facf6c5145ab11",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 28,
+   "query": "7a513f22051ff1be",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 61,
+   "query": "cfa4e891e370a6f4",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  }
+ ]
+}

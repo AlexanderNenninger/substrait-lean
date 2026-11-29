@@ -38,7 +38,7 @@ def _date_part(part: str) -> Callable[[Exprs, Any], Json]:
 
 
 def _date(x: Exprs, op: Any) -> Json:
-    # A date, as Ibis types it (its DataFusion SQL truncates to a timestamp).
+    # A date, as Ibis types it.
     return cast_json(x(op.arg), dt.date)
 
 
@@ -149,8 +149,7 @@ def _temporal_add(name: str) -> Callable[[Exprs, Any], Json]:
 
 
 def _date_diff(x: Exprs, op: Any) -> Json:
-    # An interval (microseconds) of whole days. Not DataFusion's `d - e`: a
-    # duration, which it compares with intervals wrongly.
+    # An interval (microseconds) of whole days.
     days = call("date_diff", [x(op.left), x(op.right)])
     return call("multiply", [days, literal(86_400_000_000, dt.int64)])
 
@@ -164,7 +163,7 @@ def _date_delta(x: Exprs, op: Any) -> Json:
 
 
 def _day_of_week_index(x: Exprs, op: Any) -> Json:
-    # Monday is 0: `(date_part('dow', x) + 6) % 7`, as Ibis's DataFusion SQL.
+    # Monday is 0: `(date_part('dow', x) + 6) % 7`.
     dow = call("date_part", [literal("dow", dt.string), x(op.arg)])
     return call("modulus", [call("add", [dow, literal(6, dt.int64)]), literal(7, dt.int64)])
 
@@ -182,7 +181,7 @@ def _as_date(x: Exprs, arg: Any) -> Json:
 
 
 def _iso_year(x: Exprs, op: Any) -> Json:
-    # The year of the week's Thursday (DataFusion has no `isoyear`).
+    # The ISO year: the year of the week's Thursday.
     d = _as_date(x, op.arg)
     monday_index = _day_of_week_index(x, ops.DayOfWeekIndex(op.arg))
     to_thursday = call("subtract", [literal(3, dt.int64), monday_index])
@@ -192,8 +191,7 @@ def _iso_year(x: Exprs, op: Any) -> Json:
 
 
 def _epoch_seconds(x: Exprs, op: Any) -> Json:
-    """Whole seconds since 1970-01-01, rounding toward zero as Ibis's
-    DataFusion UDF does (`CAST(ts AS BIGINT) / 1000000`)."""
+    """Whole seconds since 1970-01-01, rounded toward zero."""
     i64 = dt.int64
 
     def part(p: str) -> Json:
@@ -214,7 +212,7 @@ def _epoch_seconds(x: Exprs, op: Any) -> Json:
 
 def _sub_second(divisor: int) -> Callable[[Exprs, Any], Json]:
     """Ibis's millisecond (0-999) and microsecond (0-999999) of the second;
-    DataFusion's `date_part` counts them within the minute."""
+    `date_part` counts them within the minute."""
 
     def rule(x: Exprs, op: Any) -> Json:
         us = call("date_part", [literal("microsecond", dt.string), x(op.arg)])
@@ -249,7 +247,7 @@ def _constants(*args: Any) -> list[int] | None:
 
 def _from_parts(build: Callable[..., Any], dtype: Any, what: str) -> Callable[[Exprs, Any], Json]:
     """`DateFromYMD` and friends: of constants, a literal; a bad date is an
-    error, as in DataFusion. A date or timestamp of columns is `make_date_json` or
+    error. A date or timestamp of columns is `make_date_json` or
     `make_timestamp_json`; the others of columns are refused."""
 
     def rule(x: Exprs, op: Any) -> Json:

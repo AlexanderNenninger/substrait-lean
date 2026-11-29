@@ -1,6 +1,6 @@
 # Prior work and credits
 
-Sverify builds on other people's work: the projects it runs on, the ideas behind its design, and the research it learned from. This page credits them, and places sverify next to related tools. The survey reflects what we found in November 2026; corrections are welcome.
+Sverify builds on other people's work: the projects it runs on, the ideas behind its design, and the research it learned from, and places sverify next to related tools. The survey reflects what we found in November 2026; corrections are welcome.
 
 ## What sverify builds on
 

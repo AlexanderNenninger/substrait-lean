@@ -1,11 +1,10 @@
 # Stability in 1.x
 
 A pipeline that runs sverify 1.0 keeps running on every 1.x release. Sverify
-keeps three promises to it:
-the formats a running pipeline reads don't break, a contract proved in 1.x
-stays proved, and a break of the Python API is loud and comes with a
-migration note. This page states each rule and the test that holds sverify
-to it.
+keeps three promises to it: the formats a running pipeline reads don't
+break, a contract proved in 1.x stays proved, and a break of the Python API
+is loud and comes with a migration note. Each rule below names the test
+that holds sverify to it.
 
 ## The formats
 
@@ -42,8 +41,8 @@ Within 1.x each format follows these rules:
   `kind`, may gain new values. A reader that meets one it does not know
   says so in its error.
 
-For the first three, format 1 is the shape before 1.0, and 1.0 renamed their keys so that each
-concept has one name: `semantics`, `lenses` and `node`. A reader maps the
+For the first three, format 1 is the shape before 1.0, and 1.0 renamed
+their keys so that each concept has one name: `semantics`, `lenses` and `node`. A reader maps the
 earlier formats:
 
 - the sink's record of format 1 names the node `view`, and Delta keeps it
@@ -75,8 +74,8 @@ The report's JSON of format 1 was in no release, and `Report.from_json`
 refuses it. Format 3 replaced `Report.proved` with `Report.verdict`: `verdict`
 holds `proved`, `proved_with_checks` or `unproved`, where format 2 held the
 report's first line, which `summary` holds now; `proved` stays, derived from
-`verdict`, until 2.0. `Report.from_json` reads format 2 as well. In format 2 its postconditions, issues and assumptions take the
-shape of a SARIF 2.1.0 result, so that `sverify check --format sarif` only
+`verdict`, until 2.0. `Report.from_json` reads format 2 as well. In format 2 its postconditions,
+issues and assumptions take the shape of a SARIF 2.1.0 result, so that `sverify check --format sarif` only
 wraps them in a run:
 `ruleId`, the code in snake_case (`may_be_false`, `division_by_zero`);
 `level`, SARIF's `error`, `warning`, `note` or `none`; `kind`, `pass` or
@@ -168,12 +167,11 @@ commands named `check` (`sverify check`, `sverify-dbt check`) verify a
 project. A `reason` is a code and `why` is words, in the Python API and the JSON
 sverify writes per run (`Postcondition.reason` and `Postcondition.why`,
 `Route.why`); a stored table's columns and record keys keep their names (the
-quarantine table's `_reason`).
-project. A check on data of a table of `sv.connect()` runs the plan the checker
+quarantine table's `_reason`). A check on data of a table of `sv.connect()` runs the plan the checker
 wrote for the condition. A check through Ibis, on a table of the caller's own
 Ibis backend, reads the condition as that backend does, and which rows it
-flags where backends differ is outside the 1.x promise (F219). Every other module is
-internal, whether or not its name starts with an underscore, and so are
+flags where backends differ is outside the 1.x promise (F219). Every other
+module is internal, whether or not its name starts with an underscore, and so are
 the maintainer tooling `sverify_dev` and the printed text of a report
 (`str(report)`); tools read the report through its attributes or its JSON.
 Three parts of `sverify.engines` are documented but outside the promise,
@@ -187,8 +185,8 @@ while the native scans move into the engine packages. `run` and
 to a plan's SQL and Substrait.
 
 The engine extension point is documented and outside the promise as well:
-the entry-point group `sverify.profiles`, `ProfilePlugin`, `SQLFrontEnd` (the SQL a plugin
-reads, which `sverify-snowflake` builds on out of tree) and the checker's
+the entry-point group `sverify.profiles`, `ProfilePlugin`, `SQLFrontEnd`
+(the SQL a plugin reads, which `sverify-snowflake` builds on out of tree) and the checker's
 engine list (`EngineEntry`, `builtinEntries`,
 [engine profiles from outside](engine-profiles.md#engine-profiles-from-outside))
 may change in a minor release. A plugin checks `PLUGIN_API`, and an engine
@@ -222,10 +220,10 @@ are documented and outside the promise.
 ## Engines
 
 This section is the one statement of which engines sverify supports; other
-pages link here. The reference is Lean's reference profile
+pages link here. The reference is the reference profile, written in Lean
 ([reference semantics](reference-semantics.md)), one of the profiles that
-refine the core ([core, profiles and engines](core-and-profiles.md)), and an engine runs a plan
-by a route that the checker justifies against it
+narrow the core ([core, profiles and engines](core-and-profiles.md)), and an
+engine runs a plan by a route that the checker justifies against it
 ([routes, classes and profiles](how-to-engines-and-sql.md#routes-classes-and-profiles)).
 
 | Engine | Runs plans | Writes its SQL | Profile (`semantics=`) | Run proved sound | In the 1.x promise |
@@ -235,8 +233,9 @@ by a route that the checker justifies against it
 | Spark 4.3 | `engine="spark"` | `dialect="spark"` | `"spark"` | for plans without guards | yes |
 | Snowflake | in your account, from the written SQL | `dialect="snowflake"` | none yet | | the written SQL |
 
-The theorems are named in [engine-profiles.md](engine-profiles.md#engines). The two conditions come from the same check: a plan with no guards
-meets both.
+The theorems are named in [Engine profiles](engine-profiles.md#engines).
+The two conditions come from the same check: a plan with no guards meets
+both.
 `sverify.engines.ENGINES` names the engines in the promise that run plans
 on a `Connection`'s tables. The engine
 versions each profile describes, the class of every option on each engine
@@ -260,7 +259,7 @@ contradicts an outside source is a soundness bug ([#867](https://github.com/Alex
 | Surface | Outside oracle | Where it runs |
 |---|---|---|
 | The sink's contract record | The tables that carry it are read by delta-rs, pyiceberg and DuckDB's `delta` and `iceberg` extensions, after the sink's merges, compaction and vacuum, and the Delta source reads every version of the Delta Acceptance Testing suite ([#861](https://github.com/AlexanderNenninger/substrait-lean/issues/861)). The record's JSON has only `sink-contract.schema.json`: sverify's own schema is the oracle. Spark's readers are left out ([#2140](https://github.com/AlexanderNenninger/substrait-lean/issues/2140)). | `tests/test_io_sink_readers.py`, `tests/test_delta_dat.py`, `tests/test_formats.py` |
-| The Substrait contract metadata | Every plan `to_substrait` exports is validated by `substrait-validator`, pinned at a commit, and its outcomes are a ledger ([#862](https://github.com/AlexanderNenninger/substrait-lean/issues/862)). The manifest and the protobuf message have only our schemas: sverify's own schema is the oracle. | the `evidence` job of CI, `python/tests/substrait_validator.json`, `tests/test_formats.py` |
+| The Substrait contract metadata | Every plan `to_substrait` exports is validated by `substrait-validator`, pinned at a commit, and its outcomes are a ledger ([#862](https://github.com/AlexanderNenninger/substrait-lean/issues/862)). The manifest and the protobuf message have only sverify's schemas: sverify's own schema is the oracle. | the `evidence` job of CI, `python/tests/substrait_validator.json`, `tests/test_formats.py` |
 | The report's JSON | A report's postconditions have the shape of a SARIF 2.1.0 result, which `sverify check --format sarif` wraps and the published schema validates (the row below). The rest of the document has only `report.schema.json`: sverify's own schema is the oracle. | `tests/test_cli.py` |
 | The command line's JSON | `--format sarif` is validated against the SARIF 2.1.0 schema, vendored at `tests/standards/` ([#863](https://github.com/AlexanderNenninger/substrait-lean/issues/863), [#793](https://github.com/AlexanderNenninger/substrait-lean/issues/793)). `--format json` and the exit codes have only `cli.schema.json`: sverify's own schema is the oracle. | `tests/test_cli.py`, `tests/test_cli_sql.py` |
 | The quarantine table | The table is read by delta-rs, pyiceberg and DuckDB's `delta_scan` and `iceberg_scan`, also after maintenance ([#2423](https://github.com/AlexanderNenninger/substrait-lean/issues/2423)). The record has only `quarantine.schema.json`: sverify's own schema is the oracle. | `tests/test_io_sink_readers.py`, `tests/test_formats.py` |
@@ -270,12 +269,12 @@ contradicts an outside source is a soundness bug ([#867](https://github.com/Alex
 | The Python API | The API has no outside test of its names: `tests/test_public_api.py` holds them, and sverify's own tests are the oracle. The programs written against it do have one. Ibis's own backend tests replay through the Ibis frontend ([#860](https://github.com/AlexanderNenninger/substrait-lean/issues/860)), and dbt's test projects through sverify-dbt ([#859](https://github.com/AlexanderNenninger/substrait-lean/issues/859)). | the `evidence` and `dbt` jobs of CI |
 | DuckDB's SQL through the lift | DuckDB's sqllogictests replay through the lift (oracle A). | the `oracle-a` jobs of CI |
 | Spark's and Snowflake's SQL through the lift | None yet, and none in 1.0: [#866](https://github.com/AlexanderNenninger/substrait-lean/issues/866) is after 1.0. | |
-| The engines' behaviour | Each profile rests on engine facts with their evidence: DuckDB's, Polars' and Spark's own tests, fuzzing against the engines and the Snowflake recordings. | [`engines/<engine>/facts/`](../engines/) |
+| The engines' behaviour | Each profile rests on engine facts with their evidence: DuckDB's, Polars's and Spark's own tests, fuzzing against the engines and the Snowflake recordings. | [`engines/<engine>/facts/`](../engines/) |
 
 ## Releases
 
-Each release is checked against these rules: the format fixtures, the "Breaking changes"
-section and its migration notes, and the facts or upstream records of each
+Each release is checked against these rules: the format fixtures, the
+"Breaking changes" section and its migration notes, and the facts or upstream records of each
 soundness fix.
 
 [Upgrading from 0.8 to 0.9](upgrading.md) gives 0.9.0's breaking
@@ -284,4 +283,11 @@ record behind each of its soundness fixes.
 
 ## Status
 
-Sverify is a working prototype of a pipeline tool: it proves contracts and runs the checked plan. Production shouldn't depend on it yet, as the API will change (sometimes drastically) between minor releases. A name that goes is gone in that release, with no alias, and [the changelog](../CHANGELOG.md) lists each move and what replaces it ([#1288](https://github.com/AlexanderNenninger/substrait-lean/issues/1288)). It describes each engine as observed at pinned versions, without certifying or ranking it, and isn't affiliated with any engine's project or vendor.
+Sverify is a working prototype of a pipeline tool: it proves contracts and
+runs the checked plan. Production shouldn't depend on it yet, as the API
+will change (sometimes drastically) between minor releases. A name that goes
+is gone in that release, with no alias, and [the changelog](../CHANGELOG.md)
+lists each move and what replaces it
+([#1288](https://github.com/AlexanderNenninger/substrait-lean/issues/1288)).
+It describes each engine as observed at pinned versions, without certifying
+or ranking it, and isn't affiliated with any engine's project or vendor.

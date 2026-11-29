@@ -1,0 +1,273 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/grouping_set.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/grouping_set.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 43,
+  "skipped": 0
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 14,
+   "query": "ad304d130b092e58",
+   "cls": "refused",
+   "construct": "GROUPING SETS"
+  },
+  {
+   "line": 22,
+   "query": "55a5e8de6e5510b2",
+   "cls": "refused",
+   "construct": "GROUPING SETS"
+  },
+  {
+   "line": 32,
+   "query": "36edc34b5f51234f",
+   "cls": "refused",
+   "construct": "GROUPING SETS"
+  },
+  {
+   "line": 42,
+   "query": "a754434ee46ebcc5",
+   "cls": "refused",
+   "construct": "GROUPING SETS"
+  },
+  {
+   "line": 59,
+   "query": "077a33587e5a4cb7",
+   "cls": "refused",
+   "construct": "GROUPING SETS"
+  },
+  {
+   "line": 73,
+   "query": "e5b456142d654f4a",
+   "cls": "refused",
+   "construct": "function sum"
+  },
+  {
+   "line": 82,
+   "query": "36049789aa68335c",
+   "cls": "refused",
+   "construct": "function sum"
+  },
+  {
+   "line": 91,
+   "query": "1a5281aaee444322",
+   "cls": "refused",
+   "construct": "function sum"
+  },
+  {
+   "line": 103,
+   "query": "1c096a857a32b41e",
+   "cls": "refused",
+   "construct": "function grouping"
+  },
+  {
+   "line": 114,
+   "query": "33832e2a3c6fa1f8",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 125,
+   "query": "c8f5ef3f65808492",
+   "cls": "refused",
+   "construct": "function sum"
+  },
+  {
+   "line": 136,
+   "query": "a8f15d5b39a94bde",
+   "cls": "refused",
+   "construct": "function sum"
+  },
+  {
+   "line": 149,
+   "query": "32f39521aabd26ec",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 162,
+   "query": "c41fd0bcc99c25ee",
+   "cls": "refused",
+   "construct": "ROLLUP"
+  },
+  {
+   "line": 178,
+   "query": "01325f77fecdf959",
+   "cls": "refused",
+   "construct": "CUBE"
+  },
+  {
+   "line": 194,
+   "query": "a7bb9a37245919ed",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 213,
+   "query": "6389c43591872aca",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 221,
+   "query": "64bb705f09bc0c05",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 229,
+   "query": "2ede9ae8debc3a44",
+   "cls": "refused",
+   "construct": "function grouping_id"
+  },
+  {
+   "line": 238,
+   "query": "507a50e86fc228cb",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 246,
+   "query": "469af823f0b0aad3",
+   "cls": "refused",
+   "construct": "function sum"
+  },
+  {
+   "line": 255,
+   "query": "357a5f3d713737c1",
+   "cls": "refused",
+   "construct": "function sum"
+  },
+  {
+   "line": 264,
+   "query": "24e34bd0e7fc2f96",
+   "cls": "refused",
+   "construct": "function sum"
+  },
+  {
+   "line": 273,
+   "query": "7db9d39bfc6a71dc",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 281,
+   "query": "abd15ebce062ab6a",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 289,
+   "query": "f80a120969d4a5bb",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 297,
+   "query": "4c0ce739307303d2",
+   "cls": "refused",
+   "construct": "function grouping"
+  },
+  {
+   "line": 313,
+   "query": "676745951238f773",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 325,
+   "query": "2fe98f32dea2505a",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 337,
+   "query": "7023345ffe0b0377",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 360,
+   "query": "c597a3a2481b513a",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 372,
+   "query": "1cd0ea94055c5cf2",
+   "cls": "refused",
+   "construct": "function grouping_id"
+  },
+  {
+   "line": 382,
+   "query": "e0aa590991f1c47f",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 394,
+   "query": "d80e1bb5726757f5",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 406,
+   "query": "1ec17a5ae4b9f9d4",
+   "cls": "refused",
+   "construct": "function grouping"
+  },
+  {
+   "line": 431,
+   "query": "de9b6478a64166a5",
+   "cls": "refused",
+   "construct": "function sum"
+  },
+  {
+   "line": 440,
+   "query": "b2b5e624951ff115",
+   "cls": "refused",
+   "construct": "function sum"
+  },
+  {
+   "line": 449,
+   "query": "36e62d16d6127175",
+   "cls": "refused",
+   "construct": "function grouping_id"
+  },
+  {
+   "line": 466,
+   "query": "9e8d6613f6231c4e",
+   "cls": "refused",
+   "construct": "function avg"
+  },
+  {
+   "line": 479,
+   "query": "9ddac1c32a7d6b8b",
+   "cls": "refused",
+   "construct": "function avg"
+  },
+  {
+   "line": 492,
+   "query": "4d1395e4ba6de61a",
+   "cls": "refused",
+   "construct": "function grouping"
+  },
+  {
+   "line": 505,
+   "query": "02f2ca4b62f37e78",
+   "cls": "refused",
+   "construct": "function grouping_id"
+  },
+  {
+   "line": 516,
+   "query": "7aff030e6074f594",
+   "cls": "refused",
+   "construct": "GROUPING SETS"
+  }
+ ]
+}

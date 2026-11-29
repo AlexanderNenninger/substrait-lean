@@ -43,7 +43,8 @@ Without `on_inferred="off"`, the report names the precondition the plan needs,
 Errors are what an engine fails on: integer division or remainder by zero,
 `MIN / -1`, bad `POWER`s, out-of-range casts, regular expressions that may
 not compile, and `+`, `-`, `*` leaving their declared width (Polars's own
-arithmetic wraps around there; the reference raises). An integer `SUM` leaving 64 bits,
+arithmetic wraps around there, [Polars's integer-arithmetic fact](../engines/polars/facts/polars-int-arith.json);
+the reference raises). An integer `SUM` leaving 64 bits,
 or a decimal `SUM` leaving its precision,
 is ruled out where the plan bounds a group's rows (a `VALUES` list, a `FETCH`
 count, or a row cap `sv.max_rows(n)` on an input: [Row caps](how-to-bounds.md#row-caps)) and

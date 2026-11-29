@@ -1,0 +1,171 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/hll.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/hll.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 17,
+  "skipped": 9
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 66,
+   "query": "e4409eb10adc8be2",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 74,
+   "query": "6cf48dfb77dec889",
+   "cls": "skipped",
+   "reason": "setup: hll_binary_test not read"
+  },
+  {
+   "line": 82,
+   "query": "6a38b62346c162e1",
+   "cls": "skipped",
+   "reason": "setup: hll_string_test not read"
+  },
+  {
+   "line": 90,
+   "query": "611503b46e524157",
+   "cls": "skipped",
+   "reason": "setup: hll_string_test not read"
+  },
+  {
+   "line": 98,
+   "query": "11f323913e3e2dc0",
+   "cls": "skipped",
+   "reason": "setup: hll_string_test not read"
+  },
+  {
+   "line": 106,
+   "query": "66dab6bd6a576642",
+   "cls": "skipped",
+   "reason": "setup: hll_string_test not read"
+  },
+  {
+   "line": 114,
+   "query": "acfe0b7308734644",
+   "cls": "skipped",
+   "reason": "setup: hll_string_test not read"
+  },
+  {
+   "line": 122,
+   "query": "ee3f55b99cb0f4ba",
+   "cls": "skipped",
+   "reason": "setup: hll_string_test not read"
+  },
+  {
+   "line": 130,
+   "query": "cee5fbf1dc57b3c3",
+   "cls": "skipped",
+   "reason": "setup: hll_string_test not read"
+  },
+  {
+   "line": 138,
+   "query": "6f686ecb6e7ca2a9",
+   "cls": "skipped",
+   "reason": "setup: hll_string_test not read"
+  },
+  {
+   "line": 146,
+   "query": "dd63b8f17fd7d9d2",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 155,
+   "query": "288bad4440d16a92",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 164,
+   "query": "337273c2bf88a00f",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 181,
+   "query": "f861586258440dca",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 194,
+   "query": "721532c581832ac6",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 221,
+   "query": "0481fa74aeee0452",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 240,
+   "query": "cefefbfdfa770610",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 259,
+   "query": "f28a48b04fc59f88",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 278,
+   "query": "724fad239ffc5505",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 294,
+   "query": "046873c21aec6d5f",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 321,
+   "query": "3a068bfa0b37f279",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 346,
+   "query": "4626ca252c6b7da1",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 368,
+   "query": "957ccfe1cb4c5b78",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 400,
+   "query": "fcc525661bb54a6d",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 415,
+   "query": "6b734bb6539053f7",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 430,
+   "query": "03ac5d6711a5abfd",
+   "cls": "refused",
+   "construct": "function anonymous"
+  }
+ ]
+}

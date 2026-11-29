@@ -1,0 +1,63 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/binary_hex.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/binary_hex.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 1,
+  "skipped": 7
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "bd86935b9bec9d11",
+   "cls": "refused",
+   "construct": "HEX STRING"
+  },
+  {
+   "line": 10,
+   "query": "e0d2c5b934091028",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 18,
+   "query": "a13089e2a5a9c1a2",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 26,
+   "query": "0b9772f8c72f86a1",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 34,
+   "query": "ce96745579307fe3",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 42,
+   "query": "8a927a1cd52a8e51",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 54,
+   "query": "ecf46a6ae2085338",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 64,
+   "query": "dbe4053b053374fe",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  }
+ ]
+}

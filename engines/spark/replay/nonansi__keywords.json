@@ -1,0 +1,27 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/nonansi/keywords.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/nonansi/keywords.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 2
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "755dddb6368f3696",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 453,
+   "query": "dffa546cc253ac02",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  }
+ ]
+}

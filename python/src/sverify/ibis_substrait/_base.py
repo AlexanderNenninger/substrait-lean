@@ -12,7 +12,7 @@ import functools
 import json
 import math
 from collections.abc import Callable, Iterable, Mapping
-from decimal import Decimal
+from decimal import Decimal, localcontext
 from typing import Any
 
 import ibis.expr.datatypes as dt
@@ -82,7 +82,10 @@ class Exprs:
         v = op.value if isinstance(op, ops.Literal) else None
         if _float_const(op) or (isinstance(v, int | Decimal) and not isinstance(v, bool)):
             d = _const_decimal(op) if _float_const(op) else Decimal(op.value)
-            if d == d.quantize(Decimal(1).scaleb(-s)):
+            # Exactly: the default context holds 28 digits, and a constant has up to 38.
+            with localcontext(_decimals.EXACT):
+                at_scale = d == d.quantize(Decimal(1).scaleb(-s))
+            if at_scale:
                 digits = len(str(abs(int(_decimals.scaled(d, s)))))
                 return decimal_literal(d, _decimal(max(digits, s, 1), s))
         e = self.translate(op)
@@ -185,6 +188,13 @@ def _digits(t: Any, op: Any) -> tuple[int, int]:
         d = decimal_type_of(_const_decimal(op))
         return d.precision, d.scale
     if t.is_decimal():
+        if t.precision is None or t.scale is None:
+            # Ibis's type of `floor`, `ceil` or `round` of a decimal constant (#2691).
+            raise Unsupported(
+                f"{type(op).__name__} of a decimal of unknown precision is not supported; "
+                "cast it to DECIMAL(p, s)",
+                construct=op_construct(op),
+            )
         return t.precision, t.scale
     if isinstance(op, ops.Literal) and isinstance(op.value, int):
         return max(1, len(str(abs(op.value)))), 0

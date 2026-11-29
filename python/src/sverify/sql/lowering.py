@@ -53,12 +53,35 @@ def table(engine: str = SETTING) -> Mapping[str, Json]:
     return {e["fn"]: e["template"] for e in _export()[engine]}
 
 
+def render_dtrunc(x: str, width: str = "HUGEINT") -> str:
+    """DuckDB's decimal cast to an integer as its entry writes it at every scale
+    (`Lowering.dtruncEntry`, `--lowering-table`'s `"dtrunc"`): the template
+    `dtrunc k (x − x % 10ᵏ)`, its `x − x % 10ᵏ` rendered as the export says, `trunc(x)`
+    (duckdb-decimal-trunc), and the cast as a HUGEINT, which never raises on 38 digits, or
+    as a BIGINT where the caller has the bound that it cannot fail (`width`)."""
+    entry = _export()["dtrunc"]
+    t = entry["template"]
+    assert entry["renders"] == "trunc", entry
+    assert t["fn"].startswith("Substrait.UnFn.dtrunc") and t["args"][0]["fn"] == "dsub", t
+    assert width in ("HUGEINT", "BIGINT"), width
+    return f"CAST(trunc({x}) AS {width})"
+
+
 @functools.cache
 def asks(engine: str) -> Mapping[tuple[str, str], str]:
     """What an engine's rendering of a function asks for (ruling 282's C8): the
     behaviour by function and option, from `--lowering-table`'s
     `"<engine>_asks"` (`Polars.asks`); empty for an engine without one."""
     return {(a["fn"], a["option"]): a["behaviour"] for a in _export().get(f"{engine}_asks", [])}
+
+
+def round_digits(engine: str) -> int | None:
+    """The most digits an engine's generated `round(x, d)` takes, from
+    `--lowering-table`'s `"<engine>_round_digits"` (`Polars.roundDigitsMax`):
+    the entry covers `0 ≤ d ≤` it and refuses any other `d`. None for an
+    engine without one."""
+    d = _export().get(f"{engine}_round_digits")
+    return None if d is None else int(d)
 
 
 def floor_table() -> Mapping[str, Json]:
@@ -82,6 +105,7 @@ _CALLS = {
     "Substrait.UnFn.fround": "ROUND",
     "Substrait.UnFn.froundEven": "ROUND_EVEN",
     "Substrait.UnFn.fceil": "CEIL",
+    "Substrait.UnFn.length": "length",
 }
 
 
@@ -226,6 +250,10 @@ def render(
             return f"({xs[0]} // {xs[1]})"
         if name.startswith("fmath:"):
             return f"{name.removeprefix('fmath:').upper()}({xs[0]})"
+        if name == "Substrait.BinFn.splitFirst":
+            # DuckDB's (duckdb-split-part), which the template calls only for a pattern
+            # that is not empty (ruling 290).
+            return f"split_part({xs[0]}, {xs[1]}, 1)"
         if name == "Substrait.UnFn.ftoi":
             return f"CAST({xs[0]} AS BIGINT)"
         if name == "Substrait.UnFn.ftoiOrNull":

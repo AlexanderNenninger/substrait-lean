@@ -1,22 +1,41 @@
 # Install
 
-The short form is in [the README](../python/README.md#install). The extras, the wheels and the nightly builds:
+[The README](../python/README.md#install) has the short form.
 
-The core verifies without an engine and writes DuckDB and Snowflake SQL; `sverify[spark]` adds Spark SQL (`report.to_sql("spark")` raises `unknown dialect` without it). Extras:
-`polars`, `spark` (needs Java 17 or 21), `delta`, `iceberg`,
-`flight`, `testing`, `odcs`, `openlineage`, or `all`.
+## Extras
+
+The core verifies without an engine and writes DuckDB and Snowflake SQL.
+`sverify[spark]` adds Spark SQL: without it, `report.to_sql("spark")` raises
+an error that names the extra. The extras:
+
+- `duckdb`, `polars` and `spark` (needs Java 17 or 21), the engines;
+- `delta` and `iceberg`, the table formats;
+- `flight`, Arrow Flight for `sverify.io.flight`;
+- `testing`, Hypothesis and pytest for `sverify.testing`;
+- `odcs`, ODCS contracts as YAML (JSON needs no extra);
+- `openlineage`, the OpenLineage client for `sverify.openlineage`;
+- `secrets-aws`, `secrets-gcp`, `secrets-azure` and `secrets-keychain`, the
+  secret backends ([Credentials](how-to-credentials.md));
+- `all`, every extra above except the secret backends.
+
 The `polars` and `spark` extras install the engine packages `sverify-polars`
 and `sverify-spark` with their runtimes; either package alone
 (`pip install sverify-spark`) verifies under its engine's semantics and
 writes its SQL without the runtime. Sverify finds every installed engine
 through its plugin (`sverify.profiles.ProfilePlugin`, the entry-point group
-`sverify.profiles`). Wheels bundle the checker as a small native binary for Linux (x86_64,
-aarch64) and macOS (arm64), Python 3.12 and later. Elsewhere (Windows, an Intel Mac) the
-sdist's build stops with a message; use WSL2 or a Linux container, or set
-`SVERIFY_BUILD_FROM_SOURCE=1` to build from source, which needs
-[elan](https://github.com/leanprover/elan) and starts a full `lake build` of every generated Lean module,
-minutes of work that can load every core.
-Contributors with a built checker set `SVERIFY_PREBUILT_CHECKER=<path to substrait-check>`, and an editable install links it instead.
+`sverify.profiles`).
+
+## Platforms
+
+Wheels bundle the checker as a small native binary for Linux (x86_64,
+aarch64) and macOS (arm64), Python 3.12 and later. Elsewhere (Windows, an
+Intel Mac) the sdist's build stops with a message; use WSL2 or a Linux
+container, or set `SVERIFY_BUILD_FROM_SOURCE=1` to build from source, which
+needs [elan](https://github.com/leanprover/elan) and starts a full
+`lake build` of every generated Lean module, minutes of work that can load
+every core. Contributors with a built checker set
+`SVERIFY_PREBUILT_CHECKER=<path to substrait-check>`, and an editable install
+links it.
 
 ## Nightly builds
 
@@ -30,8 +49,9 @@ uv add "sverify>=0.8.0.dev0" --find-links https://github.com/AlexanderNenninger/
 pip install --pre sverify --find-links https://github.com/AlexanderNenninger/substrait-lean/releases/expanded_assets/nightly
 ```
 
-uv keeps the version and drops the page, so add it to your `pyproject.toml`;
-`uv lock --upgrade-package sverify` then moves to the latest nightly:
+`uv add` records the version and drops the `--find-links` page, so add the
+page to your `pyproject.toml`; `uv lock --upgrade-package sverify` then moves
+to the latest nightly:
 
 ```toml
 [tool.uv]

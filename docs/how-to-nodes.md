@@ -56,7 +56,7 @@ job reads in the order its data flows: `orders.pipe(paid).pipe(doubled_paid)`
 is one plan, the same as the call form `doubled_paid(paid(orders))`. The
 chained node fills the transform's first table parameter, and its other
 inputs come by keyword. `refresh()` brings a node up to date from the
-changes to its sources, with the delta plans Lean derives, and the results
+changes to its sources, with the delta plans the checker derives, and the results
 come out through `to_arrow()`, `to_polars()`, `to_pandas()` and `.table`, an
 Ibis table to query further. An update is a delete plus an insert:
 
@@ -79,6 +79,8 @@ assert c.to_arrow().to_pylist() == [{"id": 3, "city": "Rome"}]
 assert c.table.filter(_.city == "Rome").count().to_pyarrow().as_py() == 1
 ```
 
+### SQL and plain-function steps
+
 A step can also be SQL or a plain function. `sv.sql(query)` is a step whose
 inputs are the tables the query reads: the keyword inputs bind their own
 names, and the chained node binds to the one table left over (`name="orders"`
@@ -96,7 +98,13 @@ large = orders.pipe(lambda t: t.filter(_.amount > 20))
 SQL is DuckDB's dialect. Sverify reads it with its own lift (SQLGlot)
 and writes every choice DuckDB's SQL leaves implicit into the plan: `/` divides
 as doubles, NULLs sort last, an integer literal has the narrowest type that
-holds it.
+holds it. The lift reads a subset (SELECT, WHERE, joins of every kind,
+subqueries and CTEs, GROUP BY with grouping sets, windows, set operations,
+ORDER BY, LIMIT, CASE, CAST, and the numeric, string, date and list
+functions of [the coverage targets](coverage-targets.md)) and refuses the
+rest, saying what.
+
+### Semantics
 
 Every check uses sverify's reference semantics unless you opt into DuckDB's.
 `semantics="portable"`, the default, means what sverify's reference
@@ -111,19 +119,15 @@ says which semantics it used (`Report.semantics`, a `semantics:` line).
 `%`, so `-7 % 2` is `1` there, and until the checker reports under Polars's own
 profile
 the report is the reference's, with the stated `FLOOR` read by the core, and a
-`ProfilePendingWarning` says so ([engine-profiles.md](engine-profiles.md#polars-as-a-profile)).
+`ProfilePendingWarning` says so ([Polars as a profile](engine-profiles.md#polars-as-a-profile)).
 `semantics="spark"` reads an Ibis transformation as Spark 4.3.0 computes it
 under ANSI mode, and doubles that overflow are ±inf with no precondition.
 Until the checker reports under Spark's own profile,
 the report is the reference's, `report.semantics` says `"portable"`, a
 `ProfilePendingWarning` says so, and the plan reaches Spark through its
-translation ([engine-profiles.md](engine-profiles.md#spark-as-a-profile)).
-The lift reads a subset (SELECT, WHERE,
-joins of every kind, subqueries and CTEs, GROUP BY with grouping sets,
-windows, set operations, ORDER BY, LIMIT, CASE, CAST, and the numeric,
-string, date and list functions of
-[the coverage targets](coverage-targets.md)) and
-refuses the rest, saying what.
+translation ([Spark as a profile](engine-profiles.md#spark-as-a-profile)).
+
+### What a refresh maintains
 
 A node that ends in `COUNT` and integer `SUM` per group, or in `DISTINCT`,
 over an input with delta rules, is maintained from a count and a sum per
@@ -150,40 +154,42 @@ matches per key and reads the left input only for the keys whose count
 leaves or returns to 0 (`SemiDelta.semi_maintained` in
 [`analysis/Sverify/Analysis/IncrementalSemi.lean`](../analysis/Sverify/Analysis/IncrementalSemi.lean)).
 A node without delta rules (left join, other aggregates, window, `LIMIT`) is
-recomputed and diffed instead, and `status()` says so. An
+recomputed and diffed, and `status()` says so. An
 aggregate whose input has delta rules recomputes only the groups a batch
-touches: Sverify takes the group keys of the input rows the batch inserts or
+touches: sverify takes the group keys of the input rows the batch inserts or
 deletes, recomputes those groups from the new input (a semi-join on the
 keys), and replaces their rows. This holds for every measure, because an
-aggregate's groups are independent (see [proved-theorems.md](proved-theorems.md)).
+aggregate's groups are independent (see [the proved theorems](proved-theorems.md)).
 A projection whose window functions share one `PARTITION BY`, with the
 partition keys among its columns, recomputes the partitions a batch touches
 the same way, for inputs without ties on the partition and sort columns. With a time bucket among the keys, the
 recompute reads only the range the touched buckets cover.
+`status()` says "touched groups recomputed", and the refresh summary gives
+how many groups each batch touched ("12 touched group(s) recomputed") or
+"recomputed and diffed". Filters and projections over the aggregate that
+keep the group keys keep this strategy; SQL steps and aggregates over
+another aggregate or a window are recomputed and diffed.
 
 Window aggregates over bounded RANGE frames of one time column, such as the
 sum over the last five minutes per host, recompute only the rows near the
 change: for a batch whose rows span `[t0, t1]`, the output rows from
 `t0 - end` to `t1 - start` of the touched partitions (or of the whole
 table, without `PARTITION BY`), from the input rows in that span
-widened by the frame. Lean proves that a window value depends only on the
+widened by the frame. A Lean theorem proves that a window value depends only on the
 rows in its frame, so this equals a full recompute for inputs without ties
 on the partition and time columns (`TouchedFrames.framed_batch` in
 [`analysis/Sverify/Analysis/TouchedFrames.lean`](../analysis/Sverify/Analysis/TouchedFrames.lean)),
 and `status()` says "touched frames recomputed". The tests
 ([`test_touched_frames.py`](../python/tests/test_touched_frames.py)) compare
 every refresh with a full recompute on random streams with late rows, rows
-on the frame edges, and duplicate and NULL times.
-`status()` says "touched groups recomputed", and the refresh summary gives
-how many groups each batch touched ("12 touched group(s) recomputed") or
-"recomputed and diffed". Filters and projections over the aggregate that
-keep the group keys keep this strategy; SQL steps and aggregates over
-another aggregate or a window are recomputed and diffed. Contracted
+on the frame edges, and duplicate and NULL times. Contracted
 nodes keep their guarantees in every state: their preconditions on the
 sources are checked in full once, then only on each batch.
 
+### Postconditions checked on data
+
 A node whose transform has `on_unproved="check"` checks the postconditions
-Lean could not prove on its output at every refresh: on the full result the
+the checker could not prove on its output at every refresh: on the full result the
 first time, then on the rows each batch inserts, before its sink commits. A
 violation raises `PostconditionError`, and the refresh writes nothing. The
 report marks those postconditions as checked on data, and transforms
@@ -205,6 +211,8 @@ print(n.refresh())
 #   computed
 #   ensures capped: (_.amount < 1000) (checked on data)
 ```
+
+### Storing, fanning out and logging
 
 `.write(sink)` stores a node, as a cache in the middle of a job or as its
 output, and returns the stored node, which transforms downstream read as a

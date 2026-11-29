@@ -256,10 +256,36 @@ end Example
 -- compensation in the writer's rendering, outside the proof.
 #guard letI := Boxes.Ambient.none
   nativeOffIs (Profile.duckdb.table {}) Profile.duckdb.obs Lowering.duckdb.nativeUn Lowering.duckdb.nativeBin
-    [-- C6 (ruling 284, F284): DuckDB's `CAST` of a decimal rounds half away from zero
-     -- (duckdb-R9); the writer renders `dtrunc` as `CAST(TRUNC(x) AS BIGINT)`, a
-     -- compensation in its text outside the proof. Its template is ruling 284's (d).
-     -- `ftoi` and `ftoiOrNull` truncate first in the lowering (`Lowering.ftoi_agree`).
-     (.un (.dtrunc 0), "float_to_int")]
+    -- `ftoi` and `ftoiOrNull` truncate first in the lowering (`Lowering.ftoi_agree`), and a
+    -- decimal cast to an integer casts a multiple of `10ᵏ` (`Lowering.dtruncEntry`, ruling 290).
+    []
+
+/-- The functions with an infinite parameter the P4 guard below also walks, which
+`LoweringExport.unFns` leaves out: every decimal scale and integer width, and digits
+around zero. -/
+def DuckDB.paramUnFns : List UnFn :=
+  (List.range 39).flatMap (fun k => [.dtrunc k, .dround k, .ftod k, .dtof k,
+    .decimal 38 k, .dkind 38 k]) ++
+  ([8, 16, 32, 64].flatMap fun b => [.narrow b, .narrowOrNull b, .wrap b]) ++
+  ((List.range 9).map fun d => .froundTo (d - 4 : Int))
+
+-- Ruling 290's P4: only `Lowering.dtruncEntry`'s template calls DuckDB's decimal cast to
+-- an integer, at each scale, and no other entry, of one argument or two, calls it.
+#guard letI := Boxes.Ambient.none
+  let isDtrunc : Functions.Ctor → Bool := fun | .un (.dtrunc _) => true | _ => false
+  ((LoweringExport.unFns ++ DuckDB.paramUnFns).all fun f => (Lowering.duckdb.un f).all fun e =>
+    (match f with | .dtrunc k => e.tmpl == Lowering.dtruncTemplate k | _ => false) ||
+      !e.tmpl.ctors.any isDtrunc) &&
+  LoweringExport.binFns.all fun f => (Lowering.duckdb.bin f).all fun e =>
+    !e.tmpl.ctors.any isDtrunc
+
+-- Ruling 290's P4: DuckDB's `split_part` is called only by the split's entry, behind
+-- `Lowering.splitGuard` (`Lowering.split_native_not_excepted`, duckdb-split-part).
+#guard letI := Boxes.Ambient.none
+  (Lowering.duckdb.bin .splitFirst).any (·.tmpl == Lowering.splitFirstSchemaT) &&
+    (LoweringExport.unFns.all fun f => (Lowering.duckdb.un f).all fun e =>
+      !e.tmpl.ctors.contains (Functions.Ctor.bin .splitFirst)) &&
+    LoweringExport.binFns.all fun f => (Lowering.duckdb.bin f).all fun e =>
+      f == .splitFirst || !e.tmpl.ctors.contains (Functions.Ctor.bin .splitFirst)
 
 end Substrait

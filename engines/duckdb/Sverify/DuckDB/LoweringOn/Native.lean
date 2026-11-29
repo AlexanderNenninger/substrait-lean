@@ -525,19 +525,6 @@ abbrev Substrait.duckdbOn.dround : (k : Nat) →
   Substrait.UnEntry.native (Substrait.UnFn.dround k)
     (Substrait.Lowering.un_agree_of_eq (Substrait.duckdbOn.dround_native k))
 
-theorem Substrait.duckdbOn.dtrunc_native : ∀ (k : Nat) (x : Substrait.Value),
-  Substrait.Profile.un (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      (Substrait.UnFn.dtrunc k) x =
-    Substrait.Profile.un Substrait.Profile.reference (Substrait.UnFn.dtrunc k) x := by
-  native_tac
-
-abbrev Substrait.duckdbOn.dtrunc : (k : Nat) →
-  Substrait.UnEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-    (Substrait.UnFn.dtrunc k) :=
-  fun k =>
-  Substrait.UnEntry.native (Substrait.UnFn.dtrunc k)
-    (Substrait.Lowering.un_agree_of_eq (Substrait.duckdbOn.dtrunc_native k))
-
 theorem Substrait.duckdbOn.ftod_native : ∀ (s : Nat) (x : Substrait.Value),
   Substrait.Profile.un (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
       (Substrait.UnFn.ftod s) x =

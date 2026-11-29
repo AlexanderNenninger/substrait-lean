@@ -1,0 +1,87 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/sql-udf-name-precedence.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/sql-udf-name-precedence.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 10,
+  "skipped": 2
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 18,
+   "query": "1891c88ebb4d529b",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 34,
+   "query": "4bf12b63231d2b06",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 51,
+   "query": "d443908b9591b3dc",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 68,
+   "query": "a9f6bd96e28d78f1",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 85,
+   "query": "80b7270a7b1c3951",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 113,
+   "query": "c8f1442058fd4b8a",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 145,
+   "query": "0d4cc84ad8dbc329",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 162,
+   "query": "37dea5c7ff1cf030",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 179,
+   "query": "40195a12df3d7747",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 195,
+   "query": "1891c88ebb4d529b",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 219,
+   "query": "a300ddd296b7addd",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 236,
+   "query": "8e8701c3213eee18",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "IB-5",
+  "project": "ibis",
+  "version": "12.0.0",
+  "status": "unverified",
+  "status_note": "Seen on 12.0.0, the release uv.lock pins, with DuckDB 2.0.1; not yet checked against the latest release or searched upstream.",
+  "summary": "Ibis's DuckDB compiler writes integer floor division `a // b` as `CAST(FLOOR(a / b) AS BIGINT)`: DuckDB's `/` divides as doubles, so the result is rounded wherever an operand is at or past 2^53 in magnitude. `(10^18 + 1) // 3` gives 333333333333333312, where the floor is 333333333333333333, and with a small dividend `2^53 // (2^53 + 1)` gives 1, where the floor is 0 (the divisor rounds to 2^53). Below 2^53 on both sides the double quotient never rounds across an integer, and the results agree.",
+  "repro": [
+    "```python\nimport duckdb, ibis, pyarrow as pa\nt = ibis.table({'a': 'int64', 'b': 'int64'}, name='t')\ncon = duckdb.connect()\ncon.register('t', pa.table({'a': [10**18 + 1, 2**53], 'b': [3, 2**53 + 1]}))\nibis.duckdb.from_connection(con).to_pyarrow(t.select(r=t.a // t.b)).to_pylist()\n# [{'r': 333333333333333312}, {'r': 1}]: the floors are 333333333333333333 and 0\nibis.to_sql(t.select(r=t.a // t.b), dialect='duckdb')   # CAST(FLOOR(a / b) AS BIGINT)\n```"
+  ],
+  "handling": "sverify's Ibis frontend keeps the reference's exact floor division (`int.div`), a listed exception of D74 (ruling 294): on an operand at or past 2^53 in magnitude its value is the exact floor, and Ibis on DuckDB's is the rounded one.",
+  "found_by": "the Ibis frontend audit's check of D74's exceptions against Ibis on DuckDB (ruling 293, C1)",
+  "issues": [],
+  "files": [
+    "docs/decisions.md",
+    "python/tests/test_ibis_vs_duckdb.py"
+  ],
+  "facts": [],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "ibis-framework": "12.0.0",
+        "duckdb": "2.0.1"
+      },
+      "note": "the repro above, and every pair of 2^53 - 1, 2^53, 2^53 + 1 (both signs) with small and with each other"
+    }
+  ]
+}

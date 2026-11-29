@@ -693,6 +693,14 @@ theorem Substrait.duckdbOn.bit_shr_guards : ∀ (x y : Substrait.Value),
         (Substrait.Expr.field 1))) := by
   guards_bin_tac Substrait.duckdbOn.bit_shr_agree
 
+set_option maxHeartbeats 1600000 in
+theorem Substrait.duckdbOn.splitFirst_guards : ∀ (x y : Substrait.Value),
+  Substrait.Expr.GuardsAt
+    (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
+    (fun _ => Bool.false) (Substrait.BinFn.issue Substrait.BinFn.splitFirst x y) [x, y]
+    Substrait.Lowering.splitFirstSchemaT := by
+  guards_bin_tac Substrait.duckdbOn.splitFirst_agree
+
 /-- Each unary entry's guards are exact. -/
 theorem Substrait.duckdbOn.guardsUn : ∀ f : Substrait.UnFn,
     match (Substrait.duckdbOn).un f with
@@ -757,7 +765,7 @@ theorem Substrait.duckdbOn.guardsUn : ∀ f : Substrait.UnFn,
     | Substrait.UnFn.decimal _ _ => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ => trivial⟩
     | Substrait.UnFn.dkind _ _ => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ => trivial⟩
     | Substrait.UnFn.dround _ => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ => trivial⟩
-    | Substrait.UnFn.dtrunc _ => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ => trivial⟩
+    | Substrait.UnFn.dtrunc _ => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, Substrait.duckdbOn.dtrunc_guards⟩
     | Substrait.UnFn.ftod _ => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ => trivial⟩
     | Substrait.UnFn.dtof _ => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ => trivial⟩
     | Substrait.UnFn.structField _ => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ => trivial⟩
@@ -824,6 +832,7 @@ theorem Substrait.duckdbOn.guardsBin : ∀ f : Substrait.BinFn,
     | Substrait.BinFn.dmul  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ _ => trivial⟩
     | Substrait.BinFn.ddiv  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ _ => trivial⟩
     | Substrait.BinFn.dmod  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ _ => trivial⟩
+    | Substrait.BinFn.splitFirst  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, Substrait.duckdbOn.splitFirst_guards⟩
     | Substrait.BinFn.pair  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ _ => trivial⟩
     | Substrait.BinFn.greatest  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ _ => trivial⟩
     | Substrait.BinFn.least  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ _ => trivial⟩

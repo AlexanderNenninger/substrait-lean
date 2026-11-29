@@ -12,9 +12,12 @@ field offsets threaded through join chains, follow upstream's
 * writes plain protobuf JSON with the functions and encodings
   `frontend/Sverify/Frontend/Parse.lean` reads, instead of resolving signatures from
   Substrait's extension YAMLs;
-* every operation means what Ibis's DataFusion SQL compiler makes of it
-  (`ibis/backends/sql/compilers/{base,datafusion}.py`, plus `sverify.engine`'s
-  integer `//`), with Ibis's type promotions written as explicit casts;
+* every operation means what Ibis's DuckDB backend computes for it, at the
+  Ibis and DuckDB versions `python/uv.lock` pins, wherever the reference gives
+  a value (D74, `docs/decisions.md`), with Ibis's type promotions written as
+  explicit casts. D74 lists two exceptions: a cast of a double or decimal to
+  an integer truncates (R9, D54), and integer `//` is the exact floor where an
+  operand is at or past 2^53, which Ibis computes in doubles (ruling 294);
 * fixes upstream's integer `/` (it divided integers), dropped `where=`
   filters, sort keys that were always NULLS FIRST, promotions that could
   cast a double down to an integer, and timestamp literals read in local

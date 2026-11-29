@@ -1,0 +1,21 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/timezone.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/timezone.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 1,
+  "skipped": 0
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 190,
+   "query": "ab133c8e0a574f11",
+   "cls": "refused",
+   "construct": "function nanvl"
+  }
+ ]
+}

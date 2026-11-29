@@ -90,10 +90,10 @@ def test_refusals():
         SPARK.float_pow("a", "b")
     with pytest.raises(Unsupported, match="ORDER BY"):
         SPARK.over(["`c0`"], [])
-    # A time of day, as a column's type or a literal: TIME is off by default.
-    for refuse in (lambda: SPARK.type_name("tod"), lambda: SPARK.time_of_day_lit(0)):
-        with pytest.raises(Unsupported, match=r"^a time of day \(TIME\) on Spark.*spark-time-type"):
-            refuse()
+    # A time of day is written, since sverify's session turns TIME on (spark-time-type).
+    assert SPARK.type_name("tod") == "TIME"
+    with pytest.raises(Unsupported, match="date_part 'week' of a time of day"):
+        SPARK.time_part("week", "t")
     for name in ("window", "fetch"):
         with pytest.raises(Unsupported, match=r'no row order.*rows="multiset"'):
             to_sql(NAMED_ORDERED[name], SPARK, rows="sequence")
@@ -235,6 +235,18 @@ def test_floats(spark):
     for bad in (2.0**63, math.nan, -math.inf):
         with pytest.raises(Exception, match="sverify"):
             one(d.float_to_int(d.float_lit(bad)))
+    # A BIGINT, from the table's `ftoi` and `ftoiOrNull` entries (ruling 290): the raise arm
+    # is typed as the result, so the `CASE` is not widened to DOUBLE.
+    from sverify.sql import lowering
+
+    try_cast = lowering.render(
+        "Substrait.UnFn.ftoiOrNull", ["x"], lambda m, dep: d.raise_(m, dep, "int", "badCast"),
+        d.float_lit, d.int_lit, engine="spark",
+    )  # fmt: skip
+    assert try_cast is not None
+    for sql in (d.float_to_int("x"), try_cast):
+        ty = spark.sql(f"SELECT {sql} AS c FROM (SELECT CAST(1.5 AS DOUBLE) AS x)").schema["c"]
+        assert ty.dataType.simpleString() == "bigint", sql
     # Values stay raw (D31): a computed -0.0 comes out as Spark gives it.
     spark.range(3).selectExpr("CAST(id AS DOUBLE) - 1 AS x").createOrReplaceTempView("signs")
     got = query("SELECT x, (x * -0.0D) FROM signs ORDER BY x")

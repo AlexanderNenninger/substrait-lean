@@ -1,0 +1,495 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/cte-recursion.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/cte-recursion.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 67,
+  "skipped": 13
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "9b3d5a9ca455b681",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 30,
+   "query": "57e27494c0407174",
+   "cls": "refused",
+   "construct": "WITH RECURSIVE"
+  },
+  {
+   "line": 52,
+   "query": "ee07a9f16ddeb6a5",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 74,
+   "query": "5fe5f54f6376a406",
+   "cls": "refused",
+   "construct": "function chr"
+  },
+  {
+   "line": 96,
+   "query": "13d5eff90e373abd",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 128,
+   "query": "f2cfe53443043392",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 156,
+   "query": "c007b5a4e333b459",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 199,
+   "query": "578a56fd02b63e98",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 225,
+   "query": "2696de15161fa1bf",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 257,
+   "query": "4cf945470f07b913",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 337,
+   "query": "4847916bb9eb0354",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 409,
+   "query": "0c331aa07f9c1113",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 481,
+   "query": "cd8621a5bd6264b4",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 501,
+   "query": "f25b9eec473a53f2",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 633,
+   "query": "2b8309df981074c5",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 655,
+   "query": "efe89775f46a2063",
+   "cls": "refused",
+   "construct": "WITH RECURSIVE"
+  },
+  {
+   "line": 679,
+   "query": "d9841ad7b4a6d2c9",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 703,
+   "query": "d96d932dd0a58c73",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 723,
+   "query": "0ca5e426b062025e",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 738,
+   "query": "74ed44170e4c59da",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 755,
+   "query": "dbcdb92a60a33923",
+   "cls": "refused",
+   "construct": "WITH RECURSIVE"
+  },
+  {
+   "line": 769,
+   "query": "50fc774fe80e4898",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 786,
+   "query": "bf551e5c88e04c1a",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 803,
+   "query": "228f0455b72f5f4d",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 825,
+   "query": "859f53f016c62866",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 842,
+   "query": "3c2d08882389aeb3",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 875,
+   "query": "ffb7115b10df9947",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 905,
+   "query": "323297ec32b33997",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 930,
+   "query": "55b56861c0179525",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 957,
+   "query": "cdf6e1cccb68d237",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 979,
+   "query": "772886501424602d",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 1006,
+   "query": "049bc5353136c204",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 1028,
+   "query": "b0fdac6e50e47f7d",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 1050,
+   "query": "76cbb418eff241e7",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 1077,
+   "query": "702bd4df5316915d",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 1098,
+   "query": "4e79c12b5a5098b8",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 1125,
+   "query": "6c119833a8b85c5a",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 1146,
+   "query": "8abce3636fbd8d4d",
+   "cls": "refused",
+   "construct": "function sum"
+  },
+  {
+   "line": 1163,
+   "query": "97588a7a03897fb6",
+   "cls": "refused",
+   "construct": "WITH RECURSIVE"
+  },
+  {
+   "line": 1193,
+   "query": "7d624541da3d5d16",
+   "cls": "skipped",
+   "reason": "setup: rv not read"
+  },
+  {
+   "line": 1239,
+   "query": "701e6489037fbac1",
+   "cls": "skipped",
+   "reason": "setup: rt not read"
+  },
+  {
+   "line": 1287,
+   "query": "190aa950c442e7b3",
+   "cls": "skipped",
+   "reason": "setup: rt2 not read"
+  },
+  {
+   "line": 1322,
+   "query": "e0ab5350ecc48484",
+   "cls": "refused",
+   "construct": "WITH RECURSIVE"
+  },
+  {
+   "line": 1352,
+   "query": "4d2e237673fe7b7d",
+   "cls": "refused",
+   "construct": "WITH RECURSIVE"
+  },
+  {
+   "line": 1376,
+   "query": "2785a7cdc4ed6c0d",
+   "cls": "refused",
+   "construct": "WITH RECURSIVE"
+  },
+  {
+   "line": 1409,
+   "query": "dc639b726bd590bd",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 1433,
+   "query": "09120f2f8db095a7",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 1473,
+   "query": "ab30bfa88a2bb2f4",
+   "cls": "refused",
+   "construct": "function concat"
+  },
+  {
+   "line": 1500,
+   "query": "7edace97ec2a91de",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 1520,
+   "query": "d271b7457668d274",
+   "cls": "refused",
+   "construct": "WITH RECURSIVE"
+  },
+  {
+   "line": 1552,
+   "query": "bd449b7272da6031",
+   "cls": "refused",
+   "construct": "WITH RECURSIVE"
+  },
+  {
+   "line": 1635,
+   "query": "ebca929ca6863a1b",
+   "cls": "refused",
+   "construct": "WITH RECURSIVE"
+  },
+  {
+   "line": 1664,
+   "query": "5e8dc24bee17c074",
+   "cls": "refused",
+   "construct": "WITH RECURSIVE"
+  },
+  {
+   "line": 1684,
+   "query": "699aefee64435924",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 1709,
+   "query": "72910a485351290f",
+   "cls": "refused",
+   "construct": "WITH RECURSIVE"
+  },
+  {
+   "line": 1742,
+   "query": "43e1dede55297704",
+   "cls": "refused",
+   "construct": "WITH RECURSIVE"
+  },
+  {
+   "line": 1759,
+   "query": "f32f9e6acc1d9ddc",
+   "cls": "refused",
+   "construct": "WITH RECURSIVE"
+  },
+  {
+   "line": 1776,
+   "query": "e26c3604da597f21",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 1803,
+   "query": "e26c3604da597f21",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 1830,
+   "query": "20f40b9f3a33340e",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 1849,
+   "query": "61089dbf4fbc774d",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 1867,
+   "query": "e1f4a869f8f595a0",
+   "cls": "refused",
+   "construct": "function try_cast"
+  },
+  {
+   "line": 1885,
+   "query": "2e3ee82e0613088c",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 1903,
+   "query": "d7a5329939a83084",
+   "cls": "refused",
+   "construct": "function randstr"
+  },
+  {
+   "line": 1921,
+   "query": "290fcfd5ee605db9",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 1939,
+   "query": "0a1091c9dffacbd7",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 1957,
+   "query": "b4ddc7e9e9241572",
+   "cls": "refused",
+   "construct": "function try_cast"
+  },
+  {
+   "line": 1973,
+   "query": "13945e23b7d359a3",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 1993,
+   "query": "fbd979071545114e",
+   "cls": "refused",
+   "construct": "function try_cast"
+  },
+  {
+   "line": 2010,
+   "query": "d7003b64913ee57e",
+   "cls": "refused",
+   "construct": "WITH RECURSIVE"
+  },
+  {
+   "line": 2047,
+   "query": "f09afb187b886905",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 2060,
+   "query": "61cec3f5d89283df",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 2073,
+   "query": "d4824da9e27ac3f5",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 2141,
+   "query": "daf40bef3f67786f",
+   "cls": "refused",
+   "construct": "function try_cast"
+  },
+  {
+   "line": 2159,
+   "query": "1eeb71f9a1511b77",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 2176,
+   "query": "3787d822df6ead78",
+   "cls": "refused",
+   "construct": "WITH RECURSIVE"
+  },
+  {
+   "line": 2192,
+   "query": "067ff72cfc3a150b",
+   "cls": "refused",
+   "construct": "WITH RECURSIVE"
+  },
+  {
+   "line": 2208,
+   "query": "7dff7bcf89dbe7b0",
+   "cls": "refused",
+   "construct": "WITH RECURSIVE"
+  },
+  {
+   "line": 2225,
+   "query": "c39647f12a62e797",
+   "cls": "refused",
+   "construct": "WITH RECURSIVE"
+  },
+  {
+   "line": 2242,
+   "query": "bfac38cc192b62df",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  }
+ ]
+}

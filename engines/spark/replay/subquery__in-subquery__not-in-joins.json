@@ -1,0 +1,51 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/subquery/in-subquery/not-in-joins.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/subquery/in-subquery/not-in-joins.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 6
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 63,
+   "query": "942ceb97c0a9d598",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 86,
+   "query": "8d8f50882360f8d1",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 118,
+   "query": "ab08466a4e3c9f5d",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 150,
+   "query": "ab4a4c600473b997",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 177,
+   "query": "cf941579aad1f5ca",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 198,
+   "query": "2839b36da57fb390",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  }
+ ]
+}

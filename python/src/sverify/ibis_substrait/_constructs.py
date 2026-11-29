@@ -6,7 +6,8 @@ writes `collect`. A refusal of an operation not listed here sets no construct.
 
 from typing import Any
 
-#: Ibis aggregate and window operation classes, by the method the user calls.
+#: Ibis operation classes, by the method the user calls: aggregates, windows, and the
+#: scalar ones a refusal names.
 OP_METHODS = {
     "All": "all",
     "Any": "any",
@@ -19,6 +20,7 @@ OP_METHODS = {
     "BitAnd": "bit_and",
     "BitOr": "bit_or",
     "BitXor": "bit_xor",
+    "Ceil": "ceil",
     "Correlation": "corr",
     "DateFromYMD": "date",
     "DateNow": "today",
@@ -30,6 +32,7 @@ OP_METHODS = {
     "CumeDist": "cume_dist",
     "DenseRank": "dense_rank",
     "First": "first",
+    "Floor": "floor",
     "GroupConcat": "group_concat",
     "Lag": "lag",
     "Last": "last",
@@ -45,6 +48,7 @@ OP_METHODS = {
     "PercentRank": "percent_rank",
     "Quantile": "quantile",
     "MinRank": "rank",
+    "Round": "round",
     "RowNumber": "row_number",
     "StandardDev": "std",
     "StringToDate": "to_date",

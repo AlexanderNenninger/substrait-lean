@@ -1,0 +1,87 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/subquery/subquery-offset.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/subquery/subquery-offset.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 8,
+  "skipped": 4
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 50,
+   "query": "fc402547872a9cdf",
+   "cls": "refused",
+   "construct": "function exists"
+  },
+  {
+   "line": 58,
+   "query": "b05eb1b0c3b32bcf",
+   "cls": "refused",
+   "construct": "LATERAL"
+  },
+  {
+   "line": 66,
+   "query": "c552290e07f5465e",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 74,
+   "query": "958d06754393bb63",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 82,
+   "query": "5f9dcb7be1610b84",
+   "cls": "refused",
+   "construct": "function exists"
+  },
+  {
+   "line": 90,
+   "query": "79d58ee86340ee2b",
+   "cls": "refused",
+   "construct": "LATERAL"
+  },
+  {
+   "line": 98,
+   "query": "387570f45731881f",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 106,
+   "query": "190ce571e27c1f1a",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 147,
+   "query": "eb91b85c7aa97340",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 163,
+   "query": "728dcd7dcaf85dbc",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 179,
+   "query": "cd04617da8be8955",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 194,
+   "query": "3b8de44c6807a22f",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  }
+ ]
+}

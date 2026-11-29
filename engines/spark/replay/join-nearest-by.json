@@ -1,0 +1,123 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/join-nearest-by.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/join-nearest-by.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 15,
+  "skipped": 3
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 18,
+   "query": "f7805ce6fb571ce1",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 30,
+   "query": "7cc06e46896b06a3",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 42,
+   "query": "be2672b63c69c4bd",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 54,
+   "query": "4e856e665783d943",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 69,
+   "query": "7afc1fa84dafcc25",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 81,
+   "query": "f743bea3cfd3c16e",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 93,
+   "query": "57b59117dea8edd7",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 103,
+   "query": "a5f665c602970151",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 115,
+   "query": "624fc3f84801f77c",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 128,
+   "query": "2db743c840b290db",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 153,
+   "query": "32881cc9349bee47",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 179,
+   "query": "da916e4cc17c86a8",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 205,
+   "query": "9fb7192e3a97c3ec",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 230,
+   "query": "709283eccd7be799",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 243,
+   "query": "ae4e2a883294c22d",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 256,
+   "query": "cab01d5a74c8d59c",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 360,
+   "query": "f7805ce6fb571ce1",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 398,
+   "query": "cfef46f004492f7f",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  }
+ ]
+}

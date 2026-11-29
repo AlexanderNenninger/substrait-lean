@@ -1,0 +1,68 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/column-resolution-aggregate.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/column-resolution-aggregate.sql.out",
+ "summary": {
+  "agree": 1,
+  "disagree": 0,
+  "refused": 4,
+  "skipped": 4
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 18,
+   "query": "ee3d2e3cccb4fa8c",
+   "cls": "refused",
+   "construct": "GROUP BY"
+  },
+  {
+   "line": 34,
+   "query": "0a042e8c3281eb79",
+   "cls": "refused",
+   "construct": "TUPLE"
+  },
+  {
+   "line": 43,
+   "query": "91d7ded9e11838a2",
+   "cls": "refused",
+   "construct": "GROUP"
+  },
+  {
+   "line": 59,
+   "query": "feba9ba72fd3e461",
+   "cls": "skipped",
+   "reason": "error: MISSING_AGGREGATION"
+  },
+  {
+   "line": 75,
+   "query": "3e1192f4338a6505",
+   "cls": "skipped",
+   "reason": "error: MISSING_AGGREGATION"
+  },
+  {
+   "line": 91,
+   "query": "651c824a941f824e",
+   "cls": "skipped",
+   "reason": "error: UNSUPPORTED_FEATURE.LATERAL_COLUMN_ALIAS_IN_GROUP_BY"
+  },
+  {
+   "line": 103,
+   "query": "e16d794ccc78621c",
+   "cls": "skipped",
+   "reason": "error: UNSUPPORTED_FEATURE.LATERAL_COLUMN_ALIAS_IN_GROUP_BY"
+  },
+  {
+   "line": 115,
+   "query": "df18c4ea3b02ba5a",
+   "cls": "agree"
+  },
+  {
+   "line": 123,
+   "query": "dfe0933726f65ab2",
+   "cls": "refused",
+   "construct": "function exists"
+  }
+ ]
+}

@@ -15,12 +15,14 @@ Python: their outside evidence is the replay of Spark's golden files (#2615).
 from __future__ import annotations
 
 import functools
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
+import sqlglot.expressions as sge
 from ibis.backends.sql.datatypes import PySparkType
 
-from sverify.sql_lift import Lifted, Profile, Surface, lift
+from sverify.plan_json import SqlUnsupported
+from sverify.sql_lift import IS_PREDICATES, Lifted, Profile, Surface, lift
 
 #: The `Profile` fields the lift reads from `Profile.spark`, by the (group,
 #: option) of their row in `substrait-check --options`'s `choices.spark`.
@@ -101,7 +103,6 @@ RULES: Mapping[str, str] = {
     "Abs": "spark-int-abs",
     # Strings
     "DPipe": "spark-concat",
-    "Length": "spark-string-plain",
     # Aggregates
     # `count(x)` skips NULLs and is 0 on no rows (spark-sum-int, second note).
     "Count": "spark-sum-int",
@@ -128,13 +129,15 @@ SYNTAX = frozenset(
 )
 
 
+#: The predicates Spark binds looser than a comparison: all of its grammar's
+#: (`predicate`), which apply to the whole comparison on their left, so
+#: `a = b IN (x)` is `(a = b) IN (x)` (SG-14).
+LOOSE = IS_PREDICATES | {"In", "Between", "Like", "ILike", "RegexpLike"}
+
+
 def _count_of_nothing(tree: Any) -> Any:
     """Refuse `count()`: Spark 4.3 counts no argument as 0 (the golden file
     `count.sql.out` L127), where the lift reads it as `count(*)`."""
-    import sqlglot.expressions as sge
-
-    from sverify.plan_json import SqlUnsupported
-
     for node in tree.find_all(sge.Count):
         if node.this is None and not node.expressions:
             raise SqlUnsupported(
@@ -143,6 +146,32 @@ def _count_of_nothing(tree: Any) -> Any:
                 construct="function count",
             )
     return tree
+
+
+#: Tokens that end an operand: a `+` after any other is a unary plus.
+_OPERAND_ENDS = frozenset(
+    {"NUMBER", "STRING", "VAR", "IDENTIFIER", "R_PAREN", "R_BRACKET", "NULL", "TRUE", "FALSE"}
+)
+
+
+def _check_unary_plus(query: str, tokens: Sequence[Any]) -> None:
+    """Refuse a unary `+`: SQLGlot drops it (SG-12), where Spark reads
+    `+ '1'` as the double 1.0 (the golden file `promoteStrings.sql.out`
+    L3838)."""
+    from sverify.plan_json import SqlUnsupported
+
+    prev = None
+    for t in tokens:
+        if t.token_type.name == "PLUS" and (
+            prev is None or prev.token_type.name not in _OPERAND_ENDS
+        ):
+            raise SqlUnsupported(
+                "a unary + is not read in Spark SQL: SQLGlot drops it, where Spark casts a "
+                "string under it to a double (SG-12)",
+                hint="write the value without the +, or CAST it to the type you mean",
+                construct="unary +",
+            )
+        prev = t
 
 
 def values(t: Any) -> bool:
@@ -184,7 +213,9 @@ def spark_sql() -> Surface:
         coerces=coerces,
         orders=orders,
         case_sensitive=True,
+        loose=LOOSE,
         rewrites=(_count_of_nothing,),
+        checks=(_check_unary_plus,),
     )
 
 

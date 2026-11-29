@@ -1,0 +1,81 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/order-by-nulls-ordering.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/order-by-nulls-ordering.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 4,
+  "skipped": 7
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 19,
+   "query": "5ae39985b5bb2ea1",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 39,
+   "query": "b260bfb3cef3dd7e",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 59,
+   "query": "70a485122b92ece3",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 79,
+   "query": "6787d3e0526505a8",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 99,
+   "query": "3ace562f80385b62",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 115,
+   "query": "b62b7ad4494613f1",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 131,
+   "query": "dab93630e5ea433c",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 147,
+   "query": "3b5707b7060b5fd6",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 201,
+   "query": "f8fc509dbcfdf1be",
+   "cls": "skipped",
+   "reason": "setup: spark_10747_mix not read"
+  },
+  {
+   "line": 216,
+   "query": "059192f56b406749",
+   "cls": "skipped",
+   "reason": "setup: spark_10747_mix not read"
+  },
+  {
+   "line": 231,
+   "query": "637fa60cbdd2deea",
+   "cls": "skipped",
+   "reason": "setup: spark_10747_mix not read"
+  }
+ ]
+}

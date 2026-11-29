@@ -1,0 +1,83 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/view-schema-binding-config.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/view-schema-binding-config.sql.out",
+ "summary": {
+  "agree": 4,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 8
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 246,
+   "query": "69ad825bdb361237",
+   "cls": "agree"
+  },
+  {
+   "line": 301,
+   "query": "69ad825bdb361237",
+   "cls": "skipped",
+   "reason": "setup: v not read"
+  },
+  {
+   "line": 378,
+   "query": "69ad825bdb361237",
+   "cls": "agree"
+  },
+  {
+   "line": 443,
+   "query": "69ad825bdb361237",
+   "cls": "skipped",
+   "reason": "setup: v not read"
+  },
+  {
+   "line": 526,
+   "query": "69ad825bdb361237",
+   "cls": "agree"
+  },
+  {
+   "line": 591,
+   "query": "69ad825bdb361237",
+   "cls": "skipped",
+   "reason": "setup: v not read"
+  },
+  {
+   "line": 656,
+   "query": "69ad825bdb361237",
+   "cls": "skipped",
+   "reason": "setup: v not read"
+  },
+  {
+   "line": 694,
+   "query": "69ad825bdb361237",
+   "cls": "skipped",
+   "reason": "setup: v not read"
+  },
+  {
+   "line": 735,
+   "query": "69ad825bdb361237",
+   "cls": "skipped",
+   "reason": "setup: v not read"
+  },
+  {
+   "line": 813,
+   "query": "69ad825bdb361237",
+   "cls": "agree"
+  },
+  {
+   "line": 860,
+   "query": "69ad825bdb361237",
+   "cls": "skipped",
+   "reason": "setup: v not read"
+  },
+  {
+   "line": 918,
+   "query": "69ad825bdb361237",
+   "cls": "skipped",
+   "reason": "setup: v not read"
+  }
+ ]
+}

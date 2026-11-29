@@ -78,16 +78,6 @@ abbrev Substrait.polarsOn.ffloor : Substrait.UnEntry Substrait.Profile.polars Su
   Substrait.UnEntry.native Substrait.UnFn.ffloor
   (Substrait.Lowering.un_agree_of_eq Substrait.polarsOn.ffloor_native)
 
-theorem Substrait.polarsOn.froundTo_native : ∀ (d : Int) (x : Substrait.Value),
-  Substrait.Profile.un Substrait.Profile.polars (Substrait.UnFn.froundTo d) x =
-    Substrait.Profile.un Substrait.Profile.reference (Substrait.UnFn.froundTo d) x := by
-  native_tac
-
-abbrev Substrait.polarsOn.froundTo : (d : Int) → Substrait.UnEntry Substrait.Profile.polars (Substrait.UnFn.froundTo d) :=
-  fun d =>
-  Substrait.UnEntry.native (Substrait.UnFn.froundTo d)
-    (Substrait.Lowering.un_agree_of_eq (Substrait.polarsOn.froundTo_native d))
-
 theorem Substrait.polarsOn.ftoi_native : ∀ (x : Substrait.Value),
   Substrait.Profile.un Substrait.Profile.polars Substrait.UnFn.ftoi x =
     Substrait.Profile.un Substrait.Profile.reference Substrait.UnFn.ftoi x := by
@@ -691,15 +681,6 @@ theorem Substrait.polarsOn.concat_native : ∀ (x y : Substrait.Value),
 abbrev Substrait.polarsOn.concat : Substrait.BinEntry Substrait.Profile.polars Substrait.BinFn.concat :=
   Substrait.BinEntry.native Substrait.BinFn.concat
   (Substrait.Lowering.bin_agree_of_eq Substrait.polarsOn.concat_native)
-
-theorem Substrait.polarsOn.strpos_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.polars Substrait.BinFn.strpos x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.strpos x y := by
-  native_tac
-
-abbrev Substrait.polarsOn.strpos : Substrait.BinEntry Substrait.Profile.polars Substrait.BinFn.strpos :=
-  Substrait.BinEntry.native Substrait.BinFn.strpos
-  (Substrait.Lowering.bin_agree_of_eq Substrait.polarsOn.strpos_native)
 
 theorem Substrait.polarsOn.startsWith_native : ∀ (x y : Substrait.Value),
   Substrait.Profile.bin Substrait.Profile.polars Substrait.BinFn.startsWith x y =

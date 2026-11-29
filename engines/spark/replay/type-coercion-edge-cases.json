@@ -1,0 +1,33 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/type-coercion-edge-cases.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/type-coercion-edge-cases.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 1,
+  "skipped": 2
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 10,
+   "query": "95617e55ef149f70",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 18,
+   "query": "1fc93580f5b1f1e0",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 43,
+   "query": "84171cfd7494bb12",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  }
+ ]
+}

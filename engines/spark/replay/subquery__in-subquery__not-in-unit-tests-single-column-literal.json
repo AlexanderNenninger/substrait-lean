@@ -1,0 +1,39 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/subquery/in-subquery/not-in-unit-tests-single-column-literal.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/subquery/in-subquery/not-in-unit-tests-single-column-literal.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 4,
+  "skipped": 0
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 13,
+   "query": "3a0f7ee1b06df85c",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 23,
+   "query": "d3bcb638dcb866e2",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 34,
+   "query": "138bc231d44d274a",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 45,
+   "query": "0b1fb82e799ecbb0",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  }
+ ]
+}

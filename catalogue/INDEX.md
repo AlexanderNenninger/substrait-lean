@@ -12,7 +12,7 @@ Checker: ✓ verified, ✗ rejected by `substrait-check`, – fails before a pla
 | clickbench-q09 | [ClickBench Q9: regions by distinct users](https://github.com/ClickHouse/ClickBench/blob/main/datafusion/queries.sql) | ✓ | NPDS |  |
 | clickbench-q13 | [ClickBench Q13: most frequent search phrases](https://github.com/ClickHouse/ClickBench/blob/main/datafusion/queries.sql) | ✓ | NPDS |  |
 | clickbench-q21 | [ClickBench Q21: search phrases leading to Google URLs](https://github.com/ClickHouse/ClickBench/blob/main/datafusion/queries.sql) | ✓ | NPDS |  |
-| clickbench-q28 | [ClickBench Q28: referring domains by average URL length](https://github.com/ClickHouse/ClickBench/blob/main/datafusion/queries.sql) | ✓ | ND |  |
+| clickbench-q28 | [ClickBench Q28: referring domains by average URL length](https://github.com/ClickHouse/ClickBench/blob/main/datafusion/queries.sql) | ✓ | NPD |  |
 | clickbench-q37 | [ClickBench Q37: most visited URLs of a site in a month](https://github.com/ClickHouse/ClickBench/blob/main/datafusion/queries.sql) | ✓ | NPDS |  |
 | clickbench-q42 | [ClickBench Q42: page views per minute, paginated](https://github.com/ClickHouse/ClickBench/blob/main/datafusion/queries.sql) | ✓ | NPDS |  |
 

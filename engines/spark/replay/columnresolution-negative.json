@@ -1,0 +1,111 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/columnresolution-negative.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/columnresolution-negative.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 16
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 66,
+   "query": "f16080bf4f8c9d0e",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 89,
+   "query": "3daeeedf0cd4cd82",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 112,
+   "query": "f86bb8ce6a3d6dda",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 135,
+   "query": "1b0d3e19e939e375",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 158,
+   "query": "aec4b02570dc2727",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 189,
+   "query": "f16080bf4f8c9d0e",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 212,
+   "query": "3daeeedf0cd4cd82",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 235,
+   "query": "1b0d3e19e939e375",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 258,
+   "query": "aec4b02570dc2727",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 281,
+   "query": "be8cb72fe4923756",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 320,
+   "query": "82e7a6587d7d991c",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 343,
+   "query": "e9cb05d9014e3d1f",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 366,
+   "query": "5157306a7b65cf6f",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 397,
+   "query": "8b0e9310a52e68e0",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 452,
+   "query": "ed42afb18f8b42fd",
+   "cls": "skipped",
+   "reason": "setup: v1 not read"
+  },
+  {
+   "line": 503,
+   "query": "1c7beaaea4fee999",
+   "cls": "skipped",
+   "reason": "setup: v2 not read"
+  }
+ ]
+}

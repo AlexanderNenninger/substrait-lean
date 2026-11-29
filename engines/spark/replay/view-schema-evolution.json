@@ -1,0 +1,112 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/view-schema-evolution.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/view-schema-evolution.sql.out",
+ "summary": {
+  "agree": 5,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 12
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 34,
+   "query": "69ad825bdb361237",
+   "cls": "agree"
+  },
+  {
+   "line": 89,
+   "query": "69ad825bdb361237",
+   "cls": "skipped",
+   "reason": "setup: v not read"
+  },
+  {
+   "line": 144,
+   "query": "69ad825bdb361237",
+   "cls": "skipped",
+   "reason": "setup: v not read"
+  },
+  {
+   "line": 208,
+   "query": "69ad825bdb361237",
+   "cls": "agree"
+  },
+  {
+   "line": 255,
+   "query": "69ad825bdb361237",
+   "cls": "skipped",
+   "reason": "setup: v not read"
+  },
+  {
+   "line": 317,
+   "query": "69ad825bdb361237",
+   "cls": "agree"
+  },
+  {
+   "line": 372,
+   "query": "69ad825bdb361237",
+   "cls": "skipped",
+   "reason": "setup: v not read"
+  },
+  {
+   "line": 427,
+   "query": "69ad825bdb361237",
+   "cls": "skipped",
+   "reason": "setup: v not read"
+  },
+  {
+   "line": 490,
+   "query": "69ad825bdb361237",
+   "cls": "agree"
+  },
+  {
+   "line": 537,
+   "query": "69ad825bdb361237",
+   "cls": "skipped",
+   "reason": "setup: v not read"
+  },
+  {
+   "line": 595,
+   "query": "69ad825bdb361237",
+   "cls": "skipped",
+   "reason": "setup: v not read"
+  },
+  {
+   "line": 731,
+   "query": "69ad825bdb361237",
+   "cls": "skipped",
+   "reason": "setup: v not read"
+  },
+  {
+   "line": 809,
+   "query": "69ad825bdb361237",
+   "cls": "skipped",
+   "reason": "setup: v not read"
+  },
+  {
+   "line": 887,
+   "query": "69ad825bdb361237",
+   "cls": "skipped",
+   "reason": "setup: v not read"
+  },
+  {
+   "line": 958,
+   "query": "69ad825bdb361237",
+   "cls": "agree"
+  },
+  {
+   "line": 982,
+   "query": "69ad825bdb361237",
+   "cls": "skipped",
+   "reason": "setup: v not read"
+  },
+  {
+   "line": 1069,
+   "query": "69ad825bdb361237",
+   "cls": "skipped",
+   "reason": "setup: v not read"
+  }
+ ]
+}

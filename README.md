@@ -2,16 +2,20 @@
 
 A formal model of [Substrait](https://substrait.io) relational plans in
 [Lean 4](https://lean-lang.org), and `sverify`, a Python package built on it.
+This README is for people working on the project. Users start at
+[python/README.md](python/README.md), which is also sverify's PyPI page.
+
 Sverify proves a data pipeline's contracts before it runs, gets the same
 result on DuckDB, Polars and Spark up to the plan's stated tolerance, and keeps
-it up to date from Delta Lake and Iceberg change feeds. Sverify proves the
-agreement against a model of each engine's scalar functions, from the
-checker's own report (`check_proved_on`): for a plan without open measures
-(`closed`), on DuckDB a guard-free report without issues under the reference,
-on Polars and Spark a guard-free one. That the models match the engines
-rests on tests ([what is proved](docs/proved-theorems.md), [what is trusted](docs/trusted-base.md)). [How this project is built](docs/how-this-is-built.md) says who writes it and what you can check yourself. This README is for people working on the
-project. Users start at [python/README.md](python/README.md), which is also
-sverify's PyPI page.
+it up to date from Delta Lake and Iceberg change feeds. It proves that
+agreement against a model of each engine's scalar functions, where the
+checker's own report allows it (`check_proved_on`): for a plan without open
+measures (`closed`), a guard-free report on Polars and Spark, and on DuckDB a
+guard-free report without issues under the reference. That the models match
+the engines rests on tests ([what is proved](docs/proved-theorems.md),
+[what is trusted](docs/trusted-base.md)).
+[How this project is built](docs/how-this-is-built.md) says who writes it and
+what you can check yourself.
 
 We aim to make sverify an assistant that makes data engineering more joyful:
 fewer 3 a.m. pages over an unexpected NULL, fewer afternoons spent finding out
@@ -22,11 +26,12 @@ Sverify is a working prototype of a pipeline tool: it proves contracts and runs 
 
 ## Principles
 
-Sverify's Lean core does a superset of operations, and profiles refine it:
-the reference, Substrait's and one per engine
-([core, profiles and engines](docs/core-semantics.md#core-profiles-and-engines)). Sverify checks every plan against
-the reference profile, and describes each engine by how it differs from
-that reference. Four principles
+Sverify's Lean core leaves open every point where engines or Substrait
+differ, and profiles narrow it: the reference, Substrait's and one per engine
+([core, profiles and engines](docs/core-semantics.md#core-profiles-and-engines)).
+Sverify checks a plan under the reference profile unless it is asked for
+another, and describes each engine by how it differs from that reference.
+Four principles
 decide what the reference does: it follows Substrait, takes the least
 surprising choice where Substrait is silent, can be followed by every engine
 with reasonable effort, and keeps optimizations provable. They are stated,
@@ -36,7 +41,7 @@ with what each means in practice, in
 Engine quirks belong in the engine profiles ([engine-profiles.md](docs/engine-profiles.md)).
 Changing the reference is a breaking change.
 
-Sverify builds on a lot of prior work, from Substrait, Lean and DuckDB to research on SQL semantics, incremental views and floating point. [prior-work.md](docs/prior-work.md) credits it and places sverify next to related tools.
+Sverify builds on prior work, from Substrait, Lean and DuckDB to research on SQL semantics, incremental views and floating point. [prior-work.md](docs/prior-work.md) credits it and places sverify next to related tools.
 
 ## How the parts fit
 
@@ -68,14 +73,14 @@ SQL string ─► SQLGlot lift ────────────────�
 |---|---|
 | `core/` | The Lean core, `Sverify.Core`: values, expressions, `Rel.eval` and the options; it imports only Lean |
 | `analysis/` | `Sverify.Analysis`: what the checker proves of a plan under the core, with no engine in it |
-| `engines/` | `Sverify.Engines`, what every engine shares in Lean; and one directory per engine package (`polars/`, `spark/`), each a Python distribution with its plugin, facts and probes |
+| `engines/` | `Sverify.Engines`, what every engine shares in Lean; and one directory per engine package (`duckdb/`, `polars/`, `spark/`, released as `sverify-duckdb`, `sverify-polars` and `sverify-spark`), each a Python distribution with its plugin, facts and probes |
 | `SubstraitLean/`, `Main.lean` | The profiles, lowerings and lifts, the checker's modes and the `substrait-check` CLI ([the files](#the-lean-project)) |
-| `python/src/sverify/` | The package: `contracts`, `nodes`, `incremental`, `io/`, `sql/` (SQL per dialect), `sql_lift`, `ibis_substrait/` (vendored producer), `profiles` (the engine plugins), `duckdb_engine.py`, `testing`, `pytest_plugin` |
+| `python/src/sverify/` | The package: `contracts`, `nodes`, `incremental`, `io/`, `sql/` (SQL per dialect), `sql_lift`, `ibis_substrait/` (vendored producer), `profiles` (the engine plugins), `duckdb_engine.py`, `testing`, `pytest_plugin`; Delta and Iceberg IO, sharding, the DuckDB runner and the Snowflake SQL ([the engines](docs/stability.md#engines)) |
 | `python/tools/sverify_dev/` | Development tools: the Ibis coverage harness, the catalogue runner, fuzzers, the sqllogictest replay |
 | `python/tests/` | The Python tests: differential tests against `Rel.eval`, golden SQL snapshots, README examples |
 | `tests/` | Golden tests of the CLI (`tests/run.sh`, plans in `tests/fixtures`) and lowering expectations |
 | `notebooks/` | The tour, in [marimo](https://marimo.io) ([below](#the-tour)) |
-| `catalogue/` | 139 real analytical queries (TPC-H, TPC-DS, SSB, ClickBench, JOB, H2O and more), probed against the checker and the engines; [findings](catalogue/FINDINGS.md) |
+| `catalogue/` | 139 real analytical queries (TPC-H, TPC-DS, SSB, ClickBench, JOB, H2O, practitioner, IoT and finance idioms), probed against the checker and the engines; [findings](catalogue/FINDINGS.md) |
 | `characterization/` | How engine facts are judged: the areas, the fact schema and the oracle-A baseline. The facts are in `engines/<engine>/facts/`: one JSON document per fact, a diff against the reference profile, with provenance ([DuckDB's facts](engines/duckdb/facts/)) |
 | `dbt/` | `sverify-dbt`, which checks a dbt project's tests and contracts ([dbt/README.md](dbt/README.md)) |
 | `templates/` | A template repository for pipelines ([templates/pipelines/README.md](templates/pipelines/README.md)) |
@@ -100,7 +105,13 @@ explanations ([docs/how-it-works.md](docs/how-it-works.md),
 [docs/proofs.md](docs/proofs.md),
 [docs/coverage-targets.md](docs/coverage-targets.md),
 [docs/layers.md](docs/layers.md)).
-[python/README.md](python/README.md) is the user's entry. How engine facts
+
+[docs/optimizations.md](docs/optimizations.md) covers the proved
+optimizations beyond incremental maintenance: what engines already do, what
+is proved and what is next. [docs/coverage.md](docs/coverage.md) has the
+table of the Ibis operations that reach the checker and the engines that run
+their plans; the `Generated files` workflow rewrites it on `main` after every
+merge. How engine facts
 are judged is in [characterization/README.md](characterization/README.md), and
 the refresh protocol, specified and proved in Lean, in [docs/refresh-findings.md](docs/refresh-findings.md).
 
@@ -117,22 +128,7 @@ runtime errors, delta plans, sharding), then the parser and writer, which are
 trusted code.
 
 [docs/proofs.md](docs/proofs.md) maps every Lean module to its job and
-names the theorems each guarantee rests on. The rest of the repository:
-
-| File | Contents |
-|---|---|
-| `python/` | `sverify`: contracts, incremental views, pipelines, Delta/Iceberg IO, sharding; the DuckDB runner and the Snowflake SQL ([the engines](docs/stability.md#engines)); differential tests |
-| `engines/polars/`, `engines/spark/` | `sverify-polars` and `sverify-spark`, the Polars and Spark engines as packages of their own |
-| `notebooks/` | The tour: three workflows and three guides (marimo) |
-| `tests/` | Golden tests of the CLI (`tests/run.sh`, plans in `tests/fixtures`) |
-| `docs/optimizations.md` | Proved optimizations beyond incremental maintenance: what engines already do, what is proved, what is next |
-| `catalogue/` | 139 real analytical queries (TPC-H, TPC-DS, SSB, ClickBench, JOB, H2O, practitioner, IoT and finance idioms), probed against the checker and the engines; [`FINDINGS.md`](catalogue/FINDINGS.md) |
-
-## Ibis coverage
-
-[docs/coverage.md](docs/coverage.md) has the table of the Ibis operations that
-reach the checker and the engines that run their plans, which the
-`Generated files` workflow rewrites on `main` after every merge.
+names the theorems each guarantee rests on.
 
 ## Development
 
@@ -143,6 +139,10 @@ rustup is to Rust, or uv to Python), and Java 17 or 21 for the Spark tests:
 ```bash
 # skip: installs software on the reader's machine
 brew install uv          # or: curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+```bash
+# skip: installs software on the reader's machine
+curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh
 ```
 ```bash
 # skip: installs software on the reader's machine
@@ -157,10 +157,6 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 ```
 
 Without a JVM the Spark tests are skipped and everything else runs.
-```bash
-# skip: installs software on the reader's machine
-curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh
-```
 
 Open a new terminal so `lake` (Lean's build tool) is on your PATH, then run, from
 the project root:

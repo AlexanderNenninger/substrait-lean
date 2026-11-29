@@ -2,12 +2,11 @@
 
 Sverify proves what a data transformation promises before any data runs,
 takes the proof to DuckDB, Polars and Spark, and keeps the result up to date
-from the changes. This page goes from the install to a proved plan exported
-for any Substrait consumer, in ten steps, each a step up from the one
-before. Steps 1 to 3, a contract, SQL and the preconditions a plan needs, are
-the first hour; steps 4 to 10 go further, into engines, doubles, sinks, profiles and
-Substrait consumers, and each can wait. Then it lists what goes wrong without a checker, sketches how the
-checker works, and points to the tour and the task pages.
+from the changes. Ten steps lead from the install to a proved plan exported
+for any Substrait consumer, each building on the one before. Steps 1 to 3, a
+contract, SQL and the preconditions a plan needs, are the first hour; steps 4
+to 10 go further, into engines, doubles, sinks, profiles and Substrait
+consumers, and each can wait.
 
 The inputs are a few rows in memory. Every Python block runs as written, in
 order: `python/tests/test_readme.py` runs them and checks each printed line
@@ -22,14 +21,11 @@ pip install sverify                 # verifies only, runs no engine
 ```
 
 The `duckdb` extra runs plans on DuckDB and maintains views incrementally;
-the core verifies contracts and writes SQL for DuckDB, Snowflake and Spark.
-The other extras add `polars`, `spark` (needs Java 17
-or 21), `delta`, `iceberg`, `flight`, `testing`, `odcs` and `openlineage`;
-`all` brings every one of them. `polars` and `spark` install the engine packages `sverify-polars`
-and `sverify-spark` with their runtimes. Wheels bundle the Lean checker as a
-small native binary, so you need no Lean toolchain; they exist for Linux
-(x86_64, aarch64) and macOS (arm64), Python 3.12 and later.
-[python/README.md](../python/README.md) has the nightly builds.
+the core verifies contracts and writes SQL for DuckDB and Snowflake. Wheels
+bundle the Lean checker as a small native binary, so you need no Lean
+toolchain; they exist for Linux (x86_64, aarch64) and macOS (arm64), Python
+3.12 and later. [Install](how-to-install.md) lists the other extras and the
+nightly builds.
 
 ## What sverify does for you
 
@@ -100,7 +96,7 @@ print(unit_prices.report)
 #   orders: no two rows share id
 ```
 
-[How to](how-to-contracts.md#contracts) has the rest of the report and what
+[Contracts](how-to-contracts.md) has the rest of the report and what
 happens when a postcondition doesn't follow.
 
 ## 2. SQL through `sv.verify`
@@ -200,8 +196,7 @@ where none applies. The route names the plan's class on that engine:
 (equal under lenses the postcondition states, a float tolerance
 included), `shim` (after shims proved against the model of the engine's
 functions) or `refused`
-([how a route is chosen](verifying.md),
-[route classes](verifying.md)).
+([how a route is chosen](verifying.md), with its classes).
 
 ```python
 con.put("orders", pa.table({"id": [1, 2, 3], "qty": [4, 5, 2], "total": [100, 250, 30]}))
@@ -338,8 +333,7 @@ across only where Polars's choices are within DuckDB's on every option the
 plan reads (the checker's transfer check, proved in [proved-theorems.md](proved-theorems.md)), and
 names the options and facts where they are not. A comparison reads `zero_sign`,
 where DuckDB gives one zero and Polars IEEE's two, so a filter on a double
-fails the transfer check. A re-check under Polars's profile would take it, and
-the checker cannot do that yet:
+fails the transfer check:
 
 ```python
 t = con.table("orders")
@@ -371,7 +365,7 @@ The transfer check fails on the comparison's zero and the division's options. A
 re-check would prove the plan again under Polars's profile, which the checker
 cannot do yet, so the
 refusal names the reference as the way: it runs on Polars with the shim of
-example 4. [engine-profiles.md](engine-profiles.md) describes the
+step 4. [engine-profiles.md](engine-profiles.md) describes the
 profiles, and `substrait-check --dependencies` lists a plan's options with
 each profile's choice.
 
@@ -402,7 +396,7 @@ saturate), and the check compares the profiles option by option, so the
 proof does not carry over even where the bound on `total` rules overflow
 out. `substrait-check --profile-diff` lists every option
 where the two profiles differ, published in
-[core-semantics.md](core-and-profiles.md#substraits-profile). Gaps like this
+[Substrait's profile](core-and-profiles.md#substraits-profile). Gaps like this
 one, which Substrait could close with an option, are on the
 [upstream ledger](https://alexandernenninger.github.io/substrait-lean/ledgers/spec-gaps.html) as `ST` entries.
 
@@ -487,14 +481,15 @@ except ExportError as e:
 
 `"apply"`, the default, rewrites the plan so that every conforming consumer
 gives the reference's result; `"annotate"` leaves the plan as written and
-ships the choice as an assumption; `"refuse"` refuses. The
-[How to](how-to-export.md#exporting-to-substrait) lists what the export carries.
+ships the choice as an assumption; `"refuse"` refuses.
+[Exporting to Substrait](how-to-export.md#exporting-to-substrait) lists what
+the export carries.
 
 ## Three complete jobs
 
-Three complete jobs, condensed from the [query catalogue](../catalogue/INDEX.md)
-of 139 real analytical queries, are the first notebooks of the
-[tour](../README.md#the-tour). Each starts from source tables, states and proves a
+The first three notebooks of the [tour](../README.md#the-tour) are complete
+jobs, condensed from the [query catalogue](../catalogue/INDEX.md) of 139 real
+analytical queries. Each starts from source tables, states and proves a
 contract, runs on every engine, keeps up with new data, writes a sink, and
 shows what goes wrong without the checker.
 
@@ -518,7 +513,7 @@ The most common, and what sverify does about each:
 | Integer division | PostgreSQL truncates; DuckDB and Spark give a double; Snowflake a NUMBER with extra scale | truncates on every engine |
 | Division by zero (14 queries) | Snowflake and PostgreSQL raise; DuckDB returns NULL; Polars null or inf | proved impossible, or reported as `may fail` before the job runs |
 | Integer overflow | Polars wraps silently; DuckDB raises; Snowflake's NUMBER(38) doesn't overflow | an error at the declared width, reported as `may fail` unless a precondition rules it out; at the probed versions DuckDB and Spark raise there ([DuckDB](../engines/duckdb/facts/duckdb-R15-int-arith.json), [Spark](../engines/spark/facts/spark-int-arith.json)) and Sverify guards Polars ([Polars](../engines/polars/facts/polars-int-arith.json)). A `SUM` that may overflow is assumed to fit (inferred) and checked on the data before the run |
-| NaN | in SQL engines NaN equals itself and is above every number (`NaN > 30` is TRUE); in Python and pandas it compares False | one NaN, as SQL engines have it, on every engine; contracts see it (`~_.v.isnan()` is refused unless proved) |
+| NaN | in SQL engines NaN equals itself and is above every number (`NaN > 30` is TRUE); in Python and pandas it compares False | one NaN, as SQL engines have it, on every engine; contracts see it (`~_.v.isnan()` is refused unless proved; `isnan()` of NULL is NULL, so a column that may be NULL asks for `(~_.v.isnan()).fill_null(True)`) |
 | `NOT IN` with a NULL | standard SQL returns no rows | refused; write an anti join |
 | Guards that don't guard | DuckDB and Polars evaluate both operands of `AND` and `OR`, so `WHERE n <> 0 AND x / n > 1` can still fail; DuckDB evaluates a `CASE`'s constant conditions while it plans the query | the runtime-error analysis only counts guards that hold: a `CASE` branch, `NULLIF`, a filter below a projection ([Guards](how-to-guards.md#guards)); a constant that raises makes the whole plan raise |
 | NULL ordering | PostgreSQL and Snowflake put NULLs last ascending and first descending, DuckDB last both ways, Spark first ascending, a Polars sort first | every `ORDER BY` says where NULLs go |

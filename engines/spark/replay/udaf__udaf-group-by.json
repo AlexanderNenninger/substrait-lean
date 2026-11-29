@@ -1,0 +1,195 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/udaf/udaf-group-by.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/udaf/udaf-group-by.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 30
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 12,
+   "query": "0e7086777bbeb444",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 31,
+   "query": "4d4cc118b2e2e136",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 39,
+   "query": "c27258976963fd11",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 50,
+   "query": "7a2badf975ae57d0",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 66,
+   "query": "a345510e1c47fac4",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 77,
+   "query": "72889c7db3ae5548",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 85,
+   "query": "01a21bbd6c34780d",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 93,
+   "query": "cd15b265df56b6ea",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 101,
+   "query": "bf288460e2abf3bf",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 113,
+   "query": "a701d15a0265bdce",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 129,
+   "query": "a48f75333ac71158",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 140,
+   "query": "9de404fafcdcf1df",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 156,
+   "query": "dc8478324c067f39",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 179,
+   "query": "11cc3e0b82afc769",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 190,
+   "query": "b50cefb9326eab8b",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 199,
+   "query": "00e9d226ebe77375",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 231,
+   "query": "92db49f3a5f334a7",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 255,
+   "query": "11cc3e0b82afc769",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 278,
+   "query": "a3317df71aa511bd",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 286,
+   "query": "62e1f2afbab238b1",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 294,
+   "query": "1e81e54db86b55db",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 302,
+   "query": "77ef401dc4b68e99",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 316,
+   "query": "332424f0fb09d79b",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 337,
+   "query": "77f9d09d28afee6a",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 352,
+   "query": "ec9b6df0e1385e4b",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 367,
+   "query": "70831a04b09e291b",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 382,
+   "query": "4833030d052aabf6",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 397,
+   "query": "48f714a9344e7fbe",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 421,
+   "query": "f940247095a2f5e2",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  },
+  {
+   "line": 429,
+   "query": "f28d738e99c5ae2d",
+   "cls": "skipped",
+   "reason": "settings: user-defined aggregates"
+  }
+ ]
+}

@@ -1,0 +1,63 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/subexp-elimination.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/subexp-elimination.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 5,
+  "skipped": 3
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 12,
+   "query": "4653dcecbf8800c2",
+   "cls": "refused",
+   "construct": "DOT"
+  },
+  {
+   "line": 24,
+   "query": "c11623499288fdc8",
+   "cls": "refused",
+   "construct": "DOT"
+  },
+  {
+   "line": 36,
+   "query": "8ad139e6c2735cf3",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 48,
+   "query": "9a13f936ff0d0082",
+   "cls": "refused",
+   "construct": "DOT"
+  },
+  {
+   "line": 60,
+   "query": "e72f21a7c54adbe9",
+   "cls": "refused",
+   "construct": "DOT"
+  },
+  {
+   "line": 72,
+   "query": "646a0aa439508081",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 84,
+   "query": "72fb5d0d0666701e",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 96,
+   "query": "684e831f5b99a00d",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  }
+ ]
+}

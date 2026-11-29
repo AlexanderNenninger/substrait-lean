@@ -1,0 +1,39 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/session-variable-precedence.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/session-variable-precedence.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 4
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 26,
+   "query": "02968054022d3038",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 34,
+   "query": "b1099b210b24b177",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 42,
+   "query": "891526f89cfb6c79",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 50,
+   "query": "f18dbd01665b9806",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  }
+ ]
+}
