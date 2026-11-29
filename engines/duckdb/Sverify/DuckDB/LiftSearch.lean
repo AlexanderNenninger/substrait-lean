@@ -157,41 +157,41 @@ def evLemmas : Array Name := #[``Substrait.Expr.evalP, ``List.getD_cons_zero, ``
     ``DuckDBSQL.duck_fsub_float, ``DuckDBSQL.duck_fmul_float, ``DuckDBSQL.duck_fpow_float,
     ``DuckDBSQL.duck_fmath_float, ``DuckDBSQL.duck_bin_null_l, ``DuckDBSQL.duck_bin_null_r,
     ``DuckDBSQL.duck_un_null, ``DuckDBSQL.duck_itof, ``duckElementary, ``FMath.isLog, ``duckSign,
-    ``nanCase, ``negInfPow, ``duckNegInfPow, ``isInfCode, ``DuckDBSQL.ref_itof_null, ``DuckDBSQL.ref_fdiv_float,
-    ``DuckDBSQL.ref_fdivIeee_float, ``DuckDBSQL.ref_fdivIeee_null_l, ``DuckDBSQL.ref_fdivIeee_null_r,
-    ``DuckDBSQL.fdiv_of_canon_zero, ``ieeeDivZero, ``DuckDBSQL.ofInt_zero, ``DuckDBSQL.ofInt_pos, ``DuckDBSQL.ofInt_eq_zero, ``DuckDBSQL.fdiv_nan_r, ``DuckDBSQL.fdiv_negNan_r,
-    ``DuckDBSQL.fdiv_nan_l, ``DuckDBSQL.fdiv_negNan_l, ``DuckDBSQL.ref_fmod_float, ``DuckDBSQL.ref_fdiv_null_l, ``DuckDBSQL.ref_fdiv_null_r,
-    ``DuckDBSQL.ref_fmod_null_l, ``DuckDBSQL.ref_fmod_null_r, ``DuckDBSQL.apply_eq_int,
-    ``DuckDBSQL.apply_lt_int, ``DuckDBSQL.apply_eq_float, ``DuckDBSQL.apply_lt_float, ``DuckDBSQL.apply_eq_null_l, ``DuckDBSQL.apply_eq_null_r,
-    ``DuckDBSQL.apply_lt_null_l, ``DuckDBSQL.apply_lt_null_r, ``Lowering.ref_eq, ``Lowering.ref_lt, ``Lowering.ref_greatest, ``Lowering.ref_least,
+    ``nanCase, ``negInfPow, ``duckNegInfPow, ``isInfCode, ``LiftLemmas.ref_itof_null, ``LiftLemmas.ref_fdiv_float,
+    ``LiftLemmas.ref_fdivIeee_float, ``LiftLemmas.ref_fdivIeee_null_l, ``LiftLemmas.ref_fdivIeee_null_r,
+    ``DuckDBSQL.fdiv_of_canon_zero, ``ieeeDivZero, ``LiftLemmas.ofInt_zero, ``LiftLemmas.ofInt_pos, ``LiftLemmas.ofInt_eq_zero, ``LiftLemmas.fdiv_nan_r, ``LiftLemmas.fdiv_negNan_r,
+    ``LiftLemmas.fdiv_nan_l, ``LiftLemmas.fdiv_negNan_l, ``LiftLemmas.ref_fmod_float, ``LiftLemmas.ref_fdiv_null_l, ``LiftLemmas.ref_fdiv_null_r,
+    ``LiftLemmas.ref_fmod_null_l, ``LiftLemmas.ref_fmod_null_r, ``LiftLemmas.apply_eq_int,
+    ``LiftLemmas.apply_lt_int, ``LiftLemmas.apply_eq_float, ``LiftLemmas.apply_lt_float, ``LiftLemmas.apply_eq_null_l, ``LiftLemmas.apply_eq_null_r,
+    ``LiftLemmas.apply_lt_null_l, ``LiftLemmas.apply_lt_null_r, ``Lowering.ref_eq, ``Lowering.ref_lt, ``Lowering.ref_greatest, ``Lowering.ref_least,
     ``BinFn.apply, ``Value.numPair, ``Value.pick, ``Value.ltB,
     ``Lowering.ref_and, ``Lowering.ref_or, ``FloatCode.ofInt_ne_nan, ``DuckDBSQL.ref_fpow_float,
-    ``DuckDBSQL.ref_fpow_null_l, ``DuckDBSQL.ref_fpow_null_r, ``DuckDBSQL.ref_ffloor_float,
-    ``DuckDBSQL.ref_ffloor_null, ``DuckDBSQL.ref_fadd_float, ``DuckDBSQL.ref_fsub_float,
-    ``DuckDBSQL.ref_fmul_float, ``DuckDBSQL.ref_fadd_null_l, ``DuckDBSQL.ref_fadd_null_r,
-    ``DuckDBSQL.ref_fsub_null_l, ``DuckDBSQL.ref_fsub_null_r, ``DuckDBSQL.ref_fmul_null_l,
-    ``DuckDBSQL.ref_fmul_null_r,
-    ``DuckDBSQL.ite_or, ``FloatCode.canon_zero, ``FloatCode.canon_posInf, ``FloatCode.canon_negInf,
-    ``DuckDBSQL.canon_of_has, ``DuckDBSQL.canon_floor_of_has, ``FloatCode.floor_negZero, ``FloatCode.floor_negNan, ``DuckDBSQL.canon_negZero, ``DuckDBSQL.canon_negNan, ``DuckDBSQL.canon_nan, ``DuckDBSQL.canon_one, ``DuckDBSQL.canon_negOne,
-    ``DuckDBSQL.zero_ne_negZero, ``DuckDBSQL.negZero_ne_zero, ``DuckDBSQL.zero_ne_negNan, ``DuckDBSQL.negNan_ne_zero, ``DuckDBSQL.posInf_ne_negZero, ``DuckDBSQL.negZero_ne_posInf, ``DuckDBSQL.posInf_ne_negNan, ``DuckDBSQL.negNan_ne_posInf, ``DuckDBSQL.negInf_ne_negZero, ``DuckDBSQL.negZero_ne_negInf, ``DuckDBSQL.negInf_ne_negNan, ``DuckDBSQL.negNan_ne_negInf, ``DuckDBSQL.nan_ne_negZero, ``DuckDBSQL.negZero_ne_nan, ``DuckDBSQL.nan_ne_negNan, ``DuckDBSQL.negNan_ne_nan, ``DuckDBSQL.one_ne_negZero, ``DuckDBSQL.negZero_ne_one, ``DuckDBSQL.one_ne_negNan, ``DuckDBSQL.negNan_ne_one, ``DuckDBSQL.negOne_ne_negZero, ``DuckDBSQL.negZero_ne_negOne, ``DuckDBSQL.negOne_ne_negNan, ``DuckDBSQL.negNan_ne_negOne, ``FloatCode.canon_ofInt, ``FloatCode.canon_idem,
+    ``LiftLemmas.ref_fpow_null_l, ``LiftLemmas.ref_fpow_null_r, ``LiftLemmas.ref_ffloor_float,
+    ``LiftLemmas.ref_ffloor_null, ``LiftLemmas.ref_fadd_float, ``LiftLemmas.ref_fsub_float,
+    ``LiftLemmas.ref_fmul_float, ``LiftLemmas.ref_fadd_null_l, ``LiftLemmas.ref_fadd_null_r,
+    ``LiftLemmas.ref_fsub_null_l, ``LiftLemmas.ref_fsub_null_r, ``LiftLemmas.ref_fmul_null_l,
+    ``LiftLemmas.ref_fmul_null_r,
+    ``LiftLemmas.ite_or, ``FloatCode.canon_zero, ``FloatCode.canon_posInf, ``FloatCode.canon_negInf,
+    ``LiftLemmas.canon_of_has, ``LiftLemmas.canon_floor_of_has, ``FloatCode.floor_negZero, ``FloatCode.floor_negNan, ``LiftLemmas.canon_negZero, ``LiftLemmas.canon_negNan, ``LiftLemmas.canon_nan, ``LiftLemmas.canon_one, ``LiftLemmas.canon_negOne,
+    ``LiftLemmas.zero_ne_negZero, ``LiftLemmas.negZero_ne_zero, ``LiftLemmas.zero_ne_negNan, ``LiftLemmas.negNan_ne_zero, ``LiftLemmas.posInf_ne_negZero, ``LiftLemmas.negZero_ne_posInf, ``LiftLemmas.posInf_ne_negNan, ``LiftLemmas.negNan_ne_posInf, ``LiftLemmas.negInf_ne_negZero, ``LiftLemmas.negZero_ne_negInf, ``LiftLemmas.negInf_ne_negNan, ``LiftLemmas.negNan_ne_negInf, ``LiftLemmas.nan_ne_negZero, ``LiftLemmas.negZero_ne_nan, ``LiftLemmas.nan_ne_negNan, ``LiftLemmas.negNan_ne_nan, ``LiftLemmas.one_ne_negZero, ``LiftLemmas.negZero_ne_one, ``LiftLemmas.one_ne_negNan, ``LiftLemmas.negNan_ne_one, ``LiftLemmas.negOne_ne_negZero, ``LiftLemmas.negZero_ne_negOne, ``LiftLemmas.negOne_ne_negNan, ``LiftLemmas.negNan_ne_negOne, ``FloatCode.canon_ofInt, ``FloatCode.canon_idem,
     ``Value.isTrue, ``and3, ``or3, ``Lowering.beq_int, ``Lowering.ref_isNull,
-    ``Lowering.ref_not, ``Issue.isError, ``DuckDBSQL.ref_itof, ``DuckDBSQL.ref_fmath_float,
-    ``DuckDBSQL.ref_fmath_null, ``FloatCode.ofInt_ne_posInf, ``FloatCode.ofInt_ne_negInf,
+    ``Lowering.ref_not, ``Issue.isError, ``LiftLemmas.ref_itof, ``LiftLemmas.ref_fmath_float,
+    ``LiftLemmas.ref_fmath_null, ``FloatCode.ofInt_ne_posInf, ``FloatCode.ofInt_ne_negInf,
     ``Bool.false_eq_true, ``ite_false, ``ite_true, ``Bool.or_false, ``Bool.false_or,
     ``Bool.and_false, ``Bool.false_and, ``Bool.or_true, ``Bool.true_and,
     -- The cast of a rounded double (#1655): both sides come to `castOut`.
-    ``DuckDBSQL.ref_ftoi_float, ``DuckDBSQL.ref_ftoi_null, ``DuckDBSQL.ref_fround_float,
-    ``DuckDBSQL.ref_fround_null, ``DuckDBSQL.ref_fceil_float, ``DuckDBSQL.ref_fceil_null,
+    ``DuckDBSQL.ref_ftoi_float, ``LiftLemmas.ref_ftoi_null, ``LiftLemmas.ref_fround_float,
+    ``LiftLemmas.ref_fround_null, ``LiftLemmas.ref_fceil_float, ``LiftLemmas.ref_fceil_null,
     ``DuckDBSQL.ref_rounded_float, ``DuckDBSQL.ref_rounded_null, ``DuckDBSQL.duck_rounded_float,
     ``DuckDBSQL.duck_rounded_null, ``DuckDBSQL.ref_rounded_null_duckCast, ``IntRound.code,
-    ``DuckDBSQL.ref_froundEven_float, ``DuckDBSQL.ref_froundEven_null,
+    ``LiftLemmas.ref_froundEven_float, ``LiftLemmas.ref_froundEven_null,
     ``DuckDBSQL.duckCast_eq_castOut_roundEven, ``DuckDBSQL.duckCast_null,
     ``Outcome.agree_refl]
 
 /-- What closes an entry whose two sides compute alike. -/
 def cheapLemmas : Array Name := #[``Substrait.Expr.evalP, ``List.getD_cons_zero, ``List.getD_cons_succ,
     ``Outcome.ok_bind, ``DuckFn.eval, ``DuckFn.meaning, ``DuckFn.evalOwn, ``Semantics.profile,
-    ``DuckDBSQL.ref_itof]
+    ``LiftLemmas.ref_itof]
 
 /-- DuckDB's lemmas for `LiftGen.liftTac`. -/
 def lemmas : LiftGen.Lemmas where
@@ -199,7 +199,7 @@ def lemmas : LiftGen.Lemmas where
   cheap := cheapLemmas
   fin := #[``Outcome.Agree, ``Issue.isError, ``DuckDBSQL.fdiv_of_canon_zero, ``ieeeDivZero]
   codes := #[``FloatCode.negZero_eq', ``FloatCode.negNan_eq', ``FloatCode.negInf_eq,
-    ``FloatCode.posInf_eq, ``DuckDBSQL.nan_eq, ``DuckDBSQL.negOne_eq]
+    ``FloatCode.posInf_eq, ``LiftLemmas.nan_eq, ``LiftLemmas.negOne_eq]
   has := ``DuckType.Has
 
 /-- The generated module a function's entry goes to (`writing`): entries of an
@@ -225,15 +225,15 @@ open Tactic in
 rows, then split on whether any value is not `NULL`. -/
 def aggTac (_defs : Array Name) : TermElabM Syntax := do
   let ev ← simpArgs #[``Substrait.Expr.evalP, ``List.getD_cons_zero, ``List.getD_cons_succ,
-    ``Outcome.ok_bind, ``DuckDBSQL.ref_itof, ``DuckDBSQL.ref_itof_null, ``DuckDBSQL.ref_approx,
-    ``DuckDBSQL.ref_fdiv_float,
-    ``DuckDBSQL.ref_fdiv_null_l, ``DuckDBSQL.ref_fdiv_null_r, ``AggFn.apply, ``nanCase, ``isInfCode,
+    ``Outcome.ok_bind, ``LiftLemmas.ref_itof, ``LiftLemmas.ref_itof_null, ``LiftLemmas.ref_approx,
+    ``LiftLemmas.ref_fdiv_float,
+    ``LiftLemmas.ref_fdiv_null_l, ``LiftLemmas.ref_fdiv_null_r, ``AggFn.apply, ``nanCase, ``isInfCode,
     ``Substrait.Expr.evalP, ``FloatCode.canon_ofInt,
     ``Lowering.beq_int, ``FloatCode.ofInt_ne_posInf, ``FloatCode.ofInt_ne_negInf,
     ``Bool.false_eq_true, ``ite_false, ``ite_true, ``Bool.or_false, ``Bool.false_or,
     ``Bool.and_false, ``Bool.false_and, ``Outcome.Agree, ``List.length_cons, ``Lowering.ref_eq,
-    ``Lowering.ref_lt, ``Lowering.ref_not, ``Lowering.ref_isNull, ``DuckDBSQL.apply_eq_int,
-    ``DuckDBSQL.apply_lt_int, ``DuckDBSQL.apply_eq_float, ``DuckDBSQL.apply_lt_float, ``Value.isTrue, ``decide_false, ``Bool.not_false]
+    ``Lowering.ref_lt, ``Lowering.ref_not, ``Lowering.ref_isNull, ``LiftLemmas.apply_eq_int,
+    ``LiftLemmas.apply_lt_int, ``LiftLemmas.apply_eq_float, ``LiftLemmas.apply_lt_float, ``Value.isTrue, ``decide_false, ``Bool.not_false]
   `(tactic| first
     -- `SUM` and `AVG` of doubles from the guarded measure and the extremes (`SumGuard`).
     | (intro vs hvs
