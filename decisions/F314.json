@@ -1,0 +1,16 @@
+{
+  "id": "F314",
+  "date": "2026-11-29",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "A fixed SQL rendering of one model function over its own arguments, with no row, order, group or frame context and no new NULL, is a named rendering (R3): its row says rendered, its fact describes the rendering, a differential edge test runs in the engine's CI job, and trusted-base.md names it. No core function per engine primitive (no dquot before 1.0); relational compensations stay R1 in Lean.",
+  "issues": [
+    2824
+  ],
+  "amends": [
+    "F312"
+  ],
+  "source": "fable-ruling-314-renderings-of-one-function.md",
+  "note": "Decimal division (S2/A2) and Spark's temporal hooks (S8) take R3. dquot comes back to the advisor only if a ddiv edge test fails or a third engine needs the same arithmetic."
+}
