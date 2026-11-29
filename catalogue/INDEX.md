@@ -31,7 +31,7 @@ Checker: ✓ verified, ✗ rejected by `substrait-check`, – fails before a pla
 | fin-rfm | [RFM segmentation](https://github.com/mustafaa7med/rfm-marketing-sql-analysis) | ✓ | NPD |  |
 | fin-dormant-reactivation | [Dormant accounts that became active again](https://risingwave.com/blog/aml-transaction-monitoring-streaming-database) | ✓ | NPDS |  |
 | fin-vwap | [Volume-weighted average price per minute](https://questdb.com/docs/cookbook/sql/finance/vwap/) | ✓ | NPDS |  |
-| fin-ohlc | [OHLC candlesticks](https://questdb.com/docs/cookbook/sql/finance/ohlc/) | ✓ | ND |  |
+| fin-ohlc | [OHLC candlesticks](https://questdb.com/docs/cookbook/sql/finance/ohlc/) | ✓ | NPD |  |
 | fin-bollinger | [Bollinger bands](https://questdb.com/docs/cookbook/sql/finance/bollinger-bands/) | ✓ | ND |  |
 | fin-max-drawdown | [Maximum drawdown](https://questdb.com/docs/cookbook/sql/finance/maximum-drawdown/) | ✓ | NPD |  |
 | fin-log-returns | [Log returns](https://questdb.com/docs/cookbook/sql/finance/log-returns/) | ✓ | NPD |  |
@@ -112,7 +112,7 @@ Checker: ✓ verified, ✗ rejected by `substrait-check`, – fails before a pla
 | pa-median-order-value | [Median order value per status](https://duckdb.org/docs/stable/sql/functions/aggregates) | ✓ | ND |  |
 | pa-zscore-outliers | [Outlier readings by z-score](https://docs.pola.rs/user-guide/expressions/window-functions/) | ✓ | ND |  |
 | pa-histogram | [Histogram of order amounts](https://www.thoughtspot.com/sql-tutorial/sql-business-analytics-training) | ✓ | NPDS |  |
-| pa-string-agg | [Products of each order as a list](https://modern-sql.com/feature/listagg) | ✓ | ND |  |
+| pa-string-agg | [Products of each order as a list](https://modern-sql.com/feature/listagg) | ✓ | NPD |  |
 | pa-ntile-free-spenders | [Spend deciles with percent rank](https://www.postgresql.org/docs/current/functions-window.html) | ✓ | NPDS |  |
 | pa-cumulative-signups | [Cumulative signups per day](https://www.postgresql.org/docs/current/tutorial-window.html) | ✓ | NPDS |  |
 
@@ -190,7 +190,7 @@ Checker: ✓ verified, ✗ rejected by `substrait-check`, – fails before a pla
 | id | query | checker | engines | missing |
 |---|---|---|---|---|
 | win-dedup-latest | [Latest row per key (dedup)](https://github.com/dbt-labs/dbt-utils/blob/main/macros/sql/deduplicate.sql) | ✓ | NPDS |  |
-| win-latest-argmax | [Latest value per key with ARG_MAX](https://duckdb.org/docs/stable/sql/functions/aggregates) | ✓ | ND |  |
+| win-latest-argmax | [Latest value per key with ARG_MAX](https://duckdb.org/docs/stable/sql/functions/aggregates) | ✓ | NPD |  |
 | win-top-n-per-group | [Top 3 products per category](https://www.postgresql.org/docs/current/tutorial-window.html) | ✓ | NPDS |  |
 | win-top-n-with-ties | [Top 3 salaries per department, ties included](https://neon.com/docs/functions/window-rank) | ✓ | NPDS |  |
 | win-running-total | [Running total per customer](https://www.postgresql.org/docs/current/tutorial-window.html) | ✓ | NPDS |  |
