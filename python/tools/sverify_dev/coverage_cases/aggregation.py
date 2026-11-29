@@ -8,7 +8,6 @@ from sverify_dev.coverage_cases._common import (
     DUCKDB_ONLY,
     NO_LISTS_SNOWFLAKE,
     NO_ORDERED_LISTS,
-    NOT_ON_POLARS,
     Case,
     R,
     V,
@@ -152,7 +151,7 @@ CASES: list[Case] = [
 ]
 
 REFUSED: dict[str, dict[str, str]] = {
-    "cov, corr": NOT_ON_POLARS,
+    "cov, corr": {"snowflake": "Snowflake is out of tree"},
     "first, last ordered": DUCKDB_ONLY,
     "distinct(on=)": DUCKDB_ONLY,
     "arbitrary": DUCKDB_ONLY,

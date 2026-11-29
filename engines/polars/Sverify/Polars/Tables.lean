@@ -152,9 +152,14 @@ def Profile.polars.obs : ObsTable := [
   -- `COVAR_*` within `StatTol.sg` (`core_cov_polars`) and `PearsonState`'s `CORR`,
   -- `dp_xy / √(dp_xx · dp_yy)`, within `corrErr` (`core_corr_polars`), for two-pass
   -- blocks, single pairs and Schubert and Gertz's merge in any tree (ruling 271,
-  -- #1808). `VAR_*` and `STDDEV_*` read the `agg.var` row below.
-  (none, "stat_algo", ({ ObsRow.approxWithin "plan" ["polars-var-std-streaming", "polars-cov", "polars-corr", "polars-var-bound"] with
-    rerun := some { floats := .within "plan" } }).proved "FloatBounds.StdModel.core_cov_polars"),
+  -- #1808). `VAR_*` and `STDDEV_*` read the `agg.var` row below. The run
+  -- decides `CORR`'s NULL from Polars's `min` and `max` (ruling 291), where
+  -- Polars's own value has no fixed kind ungrouped
+  -- (polars-corr-degenerate-ungrouped); `stat_degenerate` is outside the slice.
+  (none, "stat_algo", ({ ObsRow.approxWithin "plan" ["polars-var-std-streaming", "polars-cov", "polars-corr", "polars-var-bound", "polars-corr-degenerate-ungrouped"] with
+    shim := some "corr_degenerate_null",
+    rerun := some { floats := .within "plan" },
+    note := "COVAR_* and CORR: Polars's cov and corr meet StatProps on finite values (FloatBounds.StdModel.core_cov_polars, core_corr_polars; ruling 271). The run writes the NULL and NaN cases itself: CORR is NULL for fewer than two pairs or a side whose values are all equal, by Polars's min and max (Polars.flatSide_iff), where Polars's own corr is NaN grouped and NaN, 0 or a number ungrouped (polars-corr-degenerate-ungrouped); NaN where a value is NaN (Polars.corr_degenerate_null, Polars.covGuard_covStat)." }).proved "FloatBounds.StdModel.core_cov_polars"),
   -- Two-pass blocks, Welford's update and Schubert and Gertz's merge in any
   -- tree meet `StatProps`: `float-bounds` proves `VAR_*` within `varTol`
   -- (`core_var_polars`, #1808), the fuzz (polars-var-bound) two orders of
@@ -263,6 +268,7 @@ def Profile.polars.shimCosts : List (String × ShimCost) :=
    ("substring_wrap", .expression),
    ("decimal_round_half_away", .expression), ("decimal_div_half_away", .expression),
    ("max_nan_greatest", .expression), ("nan_through", .expression),
+   ("corr_degenerate_null", .expression),
    ("sort on the keys", .sort)]
 
 theorem Profile.polars_leB : Profile.polars.table.leB Profile.core.table = true := by

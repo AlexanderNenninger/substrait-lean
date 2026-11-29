@@ -350,7 +350,9 @@ def nan_through(var: pl.Expr, has_nan: pl.Expr) -> pl.Expr:
     NULL (no values, or a sample of one). Polars's streaming `group_by` over a
     one-row frame gives 0.0 for a NaN (polars-var-pop-one-nan); the guard is
     `Stat.nanGuard`, sound by `Stat.nanGuard_varStat`, as DuckDB's SQL
-    (`Dialect.nan_through`)."""
+    (`Dialect.nan_through`). For `COVAR_*`, whose NULL cases Polars's `cov`
+    gives as the reference does (polars-corr-degenerate-ungrouped), it is
+    `Polars.covGuard`, sound by `Polars.covGuard_covStat`."""
     return pl.when(has_nan & var.is_not_null()).then(pl.lit(float("nan"))).otherwise(var)
 
 
@@ -361,3 +363,32 @@ def max_nan_greatest(maximum: pl.Expr, has_nan: pl.Expr) -> pl.Expr:
     read with one zero (polars-min-max-zero, `Polars.max_nan_greatest`). NULL
     without values, as Polars gives."""
     return pl.when(has_nan).then(pl.lit(float("nan"))).otherwise(one_zero(maximum))
+
+
+def flat_side(all_nan: pl.Expr, any_nan: pl.Expr, minimum: pl.Expr, maximum: pl.Expr) -> pl.Expr:
+    """Are a side's values all the same double (`Polars.flatSide`): every value
+    NaN, or none NaN and Polars's `min` equal to its `max` (`==` of two
+    doubles: one zero). Polars's `min` and `max` skip NaN (polars-min-max-nan),
+    so `min = max` alone would call `[NaN, 1, 1]` flat."""
+    return all_nan | (~any_nan & (minimum == maximum))
+
+
+def corr_degenerate_null(
+    corr: pl.Expr, pairs: pl.Expr, flat_x: pl.Expr, flat_y: pl.Expr, has_nan: pl.Expr
+) -> pl.Expr:
+    """`CORR` from Polars's `corr`, the number of pairs and whether a side is
+    flat (`flat_side`): NULL for fewer than two pairs or a flat side, as the
+    reference gives (D30), where Polars's own value is NaN grouped and NaN, 0
+    or a number ungrouped, by thread count and morsel size
+    (polars-corr-degenerate-ungrouped, ruling 291); NaN where a value is NaN;
+    else Polars's `corr`, at most 1 in magnitude with NaN kept (D30's clamp,
+    `Stat.clamp_near`). The guard is `Polars.corrGuard`, sound by
+    `Polars.corr_degenerate_null`."""
+    clamped = pl.when(corr.is_nan()).then(corr).otherwise(corr.clip(-1.0, 1.0))
+    return (
+        pl.when((pairs < 2) | flat_x | flat_y)
+        .then(pl.lit(None, pl.Float64))
+        .when(has_nan)
+        .then(pl.lit(float("nan")))
+        .otherwise(clamped)
+    )

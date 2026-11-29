@@ -2165,7 +2165,7 @@ class Measure:
             return pl.Int64
         if self.fn == "collect":
             return pl.List(materialize(self.arg.dtype))
-        if self.fn in ("var_samp", "var_pop", "std_samp", "std_pop"):
+        if self.fn in ("var_samp", "var_pop", "std_samp", "std_pop", *COVARIANCES):
             return pl.Float64
         if self.fn in ("dsum", "davg"):
             p, s = self.arg.dtype.precision, self.arg.dtype.scale  # pyrefly: ignore
@@ -2303,13 +2303,69 @@ class Measure:
                  (pl.col(fin) & r.is_nan(), VarianceNaN,
                   f"{self.fn} of finite values: Polars's algorithm overflows to NaN")),
             )  # fmt: skip
+        if self.fn in COVARIANCES:
+            return self.covariance(name, v, r)
         return None
+
+    def covariance(self, name: str, v: pl.Expr, r: pl.Expr) -> NativeAgg:
+        """`AggFn.cov` and `corr` (#54) of the pairs `v` (`PAIR`, NULL where a
+        side is) with Polars's `cov` and `corr` (`stat_algo = SCHUBERT_GERTZ`,
+        polars-cov, polars-corr), within the plan's bound of the exact moments
+        rounded once (D30). NULL and NaN are decided here, as the reference has
+        them (`nan_through`, `corr_degenerate_null`); an infinity makes a
+        deviation NaN (#257), and finite values may overflow (#575)."""
+        x, y = v.struct.field("x"), v.struct.field("y")
+        n, bad, fin, nan = (f"{name}_{k}" for k in ("n", "bad", "fin", "nan"))
+        aggs = {
+            n: v.count().cast(pl.Int64),
+            bad: (x.is_infinite() | y.is_infinite()).any(),
+            fin: (x.is_finite() & y.is_finite()).all(),
+            nan: (x.is_nan() | y.is_nan()).any(),
+        }
+        if self.fn == "corr":
+            aggs[name] = pl.corr(x, y)
+            sides = {}
+            for side, z in (("x", x), ("y", y)):
+                k = f"{name}_{side}"
+                aggs |= {f"{k}_all": z.is_nan().all(), f"{k}_any": z.is_nan().any(),
+                         f"{k}_min": z.min(), f"{k}_max": z.max()}  # fmt: skip
+                sides[side] = shims.flat_side(
+                    *(pl.col(f"{k}_{a}") for a in ("all", "any", "min", "max"))
+                )
+            none = (pl.col(n) < 2) | sides["x"] | sides["y"]
+            out = shims.corr_degenerate_null(r, pl.col(n), sides["x"], sides["y"], pl.col(nan))
+        else:
+            ddof = 1 if self.fn == "covar_samp" else 0
+            aggs[name] = pl.cov(x, y, ddof=ddof)
+            none = pl.col(n) <= ddof
+            out = shims.nan_through(pl.when(none).then(None).otherwise(r), pl.col(nan))
+        # Polars's own value where the result is NULL is not the result's: no
+        # flag reads it there.
+        some = pl.col(fin) & ~none.fill_null(False)
+        return NativeAgg(
+            aggs,
+            out,
+            ((pl.col(bad), DomainError, f"{self.fn} of an infinity would make a NaN"),
+             (some & r.is_infinite(), InfiniteAggregate,
+              f"{self.fn} overflows to infinity (the result, or a step of Polars's algorithm)"),
+             (some & r.is_nan(), VarianceNaN,
+              f"{self.fn} of finite values: Polars's algorithm overflows to NaN")),
+        )  # fmt: skip
+
+
+#: `COVAR_SAMP`, `COVAR_POP` and `CORR`, whose argument is a pair (`BinFn.pair`).
+COVARIANCES = ("covar_samp", "covar_pop", "corr")
+
+#: The two doubles of a pair, NULL where either is.
+PAIR = pl.Struct({"x": pl.Float64, "y": pl.Float64})
 
 
 #: The aggregates whose algorithm the profile states for the streaming engine
 #: only (`sum_order`, `stat_algo`): refused beside a list in one grouping,
 #: which Polars runs on the in-memory engine.
-_STREAMED_ONLY = frozenset({"fsum", "avg", "var_samp", "var_pop", "std_samp", "std_pop"})
+_STREAMED_ONLY = frozenset(
+    {"fsum", "avg", "var_samp", "var_pop", "std_samp", "std_pop", *COVARIANCES}
+)
 
 
 @dataclass(frozen=True)
@@ -3100,6 +3156,23 @@ class Translator:
             dtypes,
         )
 
+    def pair_arg(self, args: list[dict], ex: Exprs) -> Val:
+        """The argument of `COVAR_*` and `CORR`: its two doubles, as Lean writes
+        them, or `sverify_pair(x, y)` (`BinFn.pair`), as a `PAIR`, NULL where
+        either is, as the measures skip such rows."""
+        if len(args) == 1:
+            f = args[0].get("scalarFunction", {})
+            if ex.function(f.get("functionReference")) == "sverify_pair":
+                args = [a.get("value") for a in f.get("arguments", [])]
+        if len(args) != 2:
+            raise Unsupported("COVAR and CORR take two doubles in Lean's written form")
+        a, b = ex(args[0]), ex(args[1])
+        if a.dtype not in (pl.Float64, pl.Null) or b.dtype not in (pl.Float64, pl.Null):
+            raise Unsupported(f"COVAR and CORR of {a.dtype} and {b.dtype}")
+        xs, ys = a.expr.cast(pl.Float64), b.expr.cast(pl.Float64)
+        both = xs.is_not_null() & ys.is_not_null()
+        return Val(pl.when(both).then(pl.struct(x=xs, y=ys)), PAIR, issues(a, b))
+
     def measure(self, j: dict, ex: Exprs) -> Measure:
         """A `Measure` as Lean writes it: one argument, `DISTINCT` or `ALL`, and
         an optional `FILTER`."""
@@ -3111,9 +3184,12 @@ class Translator:
         if invocation not in ("AGGREGATION_INVOCATION_ALL", "AGGREGATION_INVOCATION_DISTINCT"):
             raise Unsupported(f"unsupported aggregate invocation {invocation}")
         args = [a["value"] for a in m.get("arguments", [])]
-        if len(args) != 1:
+        if name in COVARIANCES:
+            arg = self.pair_arg(args, ex)
+        elif len(args) != 1:
             raise Unsupported(f"{name} takes one argument in Lean's written form")
-        arg = ex(args[0])
+        else:
+            arg = ex(args[0])
         cond = ex(j["filter"]) if "filter" in j else None
         if cond is not None and cond.dtype not in (pl.Boolean, pl.Null):
             raise Unsupported(f"aggregate filter of type {cond.dtype}")
@@ -3137,6 +3213,10 @@ class Translator:
                 for o in m.get("options", [])
             )
             fn = ("var" if name == "variance" else "std") + ("_pop" if pop else "_samp")
+        elif name in COVARIANCES and t == PAIR:
+            if invocation == "AGGREGATION_INVOCATION_DISTINCT":
+                raise Unsupported(f"{name} of DISTINCT pairs is not supported on Polars")
+            fn = name
         elif name == "avg" and t == pl.Int64 and _int_output(m):
             fn = "iavg"
         elif name in ("min", "max") and (

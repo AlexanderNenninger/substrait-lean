@@ -217,6 +217,9 @@ def totals : Rel :=
 end Substrait.Examples
 
 -- Proofs rely only on Lean's standard axioms (no `sorry`).
+#print axioms Substrait.Polars.flatSide_iff
+#print axioms Substrait.Polars.corr_degenerate_null
+#print axioms Substrait.Polars.covGuard_covStat
 #print axioms Substrait.Rel.eval_arity
 #print axioms Substrait.Rel.kinds_sound
 #print axioms Substrait.Expr.robust_of_kinds

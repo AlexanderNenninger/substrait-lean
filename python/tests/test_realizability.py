@@ -132,10 +132,11 @@ def test_every_row_names_real_facts(table):
 
 def test_shim_counts(table):
     """D9's measure: the shims per engine. A new one is a deliberate edit:
-    Spark's `decimal_cast`, the writer's double to decimal (ruling 278)."""
+    Spark's `decimal_cast`, the writer's double to decimal (ruling 278); Polars's
+    `corr_degenerate_null` (ruling 291)."""
     assert {k: len(e["shims"]) for k, e in table.items()} == {
         "duckdb": 10,
-        "polars": 15,
+        "polars": 16,
         "spark": 6,
     }
 

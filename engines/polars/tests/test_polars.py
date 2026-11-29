@@ -822,6 +822,74 @@ def test_variance_of_a_nan_through_the_written_plan(xs):
     assert math.isnan(lvp) and math.isnan(lsp) and (lvs is None) == (vs is None)
 
 
+#: `CORR`'s and `COVAR_*`'s cases where the reference's value is NULL or NaN
+#: (`corrOf`, `covOf`; D30), with an ordinary one: `(x, y)` pairs.
+STAT_CASES = {
+    "flat-x": [(1.0, 3.0), (1.0, 1.0), (1.0, 2.0)],
+    "flat-zeros": [(-0.0, 1.0), (0.0, 2.0), (0.0, 5.0)],
+    "flat-y": [(1.0, 2.0), (2.0, 2.0), (4.0, 2.0)],
+    "one-pair": [(1.0, 2.0)],
+    "null-pairs": [(1.0, None), (None, 2.0), (3.0, 4.0)],
+    "nan": [(math.nan, 1.0), (1.0, 2.0), (2.0, 4.0)],
+    "nan-else-flat": [(math.nan, 1.0), (1.0, 2.0), (1.0, 4.0)],
+    "all-nan": [(math.nan, 1.0), (math.nan, 2.0), (math.nan, 4.0)],
+    "ordinary": [(1.0, 2.0), (2.0, 4.5), (4.0, 7.0), (-3.0, 1.0)],
+}
+
+
+def _same(a: float | None, b: float | None) -> bool:
+    if a is None or b is None:
+        return a is b
+    if math.isnan(a) or math.isnan(b):
+        return math.isnan(a) and math.isnan(b)
+    # The evaluator prints six significant digits.
+    return math.isclose(a, b, rel_tol=1e-5)
+
+
+@pytest.mark.parametrize("grouped", [False, True], ids=["ungrouped", "grouped"])
+@pytest.mark.parametrize("case", list(STAT_CASES))
+def test_corr_and_covar_give_the_references_null_and_nan(case, grouped):
+    """Ruling 291: Polars's `corr` with a side whose values are all equal is NaN
+    grouped and has no fixed kind ungrouped (polars-corr-degenerate-ungrouped);
+    the run writes the reference's NULL from `min` and `max`
+    (`corr_degenerate_null`, `Polars.corr_degenerate_null`), and NaN where a
+    value is NaN, as `COVAR_*` (`nan_through`, `Polars.covGuard_covStat`)."""
+    pairs = STAT_CASES[case]
+    con = connect()
+    t = pa.table(
+        {
+            "g": pa.array([1] * len(pairs), pa.int64()),
+            "x": pa.array([p[0] for p in pairs], pa.float64()),
+            "y": pa.array([p[1] for p in pairs], pa.float64()),
+        }
+    )
+    put_table(con, "t", t)
+    group = " GROUP BY g" if grouped else ""
+    sql = f"SELECT corr(x, y) AS c, covar_samp(x, y) AS s, covar_pop(x, y) AS p FROM t{group}"
+    plan = written_plan(substrait_json(con, sql))
+    got = [tuple(r.values()) for r in run_plan(con, plan, "polars").to_pylist()]
+    want = lean_on(json.loads(plan), {"t": t})
+    assert len(got) == len(want) == 1
+    assert all(_same(a, b) for a, b in zip(got[0], want[0], strict=True)), (got, want)
+
+
+def test_corr_of_a_large_flat_side_is_null_ungrouped():
+    """polars-corr-degenerate-ungrouped: ungrouped over many morsels, Polars's
+    own `corr` with an equal side gives NaN, 0 or a number by thread count and
+    morsel size; the run gives NULL on every setting."""
+    n = 200_000
+    con = connect()
+    t = pa.table(
+        {
+            "x": pa.array([0.1] * n, pa.float64()),
+            "y": pa.array([float(i % 7) for i in range(n)], pa.float64()),
+        }
+    )
+    put_table(con, "t", t)
+    plan = written_plan(substrait_json(con, "SELECT corr(x, y) AS c FROM t"))
+    assert run_plan(con, plan, "polars").to_pylist() == [{"c": None}]
+
+
 @pytest.mark.parametrize("grouped", [False, True], ids=["ungrouped", "grouped"])
 def test_variance_of_finite_values_that_polars_makes_nan_is_refused(grouped):
     """polars-var-bound: over 100000 values of 1e308 the streaming kernel
