@@ -1538,7 +1538,14 @@ to NFC or case, and timestamps equal up to a unit are not classes.
 `abs`); that choice is the model's, not a promise. No function tells the
 members apart under the reference: where a zero's member would decide a
 result, the reference raises (D76). A `#guard` over the reference's
-function table, computed after its issues, pins that list as empty.
+function table, computed after its issues, pins that list; it holds only
+IEEE division's divisor until the maintainer decides D76's division half
+(ruling 306). A double literal keeps its member, and a `CASE` returns the
+value of the branch it takes unchanged, on every tier-1 engine
+(duckdb-literal-sign, polars-literal-sign, spark-literal-sign), so a
+`CASE` that writes a literal in place of a class's members fixes the
+member (ruling 301). In DuckDB a bare `-0.0` is a `DECIMAL` and casts to
+`0.0`; the writers spell a negative zero as a double.
 
 ### D48. A result is determined up to the classes its observation reads
 
