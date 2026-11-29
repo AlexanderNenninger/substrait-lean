@@ -8,7 +8,7 @@ Twin for a source that cannot restore: `RefreshSnap.read_is_head`, in
 [`RefreshSnapshot.lean`](../../analysis/Sverify/Analysis/RefreshSnapshot.lean).
 Layer: the refresh protocol of one stored node as a transition system:
 the theorem speaks of `Reachable` states. Axioms: `propext`, `Quot.sound`
-([trusted-base.md](../trusted-base.md)).
+([the trusted base](../trusted-base.md)).
 
 ## What it says
 

@@ -6,7 +6,7 @@ including doubles summed in any order.
 Lean: `Substrait.contract_sound_allowed`, in
 [`analysis/Sverify/Analysis/AllowedAnalysis.lean`](../../analysis/Sverify/Analysis/AllowedAnalysis.lean).
 Layer: `Allowed`, every result `Rel.Allowed` allows. Axioms: `propext`,
-`Classical.choice`, `Quot.sound` ([trusted-base.md](../trusted-base.md)).
+`Classical.choice`, `Quot.sound` ([the trusted base](../trusted-base.md)).
 
 ## What it says
 
@@ -40,7 +40,8 @@ theorem contract_sound_allowed {cat : Catalog} (hcat : cat.WF)
   rows are a multiset, so their order doesn't matter.
 - `hsafe`: the plan is `FloatOpenSafe` under `q`: every choice the
   reference leaves open, a double sum's order, gives a result equal to
-  one of the reference's up to the observation. [`contract_sound_allowed_closed`](contract_sound_allowed_closed.md)
+  one of the reference's up to the observation.
+  [`contract_sound_allowed_closed`](contract_sound_allowed_closed.md)
   replaces it with a check.
 - `sh`, `hsh`: a shift per column, how far the observation lets its value
   move, and the assumption that each shift is sound for `q`.
@@ -67,7 +68,7 @@ theorem contract_sound_allowed {cat : Catalog} (hcat : cat.WF)
 - A value outside what the observation allows: an engine whose double sum
   leaves the plan's bound isn't an allowed result.
 - What an engine computes: the engine theorems
-  (`Engine.contract_sound`, [proofs.md](../proofs.md)) carry this one to
+  (`Engine.contract_sound`, [the map of the proofs](../proofs.md)) carry this one to
   each engine.
 
 ## Its side conditions
@@ -75,8 +76,9 @@ theorem contract_sound_allowed {cat : Catalog} (hcat : cat.WF)
 The checker decides `hrob` (`robustB`), `hQ` and `hproved`. `hsafe` is
 decided by `Rel.closedB` for a plan whose measures are order-free or sort
 their rows, which leaves out `BIT_*`, `QUANTILE_CONT` and the black-box
-aggregates ([`contract_sound_allowed_closed`](contract_sound_allowed_closed.md)), and
-by the engine's table otherwise.
+aggregates
+([`contract_sound_allowed_closed`](contract_sound_allowed_closed.md)), and by
+the engine's table otherwise.
 
 ## Example
 

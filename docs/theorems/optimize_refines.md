@@ -1,11 +1,13 @@
 # `Rel.optimize_refines`
 
-The plan `optimize` gives refines the original, up to the order of rows, when it has no open choices.
+The plan `optimize` gives refines the original, up to the order of rows, when
+it has no open choices.
 
 Lean: `Substrait.Rel.optimize_refines`, in
 [`analysis/Sverify/Analysis/Semantic.lean`](../../analysis/Sverify/Analysis/Semantic.lean).
-Layer: `RefinesBag`, every result the optimized plan allows is one the original allows, up to the order of rows. Axioms: `propext`, `Classical.choice`, `Quot.sound`
-([trusted-base.md](../trusted-base.md)).
+Layer: `RefinesBag`, every result the optimized plan allows is one the
+original allows, up to the order of rows. Axioms: `propext`,
+`Classical.choice`, `Quot.sound` ([the trusted base](../trusted-base.md)).
 
 ## What it says
 

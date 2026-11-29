@@ -1,12 +1,13 @@
 # `Refresh.no_corruption`
 
-However refreshes crash, race and lose acknowledgements, a sink's table never holds a change applied to a table it was not computed from.
+However refreshes crash, race and lose acknowledgements, a sink's table never
+holds a change applied to a table it was not computed from.
 
 Lean: `Substrait.Refresh.no_corruption`, in
 [`analysis/Sverify/Analysis/Refresh.lean`](../../analysis/Sverify/Analysis/Refresh.lean).
-Layer: the refresh protocol of one stored node as a transition system, not a
-plan: the theorem speaks of `Reachable` states. Axioms: `propext`,
-`Quot.sound` ([trusted-base.md](../trusted-base.md)).
+Layer: the refresh protocol of one stored node as a transition system: the
+theorem speaks of `Reachable` states, and of no plan. Axioms: `propext`,
+`Quot.sound` ([the trusted base](../trusted-base.md)).
 
 ## What it says
 
@@ -41,14 +42,16 @@ theorem Refresh.no_corruption {s : World} (h : Reachable s) : s.tbl ≠ .corrupt
 - A change applied twice or on a table another process already changed: the
   write's condition on the log it read, and the record it merges on, rule it
   out.
-- A change merged onto rows another application wrote: `next` replaces
-  instead (`_foreign`, #966).
+- A change merged onto rows another application wrote: `next` replaces the
+  table (`_foreign`,
+  [#966](https://github.com/AlexanderNenninger/substrait-lean/issues/966)).
 
 ## What it does not cover
 
 - A source dropped and created again with lower versions (`table_ids`,
-  #516). This card's model has a durable source: one counter, whose version
-  names its contents and only grows. A source that cannot restore
+  [#516](https://github.com/AlexanderNenninger/substrait-lean/issues/516)).
+  This theorem's model has a durable source: one counter, whose version names
+  its contents and only grows. A source that cannot restore
   (`from_frame`) has the twin theorem `RefreshSnap.no_corruption`
   ([`RefreshSnapshot.lean`](../../analysis/Sverify/Analysis/RefreshSnapshot.lean)),
   where the contract's digest of the contents says whether the sink holds
@@ -65,8 +68,9 @@ theorem Refresh.no_corruption {s : World} (h : Reachable s) : s.tbl ≠ .corrupt
 ## Its side conditions
 
 Reachability is the only hypothesis. That the writers decide as `Refresh.next`
-and that the source is durable (or, for the twin, that its digests name its contents) are the assumptions the model is built on;
-`Refresh.lean`'s header lists them.
+and that the source is durable (or, for the twin, that its digests name its
+contents) are the assumptions the model is built on; `Refresh.lean`'s header
+lists them.
 
 ## Example
 
@@ -129,7 +133,7 @@ print(rows())
 
 When another application has written the sink in between, the record is not
 the table's newest commit, so a merge could land on rows it was not computed
-from. The next process replaces the table instead:
+from. The next process replaces the table:
 
 ```python
 write_deltalake(lake / "big", pa.table({"id": [99], "doubled": [0]}), mode="append")

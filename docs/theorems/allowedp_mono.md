@@ -4,8 +4,8 @@ A profile whose choices are within another's allows no more results.
 
 Lean: `Substrait.Rel.AllowedP_mono`, in
 [`core/Sverify/Core/AllowedP.lean`](../../core/Sverify/Core/AllowedP.lean).
-Layer: `AllowedP`, the results a profile allows, option by option. Axioms: `propext`, `Classical.choice`, `Quot.sound`
-([trusted-base.md](../trusted-base.md)).
+Layer: `AllowedP`, the results a profile allows, option by option. Axioms:
+`propext`, `Classical.choice`, `Quot.sound` ([the trusted base](../trusted-base.md)).
 
 ## What it says
 
@@ -40,7 +40,7 @@ theorem Rel.AllowedP_mono {t u : ProfileTable} (h : t.Le u) {cat : Catalog} {r :
 
 - Which choices an engine makes. The profile's table states them from the
   engine's facts ([`engines/*/facts/`](../../engines/)); that the engine
-  matches its facts rests on tests ([trusted-base.md](../trusted-base.md)).
+  matches its facts rests on tests ([the trusted base](../trusted-base.md)).
 - Whether a plan reads an option. The checker's transfer check
   (`Rel.AllowedP_transfer`) computes the options a plan reads and applies this
   theorem at them.

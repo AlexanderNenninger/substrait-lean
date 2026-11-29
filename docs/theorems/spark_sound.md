@@ -1,12 +1,13 @@
 # `Rel.spark_sound`
 
-A plan Sverify has proved returns the reference's rows when it runs on Spark under ANSI, lowered by Spark's generated table.
+A plan Sverify has proved returns the reference's rows when it runs on Spark
+under ANSI, lowered by Spark's generated table.
 
 Lean: `Substrait.Rel.spark_sound`, in
 [`engines/spark/Sverify/Spark/Engine.lean`](../../engines/spark/Sverify/Spark/Engine.lean).
-Layer: `eval`, the reference's result for the plan. Axioms: `propext`, `Classical.choice`, `Quot.sound` and
-`Substrait.FloatCode.exp_fin`, a float fact that [trusted-base.md](../trusted-base.md)
-lists as trusted.
+Layer: `eval`, the reference's result for the plan. Axioms: `propext`,
+`Classical.choice`, `Quot.sound` and `Substrait.FloatCode.exp_fin`, a float
+fact that [the trusted base](../trusted-base.md) lists as trusted.
 
 ## What it says
 
@@ -61,7 +62,9 @@ theorem Rel.spark_sound {cat : Catalog} (hcat : cat.WF) (hdbl : cat.Dbl) {A : St
 - `hx`: Spark's table lowers every expression of the plan exactly
   (`Rel.ExactOnB`): the plan calls no IEEE division.
 - `r'`, `hr`: the plan Spark's table lowers it to.
-- The conclusion: evaluating the lowered plan with Spark's functions where they do not raise (`Spark.impl`) gives the same rows as the reference's `Rel.eval`.
+- The conclusion: evaluating the lowered plan with Spark's functions where
+  they do not raise (`Spark.impl`) gives the same rows as the reference's
+  `Rel.eval`.
 
 ## What it rules out
 
@@ -75,7 +78,7 @@ theorem Rel.spark_sound {cat : Catalog} (hcat : cat.WF) (hdbl : cat.Dbl) {A : St
 - What Spark does outside the model of its functions. The theorem is about
   `Profile.spark`, built from Spark's facts
   ([`engines/spark/facts/`](../../engines/spark/facts/)); that the model
-  matches Spark rests on tests ([trusted-base.md](../trusted-base.md)).
+  matches Spark rests on tests ([the trusted base](../trusted-base.md)).
 - A plan with IEEE division: `Rel.spark_sound_or_raises`, the reference's
   rows where Spark does not raise.
 - A plan whose ties stay open or whose doubles Spark adds in another order:
@@ -84,14 +87,15 @@ theorem Rel.spark_sound {cat : Catalog} (hcat : cat.WF) (hdbl : cat.Dbl) {A : St
 
 ## Its side conditions
 
-`hcat` and `hdbl` are facts about the data, which the run's schema check covers.
-`hwf`, `hs`, `hm`, `hc` and `hx` are the checker's own computations on the plan.
-`hsmall` is about the data, the row counts of what windows and aggregates
-read, and it is trusted: an engine's memory guarantees it
-([trusted-base.md](../trusted-base.md)). `hA` and `hF` are the contract's schemas and preconditions, checked on the
-data on each run; `hT` follows from the key analysis
-([`Rel.keys_sound`](keys_sound.md)) and the table conditions the run checks. The route that rests on this
-theorem names it: `routes.choose(report, "spark").theorems`.
+`hcat` and `hdbl` are facts about the data, which the run's schema check
+covers. `hwf`, `hs`, `hm`, `hc` and `hx` are the checker's own computations on
+the plan. `hsmall` is about the data, the row counts of what windows and
+aggregates read, and it is trusted: an engine's memory guarantees it
+([the trusted base](../trusted-base.md)). `hA` and `hF` are the contract's
+schemas and preconditions, checked on the data on each run; `hT` follows from
+the key analysis ([`Rel.keys_sound`](keys_sound.md)) and the table conditions
+the run checks. The route that rests on this theorem names it:
+`routes.choose(report, "spark").theorems`.
 
 ## Example
 
