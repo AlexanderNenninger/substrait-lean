@@ -134,7 +134,8 @@ def UnFn.polarsTmpl : UnFn → Option Expr
   | .fround => some (Polars.negZeroT .fround)
   | .froundEven => some (Polars.negZeroT .froundEven)
   | .fceil => some (Polars.negZeroT .fceil)
-  | .froundTo d => some (Polars.negZeroT (.froundTo d))
+  -- IEEE's zero only where `10^|d|` is finite (`FloatCode.roundTo`, ruling 292's E1).
+  | .froundTo d => if d < -308 then none else some (Polars.negZeroT (.froundTo d))
   | .ftod s => some (Polars.ftodEvenT s)
   | .dround k => some (Polars.droundEvenT k)
   | _ => none
@@ -514,9 +515,10 @@ theorem untmpl_subst_eval {f : UnFn} {t : Expr} (h : f.polarsTmpl = some t) (a :
           t.evalP Profile.reference [x]) := by
   cases ha : a.evalP Profile.reference row with
   | error k =>
-    cases f <;> simp only [UnFn.polarsTmpl, reduceCtorEq, Option.some.injEq] at h <;> subst h <;>
-      simp [negZeroT, ftodEvenT, ftodProduct, droundEvenT, Expr.subst, Expr.evalP, ha, bind,
-        Except.bind]
+    cases f <;> simp only [UnFn.polarsTmpl, reduceCtorEq, Option.some.injEq] at h
+    all_goals (try split at h) <;> (try simp only [reduceCtorEq, Option.some.injEq] at h)
+    all_goals subst h; simp [negZeroT, ftodEvenT, ftodProduct, droundEvenT, Expr.subst, Expr.evalP,
+      ha, bind, Except.bind]
   | ok x =>
     simp only [bind, Except.bind]
     exact Expr.evalP_subst (vs := [x]) (fun i => by
@@ -671,9 +673,9 @@ theorem Profile.polars_un_not_float (f : UnFn) (v : Value) (hv : ∀ c, v ≠ .f
     obtain rfl | rfl | rfl | ⟨d, rfl⟩ | ⟨s, rfl⟩ | ⟨k, rfl⟩ := this
     all_goals first
       | exact absurd rfl (hd _)
-      | (simp only [UnFn.polarsTmpl, Option.some.injEq] at hf
-         subst hf
-         cases v <;> first | rfl | exact absurd rfl (hv _))
+      | (simp only [UnFn.polarsTmpl] at hf
+         (try split at hf) <;> simp only [reduceCtorEq, Option.some.injEq] at hf <;> subst hf <;>
+           cases v <;> first | rfl | exact absurd rfl (hv _))
 
 /-- `round` on Polars, through `Lowering.zeroTemplate`, agrees with the
 reference: the lowering's entry for `round` (`round_zero_sign`). -/
@@ -706,18 +708,22 @@ theorem Polars.froundEven_agree (x : Value) :
 /-- `round(x, d)` on Polars, through `Lowering.zeroTemplate`, agrees with the
 reference: Polars's own `round(d, mode=…)` gives IEEE's `-0.0` for a negative value that
 rounds to zero (polars-round), the reference `0.0` (ruling 292). -/
-theorem Polars.froundTo_agree (d : Int) (x : Value) :
+theorem Polars.froundTo_agree {d : Int} (hd : -308 ≤ d) (x : Value) :
     ((Lowering.froundToTemplate d).evalP Profile.polars [x]).Agree
       (Profile.reference.un (.froundTo d) x) := by
   cases x
   case float c =>
     exact Lowering.zeroTemplate_float (p := Profile.polars) (fun x y => Lowering.ref_lt x y) (fun x y => Lowering.ref_eq x y)
       (fun x y => Lowering.ref_and x y)
-      (Profile.polars_un_negZero (f := .froundTo d) rfl (fun _ => rfl) (FloatCode.roundTo_negZero d)
-        (FloatCode.roundTo_negNan d) (fun _ h => FloatCode.canon_roundTo d h))
-      (fun _ => rfl) (FloatCode.roundTo_negZero d) (FloatCode.roundTo_negNan d)
+      (Profile.polars_un_negZero (f := .froundTo d) (by simp [UnFn.polarsTmpl]; omega) (fun _ => rfl)
+        (FloatCode.roundTo_negZero hd) (FloatCode.roundTo_negNan d) (fun _ h => FloatCode.canon_roundTo d h))
+      (fun _ => rfl) (FloatCode.roundTo_negZero hd) (FloatCode.roundTo_negNan d)
       (fun _ h => FloatCode.canon_roundTo d h) c
-  all_goals rfl
+  all_goals
+    have hft : (UnFn.froundTo d).polarsTmpl = some (Polars.negZeroT (.froundTo d)) := by
+      simp [UnFn.polarsTmpl]; omega
+    simp only [Lowering.froundToTemplate, Lowering.zeroTemplate, Expr.evalP, Profile.polars, hft]
+    rfl
 
 /-- `ceil` on Polars, through `Lowering.zeroTemplate`, agrees with the
 reference. -/

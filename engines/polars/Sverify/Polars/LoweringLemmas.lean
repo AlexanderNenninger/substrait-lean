@@ -520,8 +520,9 @@ but for IEEE's `-0.0` (polars-round's probes, M1), through `Lowering.zeroTemplat
 (`Polars.froundTo_agree`, ruling 292); for any other `d`, none, so the lowering
 refuses the plan before it runs. -/
 def froundToEntry (d : Int) : Option (UnEntry Profile.polars (.froundTo d)) :=
-  if 0 ≤ d ∧ d ≤ roundDigitsMax then
-    some (.ofAgree (Lowering.froundToTemplate d) (Lowering.froundToTemplate_must d) (Polars.froundTo_agree d))
+  if h : 0 ≤ d ∧ d ≤ roundDigitsMax then
+    some (.ofAgree (Lowering.froundToTemplate d) (Lowering.froundToTemplate_must d)
+      (Polars.froundTo_agree (by omega : -308 ≤ d)))
   else none
 
 -- The range, at its ends and just past them.

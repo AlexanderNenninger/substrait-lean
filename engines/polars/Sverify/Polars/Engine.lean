@@ -204,9 +204,15 @@ theorem Profile.polars_un_within (f : UnFn) (v w : Value) (h : Profile.polars.un
       have hxd : extraAtB Profile.polars.table (.un (.froundTo d)) "round_zero_sign" = true := by
         show extraAtB Profile.polars.table (.un (.froundTo 0)) "round_zero_sign" = true
         decide
+      have hd : -308 ≤ d := by
+        rcases Int.lt_or_le d (-308) with hlt | hle
+        · simp [UnFn.polarsTmpl, hlt] at hf
+        · exact hle
+      have hft : (UnFn.froundTo d).polarsTmpl = some (Polars.negZeroT (.froundTo d)) := by
+        simp [UnFn.polarsTmpl]; omega
       cases v
       case float c =>
-        rw [Profile.polars_un_negZero (f := .froundTo d) rfl (fun _ => rfl) (FloatCode.roundTo_negZero d)
+        rw [Profile.polars_un_negZero (f := .froundTo d) hft (fun _ => rfl) (FloatCode.roundTo_negZero hd)
           (FloatCode.roundTo_negNan d) (fun _ h => FloatCode.canon_roundTo d h)] at h
         by_cases hc : c < 0 ∧ FloatCode.roundTo d c = 0
         · simp only [hc, and_self, ↓reduceIte, Option.getD_some, Except.ok.injEq] at h
