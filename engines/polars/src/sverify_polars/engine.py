@@ -67,6 +67,7 @@ import re
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
+from fractions import Fraction
 from typing import Any, Literal
 
 import pyarrow as pa
@@ -2222,14 +2223,19 @@ def materialize(t: DType) -> DType:
 
 def _fraction(j: dict) -> tuple[int, int]:
     """A quantile's fraction (`Parse.parseMeasure`, #53): a constant decimal,
-    or the integer 0 or 1, as `(numerator, denominator)`."""
+    or the integer 0 or 1, as `(numerator, denominator)` in lowest terms. Past
+    18 decimals `n·numerator` could leave the index's `Int128`: refused."""
     kind, v = _plan_read.literal(j.get("literal", {}), Unsupported)
     if kind == "decimal":
         m, _, s = v
-        return m, 10**s
-    if kind == "int" and v[1] in (0, 1):
-        return v[1], 1
-    raise Unsupported("a quantile needs a constant decimal fraction")
+        f = Fraction(m, 10**s)
+    elif kind == "int" and v[1] in (0, 1):
+        f = Fraction(v[1])
+    else:
+        raise Unsupported("a quantile needs a constant decimal fraction")
+    if f.denominator > 10**18:
+        raise Unsupported(f"quantile fraction {f}: Polars's quantile takes at most 18 decimals")
+    return f.numerator, f.denominator
 
 
 def _by_value(m: dict, arg: dict) -> bool:

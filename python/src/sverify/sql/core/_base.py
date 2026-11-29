@@ -172,7 +172,7 @@ class Dialect:
     smallest_modes: ClassVar[bool] = False
     """The engine has a `MODE` that keeps the smallest of the tied values
     (`smallest_mode`): a measure sorted by its own value ascending first needs
-    no row order (spark-mode)."""
+    no row order (spark-first-last)."""
 
     nan_orders: ClassVar[bool] = False
     """The engine compares and sorts doubles as `Value.le` does: NaN equal to

@@ -258,7 +258,7 @@ PLUGIN = ProfilePlugin(
     guards=(RANGE_GUARD, MIN_MOD_GUARD),
     # `collect()`, `group_concat` (spark-string-agg), `first` and `last`
     # (spark-first-last), and `QUANTILE_DISC` and `MODE` sorted by its value
-    # (spark-quantile, spark-mode).
+    # (spark-quantile, spark-first-last).
     functions=frozenset(
         {
             "array_agg",

@@ -293,7 +293,7 @@ class SparkDialect(Dialect):
     canonical_zero_reps: ClassVar[frozenset[str]] = frozenset({"extreme"})
     # NaN equals NaN and sorts above `+inf` (spark-nan-order, spark-nan-equality).
     nan_orders: ClassVar[bool] = True
-    # `mode(v, true)` keeps the smallest of the tied values (spark-mode).
+    # `mode(v, true)` keeps the smallest of the tied values (spark-first-last).
     smallest_modes: ClassVar[bool] = True
 
     # The widest flat `UNION ALL` written for Spark. Spark reads one as a
@@ -408,7 +408,7 @@ class SparkDialect(Dialect):
         )
 
     def smallest_mode(self, v: str) -> str:
-        # `mode(v, true)`: of the most frequent values, the smallest (spark-mode).
+        # `mode(v, true)`: of the most frequent values, the smallest (spark-first-last).
         return f"mode({v}, true)"
 
     # Literals

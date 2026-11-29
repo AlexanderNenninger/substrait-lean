@@ -85,3 +85,13 @@ def test_mode_sorted_by_another_column_is_refused():
     plan = written_plan(plan_json(con, "SELECT mode(i ORDER BY x) AS m FROM t"))
     with pytest.raises(Unsupported, match="sorted by anything but its own value"):
         run_plan(con, plan, "polars")
+
+
+def test_a_fraction_past_18_decimals_is_refused():
+    # Its index `n·numerator` could leave Int128.
+    con = connect()
+    put_table(con, "t", ROWS)
+    sql = "SELECT quantile_disc(i, 0.1234567890123456789) AS q FROM t"
+    plan = written_plan(plan_json(con, sql))
+    with pytest.raises(Unsupported, match="at most 18 decimals"):
+        run_plan(con, plan, "polars")

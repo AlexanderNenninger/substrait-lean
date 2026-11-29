@@ -1,7 +1,7 @@
 """`QUANTILE_DISC` and `MODE` on Spark (#2540): the value at `⌈n·q⌉` of the
 sorted values, taken in integers (`percentile_disc` reads them as doubles,
 spark-quantile), and `mode(v, true)`, of the most frequent values the
-smallest (spark-mode), against DuckDB's."""
+smallest (spark-first-last), against DuckDB's."""
 
 import datetime as dt
 import random
