@@ -1042,12 +1042,13 @@ def strftime(fmt: str, v: Val) -> Val:
 
 
 def ftoi(v: Val) -> Val:
-    """`CAST(double AS BIGINT)`: truncation toward zero (`FloatCode.toInt?`);
-    NaN, ±∞ and results outside 64 bits are errors."""
+    """`CAST(double AS BIGINT)`: truncation toward zero (`FloatCode.toInt?`), Polars's
+    own cast (polars-cast-double-to-int); NaN, ±∞ and results outside 64 bits are
+    errors. No double lies strictly between -2⁶³ - 1 and -2⁶³, so the range check on the
+    double is the check on its truncation."""
     x = v.expr.cast(pl.Float64)
-    t = pl.when(x >= 0).then(x.floor()).otherwise(x.ceil())
-    bad = v.expr.is_nan() | v.expr.is_infinite() | (t < -(2.0**63)) | (t >= 2.0**63)
-    value = pl.when(bad).then(None).otherwise(t).cast(pl.Int64, strict=False)
+    bad = v.expr.is_nan() | v.expr.is_infinite() | (x < -(2.0**63)) | (x >= 2.0**63)
+    value = pl.when(bad).then(None).otherwise(x).cast(pl.Int64, strict=False)
     return Val(value, pl.Int64, (*v.issues, issue(bad, BadCast, "CAST to BIGINT out of range")))
 
 

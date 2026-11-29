@@ -482,11 +482,10 @@ class SparkDialect(Dialect):
         return low
 
     def float_to_int_or_null(self, x: str) -> str:
-        # `TRY_CAST` truncates and gives NULL for NaN, ±inf and values past
-        # 64 bits, but the double 2⁶³ itself becomes `MAX` (spark-cast-double-to-int,
-        # spark-try-variants): the range check is `float_to_int`'s.
-        lo, hi = self.float_lit(-(2.0**63)), self.float_lit(2.0**63)
-        return f"(CASE WHEN {x} >= {lo} AND {x} < {hi} THEN CAST({x} AS BIGINT) END)"
+        # `TRY_CAST` turns the double 2⁶³ into `MAX` (spark-cast-double-to-int,
+        # spark-try-variants): the generated, proved template gives NULL there before
+        # the cast (`Spark.ftoiOrNullEntry`).
+        return self._table("Substrait.UnFn.ftoiOrNull", [x], "int")
 
     def is_nan(self, x: str) -> str:
         return f"isnan({x})"
