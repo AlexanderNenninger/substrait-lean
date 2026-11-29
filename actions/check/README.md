@@ -14,6 +14,13 @@ action and the package are tagged together at 1.0.
 |---|---|
 | `targets`, `timeout`, `extras`, `upload` | 0.8.0 |
 | `require-proved` | 0.9.0 |
+| a dbt project in `targets`, `dbt-adapter`, `dbt-profiles-dir`, `selectors` | 0.9.0, with sverify-dbt at the same version |
+
+A dbt project's directory is compiled (`dbt deps`, then `dbt compile`) and checked by
+`sverify-dbt check --format sarif --selectors`. Its findings join the SARIF run with their paths
+from the repository's root, and the job summary lists the proved tests that
+`dbt build --exclude selector:sverify_proved` skips. `require-proved` does not apply to it:
+sverify-dbt fails a job on a contract that does not match.
 
 `require-proved` checks the installed version first and fails once, naming the minimum, where the
 CLI would exit 2 for every target. `source` installs something else (a wheel or a checkout), for

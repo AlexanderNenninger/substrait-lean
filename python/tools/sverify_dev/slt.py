@@ -1309,11 +1309,6 @@ KNOWN: tuple[Known, ...] = (
     # gives NULL (D54's listed exception `list_null_order`, #2163: the lift lists it under every
     # semantics, so under `--semantics reference` the record counts as explained).
     Known("duckdb-R11", ("types/nested/list/list_comparison_stale_positions.test",), r" [<>]=? "),
-    # MEDIAN of dates and timestamps: DuckDB interpolates, the model takes the
-    # lower middle.
-    Known(
-        "#2153", ("aggregate/aggregates/test_median.test",), r"median\(range::(date|timestamp)\)"
-    ),
     # `list_contains` of an empty list and a NULL needle: FALSE in DuckDB 2.0.1, NULL in the
     # model and the written plan (D54's listed exception).
     Known(

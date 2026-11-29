@@ -211,6 +211,12 @@ ruling 223 O2, ruling 300 Q4):
 - A margin check that reads open choices below its sum (a `LIMIT` or a window
   over ties) is a statement of its own, and it sees the run's choices only
   through the numbering. That run keeps it, and its route's `warnings` say why.
+- An incremental view's plans (`IncrementalView.lens_rows`, #2759) run without
+  the numbering under the same lenses, its first run, its delta plans and its
+  recomputations alike: its state is a bag. A view whose plan has open choices
+  keeps it, unless its report is deterministic. Its state holds the choices of
+  earlier runs, and a later run (the audit's recomputation) sees them only
+  through the numbering (#2792).
 
 `python/tests/test_ordinal_free.py` compares each run with the run that keeps
 the ordinal, as the lens compares, on DuckDB and Polars.
@@ -245,6 +251,26 @@ The top-N by the key and the exact grouped sum ran without the ordinal on DuckDB
 before as well, so their rows measure noise. Polars's `DISTINCT` keeps its first
 rows in order: with `keep="any"` and no order it took 0.277 s where it took
 0.203 s.
+
+Incremental views (`python/scripts/bench_incremental_ordinal.py`, the laptop,
+DuckDB 2.0.1, Polars 2.1.0, 10⁶ rows in a shuffled key order and a batch of
+10⁴ inserts, 4 threads, the median of 3, seconds; before runs every plan with
+the numbering, as views did before #2759):
+
+| View | Engine | Step | Before | Now | |
+|---|---|---|---|---|---|
+| join on a key | DuckDB | build | 0.030 | 0.026 | 1.1× |
+| join on a key | DuckDB | batch (delta rules) | 0.014 | 0.012 | 1.2× |
+| join on a key | Polars | build | 0.032 | 0.013 | 2.4× |
+| join on a key | Polars | batch (delta rules) | 0.010 | 0.008 | 1.3× |
+| grouped sum | DuckDB | build | 0.014 | 0.014 | 1.0× |
+| grouped sum | DuckDB | batch (state per group) | 0.015 | 0.014 | 1.0× |
+| grouped sum | Polars | build | 0.012 | 0.009 | 1.3× |
+| grouped sum | Polars | batch (state per group) | 0.018 | 0.014 | 1.2× |
+| window sum | DuckDB | build | 0.078 | 0.043 | 1.8× |
+| window sum | DuckDB | batch (touched groups) | 0.230 | 0.202 | 1.1× |
+| window sum | Polars | build | 0.084 | 0.077 | 1.1× |
+| window sum | Polars | batch (touched groups) | 0.320 | 0.304 | 1.1× |
 
 Under a multiset observation the writer numbers no rows of its own (#2186,
 ruling 217). A root sort, or a top-N, under column selections sorts the result

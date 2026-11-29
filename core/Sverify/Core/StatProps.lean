@@ -1,4 +1,5 @@
 import Sverify.Core.Aggregate
+import Sverify.Core.FloatDbl
 
 /-!
 # What a statistical aggregate may give (#85)
@@ -287,12 +288,186 @@ theorem nanGuard_varStat {sample sqrt : Bool} {vs : List Value} {body : Value}
         ha, ite_true, hnf, reduceCtorEq]
       rcases vs with _ | ⟨v0, vs'⟩
       · simp at hw
-      · simp only [AggFn.apply, varOf, hs, hnf, Bool.false_eq_true, ite_false]
+      · simp only [AggFn.apply, varOf, varNull, hs, hnf, Bool.false_eq_true, ite_false]
     | _ => simp at hp
   · simp only [ha, ite_false, Bool.false_eq_true, hd]
     exact hfin fun c hc => Classical.byContradiction fun h => ha (List.any_eq_true.mpr
       ⟨.float c, mem_floatsOf.mp hc, by simpa using hinf c hc h⟩)
 
+omit [Boxes.Ambient] in
+/-- **The NaN guard fires on `stat_degenerate`'s extra** (ruling 295 T2): a
+population variance or deviation of exactly one double that is NaN or
+infinite is the guard's NaN, the reference's value there
+(`varOf_one_nonFinite`), unless it is an infinity, where the reference raises
+(`AggFn.nanCase`, #257). -/
+theorem nanGuard_one_nonFinite {c : Int} {body : Value} (hd : FloatCode.Dbl c)
+    (h : (nonFinite [.float c]).isSome) (hinf : c ≠ FloatCode.posInf ∧ c ≠ FloatCode.negInf) :
+    nanGuard false [.float c] body = .float FloatCode.nan := by
+  have hp := FloatCode.posInf_eq
+  have hn := FloatCode.negInf_eq
+  have hq := nan_eq
+  have hcan : FloatCode.canon c = FloatCode.nan := by
+    by_cases h3 : c = FloatCode.nan
+    · subst h3; exact FloatCode.canon_of_isRef FloatCode.isRef_nan
+    by_cases h4 : c = FloatCode.negNan
+    · subst h4; exact fp64.canon_negNan
+    exfalso
+    have hfin : FloatCode.IsFin (FloatCode.canon c) := by
+      by_cases h5 : c = FloatCode.negZero
+      · subst h5
+        rw [show FloatCode.canon FloatCode.negZero = 0 from fp64.canon_negZero]
+        exact ⟨by omega, by omega⟩
+      · have hf := hd.isFin hinf.1 hinf.2 h3 h4 h5
+        have h6 := hf.2
+        have := fp64.posInf_eq; have := fp64.nan_eq
+        have hmm : (FloatCode.maxMag : Int) = (fp64.maxMag : Int) := rfl
+        rwa [FloatCode.canon_of_isRef ⟨Int.le_of_lt hf.1, by omega⟩]
+    have hnf := nonFinite_of_fin (cs := [c]) (by simpa using hfin)
+    simp only [List.map_cons, List.map_nil] at hnf
+    rw [hnf] at h
+    exact absurd h (by simp)
+  unfold nanGuard
+  simp [anyCode, hcan]
+
 end Stat
+
+/-! ### `CORR`'s degenerate case by its values (ruling 295 S4)
+
+`corrOf` tests a side by its co-moment, `corrStat` by its values; on the codes
+of doubles the two agree (`corrNull_iff`). -/
+
+section Degenerate
+open FloatCode
+
+omit [Boxes.Ambient] in
+/-- A double's canonical code is `0` or `±(2m + 1)` with `m ≥ 1`. -/
+theorem Dbl.odd_or_zero {c : Int} (hd : Dbl c) (hc : canon c = c) :
+    c = 0 ∨ (c % 2 = 1 ∧ 3 ≤ c.natAbs) := by
+  have := fp64.posInf_eq; have := fp64.negInf_eq; have := fp64.nan_eq
+  have hne := fp64.canon_ne c
+  rw [show fp64.canon c = c from hc] at hne
+  simp only [Dbl, FloatFormat.Dbl, FloatFormat.dbl, Bool.or_eq_true, beq_iff_eq, Bool.and_eq_true,
+    decide_eq_true_eq] at hd
+  rcases hd with ((((((h | h) | h) | h) | h) | h) | ⟨⟨⟨h1, h2⟩, _⟩, _⟩)
+  · exact .inl h
+  · exact absurd h hne.1
+  · right; rcases Int.natAbs_eq c with e | e <;> omega
+  · right; rcases Int.natAbs_eq c with e | e <;> omega
+  · right; rcases Int.natAbs_eq c with e | e <;> omega
+  · exact absurd h hne.2
+  · right; rcases Int.natAbs_eq c with e | e <;> omega
+
+omit [Boxes.Ambient] in
+/-- Distinct doubles have distinct scaled values. -/
+theorem scaled_inj {c d : Int} (hc : c = 0 ∨ (c % 2 = 1 ∧ 3 ≤ c.natAbs))
+    (hd : d = 0 ∨ (d % 2 = 1 ∧ 3 ≤ d.natAbs)) (h : scaled c = scaled d) : c = d := by
+  unfold scaled at h
+  rcases Int.natAbs_eq c with hc' | hc' <;> rcases Int.natAbs_eq d with hd' | hd' <;>
+    split at h <;> split at h <;> omega
+
+omit [Boxes.Ambient] in
+/-- Lagrange's identity read backwards: `Σ (x − c)² = 0` makes every scaled
+value `c`'s. -/
+theorem scaled_eq_of_devSq_zero (c : Int) :
+    ∀ cs : List Int, devSq c cs = 0 → ∀ x ∈ cs, scaled x = scaled c
+  | [], _ => by simp
+  | y :: cs, h => by
+    have hn := devSq_nonneg c cs
+    have hsq : 0 ≤ (scaled y - scaled c) * (scaled y - scaled c) := by
+      rcases Int.le_total 0 (scaled y - scaled c) with h | h
+      · exact Int.mul_nonneg h h
+      · rw [← Int.neg_mul_neg]; exact Int.mul_nonneg (by omega) (by omega)
+    have hs : devSq c (y :: cs) = (scaled y - scaled c) * (scaled y - scaled c) + devSq c cs := by
+      simp only [devSq, List.map_cons, List.foldr_cons]
+    rw [hs] at h
+    have h0 : (scaled y - scaled c) * (scaled y - scaled c) = 0 := by omega
+    have hy : scaled y = scaled c := by
+      rcases Int.mul_eq_zero.mp h0 with h' | h' <;> omega
+    intro x hx
+    rcases List.mem_cons.mp hx with rfl | hx
+    · exact hy
+    · exact scaled_eq_of_devSq_zero c cs (by omega) x hx
+
+omit [Boxes.Ambient] in
+theorem devSq_eq_zero_of_scaled (c : Int) :
+    ∀ cs : List Int, (∀ x ∈ cs, scaled x = scaled c) → devSq c cs = 0
+  | [], _ => by simp [devSq]
+  | y :: cs, h => by
+    have ih := devSq_eq_zero_of_scaled c cs fun x hx => h x (List.mem_cons_of_mem _ hx)
+    have hy := h y (List.mem_cons_self ..)
+    have hs : devSq c (y :: cs) = (scaled y - scaled c) * (scaled y - scaled c) + devSq c cs := by
+      simp only [devSq, List.map_cons, List.foldr_cons]
+    rw [hs, hy, ih]
+    simp
+
+omit [Boxes.Ambient] in
+/-- **A side's co-moment is `0` exactly where its doubles are all equal.** -/
+theorem comomentNum_zero_iff {cs : List Int}
+    (hc : ∀ x ∈ cs, x = 0 ∨ (x % 2 = 1 ∧ 3 ≤ x.natAbs)) :
+    (comomentNum cs == 0) = cs.all (· == cs.headD 0) := by
+  cases cs with
+  | nil => rfl
+  | cons c cs =>
+    have h1 := comomentNum_nonneg cs
+    have h2 := devSq_nonneg c cs
+    have hcons := comomentNum_cons c cs
+    apply Bool.eq_iff_iff.mpr
+    simp only [beq_iff_eq, List.headD_cons, List.all_cons, beq_self_eq_true, Bool.true_and,
+      List.all_eq_true]
+    constructor
+    · intro h x hx
+      exact scaled_inj (hc x (List.mem_cons_of_mem _ hx)) (hc c (List.mem_cons_self ..))
+        (scaled_eq_of_devSq_zero c cs (by omega) x hx)
+    · intro h
+      have hall : ∀ x ∈ c :: cs, x = c := by
+        intro x hx
+        rcases List.mem_cons.mp hx with rfl | hx
+        · rfl
+        · exact h x hx
+      have hz : ∀ ds : List Int, (∀ x ∈ ds, x = c) → comomentNum ds = 0 := by
+        intro ds
+        induction ds with
+        | nil => intro _; simp [comomentNum, sqSumOf, scaledSum]
+        | cons d ds ih =>
+          intro hd
+          rw [comomentNum_cons, ih fun x hx => hd x (List.mem_cons_of_mem _ hx),
+            devSq_eq_zero_of_scaled d ds fun x hx => by
+              rw [hd x (List.mem_cons_of_mem _ hx), hd d (List.mem_cons_self ..)]]
+          rfl
+      exact hz _ hall
+
+omit [Boxes.Ambient] in
+/-- **`corrNull` is the reference's degenerate `CORR` by its values**
+(ruling 295 S4): fewer than two pairs, or a side whose codes are all equal,
+as `corrStat` states it, for the pairs of doubles `pairsOf` gives. -/
+theorem corrNull_iff {ps : List (Int × Int)} (hd : ∀ p ∈ ps, Dbl p.1 ∧ Dbl p.2)
+    (hc : ∀ p ∈ ps, canon p.1 = p.1 ∧ canon p.2 = p.2) :
+    corrNull ps = (decide (ps.length < 2) || (ps.map (·.1)).all (· == (ps.map (·.1)).headD 0) ||
+      (ps.map (·.2)).all (· == (ps.map (·.2)).headD 0)) := by
+  have hx : ∀ x ∈ ps.map (·.1), x = 0 ∨ (x % 2 = 1 ∧ 3 ≤ x.natAbs) := by
+    intro x hx
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hx
+    exact Dbl.odd_or_zero (hd p hp).1 (hc p hp).1
+  have hy : ∀ x ∈ ps.map (·.2), x = 0 ∨ (x % 2 = 1 ∧ 3 ≤ x.natAbs) := by
+    intro x hx
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hx
+    exact Dbl.odd_or_zero (hd p hp).2 (hc p hp).2
+  simp only [corrNull, comomentNum_zero_iff hx, comomentNum_zero_iff hy]
+
+end Degenerate
+
+/-! ### `stat_degenerate`'s scope at the degenerate inputs (ruling 295 T3)
+
+The facts' table is `degenerateFacts`, in the engines' tables (S5). -/
+
+-- T3: a population variance of one finite value is outside the scope, of one
+-- NaN or one infinity inside, of two values outside; `COVAR_POP` of one NaN
+-- pair outside (`covOf`'s NaN, duckdb-var-pop-one-value).
+#guard !(AggFn.var false false).degenerate [.float (FloatCode.ofInt 3)]
+#guard (AggFn.var false false).degenerate [.float FloatCode.nan]
+#guard (AggFn.var false false).degenerate [.float FloatCode.posInf]
+#guard !(AggFn.var false false).degenerate [.float FloatCode.nan, .float FloatCode.nan]
+#guard !(AggFn.var false false).degenerate [.float FloatCode.nan, .float (FloatCode.ofInt 1)]
+#guard !(AggFn.cov false).degenerate [.list [.float FloatCode.nan, .float FloatCode.nan]]
 
 end Substrait

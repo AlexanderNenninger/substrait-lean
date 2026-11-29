@@ -970,19 +970,37 @@ def arrowCast (c : Const) (ty : String) : Option Const :=
     else none
   target >>= fun t => if keepsDecimalText t c then none else (castConst t c).toOption
 
-/-- Negation of a double constant: NaN stays NaN. -/
-def fneg (c : Int) : Int := if c == FloatCode.nan then c else FloatCode.neg c
+/-- `negate` of a double, as the parse writes it (`mkFloatCall`): IEEE's negation, and
+SQL's one NaN stays NaN, read as one NaN (D31). -/
+def negateExpr (a : Expr) : Expr :=
+  .ifThen (.bin .eq a (.lit (.float FloatCode.nan))) a (.un .fneg a)
+
+/-- Negation of a double constant, as `negateExpr` evaluates it: IEEE's, so `-0.0` and
+`0.0` swap, and a NaN of either sign stays as it is (#2799). -/
+def fneg (c : Int) : Int := if FloatCode.canon c == FloatCode.nan then c else FloatCode.negI c
 
 /-- Fold a core function (casts and numbers) applied to constants. -/
 def foldCoreCall : String → List Const → Option Const
   | "arrow_cast", [c, .str ty] => arrowCast c ty
-  -- Negating a double negates its code; zero and NaN stay as they are.
+  -- Negating a double is `negateExpr`'s value (`fneg`).
   | "negate", [.int i] => some (.int (-i))
   | "negate", [.dec m p s] => some (.dec (-m) p s)
   | "negate", [.code c] => some (.code (fneg c))
   | "negate", [c] => c.toFloat? >>= fun f => some (.code (fneg (FloatCode.ofFloat f)))
   | "trunc", [c] => c.toFloat? >>= fun f => some (.flt (if f ≥ 0 then f.floor else f.ceil))
   | _, _ => none
+
+-- The fold is the evaluation (#2799): `negate` of each zero, of NaN of either sign and of
+-- the infinities folds to `negateExpr`'s value, and a constant read as a `Float` too.
+#guard letI := Boxes.Ambient.none
+  [0, FloatCode.negZero, FloatCode.nan, FloatCode.negNan, FloatCode.one, FloatCode.negOne,
+    FloatCode.posInf, FloatCode.negInf].all fun c =>
+    match foldCoreCall "negate" [.code c], (negateExpr (.field 0)).eval [.float c] with
+    | some (.code k), .float k' => k == k'
+    | _, _ => false
+#guard (match foldCoreCall "negate" [.flt 0.0], foldCoreCall "negate" [.flt (-0.0)] with
+  | some (.code a), some (.code b) => a == FloatCode.negZero && b == 0
+  | _, _ => false)
 
 /-- Fold a temporal function (intervals) applied to constants. -/
 def foldTemporalCall : String → List Const → Option Const
@@ -1737,8 +1755,7 @@ def mkFloatCall : String → List Expr → J Expr
   -- zero divisor, as on integers (#203).
   | "modulus", [a, b] => pure (.bin .fmod a b)
   -- Code negation would make NaN the smallest code; SQL's one NaN stays NaN.
-  | "subtract", [a] | "negate", [a] =>
-    pure (.ifThen (.bin .eq a (.lit (.float FloatCode.nan))) a (.un .fneg a))
+  | "subtract", [a] | "negate", [a] => pure (negateExpr a)
   -- `ABS` negates the codes below zero (negatives and `-∞`).
   | "abs", [a] => pure (.ifThen (.bin .lt a (.lit (.float 0))) (.un .fneg a) a)
   | "round", [a, .lit (.int 0)] => pure (.un .fround a)

@@ -731,8 +731,8 @@ def test_restarted_job_resumes_from_its_sink(tmp_path, monkeypatch):
     assert state is not None and state.sources == {"orders": 1}
     seen = spy_on(
         monkeypatch,
-        "sverify.incremental.run_plan",
-        lambda con, plan, engine=None: con._arrow["orders"].num_rows,
+        "sverify.incremental._run",
+        lambda con, plan, engine=None, **_: con._arrow["orders"].num_rows,
     )
     _, again = job1(tmp_path, src)
     report = again.refresh()
