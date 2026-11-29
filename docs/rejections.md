@@ -18,7 +18,9 @@ sverify works most of them out for you.
 | `negative exponent` | an integer power with a negative exponent | a precondition that the exponent is not negative |
 
 A constant that raises, such as `1 // 0` in a later `WHEN`, makes the whole
-plan raise on any data: DuckDB evaluates it while it plans the query. No
+plan raise on any data, as DuckDB 2.0.0 does: it evaluates a `CASE`'s
+constant conditions while it plans the query
+([DD-7](../upstream/bugs/DD-7.json), fixed in 2.0.1). No
 precondition rules it out; the report says to fix the constant.
 
 [The reference semantics](reference-semantics.md#errors) states each case

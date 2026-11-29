@@ -408,7 +408,9 @@ codes (`FloatCode.Dbl`, ruling 268), which the reference keeps
 
 `exp` is the platform's `libm` on both sides, which IEEE 754 does not
 require to round correctly. `NativeLink.exp` trusts it to one ulp, as glibc's
-manual states and the probes measured (0.502 ulp on macOS,
+manual lists for x86_64 and AArch64
+([Errors in Math Functions](https://sourceware.org/glibc/manual/2.39/html_node/Errors-in-Math-Functions.html),
+glibc 2.39, the largest error its tests found) and the probes measured (0.502 ulp on macOS,
 [duckdb-ulp-libm](../engines/duckdb/facts/duckdb-ulp-libm.json)), and
 `rule_exp` bounds `exp a`, `a ≤ ha`, by
 `εa · exp(ha + εa)(1 + 2u) + 4u (exp ha + tiny)`. The other elementary
