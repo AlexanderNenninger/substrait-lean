@@ -121,6 +121,11 @@ The other options of `check`:
 
 Exit codes, as in `sverify check`: 0 holds, 1 something is not proved, 2 usage (no manifest, an unknown model, another adapter), 3 a model is refused under `--fail-on refused` or the check is unsupported, 5 past `--timeout` or `--memory-limit`, 8 an error (the checker is missing, an I/O failure) with its message on stderr. The codes run from the best to the worst (`sverify.cli.ExitCode`).
 
+In GitHub Actions, the [check action](../actions/check/README.md) takes a
+project's directory as a target, uploads the SARIF and lists the proved tests
+in the job summary. [`examples/jaffle_shop_ci`](examples/jaffle_shop_ci/README.md)
+runs it on jaffle_shop.
+
 The same from Python:
 
 ```python
