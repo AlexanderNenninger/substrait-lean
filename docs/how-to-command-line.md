@@ -256,6 +256,30 @@ code (5) and reports what was proved before it
 ([test_memory_limits.py](../python/tests/test_memory_limits.py)).
 `sverify.cli.discover(path)` does what `check` does from Python.
 
+## In pre-commit
+
+The hook `sverify-check` ([.pre-commit-hooks.yaml](../.pre-commit-hooks.yaml))
+runs `sverify check` on each pipeline file a commit changes and fails with the
+worst exit code of them. It uses the sverify installed where pre-commit runs,
+so install sverify there first (pre-commit 4.4 or later). Releases from
+0.10.0 on carry the hook:
+
+```yaml
+repos:
+  - repo: https://github.com/AlexanderNenninger/substrait-lean
+    rev: v0.10.0
+    hooks:
+      - id: sverify-check
+```
+
+Its files are `pipelines/*.py` without the `_` helpers, as in the
+[pipelines template](../templates/pipelines/README.md); set `files` for
+another layout, and `args` (such as `[--timeout, "60"]`) for flags each
+check takes. Every file it gets must define a contracted transform: a plain
+module stops it with exit 2
+([issue #2773](https://github.com/AlexanderNenninger/substrait-lean/issues/2773)).
+CI's `action` job runs the hook on a copy of the template.
+
 ## Environment variables
 
 Each variable sets what a flag or a keyword sets; a flag or a keyword
