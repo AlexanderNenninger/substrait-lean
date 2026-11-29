@@ -6,7 +6,7 @@ engine's
 ([#444](https://github.com/AlexanderNenninger/substrait-lean/issues/444)).
 Plans are proved under the strict reference profile
 ([Terminology](#terminology)).
-This page began as the design pass of step 3 of epic
+The loose core began as the design pass of step 3 of epic
 [#544](https://github.com/AlexanderNenninger/substrait-lean/issues/544), and
 both epics have closed. It lists, per function, the points where profiles
 differ, gives the tables that hold each profile's choices, says which values
@@ -15,18 +15,18 @@ The approach is CASL's loose semantics and WebAssembly's profiles, applied to
 Substrait, with refinement as CompCert and Alive2 state it
 ([Prior work](#prior-work)). Wave 3 of #544 built the function tables in this
 shape. Each engine's profile and shims are in
-[engine-profiles.md](engine-profiles.md).
+[Engine profiles](engine-profiles.md).
 
-The choices this page left open were decided in its review
+The choices the design left open were decided in its review
 ([Decisions](decisions.md#decisions)). Everything else follows decisions already made on
-#185, #202, #209, #257, #336, #427 and #444; [reference-semantics.md](reference-semantics.md)
+#185, #202, #209, #257, #336, #427 and #444; [Reference semantics](reference-semantics.md)
 records them.
 
 ## Core, profiles and engines
 
 Sverify has one core that does a superset of operations, and profiles refine
-it (the maintainer, 2026-11-08). This section is the one statement of that
-layering; the other pages link here.
+it (the maintainer, 2026-11-08). The layering is stated once, here, and the
+other pages link to it.
 
 ```text
 core       every value, every behaviour of every option
@@ -250,11 +250,11 @@ inside the core without new options. Decided ([D2](decisions.md#d2-raises-in-the
 An engine runs a plan correctly when it returns an allowed result, or
 raises only where the reference may raise; resource errors, such as running
 out of memory, are outside this ([D16](decisions.md#d16-engine-correctness)). This is
-the raise-set half of [Soundness](#soundness). Today Lean proves partial
-correctness for every lowered plan, an allowed result or an error
+the raise-set half of [Soundness](#soundness). Today a Lean theorem proves
+partial correctness for every lowered plan, an allowed result or an error
 (`Rel.duckdb_shim_sound`). For a plan proved to never raise the two agree,
 and the engine raises nowhere (`Rel.duckdb_sound`,
-[engine-profiles.md](engine-profiles.md#profiles-and-shims-in-lean-185-first-slice)).
+[Profiles and shims in Lean](engine-profiles.md#profiles-and-shims-in-lean-185-first-slice)).
 
 ### Values of an option the YAML does not list
 
@@ -293,7 +293,7 @@ in `int.arith`, `fp.arith`, `dec.arith` and `time.arith`).
 | core | `int.bit` | `bitwise_and`, `bitwise_or`, `bitwise_xor` | none |
 | core | `int.shift` | `bitwise_shift_left`, `bitwise_shift_right` | `shift_range` |
 | core | `dec.arith` | `add`, `subtract`, `multiply`, `negate`, `abs` on decimals | `overflow` (`ERROR` only), `decimal_rescale` |
-| core | `dec.div` | `divide` on decimals, `sverify_decimal_div` | `divide` refused in every profile until [#27](https://github.com/AlexanderNenninger/substrait-lean/issues/27); `sverify_decimal_div`, a decimal by an integer (how a windowed `AVG` is written), is read ([reference-semantics.md](reference-semantics.md#decimals)) |
+| core | `dec.div` | `divide` on decimals, `sverify_decimal_div` | `divide` refused in every profile until [#27](https://github.com/AlexanderNenninger/substrait-lean/issues/27); `sverify_decimal_div`, a decimal by an integer (how a windowed `AVG` is written), is read ([Reference semantics, Decimals](reference-semantics.md#decimals)) |
 | core | `dec.mod` | `modulus` on decimals | `division_type` (`FLOOR` on Polars), `on_division_by_zero` ([D62](decisions.md#d62--of-decimals-is-the-truncated-remainder-at-the-common-scale)) |
 | core | `fp.arith` | `add`, `subtract`, `multiply` on doubles | `rounding`, `nan_creation`, `zero_sign`, `float_overflow` |
 | core | `fp.neg` | `negate` on doubles (exact) | `zero_sign` |
@@ -538,7 +538,7 @@ follow it with reasonable effort") as a check. The cells are the shims;
 their count per engine is how [few shims](#what-a-proof-under-the-reference-guarantees)
 is measured.
 
-The table is [realizability.md](realizability.md): `obligations reference E`
+The table is [Realizability](realizability.md): `obligations reference E`
 for DuckDB and Polars (`SubstraitLean/Obligations.lean`), printed by
 `substrait-check --realizability` and rendered by
 `python -m sverify_dev.realizability --write`. The `Generated files`
@@ -578,10 +578,10 @@ renamed them `exact`, `observed` and `observed`:
    whose threshold lies within `ε` of its argument's range drops the call
    site to a shim
    ([#568's comment](https://github.com/AlexanderNenninger/substrait-lean/issues/568#issuecomment-6632287946)).
-   Lean proves `ε` for a double `SUM` and `AVG` under every summation order
-   the engines use, and its propagation through `+`, `−`, `×` and `/`;
-   elementary functions stay tested
-   ([float-bounds.md](float-bounds.md#the-engines-orders-and-epsilon)).
+   Lean theorems prove `ε` for a double `SUM` and `AVG` under every
+   summation order the engines use, and its propagation through `+`, `−`,
+   `×` and `/`; elementary functions stay tested
+   ([Float error bounds](float-bounds.md#the-engines-orders-and-epsilon)).
 4. Each of the three after a shim: a written flag, a rewrite or a guard,
    mostly for the reference's value choices.
 5. Refused.
@@ -604,7 +604,7 @@ runs.
 - The facts, `engines/<engine>/facts/`, each naming the items it
   settles in its `options` field; `python -m sverify_dev.facts --coverage
   <engine>` lists, per item, the facts that settle it or `missing`.
-- The upstream ledger, [upstream/README.md](../upstream/README.md): spec gaps
+- The upstream ledger, [Upstream bugs](../upstream/README.md): spec gaps
   as `ST-<n>` entries with `kind: "spec-gap"` (D3), engine bugs under their
   project's prefix.
 
@@ -682,7 +682,7 @@ the engines' tables:
   `CLUSTERED` is the adjacency relation
   ([D6](decisions.md#d6-sort-keys-without-a-null-order)).
 
-Lean proves `Profile.substrait_le_core` by `decide` on the table, so
+A Lean theorem proves `Profile.substrait_le_core` by `decide` on the table, so
 `Rel.allowed_substrait_core` gives `Allowed_substrait ⊆ Allowed_core` by
 `Rel.AllowedP_mono`. Two `decide` checks show the two siblings apart: neither
 table is within the other.
@@ -925,7 +925,7 @@ reference only ([Which plans run on an engine](#which-plans-run-on-an-engine)),
 so `P` is the reference wherever a shim is written; for other pairs only the
 first case, `q ⊆ p`, is used, as the option-wise transfer check. It is generated from `P`'s and
 `Q`'s choices rows and the shim table, so it stays current with the facts.
-Two of its rows are tables this page already has:
+Two of its rows are other tables of the design:
 `obligations reference E` is the [realizability table](#the-realizability-table)
 for the engine `E`, and `obligations substrait reference` is step 2's diff
 between Substrait and the reference.
@@ -983,7 +983,7 @@ option-wise transfer check from `Profile.substrait` to DuckDB's profile:
 
 Two ways to know a translation is sound:
 
-- Prove the translator once. sverify does this per table entry: the lowering
+- Prove the translator once. Sverify does this per table entry: the lowering
   search (`LoweringSearch.lean`, #241) finds a template for each function and
   proves it, `Lowering.lower_correct` proves that a lowering with proved
   entries is sound, and the generated modules are checked in CI. The lift
@@ -996,7 +996,7 @@ Two ways to know a translation is sound:
 
 Both are established ([Prior work](#translation-validation)): CompCert proves
 most passes and validates register allocation per run, and Alive2 validates
-LLVM per function. sverify proves translators once, entry by entry, as today,
+LLVM per function. Sverify proves translators once, entry by entry, as today,
 and checks single plans only for translations it does not own
 ([D7](decisions.md#d7-per-plan-checks)): such a plan is checked through the lift, by
 proving that `lift(write(T r))` refines `r` with the same refinement checker.
@@ -1076,7 +1076,7 @@ component, with its default and the reason (#1285):
 |---|---|---|
 | `rows` | `multiset` | SQL gives no order without an `ORDER BY`, so the order of rows is never observed. An `ORDER BY` in the plan does not raise the level: `sequence` is the contract's own request, and the checker proves it only for a result sorted on columns that contain a key of the sort's input (`sequence_determined`, `check_sequence_determined_sound`); a sort on a non-key leaves its ties open, and a run that needs the sequence refuses it. |
 | `elements` | `multiset` | The order of a list's elements is never observed, as the order of rows is not: SQL gives none without an `ORDER BY`. It counts with `elements="sequence"`, and an `ORDER BY` inside the aggregate is what makes it determined there; it does not raise the level ([#1285](https://github.com/AlexanderNenninger/substrait-lean/issues/1285)). An unordered `collect` is then no tie place once the checker reads it. An unordered `string_agg` is one at every level, since its value is a string. |
-| `floats` | `plan` | Doubles are equal within the bound the checker computes for the plan (the bound `report.lenses` prints, [float-bounds](float-bounds.md)), since engines sum in their own order. A column with no bound is exact. |
+| `floats` | `plan` | Doubles are equal within the bound the checker computes for the plan (the bound `report.lenses` prints, [Float error bounds](float-bounds.md)), since engines sum in their own order. A column with no bound is exact. |
 | `zeros` | `canon` | `-0.0` equals `0.0` and every NaN equals every other, as the doubles' bound already reads them ([D48](decisions.md#d48-a-result-is-determined-up-to-the-classes-its-observation-reads)); `zeros="exact"` observes the signs. |
 | `timestamps` | `ns` | Every digit. The reference's timestamps are microseconds and DuckDB and Polars hold at least that; Spark drops the digits past the sixth without an error ([`spark-timestamp-precision`](../engines/spark/facts/spark-timestamp-precision.json)), which a coarser default would hide. |
 | `strings` | `exact` | A difference in non-ASCII text is observed. The reference raises where `UPPER`, `LOWER` and the regular expression classes differ on non-ASCII text ([D51](decisions.md#d51-case-mapping-has-the-value-the-engines-agree-on)); ignoring it is a choice for the contract, the levels of `strings` ([What the string levels hide](#what-the-string-levels-hide)). |
@@ -1115,7 +1115,7 @@ of the scalars D51 records as different has one `ascii` key.
 shims for one engine, and Polars and Spark as profiles
 ([Polars](engine-profiles.md#polars-as-a-profile),
 [Spark](engine-profiles.md#spark-as-a-profile)) are in
-[engine-profiles.md](engine-profiles.md).
+[Engine profiles](engine-profiles.md).
 
 ## The steps of #444
 
@@ -1124,7 +1124,7 @@ have landed, and the issue keeps their record: the tables (step 0, 1a), the
 signed zero and NaN codes (1b), `Rel.AllowedP` and the core table (1c), the
 Substrait profile (2, [The Substrait profile](#the-substrait-profile)), the
 DuckDB profile (3a), the obligations and the realizability table (3b,
-[realizability.md](realizability.md)), the option dependency report and the
+[Realizability](realizability.md)), the option dependency report and the
 transfer check (3c), Substrait's test cases in CI (4,
 [Substrait's test cases](#substraits-test-cases)), and one query checked
 under the reference and run on DuckDB and Polars (5,
@@ -1171,7 +1171,7 @@ inclusion, input by input, and composes for the same reason. LLVM's
 refinement allows a transformation to remove non-determinism and never to
 add it [Alive2, §1], which is how a profile narrows the core.
 
-sverify departs in what an error allows. In CompCert a source that goes wrong
+Sverify departs in what an error allows. In CompCert a source that goes wrong
 constrains the target not at all, and in LLVM undefined behaviour allows any
 result [Leroy09, §2.1; Alive2, §5.1]. In sverify an error means "may raise":
 where `P` may raise, a translated plan may raise or return a result `P`
@@ -1188,10 +1188,10 @@ translator itself can change without a new proof [PSS98], and Necula validates e
 way [Necula00]; Alive2 does it per function, with bounded unrolling. CompCert
 mixes both: an unverified translator followed by a verified validator is a
 verified translator [Leroy09, Thm. 1], and register allocation is checked
-this way [Leroy09, §8.2.4]. sverify's lowering and lift searches are of this
+this way [Leroy09, §8.2.4]. Sverify's lowering and lift searches are of this
 kind at the granularity of table entries: an unproved search proposes an
-entry, Lean proves it at build time, and `Lowering.lower_correct` composes the
-entries. Single plans are checked only for translations sverify does not own (D7).
+entry, a Lean theorem proves it at build time, and
+`Lowering.lower_correct` composes the entries. Single plans are checked only for translations sverify does not own (D7).
 
 ### Institutions
 
@@ -1219,7 +1219,7 @@ functions uninterpreted, without NULLs [HoTTSQL, §7; UDP, §6.4], and
 Ricciotti and Cheney mechanise SQL with NULLs over two- and three-valued
 logic [RC22].
 
-sverify follows them in bags, three-valued logic and NULLs equal in grouping,
+Sverify follows them in bags, three-valued logic and NULLs equal in grouping,
 and in taking each function's meaning as a parameter (here, the profile).
 None of them gives an engine's choice a set of outcomes, and none models
 `ORDER BY` with ties, `LIMIT`, floating point, NaN or `-0.0`. Guagliardo and
@@ -1230,7 +1230,7 @@ sverify's engine facts.
 
 Substrait's own function tests record one result per call, `<!ERROR>`, or
 `<!UNDEFINED>` for any result, and run an omitted option under each of its
-values ([`tests/README.md`](https://github.com/substrait-io/substrait/blob/main/tests/README.md)).
+values ([Substrait's test format](https://github.com/substrait-io/substrait/blob/main/tests/README.md)).
 Step 4 reads `<!UNDEFINED>` as the core's whole set and an omitted option as
 the option left open.
 
@@ -1255,7 +1255,7 @@ the option left open.
 
 ## Decisions
 
-The decision log moved to [decisions.md](decisions.md). Each entry below links
+The decision log moved to [Decisions](decisions.md). Each entry that follows links
 to it, so links to an entry here still land.
 
 - <a id="d1-where-the-tables-live"></a>[D1. Where the tables live](decisions.md#d1-where-the-tables-live)
