@@ -29,7 +29,7 @@ from sverify.engine import connect, put_table, run_plan, substrait_json, written
 from sverify.sql import Unsupported, to_sql
 from sverify.testing import canonical
 from sverify_duckdb.dialect import DUCKDB
-from sverify_spark.dialect import SPARK
+from sverify_spark.dialect import SPARK, SparkDialect
 from test_sql_snowflake import (
     ALL_PLANS,
     NAMED_ORDERED,
@@ -513,5 +513,5 @@ def test_a_wide_union_all_is_a_balanced_tree_of_narrow_ones():
         deepest = max(deepest, depth)
     assert deepest <= 6
     flat = re.split(r"[()]", sql)
-    assert max(part.count("UNION ALL") for part in flat) < d.union_width
+    assert max(part.count("UNION ALL") for part in flat) < SparkDialect.union_width
     assert d.union_all(*branches[:3]) == " UNION ALL ".join(branches[:3])
