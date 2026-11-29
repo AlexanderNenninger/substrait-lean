@@ -177,6 +177,14 @@ class DuckDBDialect(Dialect):
         # reference's `0.0`: the proved template (`round_zero_sign`).
         return self.lowered("Substrait.UnFn.fround", [x], "float") or super().float_round(x)
 
+    def float_round_to(self, x: str, digits: int) -> str:
+        # The proved entry (`Lowering.froundToEntry`, ruling 292): DuckDB's own
+        # `round(x, d)` once per row, `+ 0.0` where `x` is negative so a zero result is
+        # `0.0`, in place of the composition through `float_round` (duckdb-round-digits-2).
+        from sverify.sql import lowering
+
+        return lowering.render_round_to(x, digits, self.float_lit)
+
     def float_round_even(self, x: str) -> str:
         # `round_even(x, 0)`, with the same zero-sign template (`round_zero_sign`, D55).
         low = self.lowered("Substrait.UnFn.froundEven", [x], "float")

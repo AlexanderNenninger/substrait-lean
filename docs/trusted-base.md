@@ -124,6 +124,11 @@ Each limit below names the theorem that is missing and where it is tracked.
 Sverify's words claim no more than these theorems give
 ([#1484](https://github.com/AlexanderNenninger/substrait-lean/issues/1484)).
 
+- Spark's `ROUND` and `BROUND` give `0.0` at the input `-0.0`, where the
+  reference keeps `-0.0`, and `Profile.spark` states the reference's value, so
+  `sparkOn.fround_native`, `sparkOn.froundEven_native` and `sparkOn.froundTo_native`
+  state a zero Spark does not give. It shows only under `zeros="exact"`; the
+  profile's fix is [#2685](https://github.com/AlexanderNenninger/substrait-lean/issues/2685).
 - The engine models are the reference's relational evaluator with each
   engine's scalar functions. A proof on an engine is a proof on that model:
   DuckDB's, Polars's and Spark's lowerings are generated and proved against

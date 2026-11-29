@@ -55,22 +55,36 @@ def Lowering.duckdbTableJson : Lean.Json :=
     -- A decimal cast to an integer: one template at every scale (`Lowering.dtruncEntry`),
     -- its `x − x % 10ᵏ` rendered `trunc(x)` (duckdb-decimal-trunc, ruling 284 as amended).
     ("dtrunc", Lean.Json.mkObj [("template", LoweringExport.exprJson (Lowering.dtruncTemplate 0)),
-      ("renders", Lean.Json.str "trunc")])]
+      ("renders", Lean.Json.str "trunc")]),
+    -- `round(x, d)` (`Lowering.froundToEntry`, ruling 292): DuckDB's own call below
+    -- `native_below`, the zero template over it from there.
+    ("froundTo", Lean.Json.mkObj [("template", LoweringExport.exprJson (Lowering.froundToAddTemplate 0)),
+      ("native_below", (-308 : Int))])]
 
 /-- The generated lowering to DuckDB under its default settings. -/
 def Lowering.duckdb : Lowering (Profile.duckdb {}) := duckdbOn
 
 theorem Lowering.duckdb_total : Lowering.duckdb.Total := duckdbOn.total
-/-- Every entry is exact, the hand-built decimal cast to an integer's included
-(`Lowering.dtruncEntry`): the generator leaves this to the table's module once a table
+/-- Every entry is exact, the hand-built ones included (`Lowering.dtruncEntry`,
+`Lowering.froundToEntry`): the generator leaves this to the table's module once a table
 has hand-built entries. -/
 theorem Lowering.duckdb_allExact : Lowering.duckdb.AllExact :=
-  ⟨fun f => by cases f <;> repeat (first | rfl | (rename_i a; cases a)),
+  ⟨fun f => by
+    cases f
+    case froundTo d =>
+      show (Lowering.froundToEntry d).exact = true
+      unfold Lowering.froundToEntry; split <;> rfl
+    all_goals repeat (first | rfl | (rename_i a; cases a)),
    fun f => by cases f <;> repeat (first | rfl | (rename_i a; cases a))⟩
 
 /-- No entry is stated on doubles only (`Lowering.NoneOnDbl`). -/
 theorem Lowering.duckdb_noneOnDbl : Lowering.duckdb.NoneOnDbl :=
-  ⟨fun f => by cases f <;> repeat (first | rfl | (rename_i a; cases a)),
+  ⟨fun f => by
+    cases f
+    case froundTo d =>
+      show (!(Lowering.froundToEntry d).onDbl) = true
+      unfold Lowering.froundToEntry; split <;> rfl
+    all_goals repeat (first | rfl | (rename_i a; cases a)),
    fun f => by cases f <;> repeat (first | rfl | (rename_i a; cases a))⟩
 
 /-- **Every lowered expression is exact on DuckDB.** -/
@@ -123,5 +137,14 @@ theorem Rel.duckdb_guardFree_sound {cat : Catalog} (hcat : cat.WF) {A : String �
 #guard letI := Boxes.Ambient.none
   [0, 1, 2, 18, 19, 37, 38].all fun k =>
     (Lowering.duckdb.un (.dtrunc k)).any (·.tmpl == Lowering.dtruncTemplate k)
+
+-- `round(x, d)` is `Lowering.froundToEntry` (ruling 292): DuckDB's own call below
+-- `d = -308`, `addZeroTemplate` from there, which the export renders. A regeneration that drops
+-- `excluding [.., UnFn.froundTo]` fails here.
+#guard letI := Boxes.Ambient.none
+  [-1000, -309].all (fun d =>
+    (Lowering.duckdb.un (.froundTo d)).any (·.tmpl == .un (.froundTo d) (.field 0))) &&
+  [-308, -1, 0, 2, 22, 400].all fun d =>
+    (Lowering.duckdb.un (.froundTo d)).any (·.tmpl == Lowering.froundToAddTemplate d)
 
 end Substrait

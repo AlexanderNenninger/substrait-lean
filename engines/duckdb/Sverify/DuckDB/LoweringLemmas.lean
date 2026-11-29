@@ -220,6 +220,34 @@ theorem Lowering.fround_agree (s : DuckDBSettings) (x : Value) :
       FloatCode.round_negNan (fun _ h => FloatCode.canon_round h) c
   all_goals rfl
 
+/-- DuckDB's `x + 0.0` of a double is the reference's: no NaN is made (`nanCase`). -/
+theorem Lowering.duck_fadd_zero (s : DuckDBSettings) (v : Int) :
+    (Profile.duckdb s).bin .fadd (.float v) (.float 0) = .ok (.float (FloatCode.fadd v 0)) := by
+  have h1 : (0 : Int) ≠ FloatCode.negInf := by have := FloatCode.negInf_eq; omega
+  have h2 : (0 : Int) ≠ FloatCode.posInf := by have := FloatCode.posInf_eq; omega
+  simp [Profile.duckdb, duckBin, BinFn.onFloats, nanCase, nanIssue, Profile.reference, BinFn.issue,
+    raiseIf, BinFn.apply, h1, h2]
+
+/-- `round(x, d)` on DuckDB, through `addZeroTemplate`, agrees with the reference where
+`10^|d|` is finite (ruling 292): one `round(x, d)` per row. -/
+theorem Lowering.froundTo_agree (s : DuckDBSettings) {d : Int} (hd : -308 ≤ d) (x : Value) :
+    ((Lowering.froundToAddTemplate d).evalP (Profile.duckdb s) [x]).Agree
+      (Profile.reference.un (.froundTo d) x) := by
+  cases x
+  case float c =>
+    exact Lowering.addZeroTemplate_float (Lowering.duck_lt s) (Lowering.duck_fadd_zero s)
+      (fun c => by simp only [Profile.duckdb, duckUn, hd, true_and]; rfl) (fun _ => rfl)
+      (FloatCode.roundTo_negZero hd) (FloatCode.roundTo_negNan d) (FloatCode.dbl_roundTo d)
+      (fun _ h => FloatCode.roundTo_ne_negZero d h) (fun _ h => FloatCode.roundTo_ne_negNan d h) c
+  all_goals rfl
+
+/-- Below `d = -308`, DuckDB's own `round(x, d)` is the reference's: every finite input
+gives `+0.0` (duckdb-round-digits-2, ruling 292's E1). -/
+theorem Lowering.froundTo_native_below (s : DuckDBSettings) {d : Int} (hd : d < -308) (x : Value) :
+    ((Profile.duckdb s).un (.froundTo d) x).Agree (Profile.reference.un (.froundTo d) x) := by
+  have : ¬ -308 ≤ d := by omega
+  cases x <;> simp [Profile.duckdb, duckUn, this, Outcome.agree_refl]
+
 /-- `round_even` on DuckDB, through `zeroTemplate`, agrees with the reference. -/
 theorem Lowering.froundEven_agree (s : DuckDBSettings) (x : Value) :
     (Lowering.froundEvenTemplate.evalP (Profile.duckdb s) [x]).Agree
@@ -661,6 +689,24 @@ scale: the generated `Guards.lean` takes this for `UnFn.dtrunc`. -/
 theorem duckdbOn.dtrunc_guards {s : DuckDBSettings} {k : Nat} : ∀ (x : Value),
     (Lowering.dtruncTemplate k).GuardsAt (Profile.duckdb s) (fun _ => false) ((UnFn.dtrunc k).issue x)
       [x] := fun _ => trivial
+
+/-- **DuckDB's entry for `round(x, d)`**, hand-built (ruling 292): DuckDB's own call below
+`d = -308`, where it is the reference's, and elsewhere `addZeroTemplate` over it, one call
+per row (ruling 292). -/
+def Lowering.froundToEntry (d : Int) : UnEntry (Profile.duckdb {}) (.froundTo d) :=
+  if hd : d < -308 then .native (.froundTo d) (Lowering.froundTo_native_below {} hd)
+  else .ofAgree (Lowering.froundToAddTemplate d) (Lowering.froundToAddTemplate_must d)
+    (Lowering.froundTo_agree {} (by omega))
+
+/-- Neither form raises, so the entry has no guard to keep: the generated `Guards.lean` takes
+this for `UnFn.froundTo`. -/
+theorem duckdbOn.froundTo_guards {s : DuckDBSettings} {d : Int} : ∀ (x : Value),
+    (Lowering.froundToEntry d).tmpl.GuardsAt (Profile.duckdb s) (fun _ => false)
+      ((UnFn.froundTo d).issue x) [x] := by
+  intro x; unfold Lowering.froundToEntry; split
+  · trivial
+  · simp [UnEntry.ofAgree, Lowering.froundToAddTemplate, Lowering.addZeroTemplate, Expr.GuardsAt,
+      Expr.raiseMsg?]
 
 /-- **DuckDB's entry for a decimal cast to an integer**, hand-built for each scale. -/
 def Lowering.dtruncEntry (k : Nat) : UnEntry (Profile.duckdb {}) (.dtrunc k) :=

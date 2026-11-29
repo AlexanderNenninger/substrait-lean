@@ -47,6 +47,11 @@ abbrev Substrait.duckdbOn.froundEven : Substrait.UnEntry (Substrait.Profile.duck
   (Substrait.Lowering.froundEvenTemplate)
   (by exact Substrait.Lowering.froundEvenTemplate_must) Substrait.duckdbOn.froundEven_agree
 
+abbrev Substrait.duckdbOn.froundTo : (d : Int) →
+  Substrait.UnEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
+    (Substrait.UnFn.froundTo d) :=
+  Substrait.Lowering.froundToEntry
+
 theorem Substrait.duckdbOn.ftoi_agree : ∀ (x : Substrait.Value),
   Substrait.Outcome.Agree
     (Substrait.Expr.evalP

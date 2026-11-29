@@ -498,15 +498,77 @@ theorem dbl_canon {c : Int} (h : Dbl c) : Dbl (canon c) := by
   · rw [h1]; exact dbl_nan
   · rw [h1]; exact h
 
-theorem dbl_roundTo (d : Int) {c : Int} (h : Dbl c) : Dbl (roundTo d c) := by
+/-- `roundTo` is closed on doubles, on every code (ruling 292, K2). -/
+theorem dbl_roundTo (d c : Int) : Dbl (roundTo d c) := by
+  have hs : ∀ {c : Int}, (c = fp64.nan ∨ c = fp64.negNan ∨ c = fp64.posInf ∨ c = fp64.negInf) →
+      Dbl c := by
+    intro c h
+    rcases h with rfl | rfl | rfl | rfl <;>
+      first | exact dbl_nan | exact dbl_negNan | exact dbl_posInf | exact dbl_negInf
+  have hz : ∀ {c : Int}, (c = 0 ∨ c = fp64.negZero) → Dbl c := by
+    intro c h
+    rcases h with rfl | rfl <;> first | exact dbl_zero | exact dbl_negZero
   unfold roundTo
   dsimp only
+  repeat' (split <;> try dsimp only)
+  all_goals first
+    | exact dbl_zero
+    | exact dbl_ofExact _
+    | exact dbl_ofFloat _
+    | exact hs (by assumption)
+    | exact hz (by assumption)
+
+/-- A double's code other than `±∞`, the NaNs and `-0.0` is finite. -/
+theorem Dbl.isFin {c : Int} (hd : Dbl c) (h1 : c ≠ posInf) (h2 : c ≠ negInf) (h3 : c ≠ nan)
+    (h4 : c ≠ negNan) (h5 : c ≠ negZero) : IsFin c := by
+  have := posInf_eq; have := negInf_eq; have := negZero_eq'; have := negNan_eq'; have := nan_eq
+  have hmm : (maxMag : Int) = (fp64.maxMag : Int) := rfl
+  simp only [Dbl, FloatFormat.Dbl, FloatFormat.dbl, Bool.or_eq_true, beq_iff_eq, Bool.and_eq_true,
+    decide_eq_true_eq] at hd
+  rcases hd with ((((((h | h) | h) | h) | h) | h) | ⟨⟨⟨_, _⟩, hm⟩, _⟩)
+  · subst h; exact ⟨by omega, by omega⟩
+  all_goals first
+    | exact absurd h h5 | exact absurd h h1 | exact absurd h h2 | exact absurd h h3
+    | exact absurd h h4
+    | (constructor <;> omega)
+
+/-- `x + 0.0` is `x` for a double that is neither `-0.0` nor the negative NaN (IEEE 754):
+the one-call zero template's `+ 0.0` (ruling 292). -/
+theorem fadd_zero_of_dbl {r : Int} (hd : Dbl r) (h1 : r ≠ negZero) (h2 : r ≠ negNan) :
+    fadd r 0 = r := by
+  have := posInf_eq; have := negInf_eq; have := negZero_eq'; have := negNan_eq'; have := nan_eq
+  have hz0 : isInfCode 0 = false := by simp [isInfCode]; omega
+  have hn0 : isNanCode 0 = false := by simp [isNanCode]; omega
+  unfold fadd addI
+  by_cases hn : r = nan
+  · subst hn; simp [isNanCode]
+  by_cases hp : r = posInf
+  · subst hp; simp [isNanCode, show posInf ≠ nan by omega, show posInf ≠ negNan by omega,
+      show (0 : Int) ≠ negInf by omega, show (0 : Int) ≠ nan by omega, show (0 : Int) ≠ negNan by omega]
+  by_cases hm : r = negInf
+  · subst hm; simp [isNanCode, show negInf ≠ nan by omega, show negInf ≠ negNan by omega,
+      show negInf ≠ posInf by omega, show (0 : Int) ≠ posInf by omega, show (0 : Int) ≠ nan by omega,
+      show (0 : Int) ≠ negNan by omega]
+  have hf := hd.isFin hp hm hn h2 h1
+  have hx := Dbl.ofExact_scaled hd hf
+  simp only [hf.not_nan, hn0, Bool.or_false, Bool.false_eq_true, ite_false, hp, hm, hz0, hf.sv_eq,
+    show sv 0 = 0 from by simp [sv, scaled], Int.add_zero]
   split
-  · exact h
-  split
-  · exact dbl_zero
-  try dsimp only
-  split <;> split <;> first | exact h | exact dbl_ofFloat _
+  · rename_i h0; rw [h0, show ofExact 0 = 0 from ofExactDiv_zero 1] at hx; subst hx
+    simp [zeroOf]
+  · unfold rnd; dsimp only
+    rw [ofExactDiv_one, hx]
+    split
+    · rename_i h; obtain ⟨h0, hneg⟩ := h; subst h0; simp [scaled] at hneg
+    · rfl
+
+/-- `-0.0 + 0.0` is `+0.0` (IEEE 754). -/
+theorem fadd_negZero_zero : fadd negZero 0 = 0 := by
+  have := posInf_eq; have := negInf_eq; have := negZero_eq'; have := negNan_eq'; have := nan_eq
+  simp [fadd, addI, isNanCode, isInfCode, sv, zeroOf, show negZero ≠ nan by omega,
+    show negZero ≠ negNan by omega, show negZero ≠ posInf by omega, show negZero ≠ negInf by omega,
+    show (0 : Int) ≠ posInf by omega, show (0 : Int) ≠ negInf by omega, show (0 : Int) ≠ nan by omega,
+    show (0 : Int) ≠ negNan by omega, scaled]
 
 theorem dbl_nonFinite {vs : List Value} {c : Int} (h : nonFinite vs = some c) : Dbl c := by
   unfold nonFinite at h
