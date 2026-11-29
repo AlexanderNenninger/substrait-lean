@@ -358,10 +358,14 @@ Sverify's words claim no more than these theorems give
   inputs, which a lemma proves, and a `#guard` fails if an entry calls the
   engine's function without it:
 
-  | Function | Inputs | The engine's behaviour | Fact | Unreached by |
-  |---|---|---|---|---|
-  | Spark's `CAST(x AS BIGINT)` (`ftoi`) | the double 2⁶³ (`Spark.ftoiExcepted`) | 2⁶³ − 1, where the reference raises | spark-cast-double-to-int | `Spark.ftoi_native_not_excepted` |
-  | Spark's `TRY_CAST(x AS BIGINT)` (`ftoiOrNull`) | the double 2⁶³ | 2⁶³ − 1, where the reference gives NULL | spark-cast-double-to-int | `Spark.ftoi_native_not_excepted` |
+  | Function | Inputs | The engine's behaviour | Fact | Unreached by | Option |
+  |---|---|---|---|---|---|
+  | Spark's `CAST(x AS BIGINT)` (`ftoi`) | the double 2⁶³ (`Spark.ftoiExcepted`) | 2⁶³ − 1, where the reference raises | spark-cast-double-to-int | `Spark.ftoi_native_not_excepted` | — |
+  | Spark's `TRY_CAST(x AS BIGINT)` (`ftoiOrNull`) | the double 2⁶³ | 2⁶³ − 1, where the reference gives NULL | spark-cast-double-to-int | `Spark.ftoi_native_not_excepted` | — |
+  | DuckDB's `CAST` of a decimal to an integer (`dtrunc k`) | a decimal that is not an integer at scale `k` (`DuckDB.dtruncExcepted`) | rounds half away from zero, where the reference truncates | duckdb-R9, duckdb-decimal-trunc | `Lowering.dtrunc_native_not_excepted` | covered by `cast.num`'s `float_to_int`; the profile statement deferred for proof cost |
+
+  The `dtrunc` entry's `x − x % 10ᵏ` is written `trunc(x)`, which duckdb-decimal-trunc
+  shows is that value at every one of the 779 decimal types.
 
   Polars's `%` of doubles, its Int128 product and its `str.find` join the
   table in the next change to each (#2641).
