@@ -1,0 +1,25 @@
+{
+  "id": "PL-21",
+  "project": "polars",
+  "kind": "bug",
+  "version": "2.1.0",
+  "status": "unverified",
+  "status_note": "Reproduced on Polars 2.1.0, the release uv.lock pins; not checked on the latest release (2.2.0). pola-rs/polars#30471 (closed 2026-11-03, after 2.1.0) is about strict struct casts accepting reordered fields; this one refuses a reorder that narrows. Not checked whether 2.2.0 changed it.",
+  "title": "A struct cast that reorders fields and narrows one raises \"structs field name mismatch\"",
+  "summary": "An expression's struct cast pairs fields by name: `{a, b}` cast to `Struct(b: Int64, a: Int64)` works. When the reordered target also narrows a field, the cast raises `structs field name mismatch: a vs b`, though every value fits; the same narrowing in the source's order works.",
+  "repro": "```python\nimport polars as pl\ns = pl.DataFrame({'s': [{'a': 1, 'b': 2}]})\ns.select(pl.col('s').cast(pl.Struct({'b': pl.Int64, 'a': pl.Int64})))   # ok\ns.select(pl.col('s').cast(pl.Struct({'a': pl.Int32, 'b': pl.Int32})))   # ok\ns.select(pl.col('s').cast(pl.Struct({'b': pl.Int32, 'a': pl.Int32})))\n# InvalidOperationError: … structs field name mismatch: a vs b\n```",
+  "handling": "The engine fact records it; sverify refuses direct struct casts.",
+  "found_by": "the upstream-bug sweep of 2026-11-29: engine fact polars-struct-cast-by-name",
+  "facts": [
+    "polars-struct-cast-by-name"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "polars": "2.1.0"
+      },
+      "note": "the repro above"
+    }
+  ]
+}

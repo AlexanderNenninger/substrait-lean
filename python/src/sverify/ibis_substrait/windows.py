@@ -131,7 +131,7 @@ _RANKS = {
 def _ordered_first_last(x: Exprs, op: Any) -> Json:
     """`FIRST_VALUE(x) OVER (… ORDER BY o ROWS BETWEEN UNBOUNDED PRECEDING AND
     UNBOUNDED FOLLOWING)`, as Ibis writes it: a NULL first value stays NULL,
-    whatever `include_null` says (as for the unordered form below)."""
+    whatever `include_null` says (IB-13; as for the unordered form below)."""
     func = op.func
     name = "first_value" if isinstance(func, ops.First) else "last_value"
     # Ibis copies the aggregate's order into the window's.

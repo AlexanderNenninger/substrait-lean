@@ -170,7 +170,7 @@ def on_each(backends, build, table: str) -> dict[str, list[tuple]]:
             "dm",
             {"polars": [(1,), (-1,), (-1,)]},
         ),
-        # `length` counts bytes on Polars.
+        # `length` counts bytes on Polars (IB-8).
         (
             lambda t: t.select(l=t.s.length()),
             "s",
@@ -178,7 +178,7 @@ def on_each(backends, build, table: str) -> dict[str, list[tuple]]:
                 "polars": [(5,), (2,), (4,), (0,), (None,)],
             },
         ),
-        # `nunique` counts NULL on Polars.
+        # `nunique` counts NULL on Polars (IB-7).
         (lambda t: t.aggregate(n=t.v.nunique()), "k", {"polars": [(3,)]}),
         # `max` skips NaN on Polars.
         (lambda t: t.aggregate(m=t.v.max()), "f", {"polars": [(1.0,)]}),
@@ -203,7 +203,7 @@ def on_each(backends, build, table: str) -> dict[str, list[tuple]]:
             "f0",
             {"duckdb": [(True,), (True,)]},
         ),
-        # `find` gives -1 for a NULL string on Polars.
+        # `find` gives -1 for a NULL string on Polars (IB-9).
         (
             lambda t: t.select(p=t.s.find("l")),
             "s",

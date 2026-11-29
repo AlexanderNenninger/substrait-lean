@@ -1,0 +1,28 @@
+{
+  "id": "PL-23",
+  "project": "polars",
+  "kind": "bug",
+  "version": "2.1.0",
+  "status": "unverified",
+  "status_note": "Reproduced on Polars 2.1.0, the release uv.lock pins; not checked on the latest release (2.2.0). pola-rs/polars#29319 (merged before 2.1.0) fixed a case of it; this one remains.",
+  "title": "`corr` with a constant column gives a number, not NaN, depending on the thread count",
+  "upstream": [
+    "https://github.com/pola-rs/polars/pull/29319"
+  ],
+  "summary": "`corr(y, x)` where every `x` is 0.1 gives NaN, or a small correlation of either sign, and `corr(x, x)` gives NaN or 1.0. Which one depends on `POLARS_MAX_THREADS` and `POLARS_IDEAL_MORSEL_SIZE`, in memory and on the streaming engine. DuckDB's `corr` of the same data is NaN.",
+  "repro": "```python\n# POLARS_MAX_THREADS=3 POLARS_IDEAL_MORSEL_SIZE=1000 python …\nimport random, polars as pl\nrandom.seed(1); n = 100_000\nc = pl.LazyFrame({'x': [0.1] * n, 'y': [random.random() for _ in range(n)]})\nc.select(pl.corr('y', 'x')).collect().item()   # -0.00329 (NaN with 1 or 10 threads)\nc.select(pl.corr('x', 'x')).collect(engine='streaming').item()   # 1.0\n```",
+  "handling": "The engine fact records the spread; sverify proves nothing about `corr` of a degenerate input on Polars.",
+  "found_by": "the upstream-bug sweep of 2026-11-29: engine fact polars-corr-degenerate-ungrouped",
+  "facts": [
+    "polars-corr-degenerate-ungrouped"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "polars": "2.1.0"
+      },
+      "note": "threads 1, 3, 10 and morsel sizes 1000, 50000"
+    }
+  ]
+}

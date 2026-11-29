@@ -1,0 +1,26 @@
+{
+  "id": "PL-17",
+  "project": "polars",
+  "kind": "bug",
+  "version": "2.1.0",
+  "status": "unverified",
+  "status_note": "Reproduced on Polars 2.1.0, the release uv.lock pins; not checked on the latest release (2.2.0). No upstream issue found.",
+  "title": "`x ** 0.5` with a literal exponent is `sqrt(x)`: `(-inf) ** 0.5` is NaN and `(-0.0) ** 0.5` is `-0.0`",
+  "summary": "A literal exponent of 0.5 is computed as `sqrt`. IEEE `pow` gives `+inf` for `(-inf) ** 0.5` and `+0.0` for `(-0.0) ** 0.5`; `sqrt` gives NaN and `-0.0`. In memory a column exponent of 0.5 gives the IEEE values, so the result depends on whether the exponent is a literal; the streaming engine gives the `sqrt` values for both.",
+  "repro": "```python\nimport polars as pl\ndf = pl.DataFrame({'x': [float('-inf'), -0.0], 'e': [0.5, 0.5]})\ndf.select(lit=pl.col('x') ** 0.5, col=pl.col('x') ** pl.col('e'))\n# lit: [nan, -0.0]   col: [inf, 0.0]   (Python: math.pow(-inf, 0.5) = inf)\n```",
+  "handling": "The engine facts record it; sverify's Polars profile models it.",
+  "found_by": "the upstream-bug sweep of 2026-11-29: engine facts polars-exec-platform and polars-elem-rounding",
+  "facts": [
+    "polars-exec-platform",
+    "polars-elem-rounding"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "polars": "2.1.0"
+      },
+      "note": "in memory and streaming"
+    }
+  ]
+}

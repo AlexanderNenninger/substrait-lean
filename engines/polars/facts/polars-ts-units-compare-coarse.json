@@ -14,7 +14,7 @@
     "Datetime"
   ],
   "description": [
-    "`Datetime(\"ms\") == Datetime(\"us\")` casts both sides to the coarser unit: 1.5 s as ms equals 1.5005 s as us. DuckDB compares the same pair on the timeline and gives false.",
+    "`Datetime(\"ms\") == Datetime(\"us\")` casts both sides to the coarser unit: 1.5 s as ms equals 1.5005 s as us (PL-18). DuckDB compares the same pair on the timeline and gives false.",
     "This is why a scan widens a coarser unit to microseconds once, before any operation sees two units."
   ],
   "reference": "D61: scans read s and ms as microseconds; a microsecond and a nanosecond timestamp meet only through a written cast.",
