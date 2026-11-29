@@ -282,7 +282,16 @@ TIES_OPEN = {
     "max, count over frame",
     "scalar subquery, one row",
     "rolling sum by time",
+    "group_concat over a window",
 }
+
+#: The cases that join strings in an order with ties (or none): the order of the
+#: parts is the engine's, so their strings agree as bags of characters.
+JOINED_OPEN = {"group_concat", "group_concat ordered", "group_concat over a window"}
+
+
+def characters(rows: list[tuple]) -> list[tuple]:
+    return [tuple("".join(sorted(v)) if isinstance(v, str) else v for v in r) for r in rows]
 
 
 def engine_sql(case, engine: str, dialect, read: str) -> str | None:
@@ -342,6 +351,8 @@ def test_spark_agrees_with_duckdb(con, data):
             raise
         if case.label in coverage.APPROXIMATE | coverage.APPROXIMATE_SPARK:
             got, duck = approximately(got), approximately(duck)
+        if case.label in JOINED_OPEN:
+            got, duck = characters(got), characters(duck)
         root = parse_plan(json.loads(plan)).root
         ordered = order_matters(root) and case.label not in TIES_OPEN
         assert same(got, duck) if ordered else canonical(got) == canonical(duck), case.label

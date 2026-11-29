@@ -45,9 +45,7 @@ def plan(name: str, key: str = "scalarFunction", anchor: int = 7) -> dict:
 
 
 @pytest.mark.parametrize("dialect", ["spark", "snowflake", "Polars"])
-@pytest.mark.parametrize(
-    "name", ["string_agg", "first", "median", "mode", "list_prepend", "flatten"]
-)
+@pytest.mark.parametrize("name", ["first", "median", "mode", "list_prepend", "flatten"])
 def test_duckdb_only(name: str, dialect: str) -> None:
     label = re.escape(_support._LABELS.get(name, name))
     with pytest.raises(

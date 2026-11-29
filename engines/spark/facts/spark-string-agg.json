@@ -1,0 +1,72 @@
+{
+  "id": "spark-string-agg",
+  "engine": "spark",
+  "engine_version": "4.3.0",
+  "title": "`string_agg` skips NULLs, is NULL without values, and sorts by `WITHIN GROUP`; over a window it takes the frame's order",
+  "verdict": "native: `string_agg(v, sep) WITHIN GROUP (ORDER BY …)`, and `string_agg(v, sep) OVER (…)` over a window",
+  "area": "aggregates",
+  "options": [
+    "tie_order"
+  ],
+  "rows": [
+    {
+      "group": "agg.seq",
+      "option": "tie_order",
+      "types": [
+        "any"
+      ]
+    }
+  ],
+  "constructs": [
+    "string_agg",
+    "listagg",
+    "WITHIN GROUP"
+  ],
+  "settings": {
+    "spark.sql.ansi.enabled": [
+      true,
+      false
+    ]
+  },
+  "description": "`string_agg` (an alias of `listagg`) joins a group's non-NULL strings with its separator: `string_agg(s, ', ')` of `'b', NULL, 'a'` is `b, a`, of only NULLs or of no rows NULL, and of two empty strings the separator alone. `WITHIN GROUP (ORDER BY o ASC NULLS FIRST)` sorts the inputs, NULL keys and later keys included (`listagg(s, '|') WITHIN GROUP (ORDER BY o DESC NULLS LAST, s)`). Without it the order is the input's. Over a window Spark refuses `WITHIN GROUP` (INVALID_WINDOW_SPEC_FOR_AGGREGATION_FUNC), and `string_agg(s, '|') OVER (PARTITION BY k ORDER BY o <frame>)` joins the frame's strings in the window's order: equal to `array_join(collect_list(s) OVER (same), '|')` on 3000 rows in 7 partitions over eight input partitions, for ROWS frames 2 PRECEDING..1 FOLLOWING, UNBOUNDED PRECEDING..CURRENT ROW, CURRENT ROW..UNBOUNDED FOLLOWING, 3 PRECEDING..3 FOLLOWING and the whole partition. Grouped with `WITHIN GROUP (ORDER BY o)` it equals the strings of `array_sort` of the (o, s) structs on the same rows. Rows tied in the order come in an order of Spark's own.",
+  "reference": "`AggFn.concat` (`string_agg`, group `agg.seq`): the non-NULL strings in the measure's order, joined by the separator, NULL without values; ties in the order are open (`tie_order`). Spark is native: sverify writes `WITHIN GROUP` for a grouped aggregate and the plain call over a window, whose sort keys are the order.",
+  "status": "no-finding",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-28",
+      "method": "probe",
+      "checked_by": "#2540 Spark string_agg session (types-casts-caff57), pyspark 4.3.0 local[2] and local[4] on macOS, both ANSI settings",
+      "evidence": [
+        {
+          "sql": "SELECT k, string_agg(s, ', ') WITHIN GROUP (ORDER BY o ASC NULLS FIRST) AS c FROM VALUES (1, 'b', 2), (1, NULL, 1), (1, 'a', 3), (2, NULL, 1), (3, '', 1), (3, '', 2), (4, 'x', NULL), (4, 'y', 1) AS v(k, s, o) GROUP BY k ORDER BY k",
+          "observed": "(1, 'b, a'), (2, NULL), (3, ', '), (4, 'x, y')"
+        },
+        {
+          "sql": "SELECT k, listagg(s, '|') WITHIN GROUP (ORDER BY o DESC NULLS LAST, s) AS c FROM <the same VALUES> GROUP BY k ORDER BY k",
+          "observed": "(1, 'a|b'), (2, NULL), (3, '|'), (4, 'y|x')"
+        },
+        {
+          "sql": "SELECT string_agg(s, ', ') FROM VALUES ('a'), ('b') AS v(s) WHERE s = 'zz'",
+          "observed": "NULL"
+        },
+        {
+          "sql": "SELECT k, string_agg(s, '|') WITHIN GROUP (ORDER BY o) OVER (PARTITION BY k ORDER BY o ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING) FROM <the same VALUES>",
+          "observed": "AnalysisException INVALID_WINDOW_SPEC_FOR_AGGREGATION_FUNC"
+        },
+        {
+          "sql": "SELECT k, string_agg(s, '|') OVER (PARTITION BY k ORDER BY o ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING) FROM <the same VALUES>",
+          "observed": "(1, 'b|a'), (1, 'b|a'), (1, 'a'), (2, NULL), (3, '|'), (3, ''), (4, 'x|y'), (4, 'y')"
+        },
+        {
+          "sql": "spark.range(0, 3000, numPartitions=8) as k = id % 7, s = CAST(id AS STRING), o = (id * 7919) % 3001; count of rows where string_agg(s, '|') OVER w <> array_join(collect_list(s) OVER w, '|'), for five ROWS frames",
+          "observed": "0 of 3000 for each frame; grouped WITHIN GROUP vs array_sort of structs: 0 of 7"
+        },
+        {
+          "test": "engines/spark/tests/test_spark_string_agg.py"
+        }
+      ],
+      "notes": "Both ANSI settings gave the same results."
+    }
+  ]
+}
