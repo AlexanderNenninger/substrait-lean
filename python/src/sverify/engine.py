@@ -40,6 +40,7 @@ from sverify._checker import (  # noqa: F401  (re-exported: `sverify.engine.chec
     run_checker,
 )
 from sverify._dialect import DialectDifference
+from sverify._plan_read import objects
 from sverify._scan import Native, Resident, Scan
 from sverify._store import instants_in_utc
 from sverify._unsupported import SverifyError
@@ -538,27 +539,10 @@ def checker_failed(mode: str, err: str) -> Exception:
     return checker_refusal(mode, err)
 
 
-def _objects(plan: object) -> Iterator[dict[str, Any]]:
-    """The JSON objects of `plan` (protobuf JSON, parsed), in document order.
-    The walk keeps its own stack, so a plan of any depth is read (#2760)."""
-    todo = [plan]
-    while todo:
-        node = todo.pop()
-        if type(node) is dict:
-            yield node
-            node = node.values()
-        elif type(node) is not list:
-            continue  # a scalar plan
-        # Only containers go on the stack, last first, so they come off in order.
-        for v in reversed(node):
-            if type(v) is dict or type(v) is list:
-                todo.append(v)
-
-
 def read_tables(plan: dict) -> list[str]:
     """Named tables a Substrait plan reads, each once, in the plan's order."""
     found: dict[str, None] = {}
-    for o in _objects(plan):
+    for o in objects(plan):
         if "namedTable" in o:
             found[".".join(o["namedTable"]["names"])] = None
     return list(found)
@@ -578,7 +562,7 @@ def sorts_stated(plan: object) -> bool:
     return all(
         not isinstance(sorts := o.get("sorts"), list)
         or all(isinstance(k, dict) and k.get("direction") in STATED_DIRECTIONS for k in sorts)
-        for o in _objects(plan)
+        for o in objects(plan)
     )
 
 
@@ -870,15 +854,10 @@ def run_guard_free(
 
 def _rename_tables(node: object, names: dict[str, str]) -> None:
     """Rename the named tables a Substrait plan (as a dict) reads, in place."""
-    if isinstance(node, dict):
-        if "namedTable" in node:
-            name = ".".join(node["namedTable"]["names"])
-            node["namedTable"]["names"] = [names.get(name, name)]
-        for v in node.values():
-            _rename_tables(v, names)
-    elif isinstance(node, list):
-        for v in node:
-            _rename_tables(v, names)
+    for o in objects(node):
+        if "namedTable" in o:
+            name = ".".join(o["namedTable"]["names"])
+            o["namedTable"]["names"] = [names.get(name, name)]
 
 
 def put_table(con: Connection, name: str, table: pa.Table | Native) -> None:

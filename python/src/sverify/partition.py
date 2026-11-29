@@ -59,7 +59,7 @@ import pyarrow as pa
 import pyarrow.compute as pc
 
 from sverify._keys import canonical_key
-from sverify._plan_read import column_names
+from sverify._plan_read import column_names, objects
 from sverify._run_schema import table_problems
 from sverify._weighted import _call, _indices, _is_in
 from sverify.engine import checker_failed, run_checker, sorts_stated, stated_plan
@@ -142,21 +142,11 @@ class Sharded:
 
 def _columns(plan: dict) -> dict[str, list[str]]:
     """Column names of the named tables a plan reads (their `baseSchema`)."""
-    found: dict[str, list[str]] = {}
-
-    def walk(node: object) -> None:
-        if isinstance(node, dict):
-            if "namedTable" in node:
-                name = ".".join(node["namedTable"]["names"])
-                found[name] = column_names(node.get("baseSchema") or {})
-            for v in node.values():
-                walk(v)
-        elif isinstance(node, list):
-            for v in node:
-                walk(v)
-
-    walk(plan)
-    return found
+    return {
+        ".".join(o["namedTable"]["names"]): column_names(o.get("baseSchema") or {})
+        for o in objects(plan)
+        if "namedTable" in o
+    }
 
 
 def split(

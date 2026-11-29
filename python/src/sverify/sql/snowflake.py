@@ -460,8 +460,8 @@ class SnowflakeDialect(Dialect):
             return f"LIMIT NULL OFFSET {offset}" if offset else ""
         return f"LIMIT {count} OFFSET {offset}" if offset else f"LIMIT {count}"
 
-    def union_all(self, a: str, b: str) -> str:
-        return f"({a}) UNION ALL ({b})"
+    def union_all(self, *branches: str) -> str:
+        return " UNION ALL ".join(f"({b})" for b in branches)
 
 
 _INT = re.compile(r"\(?(-?\d+)\)?")
