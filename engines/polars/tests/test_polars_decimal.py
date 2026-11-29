@@ -16,6 +16,7 @@ import pyarrow as pa
 import pytest
 
 import sverify as sv
+from _repo import needs_repo
 from sverify.engine import connect, put_table, run_plan, substrait_json, written_plan
 from sverify.ibis_substrait import to_substrait_json
 from sverify.testing import inline_tables, lean_values
@@ -375,3 +376,26 @@ def test_an_inlined_decimal_past_28_digits_keeps_every_digit_on_polars() -> None
     )
     out = run_plan(c, written_plan(json.dumps(inlined)), "polars")
     assert out.to_pylist() == [{"x": big, "y": big.copy_negate()}, {"x": None, "y": None}]
+
+
+#: The longest line of tpch-q01's Polars plan (`LazyFrame.explain`), 2,808 characters
+#: with each product's operands bound (#2801); 384,642 before, past the 65,535 that
+#: Polars's plan formatter takes (PL-20).
+Q01_LINE_MAX = 8_000
+
+
+@needs_repo
+def test_nested_decimal_products_stay_inspectable() -> None:
+    """A product of products reads each operand as a column of its own
+    (`Exprs.bind`), so tpch-q01's `SUM(price * (1 - discount) * (1 + tax))`
+    stays linear in size: Polars describes its streaming plan, and
+    `fallback_nodes` finds no fallback (#2801)."""
+    from sverify_dev import catalogue
+
+    schemas = catalogue.load_schemas()
+    q = next(q for q in catalogue.load_queries() if q.id == "tpch-q01")
+    plan = written_plan(to_substrait_json(catalogue.build(q, schemas, "native")))
+    tables = catalogue.synthetic(schemas, q.dataset, "native", rows=4)
+    lf, _ = polars_engine._translate(plan, tables)
+    assert max(map(len, lf.explain().splitlines())) < Q01_LINE_MAX
+    assert polars_engine.fallback_nodes(lf) == []

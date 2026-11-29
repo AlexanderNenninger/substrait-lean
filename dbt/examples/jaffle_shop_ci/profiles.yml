@@ -1,0 +1,8 @@
+# jaffle_shop's profile on DuckDB, for the demo's workflow.
+jaffle_shop:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: jaffle_shop.duckdb
+      threads: 1
