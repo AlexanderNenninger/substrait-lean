@@ -208,7 +208,10 @@ def Profile.duckdb.obs : ObsTable := [
   (none, "string_positions", (ObsRow.native ["duckdb-string-match-case", "duckdb-R13"]).proved
     "Lowering.duckdb_exact"),
   (none, "null_join_keys", (ObsRow.native ["duckdb-null-keys"]).tracking 1985),
-  (none, "window_sum_algo", (ObsRow.approxWithin "plan" ["duckdb-window-sum-order"]).tracking 1985),
+  -- A whole-partition frame adds per-thread partials, so two runs add in other orders:
+  -- within the plan's bound of each other (ruling 291).
+  (none, "window_sum_algo", ({ ObsRow.approxWithin "plan" ["duckdb-window-sum-order"] with
+    rerun := some { floats := .within "plan" } }).tracking 1985),
   -- Welford with Chan's merge meets the generic properties the reference allows:
   -- `float-bounds` proves `VAR_*`, `COVAR_*` and DuckDB's `CORR` formula within
   -- `StatProps` (`core_var_chan`, `core_cov_chan`, `core_corr_chan`; `STDDEV_*`
@@ -233,6 +236,20 @@ def Profile.duckdb.obs : ObsTable := [
   (none, "quantile_interp", ({ ObsRow.shimmed "quantile_guard" ["duckdb-quantile-cont-interpolation", "tests/test_duckdb_quantile_900.py::test_the_whole_positions_the_double_misses_give_the_model_value", "tests/test_duckdb_quantile_900.py::test_a_random_group_stays_between_the_neighbours"] with
     precondition := "(COUNT(x) − 1)·10^scale < 2^52 for the decimal fraction's scale, checked on the data (the written plan raises past it)",
     note := "`LINEAR` states DuckDB's own `quantile_cont`, which leaves the model's neighbours at a whole exact position its double misses and where the lower neighbour is first; the written plan takes `quantile_disc` at a whole exact position and bounds the first lower neighbour by the second smallest value (python/tests/test_duckdb_quantile_900.py)." }).tracking 1985)]
+
+/-- What reruns give at the options a plan may read without an observation row here
+(ruling 291): each a function of each row's values, or a fixed choice, as its fact pins. -/
+def Profile.duckdb.reruns : RerunTable := [
+  rerunExactOn (some "time.arith") "date_range" ["duckdb-date-range"],
+  rerunExactOn (some "time.arith") "time_interval_months" ["duckdb-time-plus-interval"],
+  rerunExactOn (some "dec.arith") "decimal_rescale" ["duckdb-decimal-arith"],
+  rerunExactOn (some "agg.var") "distribution" ["duckdb-var-distribution"],
+  rerunExactOn (some "agg.var") "stat_degenerate" ["duckdb-var-pop-one-value"],
+  rerunExactOn (some "agg.stat") "stat_degenerate" ["duckdb-corr"],
+  rerunExactOn (some "fp.floor") "float_to_int" ["duckdb-R9"],
+  rerunExactOn (some "fp.log") "on_log_zero" ["duckdb-R15-math-domain"],
+  rerunExactOn (some "str.ascii") "non_ascii_text" ["duckdb-ascii"],
+  rerunExactOn (some "str.sub") "substring_range" ["duckdb-substring-range"]]
 
 -- No decimal row is proved: `Profile.duckdb` states decimals as the printer
 -- writes them, not DuckDB's own functions (ruling 185, #1985).

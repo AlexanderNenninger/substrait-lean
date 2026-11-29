@@ -29,15 +29,15 @@ that its run is sound (`Engine.duckdb_sound`, `Engine.polars_sound`,
 built over them (`checkerMain`). -/
 def builtinEntries : List EngineEntry := [
   { (engine_entry% Engine.duckdb_sound) with
-    shims := duckdbRows.shims, elemUlps := duckdbRows.elemUlps },
+    shims := duckdbRows.shims, elemUlps := duckdbRows.elemUlps, reruns := duckdbRows.reruns },
   -- A key's `zero_sign`: Polars's is `IEEE`, the model's keys compare `-0.0` and `0.0`
   -- equal; the fact is ruling 289 I1's, in #2539.
   { (engine_entry% Engine.polars_sound unmodelled [("rel.keys", "zero_sign")]) with
     shims := polarsRows.shims, executes := polarsRows.executes,
-    elemUlps := polarsRows.elemUlps },
+    elemUlps := polarsRows.elemUlps, reruns := polarsRows.reruns },
   { (engine_entry% Engine.spark_sound) with
     shims := sparkRows.shims, executes := sparkRows.executes,
-    sameLibm := sparkRows.sameLibm, elemUlps := sparkRows.elemUlps }]
+    sameLibm := sparkRows.sameLibm, elemUlps := sparkRows.elemUlps, reruns := sparkRows.reruns }]
 
 /-- The reports' tables (`builtinEngines`, `SubstraitLean/EngineTables.lean`)
 are the registry's: each engine's table and observation rows come from its

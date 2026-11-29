@@ -112,7 +112,10 @@ def rerunExact : List String :=
   ["overflow", "on_division_by_zero", "on_domain_error", "division_type", "min_mod_neg_one",
    "rounding", "nan_creation", "float_overflow", "negative_start", "case_sensitivity",
    "string_positions", "avg_int_result", "empty_group_aggregates", "null_order",
-   "null_join_keys", "quantile_interp", "decimal_rescale"]
+   "null_join_keys", "quantile_interp", "decimal_rescale",
+   -- Functions of each row's values, or a total order with the NaNs one class (ruling 291).
+   "float_to_int", "nan_equality", "nan_order", "null_handling", "pow_one_inf",
+   "round_zero_sign"]
 
 /-- The issue that tracks the proof that reruns give what a row says (D20):
 the Engine object's (#900). -/
@@ -134,6 +137,25 @@ def withReruns (obs : ObsTable) : ObsTable :=
       -- Exact only with evidence: a row without facts stays unknown.
       if ev != .none && (rerunExact.contains o || (o == "zero_sign" && g == some "fp.arith")) then (g, o, { r with rerun := some Obs.exact, rerunEvidence := ev })
       else (g, o, r)
+
+/-- What two runs of an engine give at an option (D20, ruling 291): the same result up to
+an observation (`Obs.exact` where every run gives the same one), or `open`, where a rerun
+may give another kind of value (NULL or NaN against a number), which no lens absorbs. -/
+inductive RerunStmt where
+  | upTo (q : Obs)
+  | «open»
+  deriving Repr, DecidableEq
+
+/-- Rerun statements at options where the engine has no observation row, by group (or
+`none`: every group) and option, each with its evidence (ruling 291). They sit beside
+the rows and are read with them (`EngineProfile.rerunAt?`). -/
+abbrev RerunTable := List (Option String × String × RerunStmt × Evidence)
+
+/-- Every run gives the same result at `(g, o)`, as the facts `ids` show: tested, with
+the issue that tracks the proof of reruns (#900). -/
+def rerunExactOn (g : Option String) (o : String) (ids : List String) :
+    Option String × String × RerunStmt × Evidence :=
+  (g, o, .upTo Obs.exact, .tested ids (some rerunIssue))
 
 /-- What a shim costs at run time. -/
 inductive ShimCost
@@ -174,8 +196,21 @@ structure EngineProfile where
   (from its source) plus the reference's (ruling 132). The plan's bound adds
   twice this per call, tested and never proved. -/
   elemUlps : List (String × Rat) := []
+  /-- What reruns give at options without an observation row (ruling 291). -/
+  reruns : RerunTable := []
 
 def EngineProfile.name (e : EngineProfile) : String := e.table.name
+
+/-- What reruns of `e` give at option `o` in group `g` (ruling 291): the statement at the
+group, from its observation row or else from `reruns`; where the engine has no row at the
+group, the option-wide one, read the same way. None where nothing says. -/
+def EngineProfile.rerunAt? (e : EngineProfile) (g o : String) : Option (RerunStmt × Evidence) :=
+  let rowAt (k : Option String) : Option ObsRow :=
+    (e.obs.find? fun (g', o', _) => g' == k && o' == o).map (·.2.2)
+  let own (k : Option String) : Option (RerunStmt × Evidence) :=
+    ((rowAt k).bind fun r => r.rerun.map fun q => (RerunStmt.upTo q, r.rerunEvidence)) <|>
+      (e.reruns.find? fun (g', o', _) => g' == k && o' == o).map fun (_, _, s, ev) => (s, ev)
+  if (rowAt (some g)).isSome then own (some g) else own (some g) <|> own none
 
 /-- The cost of the shim `name` of `e`, if `e` has it. -/
 def EngineProfile.shimCost? (e : EngineProfile) (name : String) : Option ShimCost :=
@@ -195,7 +230,14 @@ def ObsTable.wf (t : ObsTable) : Bool :=
 its table within the core's (`EngineProfile.leCore`). `#check_engine_profiles`
 evaluates it for a profile from outside; this repository's are proved. -/
 def EngineProfile.rowsWf (e : EngineProfile) : Bool :=
-  e.obs.wf && e.obs.all fun (_, o, _) => prototypeSlice.contains o
+  e.obs.wf && e.obs.all (fun (_, o, _) => prototypeSlice.contains o) && rerunsWf e
+where
+  /-- Rerun statements at options of the catalogue, one per group and option, each with
+  evidence, and none where the observation row states its reruns already. -/
+  rerunsWf (e : EngineProfile) : Bool :=
+    e.reruns.all (fun (g, o, _, ev) => (OptionSpec.find? o).isSome && ev != .none &&
+      !(e.obs.any fun (g', o', r) => g' == g && o' == o && r.rerun.isSome)) &&
+      nodupB (e.reruns.map fun (g, o, _) => (g, o))
 
 /-- `e`'s choices refine the core's (`ProfileTable.le_of_leB`). -/
 def EngineProfile.leCore (e : EngineProfile) : Bool := e.table.leB Profile.core.table

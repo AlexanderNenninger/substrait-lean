@@ -257,11 +257,14 @@ def test_rerun_variation():
         polars[(None, "tie_pick")],
         duck[(None, "overflow")],
         polars[("fp.arith", "zero_sign")],
+        # One zero on every run, after the shim the lowering always writes (ruling 291,
+        # `docs/trusted-base.md`).
+        polars[("agg.order", "zero_sign")],
     ):
         assert row["rerun"] == {} and row["deterministic"] is True, row
         assert row["rerun_evidence"] == "tested" and row["rerun_facts"], row
     # Not known: no rerun at all.
-    assert "rerun" not in polars[("agg.order", "zero_sign")]
+    assert "rerun" not in polars[(None, "nan_kind")]
     # DuckDB's zero in a `MIN`, `MAX` or key depends on row order, so the writer
     # prints the class's canonical value (`Dialect.zero_rep`): a rerun is exact.
     z = duck[(None, "zero_sign")]

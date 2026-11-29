@@ -624,13 +624,16 @@ Python only words its problems (`sverify.routes.reproducibility`):
   otherwise no rerun reproduces it (`"not_determined"`);
 * where the plan picks a member of a class of doubles (a `-0.0` or a `0.0`, a NaN), lenses that
   read the members (exact doubles and exact zeros) are not met (`"class_picks"`);
-* on each option the plan depends on, the engine's run-to-run variation (`ObsRow.rerun`) must
-  refine the lenses on every component but the doubles (`"rerun_missed"`), and a variation that
-  bounds the doubles per plan is met against the plan's `ε` as a postcondition's is
-  (`planBound`, with no column held).
+* on each option the plan depends on, the engine's run-to-run variation (its observation row's
+  `rerun`, or its rerun statement, `EngineProfile.rerunAt?`, ruling 291) must refine the
+  lenses on every component but the doubles (`"rerun_missed"`), and a variation that bounds the
+  doubles per plan is met against the plan's `ε` as a postcondition's is (`planBound`, with no
+  column held);
+* an option where a rerun may give another kind of value (`RerunStmt`'s `open`) is met by no lens
+  (`"rerun_open"`).
 
-The evidence is `proved` only where every option has a row with a variation, each variation
-is proved (`ObsRow.rerunEvidence`), and the bound that meets the lenses is. -/
+The evidence is `proved` only where every option has a statement, each is proved, and the
+bound that meets the lenses is. -/
 
 -- Only `Epsilon.lean` makes a `PairwiseRel`: its constructor is private there (Q1), so no
 -- other module can pass a relative bound of another kind as one.
@@ -666,21 +669,25 @@ def Seen.readsMembers (s : Seen) : Bool := s.floats == .exact && s.q.zeros == .e
 
 /-- The rerun check's problems, as data, and whether its answer is proved. `det` is the
 report's `class_determined`, `exact` its `deterministic`; `rows` pairs each dependency with
-the engine's row there, if it has one. -/
+what the engine's reruns give there, with its evidence, where something says. -/
 def rerunCheck (det exact : Bool) (required : Seen) (eps : List (String × EpsCol))
-    (rows : List (Dep × Option ObsRow)) : List Json × Bool := Id.run do
+    (rows : List (Dep × Option (RerunStmt × Evidence))) : List Json × Bool := Id.run do
   let mut problems : List Json :=
     if !det then [Json.mkObj [("code", toJson "not_determined")]]
     else if !exact && required.readsMembers then [Json.mkObj [("code", toJson "class_picks")]]
     else []
   let mut proved := true
   let runs := eps.map fun (c, e) => (c, rerunBound e)
-  for (d, r?) in rows do
-    let some (r, v) := r?.bind fun r => r.rerun.map (r, ·)
-      | proved := false; continue
+  for (d, s?) in rows do
+    let some (s, ev) := s? | proved := false; continue
+    let .upTo v := s
+      | proved := false
+        problems := problems ++ [Json.mkObj ([("code", toJson "rerun_open"),
+          ("facts", toJson ev.facts)] ++ where_ d)]
+        continue
     let (pb, unproved) :=
       if v.floats != .exact then planBound required.floats runs [] else ([], false)
-    if unproved || r.rerunEvidence.theorem?.isNone then proved := false
+    if unproved || ev.theorem?.isNone then proved := false
     let rest := { v with floats := .exact }
     let missed := rest.coarserThan required.q
     if !missed.isEmpty then
@@ -694,15 +701,16 @@ rows, and its translation's tests stand for its reruns. -/
 def rerunJson (E : Option EngineProfile) (ds : List Dep) (det exact : Bool) (required : Seen)
     (eps : List (String × EpsCol)) : Json :=
   let (problems, proved) := rerunCheck det exact required eps
-    (ds.map fun d => (d, E.bind (·.obs.row? d.group d.option)))
+    (ds.map fun d => (d, E.bind (·.rerunAt? d.group d.option)))
   Json.mkObj [("problems", Json.arr problems.toArray),
     ("evidence", toJson (if proved then "proved" else "tested"))]
 
 section rerunExamples
 /-- A Polars `sum_order` dependency, with a row whose reruns give `rerun` on `ev`. -/
 private def sumDep : Dep := ⟨"", "sum_order", [], false⟩
-private def sumRow (rerun : Option Obs) (ev : Evidence := .proved "t" []) : Option ObsRow :=
-  some { cls := .refines, rerun := rerun, rerunEvidence := ev }
+private def sumRow (rerun : Option Obs) (ev : Evidence := .proved "t" []) :
+    Option (RerunStmt × Evidence) :=
+  rerun.map (.upTo ·, ev)
 private def codes (x : List Json × Bool) : List String × Bool :=
   (x.1.map fun j => (j.getObjValAs? String "code").toOption.getD "", x.2)
 /-- A column within `abs` of the reference on `pa` and `rel` on `pr`. -/
@@ -712,7 +720,7 @@ private def eps : List (String × EpsCol) := col ⟨1, 3⟩ ⟨1, 10⟩ true fal
 private def within (t : Tol) : Seen := { Seen.planBound with floats := .within t }
 /-- `sv.equivalent()`: rows as a multiset, everything else exact. -/
 private def equivalent : Seen := { q := { rows := .multiset } }
-private def planVaries : Option ObsRow := sumRow (some { floats := .within "plan" })
+private def planVaries : Option (RerunStmt × Evidence) := sumRow (some { floats := .within "plan" })
 /-- The check of a sum whose order varies between runs, under `s`. -/
 private def sums (s : Seen) : List String × Bool :=
   codes (rerunCheck true true s eps [(sumDep, planVaries)])
@@ -772,6 +780,13 @@ private def sums (s : Seen) : List String × Bool :=
 #guard codes (rerunCheck false false (within { abs := some ⟨1, 0⟩ }) eps []) ==
   (["not_determined"], true)
 #guard codes (rerunCheck true false equivalent eps []) == (["class_picks"], true)
+-- A rerun that may give another kind of value is met by no lens, the sinks' default included
+-- (ruling 291).
+#guard codes (rerunCheck true true Seen.planBound eps
+  [(sumDep, some (RerunStmt.«open», .tested ["f"]))]) ==
+  (["rerun_open"], false)
+#guard codes (rerunCheck true true (within { abs := some ⟨1, 9⟩ }) eps
+  [(sumDep, some (RerunStmt.«open», .proved "t" []))]) == (["rerun_open"], false)
 #guard codes (rerunCheck true false Seen.planBound eps []) == ([], true)
 end rerunExamples
 
