@@ -342,12 +342,16 @@ def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String
   let T := p.root
   let os := T.untransferred u
   let a := T.absorbers R.cat R.kenv.cols R.kenv.facts (R.kenv.windows R.cat) R.tableKinds os
-  let ok := os.all fun o => (a.basis o).isSome
-  let rows := (T.reads.eraseDups.filter fun q => !u.leAtB Profile.reference.table q).map
-    fun (g, o, ps) => Json.mkObj [("group", toJson g), ("option", toJson o),
+  let reads := T.reads.eraseDups.filter fun q => !u.leAtB Profile.reference.table q
+  -- An option `AllowedI` does not read the table at says nothing of the engine, so it
+  -- is never absorbed (ruling 289 N2): it fails closed.
+  let basis (g : String) (o : String) : Option String :=
+    if u.unmodelled.contains (g, o) then none else a.basis o
+  let ok := reads.all fun (g, o, _) => (basis g o).isSome
+  let rows := reads.map fun (g, o, ps) => Json.mkObj [("group", toJson g), ("option", toJson o),
       ("preferences", toJson ps), (name, toJson (u.allows g o ps)),
       ("reference", toJson (Profile.reference.table.allows g o ps)),
-      ("basis", match a.basis o with | some b => toJson b | none => Json.null)]
+      ("basis", match basis g o with | some b => toJson b | none => Json.null)]
   let mark (k : String) : Json :=
     match report.getObjValAs? (Array Json) k with
     | .ok xs => Json.arr (xs.map fun x =>
