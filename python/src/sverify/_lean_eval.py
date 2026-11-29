@@ -16,7 +16,7 @@ import json
 import math
 import re
 import subprocess
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
@@ -105,11 +105,13 @@ def typed_code(t: dict, v: int) -> dict:
     return literal(v)
 
 
-def _typed(t: object) -> Callable[[object], dict]:
+def _typed(t: object, names: Iterator[str]) -> Callable[[object], dict]:
     """How to write a value of the Substrait type `t` (a `baseSchema` type) as a
     literal, without the `literal` key: a NULL, an empty list and a list's or a
     struct's elements take their type from `t`, not from the Python value.
-    Built once per column, so each value costs one call."""
+    `names` goes on from `t`'s own name in the schema's `names` (depth first):
+    it gives a struct's field names, by which a dict is read. Built once per
+    column, so each value costs one call."""
     if not isinstance(t, dict) or len(t) != 1:
         return lambda v: literal(v)["literal"]
     ((kind, body),) = t.items()
@@ -121,7 +123,7 @@ def _typed(t: object) -> Callable[[object], dict]:
         return {"null": {kind: copy.deepcopy(bare) if kind in ("list", "struct") else dict(bare)}}
 
     if kind == "list":
-        elem = _typed(body["type"])
+        elem = _typed(body["type"], names)
 
         def lst(v: object) -> dict:
             if v is None:
@@ -134,14 +136,18 @@ def _typed(t: object) -> Callable[[object], dict]:
 
         return lst
     if kind == "struct":
-        fs = [_typed(f) for f in body["types"]]
+        keys, fs = [], []
+        for f in body["types"]:
+            keys.append(next(names, ""))  # a field's name, then its type's names
+            fs.append(_typed(f, names))
 
         def struct(v: object) -> dict:
             if v is None:
                 return null()
             if not isinstance(v, (dict, tuple)):
                 return literal(v)["literal"]
-            vs = v.values() if isinstance(v, dict) else v
+            # A dict by its field names, a tuple in the fields' order.
+            vs = [v[k] for k in keys] if isinstance(v, dict) else v
             return {"struct": {"fields": [f(x) for f, x in zip(fs, vs, strict=True)]}}
 
         return struct
@@ -157,24 +163,6 @@ def _typed(t: object) -> Callable[[object], dict]:
         return literal(v)["literal"]
 
     return scalar
-
-
-def _columns(names: Sequence[str], types: Sequence[object]) -> list[str]:
-    """The top-level column names of a `baseSchema`, whose `names` also list
-    each struct's fields, depth first."""
-    it = iter(names)
-
-    def skip(t: object) -> None:
-        body = t.get("struct") if isinstance(t, dict) else None
-        for f in body.get("types", []) if isinstance(body, dict) else []:
-            next(it, None)
-            skip(f)
-
-    out = []
-    for t in types:
-        out.append(next(it, ""))
-        skip(t)
-    return out
 
 
 #: The rows of each table, by name: tuples of the read's columns, or mappings
@@ -203,8 +191,13 @@ def inline_tables(plan: dict, rows: Rows) -> dict:
                     raise TypeError(
                         f"the reference evaluator reads no opaque column (binary, map, ...): {name}"
                     )
-                columns = _columns(schema.get("names", []), types)
-                writers = [_typed(t) for t in types]
+                # Each column's name, then its writer, which reads its
+                # struct fields' names from the rest.
+                it = iter(schema.get("names", []))
+                columns, writers = [], []
+                for t in types:
+                    columns.append(next(it, ""))
+                    writers.append(_typed(t, it))
 
                 def fields(row: Sequence[object] | Mapping[str, object]) -> list[dict]:
                     # A tuple first: the `Mapping` check is the slower one.
