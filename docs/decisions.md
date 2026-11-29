@@ -2212,7 +2212,8 @@ DuckDB is the anchor because it is sverify's default oracle, and Ibis promises n
 across its own backends. On Polars and Spark sverify runs the verified plan through its own
 writers, so the expression means the same on every engine sverify runs.
 
-Recomputes sinks: yes, for a plan that reads `isnan` or `find_in_set` of a nullable argument.
+Recomputes sinks: yes, every stored sink once (as D71); results change only for plans that read
+`isnan` or `find_in_set` of a nullable argument.
 
 Why: the frontend's meaning was Ibis's DataFusion SQL, and DataFusion left on 2026-11-09 with no
 anchor named in its place. `Rel.eval`, `Rel.Allowed` and `Profile.reference` do not change.
