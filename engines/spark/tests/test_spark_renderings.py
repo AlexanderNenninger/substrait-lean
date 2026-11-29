@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import math
 from decimal import Decimal as D
 from typing import Any
 
@@ -335,3 +336,124 @@ def test_pair_is_the_models_pair(a, b) -> None:
         assert got is None
     else:
         assert got is not None and all(_close(x, y) for x, y in zip(got, [a, b], strict=True))
+
+
+# -- One function each: integer power, round to digits, case mapping, decimal to double, --
+# -- list element (#2824 S1, S3, S7, S9, S10) ---------------------------------------------
+
+
+def _strip_power_cast(plan: dict) -> dict:
+    """The integer `power` without Ibis's cast of its result to a double."""
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            c = node.get("cast")
+            if c and "scalarFunction" in c.get("input", {}):
+                f = c["input"]["scalarFunction"]
+                f["outputType"] = {"i64": {"nullability": "NULLABILITY_NULLABLE"}}
+                node.clear()
+                node["scalarFunction"] = f
+            for v in list(node.values()):
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+
+    walk(plan["relations"])
+    return plan
+
+
+def _agree_within(expr: ibis.Table, name: str, table: pa.Table, fix=None) -> None:
+    """Spark's rows are the reference's: doubles within Lean's printed six decimals, and
+    a raise on both sides where the reference raises."""
+    spark = spark_engine.session()
+    spark_engine.put_tables({name: table}, spark)
+    p = to_substrait(expr)
+    plan = written_plan(json.dumps(fix(p) if fix else p))
+    rows = [tuple(r.values()) for r in table.to_pylist()]
+    try:
+        want = lean_values(json.dumps(inline_tables(json.loads(plan), {name: rows})))
+    except LeanRaised:
+        with pytest.raises(Exception):  # noqa: B017, PT011
+            spark.sql(to_sql(plan, SPARK)).collect()
+        return
+    got = [tuple(map(_code, r)) for r in spark.sql(to_sql(plan, SPARK)).collect()]
+
+    def key(r: tuple) -> str:
+        return repr(tuple(round(v, 4) if isinstance(v, float) else v for v in r))
+
+    got, want = sorted(got, key=key), sorted(want, key=key)
+    assert len(got) == len(want), (got, want)
+    for r, w in zip(got, want, strict=True):
+        assert all(_close(float(a) if isinstance(a, D) else a, float(b) if isinstance(b, D) else b)
+                   for a, b in zip(r, w, strict=True)), (r, w)  # fmt: skip
+
+
+POW = ibis.table({"i": "int64", "a": "int64", "n": "int64"}, name="pw")
+
+
+@pytest.mark.parametrize(
+    ("a", "n"),
+    [(a, n) for a in (0, 1, -1, 2, -2, 3, -3, 10, 2**31, -(2**31))
+     for n in (0, 1, 2, 3, 39, 62, 63, 64, -1)]
+    + [(2**62, 1), (-(2**63), 1), (2**63 - 1, 1), (None, 2), (2, None)],
+)  # fmt: skip
+def test_an_integer_power_is_the_models(a, n) -> None:
+    """`power` of integers (S1): a chain of checked products, exact in 64 bits, raising
+    where the reference raises (past 64 bits, a negative exponent)."""
+    table = pa.table({"i": [0], "a": pa.array([a], pa.int64()), "n": pa.array([n], pa.int64())})
+    _agree_within(POW.select("i", p=POW.a**POW.n), "pw", table, _strip_power_cast)
+
+
+FT = ibis.table({"i": "int64", "x": "float64"}, name="ft")
+_HALVES = [0.5, 1.5, 2.5, -0.5, -2.5, 0.125, 0.375, 1.005, 2.675, -2.675, 123456789.125, 0.0,
+           -0.0, 1e300, float("inf"), float("-inf"), float("nan"), None]  # fmt: skip
+
+
+@pytest.mark.parametrize("d", [1, 2, 3, -1, -2, 15, 17, 308, -308, -309])
+def test_round_to_digits_is_the_models(d) -> None:
+    """`ROUND(x, d)` (S3): `ROUND(x · 10ᵈ) / 10ᵈ`, `x` where that is not finite, as
+    `FloatCode.roundTo`, at halves, at the digits' limits and at non-finite values;
+    small values scaled by 2⁴⁰, exactly, so a wrong last digit shows."""
+    table = pa.table({"i": range(len(_HALVES)), "x": pa.array(_HALVES, pa.float64())})
+    _agree_within(FT.select("i", r=FT.x.round(d)), "ft", table)
+    small = [v for v in _HALVES if v is None or (math.isfinite(v) and abs(v) < 1e10)]
+    table = pa.table({"i": range(len(small)), "x": pa.array(small, pa.float64())})
+    _agree_within(FT.select("i", r=FT.x.round(d) * 2.0**40), "ft", table)
+
+
+ST = ibis.table({"i": "int64", "s": "string"}, name="st")
+
+
+@pytest.mark.parametrize("fn", ["upper", "lower"])
+def test_case_mapping_is_the_models(fn) -> None:
+    """`upper` and `lower` (S7) through the `UNICODE` collation, so no executor's locale
+    reads them (spark-case-collated)."""
+    texts = ["", "abc", "ABC", "aBc1", "éÉàÀüÜ", "ñÑçÇ", "ÿ", "a b\tc", None]
+    table = pa.table({"i": range(len(texts)), "s": pa.array(texts, pa.string())})
+    _agree_within(ST.select("i", r=getattr(ST.s, fn)()), "st", table)
+
+
+DT = ibis.table({"i": "int64", "a": "decimal(10, 2)"}, name="dt")
+
+
+def test_a_decimal_to_double_is_the_nearest_double() -> None:
+    """A decimal to DOUBLE (S9) through its text (spark-decimal-to-double)."""
+    vals = [None, "0", "-0.01", "0.01", "0.1", "0.3", "1.5", "-1.5", "2.25", "-0.07",
+            "12345678.91", "99999999.99", "-99999999.99"]  # fmt: skip
+    table = pa.table({"i": range(len(vals)),
+                      "a": pa.array([None if v is None else D(v) for v in vals],
+                                    pa.decimal128(10, 2))})  # fmt: skip
+    _agree_within(DT.select("i", r=DT.a.cast("float64")), "dt", table)
+
+
+LT = ibis.table({"i": "int64", "l": "array<int64>"}, name="lt")
+
+
+@pytest.mark.parametrize("k", [0, 1, 2, 5, -1, -3, -5])
+def test_a_list_element_is_the_models(k) -> None:
+    """A list's element (S10) by `try_element_at`: NULL past either end, where Spark's
+    own `element_at` raises under ANSI (spark-list-index)."""
+    lists = [[1, 2, 3], [7], [], [None, 4], None]
+    table = pa.table({"i": range(len(lists)), "l": pa.array(lists, pa.list_(pa.int64()))})
+    _agree_within(LT.select("i", r=LT.l[k]), "lt", table)
