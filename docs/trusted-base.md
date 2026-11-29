@@ -382,6 +382,7 @@ Sverify's words claim no more than these theorems give
   | DuckDB's `split_part(s, t, 1)` (`sverify_split_first`) | a string and an empty `t` (`Lowering.splitExcepted`) | the first code point, where the reference gives `s` | duckdb-split-part | `Lowering.split_native_not_excepted` | — |
   | Polars's `str.find` (`strpos`) | every input | a 0-based byte offset, NULL when absent | polars-strpos | no entry calls it (`Polars/Engine.lean`'s `#guard`) | — |
   | Polars's `str.slice` (`substring`) | a string and an offset outside `Text.substrInRange` (`Polars.sliceExcepted`) | clips the window, where the reference raises | polars-substring-range | `Polars.substr_native_not_excepted` | — |
+  | Polars's `%` of doubles (`fmod`) | doubles where Polars's `x - y * floor(x / y)` differs from `fmod` (`Polars.fmodExcepted`) | floors, rounds each operation, and gives `0.0` for a zero remainder, where the reference's `fmod` truncates exactly and keeps the dividend's sign | polars-double-modulus | `Lowering.polars_no_fmod` (no entry calls it) | none: no `fp.mod` option covers the rounding; one is after 1.0 (ruling 259, B) |
   | Spark's `CAST(x AS BIGINT)` (`ftoi`) | the double 2⁶³ (`Spark.ftoiExcepted`) | 2⁶³ − 1, where the reference raises | spark-cast-double-to-int | `Spark.ftoi_native_not_excepted` | — |
   | Spark's `TRY_CAST(x AS BIGINT)` (`ftoiOrNull`) | the double 2⁶³ | 2⁶³ − 1, where the reference gives NULL | spark-cast-double-to-int | `Spark.ftoi_native_not_excepted` | — |
   | DuckDB's `CAST` of a decimal to an integer (`dtrunc k`) | a decimal that is not an integer at scale `k` (`DuckDB.dtruncExcepted`) | rounds half away from zero, where the reference truncates | duckdb-R9, duckdb-decimal-trunc | `Lowering.dtrunc_native_not_excepted` | covered by `cast.num`'s `float_to_int`; the profile statement deferred for proof cost |
@@ -389,8 +390,7 @@ Sverify's words claim no more than these theorems give
   The `dtrunc` entry's `x − x % 10ᵏ` is written `trunc(x)`, which duckdb-decimal-trunc
   shows is that value at every one of the 779 decimal types.
 
-  Polars's `%` of doubles and its Int128 product join the table in the next
-  change to each (#2641).
+  Polars's Int128 product joins the table in the next change to it (#2641).
 - The table formats' change feeds (`ChangeFeed`, `TableFormat.lean`), a
   hypothesis of `Rel.cdf_sound` wherever sverify reads a Delta change data
   feed; it is proved when the change is computed from two snapshots.
