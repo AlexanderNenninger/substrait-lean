@@ -77,7 +77,8 @@ def declared_columns(plan: object) -> dict[str, list[list[Declared]]]:
     of its reads declares (top-level columns): a table read twice with two
     declarations is checked against both."""
     found: dict[str, list[list[Declared]]] = {}
-    for node in objects(plan):
+    # In the order of the reads: the first declaration of a table is checked first.
+    for node in objects(plan, ordered=True):
         if "namedTable" in node and isinstance(node.get("baseSchema"), dict):
             cols = _columns(node["baseSchema"])
             seen = found.setdefault(".".join(node["namedTable"]["names"]), [])

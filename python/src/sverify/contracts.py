@@ -212,7 +212,8 @@ def _refuse_round_digits(plan: Any) -> None:
     from sverify.sql.lowering import ROUND_MIDPOINT_DIGITS
 
     fns = _plan_read.function_names(plan, _Unsupported)
-    for node in _plan_read.objects(plan.get("relations", [])):
+    # The first `round` in plan order names the refusal.
+    for node in _plan_read.objects(plan.get("relations", []), ordered=True):
         call = node.get("scalarFunction")
         if not isinstance(call, dict):
             continue

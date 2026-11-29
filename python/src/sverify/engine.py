@@ -543,7 +543,7 @@ def checker_failed(mode: str, err: str) -> Exception:
 def read_tables(plan: dict) -> list[str]:
     """Named tables a Substrait plan reads, each once, in the plan's order."""
     found: dict[str, None] = {}
-    for o in objects(plan):
+    for o in objects(plan, ordered=True):
         if "namedTable" in o:
             found[".".join(o["namedTable"]["names"])] = None
     return list(found)
