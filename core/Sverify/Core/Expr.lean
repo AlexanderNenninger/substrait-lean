@@ -325,8 +325,7 @@ inductive BinFn where
   | dmod
   /-- sverify's own (ruling 286): the prefix of `s` before the leftmost `t`, or
   `s` where `t` does not occur (`Text.splitFirst`); `s` for an empty `t`. No
-  frontend produces it: a lowering's template writes it, Polars's `strpos`
-  (`Polars.strposTemplate`). -/
+  frontend produces it: only a lowering's template writes it. -/
   | splitFirst
   /-- The two values as a list, `NULL` if either is: the argument of a
   two-argument aggregate (`COVAR_SAMP(x, y)`, #54), whose rows with a NULL

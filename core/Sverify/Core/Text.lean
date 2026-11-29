@@ -303,7 +303,7 @@ def splitFirstChars (t : List Char) : List Char → List Char
 /-- `sverify_split_first(s, t)` (ruling 286): the prefix of `s` before the
 leftmost `t`, or `s` where `t` does not occur. For an empty `t` it is `s`: the
 empty string occurs at the start, but a template that calls it guards that
-case first (`Polars.strposTemplate`). -/
+case first. -/
 def splitFirst (s t : String) : String :=
   if t.isEmpty then s else String.ofList (splitFirstChars t.toList s.toList)
 
