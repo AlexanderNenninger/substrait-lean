@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import copy
 import json
+import sys
 from decimal import Decimal
 
 import ibis
@@ -24,6 +25,7 @@ from sverify import engine as sv_engine
 from sverify.engine import (
     connect,
     put_table,
+    read_tables,
     run_plan,
     sorts_stated,
     stated_plan,
@@ -251,3 +253,45 @@ def _all_keys(node: object):
     elif isinstance(node, list):
         for v in node:
             yield from _all_keys(v)
+
+
+def _deep(depth: int, bottom: dict) -> dict:
+    """A filter chain `depth` relations deep over `bottom`, as a plan nests."""
+    rel = bottom
+    for _ in range(depth):
+        rel = {"filter": {"input": rel, "condition": {"literal": {"boolean": True}}}}
+    return {"relations": [{"root": {"input": rel}}]}
+
+
+def test_a_plan_deeper_than_pythons_stack_is_read():
+    """The plan walks keep their own stack (#2760): a plan nested deeper than
+    the recursion limit is read, not a RecursionError."""
+    depth = 2 * sys.getrecursionlimit()
+    read = {"read": {"namedTable": {"names": ["r"]}}}
+    assert sorts_stated(_deep(depth, read))
+    assert read_tables(_deep(depth, read)) == ["r"]
+    open_ = {"sort": {"input": read, "sorts": [{"direction": "SORT_DIRECTION_UNSPECIFIED"}]}}
+    assert not sorts_stated(_deep(depth, open_))
+
+
+def test_read_tables_lists_each_table_once_in_the_plans_order():
+    plan = {
+        "join": {
+            "left": {"read": {"namedTable": {"names": ["s", "b"]}}},
+            "right": [
+                {"read": {"namedTable": {"names": ["a"]}}},
+                {"namedTable": {"names": ["s", "b"]}},
+            ],
+        }
+    }
+    assert read_tables(plan) == ["s.b", "a"]
+
+
+def test_ibis_describe_of_a_wide_table_runs(con):
+    """Ibis's `test_table_describe_large`, whose plan the recursive walk
+    overflowed on (#2760): 129 columns, one union branch each."""
+    import sverify as sv
+
+    t = ibis.memtable({f"col_{i}": [0, 1] for i in range(129)})
+    report = sv.verify(t.describe(), on_inferred="warn")
+    assert report.run(con, "duckdb").num_rows == 129
