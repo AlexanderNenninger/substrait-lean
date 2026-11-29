@@ -51,18 +51,21 @@ variable [Boxes.Ambient]
 /-- The DuckDB table, exported. `"on"` names the setting of
 `error_on_division_by_zero` it is for (`sverify.sql.lowering.SETTING`). -/
 def Lowering.duckdbTableJson : Lean.Json :=
-  Lean.Json.mkObj [("on", LoweringExport.tableJson duckdbOn), ("floor", LoweringExport.floorJson),
-    -- A decimal cast to an integer: one template at every scale (`Lowering.dtruncEntry`),
-    -- its `x − x % 10ᵏ` rendered `trunc(x)` (duckdb-decimal-trunc, ruling 284 as amended).
-    ("dtrunc", Lean.Json.mkObj [("template", LoweringExport.exprJson (Lowering.dtruncTemplate 0)),
-      ("renders", Lean.Json.str "trunc")]),
-    -- `round(x, d)` (`Lowering.froundToEntry`, ruling 292): DuckDB's own call below
-    -- `native_below`, the zero template over it from there.
-    ("froundTo", Lean.Json.mkObj [("template", LoweringExport.exprJson (Lowering.froundToAddTemplate 0)),
-      ("native_below", (-308 : Int))])]
+  Lean.Json.mkObj [("on", LoweringExport.tableJson duckdbOn), ("floor", LoweringExport.floorJson)]
 
 /-- The generated lowering to DuckDB under its default settings. -/
 def Lowering.duckdb : Lowering (Profile.duckdb {}) := duckdbOn
+
+/-- DuckDB's entry of a decimal cast to an integer, exported (`--entry`): the template
+`dtrunc k (x − x % 10ᵏ)`, its argument marked `"renders": "trunc"`, the variant the writer
+writes, `trunc(x)` (duckdb-decimal-trunc), as data on the entry (ruling 284 V4 as amended). -/
+def Lowering.dtruncJson (k : Nat) : Lean.Json :=
+  (LoweringExport.exprJson (Lowering.dtruncTemplate k)).setObjVal! "args"
+    (Lean.Json.arr #[(LoweringExport.exprJson (Lowering.dtruncArg k)).setObjVal! "renders" "trunc"])
+
+-- The marked template is DuckDB's entry at every scale (`Lowering.dtruncEntry`).
+#guard letI := Boxes.Ambient.none; [0, 2, 18, 38].all fun k =>
+  (Lowering.duckdb.un (.dtrunc k)).map (·.tmpl) == some (Lowering.dtruncTemplate k)
 
 theorem Lowering.duckdb_total : Lowering.duckdb.Total := duckdbOn.total
 /-- Every entry is exact, the hand-built ones included (`Lowering.dtruncEntry`,
