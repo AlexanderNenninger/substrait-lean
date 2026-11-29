@@ -152,8 +152,10 @@ except VerificationError as e:
 * Keys: `sv.unique("user_id", "ts")` says there is at most one row per
   key. In `requires` it is checked on the data; in `ensures` it is proved
   (keys survive filters, projections, aggregates and joins whose condition
-  pins down the other side's key). Every Arrow column is nullable, so
-  `sv.unique("id")` leaves `id` able to be NULL. `sv.key("id")` is a
+  pins down the other side's key). An Arrow column is nullable unless its
+  schema says otherwise
+  ([`pyarrow.field`](https://arrow.apache.org/docs/python/generated/pyarrow.field.html)),
+  and `sv.unique("id")` leaves a nullable `id` able to be NULL. `sv.key("id")` is a
   primary key: `sv.unique("id")` and `'"id" IS NOT NULL'`, which the report
   lists in its place.
 * Foreign keys: `sv.references("cust", to=customers.id)` in `requires`
@@ -179,7 +181,8 @@ except VerificationError as e:
   plan.
 * Doubles and time: comparisons with constants are exact, including
   sentinels like `-9999.0`, `isnan()` and intervals; doubles compare as SQL
-  engines compare them, with one zero and one NaN above every number.
+  engines compare them, with one zero and one NaN above every number
+  ([Overrides](reference-semantics.md#overrides)).
 * Sums and means of doubles round once. Their signs are exact, a mean
   of values in `[0, 100]` is in `[0, 100]`, and with a row cap in
   `requires`, `sv.max_rows(10_000_000)` (checked on the data), a sum of

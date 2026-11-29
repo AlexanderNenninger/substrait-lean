@@ -245,7 +245,8 @@ memory. Sverify sets no default of its own: unset, each engine keeps its
 own, DuckDB 80 % of the machine's memory
 ([DuckDB's configuration](https://duckdb.org/docs/stable/configuration/overview)) and
 Spark's driver 1 GB ([Spark's configuration](https://spark.apache.org/docs/latest/configuration.html)).
-The limit does not reach Polars, which has no memory cap to set; with
+The limit does not reach Polars, which has no memory cap to set
+([issue #783](https://github.com/AlexanderNenninger/substrait-lean/issues/783)); with
 `--engine polars` the command says so. A proof has its own cap,
 `SVERIFY_CHECKER_MEMORY_MB` ([Environment variables](#environment-variables)), since its memory does not grow with
 the data. Past any of these budgets the call raises

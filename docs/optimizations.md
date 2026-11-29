@@ -19,7 +19,7 @@ emit.
 | | DuckDB | Polars | Snowflake | Spark |
 |---|---|---|---|---|
 | Predicate and projection pushdown | yes | yes | yes | yes |
-| Join reordering | yes (cost-based) | no | yes | with CBO (off by default) |
+| Join reordering | yes (cost-based) | no | yes | with CBO (off by default, [`spark.sql.cbo.joinReorder.enabled`](https://spark.apache.org/docs/latest/configuration.html)) |
 | Min/max file and row-group pruning | zone maps, Parquet statistics | Parquet statistics | micro-partitions | Parquet, Delta data skipping |
 | Hash-partitioned parallelism inside the engine | yes | yes | yes | yes |
 | Partial/final (two-phase) aggregation inside the engine | yes | yes | yes | yes |
@@ -40,7 +40,7 @@ The checker knows three things:
 | Rank | Candidate | Why engines cannot do it | Status |
 |---|---|---|---|
 | 1 | Guard elimination | The checks are ours. An engine cannot know that a `CASE WHEN b = 0 THEN error(…)` never fires. | Public, proved: `to_sql(…, guards=False)`, for a plan whose report's internal `_guard_free` holds |
-| 2 | Constraint-based rewrites | Snowflake, BigQuery and Spark/Databricks keep PK/FK/UNIQUE as unenforced metadata. They use it only when the user asserts `RELY`, and the result is then silently wrong if the data disagrees. Our contracts are checked or proved. | `analysis/Sverify/Analysis/Semantic.lean`: DISTINCT elimination, implied filters, outer to inner joins, join elimination, GROUP BY through FDs, eager aggregation |
+| 2 | Constraint-based rewrites | Snowflake, BigQuery and Spark/Databricks keep PK/FK/UNIQUE as unenforced metadata. Snowflake and Databricks use it only when the user asserts `RELY`, BigQuery whenever it is declared, and the result is then silently wrong if the data disagrees. Our contracts are checked or proved. | `analysis/Sverify/Analysis/Semantic.lean`: DISTINCT elimination, implied filters, outer to inner joins, join elimination, GROUP BY through FDs, eager aggregation |
 | 3 | Sharded evaluation with exact semantics | Engines parallelise only inside one engine. Splitting work across engine instances, files or systems needs a proof that the plan commutes with the split, and the 64-bit and float catches below. | Public, proved, including split keys: `sverify.engines.run_sharded` |
 | 4 | Proved partition and file pruning | Engines prune from statistics they trust. We can prune from predicates implied by contracts, which engines do not infer, and prove pruning sound against how statistics are defined (truncated strings, NaN, NULL counts). | Proved, [section 4](#4-partition-and-file-pruning) |
 | 5 | View matching and shared subplans | Needs plan equivalence across pipelines (`≈ᵣ`), which only the checker has. | Not started ([issue #82](https://github.com/AlexanderNenninger/substrait-lean/issues/82)) |
@@ -337,8 +337,8 @@ The exact-semantics catches, and what we do with each:
   reverse. Example: a shard with `2^62, 2^62` next to one with
   `-2^62, -2^62`. Engines differ here. Polars wraps, and since
   wrapping addition is associative the wrapped total is still right
-  mod 2⁶⁴. Spark in ANSI mode raises on an overflowing partial sum, as
-  seen while building the Spark dialect. DuckDB sums `BIGINT` into `HUGEINT`. Our dialects
+  mod 2⁶⁴. Spark in ANSI mode raises on an overflowing partial sum
+  ([spark-sum-int](../engines/spark/facts/spark-sum-int.json)). DuckDB sums `BIGINT` into `HUGEINT`. Our dialects
   check each `SUM` (`Dialect.int_sum`), so two-phase evaluation either gives
   the exact answer or raises. It never returns a wrong value
   (`test_partial_sum_may_overflow_where_the_total_does_not`). A spurious
@@ -397,12 +397,18 @@ or warehouses, or incremental maintenance of one partition at a time.
 
 ## 3. Constraint-based semantic rewrites
 
-Snowflake does not enforce PK, FK or UNIQUE constraints; it enforces only
-NOT NULL. Its optimizer eliminates joins only for constraints marked `RELY`,
-which the user asserts and does not check. BigQuery's PK/FK constraints are
-unenforced, Databricks' are informational (`RELY` again), and Spark itself
-has none. DuckDB enforces PK, UNIQUE and FK but uses them little in its
-optimizer. Polars has no constraints. Our contracts are checked at ingestion
+Snowflake does not enforce PK, FK or UNIQUE constraints on standard tables;
+it enforces only NOT NULL and CHECK. Its optimizer eliminates joins only for
+constraints marked `RELY`, which the user asserts and does not check
+([Snowflake's constraints](https://docs.snowflake.com/en/sql-reference/constraints-overview)).
+BigQuery's PK/FK constraints are unenforced, and its optimizer uses them to
+eliminate and reorder joins
+([BigQuery's keys](https://docs.cloud.google.com/bigquery/docs/primary-foreign-keys)).
+Databricks' are informational (`RELY` again,
+[Databricks' constraints](https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-create-table-constraint)),
+and Spark itself has none. DuckDB enforces PK, UNIQUE and FK
+([DuckDB's constraints](https://duckdb.org/docs/stable/sql/constraints)) but
+uses them little in its optimizer. Polars has no constraints. Our contracts are checked at ingestion
 or proved through composition, so each rewrite below rests on facts we know
 hold:
 
@@ -457,7 +463,7 @@ Run `optimized` in place of the transformation (`to_sql`, `duckdb_engine.run`,
   of the others determines and carries it through `MIN`, which is the
   group's one value, NULL included (`Measure.eval_min_const`). The groups
   stay the same (`dedup_parallel`), so the result is the same list of rows.
-  Benchmark (`scripts/bench_optimizations.py`, laptop, 10⁶ line items,
+  Benchmark ([`bench_optimizations.py`](../python/scripts/bench_optimizations.py), laptop, 10⁶ line items,
   TPC-H Q3-style `GROUP BY l_orderkey, o_date, o_prio` after a join on the
   order key): DuckDB 57 ms as written, 67 ms by key; Polars 420 ms and
   600 ms. Neither engine gains: both hash a few more key columns more
@@ -473,7 +479,7 @@ Run `optimized` in place of the transformation (`to_sql`, `duckdb_engine.run`,
   scaling of `COUNT` or `SUM` is needed, since every multiplicity is 0 or 1.
   The general case, without a key, needs measures scaled by match counts
   (`AggFn.combine_apply` in `Partition.lean`) and is not done.
-  Benchmark (`scripts/bench_optimizations.py`, laptop): 10⁶ line items
+  Benchmark ([`bench_optimizations.py`](../python/scripts/bench_optimizations.py), laptop): 10⁶ line items
   grouped by order key, 4 rows per group: DuckDB 10 ms as written, 12 ms
   aggregated first; Polars 78 ms and 131 ms. With 1000 rows per group, DuckDB
   is even (4.9 ms and 4.2 ms) and Polars still slower (31 ms and 43 ms). The
