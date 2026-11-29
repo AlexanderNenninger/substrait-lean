@@ -57,8 +57,11 @@ this model (`docs/proofs.md`, "What is trusted"). `Rel.HasIssue` assumes:
   join condition, though, its expressions may be inlined into that condition,
   so there they count as evaluated on the loose rows too.
 * A constant subexpression that raises counts in every `CASE` branch, also on
-  an empty table (D21, `Rel.constIssues`), which covers DuckDB folding a
-  raising `WHEN` while planning (`upstream/bugs/DD-7.json`).
+  an empty table (D21, `Rel.constIssues`), which covers Polars evaluating a
+  constant branch once for the query
+  (`engines/polars/facts/polars-raising-constant.json`) and DuckDB 2.0.0
+  folding a raising `WHEN` while planning (`upstream/bugs/DD-7.json`, fixed
+  in 2.0.1).
 
 The engines' behaviour is recorded as facts in
 `engines/<engine>/facts/`. `Rel.HasIssue` states this model on the
@@ -3069,12 +3072,17 @@ theorem Rel.noIssue_of_assumedHold {cat : Catalog} (hcat : cat.WF) {A : String â
 
 /-! ## Constant subexpressions that raise (#609)
 
-DuckDB folds a `CASE`'s constant conditions when it plans a query, with the
-evaluator that raises: `CASE WHEN x > 0 THEN 1 WHEN 1 // 0 = 1 THEN 2 END`
-raises on any data, an empty table included (DD-7). The reference counts every
-constant subexpression that raises as raising for the whole plan, whatever
-the data and whichever branch a row takes (D21: strict, and constants that
-raise are rare). No precondition rules one out. -/
+The reference counts every constant subexpression that raises as raising for
+the whole plan, whatever the data and whichever branch a row takes (D21:
+strict, and constants that raise are rare). A raise that depends on no data
+needs no precondition, and none rules one out. Polars gives the same: it
+evaluates a constant `when` branch once for the query, so
+`pl.when(x > 0).then(1).otherwise(pl.lit("a").cast(pl.Int32))` raises on any
+data, an empty frame included, in memory and streaming
+(`engines/polars/facts/polars-raising-constant.json`, ruling 303). DuckDB
+2.0.0 did too, folding a `CASE`'s constant conditions while planning
+(`CASE WHEN x > 0 THEN 1 WHEN 1 // 0 = 1 THEN 2 END`, DD-7); 2.0.1 fixed
+that. -/
 
 /-- Does `e` read no column? A lambda's body reads its parameter. -/
 def Expr.isConst : Expr â†’ Bool
