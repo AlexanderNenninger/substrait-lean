@@ -784,9 +784,11 @@ def _run_plan(
     """`run_plan`, and with `unchecked` the plan's marks (`Rel.marks`):
     `Report.run` passes them on a checked run, to an engine the checker names
     a `"marks_theorem"` for (ruling 223), whose runner takes the keyword.
-    `rows` is `to_sql`'s, for a runner whose `ProfilePlugin.rows` is
-    `"sequence"`: `Report.run` passes `"multiset"` where the result needs no
-    ordinal (`Report._run_rows`)."""
+    `rows` is `to_sql`'s, given only to a runner whose `ProfilePlugin.rows`
+    is `"sequence"` (the others number no rows): `Report.run` passes
+    `"multiset"` where the result needs no ordinal (`Report._run_rows`), and
+    an incremental view where its lens doesn't read the order
+    (`IncrementalView.lens_rows`)."""
     from sverify import profiles
 
     plan_json = stated_plan(plan_json)
@@ -802,7 +804,7 @@ def _run_plan(
     extra: dict[str, Any] = {"asof": asof} if asof else {}
     if unchecked is not None:
         extra["unchecked"] = unchecked
-    if rows is not None:
+    if rows is not None and plugin.rows == "sequence":
         extra["rows"] = rows
     if plugin.credentials or credentials:
         extra["credentials"] = _credentials(plugin, credentials or {})
