@@ -105,9 +105,9 @@ def measure(x: Exprs, op: Any) -> Json:
 
 
 def collect(x: Exprs, op: Any) -> Json:
-    """`ARRAY_AGG(x ORDER BY …) FILTER (WHERE x IS NOT NULL [AND where])`, as
-    Ibis's DataFusion compiler writes `collect()`. Without `order_by` the order
-    of the elements is the engine's choice."""
+    """`ARRAY_AGG(x ORDER BY …) FILTER (WHERE x IS NOT NULL [AND where])`: the
+    non-NULL values, in `order_by`'s order, as Ibis on DuckDB collects them.
+    Without `order_by` the order of the elements is the engine's choice."""
     if op.include_null:
         raise Unsupported(
             "collect(include_null=True) is not supported; use collect(), which skips nulls",

@@ -16,7 +16,9 @@ down the other side's key.
 
 Doubles compare as SQL engines compare them: one zero, and one NaN, equal to
 itself and above every number, so `NaN > 30` is TRUE and a filter `v > 30`
-keeps NaN rows. Ask for `~_.v.isnan()` if a NaN must not get through.
+keeps NaN rows. Ask for `~_.v.isnan()` if a NaN must not get through. `isnan()`
+of NULL is NULL, so on a column that may be NULL ask for
+`(~_.v.isnan()).fill_null(True)`.
 
 A column's strings are tracked while they are few (up to 64), from
 constants, `IN` lists, `=` and `<>` filters, `CASE`, `COALESCE` and

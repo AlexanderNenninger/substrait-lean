@@ -40,11 +40,12 @@ generate_lowering duckdbOn : Profile.duckdb { errorOnDivZero := true }
     Lowering.ref_bin_nondouble_l, Lowering.ref_bin_nondouble_r,
     BinFn.apply_eq_nondouble_l, BinFn.apply_eq_nondouble_r, BinFn.apply_lt_nondouble_l,
     BinFn.apply_lt_nondouble_r, Value.isNum_float_nondouble]
+  -- `sverify_split_first`'s entry is a schema (ruling 286, 290): no other template calls it.
   -- A decimal cast to an integer rounds half away from zero on DuckDB (duckdb-R9): a
   -- hand-built entry, `Lowering.dtruncEntry`, and no other template calls it (ruling 290).
   -- `round(x, d)` gives IEEE's `-0.0` where the reference gives `0.0`: the hand-built
-  -- `Lowering.froundToEntry` writes the zero template (ruling 292).
-  excluding [UnFn.fit, UnFn.dtextFull, UnFn.dtrunc, UnFn.froundTo]
+  -- `Lowering.froundToEntry` writes the one-call template (ruling 292).
+  excluding [UnFn.fit, UnFn.dtextFull, UnFn.dtrunc, UnFn.froundTo, BinFn.splitFirst]
   hand_written LoweringSearch.duckdbSchemas
   cache loweringCache
   writing "engines/duckdb/Sverify/DuckDB/LoweringOn"

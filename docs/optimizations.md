@@ -1,13 +1,13 @@
 # Proved optimizations beyond incremental maintenance
 
-`sverify` checks a plan in Lean and then compiles it to an engine. This note
-surveys optimizations the checker could justify with a proof, and ranks them
-by what engines cannot already do. Two of them are implemented and public:
+`sverify` checks a plan with its Lean checker and then compiles it to an
+engine. The optimizations the checker could justify with a proof rank by
+what engines cannot already do, and two of them are implemented and public:
 
-* guard elimination: `analysis/Sverify/Analysis/Guards.lean`, `Report._guard_free`,
+- guard elimination: `analysis/Sverify/Analysis/Guards.lean`, `Report._guard_free`,
   and `guards=False` in `sverify.engines.plan.to_sql` (and in
   `sverify_polars.engine.run` and `duckdb_engine.run`);
-* sharded evaluation: `analysis/Sverify/Analysis/Partition.lean`,
+- sharded evaluation: `analysis/Sverify/Analysis/Partition.lean`,
   `substrait-check --shard` and `sverify.engines.run_sharded`
   (`sverify.partition`).
 
@@ -43,7 +43,7 @@ The checker knows three things:
 | 2 | Constraint-based rewrites | Snowflake, BigQuery and Spark/Databricks keep PK/FK/UNIQUE as unenforced metadata. They use it only when the user asserts `RELY`, and the result is then silently wrong if the data disagrees. Our contracts are checked or proved. | `analysis/Sverify/Analysis/Semantic.lean`: DISTINCT elimination, implied filters, outer to inner joins, join elimination, GROUP BY through FDs, eager aggregation |
 | 3 | Sharded evaluation with exact semantics | Engines parallelise only inside one engine. Splitting work across engine instances, files or systems needs a proof that the plan commutes with the split, and the 64-bit and float catches below. | Public, proved, including split keys: `sverify.engines.run_sharded` |
 | 4 | Proved partition and file pruning | Engines prune from statistics they trust. We can prune from predicates implied by contracts, which engines do not infer, and prove pruning sound against how statistics are defined (truncated strings, NaN, NULL counts). | Proved, [section 4](#4-partition-and-file-pruning) |
-| 5 | View matching and shared subplans | Needs plan equivalence across pipelines (`≈ᵣ`), which only the checker has. | Not started ([tracked](https://github.com/AlexanderNenninger/substrait-lean/issues/82)) |
+| 5 | View matching and shared subplans | Needs plan equivalence across pipelines (`≈ᵣ`), which only the checker has. | Not started ([issue #82](https://github.com/AlexanderNenninger/substrait-lean/issues/82)) |
 
 ## 1. Guard elimination
 
@@ -57,21 +57,21 @@ meets a contract.
 
 What is proved. `analysis/Sverify/Analysis/Guards.lean`:
 
-* `Impl` is an engine's own functions, without checks. `Impl.Faithful` is the
+- `Impl` is an engine's own functions, without checks. `Impl.Faithful` is the
   trusted assumption: they agree with Lean wherever `UnFn.issue` and
   `BinFn.issue` report nothing. Wrapping 64-bit arithmetic is faithful,
   because it is exact in range, and so is a division that does anything at
   all on a zero divisor.
-* `Expr.evalI_eq`: an expression without issues on a row evaluates the same
+- `Expr.evalI_eq`: an expression without issues on a row evaluates the same
   with unchecked functions.
-* `Rel.evalI_eq`: suppose every issue a plan can run into (`Rel.HasIssue`) is
+- `Rel.evalI_eq`: suppose every issue a plan can run into (`Rel.HasIssue`) is
   an integer `SUM` that may wrap. Then running it with unchecked functions
   gives `Rel.eval`. `SUM` keeps its check, because no row-level contract
   bounds a group's size.
-* `Rel.guardFree_sound`: the same, derived from `Rel.mayIssues` under the
+- `Rel.guardFree_sound`: the same, derived from `Rel.mayIssues` under the
   contract's preconditions. `substrait-check --contract` reports this as
   `guard_free`, which the report keeps as `_guard_free`.
-* `Rel.evalG_marks`: the same per expression. `Rel.marks` lists, per node,
+- `Rel.evalG_marks`: the same per expression. `Rel.marks` lists, per node,
   the expressions without abstract issues on the inputs `Rel.mayIssues`
   analyses them on (a filter's, join's or semi-join's condition, each of a
   projection's expressions, and an aggregate's expressions together), as a
@@ -88,14 +88,15 @@ guards keep its check.
 A gap in the specification. `Rel.HasIssue` evaluates filter and join
 conditions on the rows of `Rel.loose`, the plan without the filters an engine
 may reorder. Under a left join whose right side has a filter, `loose` can
-*lose* rows: with the filter gone, a left row may find a match, so its
+lose rows: with the filter gone, a left row may find a match, so its
 NULL-padded row is no longer produced. `Rel.looseSub` decides when `loose`
 keeps every row, and `guard_free` requires it. On other plans the guards
 stay; `test_filtered_right_side_of_a_left_join_keeps_guards` covers this
 case. `Rel.mayIssues` itself is probably still sound on such plans, because
 the abstract left join always allows padded rows. But `mayIssues_sound` is
 stated against `HasIssue`, so it does not cover them. Strengthening
-`HasIssue` to cover every evaluated row is open ([tracked](https://github.com/AlexanderNenninger/substrait-lean/issues/83)).
+`HasIssue` to cover every evaluated row is open
+([issue #83](https://github.com/AlexanderNenninger/substrait-lean/issues/83)).
 
 Wiring. `Report._guard_free`. `to_sql(plan, dialect, guards=False)` drops
 the division-by-zero `CASE`s, the `date_trunc` range check, Snowflake's
@@ -150,10 +151,10 @@ never runs, and a checked run writes the plain sum (#1787 item 4, rulings 238
 and 242). `Rel.marks` marks measure `i` of an aggregate (slot `i + 1`) where
 `Measure.finiteAnyOrder` holds:
 
-* the argument's values are doubles in a finite interval `[lo, hi]`;
-* the aggregate's input has at most `n ≤ 2³²` rows, from a `max_rows`
+- the argument's values are doubles in a finite interval `[lo, hi]`;
+- the aggregate's input has at most `n ≤ 2³²` rows, from a `max_rows`
   precondition (`Rel.capReads`) or the plan's shape (`Rel.maxRows`);
-* `2 · (n · M + n · 2⁻¹⁰²²)` stays within the largest double, `M` the larger
+- `2 · (n · M + n · 2⁻¹⁰²²)` stays within the largest double, `M` the larger
   of `|lo|` and `|hi|`, and `4` in place of `2` for a mean.
 
 Then every sum and mean any `sum_order` behaviour allows, DuckDB's `ANY` and
@@ -194,10 +195,10 @@ proved that the observation can't see the order the numbering keeps
 (`Report._ordinal_free`), a checked run leaves it out (#1787 item 2,
 ruling 223 O1–O4):
 
-* Under a multiset lens, the report is exact: every result the reference
+- Under a multiset lens, the report is exact: every result the reference
   allows is one up to row order (`check_deterministic_sound`). DuckDB's
   windows then drop their tiebreak too (`to_sql`'s `deterministic`).
-* Under `rows="sequence"`, the report is sequence-determined: the plan's last
+- Under `rows="sequence"`, the report is sequence-determined: the plan's last
   sort orders the result on a key, so every result the reference allows is
   the same row by row (`check_sequence_determined_sound`).
 
@@ -259,14 +260,14 @@ guarantees. The question is when
 
 Proved (`analysis/Sverify/Analysis/Partition.lean`, all without `sorry`):
 
-* `Rel.eval_sharded`. A plan *linear* in `S` (`Rel.linear`) gives the union
+- `Rel.eval_sharded`. A plan linear in `S` (`Rel.linear`) gives the union
   of its results on the shards, as bags. Linear means filters, projections,
   emits, sorts and `UNION ALL` of linear inputs. Inner joins, cross joins,
   left joins and semi/anti joins count too, when the side that is not linear
   reads only broadcast tables. For inner and cross joins that side can be
   either one; for left and semi joins it must be the right side. Literal
   tables (`VALUES`) are not linear, because every shard would repeat them.
-* With split keys, `Rel.linear` also accepts an aggregate whose
+- With split keys, `Rel.linear` also accepts an aggregate whose
   `GROUP BY` contains the key, and a `DISTINCT` whose columns do. No group,
   and no duplicate row, spans two shards (`aggregateEval_flatten_disjoint`,
   `dedup_flatten_disjoint`), so each shard's result is final, for every
@@ -274,26 +275,28 @@ Proved (`analysis/Sverify/Analysis/Partition.lean`, all without `sorry`):
   sharding nor engines keep the order). `COUNT(DISTINCT …)` grouped by the
   key is therefore fine. `Rel.keyCols` follows the key's columns through
   filters, projections (and their copies of a column), emits, joins with
-  broadcast tables, unions and aggregates. `Rel.keyRows` proves that every output row carries the key of
+  broadcast tables, unions and aggregates. `Rel.keyRows` proves that every
+  output row carries the key of
   a row on its own shard.
-* Co-partitioned joins. An inner, left, semi or anti join of two linear
+- Co-partitioned joins. An inner, left, semi or anti join of two linear
   plans, both with split keys that the condition equates (`ON r.k = s.k`,
   possibly among other conjuncts: `Expr.eqFields`, `coCond`), runs on each
   shard. A row of one shard never matches a row of another
   (`Sharding.coDisjoint`), so the cross product keeps only same-shard pairs
   (`cross_filter_diag`), and a left join's padding and a semi join's test only
   see the row's own shard (`flatMap_rowwise`, `filter_rowwise`).
-* Windows. A window whose `PARTITION BY` contains the split key runs on
+- Windows. A window whose `PARTITION BY` contains the split key runs on
   each shard, when its partition and sort columns form a key of its input
   (`windowEval_sharded`). The key is needed because Lean breaks ties in a
   window's sort by row order, which neither sharding nor engines keep.
   `--shard` derives the key with `Rel.keyedWindows` from `unique` columns
   declared for the tables, which `run_sharded` checks on the data.
-* `twoPhase_correct`. Take `COUNT`, integer `SUM`, `MIN` and `MAX`, with or
+- `twoPhase_correct`. Take `COUNT`, integer `SUM`, `MIN` and `MAX`, with or
   without `FILTER`. `MIN(DISTINCT x)` and `MAX(DISTINCT x)` are allowed too,
   since `DISTINCT` changes nothing for them (`AggFn.apply_minMax_mem`).
   `COUNT(DISTINCT k)` and `SUM(DISTINCT k)` are allowed when `k` is the whole
-  split key, because then no value is on two shards (`Measure.SplitOk`). Aggregating each part by the
+  split key, because then no value is on two shards (`Measure.SplitOk`).
+  Aggregating each part by the
   grouping keys and then aggregating the partial rows by their keys
   (`keyFields`, `combineMeasures`: `COUNT` combines by `SUM`) gives the
   aggregate of the whole. This holds with and without `GROUP BY`. The NULL
@@ -302,7 +305,7 @@ Proved (`analysis/Sverify/Analysis/Partition.lean`, all without `sorry`):
   NULL partial (`SUM`, `MIN`, `MAX`) or `0` (`COUNT`), and both are neutral.
   A global aggregate over zero shards would give NULL where `COUNT = 0` is due,
   so at least one shard is required.
-* `Rel.eval_algebraic`. An algebraic aggregate is a final expression
+- `Rel.eval_algebraic`. An algebraic aggregate is a final expression
   over a tuple of distributive partials: each shard computes the partials,
   the combining phase combines each of them as above, and the final
   expression gives the result (`aggregateEval_algFinish`). The instance is
@@ -321,16 +324,16 @@ Proved (`analysis/Sverify/Analysis/Partition.lean`, all without `sorry`):
   refused (see the float sums below). `VAR_*`, `STDDEV_*`, `COVAR_*` and
   `CORR` are doubles in the model, also of integers, so the same caveat
   holds for them; their exact partials (`n`, `Σx`, `Σx²`, …) are not split.
-* `Rel.eval_twoPhase`, `Rel.shardSplit_sound`. `Rel.shardSplit` turns a plan
+- `Rel.eval_twoPhase`, `Rel.shardSplit_sound`. `Rel.shardSplit` turns a plan
   into the plan each shard runs and the plan that combines their
   concatenated results. Filters, projections and sorts above the aggregate
   (`HAVING`, renames, `ORDER BY`) move to the combining plan.
-* `inI64_partial`. When all values have the same sign, every partial sum lies
+- `inI64_partial`. When all values have the same sign, every partial sum lies
   between 0 and the total, so it fits in 64 bits whenever the total does.
 
 The exact-semantics catches, and what we do with each:
 
-* A 64-bit partial sum can overflow when the total does not, or the
+- A 64-bit partial sum can overflow when the total does not, or the
   reverse. Example: a shard with `2^62, 2^62` next to one with
   `-2^62, -2^62`. Engines differ here. Polars wraps, and since
   wrapping addition is associative the wrapped total is still right
@@ -344,7 +347,7 @@ The exact-semantics catches, and what we do with each:
   into `--shard`, to say "cannot fail spuriously", is not done.
   The reverse case is caught: a total that leaves 64 bits fails in the
   combining `SUM`.
-* Float sums are not associative. `SUM` and `AVG` of doubles round the
+- Float sums are not associative. `SUM` and `AVG` of doubles round the
   exact sum once in Lean (`floatSumCR`), and engines already return
   results that depend on their thread partitioning. A split rounds each
   shard's partial sum before the combine, so `--shard` refuses these
@@ -365,11 +368,11 @@ The exact-semantics catches, and what we do with each:
   `AVG(x)` is defined as the `AVG` of the converted doubles
   (`Aggregate.lean`), which is not `CAST(SUM(x)) / COUNT(x)` either. An exact
   result would need an exact accumulator, which `--shard` does not keep.
-* Other `DISTINCT` aggregates are refused: a value in two shards counts
+- Other `DISTINCT` aggregates are refused: a value in two shards counts
   once in the whole and twice in the parts. `DISTINCT` without the split
   key, windows and `FETCH` are refused because they look at rows of other
   shards.
-* Joins of two sharded tables that are not co-partitioned are refused,
+- Joins of two sharded tables that are not co-partitioned are refused,
   and so are windows without the split key in `PARTITION BY`, or with
   possible ties.
 
@@ -381,7 +384,7 @@ schema of `__partials` is trusted. `sverify.partition.split` and
 `run_sharded(plan, shards, sharded=…, broadcast=…, keys=…, unique=…,
 reproducible=…)` run the shards on Polars in parallel threads. `run_sharded`
 checks split keys and `unique` columns on the data before relying on them
-(`check_keys`, `check_unique`), comparing doubles by their bits as Lean
+(`check_keys`, `check_unique`), comparing doubles by their bits as the checker
 does. `tests/test_partition.py` compares the sharded result
 with the whole on random data and random splits.
 
@@ -403,13 +406,14 @@ optimizer. Polars has no constraints. Our contracts are checked at ingestion
 or proved through composition, so each rewrite below rests on facts we know
 hold:
 
-* Join elimination. Take `R ⋈ S` on a condition that
+- Join elimination. Take `R ⋈ S` on a condition that
   determines a key of `S` (`Keys.determines`), so each left row has at most
   one partner. A left join then gives exactly one row per left row, and so
   does an inner join on a NOT NULL foreign key (`sv.references`, as in
-  the outer-to-inner conversion below). When an emit, a projection or an aggregate above reads no column of
+  the outer-to-inner conversion below). When an emit, a projection or an
+  aggregate above reads no column of
   `S`, the join goes (`Rel.joinElim`, `flatMap_single`, `aggregateEval_map`).
-* DISTINCT elimination. If `Rel.keys` proves any key of
+- DISTINCT elimination. If `Rel.keys` proves any key of
   `r`, its rows are pairwise distinct and `DISTINCT r` is `r`
   (`dedup_of_nodup`). The same goes for a `GROUP BY` without measures whose
   grouping expressions contain a key's columns (it becomes a projection), and
@@ -426,7 +430,7 @@ in the same order). `substrait-check --contract` reports the rewritten plan as
 Run `optimized` in place of the transformation (`to_sql`, `duckdb_engine.run`,
 `sverify_polars.engine.run`) only on data that meets the preconditions, as with
 `guards=False`.
-* Outer-to-inner join conversion. A filter above a left
+- Outer-to-inner join conversion. A filter above a left
   join that is never TRUE on a padded row (`Expr.absD` with the right
   columns NULL) turns it into an inner join; engines do this case too. With a
   foreign key and NOT NULL, every left row matches, so the conversion holds
@@ -437,18 +441,19 @@ Run `optimized` in place of the transformation (`to_sql`, `duckdb_engine.run`,
   in the incremental fragment (`--delta`), which excludes left joins. Incremental
   views do not take `references` preconditions yet: they would have to check
   deletes from the referenced table.
-* Filters implied by CHECK constraints. If `Expr.absD`
+- Filters implied by CHECK constraints. If `Expr.absD`
   shows the condition certainly TRUE on the input's abstract rows
   (`AVal.certainlyTrue`, as for a postcondition), `filter r c` is `r`. If it
   shows the condition never TRUE (`tt = false`), the filter is an empty
   `VALUES`. This composes: a downstream re-check of an upstream guarantee
   disappears (`test_composed_pipeline_drops_the_downstream_check`).
-* GROUP BY simplification through functional dependencies.
+- GROUP BY simplification through functional dependencies.
   `Rel.fds` derives dependencies: input keys and aggregate groups determine
   every column, equalities in filters and inner joins and copied columns
   determine each other, and they follow emits, projections and joins
   (`Rel.fds_sound`; the same dependencies give `Rel.keys` its keys,
-  `analysis/Sverify/Analysis/FunctionalDeps.lean`). `Rel.fdAgg` drops each grouping column that the closure
+  `analysis/Sverify/Analysis/FunctionalDeps.lean`). `Rel.fdAgg` drops each
+  grouping column that the closure
   of the others determines and carries it through `MIN`, which is the
   group's one value, NULL included (`Measure.eval_min_const`). The groups
   stay the same (`dedup_parallel`), so the result is the same list of rows.
@@ -458,7 +463,7 @@ Run `optimized` in place of the transformation (`to_sql`, `duckdb_engine.run`,
   600 ms. Neither engine gains: both hash a few more key columns more
   cheaply than they compute the `MIN`s. The rewrite may pay off on engines
   with costly wide hash keys or spilling, which is not measured here.
-* Eager aggregation below joins (for joins on a key). Take a
+- Eager aggregation below joins (for joins on a key). Take a
   `GROUP BY` of left columns over `R ⋈ S`, where the condition determines a
   key of `S` (so each left row has at most one partner,
   `Rel.partners_le_one`) and reads only left columns that are grouped (so the
@@ -540,28 +545,28 @@ through the request's `"rules"`.
 reads the rows on which it is TRUE and skips the data files whose statistics
 rule it out. `analysis/Sverify/Analysis/Pruning.lean` proves the criterion:
 
-* Shard the source by data file. A skipped file's shard holds no row on
+- Shard the source by data file. A skipped file's shard holds no row on
   which the condition is TRUE, so dropping it leaves a sharding of the same
   tables (`Sharding.prune`), and every plan linear in the source gives the
   same rows from the files read (`Rel.eval_pruned`, from
   `Rel.eval_sharded`). `prune_sound` gives the rows in order.
-* A file is skipped when the abstract value of the condition on the file's
+- A file is skipped when the abstract value of the condition on the file's
   statistics cannot be TRUE (`stats_prune`, from `Expr.abs_sound`).
   `sverify.io` asks the contract checker, which proves "the condition is
   not TRUE" from the same facts (`contract_sound`) and also follows
   conjunctions and disjunctions through `refine`.
-* NULL counts: a column is NULL-free only where the NULL count is 0, and
+- NULL counts: a column is NULL-free only where the NULL count is 0, and
   a file whose NULL count equals its row count holds only NULLs
   (`ColStats.aval`). With deletion vectors or delete files the statistics
   describe a superset of the rows, which keeps them correct.
-* NaN: writers leave NaN out of a double column's minimum and
+- NaN: writers leave NaN out of a double column's minimum and
   maximum. NaN is the greatest code, so the minimum still bounds the
   column, and the maximum only where the file counts no NaN
   (`DoubleStats.colStats_correct`). Delta and pyiceberg count no NaN, so
   their double maxima are not used, and a file with maximum `1.0` and a
   NaN row is read for `x > 100`
   ([test](../python/tests/test_io_pruning.py)).
-* Truncated strings: Delta and Iceberg may keep a prefix of a string bound
+- Truncated strings: Delta and Iceberg may keep a prefix of a string bound
   (pyiceberg keeps 16 characters and increments the last one of a maximum).
   Every value is at least the minimum, and every value cut to the maximum's
   length is at most the maximum, whichever convention the writer follows
@@ -571,7 +576,8 @@ rule it out. `analysis/Sverify/Analysis/Pruning.lean` proves the criterion:
   Hypothesis test checks it on truncated bounds.
 
 Engines prune too. For `amount * 2 > 100`, pyarrow's statistics pushdown
-keeps every file, and Sverify skips those with `amount <= 50` (`test_where_skips_files_the_reader_would_scan` in
+keeps every file, and sverify skips those with `amount <= 50`
+(`test_where_skips_files_the_reader_would_scan` in
 `test_io_delta.py`, `test_iceberg_where_skips_files_the_reader_would_scan`
 in `test_io_pruning.py`). An Iceberg refresh skips appended files the same
 way.
@@ -610,8 +616,8 @@ syntactic equality, so it comes after the items above.
 ## 6. Incremental maintenance
 
 A node's `refresh` maintains filters, projections, inner and cross joins and
-`UNION ALL` from the changes to their inputs, by delta rules Lean proves
-over Z-sets (`Rel.incremental_sound` in
+`UNION ALL` from the changes to their inputs, by delta rules Lean theorems
+prove over Z-sets (`Rel.incremental_sound` in
 [`analysis/Sverify/Analysis/Incremental.lean`](../analysis/Sverify/Analysis/Incremental.lean)).
 Further delta rules cover operators that are not linear: `COUNT` and
 integer `SUM` per group, and `DISTINCT`
@@ -636,7 +642,7 @@ when their row count leaves 0 and disappear when it returns to 0.
 `DISTINCT` is the same with every column a key and no measures: a count per
 row, and a row is in the view while its count is positive.
 
-Lean proves that the old state plus the state of the change finishes to an
+Lean theorems prove that the old state plus the state of the change finishes to an
 aggregate of the new input the reference allows, with the groups that appear
 and disappear (`LinearAgg.aggregate_maintained`), and the same for
 `DISTINCT` (`LinearAgg.distinct_maintained`). The state keeps one row per
@@ -658,13 +664,14 @@ as on a full recompute. A row's value times its weight must fit 64 bits too.
 the values (an integer in units of `2⁻¹⁰⁷⁴`, which every finite double is a
 multiple of) and the counts of NaN, `+∞` and `-∞` among them. A batch adds
 each changed row's value times its weight to it, and the view's value is
-the exact sum rounded once, `floatSumCR`. Lean proves that after any
+the exact sum rounded once, `floatSumCR`. A Lean theorem proves that after any
 sequence of batches the state finishes to the aggregate of the current rows
 (`LinearAgg.fsum_no_drift` in
 [`analysis/Sverify/Analysis/IncrementalFloat.lean`](../analysis/Sverify/Analysis/IncrementalFloat.lean)):
 a delete cancels its insert exactly. Over 1,000 batches of the prototype
 (`python -m sverify_dev.ivm_float_sum`), a running double sum was off in
-17,226 of 18,432 group results, the worst by 9.4·10¹⁴ ulps. The engine keeps the integer itself, in limbs: a finite double is
+17,226 of 18,432 group results, the worst by 9.4·10¹⁴ ulps. The engine keeps
+the integer itself, in limbs: a finite double is
 `m · 2^(p - 1074)`, and `m · 2^(p mod 32)` adds to limb `p div 32` of the
 group, a `DECIMAL(38,0)` row of the group state that the checked `contrib`
 and `merge` plans add up per group with the engine's `SUM` (#1447). Python
@@ -717,7 +724,7 @@ deleted extreme leaves no trace of the next one in the state, though. So
 the state keeps each `MIN` or `MAX` measure's extreme beside the counts and
 sums, and a batch merges the groups it only inserts into, and recomputes
 from the new input the groups it deletes from, a semi-join on their keys
-as touched-group recompute does. Lean proves the result is an aggregate of
+as touched-group recompute does. A Lean theorem proves the result is an aggregate of
 the new input the reference allows, for any mix of `COUNT`, `SUM`, `MIN` and `MAX`
 (`ExtremeAgg.extreme_maintained`). A time-series rollup whose batches only
 insert never reads its input.
@@ -729,13 +736,13 @@ right side. So a view that ends in a semi or anti join on equal keys keeps a
 count of the right rows per key (rows with a NULL key match nothing), and a
 batch changes the view by
 
-* the left side's change, kept where the new counts keep it;
-* the old left rows of the keys whose count leaves 0, which a semi join
+- the left side's change, kept where the new counts keep it;
+- the old left rows of the keys whose count leaves 0, which a semi join
   emits and an anti join retracts;
-* the old left rows of the keys whose count returns to 0, the other way
+- the old left rows of the keys whose count returns to 0, the other way
   round.
 
-Lean proves that the old view plus this change has the weights of the new
+Lean theorems prove that the old view plus this change has the weights of the new
 view, for any join condition (`SemiDelta.semi_maintained`), and that the
 count of an equi-join only depends on the left row's key
 (`SemiDelta.matchCount_by_key`). The right side is never read, and the left
@@ -767,8 +774,9 @@ the partition and time columns. The tests
 ([`test_touched_frames.py`](../python/tests/test_touched_frames.py)) compare
 every refresh with a full recompute, duplicate and NULL times included.
 
-These have no delta rule yet, tracked in [an issue](https://github.com/AlexanderNenninger/substrait-lean/issues/248):
+These have no delta rule yet, tracked in
+[issue #248](https://github.com/AlexanderNenninger/substrait-lean/issues/248):
 
-* global aggregates (no `GROUP BY`), one output row even on an empty input;
-* left joins, which retract their NULL-padded rows when a match arrives;
-* windows.
+- global aggregates (no `GROUP BY`), one output row even on an empty input;
+- left joins, which retract their NULL-padded rows when a match arrives;
+- windows.
