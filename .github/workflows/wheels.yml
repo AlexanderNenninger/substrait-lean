@@ -39,6 +39,11 @@ on:
           Only publish the notebooks of this released version (e.g. 0.2.0) to the
           `published` branch, without building wheels
         default: ""
+      dbt_demo:
+        description: >-
+          Only run the `dbt-demo` job, on the wheels of this Wheels run (its id),
+          without building wheels
+        default: ""
       dry_run:
         description: >-
           With `notebooks`: rewrite and run this ref's notebooks against that
@@ -85,8 +90,10 @@ jobs:
       - id: plan
         env:
           NIGHTLY: ${{ (github.event.schedule == '41 2 * * *' && 'nightly') || inputs.nightly }}
+          DBT_DEMO: ${{ inputs.dbt_demo }}
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [ -n "$DBT_DEMO" ]; then echo "build=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ -z "$NIGHTLY" ]; then echo "build=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           # A `v*` tag would start a PyPI release.
           case "$NIGHTLY" in v*) echo "::error::$NIGHTLY looks like a release tag"; exit 1 ;; esac
@@ -389,11 +396,18 @@ jobs:
   # request.
   dbt-demo:
     needs: [nightly, build, build-dbt]
+    # `dbt_demo` runs this job alone, on another run's wheels.
     if: >-
-      ${{ !inputs.notebooks && needs.nightly.outputs.build == 'true'
+      ${{ !cancelled() && !inputs.notebooks && (inputs.dbt_demo
+      || (needs.build.result == 'success' && needs.build-dbt.result == 'success'
       && (github.event_name != 'pull_request' || startsWith(github.head_ref, 'release-')
-      || startsWith(github.base_ref, 'release/')) }}
+      || startsWith(github.base_ref, 'release/')))) }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    env:
+      WHEELS_RUN: ${{ inputs.dbt_demo || github.run_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -405,15 +419,21 @@ jobs:
         with:
           name: dist-ubuntu-latest
           path: wheelhouse
+          run-id: ${{ env.WHEELS_RUN }}
+          github-token: ${{ github.token }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: engine-*
           path: dist-engines
           merge-multiple: true
+          run-id: ${{ env.WHEELS_RUN }}
+          github-token: ${{ github.token }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist-dbt
           path: dist-dbt
+          run-id: ${{ env.WHEELS_RUN }}
+          github-token: ${{ github.token }}
       - name: jaffle_shop with the demo's tests, seeded and catalogued
         id: project
         run: |
@@ -620,7 +640,7 @@ jobs:
   # cost more. The versions in between have the same macOS build and differ
   # from the outer ones only in CPython, which Linux covers.
   test-matrix:
-    if: github.event_name != 'pull_request' && !inputs.notebooks
+    if: github.event_name != 'pull_request' && !inputs.notebooks && !inputs.dbt_demo
     runs-on: ubuntu-latest
     outputs:
       include: ${{ steps.matrix.outputs.include }}
