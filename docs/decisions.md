@@ -1535,11 +1535,10 @@ needs facts that every tier-1 engine treats its members as one; doubles
 within a tolerance, decimals of one value at two scales, strings equal up
 to NFC or case, and timestamps equal up to a unit are not classes.
 `Rel.eval` picks one member (D31's raw values; D75 under rounding and
-`abs`); that choice is the model's, not a promise. A function that tells
-members apart (IEEE division's divisor, `power`'s base at a negative
-exponent, `atan2`'s first argument) allows the result for each member, and D48
-reports such a plan as not class-determined. A `#guard` over the reference's
-function table lists these readers and their argument positions.
+`abs`); that choice is the model's, not a promise. No function tells the
+members apart under the reference: where a zero's member would decide a
+result, the reference raises ([D76](#d76)). A `#guard` over the reference's
+function table, computed after its issues, pins that list as empty.
 
 ### D48. A result is determined up to the classes its observation reads
 
@@ -1568,9 +1567,9 @@ Both levels are proved. The exact level is `Rel.detPlan`
 order. The class level is `Rel.detClass` (`check_class_determined_sound`):
 every allowed result is `Rel.eval`'s up to row order and `Row.canon`. A plan
 where an expression reads a picked value and can tell the members apart
-(IEEE division's divisor, `power`'s base at a negative exponent, `atan2`'s
-first argument: the readers D47's amended rule 1 names and its `#guard` lists) is not
-determined at the class level, and the report names the expression.
+(none under the reference, where such a place raises by D76; an engine's own
+function under `semantics="<engine>"` can) is not determined at the class
+level, and the report names the expression.
 
 Tie order, tie picks and an unordered `FETCH` are open at both levels
 ([D24](#d24-tie-order-is-open-and-determinism-is-proved) unchanged).
