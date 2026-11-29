@@ -275,7 +275,7 @@ Spark's own SQL gives the reference result.
 | `aggregate` keys, joins | NULL keys | one group; `=` skips NULL | native; `<=>`, `IS NOT DISTINCT FROM` | [null-keys](spark-null-keys.json) |
 | `and`, `or`, `not`, `bool_and`, `bool_or` | | Kleene; aggregates skip NULLs | native | [kleene](spark-kleene.json) |
 | `first`, `last`, `mode`, `arg_min`, `arg_max` | `tie_pick` | any row | arrival order; `mode` any of a tie | [first-last](spark-first-last.json) |
-| `string_agg`, `array_agg` | `tie_order` | any order | arrival order | first-last |
+| `string_agg`, `array_agg` | `tie_order` | any order | arrival order; `WITHIN GROUP` sorts, a window's frame comes in its order | first-last, [string-agg](spark-string-agg.json) |
 | `rank`, `ntile`, `percent_rank`, `cume_dist` | `ntile_spread`, `tie_order` | SQL's; NULLs ranked | native | [rank](spark-rank.json) |
 | `lag`, `first_value`, windowed sums | frame, `tie_order` | the window's | SQL's default frame, native | [window-values](spark-window-values.json) |
 | `UNION`, `INTERSECT`, `EXCEPT` | | NULLs equal | native, `ALL` forms too | [set-operations](spark-set-operations.json) |

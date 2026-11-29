@@ -7,7 +7,6 @@ import math
 import ibis
 
 from sverify_dev.coverage_cases._common import (
-    DUCKDB_ONLY,
     NOT_ON_POLARS,
     Case,
     V,
@@ -154,7 +153,7 @@ CASES: list[Case] = [
 ]
 
 REFUSED: dict[str, dict[str, str]] = {
-    "group_concat over a window": DUCKDB_ONLY,
+    "group_concat over a window": NOT_ON_POLARS,
     "stddev over group": NOT_ON_POLARS,
     "rolling variance (rows)": NOT_ON_POLARS,
 }
