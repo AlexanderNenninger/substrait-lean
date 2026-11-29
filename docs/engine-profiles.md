@@ -360,6 +360,16 @@ An option with no basis leaves the postconditions unproved under the profile,
 and `Report.meaning.open` names it. An option whose scope is every call
 (`sum_order`, `stat_algo`, `decimal_rescale`, `rounding`) has none.
 
+`Report.meaning` (`sverify.types.Meaning`) holds the verdict (`proved`), the
+basis of each option where the engine's table allows more (`bases`) and the
+options with none (`open`). The report's details give it in one line beside
+the portable verdict, such as `under polars's own profile: not proved:
+sum_order, nan_creation, float_overflow allow more` for a double `SUM`. A
+verdict of not proved with no option open says the postcondition fails under
+the profile: Spark's `%` truncates, so `ensures=[_.odd >= 0]` of `x % 2` gives
+`under spark's own profile: not proved`, and the report's counterexample is
+`x = -1`.
+
 The rest of the report, and every run, rest on the portable route until the
 engine runs its own semantics natively. A plan proved under the engine's
 profile and not on the portable route says so in the report's details.
