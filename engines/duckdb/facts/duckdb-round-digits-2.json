@@ -37,6 +37,7 @@
   "supersedes": [
     "duckdb-R15-round-digits"
   ],
+  "superseded_by": "duckdb-round-digits-3",
   "provenance": [
     {
       "checked_at": "2026-11-05",
