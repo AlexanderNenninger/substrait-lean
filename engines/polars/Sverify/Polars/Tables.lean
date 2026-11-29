@@ -124,10 +124,12 @@ def Profile.polars.obs : ObsTable := [
   (none, "rounding", (ObsRow.native ["polars-fp-ieee", "polars-ieee-arith-macos-arm64", "polars-ieee-arith-linux-x86-64"]).proved "Lowering.polars_exact"),
   (none, "nan_creation", (ObsRow.native ["polars-double-arith", "polars-nonfinite-aggregates"]).proved "Rel.polars_sound"),
   -- Up to one zero: a zero result is a member of the class of IEEE's (D47 rule 1, as
-  -- amended; ruling 301), which the translation leaves as Polars gives it, and so are
-  -- reruns.
+  -- amended; ruling 301), which the translation leaves as Polars gives it. Division,
+  -- negation, `power` and the elementary functions give the same zero on every run, at
+  -- every morsel length (polars-zero-sign-streaming's 2026-11-29 probe); `+` and `-`
+  -- (`fp.arith`), `MIN` and `MAX` (`agg.order`) and keys (`Profile.polars.reruns`) don't.
   (none, "zero_sign", ({ ObsRow.upTo { zeros := .canon } ["polars-zero-sign-streaming",
-    "polars-zero-order"] with rerun := some { zeros := .canon } }).tracking 2544),
+    "polars-zero-order"] with rerun := some Obs.exact }).tracking 2544),
   -- `round` and `ceil` emit IEEE's `-0.0`: the reference's up to one zero, or
   -- exactly through the generated lowering's template (`Lowering.zeroTemplate`).
   (none, "round_zero_sign", ({ ObsRow.upTo { zeros := .canon } ["polars-round",
@@ -263,7 +265,8 @@ def Profile.polars.obs : ObsTable := [
     ["polars-decimal-arith"]).proved "Polars.decimal_div_half_away")]
 
 /-- What reruns give at the options a plan may read without an observation row here
-(ruling 291). Comparisons hold the zeros equal on every run. A degenerate `CORR`
+(ruling 291). Comparisons hold the zeros equal on every run; a group's key is the zero
+it saw first, which may change from run to run (polars-zero-order). A degenerate `CORR`
 (`agg.stat`), ungrouped, gives NaN, an exact 0 or a number of either sign depending on the
 threads and morsels, so a rerun may give another kind of value; grouped it is stable, but
 the row cannot tell the two apart, so it is `open` for both. The sample variance of one
@@ -271,6 +274,7 @@ value is NULL on every run. The others are functions of each row's values, or fi
 choices, as their facts pin. -/
 def Profile.polars.reruns : RerunTable := [
   rerunExactOn (some "cmp") "zero_sign" ["polars-zero-order"],
+  rerunOneZeroOn (some "rel.keys") "zero_sign" ["polars-zero-order"],
   (some "agg.stat", "stat_degenerate", RerunStmt.«open»,
     .tested ["polars-corr-degenerate-ungrouped"] (some rerunIssue)),
   rerunExactOn (some "agg.var") "stat_degenerate"

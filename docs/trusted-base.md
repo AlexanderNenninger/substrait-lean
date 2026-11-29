@@ -405,13 +405,14 @@ Sverify's words claim no more than these theorems give
 
   Where the engine's member is no function of the inputs, the row is a relation (ruling
   300): the engine's result is in the class of its profile's, and the profile's rows for
-  the option are observed and rerun up to `canon`, with no shim, which a `#guard` checks
-  (`Polars/Engine.lean`). The member it gives may change from run to run, so a rerun
+  the option are observed up to `canon`, with no shim, which a `#guard` checks
+  (`Polars/Engine.lean`). Where the member may change from run to run (`+` and `-`, whose
+  literal kernels depend on the morsel), the row is rerun up to `canon` too, so a rerun
   compared at `zeros="exact"` is refused there (ruling 301):
 
   | Function | Inputs | The engine's value | Fact | Relation | Option |
   |---|---|---|---|---|---|
-  | Polars's `+`, `-` and `power` of doubles | a zero result | either zero: the literal kernels and morsels pick it, and `x ** 0.5` is `sqrt(x)` | polars-zero-add, polars-zero-sign-streaming | `Polars.arithOwn` | `zero_sign` |
+  | Polars's `+`, `-` and `power` of doubles | a zero result | either zero: for `+` and `-` with a literal operand the morsel's length picks it; `x ** 0.5` is `sqrt(x)`, `-0.0` at `-0.0` on every run | polars-zero-add, polars-zero-sign-streaming | `Polars.arithOwn` | `zero_sign` |
 - The table formats' change feeds (`ChangeFeed`, `TableFormat.lean`), a
   hypothesis of `Rel.cdf_sound` wherever sverify reads a Delta change data
   feed; it is proved when the change is computed from two snapshots.

@@ -638,7 +638,8 @@ literal kernels compute `x + 0.0` as `x` and `0.0 - x` as `-x` in a morsel of tw
 more and IEEE's sum in a morsel of one (polars-zero-sign-streaming, polars-zero-add), and
 `x ** 0.5` as `sqrt(x)`. So the row is a relation (ruling 298's W1, as amended by ruling
 300): Polars's result is in the class of `Profile.polars`'s IEEE result, which states IEEE's
-member. The rows that say so are observed and rerun up to `canon`. -/
+member. The rows that say so are observed up to `canon`, and `fp.arith`'s, whose member
+the morsels pick, is rerun up to `canon` too; `power`'s is a function of its inputs. -/
 
 /-- **Polars's own `+`, `-` and `power` of doubles**: a result `r` within the class of
 `Profile.polars`'s, which no function of the inputs picks (W1, as amended). Trusted, from the
@@ -650,10 +651,11 @@ def Polars.arithOwn [Boxes.Ambient] (f : BinFn) (v w r : Value) : Prop :=
 `power` (`fp.pow`, read from the option-wide row). -/
 def Polars.arithOwnGroups : List (Option String) := [some "fp.arith", none]
 
--- Each row states the class, observed and rerun up to `canon`, and names its facts.
+-- Each row states the class, observed up to `canon` with no shim, and names its facts;
+-- `fp.arith`'s reruns are up to `canon`.
 #guard Polars.arithOwnGroups.all fun g =>
   Profile.polars.obs.any fun (g', o, r) =>
-    g' == g && o == "zero_sign" && r.q == { zeros := .canon } &&
-      r.rerun == some { zeros := .canon } && r.evidence != .none && r.shim.isNone
+    g' == g && o == "zero_sign" && r.q == { zeros := .canon } && r.evidence != .none &&
+      r.shim.isNone && (g != some "fp.arith" || r.rerun == some { zeros := .canon })
 
 end Substrait

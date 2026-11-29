@@ -259,11 +259,12 @@ def test_rerun_variation():
     ):
         assert row["rerun"] == {} and row["deterministic"] is True, row
         assert row["rerun_evidence"] == "tested" and row["rerun_facts"], row
-    # Polars's zero, from its literal kernels, morsels and `min`/`max`, is a member of the
-    # class on every run, and the member may change (ruling 301).
-    for g in (None, "fp.arith", "agg.order"):
+    # Polars's zero from a literal kernel or `min`/`max` is a member of the class on every
+    # run, and the member may change (ruling 301); division, negation and `power` are fixed.
+    for g in ("fp.arith", "agg.order"):
         row = polars[(g, "zero_sign")]
         assert row["rerun"] == {"zeros": "canon"} and row["rerun_facts"], row
+    assert polars[(None, "zero_sign")]["rerun"] == {}
     # Not known: no rerun at all.
     assert "rerun" not in polars[(None, "nan_kind")]
     # DuckDB's arithmetic is IEEE's per row: a rerun is exact.
