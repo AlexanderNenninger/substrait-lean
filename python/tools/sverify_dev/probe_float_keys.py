@@ -199,7 +199,9 @@ def main(argv: list[str] | None = None) -> None:
         import duckdb
         import polars
 
-        found["versions"] = {"duckdb": duckdb.__version__, "polars": polars.__version__}
+        versions = found.setdefault("versions", {})
+        for module in (duckdb, polars):
+            versions[module.__name__] = module.__version__
         found["duckdb"] = duckdb_keys()
         found["polars"] = polars_keys(streaming=False)
         found["polars_streaming"] = polars_keys(streaming=True)
