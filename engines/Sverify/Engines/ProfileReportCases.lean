@@ -556,28 +556,28 @@ theorem Rel.not_hitsAll_of_noDouble {cat : Catalog} {tk : String → List Kind} 
 /-! ## (c): an empty group's aggregate, where no group is empty -/
 
 /-- No function call is in the scope of `empty_group_aggregates`, an aggregate's. -/
-theorem Expr.not_hits_emptyGroup :
-    ∀ {e : Expr} {row : Row}, ¬e.Hits (InScope ["empty_group_aggregates"]) row
+theorem Expr.not_hits_emptyGroup {os : List String} (hos : ∀ o ∈ os, o = "empty_group_aggregates") :
+    ∀ {e : Expr} {row : Row}, ¬e.Hits (InScope os) row
   | .lit _, _, h | .field _, _, h => h.elim
   | .un _ a, _, h => by
     rcases h with h | ⟨_, -, _, -, o, -, ho, hs⟩
-    · exact not_hits_emptyGroup h
-    · rw [List.mem_singleton.mp ho] at hs; simp [optionScope] at hs
+    · exact not_hits_emptyGroup hos h
+    · rw [hos o ho] at hs; simp [optionScope] at hs
   | .bin _ a b, _, h => by
     rcases h with h | h | ⟨_, -, _, -, o, -, ho, hs⟩
-    · exact not_hits_emptyGroup h
-    · exact not_hits_emptyGroup h
-    · rw [List.mem_singleton.mp ho] at hs; simp [optionScope] at hs
+    · exact not_hits_emptyGroup hos h
+    · exact not_hits_emptyGroup hos h
+    · rw [hos o ho] at hs; simp [optionScope] at hs
   | .ifThen _ _ _, _, h => by
     simp only [Expr.Hits] at h
     rcases h with h | h
-    · exact not_hits_emptyGroup h
-    · split at h <;> exact not_hits_emptyGroup h
+    · exact not_hits_emptyGroup hos h
+    · split at h <;> exact not_hits_emptyGroup hos h
   | .hof _ _ _, _, h => by
     simp only [Expr.Hits] at h
     rcases h with h | ⟨_, -, h⟩
-    · exact not_hits_emptyGroup h
-    · exact not_hits_emptyGroup h
+    · exact not_hits_emptyGroup hos h
+    · exact not_hits_emptyGroup hos h
 
 /-- Does (c) absorb `empty_group_aggregates` at `r`'s aggregates (ruling 309): each
 aggregate whose group has the option groups its rows, has no `FILTER`, and its
@@ -629,55 +629,56 @@ of `r` is in its scope on any reference result of its inputs. -/
 theorem Rel.not_hitsAll_of_nonEmpty {cat : Catalog} (hcat : cat.WF) {A : String → List AVal}
     {F : String → List Fact}
     (hA : ∀ t, ∀ row ∈ (cat t).rows, EnvMem (A t) row)
-    (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {T : WindowKeys} (hT : T.SoundAll cat) :
+    (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {T : WindowKeys} (hT : T.SoundAll cat)
+    {os : List String} (hos : ∀ o ∈ os, o = "empty_group_aggregates") :
     ∀ {r : Rel}, r.WF cat → r.closedB = true → r.nonEmptyAbsorbs cat A F T = true →
-      ¬r.HitsAll cat (InScope ["empty_group_aggregates"])
+      ¬r.HitsAll cat (InScope os)
   | .read _, _, _, _, h | .values _ _, _, _, _, h => h.elim
   | .filter r _, hwf, hc, hn, h => by
     rcases h with h | ⟨_, -, _, -, hh⟩
-    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hwf.1 hc hn h
-    · exact Expr.not_hits_emptyGroup hh
+    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hos hwf.1 hc hn h
+    · exact Expr.not_hits_emptyGroup hos hh
   | .project r _, hwf, hc, hn, h => by
     rcases h with h | ⟨_, -, _, -, _, -, hh⟩
-    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hwf.1 hc hn h
-    · exact Expr.not_hits_emptyGroup hh
+    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hos hwf.1 hc hn h
+    · exact Expr.not_hits_emptyGroup hos hh
   | .emit r _, hwf, hc, hn, h | .orderBy r _, hwf, hc, hn, h =>
-    not_hitsAll_of_nonEmpty hcat hA hF hT (r := r) hwf.1 hc hn h
+    not_hitsAll_of_nonEmpty hcat hA hF hT hos (r := r) hwf.1 hc hn h
   | .fetch r _ _, hwf, hc, hn, h | .distinct r, hwf, hc, hn, h =>
-    not_hitsAll_of_nonEmpty hcat hA hF hT (r := r) hwf hc hn h
-  | .unnest r _, hwf, hc, hn, h => not_hitsAll_of_nonEmpty hcat hA hF hT (r := r) hwf.1 hc hn h
+    not_hitsAll_of_nonEmpty hcat hA hF hT hos (r := r) hwf hc hn h
+  | .unnest r _, hwf, hc, hn, h => not_hitsAll_of_nonEmpty hcat hA hF hT hos (r := r) hwf.1 hc hn h
   | .cross a b, hwf, hc, hn, h => by
     simp only [Rel.closedB, Rel.nonEmptyAbsorbs, Bool.and_eq_true] at hc hn
     rcases h with h | h
-    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hwf.1 hc.1 hn.1 h
-    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hwf.2 hc.2 hn.2 h
+    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hos hwf.1 hc.1 hn.1 h
+    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hos hwf.2 hc.2 hn.2 h
   | .unionAll a b, hwf, hc, hn, h => by
     simp only [Rel.closedB, Rel.nonEmptyAbsorbs, Bool.and_eq_true] at hc hn
     rcases h with h | h
-    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hwf.1 hc.1 hn.1 h
-    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hwf.2.1 hc.2 hn.2 h
+    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hos hwf.1 hc.1 hn.1 h
+    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hos hwf.2.1 hc.2 hn.2 h
   | .join a b _ _, hwf, hc, hn, h | .semi a b _ _, hwf, hc, hn, h => by
     simp only [Rel.closedB, Rel.nonEmptyAbsorbs, Bool.and_eq_true] at hc hn
     rcases h with h | h | ⟨_, _, -, -, _, -, _, -, hh⟩
-    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hwf.1 hc.1 hn.1 h
-    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hwf.2.1 hc.2 hn.2 h
-    · exact Expr.not_hits_emptyGroup hh
+    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hos hwf.1 hc.1 hn.1 h
+    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hos hwf.2.1 hc.2 hn.2 h
+    · exact Expr.not_hits_emptyGroup hos hh
   | .window r _ _ fns, hwf, hc, hn, h => by
     simp only [Rel.nonEmptyAbsorbs, Bool.and_eq_true, List.all_eq_true] at hn
     rcases h with h | ⟨_, -, m, hm, _, -, ⟨rw, hr, gos, hg, o, ho, hoos, -⟩⟩
-    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hwf.1 hc hn.1 h
+    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hos hwf.1 hc hn.1 h
     · have := hn.2 m hm
       rw [AggFn.groupOptions_eq hr hg] at this
-      rw [List.mem_singleton.mp hoos] at ho
+      rw [hos o hoos] at ho
       simp at this
       exact this ho
   | .aggregate r gs ms, hwf, hc, hn, h => by
     simp only [Rel.closedB, Rel.nonEmptyAbsorbs, Bool.and_eq_true, List.all_eq_true] at hc hn
     rcases h with h | ⟨i, hi, ⟨_, -, _, -, hh⟩ | ⟨m, hm, s, ⟨grp, hgrp, hp⟩, hh⟩⟩
-    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hwf.1 hc.1 hn.1 h
-    · exact Expr.not_hits_emptyGroup hh
+    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hos hwf.1 hc.1 hn.1 h
+    · exact Expr.not_hits_emptyGroup hos hh
     · obtain ⟨rw, hr, gos, hg, o, ho, hoos, hs⟩ := hh
-      rw [List.mem_singleton.mp hoos] at ho hs
+      rw [hos o hoos] at ho hs
       have hab := hn.2 m hm
       simp only [AggFn.groupOptions_eq hr hg, List.contains_iff_mem.mpr ho, Bool.not_true,
         Bool.false_or, Bool.and_eq_true, Bool.not_eq_true', Option.isNone_iff_eq_none,
@@ -781,5 +782,183 @@ theorem Rel.not_hitsAll_append {cat : Catalog} {os os' : List String} :
     · rcases InScope.append hh with hh | hh
       · exact h1 (.inr ⟨i, hi, .inr ⟨m, hm, s, hg, hh⟩⟩)
       · exact h2 (.inr ⟨i, hi, .inr ⟨m, hm, s, hg, hh⟩⟩)
+
+/-- No call is in the scope of no option. -/
+theorem Expr.not_hits_nil : ∀ {e : Expr} {row : Row}, ¬e.Hits (InScope []) row
+  | .lit _, _, h | .field _, _, h => h.elim
+  | .un _ _, _, h => by
+    rcases h with h | ⟨_, -, _, -, _, -, ho, -⟩
+    · exact not_hits_nil h
+    · exact List.not_mem_nil ho
+  | .bin _ _ _, _, h => by
+    rcases h with h | h | ⟨_, -, _, -, _, -, ho, -⟩
+    · exact not_hits_nil h
+    · exact not_hits_nil h
+    · exact List.not_mem_nil ho
+  | .ifThen _ _ _, _, h => by
+    simp only [Expr.Hits] at h
+    rcases h with h | h
+    · exact not_hits_nil h
+    · split at h <;> exact not_hits_nil h
+  | .hof _ _ _, _, h => by
+    simp only [Expr.Hits] at h
+    rcases h with h | ⟨_, -, h⟩
+    · exact not_hits_nil h
+    · exact not_hits_nil h
+
+theorem Rel.not_hitsAll_nil {cat : Catalog} : ∀ {r : Rel}, ¬r.HitsAll cat (InScope [])
+  | .read _, h | .values _ _, h => h.elim
+  | .filter r _, h => by
+    rcases h with h | ⟨_, -, _, -, hh⟩
+    · exact not_hitsAll_nil (r := r) h
+    · exact Expr.not_hits_nil hh
+  | .project r _, h => by
+    rcases h with h | ⟨_, -, _, -, _, -, hh⟩
+    · exact not_hitsAll_nil (r := r) h
+    · exact Expr.not_hits_nil hh
+  | .emit r _, h | .fetch r _ _, h | .orderBy r _, h | .distinct r, h | .unnest r _, h =>
+    not_hitsAll_nil (r := r) h
+  | .cross a b, h | .unionAll a b, h => by
+    rcases h with h | h
+    · exact not_hitsAll_nil (r := a) h
+    · exact not_hitsAll_nil (r := b) h
+  | .join a b _ _, h | .semi a b _ _, h => by
+    rcases h with h | h | ⟨_, _, -, -, _, -, _, -, hh⟩
+    · exact not_hitsAll_nil (r := a) h
+    · exact not_hitsAll_nil (r := b) h
+    · exact Expr.not_hits_nil hh
+  | .window r _ _ _, h => by
+    rcases h with h | ⟨_, -, _, -, _, -, ⟨_, -, _, -, _, -, ho, -⟩⟩
+    · exact not_hitsAll_nil (r := r) h
+    · exact List.not_mem_nil ho
+  | .aggregate r _ _, h => by
+    rcases h with h | ⟨_, -, ⟨_, -, _, -, hh⟩ | ⟨_, -, _, -, ⟨_, -, _, -, _, -, ho, -⟩⟩⟩
+    · exact not_hitsAll_nil (r := r) h
+    · exact Expr.not_hits_nil hh
+    · exact List.not_mem_nil ho
+
+/-! ## The decision -/
+
+/-- The options `r` reads at which `u` allows a behaviour the reference does not. -/
+def Rel.untransferred (u : ProfileTable) (r : Rel) : List String :=
+  ((r.reads.filter fun p => !u.leAtB Profile.reference.table p).map (·.2.1)).eraseDups
+
+/-- What `r`'s analyses give the absorbers: whether the issue analysis reports
+none (A1), whether no double occurs (A2), and whether no aggregate group of an
+empty-group option is empty ((c)). -/
+structure Absorbers where
+  issues : Bool
+  noDouble : Bool
+  nonEmpty : Bool
+
+def Rel.absorbers (r : Rel) (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
+    (T : WindowKeys) (tk : String → List Kind) (os : List String) : Absorbers where
+  issues := r.mayIssues cat A F T false == [] && r.closedB && r.looseSub && r.distinctFree &&
+    r.issueAbsorbs (os.filter (· ∈ issueOptions))
+  noDouble := !r.mayDouble cat tk
+  nonEmpty := r.closedB && r.nonEmptyAbsorbs cat A F T
+
+/-- **Each option's basis** (ruling 309, S5): the absorber that leaves it
+unreached, or `none` where none does. -/
+def Absorbers.basis (a : Absorbers) (o : String) : Option String :=
+  if a.issues && o ∈ issueOptions then some "unreached: issue"
+  else if a.noDouble && o ∈ doubleOptions then some "no double"
+  else if a.nonEmpty && o == "empty_group_aggregates" then some "non-empty"
+  else none
+
+/-- The options of `os` each absorber leaves unreached. -/
+def Absorbers.byIssues (a : Absorbers) (os : List String) : List String :=
+  if a.issues then os.filter (· ∈ issueOptions) else []
+
+def Absorbers.byNoDouble (a : Absorbers) (os : List String) : List String :=
+  if a.noDouble then os.filter (· ∈ doubleOptions) else []
+
+def Absorbers.byNonEmpty (a : Absorbers) (os : List String) : List String :=
+  if a.nonEmpty then os.filter (· == "empty_group_aggregates") else []
+
+/-- **The decision is sound**: where every option `r` reads that `u` moves off the
+reference has a basis, the engine's table allows only reference results. -/
+theorem Rel.allowed_of_basis {cat : Catalog} (hcat : cat.WF) {A : String → List AVal}
+    {F : String → List Fact}
+    (hA : ∀ t, ∀ row ∈ (cat t).rows, EnvMem (A t) row)
+    (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {T : WindowKeys} (hT : T.SoundAll cat)
+    {tk : String → List Kind} (hk : cat.HasKinds tk) {u : ProfileTable} {r : Rel}
+    (hwf : r.WF cat) (hsm : r.SmallAll cat)
+    (hb : (r.untransferred u).all (fun o => ((r.absorbers cat A F T tk (r.untransferred u)).basis o).isSome) = true)
+    {out : Relation} (h : r.AllowedP u cat out) : r.Allowed cat out := by
+  let os := r.untransferred u
+  let a := r.absorbers cat A F T tk os
+  let osI := a.byIssues os
+  let osD := a.byNoDouble os
+  let osE := a.byNonEmpty os
+  have hsub : ∀ o ∈ os, o ∈ osI ++ (osD ++ osE) := fun o ho => by
+    have hs := List.all_eq_true.mp hb o ho
+    unfold Absorbers.basis at hs
+    by_cases h1 : a.issues = true ∧ o ∈ issueOptions
+    · refine List.mem_append_left _ ?_
+      simp only [osI, Absorbers.byIssues, h1.1, ↓reduceIte]
+      exact List.mem_filter.mpr ⟨ho, by simpa using h1.2⟩
+    have e1 : (a.issues && decide (o ∈ issueOptions)) = false := by
+      cases h : a.issues <;> simp_all
+    rw [e1] at hs; simp only [Bool.false_eq_true, ↓reduceIte] at hs
+    by_cases h2 : a.noDouble = true ∧ o ∈ doubleOptions
+    · refine List.mem_append_right _ (List.mem_append_left _ ?_)
+      simp only [osD, Absorbers.byNoDouble, h2.1, ↓reduceIte]
+      exact List.mem_filter.mpr ⟨ho, by simpa using h2.2⟩
+    have e2 : (a.noDouble && decide (o ∈ doubleOptions)) = false := by
+      cases h : a.noDouble <;> simp_all
+    rw [e2] at hs; simp only [Bool.false_eq_true, ↓reduceIte] at hs
+    by_cases h3 : a.nonEmpty = true ∧ o = "empty_group_aggregates"
+    · refine List.mem_append_right _ (List.mem_append_right _ ?_)
+      simp only [osE, Absorbers.byNonEmpty, h3.1, ↓reduceIte]
+      exact List.mem_filter.mpr ⟨ho, by simp [h3.2]⟩
+    have e3 : (a.nonEmpty && o == "empty_group_aggregates") = false := by
+      cases h : a.nonEmpty <;> simp_all
+    rw [e3] at hs; simp at hs
+  have hos : ScopedOnly (osI ++ (osD ++ osE)) := fun o ho => by
+    simp only [osI, osD, osE, Absorbers.byIssues, Absorbers.byNoDouble, Absorbers.byNonEmpty,
+      List.mem_append] at ho
+    have key : o ∈ issueOptions ∨ o ∈ doubleOptions ∨ o = "empty_group_aggregates" := by
+      rcases ho with ho | ho | ho <;> split at ho <;> simp_all
+    rcases key with h | h | rfl <;>
+      (try simp only [issueOptions, doubleOptions, List.mem_cons, List.not_mem_nil, or_false] at h) <;>
+      (try rcases h with rfl | rfl | rfl | rfl | rfl | rfl) <;> decide
+  have hl : ∀ p ∈ r.reads, p.2.1 ∉ osI ++ (osD ++ osE) → u.LeAt Profile.reference.table p :=
+    fun p hp hn => by
+      by_cases hle : u.leAtB Profile.reference.table p = true
+      · exact ProfileTable.leAt_of_leAtB hle
+      · exact absurd (hsub _ (List.mem_eraseDups.mpr (List.mem_map.mpr
+          ⟨p, List.mem_filter.mpr ⟨hp, by simpa using hle⟩, rfl⟩))) hn
+  have hnI : ¬r.HitsAll cat (InScope osI) := by
+    by_cases hi : a.issues = true
+    · simp only [a, Rel.absorbers, Bool.and_eq_true, beq_iff_eq] at hi
+      obtain ⟨⟨⟨⟨hm, hc⟩, hl'⟩, hd⟩, hab⟩ := hi
+      have hosI : osI = os.filter (· ∈ issueOptions) := by
+        simp [osI, Absorbers.byIssues, a, Rel.absorbers, hm, hc, hl', hd, hab]
+      rw [hosI]
+      exact Rel.not_hitsAll_of_noIssues hcat hA hF hT (fun o ho => by simpa using (List.mem_filter.mp ho).2)
+        hwf hsm hc hl' hd hab hm
+    · have : osI = [] := by simp [osI, Absorbers.byIssues, hi]
+      rw [this]; exact Rel.not_hitsAll_nil
+  have hnD : ¬r.HitsAll cat (InScope osD) := by
+    by_cases hd : a.noDouble = true
+    · have hosD : osD = os.filter (· ∈ doubleOptions) := by simp [osD, Absorbers.byNoDouble, hd]
+      rw [hosD]
+      exact Rel.not_hitsAll_of_noDouble hcat hk (fun o ho => by simpa using (List.mem_filter.mp ho).2)
+        (by simpa [a, Rel.absorbers] using hd)
+    · have : osD = [] := by simp [osD, Absorbers.byNoDouble, hd]
+      rw [this]; exact Rel.not_hitsAll_nil
+  have hnE : ¬r.HitsAll cat (InScope osE) := by
+    by_cases he : a.nonEmpty = true
+    · simp only [a, Rel.absorbers, Bool.and_eq_true] at he
+      have hosE : osE = os.filter (· == "empty_group_aggregates") := by
+        simp only [osE, Absorbers.byNonEmpty, a, Rel.absorbers, he.1, he.2, Bool.and_self, ↓reduceIte]
+      rw [hosE]
+      exact Rel.not_hitsAll_of_nonEmpty hcat hA hF hT
+        (fun o ho => by simpa using (List.mem_filter.mp ho).2) hwf he.1 he.2
+    · have : osE = [] := by simp [osE, Absorbers.byNonEmpty, he]
+      rw [this]; exact Rel.not_hitsAll_nil
+  exact Rel.allowed_of_unreached hos hl
+    (Rel.not_hitsAll_append hnI (Rel.not_hitsAll_append hnD hnE)) h
 
 end Substrait
