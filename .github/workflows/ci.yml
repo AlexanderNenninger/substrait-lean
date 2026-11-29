@@ -804,6 +804,8 @@ jobs:
         with:
           targets: dbt/examples/shop
           source: ${{ matrix.dbt-source }}
+          # dbt/uv.lock's version; users keep the action's unpinned default.
+          dbt-adapter: dbt-duckdb==1.11.1
           upload: "false"
           sarif-file: dbt.sarif
       - name: Read the results
