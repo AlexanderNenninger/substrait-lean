@@ -4,6 +4,7 @@ import Sverify.Polars.Engine
 import Sverify.Spark.Engine
 import SubstraitLean.EngineTables
 import Sverify.Engines.RelShims
+import Sverify.Engines.AggShims
 
 /-!
 # The engines' Engine values, together (#900)
@@ -51,6 +52,13 @@ theorem builtinEntries_honoursNulls :
     builtinEntries.all (fun e => letI := Boxes.Ambient.none; e.engine.table.honoursNullsB) =
       true := by
   decide +kernel
+
+-- Of the built-in engines, only Polars's table opens `empty_group_aggregates`
+-- (`AggFn.emptyOpen`): the checker writes its `SUM`s and `AVG`s through
+-- `Rel.aggShims`, and DuckDB's and Spark's plans are written unchanged there.
+#guard letI := Boxes.Ambient.none; builtinEntries.all fun e =>
+  [AggFn.sum, .iavg, .fsum, .avg].all (·.emptyOpen e.engine.table == (e.engine.name == "polars"))
+#guard letI := Boxes.Ambient.none; builtinEntries.any fun e => e.engine.name == "polars"
 
 #check_engine_profiles builtinEntries
 

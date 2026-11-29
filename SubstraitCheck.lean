@@ -329,6 +329,25 @@ def writeSortsMode (plan : Plan) : IO UInt32 := do
     plan.names).compress
   return 0
 
+/-- `--write-engine`: the plan an engine runs, for a request
+`{"engine": E, "plan": P}`: `P` with the aggregate shims of `E`'s table
+written (`Rel.aggShims`, `Rel.AllowedI.aggShims`) and every sort key's NULL
+placement stated (`Rel.writeSorts`). An engine whose table opens none of
+`aggShimOptions` gets `--write-sorts`'s plan. `sverify.engine.engine_plan`
+asks it for a plan that reads an aggregate on an engine's runner. -/
+def writeEngine (es : List EngineProfile) (input : String) : IO UInt32 := do
+  match (do
+      let j ← Lean.Json.parse input
+      let name ← j.getObjValAs? String "engine"
+      let some e := engineNamed? es name | throw s!"no engine {name}"
+      let plan ← parsePlan (← j.getObjVal? "plan").compress
+      return (plan, e) : Except String _) with
+  | .error e => IO.eprintln s!"error: {e}"; return 1
+  | .ok (plan, e) =>
+    IO.println (Write.writePlan (Write.planSchemas plan) plan.catalog
+      (plan.root.aggShims e.table plan.catalog).writeSorts plan.names).compress
+    return 0
+
 open Lean (Json toJson) in
 /-- The report's verdict under an engine's own profile (#2545, rulings 308 to
 310): the reference's postconditions and keys, proved under the engine's table
@@ -622,6 +641,9 @@ def modes (es : List EngineProfile) : List (Flag (String → IO UInt32)) := [
   planMode "--write" .check "the plan Rel.eval runs, as Substrait JSON" write,
   planMode "--write-sorts" .check "the plan with every sort key's NULL placement stated"
     writeSortsMode,
+  { flag := "--write-engine", group := .check, arg := "<request.json>",
+    help := "the plan an engine runs: its aggregate shims written, its sorts stated",
+    run := writeEngine es },
   planMode "--delta" .check "the plan an engine runs to maintain this one incrementally" delta,
   planMode "--reads" .check "per table, the columns the output needs (#1329), as JSON" reads,
   { flag := "--contract", group := .check, arg := "<contract.json>",
