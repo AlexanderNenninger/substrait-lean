@@ -1,0 +1,3 @@
+### A margin check over a `LIMIT` with ties shares its input with the run
+
+A run whose margin check sums over a `LIMIT` or a window over ties no longer numbers the rows for the check's sake when the check sums an aggregate's input. That input runs once into a table, and the check and the run read it, so they read one choice of tied rows. The run then keeps every check of its expressions. `Rel.allowed_substRead` proves the result one the plan allows. On the laptop at 10⁶ rows such a run takes 1.3–1.7× less time on DuckDB and 4.7–9.7× less on Polars (`docs/optimizations.md`, "The row ordinal"). A window's margin check keeps the numbering (ruling 307; [#2792](https://github.com/AlexanderNenninger/substrait-lean/issues/2792)).

@@ -279,8 +279,10 @@ def test_duckdb_writes_both_statements_with_the_ordinal_and_neither_warns():
 
 def test_a_run_keeps_the_ordinal_for_a_margin_check_over_open_choices(monkeypatch):
     """The margin check is a statement of its own: over a `LIMIT` below the sum
-    it reads the run's tied rows only through the ordinal, so DuckDB's run
-    keeps it, and the route says why (ruling 300 Q4)."""
+    it reads the run's tied rows only through the ordinal where it reads no
+    table with the run (a check that sums no aggregate's input, as here, or a
+    window's), so DuckDB's run keeps it, and the route says why (ruling 300
+    Q4)."""
     from sverify import report as report_module
 
     bounded = {"orders": [_.amount.between(0, 1e6)]}
@@ -302,6 +304,132 @@ def test_a_run_keeps_the_ordinal_for_a_margin_check_over_open_choices(monkeypatc
     r.run(_con([1, 1, 2, 2, 3], [10.0, 20.0, 30.0, 40.0, 50.0]), "duckdb")
     assert seen == [None]
     assert any("margin check evaluates a LIMIT" in w for w in r.routes["duckdb"].warnings)
+
+
+# -- a shared input (#2792) --------------------------------------------------
+
+TIES = ibis.table({"id": "int64", "k": "int64", "g": "int64", "x": "float64"}, name="t")
+BOUNDED = {"t": [_.x.notnull(), _.x.between(-10.0, 10.0)]}
+
+
+def _top(threshold: float):
+    """A sum per group over the first 6 rows by `k`, whose ties the `LIMIT` splits."""
+    top = TIES.order_by("k").limit(6)
+    a = top.group_by("g").aggregate(s=top.x.sum())
+    return a.filter(a.s > threshold)
+
+
+def _tied(n: int = 9) -> pa.Table:
+    """Rows tied on `k` agree on `g` and `x`, shuffled: any choice of tied rows
+    gives the same groups, so a run with the ordinal and one without agree."""
+    rows = [(i, 0, 1, 2.5) for i in range(4)] + [(4 + i, 1, 2, 5.0) for i in range(4)]
+    rows += [(8 + i, 2, 3, 9.0) for i in range(n - 8)]
+    rows = [rows[(i * 5) % len(rows)] for i in range(len(rows))]
+    return pa.table({c: [r[j] for r in rows] for j, c in enumerate(("id", "k", "g", "x"))})
+
+
+def _written(r: sv.Report) -> str:
+    assert r.internal_plan is not None
+    return written_plan(r.internal_plan)
+
+
+def _run(r: sv.Report, engine: str, monkeypatch, *, shared: bool):
+    """The rows of `r.run` on `engine`, or the error it raises; with the input
+    shared, or as the run was before #2792 (the ordinal for the check)."""
+    from sverify.report import Report
+
+    con = sv.connect(engine)
+    con.put("t", _tied())
+    with monkeypatch.context() as m:
+        if not shared:
+            m.setattr(Report, "_share_margins", lambda *a, **k: None)
+        try:
+            with warnings.catch_warnings():
+                # `on_inferred="warn"` warns of the flags, which the result counts.
+                warnings.simplefilter("ignore", InferredWarning)
+                out = r.run(con)
+        except PreconditionError as e:
+            return type(e), r._margin_flags.get(engine)
+    assert set(con._tables) == {"t"}
+    return sorted(out.to_pylist(), key=str), r._margin_flags.get(engine)
+
+
+@pytest.mark.parametrize("engine", ["duckdb", "polars"])
+@pytest.mark.parametrize("on_inferred", ["error", "warn"])
+@pytest.mark.parametrize("threshold", [4.0, 10.0])
+def test_a_shared_input_gives_the_ordinals_verdicts_on_ties(
+    engine, on_inferred, threshold, monkeypatch
+):
+    """With the check's input run once into a table, the check and the run give
+    what they gave with the ordinal: far from the threshold the same groups,
+    at it (both sums are exactly 10) the same flags, raised or counted."""
+    r = sv.verify(_top(threshold), requires=BOUNDED, on_inferred=on_inferred)
+    assert r.verdict == sv.Verdict.PROVED and r._margin_choices(engine) == "a LIMIT"
+    got = _run(r, engine, monkeypatch, shared=True)
+    assert got == _run(r, engine, monkeypatch, shared=False)
+    if threshold == 10.0:
+        assert got[0] is PreconditionError if on_inferred == "error" else got[1] == 2
+    else:
+        assert got[0] == [{"g": 1, "s": 10.0}, {"g": 2, "s": 10.0}]
+
+
+@pytest.mark.parametrize("engine", ["duckdb", "polars"])
+def test_a_shared_input_runs_once_and_the_run_reads_it_without_the_ordinal(engine, monkeypatch):
+    """The check's input runs once, then the run reads its table with every
+    check of its expressions (no marks, not guard-free) and no ordinal; the
+    route gives no reason to keep it, and the table is dropped after."""
+    from sverify import report as report_module
+
+    r = sv.verify(_top(4.0), requires=BOUNDED)
+    seen: list = []
+    real = report_module._run_plan
+
+    def spy(con, plan, engine=None, **kw):
+        seen.append((kw.get("rows"), "__sverify_margin_" in plan, kw.get("unchecked")))
+        return real(con, plan, engine, **kw)
+
+    monkeypatch.setattr(report_module, "_run_plan", spy)
+    monkeypatch.setattr(
+        report_module, "run_guard_free", lambda *a, **k: pytest.fail("guard-free run")
+    )
+    con = sv.connect(engine)
+    con.put("t", _tied())
+    r.run(con)
+    assert seen == [("multiset", False, None), ("multiset", True, None)]
+    assert not any("margin check" in w for w in r.routes[engine].warnings)
+    assert set(con._tables) == {"t"}
+
+
+def test_an_input_is_shared_only_where_the_run_aggregates_it():
+    """`share` finds the check's input below the run's aggregates; a check
+    whose plan sums no aggregate's input (a window's) has none, and neither has
+    a run whose plan holds no aggregate over it."""
+    from sverify._margin_input import share
+
+    r = sv.verify(_top(4.0), requires=BOUNDED)
+    plan = _written(r)
+    got = share(plan, r._margin_checks)
+    assert got is not None and len(got.inputs) == 1
+    assert share(plan, [{"plan": json.loads(_written(sv.verify(COUNT)))}]) is None
+    other = _written(sv.verify(TIES.group_by("g").aggregate(s=_.x.sum())))
+    assert share(other, r._margin_checks) is None
+
+
+def test_a_shared_input_whose_columns_change_kind_is_not_shared():
+    """A table whose columns come back as other kinds than the input's (an
+    engine that widened a type) is not read: `fill` refuses it, and the run
+    keeps the ordinal."""
+    from sverify._margin_input import share
+    from sverify.sql.core import Unsupported
+
+    r = sv.verify(_top(4.0), requires=BOUNDED)
+    got = share(_written(r), r._margin_checks)
+    assert got is not None
+    con = sv.connect()
+    wrong = pa.table({c: pa.array(["a"]) for c in ("id", "k", "g", "x")})
+    with pytest.raises(Unsupported, match="came back"):
+        got.fill(con, lambda plan: wrong)
+    assert set(con._tables) == set()
 
 
 def test_a_margin_site_over_a_limit_is_refused_where_the_runner_leaves_ties_open(monkeypatch):
