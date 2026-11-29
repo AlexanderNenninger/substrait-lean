@@ -426,6 +426,21 @@ def issues(*vals: Val) -> tuple[Issue, ...]:
     return tuple(i for v in vals for i in v.issues)
 
 
+def null_everywhere(v: Val) -> bool:
+    """Is `v` NULL on every row: an untyped NULL, or a NULL literal?"""
+    return v.dtype == pl.Null or v.expr.meta.eq(pl.lit(None, v.dtype))
+
+
+def compare(name: str, a: Val, b: Val, x: pl.Expr, y: pl.Expr) -> Val:
+    """`a = b` (`name` "equal") or `a < b` ("lt"), compared as `x` and `y`. Where
+    an operand is NULL on every row it is NULL, written as a literal: Polars
+    rewrites `x == NULL` to `repeat(NULL, count(x))`, which the streaming
+    engine's zip node rejects when `x` is scalar per morsel (PL-24)."""
+    if null_everywhere(a) or null_everywhere(b):
+        return Val(pl.lit(None, pl.Boolean), pl.Boolean, issues(a, b))
+    return Val(x == y if name == "equal" else x < y, pl.Boolean, issues(a, b))
+
+
 def issue(when: pl.Expr, kind: type[RuntimeIssue], message: str) -> Issue:
     return Issue(when.fill_null(False), kind, message)
 
@@ -1287,8 +1302,7 @@ class Exprs:
             case (("equal" | "lt"), [a, b], _):
                 # Polars compares decimals of any scales, and with integers,
                 # exactly (polars-decimal-compare).
-                x, y = a.expr, b.expr
-                return Val(x == y if name == "equal" else x < y, pl.Boolean, issues(a, b))
+                return compare(name, a, b, a.expr, b.expr)
             case "is_null", [a], _:
                 return self.unary(name, a)
         raise Unsupported(f"{name} of DECIMAL is not yet supported on Polars")
@@ -1869,7 +1883,7 @@ class Exprs:
             if name == "lt" and t not in (*ORDERED, pl.Null):
                 raise Unsupported(f"lt of {t}")
             ka, kb = ordered(relabel(a.expr, ta, t), t), ordered(relabel(b.expr, tb, t), t)
-            return Val(ka == kb if name == "equal" else ka < kb, pl.Boolean, issues(a, b))
+            return compare(name, a, b, ka, kb)
         raise Unsupported(f"unsupported function {name}/2 on {[ta, tb]}")
 
     def pick_leaves(self, name: str, arg_js: list) -> list:
