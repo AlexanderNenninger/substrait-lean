@@ -513,3 +513,18 @@ def capture_groups(p: str, err: Err = ValueError) -> int:
                 groups += 1
         k += 1
     return groups
+
+
+def unicode_classes(p: str) -> bool:
+    """Does the pattern use `\\d`, `\\w`, `\\s` or `\\b` (or their negations)?
+    Rust's are Unicode classes; RE2's (DuckDB), Java's (Spark) and Snowflake's
+    are ASCII-only, so they agree on ASCII text only (`Text.classesDiffer`)."""
+    i = 0
+    while i < len(p):
+        if p[i] == "\\" and i + 1 < len(p):
+            if p[i + 1] in "dDwWsSbB":
+                return True
+            i += 2
+        else:
+            i += 1
+    return False
