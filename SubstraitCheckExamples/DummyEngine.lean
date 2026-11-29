@@ -81,9 +81,11 @@ def has (j : Json) (path : List String) : Bool :=
   "DummyEngine.Engine.dummy_sound"
 #guard ((realizabilityJson entries).getObjValD "dummy" |>.getObjValD "side") ==
   "Engine.SparkSide"
--- A request under its name gets the reference's report, pending `dummy`.
+-- A request under its name gets the reference's report, with its verdict under `dummy`'s
+-- own profile as `meaning`.
 #guard (Checker.underProfile engines (Lean.Json.mkObj [("profile", "dummy")]) (Lean.Json.mkObj [])
-  true |>.toOption.map (·.1.getObjValD "pending")) == some "dummy"
+  true (fun e _ => Lean.Json.str e.name) |>.toOption.map (·.1.getObjValD "meaning")) ==
+  some (Lean.Json.str "dummy")
 #guard (Checker.underProfile builtinEngines (Lean.Json.mkObj [("profile", "dummy")])
   (Lean.Json.mkObj []) true |>.toOption.map (·.1.getObjValD "profile")) == some "reference"
 -- The derived engine-wide facts take it in.

@@ -104,7 +104,7 @@ error_on_division_by_zero=on	BinFn.ilike	native
 error_on_division_by_zero=on	BinFn.levenshtein	native
 error_on_division_by_zero=on	BinFn.dateAdd	native
 error_on_division_by_zero=on	BinFn.dateDiff	native
-error_on_division_by_zero=on	BinFn.fatan2	CASE WHEN (#0 = 0 AND #1 = 0) THEN error('domain error', #1) ELSE fatan2(#0, #1) END
+error_on_division_by_zero=on	BinFn.fatan2	hand-written schema: CASE WHEN (#0 = 0 AND NOT (0 < #1)) THEN error('domain error', #1) ELSE fatan2(#0, #1) END
 error_on_division_by_zero=on	BinFn.flogb	native
 error_on_division_by_zero=on	BinFn.bit .and	bit(#0, #1)
 error_on_division_by_zero=on	BinFn.bit .or	bit(#0, #1)

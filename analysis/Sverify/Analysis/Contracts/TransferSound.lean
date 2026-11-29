@@ -88,7 +88,12 @@ theorem BinFn.domainSafe_atan2 {x y : Bound} (hs : BinFn.domainSafe .fatan2 (som
   · rename_i h0
     rcases hs with hs | hs
     · exact absurd h0.1 (Bound.ne_zero hi hs)
-    · exact absurd h0.2 (Bound.ne_zero hj hs)
+    · cases hl : y.lo with
+      | none => simp [hl] at hs
+      | some l =>
+        simp only [hl, Option.any_some, decide_eq_true_eq] at hs
+        have := hj.1 l hl
+        omega
   · rfl
 
 omit [Boxes.Ambient] in

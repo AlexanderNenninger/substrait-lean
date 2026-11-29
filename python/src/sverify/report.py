@@ -135,6 +135,54 @@ UnprovedReason = Literal[
 
 
 @dataclass(frozen=True)
+class Meaning:
+    """The verdict on the plan's meaning under an engine's own profile
+    (`verify(semantics="polars")`). The proof under the portable semantics
+    carries over where every option the plan reads is within it on that
+    engine, or is one where the engine's value never matters for this plan
+    (`bases`). The report's other verdicts, and every run, rest on the
+    portable route ([engine profiles](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/engine-profiles.md))."""
+
+    profile: str
+    """The engine whose profile the plan's meaning is under."""
+    proved: bool
+    """Every postcondition holds on every result that profile allows."""
+    bases: dict[str, str]
+    """Each option where the profile allows more than the reference, and why
+    it does not change the verdict: `"unreached: issue"` (the plan raises
+    nowhere there), `"no double"` (only doubles read the option) or
+    `"non-empty"` (no group of the aggregate is empty)."""
+    open: tuple[str, ...]
+    """The options where the profile allows more and no reason applies: each
+    leaves the postconditions unproved under the profile."""
+
+    @classmethod
+    def _from_json(cls, j: Mapping[str, Any] | None) -> Meaning | None:
+        if not j:
+            return None
+        opts = j.get("options") or []
+        return cls(
+            profile=j["profile"],
+            proved=bool(j.get("ok"))
+            and all(e.get("proved", False) for e in j.get("ensures") or []),
+            bases={o["option"]: o["basis"] for o in opts if o.get("basis")},
+            open=tuple(dict.fromkeys(o["option"] for o in opts if not o.get("basis"))),
+        )
+
+    def line(self, portable: bool) -> str:
+        """The verdict in one line, beside the portable route's (`portable`)."""
+        if not self.proved:
+            why = f": {', '.join(self.open)} allow more" if self.open else ""
+            return f"under {self.profile}'s own profile: not proved{why}"
+        if portable:
+            return f"under {self.profile}'s own profile: proved"
+        return (
+            f"under {self.profile}'s own profile: proved, though not on the portable "
+            "route, which runs rest on"
+        )
+
+
+@dataclass(frozen=True)
 class TiePlace:
     """A place where the plan leaves its result open: a window, an ordered
     aggregate (`first`, `group_concat`, …) or a `LIMIT` whose order is not
@@ -611,6 +659,11 @@ class Report:
     """Each relation of the plan, from the result down in pre-order, with
     the bounds Lean proves on its rows and, for an aggregate, on the rows
     of a group (#219)."""
+    meaning: Meaning | None = None
+    """Under an engine's own profile (`verify(semantics="polars")`), the verdict
+    on the plan's meaning there. None under every other semantics, and in a
+    report read back from its JSON form (`sverify.report_json`), which does not
+    keep it."""
     semantics: Semantics = "portable"
     """The profile the report is under (`verify(semantics=...)`):
     `"portable"`, sverify's portable semantics (the reference profile); `"duckdb"`, what DuckDB
@@ -2204,6 +2257,8 @@ class Report:
         lines += [f"hint: {h}" for h in self._all_hints()]
         lines += [f"note: {n}" for n in self.notes]
         lines.append(f"semantics: {self.semantics}")
+        if self.meaning is not None:
+            lines.append(self.meaning.line(self._proved))
         lines += [f"  {_transfer_failure(f)}" for f in self._transfer or ()]
         lines += self._observes_lines()
         lines += self._evidence_lines()

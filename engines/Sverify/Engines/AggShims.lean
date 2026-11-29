@@ -121,7 +121,7 @@ theorem ProfileTable.leAt_self (t : ProfileTable) (p : Read) : t.LeAt t p :=
 
 omit [Boxes.Ambient] in
 /-- `t` is within `t.refAt os` at a read off `os`, or at one `t` does not open. -/
-theorem ProfileTable.leAt_refAt {os : List String} {p : Read}
+theorem ProfileTable.leAt_self_refAt {os : List String} {p : Read}
     (h : p.2.1 ∈ os → t.opensAt p = false) : t.LeAt (t.refAt os) p := by
   intro b hb
   refine ⟨b, ?_, by simp [behaviourLe]⟩
@@ -138,20 +138,9 @@ theorem not_mem_aggShimOptions_of_interpreted {o : String} (ho : o ∈ aggInterp
   simp only [aggInterpreted, List.mem_cons, List.not_mem_nil, or_false] at ho
   rcases ho with rfl | rfl | rfl <;> simp [aggShimOptions]
 
-/-- **The interpreted choices are the same** under `t.refAt aggShimOptions`:
-`AggFn.AllowedChoice` reads only `aggInterpreted`. -/
-theorem AggFn.allowedChoice_refAt {f : AggFn} {vs : List Value} {v : Value} :
-    f.AllowedChoice t vs v → f.AllowedChoice (t.refAt aggShimOptions) vs v := by
-  have hk : ∀ g o, o ∈ aggInterpreted → (t.refAt aggShimOptions).allows g o [] = t.allows g o [] :=
-    fun g o ho => ProfileTable.refAt_allows_of_not_mem (not_mem_aggShimOptions_of_interpreted ho) g []
-  have h₁ := hk "agg.fsum" "sum_order" (by simp [aggInterpreted])
-  have h₂ := hk "agg.var" "stat_algo" (by simp [aggInterpreted])
-  have h₃ := hk "agg.stat" "stat_algo" (by simp [aggInterpreted])
-  have h₄ := hk "agg.quant" "quantile_interp" (by simp [aggInterpreted])
-  intro h
-  cases f with
-  | quantile cont num scale => cases cont <;> simpa only [AggFn.AllowedChoice, h₄] using h
-  | _ => simpa only [AggFn.AllowedChoice, h₁, h₂, h₃] using h
+omit [Boxes.Ambient] in
+theorem aggShimOptions_not_interpreted : ∀ o ∈ aggShimOptions, o ∉ aggInterpreted :=
+  fun _ ho hi => not_mem_aggShimOptions_of_interpreted hi ho
 
 /-- A call is no extra of `t.refAt aggShimOptions` beyond `t`'s: those options
 apply only to aggregates. -/
@@ -389,7 +378,7 @@ at every read: its only read of `empty_group_aggregates` is its function's. -/
 theorem Measure.leAt_refAt {t : ProfileTable} {m : Measure} (hm : m.fn.emptyOpen t = false) :
     ∀ p ∈ m.reads, t.LeAt (t.refAt aggShimOptions) p := by
   intro p hp
-  refine ProfileTable.leAt_refAt fun ho => ?_
+  refine ProfileTable.leAt_self_refAt fun ho => ?_
   simp only [aggShimOptions, List.mem_singleton] at ho
   simp only [Measure.reads, List.mem_append] at hp
   rcases hp with (hp | hp) | hp | hp
@@ -438,7 +427,7 @@ omit [Boxes.Ambient] in
 theorem Measure.sortsP_refAt {t : ProfileTable} {m : Measure} {s : Relation}
     (h : m.fn.sorts = true → NullsSortedP t m.sort s) :
     m.fn.sorts = true → NullsSortedP (t.refAt aggShimOptions) m.sort s :=
-  fun hm => NullsSortedP.monoOn (fun _ hp => ProfileTable.leAt_refAt fun ho =>
+  fun hm => NullsSortedP.monoOn (fun _ hp => ProfileTable.leAt_self_refAt fun ho =>
     absurd ho (sortReads_not_shim hp)) (h hm)
 
 /-- **One shimmed measure**: its native value `a` and its `COUNT`'s `b`, as
@@ -467,7 +456,8 @@ theorem Measure.shim_allowedP {t : ProfileTable} {I : Impl} {m : Measure} {rows 
       omega
     simp only [hn, ↓reduceIte]
     exact ⟨s, hs, Measure.sortsP_refAt hsort,
-      hf.imp AggFn.allowedChoice_refAt (AggExtra.refAt_of_ne_nil hv)⟩
+      hf.imp (AggFn.allowedChoice_refAt aggShimOptions_not_interpreted _ _ _).mpr
+        (AggExtra.refAt_of_ne_nil hv)⟩
 
 omit [Boxes.Ambient] in
 theorem getD_mid {k a b : List Value} {j : Nat} (hj : j < a.length) :
@@ -700,7 +690,7 @@ theorem WinFn.leAt_refAt {t : ProfileTable} {f : WinFn} (hf : f.emptyOpen t = fa
     simp only [WinFn.reads, List.mem_append] at hp
     rcases hp with hp | hp
     · exact Measure.leAt_refAt hf p hp
-    · refine ProfileTable.leAt_refAt fun ho => ?_
+    · refine ProfileTable.leAt_self_refAt fun ho => ?_
       split at hp
       · simp only [List.mem_singleton] at hp; subst hp; simp [aggShimOptions] at ho
       · simp at hp
@@ -807,7 +797,7 @@ theorem Rel.arity_aggShims (t : ProfileTable) (cat : Catalog) :
 omit [Boxes.Ambient] in
 theorem sortReads_leAt {t : ProfileTable} {keys : List SortKey} :
     ∀ p ∈ sortReads keys, t.LeAt (t.refAt aggShimOptions) p :=
-  fun _ hp => ProfileTable.leAt_refAt fun ho => absurd ho (sortReads_not_shim hp)
+  fun _ hp => ProfileTable.leAt_self_refAt fun ho => absurd ho (sortReads_not_shim hp)
 
 /-- **The aggregate shims are sound** (ruling 289 R3): a result `t` allows for
 the rewritten plan, with functions `t` allows, is one `t.refAt aggShimOptions`

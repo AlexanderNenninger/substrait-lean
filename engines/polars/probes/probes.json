@@ -2655,11 +2655,26 @@
    "matching": [],
    "candidates": {
     "(none)": {
-     "differ": 1,
+     "differ": 4,
      "examples": [
       {
        "row": "[0.0, 0.0]",
        "polars": "ok 0.0",
+       "lean": "error Substrait.Issue.domain"
+      },
+      {
+       "row": "[0.0, -1.0]",
+       "polars": "ok 3.141592653589793",
+       "lean": "error Substrait.Issue.domain"
+      },
+      {
+       "row": "[0.0, -2.5]",
+       "polars": "ok 3.141592653589793",
+       "lean": "error Substrait.Issue.domain"
+      },
+      {
+       "row": "[0.0, -inf]",
+       "polars": "ok 3.141592653589793",
        "lean": "error Substrait.Issue.domain"
       }
      ]

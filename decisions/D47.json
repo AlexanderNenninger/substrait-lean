@@ -7,5 +7,8 @@
   "summary": "Where tier-1 engines differ, the reference raises, gives a value or stays open by the first rule that applies.",
   "amends": [
     "D21"
+  ],
+  "amended_by": [
+    "U-2026-11-29-equivalence-classes"
   ]
 }

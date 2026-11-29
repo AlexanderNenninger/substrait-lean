@@ -103,6 +103,20 @@
         "list_order[0]: 300 rows, `a < b`, `a = b`, `a > b`, `greatest(a, b)`, `sort_array(a)`, `sort_array(a, false)`, `array_sort(a)`, 8400 of 8400 results as the fact says.",
         "Spark 4.3.0, Java 21.0.12.1, Linux amd64, local[2], session time zone UTC."
       ]
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "session templates-opus (#2545 follow-up)",
+      "evidence": [
+        {
+          "file": "engines/spark/probes/minmax_arrays.py",
+          "note": "MIN and MAX of arrays: min([1, NULL], [1, 2]) is [1, NULL] and max is [1, 2], grouped too; min([1, NULL], [1, 0]) is [1, NULL]. Structs: the one with a NULL field is the MIN. A NULL element or field sorts lowest (LEAST), where the reference's agg.order is GREATEST."
+        }
+      ],
+      "notes": [
+        "Spark 4.3.0, ANSI, local[1]."
+      ]
     }
   ],
   "issues": [

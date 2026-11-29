@@ -1,4 +1,5 @@
 import SubstraitLean
+import Sverify.Engines.ProfileReportCases
 
 /-!
 `substrait-check`: Sverify's Lean checker. `substrait-check plan.json` parses
@@ -348,27 +349,60 @@ def writeEngine (es : List EngineProfile) (input : String) : IO UInt32 := do
     return 0
 
 open Lean (Json toJson) in
+/-- The report's verdict under an engine's own profile (#2545, rulings 308 to
+310): the reference's postconditions and keys, proved under the engine's table
+`u` where every option the transformation reads that `u` moves off the
+reference has a basis (`Rel.allowed_of_basis`, `contract_sound_profile`). Each
+option says its basis: `unreached: issue` (the issue analysis reports none),
+`no double`, `non-empty`, or `null` where none applies, which unproves them. An
+option `AllowedP` does not model is never absorbed (`ProfileTable.unmodelled`). -/
+def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String)
+    (report : Json) : Json := Id.run do
+  let some p := R.transform | return Json.null
+  let T := p.root
+  let os := T.untransferred u
+  let a := T.absorbers R.cat R.kenv.cols R.kenv.facts (R.kenv.windows R.cat) R.tableKinds os
+  let reads := T.reads.eraseDups.filter fun q => !u.leAtB Profile.reference.table q
+  -- An option `AllowedI` does not read the table at says nothing of the engine, so it
+  -- is never absorbed (ruling 289 N2): it fails closed.
+  let basis (g : String) (o : String) : Option String := a.readBasis u g o
+  let ok := reads.all fun (g, o, _) => (basis g o).isSome
+  let rows := reads.map fun (g, o, ps) => Json.mkObj [("group", toJson g), ("option", toJson o),
+      ("preferences", toJson ps), (name, toJson (u.allows g o ps)),
+      ("reference", toJson (Profile.reference.table.allows g o ps)),
+      ("basis", match basis g o with | some b => toJson b | none => Json.null)]
+  let mark (k : String) (also : Bool) : Json :=
+    match report.getObjValAs? (Array Json) k with
+    | .ok xs => Json.arr (xs.map fun x =>
+        x.setObjVal! "proved"
+          (toJson ((x.getObjValAs? Bool "proved").toOption.getD false && ok && also)))
+    | .error _ => Json.arr #[]
+  -- Postconditions: `contract_sound_profile`; keys: `keys_sound_profile`, which needs
+  -- every allowed result to be one of an order (`Rel.closedB`).
+  return Json.mkObj [("profile", toJson name), ("ok", toJson ok), ("ensures", mark "ensures" true),
+    ("keys", mark "keys" T.closedB), ("options", Json.arr rows.toArray)]
+
+open Lean (Json toJson) in
 /-- A `--contract` report under the profile the request names (`"profile"`).
 Under the reference it is the report as it is. Under Substrait, the
 reference's proof carries over when the transfer check passes on the
 transformation: Substrait allows only behaviours the reference allows at every
 option it meets (`Rel.transfer_of_transferB`). Where it does not, no
 postcondition or key is proved under Substrait, and `"transfer"` names the
-options. An engine of `es` (DuckDB, Polars, Spark, or one from outside)
-has no report under its profile yet (#1288, #271): its
-request gets the reference's report, labelled `"reference"`, with `"pending"`
-naming the profile asked for. Polars's plan is built with `division_type:
-FLOOR`, which the parser reads as the reference's templates
-(`Polars.elaborate_eq`, `engines/polars/Sverify/Polars/Profile.lean`), so the
-plan's meaning is the same; only the label differs. A name the checker does
-not know gets the reference's report alone. -/
-def underProfile (es : List EngineProfile) (j : Json) (report : Json) (proved : Bool) :
+options. Under an engine of `es` (DuckDB, Polars, Spark, or one from outside)
+the report keeps the reference's verdict, which the runs rest on until an
+engine runs its own semantics natively (ruling 308, V1), and adds `"meaning"`:
+the verdict under the engine's own profile (`profileMeaning`). A name the
+checker does not know gets the reference's report alone. -/
+def underProfile (es : List EngineProfile) (j : Json) (report : Json) (proved : Bool)
+    (meaning : EngineProfile → Json → Json := fun _ _ => Json.null) :
     Except String (Json × Bool) := do
   let name := (j.getObjValAs? String "profile").toOption.getD "reference"
   unless name == "substrait" do
     let report := report.setObjVal! "profile" "reference"
-    return (if (engineNamed? es name).isSome then report.setObjVal! "pending" name else report,
-      proved)
+    return (match engineNamed? es name with
+      | some e => report.setObjVal! "meaning" (meaning e report)
+      | none => report, proved)
   let tj ← j.getObjVal? "transform"
   let plan ← ContractCheck.parseJsonPlan tj
   let P := Profile.reference.table
@@ -492,7 +526,7 @@ def contract (es : List EngineProfile) (input : String) : IO UInt32 := do
         |>.setObjVal! "black_boxes"
           ((R.transform.map fun T => blackBoxesOf T.root).getD (Lean.Json.arr #[]))
     match underProfile es j (engines.foldl (fun r (k, v) => r.setObjVal! k v) base)
-        (report.allProved && source.isEmpty) with
+        (report.allProved && source.isEmpty) (fun e rep => profileMeaning R e.table e.name rep) with
     | .error e => IO.eprintln s!"error: {e}"; return 1
     | .ok (out, proved) =>
       IO.println out.compress
