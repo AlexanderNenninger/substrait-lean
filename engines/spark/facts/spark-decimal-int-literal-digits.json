@@ -1,0 +1,99 @@
+{
+  "id": "spark-decimal-int-literal-digits",
+  "engine": "spark",
+  "engine_version": "4.3.0",
+  "title": "An integer literal next to a decimal counts its own digits (pickMinimumPrecision); a typed INT counts 10",
+  "verdict": "`1` is DECIMAL(1,0), `100` DECIMAL(3,0), `2147483648` DECIMAL(10,0); a cast INT is DECIMAL(10,0), BIGINT DECIMAL(20,0)",
+  "area": "decimals",
+  "options": [
+    "decimal_result_type"
+  ],
+  "constructs": [
+    "+",
+    "-",
+    "*"
+  ],
+  "settings": {
+    "spark.sql.ansi.enabled": [
+      true
+    ],
+    "spark.sql.legacy.literal.pickMinimumPrecision": [
+      true
+    ],
+    "spark.sql.decimalOperations.allowPrecisionLoss": [
+      true
+    ]
+  },
+  "description": [
+    "With `spark.sql.legacy.literal.pickMinimumPrecision` on (the default), an integer literal beside a decimal counts as a decimal of its own digits: for `e DECIMAL(5,2)`, `1 - e` and `e - 1.5` are DECIMAL(6,2), `e * 100` DECIMAL(9,2) (p₁ + p₂ + 1 with 100 as DECIMAL(3,0)). For `d DECIMAL(15,2)`, `1 - d` is DECIMAL(16,2), `d * 1` DECIMAL(17,2), `100 * d` DECIMAL(19,2), `d + 2147483648` DECIMAL(16,2).",
+    "A typed integer counts its type's digits: `CAST(1 AS INT) - d` is DECIMAL(16,2) and `d * CAST(1 AS INT)` DECIMAL(26,2) (INT as DECIMAL(10,0)), `CAST(1 AS BIGINT) - d` DECIMAL(23,2) (BIGINT as DECIMAL(20,0)).",
+    "`d * (1 - d)` is DECIMAL(32,4) and holds the product of d = -9999999999999.99; `e * e` is DECIMAL(11,4). The setting off was not probed."
+  ],
+  "reference": "The reference types a decimal `+`, `-` and `*` by D-rules on the operands' kinds, and an integer operand as DECIMAL(19,0) (the Lean parser's `Expr.kind` of an i64; the Ibis producer writes an integer literal as an i64): from the Ibis producer, `1 - d` is DECIMAL(22,2), `100 * d` DECIMAL(35,2), `d * (1 - d)` DECIMAL(38,4) and `d - 1.5` DECIMAL(16,2), for `d DECIMAL(15,2)`. The SQL lift (DuckDB SQL, semantics `duckdb` and `portable`) types the same expressions as DuckDB does (16,2), (18,4), (18,2), (16,2), and `d * (1 - d)` raises on a 15-digit `d` there as on DuckDB. Each writer casts to the plan's type, so the values agree where the plan's type holds them. Ruling 296 (Fable) decides how many digits the reference counts an integer literal at.",
+  "status": "open",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "lift audit session (pyspark 4.3.0, local[1], macOS arm64)",
+      "evidence": [
+        {
+          "file": "engines/spark/probes/decimal_int_literal_digits.py"
+        },
+        {
+          "sql": "1 - d",
+          "observed": "decimal(16,2) [Decimal('-11.34'), Decimal('10000000000000.99')]"
+        },
+        {
+          "sql": "d * (1 - d)",
+          "observed": "decimal(32,4) [Decimal('-139.9356'), Decimal('-100000000000009799999999999.9901')]"
+        },
+        {
+          "sql": "100 * d",
+          "observed": "decimal(19,2) [Decimal('1234.00'), Decimal('-999999999999999.00')]"
+        },
+        {
+          "sql": "d - 1.5",
+          "observed": "decimal(16,2) [Decimal('10.84'), Decimal('-10000000000001.49')]"
+        },
+        {
+          "sql": "1 - e",
+          "observed": "decimal(6,2) [Decimal('-0.50'), None]"
+        },
+        {
+          "sql": "e * 100",
+          "observed": "decimal(9,2) [Decimal('150.00'), None]"
+        },
+        {
+          "sql": "e - 1.5",
+          "observed": "decimal(6,2) [Decimal('0.00'), None]"
+        },
+        {
+          "sql": "d * 1",
+          "observed": "decimal(17,2) [Decimal('12.34'), Decimal('-9999999999999.99')]"
+        },
+        {
+          "sql": "e * e",
+          "observed": "decimal(11,4) [Decimal('2.2500'), None]"
+        },
+        {
+          "sql": "d + 2147483648",
+          "observed": "decimal(16,2) [Decimal('2147483660.34'), Decimal('-9997852516351.99')]"
+        },
+        {
+          "sql": "CAST(1 AS INT) - d",
+          "observed": "decimal(16,2) [Decimal('-11.34'), Decimal('10000000000000.99')]"
+        },
+        {
+          "sql": "d * CAST(1 AS INT)",
+          "observed": "decimal(26,2) [Decimal('12.34'), Decimal('-9999999999999.99')]"
+        },
+        {
+          "sql": "CAST(1 AS BIGINT) - d",
+          "observed": "decimal(23,2) [Decimal('-11.34'), Decimal('10000000000000.99')]"
+        }
+      ]
+    }
+  ]
+}
