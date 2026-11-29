@@ -509,19 +509,20 @@ class Dialect:
         for `d < 0`, `x` where that is not finite; 0 for `d < 0` when `m` is
         `±∞`. `±∞` and NaN stay."""
         m = pow10(abs(digits))
-        odd = f"({self.is_nan(x)} OR {self.is_inf(x)})"
         if math.isinf(m):
             # `x · ∞` and `x / ∞` leave no finite result: `x`, or 0 (NULL stays).
             if digits >= 0:
                 return x
+            odd = f"({self.is_nan(x)} OR {self.is_inf(x)})"
             return self.case_when(f"({x} IS NULL OR {odd})", x, self.float_lit(0.0))
         ml = self.float_lit(m)
         if digits >= 0:
             r = self.float_div(self.float_round(self.float_mul(x, ml)), ml)
         else:
             r = self.float_mul(self.float_round(self.float_div(x, ml)), ml)
-        bad = f"({self.is_nan(r)} OR {self.is_inf(r)})"
-        return self.case_when(f"({odd} OR {bad})", x, r)
+        # A NaN or `±∞` `x` leaves `r` NaN or `±∞` (`m` is finite and positive), so
+        # one test of `r` covers both.
+        return self.case_when(f"({self.is_nan(r)} OR {self.is_inf(r)})", x, r)
 
     def float_pow(self, a: str, b: str) -> str:
         """C's `pow`: IEEE results, no errors."""

@@ -1,0 +1,76 @@
+{
+  "id": "duckdb-round-digits-3",
+  "engine": "duckdb",
+  "engine_version": "2.0.1",
+  "title": "`round(DOUBLE, d)` at 1 ≤ d ≤ 22: the exact product decides a midpoint",
+  "verdict": "another value than the reference at a midpoint product, for 1 ≤ d ≤ 22",
+  "area": "doubles",
+  "options": [
+    "rounding"
+  ],
+  "rows": [
+    {
+      "group": "fp.round",
+      "option": "rounding",
+      "types": [
+        "fp64"
+      ]
+    }
+  ],
+  "constructs": [
+    "round"
+  ],
+  "settings": {
+    "error_on_division_by_zero": [
+      true,
+      false
+    ],
+    "ieee_floating_point_ops": [
+      true,
+      false
+    ]
+  },
+  "description": [
+    "DuckDB 2.0.1 rounds to `d` digits as 2.0.0 does (`duckdb-round-digits-2`), except at `1 ≤ d ≤ 22`: where `x · 10^d` rounds onto a midpoint that the stored `x` is not on, the exact product decides. `round(2.675, 2)` is `2.67`, where `round(2.675 * 100) / 100` is `2.68`.",
+    "Over about 12,000 doubles near a half per digit count, 1,970 to 2,120 differ at each of d = 1, 2, 3, 6, 15 and 22, and none at d = -3, -1, 0, 23, 25, 30, 100 and 308. At d ≥ 309, where `10^d` is infinite, the formula leaves no finite result and DuckDB gives `x`, as 2.0.0 does.",
+    "The sign of a zero is as `duckdb-round-digits-2` records at 2.0.1."
+  ],
+  "reference": "`FloatCode.roundTo` (`core/Sverify/Core/FloatArith.lean`) is 2.0.0's formula, `round(x · 10^d) / 10^d`, which DuckDB 2.0.1 no longer computes at 1 ≤ d ≤ 22 (#2825).",
+  "status": "open",
+  "evidence": "probe",
+  "supersedes": [
+    "duckdb-round-digits-2"
+  ],
+  "issues": [
+    2825
+  ],
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "source-reading",
+      "checked_by": "strictness-audit (#2824, #2825)",
+      "evidence": [
+        {
+          "url": "https://github.com/duckdb/duckdb/blob/v2.0.1/extension/core_functions/scalar/math/numeric.cpp#L1028-L1041",
+          "note": "`RoundOperatorPrecision`: for 1 ≤ d ≤ 22 a midpoint the product rounds onto, which the input is not on, is decided by the exact product; v2.0.0 has no such branch"
+        }
+      ]
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "lift-audit session (#2825), DuckDB 2.0.1 (Python) on macOS arm64",
+      "evidence": [
+        {
+          "sql": "SELECT round(2.675::DOUBLE, 2), round(2.675::DOUBLE * 100) / 100, round(-2.675::DOUBLE, 2), round(527.55::DOUBLE, 1), round(37.485::DOUBLE, 2), round(858.3095::DOUBLE, 3), round(2.5::DOUBLE, 0), round(0.125::DOUBLE, 2), round(1.005::DOUBLE, 2), round(2.675e-21::DOUBLE, 23), round(2.675e-21::DOUBLE * 1e23) / 1e23",
+          "observed": "(2.67, 2.68, -2.67, 527.5, 37.48, 858.309, 3.0, 0.13, 1.0, 2.6800000000000003e-21, 2.6800000000000003e-21)"
+        },
+        {
+          "sql": "import duckdb, math, random; random.seed(7); con = duckdb.connect(); for d in [-3, -1, 0, 1, 2, 3, 6, 15, 22, 23, 25, 30, 100, 308, 309, 400]: e = min(max(d, -300), 300); ks = [random.randint(-10**6, 10**6) for _ in range(4000)]; vs = [(k + 0.5) / 10**e if e >= 0 else (k + 0.5) * 10**(-e) for k in ks]; xs = [w for v in vs for w in (v, math.nextafter(v, math.inf), math.nextafter(v, -math.inf))] + [2.675, -2.675, 1.005, 0.125, 1e300, -1e-300, 5e-324]; con.execute('CREATE OR REPLACE TABLE t AS SELECT unnest(?::DOUBLE[]) x', [xs]); m = f'pow(10.0, {abs(d)})'; g = f'round(x * {m}) / {m}' if d >= 0 else f'round(x / {m}) * {m}'; print(d, con.execute(f'SELECT count(*) FILTER (WHERE NOT (r IS NOT DISTINCT FROM g OR isinf(g) OR isnan(g))), count(*) FILTER (WHERE isinf(g) OR isnan(g)) FROM (SELECT round(x, {d}) r, {g} g FROM t)').fetchone(), len(xs))",
+          "observed": "-3 (0, 0); -1 (0, 0); 0 (0, 0); 1 (2013, 0); 2 (1968, 0); 3 (1973, 0); 6 (1974, 0); 15 (2122, 1); 22 (2001, 1); 23 (0, 1); 25 (0, 1); 30 (0, 1); 100 (0, 1); 308 (0, 3); 309 (0, 12007); 400 (0, 12007), of 12007 rows each: the rows that differ from the formula where it is finite, and the rows where it is not"
+        }
+      ],
+      "notes": "The second query compares `round(x, d)` with the formula in DuckDB's own arithmetic, over doubles at and next to `(k + 0.5) / 10^d`."
+    }
+  ]
+}
