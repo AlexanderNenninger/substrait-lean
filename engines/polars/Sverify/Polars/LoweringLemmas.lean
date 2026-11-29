@@ -1514,11 +1514,13 @@ check is kept as the Boolean `substrInRange` gives, not as an inequality: the ke
 evaluate `2³²`. -/
 def LenOk (n : Option Nat) : Prop := Text.substrInRange 0 n = true
 
+omit [Boxes.Ambient] in
 theorem inRange_of {a : Int} {n : Option Nat} (hn : LenOk n) (h1 : -Text.substrMax ≤ a)
     (h2 : a < Text.substrMax) : Text.substrInRange a n = true := by
   simp only [LenOk, Text.substrInRange, Bool.and_eq_true, decide_eq_true_eq] at hn ⊢
   exact ⟨⟨h1, h2⟩, hn.2⟩
 
+omit [Boxes.Ambient] in
 theorem not_inRange_of {a : Int} {n : Option Nat} (h : ¬ (-Text.substrMax ≤ a ∧ a < Text.substrMax)) :
     Text.substrInRange a n = false := by
   unfold Text.substrInRange
@@ -1570,8 +1572,8 @@ theorem substrWrap_agree {n : Option Nat} (hn : LenOk n) (hn' : LenOk (n.map (·
         apply_eq_int]
       by_cases hin : -Text.substrMax ≤ a ∧ a < Text.substrMax
       · have h1 : ¬ a < -Text.substrMax := by omega
-        simp only [h1, hin.1, hin.2, decide_false, decide_true, Bool.not_true, Bool.false_or,
-          Bool.true_and, Bool.false_eq_true, ite_false]
+        simp only [h1, hin.2, decide_false, decide_true, Bool.not_true, Bool.false_or,
+          ]
         by_cases hneg : a < 0
         · simp [hneg, sliceT_eval, ref_substr_str, inRange_of hn hin.1 hin.2, Outcome.Agree]
         · by_cases h0 : a = 0
@@ -1736,7 +1738,7 @@ theorem substrLeft_agree {n : Option Nat} (hn : LenOk n) (hk : n.all (· ≤ 2 ^
             polars_length, polars_ltV, polars_and3, polars_slice, polars_isNull, polars_not, polars_or,
             Lowering.ref_or, polars_raise, polars_isNum, polars_dsub, Lowering.lenV, apply_lt_int,
             or3_bool, and3_bool, Polars.isTrue_bool, ref_substr_str, h1, hin.2, decide_false,
-            decide_true, Bool.not_true, Bool.false_or, Bool.true_and, Bool.false_eq_true, ite_false]
+            decide_true, Bool.not_true, Bool.false_or, Bool.false_eq_true, ite_false]
           by_cases hp : 1 ≤ a
           · have hn1 : ¬ a < 1 := by omega
             have hd : BinFn.apply .dsub (.int a) (.int 1) = .int (a - 1) := rfl
@@ -1754,7 +1756,7 @@ theorem substrLeft_agree {n : Option Nat} (hn : LenOk n) (hk : n.all (· ≤ 2 ^
             polars_length, polars_ltV, polars_and3, polars_slice, polars_isNull, polars_not, polars_or,
             Lowering.ref_or, polars_raise, polars_isNum, polars_dsub, Lowering.lenV, apply_lt_int,
             or3_bool, and3_bool, Polars.isTrue_bool, ref_substr_str, h1, hin.2, decide_false,
-            decide_true, Bool.not_true, Bool.false_or, Bool.true_and, Bool.false_eq_true, ite_false]
+            decide_true, Bool.not_true, Bool.false_or, Bool.false_eq_true, ite_false]
           by_cases hp : 1 ≤ a
           · have hn1 : ¬ a < 1 := by omega
             have hd : BinFn.apply .dsub (.int a) (.int 1) = .int (a - 1) := rfl
@@ -1794,12 +1796,13 @@ theorem substrLeft_agree {n : Option Nat} (hn : LenOk n) (hk : n.all (· ≤ 2 ^
               have h21 : -Text.substrMax ≤ (c : Int) + 1 := by omega
               have h22 : (c : Int) + 1 < Text.substrMax := by rw [hM]; omega
               have ha : a = 1 - (c : Int) := by omega
-              simp [hn1, show ¬ a ≤ 1 - (k : Int) by omega, show ¬ (¬ (1 - (k : Int)) < a) by omega, hi, hd, hrep,
+              simp [hn1, show ¬ (¬ (1 - (k : Int)) < a) by omega, hi, hrep,
                 padCount_eval hn1 hlt,
                 hcat, sliceT_eval, ref_substr_str, inRange_of hn h11 h12, hr,
                 show ¬ (1 - a < 0) by omega, show 1 - a + 1 = (c : Int) + 1 by omega,
                 inRange_of hnone h21 h22, Text.substrWrap, Outcome.Agree]
-              rw [if_neg (show ¬ ((c : Int) + 1 < 0) by omega), pad_substr s _ hck hx, ha, substr_left]
+              simp only [show ¬ ((c : Int) + 1 < 0) by omega, ite_false]
+              rw [pad_substr s _ hck hx, ha, substr_left]
       · have hr := not_inRange_of (n := n) hin
         have hor : (decide (a < -Text.substrMax) || !decide (a < Text.substrMax)) = true := by
           by_cases h1 : a < -Text.substrMax
@@ -1854,7 +1857,7 @@ theorem substrLeft_agree {n : Option Nat} (hn : LenOk n) (hk : n.all (· ≤ 2 ^
               show raiseIf (BinFn.issue .concat (.str u) x) (BinFn.apply .concat (.str u) x) = _
               cases x <;> first | exact absurd rfl (hx _) | rfl
             have hi : Value.isNum .int (.int a) = true := rfl
-            simp [h1, h2, hi, padCount_eval h1 h2, hrep, hcat, sliceT_eval_gen, ref_substr_nonstr,
+            simp [h1, h2, hi, padCount_eval h1 h2, hrep, hcat, ref_substr_nonstr,
               Outcome.Agree]
           · simp [h1, h2, Outcome.Agree]
         · simp [h1, Outcome.Agree]
@@ -1882,7 +1885,7 @@ theorem substr_native_not_excepted {x y : Value}
         Option.getD_some, bind, Except.bind, polars_length, polars_ltV, polars_and3, polars_isNull,
         polars_not, polars_or, Lowering.ref_or, Lowering.lenV, apply_lt_int, or3_bool, and3_bool, hor]
       rfl)
-    simp [Polars.isTrue_bool] at hv
+    simp [] at hv
 
 /-- **Polars's entry for `substring`**, hand-built and partial (ruling 286 B): for
 `negative_start` = `WRAP_FROM_END`, `substrWrapT`, and for `LEFT_OF_BEGINNING`,

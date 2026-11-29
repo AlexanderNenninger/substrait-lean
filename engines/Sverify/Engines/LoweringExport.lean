@@ -55,7 +55,7 @@ def exprJson : Expr → Json
       match f with | .raise m => [("message", Json.str m)] | _ => [])
   | .bin f a b => Json.mkObj ([("fn", Json.str (binName f)),
       ("args", Json.arr #[exprJson a, exprJson b])] ++
-      match f with | .substr n _ => [("n", match n with | some k => toJson k | none => Json.null)] | _ => [])
+      match f with | .substr n _ => [("n", match n with | some k => Lean.toJson k | none => Json.null)] | _ => [])
   | .ifThen c t e => Json.mkObj [("if", exprJson c), ("then", exprJson t),
       ("else", exprJson e)]
   | .hof .. => Json.mkObj [("unsupported", "a higher-order function")]

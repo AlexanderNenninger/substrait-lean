@@ -45,7 +45,14 @@ theorem Lowering.polars_exact_except :
     (∀ f, (Lowering.polars.un f).all (·.exact) = true) ∧
       ∀ f, (Lowering.polars.bin f).all (·.exact) = true ∨ f = .dmul :=
   ⟨fun f => by cases f <;> repeat (first | rfl | (rename_i a; cases a)),
-   fun f => by cases f <;> repeat (first | exact .inl rfl | exact .inr rfl | (rename_i a; cases a))⟩
+   fun f => by
+    cases f
+    -- `substring`'s entry is partial (`Polars.substrEntry`), exact where it is some.
+    case substr n w =>
+      left
+      show (Polars.substrEntry n w).all (·.exact) = true
+      cases w <;> simp only [Polars.substrEntry] <;> split <;> rfl
+    all_goals repeat (first | exact .inl rfl | exact .inr rfl | (rename_i a; cases a))⟩
 
 
 -- The hand-written entries are in the table, not the native call: a regeneration
@@ -71,7 +78,12 @@ theorem Lowering.polars_exact_except :
 /-- No entry is stated on doubles only (`Lowering.NoneOnDbl`). -/
 theorem Lowering.polars_noneOnDbl : Lowering.polars.NoneOnDbl :=
   ⟨fun f => by cases f <;> repeat (first | rfl | (rename_i a; cases a)),
-   fun f => by cases f <;> repeat (first | rfl | (rename_i a; cases a))⟩
+   fun f => by
+    cases f
+    case substr n w =>
+      show (Polars.substrEntry n w).all (!·.onDbl) = true
+      cases w <;> simp only [Polars.substrEntry] <;> split <;> rfl
+    all_goals repeat (first | rfl | (rename_i a; cases a))⟩
 
 /-- **A lowered expression is exact on Polars**, wherever the table lowers it
 (every function but `%` of doubles). -/
