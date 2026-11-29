@@ -553,4 +553,233 @@ theorem Rel.not_hitsAll_of_noDouble {cat : Catalog} {tk : String → List Kind} 
       exact Measure.not_inScope_of_noDouble hos (by simpa using hd.2 m hm)
         (fun row hrow => Rel.noDoubles_of_allowed hcat hk hd.1.1 hi row (hgs row (hp.mem_iff.mp hrow))) hh
 
+/-! ## (c): an empty group's aggregate, where no group is empty -/
+
+/-- No function call is in the scope of `empty_group_aggregates`, an aggregate's. -/
+theorem Expr.not_hits_emptyGroup :
+    ∀ {e : Expr} {row : Row}, ¬e.Hits (InScope ["empty_group_aggregates"]) row
+  | .lit _, _, h | .field _, _, h => h.elim
+  | .un _ a, _, h => by
+    rcases h with h | ⟨_, -, _, -, o, -, ho, hs⟩
+    · exact not_hits_emptyGroup h
+    · rw [List.mem_singleton.mp ho] at hs; simp [optionScope] at hs
+  | .bin _ a b, _, h => by
+    rcases h with h | h | ⟨_, -, _, -, o, -, ho, hs⟩
+    · exact not_hits_emptyGroup h
+    · exact not_hits_emptyGroup h
+    · rw [List.mem_singleton.mp ho] at hs; simp [optionScope] at hs
+  | .ifThen _ _ _, _, h => by
+    simp only [Expr.Hits] at h
+    rcases h with h | h
+    · exact not_hits_emptyGroup h
+    · split at h <;> exact not_hits_emptyGroup h
+  | .hof _ _ _, _, h => by
+    simp only [Expr.Hits] at h
+    rcases h with h | ⟨_, -, h⟩
+    · exact not_hits_emptyGroup h
+    · exact not_hits_emptyGroup h
+
+/-- Does (c) absorb `empty_group_aggregates` at `r`'s aggregates (ruling 309): each
+aggregate whose group has the option groups its rows, has no `FILTER`, and its
+argument is proved NOT NULL on its input; no window aggregate has the option. -/
+def Rel.nonEmptyAbsorbs (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
+    (T : WindowKeys) : Rel → Bool
+  | .read _ | .values _ _ => true
+  | .filter r _ | .project r _ | .emit r _ | .fetch r _ _ | .orderBy r _ | .distinct r
+  | .unnest r _ => r.nonEmptyAbsorbs cat A F T
+  | .window r _ _ fns => r.nonEmptyAbsorbs cat A F T &&
+      (WinFn.aggs fns).all fun m => !m.fn.groupOptions.contains "empty_group_aggregates"
+  | .cross a b | .unionAll a b | .join a b _ _ | .semi a b _ _ =>
+      a.nonEmptyAbsorbs cat A F T && b.nonEmptyAbsorbs cat A F T
+  | .aggregate r gs ms => r.nonEmptyAbsorbs cat A F T && ms.all fun m =>
+      !m.fn.groupOptions.contains "empty_group_aggregates" ||
+        (!gs.isEmpty && m.filter.isNone &&
+          !(m.arg.absD (r.aeval cat A F T false) (r.facts cat F T)).null)
+
+omit [Boxes.Ambient] in
+theorem canonReps_ne_nil {α : Type} [DecidableEq α] {c : α → α} {le : α → α → Bool} {l : List α}
+    (h : l ≠ []) : canonReps c le l ≠ [] := by
+  obtain ⟨x, hx⟩ := List.exists_mem_of_ne_nil l h
+  exact List.ne_nil_of_mem (classRep_mem_canonReps hx)
+
+/-- A group of a grouped aggregate is not empty. -/
+theorem aggGroups_ne_nil {gs : List Expr} {rows grp : Relation} (hg : gs.isEmpty = false)
+    (h : grp ∈ aggGroups gs rows) : grp ≠ [] := by
+  simp only [aggGroups, hg, Bool.false_eq_true, ↓reduceIte, List.mem_map] at h
+  obtain ⟨k, hk, rfl⟩ := h
+  obtain ⟨y, hy, rfl⟩ := List.mem_map.mp (canonReps_sub hk)
+  exact List.ne_nil_of_mem (List.mem_filter.mpr ⟨hy, by simp⟩)
+
+/-- A measure without a filter, whose argument is not NULL on its rows, reads a
+value of each of them. -/
+theorem Measure.inputs_ne_nil_of_notNull {m : Measure} (hf : m.filter = none) {rows : Relation}
+    (hn : ∀ row ∈ rows, m.arg.eval row ≠ .null) (hr : rows ≠ []) : m.inputs rows ≠ [] := by
+  obtain ⟨y, hy⟩ := List.exists_mem_of_ne_nil rows hr
+  have hv : m.vals rows ≠ [] := by
+    unfold Measure.vals Measure.kept
+    rw [hf]
+    exact List.ne_nil_of_mem (List.mem_filter.mpr ⟨List.mem_map_of_mem hy, by simpa using hn y hy⟩)
+  rw [Measure.inputs_eq]
+  split
+  · exact canonReps_ne_nil hv
+  · exact hv
+
+/-- **(c)** (ruling 309): where (c) absorbs `empty_group_aggregates`, no aggregate
+of `r` is in its scope on any reference result of its inputs. -/
+theorem Rel.not_hitsAll_of_nonEmpty {cat : Catalog} (hcat : cat.WF) {A : String → List AVal}
+    {F : String → List Fact}
+    (hA : ∀ t, ∀ row ∈ (cat t).rows, EnvMem (A t) row)
+    (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {T : WindowKeys} (hT : T.SoundAll cat) :
+    ∀ {r : Rel}, r.WF cat → r.closedB = true → r.nonEmptyAbsorbs cat A F T = true →
+      ¬r.HitsAll cat (InScope ["empty_group_aggregates"])
+  | .read _, _, _, _, h | .values _ _, _, _, _, h => h.elim
+  | .filter r _, hwf, hc, hn, h => by
+    rcases h with h | ⟨_, -, _, -, hh⟩
+    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hwf.1 hc hn h
+    · exact Expr.not_hits_emptyGroup hh
+  | .project r _, hwf, hc, hn, h => by
+    rcases h with h | ⟨_, -, _, -, _, -, hh⟩
+    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hwf.1 hc hn h
+    · exact Expr.not_hits_emptyGroup hh
+  | .emit r _, hwf, hc, hn, h | .orderBy r _, hwf, hc, hn, h =>
+    not_hitsAll_of_nonEmpty hcat hA hF hT (r := r) hwf.1 hc hn h
+  | .fetch r _ _, hwf, hc, hn, h | .distinct r, hwf, hc, hn, h =>
+    not_hitsAll_of_nonEmpty hcat hA hF hT (r := r) hwf hc hn h
+  | .unnest r _, hwf, hc, hn, h => not_hitsAll_of_nonEmpty hcat hA hF hT (r := r) hwf.1 hc hn h
+  | .cross a b, hwf, hc, hn, h => by
+    simp only [Rel.closedB, Rel.nonEmptyAbsorbs, Bool.and_eq_true] at hc hn
+    rcases h with h | h
+    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hwf.1 hc.1 hn.1 h
+    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hwf.2 hc.2 hn.2 h
+  | .unionAll a b, hwf, hc, hn, h => by
+    simp only [Rel.closedB, Rel.nonEmptyAbsorbs, Bool.and_eq_true] at hc hn
+    rcases h with h | h
+    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hwf.1 hc.1 hn.1 h
+    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hwf.2.1 hc.2 hn.2 h
+  | .join a b _ _, hwf, hc, hn, h | .semi a b _ _, hwf, hc, hn, h => by
+    simp only [Rel.closedB, Rel.nonEmptyAbsorbs, Bool.and_eq_true] at hc hn
+    rcases h with h | h | ⟨_, _, -, -, _, -, _, -, hh⟩
+    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hwf.1 hc.1 hn.1 h
+    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hwf.2.1 hc.2 hn.2 h
+    · exact Expr.not_hits_emptyGroup hh
+  | .window r _ _ fns, hwf, hc, hn, h => by
+    simp only [Rel.nonEmptyAbsorbs, Bool.and_eq_true, List.all_eq_true] at hn
+    rcases h with h | ⟨_, -, m, hm, _, -, ⟨rw, hr, gos, hg, o, ho, hoos, -⟩⟩
+    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hwf.1 hc hn.1 h
+    · have := hn.2 m hm
+      rw [AggFn.groupOptions_eq hr hg] at this
+      rw [List.mem_singleton.mp hoos] at ho
+      simp at this
+      exact this ho
+  | .aggregate r gs ms, hwf, hc, hn, h => by
+    simp only [Rel.closedB, Rel.nonEmptyAbsorbs, Bool.and_eq_true, List.all_eq_true] at hc hn
+    rcases h with h | ⟨i, hi, ⟨_, -, _, -, hh⟩ | ⟨m, hm, s, ⟨grp, hgrp, hp⟩, hh⟩⟩
+    · exact not_hitsAll_of_nonEmpty hcat hA hF hT hwf.1 hc.1 hn.1 h
+    · exact Expr.not_hits_emptyGroup hh
+    · obtain ⟨rw, hr, gos, hg, o, ho, hoos, hs⟩ := hh
+      rw [List.mem_singleton.mp hoos] at ho hs
+      have hab := hn.2 m hm
+      simp only [AggFn.groupOptions_eq hr hg, List.contains_iff_mem.mpr ho, Bool.not_true,
+        Bool.false_or, Bool.and_eq_true, Bool.not_eq_true', Option.isNone_iff_eq_none,
+        List.isEmpty_eq_false_iff] at hab
+      obtain ⟨⟨hge, hf⟩, hnull⟩ := hab
+      have hoa := Rel.allowed_orderAllowed hc.1 hi
+      have hnn : ∀ row ∈ grp, m.arg.eval row ≠ .null := fun row hrow he => by
+        have hy := mem_of_mem_aggGroups hgrp hrow
+        have hmem := Expr.absD_sound
+          (Rel.aeval_sound_allSz hcat hA hF hT (sz := false) hwf.1 (by simp) hoa row hy)
+          (Rel.facts_sound_all hcat hF hT hwf.1 hoa row hy) (KsHold.nil row) m.arg
+        rw [he] at hmem
+        simp [AVal.Mem, AVal.MemR, hnull] at hmem
+      have hne := Measure.inputs_ne_nil_of_notNull hf hnn (aggGroups_ne_nil (by simpa using hge) hgrp)
+      have hne' : m.inputs s ≠ [] := fun h0 =>
+        hne (List.Perm.eq_nil ((Measure.inputs_perm m hp).symm.trans (h0 ▸ .refl _)))
+      simp [optionScope, List.isEmpty_iff, hne'] at hs
+
+/-! ## Unreached options, together -/
+
+/-- Calls in the scope of `os ++ os'` are in one or the other's. -/
+theorem Expr.hits_append {os os' : List String} :
+    ∀ {e : Expr} {row : Row}, e.Hits (InScope (os ++ os')) row →
+      e.Hits (InScope os) row ∨ e.Hits (InScope os') row
+  | .lit _, _, h | .field _, _, h => h.elim
+  | .un f a, row, h => by
+    rcases h with h | ⟨r, hr, gos, hg, o, ho, hoo, hs⟩
+    · exact (hits_append h).imp .inl .inl
+    · rcases List.mem_append.mp hoo with hoo | hoo
+      · exact .inl (.inr ⟨r, hr, gos, hg, o, ho, hoo, hs⟩)
+      · exact .inr (.inr ⟨r, hr, gos, hg, o, ho, hoo, hs⟩)
+  | .bin f a b, row, h => by
+    rcases h with h | h | ⟨r, hr, gos, hg, o, ho, hoo, hs⟩
+    · exact (hits_append h).imp .inl .inl
+    · exact (hits_append h).imp (.inr ∘ .inl) (.inr ∘ .inl)
+    · rcases List.mem_append.mp hoo with hoo | hoo
+      · exact .inl (.inr (.inr ⟨r, hr, gos, hg, o, ho, hoo, hs⟩))
+      · exact .inr (.inr (.inr ⟨r, hr, gos, hg, o, ho, hoo, hs⟩))
+  | .ifThen c t e, row, h => by
+    simp only [Expr.Hits] at h ⊢
+    rcases h with h | h
+    · exact (hits_append h).imp .inl .inl
+    · split at h
+      · next hc => simp only [hc, ↓reduceIte]; exact (hits_append h).imp .inr .inr
+      · next hc => simp only [hc, Bool.false_eq_true, ↓reduceIte]; exact (hits_append h).imp .inr .inr
+  | .hof _ l b, row, h => by
+    simp only [Expr.Hits] at h ⊢
+    rcases h with h | ⟨x, hx, h⟩
+    · exact (hits_append h).imp .inl .inl
+    · exact (hits_append h).imp (fun h => .inr ⟨x, hx, h⟩) (fun h => .inr ⟨x, hx, h⟩)
+
+theorem InScope.append {os os' : List String} {c : Ctor} {args : List Value}
+    (h : InScope (os ++ os') c args) : InScope os c args ∨ InScope os' c args := by
+  obtain ⟨r, hr, gos, hg, o, ho, hoo, hs⟩ := h
+  rcases List.mem_append.mp hoo with hoo | hoo
+  · exact .inl ⟨r, hr, gos, hg, o, ho, hoo, hs⟩
+  · exact .inr ⟨r, hr, gos, hg, o, ho, hoo, hs⟩
+
+/-- **Unreached by parts**: a plan unreached at `os` and at `os'` is unreached at both. -/
+theorem Rel.not_hitsAll_append {cat : Catalog} {os os' : List String} :
+    ∀ {r : Rel}, ¬r.HitsAll cat (InScope os) → ¬r.HitsAll cat (InScope os') →
+      ¬r.HitsAll cat (InScope (os ++ os'))
+  | .read _, _, _, h | .values _ _, _, _, h => h.elim
+  | .filter r _, h1, h2, h | .project r _, h1, h2, h => by
+    rcases h with h | ⟨i, hi, rest⟩
+    · exact not_hitsAll_append (r := r) (fun h' => h1 (.inl h')) (fun h' => h2 (.inl h')) h
+    · first
+      | (obtain ⟨row, hrow, hh⟩ := rest
+         rcases Expr.hits_append hh with hh | hh
+         · exact h1 (.inr ⟨i, hi, row, hrow, hh⟩)
+         · exact h2 (.inr ⟨i, hi, row, hrow, hh⟩))
+      | (obtain ⟨row, hrow, e, he, hh⟩ := rest
+         rcases Expr.hits_append hh with hh | hh
+         · exact h1 (.inr ⟨i, hi, row, hrow, e, he, hh⟩)
+         · exact h2 (.inr ⟨i, hi, row, hrow, e, he, hh⟩))
+  | .emit r _, h1, h2, h | .fetch r _ _, h1, h2, h | .orderBy r _, h1, h2, h
+  | .distinct r, h1, h2, h | .unnest r _, h1, h2, h => not_hitsAll_append (r := r) h1 h2 h
+  | .cross a b, h1, h2, h | .unionAll a b, h1, h2, h => by
+    rcases h with h | h
+    · exact not_hitsAll_append (r := a) (fun h' => h1 (.inl h')) (fun h' => h2 (.inl h')) h
+    · exact not_hitsAll_append (r := b) (fun h' => h1 (.inr h')) (fun h' => h2 (.inr h')) h
+  | .join a b _ _, h1, h2, h | .semi a b _ _, h1, h2, h => by
+    rcases h with h | h | ⟨x, y, hx, hy, xr, hxr, yr, hyr, hh⟩
+    · exact not_hitsAll_append (r := a) (fun h' => h1 (.inl h')) (fun h' => h2 (.inl h')) h
+    · exact not_hitsAll_append (r := b) (fun h' => h1 (.inr (.inl h'))) (fun h' => h2 (.inr (.inl h'))) h
+    · rcases Expr.hits_append hh with hh | hh
+      · exact h1 (.inr (.inr ⟨x, y, hx, hy, xr, hxr, yr, hyr, hh⟩))
+      · exact h2 (.inr (.inr ⟨x, y, hx, hy, xr, hxr, yr, hyr, hh⟩))
+  | .window r _ _ _, h1, h2, h => by
+    rcases h with h | ⟨i, hi, m, hm, s, hs, hh⟩
+    · exact not_hitsAll_append (r := r) (fun h' => h1 (.inl h')) (fun h' => h2 (.inl h')) h
+    · rcases InScope.append hh with hh | hh
+      · exact h1 (.inr ⟨i, hi, m, hm, s, hs, hh⟩)
+      · exact h2 (.inr ⟨i, hi, m, hm, s, hs, hh⟩)
+  | .aggregate r _ _, h1, h2, h => by
+    rcases h with h | ⟨i, hi, ⟨row, hrow, e, he, hh⟩ | ⟨m, hm, s, hg, hh⟩⟩
+    · exact not_hitsAll_append (r := r) (fun h' => h1 (.inl h')) (fun h' => h2 (.inl h')) h
+    · rcases Expr.hits_append hh with hh | hh
+      · exact h1 (.inr ⟨i, hi, .inl ⟨row, hrow, e, he, hh⟩⟩)
+      · exact h2 (.inr ⟨i, hi, .inl ⟨row, hrow, e, he, hh⟩⟩)
+    · rcases InScope.append hh with hh | hh
+      · exact h1 (.inr ⟨i, hi, .inr ⟨m, hm, s, hg, hh⟩⟩)
+      · exact h2 (.inr ⟨i, hi, .inr ⟨m, hm, s, hg, hh⟩⟩)
+
 end Substrait
