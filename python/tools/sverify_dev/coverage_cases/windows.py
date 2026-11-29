@@ -151,15 +151,14 @@ CASES: list[Case] = [
     ),
 ]
 
+#: Snowflake's profile is out of tree.
+OUT_OF_TREE = {"snowflake": "Snowflake is out of tree"}
 REFUSED: dict[str, dict[str, str]] = {
     # From the row to the partition's end: quadratically many values, 14
     # times the output at 10⁴ rows on Polars (`Windows.framewise`).
-    "group_concat over a window": {
-        "polars": "grows with its partition",
-        "snowflake": "Snowflake is out of tree",
-    },
-    "stddev over group": {"snowflake": "Snowflake is out of tree"},
-    "rolling variance (rows)": {"snowflake": "Snowflake is out of tree"},
+    "group_concat over a window": {**OUT_OF_TREE, "polars": "grows with its partition"},
+    "stddev over group": OUT_OF_TREE,
+    "rolling variance (rows)": OUT_OF_TREE,
 }
 
 
