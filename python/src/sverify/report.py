@@ -137,11 +137,11 @@ UnprovedReason = Literal[
 @dataclass(frozen=True)
 class Meaning:
     """The verdict on the plan's meaning under an engine's own profile
-    (`verify(semantics="polars")`, #2545). The reference's proof carries over
-    where every option the plan reads is within the reference on that engine,
-    or is one where the engine's value never matters for this plan (`bases`).
-    The report's other verdicts, and every run, rest on the portable route
-    until the engine runs its own semantics natively (ruling 308, V1)."""
+    (`verify(semantics="polars")`). The proof under the portable semantics
+    carries over where every option the plan reads is within it on that
+    engine, or is one where the engine's value never matters for this plan
+    (`bases`). The report's other verdicts, and every run, rest on the
+    portable route ([engine profiles](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/engine-profiles.md))."""
 
     profile: str
     """The engine whose profile the plan's meaning is under."""
@@ -661,7 +661,7 @@ class Report:
     of a group (#219)."""
     meaning: Meaning | None = None
     """Under an engine's own profile (`verify(semantics="polars")`), the verdict
-    on the plan's meaning there (#2545). None under every other semantics."""
+    on the plan's meaning there. None under every other semantics."""
     semantics: Semantics = "portable"
     """The profile the report is under (`verify(semantics=...)`):
     `"portable"`, sverify's portable semantics (the reference profile); `"duckdb"`, what DuckDB

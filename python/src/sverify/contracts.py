@@ -540,8 +540,8 @@ def verify(
             (None), it is `"duckdb"` for a transformation whose SQL is all
             `sv.sql(..., semantics="duckdb")`, else `"portable"`.
             `"polars"` and `"spark"` name the engine's own profile: the
-            report's `meaning` is the verdict under it (#2545), and the
-            rest of the report is the portable route's, which runs rest on
+            report's `meaning` is the verdict under it, and the rest of the
+            report is the portable route's, which runs rest on
             (`Report.semantics` is `"portable"`).
             `"substrait"` checks an Ibis transformation under Substrait's
             own semantics (`Profile.substrait`): the proof under the
