@@ -885,6 +885,9 @@ of their results (`IntConv.dbl`, `DecToDouble.dbl`). No result changes. A
 lowering entry may rely on it where the engine's function differs from the
 reference's only on codes that are no doubles (Spark's `floor` and `ceil`).
 
+Amended 2026-11-29 by the maintainer (ruling 300): the correction's "values stay raw, a scalar operation gives IEEE's result" is `Rel.eval`'s rule, not a promise. The promise is the class ([D47](#d47-raise-value-or-open-where-engines-differ)'s rule 1, as amended). Canon at identity boundaries is unchanged.
+
+
 ### D32. Calendar functions work on the reference's timestamps, 0001 to 9999
 
 Decided 2026-11-08 (signed off by the maintainer, reviewed by the theory
@@ -1128,6 +1131,9 @@ input and output" and give `1.0 / -0.0 = inf`. D31's correction of
 boundaries, values stay raw, and the code follows it (`Expr.lean`'s
 `fdivIeee` is `FloatCode.fdiv`). The text above is D31's rule; the decision
 keeps its number.
+
+Amended 2026-11-29 by the maintainer (ruling 300): where this decision gives a scalar operation IEEE's result, that is `Rel.eval`'s rule. The promise is the class ([D47](#d47-raise-value-or-open-where-engines-differ)'s rule 1, as amended). One zero and one NaN at identity boundaries are unchanged.
+
 
 ### D37. No operation creates a NaN
 
@@ -1562,8 +1568,9 @@ Both levels are proved. The exact level is `Rel.detPlan`
 order. The class level is `Rel.detClass` (`check_class_determined_sound`):
 every allowed result is `Rel.eval`'s up to row order and `Row.canon`. A plan
 where an expression reads a picked value and can tell the members apart
-(`atan2`, a cast to a string) is not determined at the class level, and the
-report names the expression.
+(IEEE division's divisor, `power`'s base at a negative exponent, `atan2`'s
+arguments: the readers D47's amended rule 1 names and its `#guard` lists) is not
+determined at the class level, and the report names the expression.
 
 Tie order, tie picks and an unordered `FETCH` are open at both levels
 ([D24](#d24-tie-order-is-open-and-determinism-is-proved) unchanged).
