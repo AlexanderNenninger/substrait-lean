@@ -154,14 +154,25 @@ def test_division_states_its_meaning():
     query = "SELECT amount / qty AS r, amount // qty AS q FROM orders"
     duck, ref = (lift(query, SCHEMAS, s).plan for s in ("duckdb", "portable"))
     zero = {"name": "on_division_by_zero"}
-    # `/` divides doubles: by zero DuckDB gives inf, the reference raises (its
-    # proved template keeps the function's default, an error).
-    assert options(duck, "divide")[0] == [{**zero, "preference": ["IEEE"]}]
+    # `/` of integers gives a double: by zero DuckDB gives NaN or ±inf, which the
+    # lift writes as branches of its own (D76), so its division keeps the
+    # default, an error, as the reference's proved template does.
+    assert options(duck, "divide")[0] == []
     assert options(ref, "divide")[0] == []
     # `//` divides integers, and raises by zero in both.
     for plan in (duck, ref):
         assert {**zero, "preference": ["ERROR"]} in options(plan, "divide")[1]
     assert lift(query, SCHEMAS).schema == ibis.schema({"r": "float64", "q": "int64"})
+
+
+def test_double_division_states_ieee_under_duckdb():
+    """`/` of doubles keeps `on_division_by_zero = IEEE` under DuckDB's semantics:
+    D76's division half waits for a ruling (#2787)."""
+    query = "SELECT CAST(amount AS DOUBLE) / CAST(qty AS DOUBLE) AS r FROM orders"
+    duck, ref = (lift(query, SCHEMAS, s).plan for s in ("duckdb", "portable"))
+    zero = {"name": "on_division_by_zero"}
+    assert options(duck, "divide") == [[{**zero, "preference": ["IEEE"]}]]
+    assert options(ref, "divide") == [[]]
 
 
 def test_nested_double_arithmetic_lifts_to_a_linear_plan():
