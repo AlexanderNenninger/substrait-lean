@@ -274,6 +274,39 @@ def test_refuse_names_the_gap(case: str) -> None:
         _gap_report(case).to_substrait(shims="refuse")
 
 
+def _calls(node: object, names: dict[int, str]) -> list[str]:
+    """The functions `node` calls, by name, one entry per call."""
+    if isinstance(node, list):
+        return [n for v in node for n in _calls(v, names)]
+    if not isinstance(node, dict):
+        return []
+    here = []
+    if "scalarFunction" in node:
+        here = [names[node["scalarFunction"]["functionReference"]].split(":")[0]]
+    return here + [n for v in node.values() for n in _calls(v, names)]
+
+
+def test_each_double_operation_is_made_canonical_once() -> None:
+    """ST-4's canonical form wraps a double operation once, also where the
+    shims make the export type the plan a second time (#2743): `x · 1.5` and
+    `x · 1.5 · 1.5` come out with one `if is_nan(y) then NaN else y` per
+    multiplication, `y` written in its test and in its `else`."""
+    t = ibis.table({"id": "int64", "x": "float64"}, name="t")
+    for depth in (1, 2):
+        e = t.x
+        for _level in range(depth):
+            e = e * 1.5
+        plan = read(_verify(t.select(y=e), {"t": [t.x >= 0, t.x < 1]}).to_substrait()).plan
+        names = {
+            x["extensionFunction"]["functionAnchor"]: x["extensionFunction"]["name"]
+            for x in plan["extensions"]
+        }
+        calls = _calls(plan["relations"], names)
+        assert json.dumps(plan["relations"]).count('"ifThen"') == depth
+        assert calls.count("is_nan") == depth
+        assert calls.count("multiply") == 2 * depth
+
+
 def test_gaps_where_the_reference_raises_need_no_shim() -> None:
     """ST-1: the reference raises on a shift count outside [0, 63], and the
     proof rules it out: every mode exports, with the choice unexercised."""

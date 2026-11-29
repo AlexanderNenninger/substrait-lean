@@ -2607,7 +2607,10 @@ class _Lift:
             v = e.value
             if v is not None:
                 if t.is_float64():
-                    v = float(v)
+                    # A DECIMAL has one zero, so its cast is `+0.0`, as DuckDB's is
+                    # (duckdb-literal-sign): Python's `Decimal('-0.0')` keeps a sign
+                    # the type has not, which `+ 0.0` drops (#2799).
+                    v = float(v) + 0.0 if isinstance(v, Decimal) else float(v)
                 elif t.is_float32():
                     # The checker folds the cast, rounding once as DuckDB does, or
                     # refuses where it cannot (ruling 186 P3, `castConst`).

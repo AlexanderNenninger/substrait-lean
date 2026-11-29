@@ -1,0 +1,24 @@
+{
+  "id": "DD-23",
+  "project": "duckdb",
+  "kind": "bug",
+  "version": "2.0.0",
+  "status": "unverified",
+  "status_note": "Seen on DuckDB 2.0.0 with the unity_catalog extension and MinIO; not run in this sweep, which had no catalog server. duckdb/unity_catalog#116 (open) is about vending on non-AWS clouds, not the endpoint.",
+  "summary": "The unity_catalog extension ignores the `endpoint_url` the catalog vends with temporary credentials: its internal secret `__internal_uc_<id>` sends reads to AWS, which fail with `InvalidAccessKeyId` on MinIO or another S3-compatible store.",
+  "repro": "Attach a Unity Catalog whose tables live on MinIO and read one: `InvalidAccessKeyId` from AWS. Setting the global `s3_endpoint`, `s3_url_style` and `s3_use_ssl` makes it work.",
+  "handling": "sverify sets the global S3 settings (the engine fact).",
+  "found_by": "the upstream-bug sweep of 2026-11-29: engine fact duckdb-IO2",
+  "facts": [
+    "duckdb-IO2"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "duckdb": "2.0.0"
+      },
+      "note": "from the fact's probe; not rerun here (no catalog server)"
+    }
+  ]
+}

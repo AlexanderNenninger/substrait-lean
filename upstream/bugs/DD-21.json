@@ -1,0 +1,33 @@
+{
+  "id": "DD-21",
+  "project": "duckdb",
+  "kind": "bug",
+  "version": "2.0.0",
+  "status": "fixed upstream",
+  "status_note": "Reproduces on DuckDB 2.0.0; fixed in 2.0.1, the release uv.lock pins.",
+  "fixed_in": "2.0.1",
+  "summary": "On 2.0.0 `TRY_CAST` of a JSON value to a `MAP` whose key does not convert raised `Conversion Error: Failed to cast value to numerical … Cannot default to NULL, because map keys cannot be NULL`; the cast page says `TRY_CAST` gives NULL on failure. 2.0.1 gives NULL.",
+  "repro": "```sql\nSELECT TRY_CAST('{\"x\":1}'::JSON AS MAP(INTEGER, INTEGER));\n-- 2.0.0: Conversion Error … map keys cannot be NULL\n-- 2.0.1: NULL\n```",
+  "handling": "Nothing to work around on 2.0.1. The engine fact read this from source; the repro confirms it.",
+  "found_by": "the upstream-bug sweep of 2026-11-29: engine fact duckdb-exec-try",
+  "files": [],
+  "facts": [
+    "duckdb-exec-try"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "duckdb": "2.0.0"
+      },
+      "note": "the repro raises or gives the old value"
+    },
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "duckdb": "2.0.1"
+      },
+      "note": "the repro gives the fixed value"
+    }
+  ]
+}

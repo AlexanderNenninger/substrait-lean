@@ -39,7 +39,12 @@ DIRECTORIES = {
 }
 _FIXTURES = (*DIRECTORIES, "project_config_update")
 #: Pytest's own fixtures the project fixtures may ask for, with a stand-in.
-_STAND_INS = {"unique_schema": "replay", "test_config": {}, "dbt_profile_target": {}}
+_STAND_INS = {
+    "unique_schema": "replay",
+    "test_config": {},
+    "dbt_profile_target": {},
+    "logs_dir": "logs",
+}
 
 
 @dataclass

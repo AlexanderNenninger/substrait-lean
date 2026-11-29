@@ -145,3 +145,52 @@ def test_an_unsound_entry_fails_however_the_ledger_reads(monkeypatch, tmp_path) 
     fresh["results"]["t"].pop("unsound")
     assert replay.main(["dbt-utils", "--check"]) == 1  # the outcome changed: a warning
     assert source.name == "dbt-utils"
+
+
+def test_a_project_dbt_refuses_names_dbt_s_error_without_its_path(tmp_path) -> None:
+    """A project dbt cannot parse is listed with dbt's own first error, and
+    without the temporary path, so a re-recorded ledger only changes where
+    the reason does."""
+    project = tmp_path / "case"
+    out = (
+        "12:00:01  Running with dbt=1.12.6\n"
+        "12:00:02  Encountered an error:\nParsing Error\n"
+        f"  Invalid test config in {project}/models/x.yml\n"
+    )
+    assert (
+        replay.dbt_error(out, project)
+        == "Parsing Error: Invalid test config in <project>/models/x.yml"
+    )
+    # A wrapper that ends in an error's kind: the next line gives the cause.
+    nested = "Parsing Error\n  Error reading replay: schema.yml - Runtime Error\n    Syntax error\n"
+    assert replay.dbt_error(nested, project) == (
+        "Parsing Error: Error reading replay: schema.yml - Runtime Error: Syntax error"
+    )
+    # Colours and timestamps are not part of the reason.
+    coloured = "\x1b[0m10:12:13  Runtime Error in model m (models/m.sql)\n"
+    assert replay.dbt_error(coloured, project) == "Runtime Error in model m (models/m.sql)"
+    assert replay.dbt_error("12:00:01  Running with dbt=1.12.6\n", project) == "no manifest written"
+    e = ValueError(f"no {tmp_path}/case/target/manifest.json: run dbt in {tmp_path}/case")
+    assert str(tmp_path) not in replay._unpathed(e, str(tmp_path))
+
+
+def test_dbt_runs_under_the_source_s_environment_and_vars(monkeypatch, tmp_path) -> None:
+    """dbt-core's sources tests read a schema from an environment variable and
+    `--vars` their fixtures set: the replay passes the source's own."""
+    seen = {}
+
+    def fake(cmd, **kw):
+        seen.update(cmd=cmd, env=kw.get("env"))
+        return replay.subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(replay.subprocess, "run", fake)
+    source = replay.SOURCES["dbt-core"]
+    replay._dbt(tmp_path, "build", source=source)
+    assert seen["env"]["DBT_TEST_SCHEMA_NAME_VARIABLE"] == "test_run_schema"
+    i = seen["cmd"].index("--vars")
+    assert json.loads(seen["cmd"][i + 1]) == {
+        "test_run_schema": "main",
+        "test_loaded_at": '"updated_at"',
+    }
+    replay._dbt(tmp_path, "deps")
+    assert "--vars" not in seen["cmd"] and seen["env"] is None

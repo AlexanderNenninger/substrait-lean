@@ -3,10 +3,12 @@ import Sverify.Engines.Entry
 import Sverify.Engines.Generated
 import Sverify.Engines.Lowering
 import Sverify.Engines.LoweringRaises
+import Sverify.Engines.LoweringBounds
 import Sverify.Engines.LoweringExport
 import Sverify.Engines.LoweringGuards
 import Sverify.Engines.LoweringHint
 import Sverify.Engines.LoweringSearch
+import Sverify.Engines.LiftLemmas
 import Sverify.Engines.LiftSearch
 import Sverify.Engines.NoDouble
 import Sverify.Engines.OpenSums

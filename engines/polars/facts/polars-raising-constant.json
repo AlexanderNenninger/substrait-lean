@@ -1,0 +1,62 @@
+{
+  "id": "polars-raising-constant",
+  "engine": "polars",
+  "engine_version": "2.1.0",
+  "title": "A raising constant raises in any `when/then` branch, on any data, an empty frame included",
+  "verdict": "agrees with the reference: a constant subexpression that raises raises the whole query",
+  "area": "errors",
+  "options": [
+    "evaluation_order"
+  ],
+  "constructs": [
+    "when",
+    "then",
+    "otherwise",
+    "cast",
+    "group_by",
+    "over"
+  ],
+  "settings": {
+    "engine": [
+      "in-memory",
+      "streaming"
+    ]
+  },
+  "description": [
+    "A strict cast of a string literal that fails, `pl.lit('a').cast(pl.Int32)`, raises the query wherever it sits in a `when/then/otherwise`: as a later `when` condition after a branch every row takes, as a `then` or `otherwise` branch no row takes, in a `select`, under `group_by().agg` and under `over()`, on both engines, and on an empty frame.",
+    "This is the branch whose inputs are only literals that polars-exec-when-eager records as unmasked: Polars evaluates it once for the query, not per row, so no row's condition reaches it."
+  ],
+  "reference": "The reference counts a constant subexpression that raises as raising for the whole plan, in any `CASE` branch and on an empty table too (D21, `Rel.constIssues`, ruling 303). Polars gives the same: no precondition could rule the error out, since it depends on no row.",
+  "status": "no-finding",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#754 docs session, for ruling 303",
+      "evidence": [
+        {
+          "sql": "pl.LazyFrame({'g': [1, 1, 2], 'x': [1, 2, 3]}).select(pl.when(pl.col('x') > 0).then(1).when(pl.lit('a').cast(pl.Int32) == 1).then(2)).collect(engine=E), E in {'in-memory', 'streaming'}",
+          "observed": "InvalidOperationError: conversion from `str` to `i32` failed in column 'scalar' for 1 out of 1 values: [\"a\"]"
+        },
+        {
+          "sql": "pl.LazyFrame({'g': [1, 1, 2], 'x': [1, 2, 3]}).select(pl.when(pl.col('x') < 0).then(pl.lit('a').cast(pl.Int32)).otherwise(0)).collect(engine=E)",
+          "observed": "InvalidOperationError: conversion from `str` to `i32` failed in column 'scalar' for 1 out of 1 values: [\"a\"]"
+        },
+        {
+          "sql": "pl.LazyFrame({'g': [1, 1, 2], 'x': [1, 2, 3]}).select(pl.when(pl.col('x') > 0).then(1).otherwise(pl.lit('a').cast(pl.Int32))).collect(engine=E)",
+          "observed": "InvalidOperationError: conversion from `str` to `i32` failed in column 'scalar' for 1 out of 1 values: [\"a\"]"
+        },
+        {
+          "sql": "the three expressions as .sum() under group_by('g').agg(...) and as .sum().over('g'), on both engines",
+          "observed": "InvalidOperationError: conversion from `str` to `i32` failed in column 'scalar' for 1 out of 1 values: [\"a\"]"
+        },
+        {
+          "sql": "every case above on an empty frame (schema g: Int64, x: Int64)",
+          "observed": "InvalidOperationError: conversion from `str` to `i32` failed in column 'scalar' for 1 out of 1 values: [\"a\"]"
+        }
+      ],
+      "notes": "36 runs (3 expressions × select, group_by().agg, over() × a frame where every row takes the first branch and an empty frame × in-memory and streaming); every one raised with the error above. Polars 2.1.0, the version python/uv.lock pins."
+    }
+  ]
+}

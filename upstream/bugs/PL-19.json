@@ -1,0 +1,26 @@
+{
+  "id": "PL-19",
+  "project": "polars",
+  "kind": "bug",
+  "version": "2.1.0",
+  "status": "unverified",
+  "status_note": "Reproduced on Polars 2.1.0, the release uv.lock pins; not checked on the latest release (2.2.0). No upstream issue found; pola-rs/polars#31066 (open) handles other time-unit edge cases at ingest.",
+  "title": "Widening a timestamp's unit multiplies without an overflow check: the count wraps, or a cast panics",
+  "summary": "Reading an Arrow `timestamp[s]` holding 2^62 gives a `Datetime(\"ms\")`, and a cast of it to `Datetime(\"us\")` gives the physical value 0: the count is multiplied by 1000 with no check and wraps. Casting a `Datetime(\"ms\")` of 2^62 to `Datetime(\"us\")` in an expression panics instead (`PanicException: invalid or out-of-range datetime`). DuckDB raises a Conversion Error.",
+  "repro": "```python\nimport polars as pl, pyarrow as pa\ndf = pl.from_arrow(pa.table({'v': pa.array([2**62], pa.timestamp('s'))}))  # Datetime('ms')\ndf.select(pl.col('v').cast(pl.Datetime('us')).to_physical()).item()   # 0\npl.DataFrame({'v': [2**62]}).select(pl.col('v').cast(pl.Datetime('ms')).cast(pl.Datetime('us')))\n# PanicException: invalid or out-of-range datetime\n```",
+  "handling": "sverify's Polars scans check the range before widening (the engine fact).",
+  "found_by": "the upstream-bug sweep of 2026-11-29: engine fact polars-ts-widen-wraps",
+  "facts": [
+    "polars-ts-widen-wraps"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "polars": "2.1.0",
+        "pyarrow": "26.0.1"
+      },
+      "note": "both forms of the repro"
+    }
+  ]
+}

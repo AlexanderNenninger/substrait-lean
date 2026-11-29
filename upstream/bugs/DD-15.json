@@ -1,0 +1,36 @@
+{
+  "id": "DD-15",
+  "project": "duckdb",
+  "kind": "bug",
+  "version": "2.0.0–2.0.1",
+  "status": "not a bug",
+  "status_note": "Intended: DuckDB's narrowing casts round to the nearest unit, ties away from the epoch (`Timestamp::GetEpochRounded`, \"Round away from the epoch\"; its test `test_timestamp_round_to_lower_precision_overflow`). The first reading, truncation toward zero for `TIMESTAMP_NS` and a floor for `TIMESTAMP_S`, came from probes whose values cannot tell rounding apart from either. Checked on DuckDB 2.0.1.",
+  "title": "Narrowing timestamp casts round half away from the epoch, unlike `date_trunc`, which floors",
+  "summary": "Every narrowing timestamp cast (`TIMESTAMP_NS` to `TIMESTAMP` or `TIMESTAMP_MS`, `TIMESTAMP` to `TIMESTAMP_MS` or `TIMESTAMP_S`, `TIMESTAMP_MS` to `TIMESTAMP_S`) rounds to the nearest unit, ties away from 1970-01-01: 00:00:00.5 becomes 00:00:01 and 1969-12-31 23:59:59.5 becomes 23:59:59. `date_trunc` floors. It is an engine fact, not a defect.",
+  "repro": "```sql\nSELECT CAST(x AS TIMESTAMP_S)::VARCHAR, date_trunc('second', x)::VARCHAR\nFROM (VALUES (TIMESTAMP '1970-01-01 00:00:00.5'), (TIMESTAMP '1970-01-01 00:00:00.4'), (TIMESTAMP '1969-12-31 23:59:59.6')) v(x);\n-- 1970-01-01 00:00:01 | 1970-01-01 00:00:00\n-- 1970-01-01 00:00:00 | 1970-01-01 00:00:00\n-- 1970-01-01 00:00:00 | 1969-12-31 23:59:59\n```",
+  "handling": "The SQL lift refuses a cast to `TIMESTAMP_S` or `TIMESTAMP_MS` (`sql_lift/casts.py`) and names `date_trunc`, the reference's floor (D61).",
+  "found_by": "the upstream-bug sweep of 2026-11-29: engine fact duckdb-ts-narrow-toward-zero",
+  "facts": [
+    "duckdb-ts-narrow-rounds"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "duckdb": "2.0.1"
+      },
+      "note": "the repro on 2.0.1 and 2.0.0"
+    },
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "duckdb": "2.0.1"
+      },
+      "note": "the rounding probes in the fact's 2026-11-29 provenance; https://github.com/duckdb/duckdb/blob/v2.0.1/src/common/types/timestamp.cpp#L536-L548"
+    }
+  ],
+  "files": [
+    "python/src/sverify/sql_lift/casts.py",
+    "engines/duckdb/facts/duckdb-ts-narrow-rounds.json"
+  ]
+}

@@ -53,7 +53,8 @@ def test_round_to_digits_gives_the_models_zero_on_spark(d: int) -> None:
     """Ruling 292: a non-zero value that rounds to zero is `0.0`, as the model's
     `round(x, d)` gives it, and where `10^|d|` is infinite every finite input is `0.0`,
     `-0.0` included (E3). Elsewhere the input `-0.0` is left out: Spark's `ROUND` gives
-    `0.0` there, where the model keeps `-0.0` (#2685)."""
+    `0.0` there, where the model keeps `-0.0`, a row within an open class (ruling 298,
+    `Spark.roundOwn`)."""
     expr = T.select(T.k, v=X.round(d))
     rows = [(0, -0.004), (1, 0.004), (2, -4.0), (3, 0.0), (4, -0.4), (5, 1.5), (6, -42.0)]
     if d < -308:

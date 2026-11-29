@@ -55,7 +55,7 @@ POINTS: dict[str, tuple[str, str]] = {
         "reading an Iceberg source's snapshots",
     ),
     # The engine.
-    "engine.run": ("sverify.incremental.run_plan", "the engine running a plan"),
+    "engine.run": ("sverify.incremental._run", "the engine running a plan"),
     # The pipeline's own state, in the process.
     "state.apply": (
         "sverify_duckdb.DuckDBStore.apply",

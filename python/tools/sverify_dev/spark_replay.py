@@ -365,7 +365,7 @@ def _query_table(session: Session, body: Any, *, view: bool) -> Table:
     Raises:
         ValueError: SQLGlot's text of the query parses to another tree: its
             Spark generator drops some functions (`parse_json(s)` prints
-            as `s`), so the text would mean another query.
+            as `s`, SG-17), so the text would mean another query.
     """
     import ibis
     import sqlglot as sg

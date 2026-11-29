@@ -426,6 +426,21 @@ def issues(*vals: Val) -> tuple[Issue, ...]:
     return tuple(i for v in vals for i in v.issues)
 
 
+def null_everywhere(v: Val) -> bool:
+    """Is `v` NULL on every row: an untyped NULL, or a NULL literal?"""
+    return v.dtype == pl.Null or v.expr.meta.eq(pl.lit(None, v.dtype))
+
+
+def compare(name: str, a: Val, b: Val, x: pl.Expr, y: pl.Expr) -> Val:
+    """`a = b` (`name` "equal") or `a < b` ("lt"), compared as `x` and `y`. Where
+    an operand is NULL on every row it is NULL, written as a literal: Polars
+    rewrites `x == NULL` to `repeat(NULL, count(x))`, which the streaming
+    engine's zip node rejects when `x` is scalar per morsel (PL-24)."""
+    if null_everywhere(a) or null_everywhere(b):
+        return Val(pl.lit(None, pl.Boolean), pl.Boolean, issues(a, b))
+    return Val(x == y if name == "equal" else x < y, pl.Boolean, issues(a, b))
+
+
 def issue(when: pl.Expr, kind: type[RuntimeIssue], message: str) -> Issue:
     return Issue(when.fill_null(False), kind, message)
 
@@ -1287,8 +1302,7 @@ class Exprs:
             case (("equal" | "lt"), [a, b], _):
                 # Polars compares decimals of any scales, and with integers,
                 # exactly (polars-decimal-compare).
-                x, y = a.expr, b.expr
-                return Val(x == y if name == "equal" else x < y, pl.Boolean, issues(a, b))
+                return compare(name, a, b, a.expr, b.expr)
             case "is_null", [a], _:
                 return self.unary(name, a)
         raise Unsupported(f"{name} of DECIMAL is not yet supported on Polars")
@@ -1869,7 +1883,7 @@ class Exprs:
             if name == "lt" and t not in (*ORDERED, pl.Null):
                 raise Unsupported(f"lt of {t}")
             ka, kb = ordered(relabel(a.expr, ta, t), t), ordered(relabel(b.expr, tb, t), t)
-            return Val(ka == kb if name == "equal" else ka < kb, pl.Boolean, issues(a, b))
+            return compare(name, a, b, ka, kb)
         raise Unsupported(f"unsupported function {name}/2 on {[ta, tb]}")
 
     def pick_leaves(self, name: str, arg_js: list) -> list:
@@ -2445,14 +2459,27 @@ class Windows:
     - `FIRST_VALUE`, `LAST_VALUE`, `NTH_VALUE`: the value at a position.
     """
 
-    def __init__(self, lf: pl.LazyFrame, dtypes: list[DType], part: list[pl.Expr], sort: list):
+    def __init__(
+        self,
+        lf: pl.LazyFrame,
+        dtypes: list[DType],
+        part: list[pl.Expr],
+        sort: list,
+        *,
+        restore: bool = True,
+    ):
         self.lf, self.dtypes, self.part, self.sort = lf, dtypes, part, sort
         self.temps: list[str] = []
         self.issues: list[Issue] = []
         self.frames: dict[tuple, tuple[pl.Expr, pl.Expr, pl.Expr]] = {}
         self.order: pl.Expr | None = None
         if part:
-            (self.order,) = self.put(running_index())
+            # `restore`: the input's order comes back at the end, which only
+            # `rows="sequence"` reads. The partition sort keeps the key sort's
+            # order either way: it is the node's one arrangement of the ties,
+            # which every function of the node reads (`Rel.Allowed`'s window).
+            if restore:
+                (self.order,) = self.put(running_index())
             self.lf = self.lf.sort(part, maintain_order=True)
         (self.g,) = self.put(running_index())
         if part:
@@ -2716,6 +2743,11 @@ class Translator:
         rows: Literal["sequence", "multiset"] = "sequence",
     ):
         self.rows = rows
+        self.sequence = rows == "sequence"
+        """Give `Rel.eval`'s row order. Under `"multiset"` the joins, sorts,
+        `DISTINCT`s and windows leave it open, as `Rel.Allowed` does (ruling 300
+        Q4): no stable sort, no `maintain_order`, no sort to restore an order."""
+        self.join_order: Literal["left_right", "none"] = "left_right" if self.sequence else "none"
         _support.check(plan, "Polars", Unsupported)
         self.functions = _plan_read.function_names(plan, Unsupported)
         self.tables = tables
@@ -2919,7 +2951,7 @@ class Translator:
             out.append(materialize(t))
         lf = lf.with_columns(new)
         if framed:
-            win = Windows(lf, dtypes + out, keys, self.sort_specs(ex, sorts))
+            win = Windows(lf, dtypes + out, keys, self.sort_specs(ex, sorts), restore=self.sequence)
             outs = {o: win.value(f).cast(f.dtype) for o, f in framed}
             win.lf = self.guard(win.lf, [Val(pl.lit(None), pl.Null, tuple(win.issues))])
             lf = win.finish(outs)
@@ -3004,7 +3036,12 @@ class Translator:
             nulls_last.append(d[1])
         if not by:
             return lf
-        return lf.sort(by, descending=desc, nulls_last=nulls_last, **shims.tie_order())
+        return lf.sort(
+            by,
+            descending=desc,
+            nulls_last=nulls_last,
+            **(shims.tie_order() if self.sequence else {}),
+        )
 
     def sort(self, r: dict) -> Frame:
         """`Rel.orderBy`."""
@@ -3042,7 +3079,7 @@ class Translator:
         # evaluated on every input row (`Rel.HasIssue`).
         lf = self.guard(lf, [*groups, *(v for m in ms for v in m.vals)])
         keys = [f"__sv_g{k}" for k in range(len(groups))]
-        multiset = self.rows == "multiset"
+        multiset = not self.sequence
         lf = lf.with_columns(
             [ordered(g.expr, g.dtype).alias(k) for g, k in zip(groups, keys, strict=True)]
             + (
@@ -3122,7 +3159,9 @@ class Translator:
 
     @staticmethod
     def distinct(lf: pl.LazyFrame, dtypes: list[DType]) -> Frame:
-        """`dedup`: the first of each set of equal rows, in order."""
+        """`dedup`: the first of each set of equal rows, in order. Under
+        `rows="multiset"` too: on homelab `keep="any"` without the order was
+        slower (`scripts/bench_ordinal.py`)."""
         n = len(dtypes)
         keys = [f"__sv_key{i}" for i in range(n)]
         return (
@@ -3220,14 +3259,15 @@ class Translator:
 
     def cross(self, r: dict) -> Frame:
         left, right, dtypes, _ = self.pair(r)
-        return left.join(right, how="cross", maintain_order="left_right"), dtypes
+        return left.join(right, how="cross", maintain_order=self.join_order), dtypes
 
     def join(self, r: dict) -> Frame:
         """`Rel.join`, and `Rel.semi` for semi and anti joins. Equalities
         between a left and a right column become hash-join keys with NULLs
         never matching (`nulls_equal=False`, as `isTrue (eq NULL _)` is
         false); the rest of the condition filters the matches. Row indices
-        restore `Rel.eval`'s order."""
+        tie each match to its left row, and under `rows="sequence"` restore
+        `Rel.eval`'s order."""
         how = {
             "JOIN_TYPE_INNER": "inner",
             "JOIN_TYPE_LEFT": "left",
@@ -3264,10 +3304,10 @@ class Translator:
                 how="inner",
                 nulls_equal=False,
                 coalesce=False,
-                maintain_order="left_right",
+                maintain_order=self.join_order,
             )
         else:
-            matches = left.join(right, how="cross", maintain_order="left_right")
+            matches = left.join(right, how="cross", maintain_order=self.join_order)
         if rest:
             # The rest of the condition, as one `and3` evaluated on every match.
             conds = [ex(c) for c in rest]
@@ -3281,6 +3321,9 @@ class Translator:
         if how in ("semi", "anti"):
             # `Rel.semi`: the left rows with (`anti`: without) a match, in order.
             left_cols = [col(i) for i in range(n)]
+            if not self.sequence:
+                kept = left.join(matches.select(_LEFT).unique(), on=_LEFT, how=how)
+                return kept.select(left_cols), dtypes[:n]
             kept = left.join(
                 matches.select(_LEFT).unique(), on=_LEFT, how=how, maintain_order="left"
             )
@@ -3297,8 +3340,10 @@ class Translator:
                 matches.select(_LEFT, _RIGHT, *right_cols),
                 on=_LEFT,
                 how="left",
-                maintain_order="left_right",
+                maintain_order=self.join_order,
             )
+        if not self.sequence:
+            return matches.select(cols), dtypes
         ordered_rows = matches.sort([_LEFT, _RIGHT], nulls_last=True, maintain_order=True)
         return ordered_rows.select(cols), dtypes
 

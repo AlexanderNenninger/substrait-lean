@@ -56,7 +56,7 @@ import json
 import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import Any, Literal, Protocol
+from typing import Any, Literal, Protocol, overload
 
 import ibis.expr.operations as ops
 import ibis.expr.types as ir
@@ -120,6 +120,7 @@ from sverify.engine import (  # noqa: F401  (NotIncrementalError, delta_plans: r
     Connection,
     Engine,
     NotIncrementalError,
+    _run_plan,
     arrow_rows,
     checker_failed,
     delta_plans,
@@ -127,12 +128,13 @@ from sverify.engine import (  # noqa: F401  (NotIncrementalError, delta_plans: r
     put_table,
     read_tables,
     run_checker,
-    run_plan,
     to_arrow,
     written_plan,
 )
 from sverify.ibis_substrait.prune import mentioning
 from sverify.report import Condition, PostconditionError, refuse_schema, violating_rows, violations
+from sverify.sql import parse_plan
+from sverify.sql.core import Unsupported, open_choices
 
 Row = tuple
 
@@ -1026,6 +1028,18 @@ class IncrementalView:
         names = _mentioned_names(query, contract.requires if contract else {}, conditions)
         with mentioning(names):
             self._plan(query, standalone=pipeline is None)
+        self.lens_rows: SqlRows = (
+            "multiset"
+            if (contract is None or contract.rows == "multiset")
+            and (self.deterministic or not _open_choices(self.plan))
+            else "sequence"
+        )
+        """`to_sql`'s `rows` for the view's plans (ruling 300 Q4). Its state is a
+        bag, so they run without the row ordinal unless the view's lens reads the
+        order (`ViewContract.rows`), or the plan has open choices (a `LIMIT` or
+        a window over ties) and the report doesn't make them one result: the
+        state then holds the choices of earlier runs, which a later run, as the
+        audit's recomputation, reads only through the ordinal (#2792)."""
         self.requires: dict[str, list[Condition]] = contract.requires if contract else {}
         self.guarantees: list[Condition] = contract.guarantees if contract else []
         self.not_null: list[str] = contract.not_null if contract else []
@@ -1073,8 +1087,13 @@ class IncrementalView:
             result = resume.table.select(schema.names).cast(schema)
             self.resumed = f"resumed from {resume.location}" + (f" ({note})" if note else "")
         else:
-            result = run_plan(
-                con, self.plan, self.engine, keep=self.store.keep, tie_free=self.tie_free
+            result = _run(
+                con,
+                self.plan,
+                self.engine,
+                keep=self.store.keep,
+                tie_free=self.tie_free,
+                rows=self.lens_rows,
             )
             if resume is not None:
                 self.resumed = f"computed: {reason} (stored at {resume.location})"
@@ -1293,8 +1312,13 @@ class IncrementalView:
             query = query.op().replace(new).to_expr()  # type: ignore[attr-defined]
         self.query = query
         self._plan(query, standalone=False)
-        result = run_plan(
-            self.con, self.plan, self.engine, keep=self.store.keep, tie_free=self.tie_free
+        result = _run(
+            self.con,
+            self.plan,
+            self.engine,
+            keep=self.store.keep,
+            tie_free=self.tie_free,
+            rows=self.lens_rows,
         )
         self._set_schema(result.schema)
         self.state = self._merge(self.store.weighted(result), keep=self.store.keep)
@@ -1352,7 +1376,9 @@ class IncrementalView:
 
     def recompute(self) -> list[Row]:
         """The view computed from scratch, for checking."""
-        rows = arrow_rows(run_plan(self.con, self.plan, self.engine, tie_free=self.tie_free))
+        rows = arrow_rows(
+            _run(self.con, self.plan, self.engine, tie_free=self.tie_free, rows=self.lens_rows)
+        )
         return sorted(rows, key=lambda r: repr(row_key(r)))
 
     def apply(self, changes: Mapping[str, Changes]) -> None:
@@ -1382,7 +1408,7 @@ class IncrementalView:
         try:
             for t in self.tables:
                 _load_delta_table(con, t, deltas.get(t))
-            return [run_plan(con, plan, self.engine) for plan in plans]
+            return [_run(con, plan, self.engine, rows=self.lens_rows) for plan in plans]
         finally:
             for t in self.tables:
                 con.drop(t + "$delta")
@@ -1420,7 +1446,7 @@ class IncrementalView:
         try:
             if spec.keys is not None:
                 put_table(con, names[0], rows)
-                keys = run_plan(con, spec.keys, self.engine)
+                keys = _run(con, spec.keys, self.engine, rows=self.lens_rows)
                 put_table(con, names[1], keys)
             if fr is not None:
                 t = rows.column(fr.ts)
@@ -1429,7 +1455,9 @@ class IncrementalView:
                 span = [olo + fr.start, ohi + fr.end, olo, ohi]
                 bounds = {c: pa.array([v], t.type) for c, v in zip(_FRAME, span, strict=True)}
                 put_table(con, names[2], pa.table(bounds))
-                new = run_plan_on(con, fr.plan, self.engine, new_tables, self.tables)
+                new = run_plan_on(
+                    con, fr.plan, self.engine, new_tables, self.tables, rows=self.lens_rows
+                )
             else:
                 assert spec.recompute is not None and keys is not None
                 plan = spec.recompute
@@ -1440,7 +1468,9 @@ class IncrementalView:
                     bounds = {"__lo": pa.array([lo], b.type), "__hi": pa.array([hi], b.type)}
                     put_table(con, names[2], pa.table(bounds))
                     plan = r.plan
-                new = run_plan_on(con, plan, self.engine, new_tables, self.tables)
+                new = run_plan_on(
+                    con, plan, self.engine, new_tables, self.tables, rows=self.lens_rows
+                )
         finally:
             for n in names:
                 con.drop(n)
@@ -1471,7 +1501,9 @@ class IncrementalView:
         spec = self.linear or self.semi
         if spec is None:
             return None
-        init = run_plan_on(self.con, spec.init, self.engine, new_tables, self.tables)
+        init = run_plan_on(
+            self.con, spec.init, self.engine, new_tables, self.tables, rows=self.lens_rows
+        )
         if self.linear is None or not self.linear.exact:
             return init
         # SUMs and AVGs of doubles: finished from their limbs.
@@ -1501,7 +1533,7 @@ class IncrementalView:
         tables = {s: f"{self.name}${s}" for s in ("in", "old", "contrib", "state", "keys")}
         try:
             put_table(con, tables["in"], rows)
-            contrib = run_plan(con, spec.contrib, self.engine)
+            contrib = _run(con, spec.contrib, self.engine, rows=self.lens_rows)
             contrib = contrib.rename_columns(groups.schema.names).cast(groups.schema)
             # With retention, the final buckets stay as they are: a source's
             # expiry deletes only their rows (`Retention.expiry_sound`).
@@ -1509,7 +1541,7 @@ class IncrementalView:
             keys = contrib.select(spec.keys)
             put_table(con, tables["old"], arrow_of(self.store.with_keys(full, spec.keys, keys)))
             put_table(con, tables["contrib"], contrib)
-            new = run_plan(con, spec.merge, self.engine)
+            new = _run(con, spec.merge, self.engine, rows=self.lens_rows)
             new = new.rename_columns(groups.schema.names).cast(groups.schema)
             least = _call("min", new.column(_linear.COUNT)).as_py()
             if least is not None and least < 0:
@@ -1520,13 +1552,15 @@ class IncrementalView:
                 gone = contrib.filter(_call("less", weight, pa.scalar(0))).select(spec.keys)
                 if gone.num_rows:
                     put_table(con, tables["keys"], gone)
-                    again = run_plan_on(con, spec.regroup, self.engine, new_tables, self.tables)
+                    again = run_plan_on(
+                        con, spec.regroup, self.engine, new_tables, self.tables, rows=self.lens_rows
+                    )
                     again = again.rename_columns(groups.schema.names).cast(groups.schema)
                     kept = by_keys(new, spec.keys, gone, keep=False)
                     new = pa.concat_tables([kept, self._kept_groups(again)])
             new = _exact_sum.attach(new, spec.keys, spec.exact, check=True)
             put_table(con, tables["state"], new)
-            out = run_plan(con, spec.finish, self.engine)
+            out = _run(con, spec.finish, self.engine, rows=self.lens_rows)
         finally:
             for t in tables.values():
                 con.drop(t)
@@ -1570,13 +1604,13 @@ class IncrementalView:
                 put_table(
                     con, tables["rin"], pa.concat_tables([r.rename_columns(names) for r in rights])
                 )
-                contrib = run_plan(con, spec.contrib, self.engine)
+                contrib = _run(con, spec.contrib, self.engine, rows=self.lens_rows)
                 contrib = contrib.rename_columns(counts.schema.names).cast(counts.schema)
                 keys = contrib.select(spec.keys)
                 before = by_keys(counts, spec.keys, keys)
                 put_table(con, tables["old"], before)
                 put_table(con, tables["contrib"], contrib)
-                after = run_plan(con, spec.merge, self.engine)
+                after = _run(con, spec.merge, self.engine, rows=self.lens_rows)
                 after = after.rename_columns(counts.schema.names).cast(counts.schema)
                 least = _call("min", after.column(_semi.COUNT)).as_py()
                 if least is not None and least < 0:
@@ -1592,17 +1626,17 @@ class IncrementalView:
                     con, tables["lin"], pa.concat_tables([r.rename_columns(names) for r in lefts])
                 )
                 put_table(con, tables["state"], new_counts)
-                parts.append(run_plan(con, spec.kept, self.engine))
+                parts.append(_run(con, spec.kept, self.engine, rows=self.lens_rows))
             if flip is not None and flip.num_rows:
                 # The old left rows of the keys whose count left or returned to 0.
                 put_table(con, tables["flip"], flip)
-                parts.append(run_plan(con, spec.flipped, self.engine))
+                parts.append(_run(con, spec.flipped, self.engine, rows=self.lens_rows))
             parts = [p for p in parts if p.num_rows]
             if not parts:
                 return empty, new_counts
             schema = parts[0].schema
             put_table(con, tables["rows"], pa.concat_tables([p.cast(schema) for p in parts]))
-            out = run_plan(con, spec.finish, self.engine)
+            out = _run(con, spec.finish, self.engine, rows=self.lens_rows)
         finally:
             for t in tables.values():
                 con.drop(t)
@@ -1622,7 +1656,9 @@ class IncrementalView:
 
     def _result_on(self, new_tables: Mapping[str, pa.Table | Native]) -> pa.Table:
         """The view computed on the new inputs; nothing is replaced."""
-        return run_plan_on(self.con, self.plan, self.engine, new_tables, self.tables)
+        return run_plan_on(
+            self.con, self.plan, self.engine, new_tables, self.tables, rows=self.lens_rows
+        )
 
     def _diff(self, new_tables: Mapping[str, pa.Table | Native]) -> pa.Table:
         """The view's change by recomputing it on the new inputs and diffing,
@@ -1674,20 +1710,69 @@ def _flips(before: pa.Table, after: pa.Table, keys: list[str], anti: bool) -> pa
     )
 
 
+def _open_choices(plan: str) -> bool:
+    """Whether `plan` has nodes whose rows `Rel.Allowed` leaves open
+    (`open_choices`); a plan the SQL model does not read counts as one."""
+    try:
+        return bool(open_choices(parse_plan(json.loads(plan)).root))
+    except Unsupported:
+        return True
+
+
+SqlRows = Literal["sequence", "multiset"]
+"""`to_sql`'s `rows`."""
+
+
+@overload
+def _run(
+    con: Connection,
+    plan: str,
+    engine: Any,
+    *,
+    rows: SqlRows,
+    keep: Literal[False] = False,
+    tie_free: bool = False,
+) -> pa.Table: ...
+
+
+@overload
+def _run(
+    con: Connection, plan: str, engine: Any, *, rows: SqlRows, keep: bool, tie_free: bool = False
+) -> pa.Table | Resident: ...
+
+
+def _run(
+    con: Connection,
+    plan: str,
+    engine: Any,
+    *,
+    rows: SqlRows,
+    keep: bool = False,
+    tie_free: bool = False,
+) -> pa.Table | Resident:
+    """`run_plan` for a view whose observation reads `rows` of its result
+    (`IncrementalView.lens_rows`): under `"multiset"` a runner that numbers the
+    rows to keep Lean's order leaves the numbering out (ruling 300 Q4), as
+    `Report.run` does (`Report._run_rows`)."""
+    return _run_plan(con, plan, engine, keep=keep, tie_free=tie_free, rows=rows)
+
+
 def run_plan_on(
     con: Connection,
     plan: str,
     engine: Any,
     new_tables: Mapping[str, pa.Table | Native],
     tables: Sequence[str],
+    *,
+    rows: SqlRows,
 ) -> pa.Table:
     """`plan` run with each of `tables` that `new_tables` has at its new
-    contents; nothing is replaced."""
+    contents, as `_run` runs it; nothing is replaced."""
     old = {t: con.get(t) for t in tables if t in new_tables}
     try:
         for t in old:
             put_table(con, t, new_tables[t])
-        return run_plan(con, plan, engine)
+        return _run(con, plan, engine, rows=rows)
     finally:
         for t, table in old.items():
             put_table(con, t, table)

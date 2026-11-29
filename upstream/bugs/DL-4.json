@@ -1,0 +1,27 @@
+{
+  "id": "DL-4",
+  "project": "deltalake",
+  "kind": "bug",
+  "version": "1.6.6",
+  "status": "duplicate",
+  "status_note": "Reproduces on deltalake 1.6.6, the release uv.lock pins (latest 1.7.0 not checked). delta-io/delta-rs#4991 (open) reports rows read from commits without CDF.",
+  "upstream": [
+    "https://github.com/delta-io/delta-rs/issues/4991"
+  ],
+  "summary": "`load_cdf` checks only the commit at which the range starts. A range that starts after the commit that turned the feed off reads the following commits, written without CDF, from their add and remove actions: an append becomes inserts, and a delete becomes a delete of every row of the rewritten file plus inserts of the rows kept. Delta's protocol has a reader refuse a range with a version where CDF is off, as `load_cdf` does when the range starts at that commit.",
+  "repro": "```python\nfrom deltalake import DeltaTable, write_deltalake\nimport pyarrow as pa\non = {'delta.enableChangeDataFeed': 'true'}\nwrite_deltalake(d, pa.table({'id': [1, 2]}), configuration=on)                    # v0\nDeltaTable(d).alter.set_table_properties({'delta.enableChangeDataFeed': 'false'})  # v1\nwrite_deltalake(d, pa.table({'id': [3]}), mode='append')                          # v2\nDeltaTable(d).delete('id = 1')                                                     # v3\nDeltaTable(d).alter.set_table_properties(on)                                       # v4\nDeltaTable(d).load_cdf(starting_version=1)   # DeltaError: Change Data not enabled for version: 1\nDeltaTable(d).load_cdf(starting_version=2).read_all()\n# v2 insert 3; v3 delete 1, delete 2, insert 2: no error\n```",
+  "handling": "sverify checks that every commit in the range had the feed on before it reads it (`DeltaSource._check_cdf`).",
+  "found_by": "the upstream-bug sweep of 2026-11-29: a docstring in python/src/sverify/io/delta.py",
+  "files": [
+    "python/src/sverify/io/delta.py"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "deltalake": "1.6.6"
+      },
+      "note": "the repro above; the docstring's \"deletes would be missing\" did not reproduce: the delete shows as whole-file changes"
+    }
+  ]
+}

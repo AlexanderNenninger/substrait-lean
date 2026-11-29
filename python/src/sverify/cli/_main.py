@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import difflib
+import io
 import json
 import os
 import shutil
@@ -40,6 +41,10 @@ EXIT_CODES = "exit codes, from the best to the worst:\n" + "\n".join(
 FORMAT = 2
 FORMATS = ("text", "json", "github", "sarif")
 
+
+#: With several targets in JSON or SARIF, each target's output until all are
+#: combined, and the one being written: a hard stop prints what there is.
+_collected: tuple[list[str], io.StringIO] | None = None
 
 #: What `--fix` and `--diff` say when they have fixes (#881 1.4, ruling 219 D4).
 NARROWS = "These preconditions narrow the input each node accepts: its sources must meet them."
@@ -351,6 +356,9 @@ def _on_hard_stop(args: argparse.Namespace, d: Discovery, target: str | None, bu
         with contextlib.suppress(Exception):  # print what there is
             d._finish()
         _show(args, Check(d, target, budget))
+        if _collected is not None and sys.__stdout__ is not None:
+            parts, current = _collected
+            sys.__stdout__.write(_combine(args.format, [*parts, current.getvalue()]) + "\n")
 
     return emit
 
@@ -378,12 +386,81 @@ def _check_file(
 
 
 def cmd_check(args: argparse.Namespace) -> int:
+    """`check` of one target, or of several (#2772): each in turn, exiting with
+    the worst code. Among several, a `.py` file with nothing to check is
+    skipped (#2773)."""
+    targets: list[str] = args.target
+    if len(targets) == 1:
+        return _check_one(argparse.Namespace(**{**vars(args), "target": targets[0]}))
+    for flag in ("fix", "diff", "against_sink"):
+        if getattr(args, flag):
+            raise UsageError(f"--{flag.replace('_', '-')} checks one target, not {len(targets)}")
+    global _collected
+    combine = args.format in ("json", "sarif")
+    parts: list[str] = []
+    worst = 0
+    try:
+        for target in targets:
+            one = argparse.Namespace(**{**vars(args), "target": target})
+            out = io.StringIO()
+            if combine:
+                _collected = (parts, out)
+            with contextlib.redirect_stdout(out) if combine else contextlib.nullcontext():
+                code = _check_each(one)
+            parts.append(out.getvalue())
+            worst = max(worst, code)
+    finally:
+        _collected = None
+    if combine:
+        print(_combine(args.format, parts))
+    return worst
+
+
+def _check_each(args: argparse.Namespace) -> int:
+    """One of several targets: an error becomes its own outcome, so the others
+    still run."""
+    try:
+        return _check_one(args, skip_empty=True)
+    except Exception as e:  # noqa: BLE001 - every outcome has an exit code
+        code, kind = _classify(e)
+        error = _error(kind, e)
+        message = f"{args.target}: {kind}: {e}"
+        if args.format in ("github", "sarif"):
+            write = _formats.github if args.format == "github" else _sarif_of_error
+            print(write(args.target, [], error))
+            return code
+        return _emit(args, code, {"file": args.target, "error": error}, lambda: message)
+
+
+def _sarif_of_error(file: str, findings: list, error: dict) -> str:
+    return _formats.sarif(file, _version(), findings, error)
+
+
+def _combine(fmt: str, parts: list[str]) -> str:
+    """Several targets' outputs as one: their JSON documents one per line (each
+    as `cli.schema.json` has it), or one SARIF log with one run."""
+    docs = [json.loads(p) for p in parts if p.strip()]
+    if fmt == "json":
+        return "\n".join(json.dumps(doc, default=str) for doc in docs)
+    if not docs:  # every target skipped
+        return _formats.sarif("", _version(), [], None)
+    return json.dumps(_formats.merge_sarif(docs), indent=2)
+
+
+def _check_one(args: argparse.Namespace, skip_empty: bool = False) -> int:
     path, target = split_target(args.target)
     if path.is_dir() or path.name == "dbt_project.yml":
         return _dbt(args, path)
     if path.suffix == ".sql" and (args.fix or args.diff or args.against_sink):
         raise UsageError("--fix, --diff and --against-sink read a Python file; this is a .sql file")
     d, check = _check_file(args, path, target)
+    if skip_empty and _nothing_to_check(d, check, target):
+        note = f"{path}: skipped, it defines no contracted transform"
+        if args.format in ("text", "json"):
+            return _emit(
+                args, ExitCode.PROVED, {"file": str(path), "status": "skipped"}, lambda: note
+            )
+        return ExitCode.PROVED
     if args.against_sink:
         with check.budget.armed():
             check.compare_sinks()
@@ -467,7 +544,23 @@ def _dbt(args: argparse.Namespace, path: Path) -> int:
         flags += ["--timeout", f"{args.timeout:g}"]
     if args.memory_limit is not None:
         flags += ["--memory-limit", args.memory_limit]
-    return subprocess.call([exe, "check", str(project), *flags])
+    # Through this process's stdout, which several targets collect.
+    done = subprocess.run(
+        [exe, "check", str(project), *flags], stdout=subprocess.PIPE, encoding="utf-8"
+    )
+    sys.stdout.write(done.stdout)
+    return done.returncode
+
+
+def _nothing_to_check(d: Discovery, check: Check, target: str | None) -> bool:
+    """A `.py` file that loaded and defines no transform or node."""
+    return (
+        target is None
+        and d.path.suffix == ".py"
+        and d.error is None
+        and not check.checked
+        and not check.unchecked
+    )
 
 
 def _outcome_code(outcome: str) -> int:
@@ -626,7 +719,12 @@ def parser() -> argparse.ArgumentParser:
         epilog=EXIT_CODES,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    c.add_argument("target", help="file.py, file.py:<node or transform>, file.sql or a dbt project")
+    c.add_argument(
+        "target",
+        nargs="+",
+        help="file.py, file.py:<node or transform>, file.sql or a dbt project; with several, "
+        "each in turn, the worst exit code, and a .py with no transform skipped",
+    )
     c.add_argument(
         "--schema",
         metavar="FILE",
