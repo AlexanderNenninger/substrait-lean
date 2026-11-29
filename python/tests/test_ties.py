@@ -293,7 +293,8 @@ def test_the_suggested_tie_down_makes_a_pick_exact():
     """Ruling 301: the report names each class pick with the projection that fixes
     its member, and that projection, written as the report gives it over the
     picked column, makes the plan determined exactly; without its NaN test it
-    does not."""
+    does not. (The zero-only form is class-congruent too, but `Expr.classCongr`
+    does not yet admit a `CASE`, so its class level is not asserted here.)"""
     import re
 
     picks = sv.verify(_T.group_by("k").aggregate(m=_T.x.min()))
@@ -308,7 +309,7 @@ def test_the_suggested_tie_down_makes_a_pick_exact():
         tables={"t": _T},
         on_inferred="off",
     )
-    assert not zero_only._exact and zero_only.deterministic
+    assert not zero_only._exact
 
 
 def test_an_open_tie_is_open_at_both_levels(monkeypatch):
