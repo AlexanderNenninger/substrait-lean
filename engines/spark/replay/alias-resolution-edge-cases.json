@@ -1,0 +1,51 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/alias-resolution-edge-cases.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/alias-resolution-edge-cases.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 6,
+  "skipped": 0
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 18,
+   "query": "222b6ba269fbcc19",
+   "cls": "refused",
+   "construct": "function length"
+  },
+  {
+   "line": 26,
+   "query": "e23a92046e716463",
+   "cls": "refused",
+   "construct": "function length"
+  },
+  {
+   "line": 34,
+   "query": "bcaf4938bf6b0218",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 42,
+   "query": "a9f5093cf93d6348",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 50,
+   "query": "09aa51992b40a223",
+   "cls": "refused",
+   "construct": "function sum"
+  },
+  {
+   "line": 58,
+   "query": "b85f71f763e30de1",
+   "cls": "refused",
+   "construct": "function sum"
+  }
+ ]
+}

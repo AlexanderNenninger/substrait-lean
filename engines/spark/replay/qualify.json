@@ -1,0 +1,57 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/qualify.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/qualify.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 7,
+  "skipped": 0
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 19,
+   "query": "1f0443f6ca2fa664",
+   "cls": "refused",
+   "construct": "QUALIFY"
+  },
+  {
+   "line": 32,
+   "query": "eb575b6b334bc04d",
+   "cls": "refused",
+   "construct": "QUALIFY"
+  },
+  {
+   "line": 59,
+   "query": "7288b0f9f139a3f9",
+   "cls": "refused",
+   "construct": "QUALIFY"
+  },
+  {
+   "line": 71,
+   "query": "c5bcefff58b78675",
+   "cls": "refused",
+   "construct": "QUALIFY"
+  },
+  {
+   "line": 85,
+   "query": "57e4a0a1d2c21646",
+   "cls": "refused",
+   "construct": "QUALIFY"
+  },
+  {
+   "line": 99,
+   "query": "7663ec8d85df7673",
+   "cls": "refused",
+   "construct": "QUALIFY"
+  },
+  {
+   "line": 113,
+   "query": "e4285a005f522f42",
+   "cls": "refused",
+   "construct": "QUALIFY"
+  }
+ ]
+}

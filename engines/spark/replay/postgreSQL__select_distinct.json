@@ -1,0 +1,105 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/postgreSQL/select_distinct.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/postgreSQL/select_distinct.sql.out",
+ "summary": {
+  "agree": 12,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 5
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 12,
+   "query": "6ee30ffda812158e",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 21,
+   "query": "e4983045158b8ea9",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 38,
+   "query": "2ba13d0c4edb032e",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 49,
+   "query": "28799af57223a9da",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 98,
+   "query": "4e6a4ddaae5e05f6",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 117,
+   "query": "98ddf8874f1cdfea",
+   "cls": "agree"
+  },
+  {
+   "line": 128,
+   "query": "0b8a303d7d36219a",
+   "cls": "agree"
+  },
+  {
+   "line": 139,
+   "query": "482b360406e2f644",
+   "cls": "agree"
+  },
+  {
+   "line": 150,
+   "query": "b61886959749b55c",
+   "cls": "agree"
+  },
+  {
+   "line": 161,
+   "query": "2b7ec650db79d363",
+   "cls": "agree"
+  },
+  {
+   "line": 169,
+   "query": "856a6b834d51fb08",
+   "cls": "agree"
+  },
+  {
+   "line": 177,
+   "query": "fbc6cbdf929af822",
+   "cls": "agree"
+  },
+  {
+   "line": 185,
+   "query": "71dfe6cc4bd6003f",
+   "cls": "agree"
+  },
+  {
+   "line": 193,
+   "query": "fb465a9f3d3e35b9",
+   "cls": "agree"
+  },
+  {
+   "line": 201,
+   "query": "e766814d67e24816",
+   "cls": "agree"
+  },
+  {
+   "line": 209,
+   "query": "b56c27a806e56994",
+   "cls": "agree"
+  },
+  {
+   "line": 217,
+   "query": "fbb06c12fbb5c728",
+   "cls": "agree"
+  }
+ ]
+}

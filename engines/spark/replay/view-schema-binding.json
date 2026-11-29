@@ -1,0 +1,48 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/view-schema-binding.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/view-schema-binding.sql.out",
+ "summary": {
+  "agree": 3,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 3
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 26,
+   "query": "69ad825bdb361237",
+   "cls": "agree"
+  },
+  {
+   "line": 72,
+   "query": "69ad825bdb361237",
+   "cls": "skipped",
+   "reason": "setup: v not read"
+  },
+  {
+   "line": 136,
+   "query": "69ad825bdb361237",
+   "cls": "agree"
+  },
+  {
+   "line": 183,
+   "query": "69ad825bdb361237",
+   "cls": "skipped",
+   "reason": "setup: v not read"
+  },
+  {
+   "line": 257,
+   "query": "69ad825bdb361237",
+   "cls": "agree"
+  },
+  {
+   "line": 333,
+   "query": "69ad825bdb361237",
+   "cls": "skipped",
+   "reason": "setup: v not read"
+  }
+ ]
+}

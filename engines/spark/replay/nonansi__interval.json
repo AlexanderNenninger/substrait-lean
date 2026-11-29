@@ -1,0 +1,1725 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/nonansi/interval.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/nonansi/interval.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 285
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "0d4389847c47fc0f",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 10,
+   "query": "4755b3522fb0d615",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 31,
+   "query": "5c469545d00de288",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 39,
+   "query": "0fbe250d62c0e3e6",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 47,
+   "query": "3a4df3afaeb02da4",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 55,
+   "query": "964563a29f922817",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 64,
+   "query": "2986d73090b5b430",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 73,
+   "query": "b3906b1970235199",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 85,
+   "query": "92f8af5a54da6f51",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 97,
+   "query": "7ede1cbee4de1516",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 105,
+   "query": "8236267a03d6e4fe",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 113,
+   "query": "2d09e58b435c46e4",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 121,
+   "query": "46479161fa020b68",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 129,
+   "query": "1a5bda060a66d3fc",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 137,
+   "query": "6a02e521b8bdf95b",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 145,
+   "query": "89d38778afef8aeb",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 153,
+   "query": "5fd0fb7747ae45bc",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 161,
+   "query": "4ef345fccd201e10",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 169,
+   "query": "33d3b44273b6ee2b",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 177,
+   "query": "9685cf977eb6830a",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 185,
+   "query": "a81e41828291eee0",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 193,
+   "query": "7c6380717f2015db",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 217,
+   "query": "5bd7a6846abc6f31",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 241,
+   "query": "a9b514e1595e59cb",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 260,
+   "query": "bb03c103e9897830",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 268,
+   "query": "d9e0d827eb036877",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 276,
+   "query": "36783cef828a897f",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 284,
+   "query": "416c8a5b6d27345e",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 303,
+   "query": "ac148445656e15bc",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 311,
+   "query": "0ffa7a73d73716a6",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 319,
+   "query": "12e02cb712d87eff",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 327,
+   "query": "c5d29633f85c84e5",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 351,
+   "query": "f7b15dccc1c0516a",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 375,
+   "query": "2880323aee32b37c",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 399,
+   "query": "8d0855b7429a2096",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 423,
+   "query": "7b194e58f9ab2c64",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 444,
+   "query": "98842afc9a33dc34",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 452,
+   "query": "2e925a545af4300b",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 460,
+   "query": "5f0e8a5ac8e444be",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 481,
+   "query": "9fabaa26958ca02a",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 489,
+   "query": "9ca0751513f65900",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 497,
+   "query": "09a811ae31425427",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 518,
+   "query": "2def1808a61c9ce3",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 526,
+   "query": "1902c1b1ac317947",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 534,
+   "query": "e7bd44ae9a9e4e7d",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 555,
+   "query": "23f2729959fb5c43",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 563,
+   "query": "99087a404efcde86",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 571,
+   "query": "0fdb1bead8a437f9",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 579,
+   "query": "f98be31d02a6bf83",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 587,
+   "query": "d27676806551e2bc",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 595,
+   "query": "afe7205585bd1f87",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 603,
+   "query": "5e5c6fe5746ac3c9",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 611,
+   "query": "b5ec2a59c2794544",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 619,
+   "query": "5d0b0e87f82ab7eb",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 627,
+   "query": "985a7c282511ba23",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 635,
+   "query": "8288a5921fd4a313",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 643,
+   "query": "ae91de786d93d78c",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 651,
+   "query": "efbad4a29088e7de",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 659,
+   "query": "2075ae60beddd2e0",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 667,
+   "query": "ea728194112164c7",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 675,
+   "query": "bed9cb1cfc32ba26",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 683,
+   "query": "941281cc7524c312",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 691,
+   "query": "e4846a258e6823d4",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 699,
+   "query": "a5d4f395c8c3f18b",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 707,
+   "query": "f799ed2a910a34c5",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 715,
+   "query": "4e1150193d7c91a2",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 723,
+   "query": "01a9e98cdfb48f5f",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 731,
+   "query": "0f4ed3440471576d",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 739,
+   "query": "8f6a0699d9cb4c45",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 747,
+   "query": "f1caaffda8da4c2d",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 755,
+   "query": "3f117c181021feb6",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 763,
+   "query": "2ac5eff9f42b5c3b",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 771,
+   "query": "5ad44c590c550169",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 779,
+   "query": "a4e68eb20b894787",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 787,
+   "query": "c85d7b8de6415184",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 795,
+   "query": "7478b9c86c478c5c",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 803,
+   "query": "352000556a350c53",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 811,
+   "query": "084491f1100ebd6c",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 819,
+   "query": "a80df34e8448fb19",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 827,
+   "query": "f36f011a0cd5821f",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 846,
+   "query": "96c12b42dcab7f99",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 854,
+   "query": "6062fe1e65faa641",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 862,
+   "query": "e2fb6a3a01c9b737",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 870,
+   "query": "5a237e9d727dad04",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 878,
+   "query": "c00cfc613d495644",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 897,
+   "query": "f0d4861ecabc2281",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 905,
+   "query": "6afb698f4b7cf747",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 924,
+   "query": "6ac0f82cab2c9f90",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 932,
+   "query": "9139fa576738095f",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 940,
+   "query": "2434658da41f3531",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 948,
+   "query": "7f026d7b7cd32061",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 956,
+   "query": "0537c20033ece2a3",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 964,
+   "query": "802550724945bcdd",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 972,
+   "query": "2449fed80761287a",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 980,
+   "query": "dd4d83ce824807a4",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 988,
+   "query": "36b6ef9c4a7568fb",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1009,
+   "query": "8b0b68c6444a54c9",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1017,
+   "query": "515aa9056b9e4af8",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1025,
+   "query": "5eb25307b2ab0166",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1033,
+   "query": "8937151c61599431",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1054,
+   "query": "38b88ed5f9b37f92",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1062,
+   "query": "c4b9740f02493b97",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1070,
+   "query": "8f88836c4912bf54",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1078,
+   "query": "a6c470dbacf04b23",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1086,
+   "query": "72bef567438f444f",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1094,
+   "query": "6338e061b989f3fc",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1102,
+   "query": "ab8225b3852dff4a",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1110,
+   "query": "960b247c56bd6931",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1118,
+   "query": "e41478b2e2391b26",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1126,
+   "query": "56bfdaea503f06df",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1134,
+   "query": "224d54c0f65c6ebb",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1142,
+   "query": "180f50b8d03b343c",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1150,
+   "query": "268df50261d58610",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1158,
+   "query": "ce735d7d7f3f2861",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1166,
+   "query": "12ef4d1f6914a774",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1174,
+   "query": "935d0b0b661c3b0a",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1199,
+   "query": "6aa899bc9c08d53d",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1224,
+   "query": "aaca08a78f73879e",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1249,
+   "query": "3701adcf7d452ad8",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1274,
+   "query": "c54fef76fa59c203",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1299,
+   "query": "afabcf8c4ddfd4fe",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1324,
+   "query": "69a49585f8ce8975",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1340,
+   "query": "2b63c73d637cec3d",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1348,
+   "query": "25943237a51e629c",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1356,
+   "query": "e6bd2f05dad83252",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1364,
+   "query": "6edd6b2a515359a0",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1372,
+   "query": "a7d95fd5a5702dfe",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1380,
+   "query": "61df5340db7fcc08",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1388,
+   "query": "b4f31345d30b4aac",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1396,
+   "query": "3b9e44d7b4ba93ae",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1404,
+   "query": "593579c09bebb40f",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1412,
+   "query": "17de5611956edbc4",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1420,
+   "query": "d9a8e0f420c0b179",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1436,
+   "query": "693257515e0818c7",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1454,
+   "query": "a1824ad32288561b",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1478,
+   "query": "ec74386d02de5817",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1496,
+   "query": "0ef2857199f90f04",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1514,
+   "query": "85ccf513b16c902b",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1532,
+   "query": "08abe93315feb61c",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1550,
+   "query": "31c16913b65f820e",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1568,
+   "query": "f3c9424e55d84e0b",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1586,
+   "query": "b8e47c75df260514",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1604,
+   "query": "01a558cf5eb6b2cd",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1627,
+   "query": "ee33f1017782d11b",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1650,
+   "query": "251c1d08cb47ec4a",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1666,
+   "query": "6b5df95b9ffc1f38",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1689,
+   "query": "8f32586062cd2a50",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1712,
+   "query": "9acad6c2f88b0830",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1728,
+   "query": "984753475156ed6d",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1736,
+   "query": "27521c5b32bed6aa",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1759,
+   "query": "d7c402543e7835da",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1767,
+   "query": "acbaeeb7ad623816",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1775,
+   "query": "87249f337968abd4",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1787,
+   "query": "fb076203e86a3af3",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1819,
+   "query": "f3c44bb38ce6bace",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1835,
+   "query": "17927cac07cd6848",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1859,
+   "query": "82ad51e82d20c21a",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1883,
+   "query": "bf65a3a5bee56a2a",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1891,
+   "query": "46d8257c1773f994",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1907,
+   "query": "3e873532d3abdf36",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1931,
+   "query": "eed48f80169f74fb",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1955,
+   "query": "ebecf407f5c83761",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1963,
+   "query": "74e9384e70419a0e",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1971,
+   "query": "74201184531b3743",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 1997,
+   "query": "8a5ee936e011b317",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2023,
+   "query": "8507b25428b3cc5b",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2049,
+   "query": "247b9bc3fa21a8e4",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2073,
+   "query": "b3af034f6d0fb2f0",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2099,
+   "query": "5414784bcfa433dc",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2123,
+   "query": "3caa9c22efaa7e09",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2149,
+   "query": "f0d300e051e128af",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2173,
+   "query": "bbd38644d1fdeb36",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2181,
+   "query": "45f0dfd32a366231",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2189,
+   "query": "a9df3b4207e18924",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2197,
+   "query": "910d3cd8ffc7ac67",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2205,
+   "query": "45ca79e4f27d427e",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2213,
+   "query": "71c2a4da2e17b6b5",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2221,
+   "query": "3fb533a08b9a00f8",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2246,
+   "query": "83dd0594c3ddb637",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2254,
+   "query": "951319ff5719a583",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2279,
+   "query": "ae24ff2550b67d09",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2302,
+   "query": "1571f67f871f7d88",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2325,
+   "query": "240224738585f4fa",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2348,
+   "query": "520dfad9a0f88d64",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2360,
+   "query": "53bd39c1f42ed30b",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2375,
+   "query": "af1dfcc5d7b5707d",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2390,
+   "query": "9f9bb203f2cd7955",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2399,
+   "query": "542c6fa59596fac0",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2408,
+   "query": "91bdfa7a3e04da15",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2422,
+   "query": "008c03bc92d56e2d",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2436,
+   "query": "5fe4fe35b0bfbc6f",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2448,
+   "query": "4978a7ecd92050d7",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2460,
+   "query": "0f5b0f616c11c339",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2483,
+   "query": "4071abf9d4453467",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2506,
+   "query": "c743d6d69b5aa18b",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2529,
+   "query": "dd18a5ad41b39ac5",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2552,
+   "query": "9bb08ca426e15bdc",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2575,
+   "query": "d0445ccad72db36e",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2598,
+   "query": "6b20170ec27fd2cb",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2621,
+   "query": "41c1b5dc37046e0d",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2642,
+   "query": "1efa2413ecaa3725",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2663,
+   "query": "6a9affc1e20ab296",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2671,
+   "query": "774cb6fe37c20c7a",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2679,
+   "query": "094abe8082e7c2fa",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2687,
+   "query": "45a5843699a5adf5",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2709,
+   "query": "05f1977c01aa885b",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2731,
+   "query": "67908a71393391f9",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2740,
+   "query": "4caf0c7d5c0edd29",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2749,
+   "query": "f2fd093d487de3f3",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2757,
+   "query": "75075d123b8ed6cc",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2765,
+   "query": "5c4f2fb43ec3e4ae",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2787,
+   "query": "aad53a4261a2c783",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2809,
+   "query": "a61688abf09a1005",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2818,
+   "query": "ca0694bc0fa5997e",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2827,
+   "query": "743f03bf4693aff3",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2835,
+   "query": "cbfb475b802b8af6",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2843,
+   "query": "bd99b3f3dab0cbd4",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2851,
+   "query": "dec1248ad4e1f495",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2859,
+   "query": "f79f6abe705eacf3",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2867,
+   "query": "9703b5e86ac2a903",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2875,
+   "query": "52db501222fb9263",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2883,
+   "query": "9940c28119b8dd12",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2891,
+   "query": "63dc0b2722ad84f2",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2899,
+   "query": "9a16de6b762273fa",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2907,
+   "query": "485395b1c4b209ff",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2915,
+   "query": "6be3264f14a0d1f7",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2923,
+   "query": "beea7557ad87859b",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2944,
+   "query": "ccdc4400a101cde3",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2965,
+   "query": "2e371ffbadc0ab1c",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 2986,
+   "query": "9d537d27281a8ec7",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3007,
+   "query": "edc28beda381f66b",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3028,
+   "query": "b842dc3da4336f62",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3049,
+   "query": "ebf7c435f27d848c",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3057,
+   "query": "9aeeaa7ac771eeba",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3065,
+   "query": "01bba2236a133b6f",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3073,
+   "query": "c27e7da886eec1b2",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3081,
+   "query": "1a9e4999b95bb0d0",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3089,
+   "query": "525f48c9b3fcec0e",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3097,
+   "query": "77fd81a1211aa13f",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3105,
+   "query": "18ec5ff514e58ebf",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3113,
+   "query": "605a1e19b6bdf34e",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3121,
+   "query": "824b93f1bb9b7483",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3129,
+   "query": "29a27989ad555b70",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3137,
+   "query": "375e0131d951936e",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3145,
+   "query": "d2cf79c9a26de584",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3153,
+   "query": "352d02e59e9b595a",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3161,
+   "query": "136fa101ae1d4bed",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3169,
+   "query": "e415a07554a17c3e",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3177,
+   "query": "15127f5d3af1a633",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3201,
+   "query": "dfd3385f98f4bbcc",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3225,
+   "query": "4946e808d5636c15",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3249,
+   "query": "c453350f460520d9",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3273,
+   "query": "786056a0a0020ec2",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3297,
+   "query": "1af55a2316390060",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3321,
+   "query": "19776a5692494ea3",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3345,
+   "query": "1560909f5a864a56",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3369,
+   "query": "52dcc454a545e17c",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3393,
+   "query": "537f305fda25062d",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3417,
+   "query": "2a7e885157dc5d8e",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3441,
+   "query": "77012235fc51ee2f",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3465,
+   "query": "a4a8102071625486",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3489,
+   "query": "bdf45e08ec5b5905",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3497,
+   "query": "58bac823768518e2",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3505,
+   "query": "a14f90cbfb9fca89",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3529,
+   "query": "492a94692e216ade",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3537,
+   "query": "35846b704fd419fb",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3545,
+   "query": "cc358672f041df17",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3569,
+   "query": "6bc11beb94d8f285",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3577,
+   "query": "53cd15b9a4be3329",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3585,
+   "query": "bf55a4af885e74c0",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3593,
+   "query": "d26fd863101fa300",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3601,
+   "query": "d4dc315123c72407",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3609,
+   "query": "898c483e5a282ca4",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3617,
+   "query": "99743d58f29e3187",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3641,
+   "query": "8328bf3d588a195e",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3649,
+   "query": "4e357c1fac27a35b",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3657,
+   "query": "6ead81f19390a6eb",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3665,
+   "query": "cf4fab4c1435deef",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3673,
+   "query": "cb979954ef739316",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3681,
+   "query": "891782f3c903aee6",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3689,
+   "query": "c8436cf7696e538b",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3697,
+   "query": "bbd04c3efdf8ead4",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3705,
+   "query": "05d31b2fb8ff57f9",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3713,
+   "query": "258350b021295aaf",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 3721,
+   "query": "d64bdf1fa72f0421",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  }
+ ]
+}

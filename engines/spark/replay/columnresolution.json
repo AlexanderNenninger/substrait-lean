@@ -1,0 +1,213 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/columnresolution.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/columnresolution.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 33
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 58,
+   "query": "ad3a0f89dad41653",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 66,
+   "query": "f5f3c73ec6891af1",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 74,
+   "query": "309070fc274eec4b",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 82,
+   "query": "75ea3cb3fe407aeb",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 90,
+   "query": "8b0e9310a52e68e0",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 98,
+   "query": "cef16bec39b2dec9",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 114,
+   "query": "ad3a0f89dad41653",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 122,
+   "query": "f5f3c73ec6891af1",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 130,
+   "query": "309070fc274eec4b",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 138,
+   "query": "75ea3cb3fe407aeb",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 146,
+   "query": "cef16bec39b2dec9",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 162,
+   "query": "76c522f35207c010",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 170,
+   "query": "c1ab3e409f2aa857",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 178,
+   "query": "94bb77b2b797e5a7",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 194,
+   "query": "76c522f35207c010",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 202,
+   "query": "c1ab3e409f2aa857",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 210,
+   "query": "94bb77b2b797e5a7",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 218,
+   "query": "ab4f550e80406f8a",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 250,
+   "query": "f29b07c68ac06342",
+   "cls": "skipped",
+   "reason": "setup: t3 not read"
+  },
+  {
+   "line": 258,
+   "query": "83c1543300f86619",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 275,
+   "query": "88fa5b66f850c10d",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 283,
+   "query": "cd21f1538c0fe160",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 299,
+   "query": "f86bb8ce6a3d6dda",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 339,
+   "query": "79b66e7586e66e03",
+   "cls": "skipped",
+   "reason": "setup: t5 not read"
+  },
+  {
+   "line": 347,
+   "query": "295d8e84108af6a5",
+   "cls": "skipped",
+   "reason": "setup: t5 not read"
+  },
+  {
+   "line": 355,
+   "query": "6a65be93cc0d681c",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 363,
+   "query": "a15cbdbfb4af58dd",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 371,
+   "query": "db9dce528a6d53b7",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 379,
+   "query": "9a05bc35edfa8ba5",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 387,
+   "query": "22cb17e58ade8257",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 395,
+   "query": "2e38de60c3899dea",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 403,
+   "query": "cc92377214b7d120",
+   "cls": "skipped",
+   "reason": "setup: a table in another database"
+  },
+  {
+   "line": 411,
+   "query": "16a4c334d37d95c9",
+   "cls": "skipped",
+   "reason": "setup: t5 not read"
+  }
+ ]
+}

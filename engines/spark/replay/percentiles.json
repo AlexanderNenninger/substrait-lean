@@ -1,0 +1,315 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/percentiles.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/percentiles.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 39,
+  "skipped": 11
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 38,
+   "query": "efa706bf6b383490",
+   "cls": "refused",
+   "construct": "WITHIN GROUP"
+  },
+  {
+   "line": 51,
+   "query": "14c2ba272ad327f9",
+   "cls": "refused",
+   "construct": "WITHIN GROUP"
+  },
+  {
+   "line": 71,
+   "query": "915a415ea344e548",
+   "cls": "refused",
+   "construct": "WITHIN GROUP"
+  },
+  {
+   "line": 84,
+   "query": "9088bafb3d0d0a51",
+   "cls": "refused",
+   "construct": "WITHIN GROUP"
+  },
+  {
+   "line": 104,
+   "query": "0a678b6978927d2b",
+   "cls": "refused",
+   "construct": "function median"
+  },
+  {
+   "line": 116,
+   "query": "d54d363a95483970",
+   "cls": "refused",
+   "construct": "WITHIN GROUP"
+  },
+  {
+   "line": 141,
+   "query": "776d07538be99a2f",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 166,
+   "query": "fde3f7b5e0daeedd",
+   "cls": "refused",
+   "construct": "WITHIN GROUP"
+  },
+  {
+   "line": 191,
+   "query": "7f946f7238ba825b",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 216,
+   "query": "39747e631b1b77aa",
+   "cls": "refused",
+   "construct": "WITHIN GROUP"
+  },
+  {
+   "line": 240,
+   "query": "f4879aaae30072e7",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 264,
+   "query": "ebb7a06f8de4585a",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 291,
+   "query": "3476685f4db9df6f",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 318,
+   "query": "3aabb71d11968942",
+   "cls": "refused",
+   "construct": "function percentile_cont"
+  },
+  {
+   "line": 342,
+   "query": "58f6481432711f26",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 366,
+   "query": "b3f0458dc2745d7d",
+   "cls": "refused",
+   "construct": "WITHIN GROUP"
+  },
+  {
+   "line": 392,
+   "query": "0276dc6aaa878d2d",
+   "cls": "refused",
+   "construct": "WITHIN GROUP"
+  },
+  {
+   "line": 419,
+   "query": "47f157991c97dc0c",
+   "cls": "refused",
+   "construct": "function median"
+  },
+  {
+   "line": 438,
+   "query": "425329e887c4bb69",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 471,
+   "query": "28b3884e949b6a4c",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 500,
+   "query": "8326ccf7ef2da7c1",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 529,
+   "query": "44a0e27781f93736",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 557,
+   "query": "996fac2aab55c1b2",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 586,
+   "query": "b4944629f00a5de8",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 615,
+   "query": "b4df85d6ba5eb801",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 643,
+   "query": "d39f29c27d5cc447",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 677,
+   "query": "b9313f863c22fdaa",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 706,
+   "query": "3ed888c2fd0a8abe",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 736,
+   "query": "024f8882f33ea02b",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 766,
+   "query": "91bae88a2f2d1fd9",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 795,
+   "query": "04725d6a1b403395",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 825,
+   "query": "9fdb4c2902e44bff",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 855,
+   "query": "0c19eb11177e7b2b",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 906,
+   "query": "ec716697ad02d140",
+   "cls": "skipped",
+   "reason": "setup: intervals not read"
+  },
+  {
+   "line": 917,
+   "query": "3429cbbee6f267c1",
+   "cls": "skipped",
+   "reason": "setup: intervals not read"
+  },
+  {
+   "line": 935,
+   "query": "961e357ac3e50a3d",
+   "cls": "skipped",
+   "reason": "setup: intervals not read"
+  },
+  {
+   "line": 953,
+   "query": "28bca9f2b4cc6e81",
+   "cls": "skipped",
+   "reason": "setup: intervals not read"
+  },
+  {
+   "line": 964,
+   "query": "35739541bbb4e113",
+   "cls": "skipped",
+   "reason": "setup: intervals not read"
+  },
+  {
+   "line": 982,
+   "query": "78e9a85fa37ec75d",
+   "cls": "skipped",
+   "reason": "setup: intervals not read"
+  },
+  {
+   "line": 1000,
+   "query": "6ff056149d4746a7",
+   "cls": "skipped",
+   "reason": "setup: intervals not read"
+  },
+  {
+   "line": 1012,
+   "query": "92ddf11814a61566",
+   "cls": "skipped",
+   "reason": "setup: intervals not read"
+  },
+  {
+   "line": 1031,
+   "query": "43c2e9424cb19f62",
+   "cls": "skipped",
+   "reason": "setup: intervals not read"
+  },
+  {
+   "line": 1050,
+   "query": "064bea8c3a6c041c",
+   "cls": "refused",
+   "construct": "WITHIN GROUP"
+  },
+  {
+   "line": 1070,
+   "query": "e49105b2607f7da0",
+   "cls": "refused",
+   "construct": "WITHIN GROUP"
+  },
+  {
+   "line": 1090,
+   "query": "1f5aadfe84951b31",
+   "cls": "refused",
+   "construct": "WITHIN GROUP"
+  },
+  {
+   "line": 1110,
+   "query": "1ef26cf155c20d8b",
+   "cls": "refused",
+   "construct": "WITHIN GROUP"
+  },
+  {
+   "line": 1138,
+   "query": "1ef26cf155c20d8b",
+   "cls": "refused",
+   "construct": "WITHIN GROUP"
+  },
+  {
+   "line": 1158,
+   "query": "81810059391b4ea6",
+   "cls": "refused",
+   "construct": "WITHIN GROUP"
+  },
+  {
+   "line": 1203,
+   "query": "a147a67578cdfc8e",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 1216,
+   "query": "b920974fd50ab2de",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  }
+ ]
+}

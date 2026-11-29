@@ -1,0 +1,75 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/subquery/exists-subquery/exists-basic.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/subquery/exists-subquery/exists-basic.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 10
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 49,
+   "query": "e73b5849e3eebdc0",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 70,
+   "query": "21494040bad56b25",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 87,
+   "query": "602faa6bf8934b25",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 106,
+   "query": "983bba5f131e8959",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 121,
+   "query": "54caec64bd6ba3aa",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 136,
+   "query": "90e2bbc32b04cc9c",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 149,
+   "query": "d059ea39988a9c48",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 162,
+   "query": "5b17037d0015863f",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 178,
+   "query": "5588c8b8ec6bdce4",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 191,
+   "query": "bb723087be5fa50e",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  }
+ ]
+}

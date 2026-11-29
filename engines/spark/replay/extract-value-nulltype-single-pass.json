@@ -1,0 +1,21 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/extract-value-nulltype-single-pass.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/extract-value-nulltype-single-pass.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 1,
+  "skipped": 0
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "723b0aad2ad54bd0",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  }
+ ]
+}

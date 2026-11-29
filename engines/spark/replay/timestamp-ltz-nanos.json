@@ -1,0 +1,1137 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/timestamp-ltz-nanos.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/timestamp-ltz-nanos.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 187
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "61f95dde30839b3f",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 10,
+   "query": "75313b7a334087b7",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 18,
+   "query": "1d4f70369b59aeb8",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 26,
+   "query": "e395b6cbcb1c5cbf",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 34,
+   "query": "2047a6a66adf7f73",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 42,
+   "query": "adafeb1076b7971a",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 50,
+   "query": "44d2b435b9cd7e3c",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 58,
+   "query": "d3804639f5add9ac",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 66,
+   "query": "b990db46660ec9d1",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 74,
+   "query": "9fc5a7fc81dd0380",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 82,
+   "query": "f9b76d35fee6e24b",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 90,
+   "query": "f62b0a8cafa94895",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 98,
+   "query": "61c47894e61dd1a6",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 106,
+   "query": "afe886a48c088261",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 114,
+   "query": "dbdc9c19e5c6027d",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 122,
+   "query": "235d462b6c6a1e65",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 130,
+   "query": "1610b2d9b96aa9c5",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 138,
+   "query": "d377455ebce7303a",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 146,
+   "query": "17d31699727f65ee",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 154,
+   "query": "c853773b5d166778",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 162,
+   "query": "e1cb3e14f82e3bdc",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 170,
+   "query": "b39ce3a8c9563da0",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 178,
+   "query": "5e2f85d2eb3a0419",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 186,
+   "query": "547936f6bef5580b",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 194,
+   "query": "d9cbf9a950a57cbe",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 202,
+   "query": "3c75f4abbdf73b47",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 210,
+   "query": "d9bda5b2a2e7c9ee",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 218,
+   "query": "00cd1c69d7aa8522",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 226,
+   "query": "abbc8965714cd5c6",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 234,
+   "query": "7f73a3a4f045feef",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 242,
+   "query": "a23da6afded2b3ed",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 250,
+   "query": "cea81ff5d4bb650e",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 258,
+   "query": "f968ae8c3d8f28d1",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 266,
+   "query": "27e061013515638f",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 274,
+   "query": "5a802cc33247d7f9",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 282,
+   "query": "569615434db54489",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 290,
+   "query": "5c6986f833036d63",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 298,
+   "query": "994c946fefa89088",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 306,
+   "query": "37bc734ca5759eaf",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 314,
+   "query": "de80c4ede4e0e5c2",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 322,
+   "query": "ba15aad0f8c34a93",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 330,
+   "query": "da02bf4dfae6324d",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 338,
+   "query": "a92a68bd71f7f8f7",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 346,
+   "query": "7793987649be4995",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 354,
+   "query": "d7fad087734d9e02",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 364,
+   "query": "d33e25f5fe6b0229",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 374,
+   "query": "044ce997b352625f",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 384,
+   "query": "0c814bacb4102289",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 394,
+   "query": "27b4b839ee1f3a80",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 404,
+   "query": "f0b502d8fdf0a0ba",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 414,
+   "query": "3dc11dd647c46bbd",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 424,
+   "query": "830ad371c585576c",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 433,
+   "query": "d4c00784962c4912",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 442,
+   "query": "6305478ab462f791",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 451,
+   "query": "85454a3aaa15ccee",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 460,
+   "query": "4c9dcacf5ea4965b",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 469,
+   "query": "9a9bad460b67a1e0",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 478,
+   "query": "ce006f0c9dc6b7db",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 486,
+   "query": "7da792567fc261c9",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 494,
+   "query": "5e7fc99bd11da640",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 502,
+   "query": "f961cc74d260fa52",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 510,
+   "query": "82490c7df46b19a0",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 518,
+   "query": "fb1b317982d61ca2",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 526,
+   "query": "8b1b666c884263f5",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 534,
+   "query": "7265ef5f181d06f8",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 542,
+   "query": "e8889573974ea041",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 550,
+   "query": "0d01a6417790b627",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 558,
+   "query": "879a33780ad7912f",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 566,
+   "query": "805b339a54f2b47d",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 574,
+   "query": "f0e1575fbd344643",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 582,
+   "query": "e54c312e76a6ac3d",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 590,
+   "query": "e6101bcadd0cb00f",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 598,
+   "query": "ce0261d9fc935fd1",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 606,
+   "query": "e354eced7aaeef53",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 614,
+   "query": "a3f44269f3f1782c",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 622,
+   "query": "923fc4729e6f1566",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 630,
+   "query": "024b7b8740c8e92f",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 638,
+   "query": "cd560fb3c16110b4",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 646,
+   "query": "5c1d1645fd4303dc",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 654,
+   "query": "f39333cfee457b6d",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 663,
+   "query": "683bc3101efc7aaa",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 672,
+   "query": "f73096781f1ee430",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 681,
+   "query": "fa24bc76d80b5170",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 689,
+   "query": "9d84ccda2b0f4e7c",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 697,
+   "query": "503eb51c3852098c",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 705,
+   "query": "8e4fcc308a133fb7",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 713,
+   "query": "63ab26e28ef45983",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 721,
+   "query": "d9cabafdcce9b097",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 747,
+   "query": "f6d87ddd4fb11c7c",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 755,
+   "query": "dcaa0a515dee9f92",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 763,
+   "query": "b8879adcf9239cd7",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 771,
+   "query": "f29d2ece31c07d42",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 779,
+   "query": "301d16396e4a99e6",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 787,
+   "query": "bd84bcb67e0768f0",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 795,
+   "query": "361b1a480460499b",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 803,
+   "query": "f533307f2156430f",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 811,
+   "query": "530c4ff996cc8e95",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 822,
+   "query": "86c68f3a87a59286",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 835,
+   "query": "1204340525df867e",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 851,
+   "query": "cddba9a66261233a",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 862,
+   "query": "40db269d16840c44",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 873,
+   "query": "336283fe2a58f808",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 885,
+   "query": "2af926de2fa1f42e",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 893,
+   "query": "588d99254caa1d84",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 901,
+   "query": "0a78db77c8ff58ac",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 909,
+   "query": "bbb4bc4342436701",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 917,
+   "query": "d6123601b0e9d953",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 925,
+   "query": "80168bc8c340dff7",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 933,
+   "query": "6a939fa7d5047c8c",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 941,
+   "query": "3f22fda69d894853",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 953,
+   "query": "429a6cf6fb210cc1",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 968,
+   "query": "fc26a43a4347838d",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 976,
+   "query": "e246f220b0bc76fa",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 984,
+   "query": "438dd426ff7c1ab1",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 992,
+   "query": "3b8d7dd0b1ab451d",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1000,
+   "query": "d4713a9e33c5a0af",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1008,
+   "query": "62ef85dcaf33c2e0",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1016,
+   "query": "0d7ea00107f7a9c8",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1024,
+   "query": "c2b345fc8860f8ff",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1032,
+   "query": "198ce4b113dba540",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1040,
+   "query": "d985345cc84c92e2",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1055,
+   "query": "433d9aa2d03a6c07",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1081,
+   "query": "4c6a493c02ed471e",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1089,
+   "query": "3444872332f418e6",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1100,
+   "query": "42a2408915cb980d",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1111,
+   "query": "1caea0c6392e6f29",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1121,
+   "query": "cf66b0fe90ccf73b",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1131,
+   "query": "abdf9e464e421c7a",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1140,
+   "query": "d192c02305b0a28a",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1149,
+   "query": "1085ab321646eb67",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1159,
+   "query": "01fc014c2c060334",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1168,
+   "query": "4fac6d9625e6bccb",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1178,
+   "query": "aa1298498973b813",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1187,
+   "query": "c68f09fda703d287",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1196,
+   "query": "e1069dee7975ad61",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1206,
+   "query": "9416da6251325d6e",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1217,
+   "query": "bf53d19e72f5ce86",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1226,
+   "query": "c83d3c31dc6c8a79",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1236,
+   "query": "c2bed61ac02bf097",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1249,
+   "query": "2638a07d6c4a0913",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1262,
+   "query": "3b0c1a660c4f88fb",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1275,
+   "query": "4a020da6963f81eb",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1286,
+   "query": "5f5703345b5d3307",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1313,
+   "query": "569a6f8be88b8b5c",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1339,
+   "query": "907409508ec971c7",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1347,
+   "query": "78f8d543a9b8f871",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1355,
+   "query": "2ebb6e8820c20639",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1363,
+   "query": "38d7d41b688c99d3",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1371,
+   "query": "082e3499e189f590",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1379,
+   "query": "2d97ed448a37ebc6",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1387,
+   "query": "249fcb141a2952b5",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1395,
+   "query": "2381eab3be3b8ad6",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1403,
+   "query": "bb058d82545b75af",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1411,
+   "query": "1a809a7af8feb514",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1419,
+   "query": "9d2473a669fb308f",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1427,
+   "query": "bafc27a9df9ed8a6",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1435,
+   "query": "03e6183496dc2add",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1443,
+   "query": "6eaed4b97e2b3e19",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1451,
+   "query": "2480723e0f0129ad",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1459,
+   "query": "08d5f1e59b929a16",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1467,
+   "query": "a52df473a8589ed1",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1475,
+   "query": "78cbab82aee7f422",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1483,
+   "query": "75aa1d02d9744072",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1491,
+   "query": "c1d7e5bb91a237fe",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1499,
+   "query": "3b2a4e876c4611fa",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1507,
+   "query": "2b60daa706dfab4b",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1515,
+   "query": "d6e111c525d3d9d6",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1523,
+   "query": "78974073ea47ee8b",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1531,
+   "query": "644fdf89b5c8f085",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1539,
+   "query": "6118c3a3daef86fb",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1555,
+   "query": "58038545c27bed7d",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1571,
+   "query": "16b9c9c87427d876",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1581,
+   "query": "c10a36551deadb5d",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1591,
+   "query": "887952a3d6a7a868",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1601,
+   "query": "2303d94b33deab14",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1611,
+   "query": "64de518d5ef1babc",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1621,
+   "query": "21c7208c5a1e571e",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1631,
+   "query": "74403f267f0a9cec",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1641,
+   "query": "06b5b02dbdfc427e",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1651,
+   "query": "ea8ada5612dfa925",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1659,
+   "query": "7c63259aca03b55c",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1670,
+   "query": "96c6258166471c76",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1681,
+   "query": "d80c294296fb3fcc",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1691,
+   "query": "8e64d6516a5770d0",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1699,
+   "query": "e25dd435c382cd94",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1707,
+   "query": "0be7bc5c0733f9b9",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  },
+  {
+   "line": 1717,
+   "query": "14d653e818509566",
+   "cls": "skipped",
+   "reason": "settings: --SET spark.sql.session.timeZone=America/Los_Angeles"
+  }
+ ]
+}

@@ -1,0 +1,51 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/subquery/in-subquery/in-nullability.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/subquery/in-subquery/in-nullability.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 6
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 26,
+   "query": "dd2c08562228538c",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 34,
+   "query": "147095d7013b3fe0",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 42,
+   "query": "8dfa57ce2ba05705",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 50,
+   "query": "2584f7bafcc13f9a",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 58,
+   "query": "683fca078e956e7b",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 66,
+   "query": "d1957058ef4b85c5",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  }
+ ]
+}

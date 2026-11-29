@@ -1,0 +1,27 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/tablesample-negative.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/tablesample-negative.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 1,
+  "skipped": 1
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 26,
+   "query": "2bb5ce2df3640a8b",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 48,
+   "query": "783927bfbfbcff0f",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  }
+ ]
+}

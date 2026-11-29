@@ -1,0 +1,886 @@
+"""Replay Spark's own SQL tests through sverify's lift of Spark SQL (#2615 S1).
+
+Maintainer tooling (`sverify_dev`): not in the wheel, and not part of sverify's
+API.
+
+Spark's golden files (`sql-tests/results/*.sql.out` at v4.3.0, Apache-2.0,
+fetched by `sverify_dev.spark_tests`) hold each query of Spark's SQL tests
+with the output Spark's developers recorded. This module reads each file's
+cases in order, with no JVM: setup statements build the file's tables, and
+each query is lifted by Spark's front end (`sverify_spark.sql`, #866) under
+`semantics="spark"` and evaluated by the model (`Rel.eval`, `substrait-check`)
+on those tables. Its rows are compared with the golden output, parsed into
+typed values (ruling 288 G1–G4). A query is
+
+* `agree`: the model gives the golden rows (as a bag, in order under ORDER
+  BY), or raises where Spark raises an error the map `RAISES` names;
+* `disagree`: it gives other rows, or raises where Spark gives rows;
+* `refused`: the lift refuses it (`construct` names the refusal);
+* `skipped`: the replay cannot judge it: its file or `--SET` puts a setting
+  off the Spark profile (`nonansi/`, H1, Q4), its setup is not read (H2), it
+  is nondeterministic, Spark's error has no entry in `RAISES` (G4), its text
+  cannot be parsed back (G1, G3), or the control did not reproduce the golden
+  output with sverify's Spark session (H1: `control.json`).
+
+The setup reader is conservative (H2). A view or table of literal `VALUES`
+takes its column types from Spark's literal types (spark-literal-types); a
+view of a query is the model's rows for that query, where the lift reads it;
+`CREATE TABLE` with an `INSERT … VALUES` keeps a row only when each literal
+has its column's type or widens to it. Anything else leaves the table
+unknown, and the queries that read it are skipped.
+
+The control (`control`, a homelab run with a JVM) runs every case on a
+session with sverify's `SPARK_CONF` and records which outputs it reproduces
+(`engines/spark/replay/control.json`): Spark generates the golden files under
+its own settings (another time zone, case-insensitive names), and only a
+reproduced query enters the gate.
+
+`python -m sverify_dev.spark_replay` writes a ledger per golden file into
+`engines/spark/replay/` with `--write` (query hashes, no query text) and the
+summary in `engines/spark/facts/README.md`; `--check` fails on a lost
+agreement and on a new disagreement, as oracle A does (H3).
+"""
+
+from __future__ import annotations
+
+import argparse
+import collections
+import contextlib
+import hashlib
+import json
+import os
+import re
+import sys
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+from typing import Any
+
+from sverify_dev import spark_tests
+
+ROOT = Path(__file__).resolve().parents[3]
+LEDGERS = ROOT / "engines" / "spark" / "replay"
+CONTROL = LEDGERS / "control.json"
+README = ROOT / "engines" / "spark" / "facts" / "README.md"
+_MARKERS = ("<!-- replay:start -->", "<!-- replay:end -->")
+OUTCOMES = ("agree", "disagree", "refused", "skipped")
+
+#: The golden files' directories outside the Spark profile, skipped whole.
+SKIP_DIRS = {
+    "nonansi": "ANSI off, outside the Spark profile",
+    "udf": "Python and Scala UDFs",
+    "udaf": "user-defined aggregates",
+    "udtf": "user-defined table functions",
+    "scripting": "SQL scripting",
+    "variant": "the VARIANT type",
+}
+
+#: Spark's error classes the model's raises stand for (G4): each with the
+#: fact that states Spark raises it and the reference's issue kinds
+#: (`Substrait.Issue`, `core/Sverify/Core/Issue.lean`) it pairs with. A raise
+#: of another kind than its class's is a disagreement; any other error class
+#: is skipped.
+RAISES: dict[str, tuple[str, frozenset[str]]] = {
+    "ARITHMETIC_OVERFLOW": ("spark-int-arith", frozenset({"wraps", "overflow", "sumWraps"})),
+    "DIVIDE_BY_ZERO": ("spark-int-modulus", frozenset({"divByZero"})),
+}
+
+
+def _issue(raised: object) -> str:
+    """The issue kind of the checker's raise (`Substrait.Issue.wraps`)."""
+    return str(raised).strip().rsplit(".", 1)[-1]
+
+
+#: Functions whose value changes from run to run: their queries are skipped.
+_NONDETERMINISTIC = re.compile(
+    r"\b(rand|randn|random|uuid|now|current_(date|timestamp|time|timezone|user|database)|"
+    r"shuffle|monotonically_increasing_id|spark_partition_id|input_file_name)\b",
+    re.I,
+)
+
+
+# -- the session: tables built by setup statements ---------------------------------
+
+
+@dataclass
+class Table:
+    """A table the setup statements built: its Ibis schema and its rows.
+    A view's `reads` are the tables it reads, lowercased: Spark binds a view
+    when it is read, so a change to one of them leaves the view unknown."""
+
+    schema: Any
+    rows: list[tuple]
+    reads: frozenset[str] = frozenset()
+
+
+@dataclass
+class Session:
+    """The tables a golden file's setup statements built so far, by name;
+    a name mapped to None was created in a way the replay does not read."""
+
+    tables: dict[str, Table | None] = field(default_factory=dict)
+    #: After `USE`, names resolve in another database: nothing is read since.
+    lost: bool = False
+
+    def key(self, name: str) -> str:
+        """The name a table was created under: Spark resolves table names
+        without their case in the suite's sessions, and the lift reads the
+        name as created (the query's own case is the lift's to check, C2)."""
+        return next((k for k in self.tables if k.lower() == name.lower()), name)
+
+    def changed(self, name: str) -> None:
+        """`name` was created, dropped or written: the views reading it,
+        and the views reading those, are unknown from now on."""
+        todo = [name.lower()]
+        while todo:
+            n = todo.pop()
+            for k, t in self.tables.items():
+                if t is not None and n in t.reads:
+                    self.tables[k] = None
+                    todo.append(k.lower())
+
+    def forget(self) -> None:
+        """A statement the reader cannot follow ran: every table is unknown."""
+        for k in self.tables:
+            self.tables[k] = None
+
+
+def _literal(node: Any) -> tuple[str, Any]:
+    """A literal of a `VALUES` row as Spark types it: (`"int"`, `"bigint"`,
+    `"string"`, `"boolean"`, `"null"`, `"decimal(p,s)"` or `"double"`, value).
+
+    Raises:
+        ValueError: The cell is no literal the reader knows.
+    """
+    import sqlglot.expressions as sge
+
+    neg = False
+    if isinstance(node, sge.Neg):
+        neg, node = True, node.this
+    if isinstance(node, sge.Null):
+        return "null", None
+    if isinstance(node, sge.Boolean) and not neg:
+        return "boolean", bool(node.this)
+    if isinstance(node, sge.Literal):
+        text = node.this
+        if node.is_string and not neg:
+            return "string", text
+        if re.fullmatch(r"\d+", text):
+            v = -int(text) if neg else int(text)
+            if -(2**31) <= v < 2**31:
+                return "int", v
+            if -(2**63) <= v < 2**63:
+                return "bigint", v
+        if m := re.fullmatch(r"(\d*)\.(\d*)", text):
+            v = Decimal(("-" if neg else "") + text)
+            return f"decimal({max(len(m[1]) + len(m[2]), 1)},{len(m[2])})", v
+        if re.fullmatch(r"[\d.]+[eE][+-]?\d+", text):
+            return "double", float(("-" if neg else "") + text)
+    raise ValueError(f"not a literal the setup reader knows: {node.sql('spark')[:40]}")
+
+
+_IBIS = {"int": "int32", "bigint": "int64", "string": "string", "boolean": "boolean"}
+
+
+def _column_type(kinds: Iterable[str]) -> str | None:
+    """The Ibis type of a `VALUES` column from its cells' Spark types: one
+    type, `INT` widened to `BIGINT`, NULLs taking the others' type; None
+    where Spark would coerce otherwise (the reader does not follow it)."""
+    found = {k for k in kinds if k != "null"}
+    if found <= {"int", "bigint"} and found:
+        return "int64" if "bigint" in found else "int32"
+    if len(found) == 1:
+        (k,) = found
+        if k in _IBIS:
+            return _IBIS[k]
+        if m := re.fullmatch(r"decimal\((\d+),(\d+)\)", k):
+            return f"decimal({m[1]}, {m[2]})"
+        if k == "double":
+            return "float64"
+    return None
+
+
+def _values_table(values: Any, names: Sequence[str] | None) -> Table:
+    """A table of literal rows (`VALUES (…), (…)`).
+
+    Raises:
+        ValueError: A cell or a column the reader does not read.
+    """
+    import ibis
+    import sqlglot.expressions as sge
+
+    rows: list[list[tuple[str, Any]]] = []
+    for row in values.expressions:
+        cells = row.expressions if isinstance(row, sge.Tuple) else [row]
+        rows.append([_literal(c) for c in cells])
+    width = {len(r) for r in rows}
+    if len(width) != 1:
+        raise ValueError("rows of different widths")
+    (n,) = width
+    names = list(names) if names else [f"col{i + 1}" for i in range(n)]
+    if len(names) != n:
+        raise ValueError("column names and row width differ")
+    types = []
+    for i in range(n):
+        t = _column_type(r[i][0] for r in rows)
+        if t is None:
+            raise ValueError(f"column {names[i]}: values Spark coerces to a common type")
+        types.append(t)
+    schema = ibis.schema(dict(zip(names, types, strict=True)))
+    return Table(schema, [tuple(v for _, v in r) for r in rows])
+
+
+def _alias_names(node: Any) -> tuple[str, list[str]]:
+    """The alias of a `VALUES` relation and its column names."""
+    alias = node.args.get("alias")
+    if alias is None:
+        return "", []
+    return alias.name, [c.name for c in alias.columns]
+
+
+def setup(session: Session, stmt: Any, query: str) -> str | None:
+    """Apply one setup statement (`CREATE … VIEW`, `CREATE TABLE`, `INSERT`,
+    `DROP`) to `session`; None where `stmt` is a query, else what it did."""
+    import ibis
+    import sqlglot.expressions as sge
+
+    if isinstance(stmt, sge.Select | sge.SetOperation):
+        return None
+    if isinstance(stmt, sge.Drop):
+        name = stmt.this.name if stmt.this is not None else ""
+        session.tables.pop(session.key(name), None)
+        session.changed(name)
+        return "drop"
+    if isinstance(stmt, sge.Create):
+        kind = (stmt.args.get("kind") or "").upper()
+        target = stmt.this
+        table = target.this if isinstance(target, sge.Schema) else target
+        name = table.name
+        if stmt.args.get("exists") and session.key(name) in session.tables:
+            return "create if not exists"  # the table stays as it was
+        session.tables.pop(session.key(name), None)
+        session.changed(name)
+        if kind not in ("TABLE", "VIEW"):
+            return f"create {kind.lower()}"  # a database, a function, …
+        body = stmt.expression
+        try:
+            if session.lost or _qualified(table):
+                raise ValueError("a table in another database")
+            if isinstance(body, sge.Values):
+                session.tables[name] = _values_table(body, _alias_names(body)[1])
+            elif (
+                isinstance(body, sge.Select)
+                and body.args.get("from_") is not None
+                and isinstance(body.args["from_"].this, sge.Values)
+                and len(body.expressions) == 1
+                and isinstance(body.expressions[0], sge.Star)
+                and not body.args.get("where")
+            ):
+                values = body.args["from_"].this
+                session.tables[name] = _values_table(values, _alias_names(values)[1])
+            elif kind == "TABLE" and isinstance(target, sge.Schema) and body is None:
+                cols = {}
+                for c in target.expressions:
+                    t = (
+                        _IBIS.get(c.args["kind"].sql("spark").lower())
+                        if c.args.get("kind")
+                        else None
+                    )
+                    if t is None:
+                        raise ValueError(f"column {c.name}: a type the reader does not read")
+                    if any(
+                        not isinstance(k.args.get("kind"), sge.NotNullColumnConstraint)
+                        for k in c.args.get("constraints") or []
+                    ):  # COLLATE, DEFAULT, GENERATED, …
+                        raise ValueError(f"column {c.name}: a constraint the reader does not read")
+                    cols[c.name] = t
+                session.tables[name] = Table(ibis.schema(cols), [])
+            elif isinstance(body, sge.Select | sge.SetOperation):
+                session.tables[name] = _query_table(session, body, view=kind == "VIEW")
+            else:
+                raise ValueError(f"{kind} of another form")
+        except Exception:  # noqa: BLE001 - anything unread leaves the table unknown
+            session.tables[name] = None
+        return f"create {kind.lower()}"
+    if isinstance(stmt, sge.Insert) and isinstance(stmt.this, sge.Schema | sge.Table):
+        name = session.key(
+            stmt.this.this.name if isinstance(stmt.this, sge.Schema) else stmt.this.name
+        )
+        session.changed(name)
+        table = session.tables.get(name)
+        if (
+            table is None
+            or table.reads
+            or isinstance(stmt.this, sge.Schema)  # a column list, maybe in another order
+            or stmt.args.get("overwrite")
+            or not isinstance(stmt.expression, sge.Values)
+        ):
+            session.tables[name] = None
+            return "insert"
+        try:
+            new = _values_table(stmt.expression, list(table.schema.names))
+            for got, want in zip(new.schema.types, table.schema.types, strict=True):
+                if not (got == want or (got.is_int32() and want.is_int64())):
+                    raise ValueError("a literal of another type than its column")
+            table.rows += new.rows
+        except Exception:  # noqa: BLE001
+            session.tables[name] = None
+        return "insert"
+    if isinstance(stmt, sge.Use):
+        session.lost = True
+        session.forget()
+        return "use"
+    if not _read_only(stmt):
+        session.forget()  # EXECUTE IMMEDIATE, a multi-table INSERT, ALTER, …
+    return "other"
+
+
+#: The text of a query (anything else that fails to parse may be a setup).
+_QUERY = re.compile(r"\s*(\(|select\b|with\b|values\b|from\b|table\b)", re.I)
+
+#: Statements that change no table.
+_READ_ONLY = re.compile(
+    r"\s*(show|explain|desc|describe|set|reset|cache|uncache|refresh|analyze)\b", re.I
+)
+
+
+def _read_only(stmt: Any) -> bool:
+    import sqlglot.expressions as sge
+
+    if isinstance(stmt, sge.Describe | sge.Set | sge.Show | sge.Cache | sge.Uncache | sge.Refresh):
+        return True
+    return isinstance(stmt, sge.Command) and bool(_READ_ONLY.match(stmt.sql("spark")))
+
+
+def _qualified(table: Any) -> bool:
+    """Whether a table name names a database other than the default."""
+    return bool(table.catalog) or table.db.lower() not in ("", "default")
+
+
+def _query_table(session: Session, body: Any, *, view: bool) -> Table:
+    """The table of a query (`CREATE TABLE … AS`, `CREATE VIEW`): the model's
+    rows for it, where the lift reads it. A view records what it reads.
+
+    Raises:
+        ValueError: SQLGlot's text of the query parses to another tree: its
+            Spark generator drops some functions (`parse_json(s)` prints
+            as `s`), so the text would mean another query.
+    """
+    import ibis
+    import sqlglot as sg
+
+    text = body.sql("spark")
+    if sg.parse_one(text, read="spark") != body:
+        raise ValueError("SQLGlot's text of the query reads as another query")
+    lifted, rows = _lift(session, text)
+    values = _evaluate(lifted.plan, rows)
+    reads = frozenset(n.lower() for n in rows) if view else frozenset()
+    return Table(ibis.schema(dict(lifted.schema.items())), values, reads)
+
+
+# -- the model's side -----------------------------------------------------------------
+
+
+class Skip(Exception):
+    """The replay cannot judge the query; the message says why."""
+
+
+def _lift(session: Session, query: str) -> tuple[Any, dict[str, list[tuple]]]:
+    """The lift of `query` over the session's tables, and the rows they hold.
+
+    Raises:
+        Skip: The query reads a table the setup did not build.
+        Unsupported: The lift refuses it.
+    """
+    import sqlglot as sg
+    import sqlglot.expressions as sge
+
+    from sverify_spark.sql import lift_spark
+
+    tree = sg.parse_one(query, read="spark")
+    ctes = {c.alias_or_name.lower() for c in tree.find_all(sge.CTE)}
+    names = {t.name for t in tree.find_all(sge.Table) if t.name and t.name.lower() not in ctes}
+    schemas, rows = {}, {}
+    if any(_qualified(t) for t in tree.find_all(sge.Table) if t.name):
+        raise Skip("setup: a table in another database")
+    for n in sorted(names):
+        k = session.key(n)
+        table = session.tables.get(k)
+        if table is None:
+            raise Skip(f"setup: {k} not read" if k in session.tables else f"setup: no table {n}")
+        schemas[k], rows[k] = table.schema, table.rows
+    return lift_spark(query, schemas, "spark"), rows
+
+
+def _evaluate(plan: Any, rows: Mapping[str, list[tuple]]) -> list[tuple]:
+    """The model's rows of `plan` over `rows` (`Rel.eval`, `substrait-check`).
+
+    Raises:
+        LeanRaised: The reference raises.
+    """
+    from sverify._lean_eval import with_tables
+    from sverify.testing import lean_values
+
+    return lean_values(json.dumps(with_tables(plan, rows)))
+
+
+# -- the golden side ------------------------------------------------------------------
+
+#: Spark's names of the types the lift reads, as Ibis types.
+_SPARK_TYPES = {
+    "tinyint": "int8",
+    "smallint": "int16",
+    "int": "int32",
+    "bigint": "int64",
+    "boolean": "boolean",
+    "string": "string",
+    "float": "float32",
+    "double": "float64",
+    "void": "null",
+}
+
+
+def schema_types(text: str) -> list[Any] | None:
+    """The column types of a golden `-- !query schema` line
+    (`struct<k:int,count(1):bigint>`), as Ibis types; None where a type is
+    not one of `_SPARK_TYPES` or a decimal (G1)."""
+    import ibis
+
+    text = text.strip()
+    if not (text.startswith("struct<") and text.endswith(">")):
+        return None
+    parts, depth, start, body = [], 0, 0, text[len("struct<") : -1]
+    for i, ch in enumerate(body):
+        if ch in "<(":
+            depth += 1
+        elif ch in ">)":
+            depth -= 1
+        elif ch == "," and depth == 0:
+            parts.append(body[start:i])
+            start = i + 1
+    if body:
+        parts.append(body[start:])
+    out = []
+    for part in parts:
+        t = part.rsplit(":", 1)[-1].strip().lower() if ":" in part else ""
+        if m := re.fullmatch(r"decimal\((\d+),\s*(\d+)\)", t):
+            out.append(ibis.dtype(f"decimal({m[1]}, {m[2]})"))
+        elif t in _SPARK_TYPES:
+            out.append(ibis.dtype(_SPARK_TYPES[t]))
+        else:
+            return None
+    return out
+
+
+def same_types(model: Sequence[Any], spark: Sequence[Any]) -> bool:
+    """The lift's column types are Spark's, nullability aside. Spark types a
+    bare NULL `void`, where the lift gives it the type around it: the column
+    holds NULL either way, which the rows compare."""
+    return len(model) == len(spark) and all(
+        b.is_null() or a.copy(nullable=True) == b.copy(nullable=True)
+        for a, b in zip(model, spark, strict=True)
+    )
+
+
+def cells(text: str, types: Sequence[Any]) -> list[set[Any]] | None:
+    """A golden output row as the values each cell may print (G2): NULL, or
+    the string `NULL`, for a string cell; None where the text does not split
+    into the row's columns (G1)."""
+    parts = text.split("\t")
+    if len(parts) != len(types):
+        return None
+    out: list[set[Any]] = []
+    for p, t in zip(parts, types, strict=True):
+        if t.is_string():
+            out.append({None, "NULL"} if p == "NULL" else {p})
+        elif p == "NULL":
+            out.append({None})
+        elif t.is_integer():
+            if not re.fullmatch(r"-?\d+", p):
+                return None
+            out.append({int(p)})
+        elif t.is_boolean():
+            if p not in ("true", "false"):
+                return None
+            out.append({p == "true"})
+        elif t.is_decimal():
+            try:
+                out.append({Decimal(p)})
+            except InvalidOperation:
+                return None
+        else:
+            return None
+    return out
+
+
+def _matches(row: tuple, cand: list[set[Any]]) -> bool:
+    return all(
+        any(v == c and isinstance(v, bool) == isinstance(c, bool) for c in cs)
+        for v, cs in zip(row, cand, strict=True)
+    )
+
+
+def _bag(model: Sequence[tuple], golden: Sequence[list[set[Any]]]) -> bool:
+    left = list(golden)
+    for r in model:
+        i = next((i for i, g in enumerate(left) if _matches(r, g)), None)
+        if i is None:
+            return False
+        left.pop(i)
+    return not left
+
+
+def compare(
+    model: list[tuple], golden: list[list[set[Any]]], keys: Sequence[int] | None = None
+) -> bool:
+    """The model's rows are the golden ones: as a bag, and under ORDER BY on
+    the output columns `keys` in order (Spark's suite records a sorted
+    query's rows in its order). Rows that tie on the keys may come in any
+    order, so each run of tied rows is compared as a bag."""
+    if len(model) != len(golden):
+        return False
+    if keys is None:
+        return _bag(model, golden)
+    start = 0
+    for end in range(1, len(model) + 1):
+        if end == len(model) or [model[end][k] for k in keys] != [model[start][k] for k in keys]:
+            if not _bag(model[start:end], golden[start:end]):
+                return False
+            start = end
+    return True
+
+
+def _sort_columns(order: Any, names: Sequence[str]) -> list[int] | None:
+    """The output columns an ORDER BY sorts on, by position; None where a key
+    is no output column (its ties cannot be told apart in the rows)."""
+    import sqlglot.expressions as sge
+
+    keys = []
+    for o in order.expressions:
+        e = o.this
+        if isinstance(e, sge.Literal) and not e.is_string and e.this.isdigit():
+            i = int(e.this) - 1
+            if not 0 <= i < len(names):
+                return None
+        elif isinstance(e, sge.Column) and not e.table and names.count(e.name) == 1:
+            i = names.index(e.name)
+        else:
+            return None
+        keys.append(i)
+    return keys
+
+
+# -- one golden file ------------------------------------------------------------------
+
+
+def _hash(query: str) -> str:
+    return hashlib.sha256(query.encode()).hexdigest()[:16]
+
+
+def _off_profile(root: Path, rel: str) -> str | None:
+    """Why the file is outside the Spark profile: its directory, or a `--SET`
+    that puts a setting the profile assumes off its value (Q4)."""
+    from sverify_spark import SETTINGS
+
+    parts = rel.removeprefix("results/").split("/")
+    if len(parts) > 1 and parts[0] in SKIP_DIRS:
+        return SKIP_DIRS[parts[0]]
+    expected = {s.name: s.expected for s in SETTINGS}
+    for k, v in spark_tests._settings(root, rel).items():
+        want = expected.get(k)
+        got: Any = v.strip().lower()
+        got = {"true": True, "false": False}.get(got, got)
+        if want is not None and got not in want:
+            return f"--SET {k}={v}"
+    return None
+
+
+def replay_file(
+    root: Path, rel: str, control: Mapping[str, bool] | None = None
+) -> list[dict[str, Any]]:
+    """Each query of one golden file, judged (the module's docstring).
+    `control` maps a query's line to whether the control reproduced it; None
+    judges every query without it (a local run)."""
+    import sqlglot as sg
+    import sqlglot.expressions as sge
+
+    from sverify.plan_json import Unsupported
+    from sverify.testing import LeanRaised
+
+    off = _off_profile(root, rel)
+    session = Session()
+    out: list[dict[str, Any]] = []
+    for case in spark_tests.parse(root / rel, rel):
+        rec: dict[str, Any] = {"line": case.line, "query": _hash(case.query)}
+        try:
+            stmt = sg.parse_one(case.query, read="spark")
+        except Exception:  # noqa: BLE001 - SQLGlot's parse errors
+            stmt = None
+        if stmt is not None and not off and setup(session, stmt, case.query) is not None:
+            continue
+        if stmt is None and not _QUERY.match(case.query):
+            session.forget()  # a statement SQLGlot cannot parse may change a table
+            continue
+        if stmt is not None and not isinstance(stmt, sge.Select | sge.SetOperation):
+            continue  # SET, SHOW, DESCRIBE, EXPLAIN, …: no rows to compare
+        if off:
+            out.append({**rec, "cls": "skipped", "reason": f"settings: {off}"})
+            continue
+        if control is not None and not control.get(str(case.line), False):
+            out.append(
+                {**rec, "cls": "skipped", "reason": "settings: not reproduced by the control"}
+            )
+            continue
+        if _NONDETERMINISTIC.search(case.query):
+            out.append({**rec, "cls": "skipped", "reason": "nondeterministic"})
+            continue
+        if stmt is None:
+            out.append({**rec, "cls": "refused", "construct": "SQL SYNTAX (SQLGlot)"})
+            continue
+        try:
+            lifted, rows = _lift(session, case.query)
+        except Skip as e:
+            out.append({**rec, "cls": "skipped", "reason": str(e)})
+            continue
+        except Unsupported as e:
+            construct = getattr(e, "construct", None) or type(e).__name__
+            out.append({**rec, "cls": "refused", "construct": str(construct)})
+            continue
+        except Exception as e:  # noqa: BLE001 - the lift failing is a finding
+            out.append({**rec, "cls": "disagree", "reason": f"lift: {type(e).__name__}: {e}"[:200]})
+            continue
+        error = case.error
+        if error is not None and error not in RAISES:
+            out.append({**rec, "cls": "skipped", "reason": f"error: {error}"})
+            continue
+        try:
+            model = _evaluate(lifted.plan, rows)
+        except LeanRaised as e:
+            ok = error in RAISES and _issue(e) in RAISES[error][1]
+            out.append(
+                {**rec, "cls": "agree" if ok else "disagree", "reason": f"raises: {e}"[:200]}
+            )
+            continue
+        except Exception as e:  # noqa: BLE001 - the checker refusing the plan
+            out.append({**rec, "cls": "skipped", "reason": f"checker: {type(e).__name__}"})
+            continue
+        if error is not None:
+            out.append({**rec, "cls": "disagree", "reason": f"Spark raises {error}, the model not"})
+            continue
+        types = list(lifted.schema.types)
+        spark_types = schema_types(case.schema)
+        if spark_types is None:
+            out.append({**rec, "cls": "skipped", "reason": "unparsed: schema"})  # G1
+            continue
+        if not same_types(types, spark_types):
+            out.append({**rec, "cls": "disagree", "reason": f"schema: {case.schema}"[:200]})
+            continue
+        if any(isinstance(v, str) and ("\t" in v or "\n" in v) for r in model for v in r):
+            out.append({**rec, "cls": "skipped", "reason": "ambiguous text"})  # G3
+            continue
+        lines = case.output.split("\n") if case.output else []
+        golden = [cells(line, types) for line in lines]
+        if any(g is None for g in golden):
+            out.append({**rec, "cls": "skipped", "reason": "unparsed"})  # G1
+            continue
+        order = stmt.args.get("order")
+        keys = None if order is None else _sort_columns(order, list(lifted.schema.names))
+        if order is not None and keys is None:
+            out.append(
+                {**rec, "cls": "skipped", "reason": "ties: ORDER BY a key not in the output"}
+            )
+            continue
+        ok = compare(model, [g for g in golden if g is not None], keys)
+        if ok:
+            ambiguous = any(len(c) > 1 for g in golden if g for c in g)
+            out.append({**rec, "cls": "agree", **({"ambiguous": True} if ambiguous else {})})
+        else:
+            out.append(
+                {**rec, "cls": "disagree", "reason": f"{len(model)} rows, golden {len(golden)}"}
+            )
+    return out
+
+
+# -- the control: sverify's Spark session reproduces the golden output ------------------
+
+
+def control(root: Path, names: Sequence[str]) -> dict[str, dict[str, bool]]:
+    """For each golden file, whether a session with sverify's `SPARK_CONF`
+    reproduces each query's golden output (H1). Needs a JVM: homelab."""
+    import tempfile
+
+    from pyspark.sql import SparkSession
+
+    from sverify_spark.dialect import SPARK_CONF
+
+    found: dict[str, dict[str, bool]] = {}
+    for rel in names:
+        with tempfile.TemporaryDirectory(prefix="spark-replay-") as tmp:
+            b = SparkSession.builder.appName("sverify-spark-replay")
+            conf = {
+                **spark_tests.SUITE_CONF,
+                **SPARK_CONF,
+                "spark.sql.warehouse.dir": f"{tmp}/warehouse",
+            }
+            for k, v in conf.items():
+                b = b.config(k, v)
+            spark = b.getOrCreate()
+            try:
+                found[rel] = {
+                    str(c.line): spark_tests._output(spark, c.query) == spark_tests._expected(c)
+                    for c in spark_tests.parse(root / rel, rel)
+                }
+            finally:
+                spark.stop()
+    return found
+
+
+# -- the ledgers ----------------------------------------------------------------------
+
+
+def _area(rel: str) -> str:
+    return rel.removeprefix("results/").removesuffix(".sql.out").replace("/", "__")
+
+
+def ledger(rel: str, results: list[dict[str, Any]]) -> dict[str, Any]:
+    counts = collections.Counter(r["cls"] for r in results)
+    return {
+        "spark": spark_tests.TAG,
+        "source": f"{spark_tests.URL}{rel}",
+        "license": "Apache-2.0",
+        "file": rel,
+        "summary": {k: counts.get(k, 0) for k in OUTCOMES},
+        "agree_ambiguous": sum(1 for r in results if r.get("ambiguous")),
+        "results": results,
+    }
+
+
+def write_summary(ledgers: Mapping[str, dict[str, Any]], readme: Path = README) -> None:
+    """The totals against every query of the golden files (H4) and a row per
+    file with a decided query, between `readme`'s `replay` markers."""
+    total: collections.Counter[str] = collections.Counter()
+    reasons: collections.Counter[str] = collections.Counter()
+    for led in ledgers.values():
+        total.update(led["summary"])
+        for r in led["results"]:
+            if r["cls"] == "skipped":
+                reasons[r["reason"].split(":")[0]] += 1
+    n = sum(total.values())
+    ambiguous = sum(led.get("agree_ambiguous", 0) for led in ledgers.values())
+    lines = [
+        _MARKERS[0],
+        f"Totals over {n} queries of Spark's `{spark_tests.TAG}` golden files: "
+        + ", ".join(f"{total[k]} {k}" for k in OUTCOMES)
+        + "; skipped by reason: "
+        + ", ".join(f"{k} {v}" for k, v in reasons.most_common())
+        + f". {ambiguous} of the agreements {'rests' if ambiguous == 1 else 'rest'} on a cell"
+        + " whose text is ambiguous"
+        + " (a string `NULL`).",
+        "",
+        "| File | " + " | ".join(k.capitalize() for k in OUTCOMES) + " |",
+        "|---|" + "---:|" * len(OUTCOMES),
+    ]
+    for area, led in sorted(ledgers.items()):
+        s = led["summary"]
+        if s["agree"] or s["disagree"]:
+            link = os.path.relpath(LEDGERS / f"{area}.json", readme.parent)
+            lines.append(f"| [{area}]({link}) | " + " | ".join(str(s[k]) for k in OUTCOMES) + " |")
+    lines.append(_MARKERS[1])
+    text = readme.read_text(encoding="utf-8")
+    start, end = text.find(_MARKERS[0]), text.find(_MARKERS[1])
+    if start < 0 or end < 0:
+        raise SystemExit(f"{readme} has no {_MARKERS[0]} … {_MARKERS[1]} block")
+    readme.write_text(
+        text[:start] + "\n".join(lines) + text[end + len(_MARKERS[1]) :], encoding="utf-8"
+    )
+
+
+def changes(fresh: Mapping[str, dict[str, Any]]) -> tuple[list[str], list[str]]:
+    """What fails the gate (a query that agreed and no longer does, a new
+    disagreement) and what only drifted."""
+    fails, notes = [], []
+    for area, led in fresh.items():
+        path = LEDGERS / f"{area}.json"
+        old = {}
+        if path.exists():
+            old = {(r["line"], r["query"]): r for r in json.loads(path.read_text())["results"]}
+        for r in led["results"]:
+            was = old.get((r["line"], r["query"]), {}).get("cls")
+            now = r["cls"]
+            if was == now:
+                continue
+            line = (
+                f"{area}:{r['line']}: {was} -> {now} ({r.get('reason') or r.get('construct', '')})"
+            )
+            (fails if now == "disagree" or was == "agree" else notes).append(line)
+    return fails, notes
+
+
+def golden_files(root: Path) -> list[str]:
+    return sorted(str(p.relative_to(root)) for p in (root / "results").rglob("*.sql.out"))
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    ap.add_argument("files", nargs="*", help="golden files under results/, without .sql.out")
+    ap.add_argument("--write", action="store_true", help="rewrite the ledgers and the summary")
+    ap.add_argument(
+        "--check",
+        action="store_true",
+        help="compare with the ledgers (with --control: with control.json)",
+    )
+    ap.add_argument("--control", action="store_true", help="run the control (needs a JVM)")
+    ap.add_argument("--no-control", action="store_true", help="judge without control.json")
+    args = ap.parse_args(argv)
+    root = spark_tests.fetch()
+    rels = [f"results/{f}.sql.out" for f in args.files] or golden_files(root)
+    if args.control:
+        found = control(root, rels)
+        stored = json.loads(CONTROL.read_text()) if CONTROL.exists() else {}
+        if args.check:  # the live comparison: Spark still gives what control.json says
+            moved = [
+                f"{_area(rel)}:{line}: control {stored.get(rel, {}).get(line)} -> {ok}"
+                for rel, lines in found.items()
+                for line, ok in lines.items()
+                if stored.get(rel, {}).get(line) != ok
+            ]
+            print("\n".join(moved) or f"control: {len(found)} file(s) as control.json says")
+            return 1 if moved else 0
+        LEDGERS.mkdir(parents=True, exist_ok=True)
+        CONTROL.write_text(json.dumps({**stored, **found}, indent=1, sort_keys=True) + "\n")
+        n = sum(len(v) for v in found.values())
+        print(f"control: {sum(sum(v.values()) for v in found.values())} of {n} reproduced")
+        return 0
+    stored_control = json.loads(CONTROL.read_text()) if CONTROL.exists() else {}
+    fresh = {}
+    for rel in rels:
+        ctl = None if args.no_control else stored_control.get(rel, {})
+        fresh[_area(rel)] = ledger(rel, replay_file(root, rel, ctl))
+    total: collections.Counter[str] = collections.Counter()
+    for led in fresh.values():
+        total.update(led["summary"])
+    print(json.dumps({k: total.get(k, 0) for k in OUTCOMES}))
+    fails, notes = changes(fresh)
+    if args.write:
+        LEDGERS.mkdir(parents=True, exist_ok=True)
+        for area, led in fresh.items():
+            (LEDGERS / f"{area}.json").write_text(json.dumps(led, indent=1) + "\n")
+        stored = {
+            p.stem: json.loads(p.read_text())
+            for p in sorted(LEDGERS.glob("*.json"))
+            if p != CONTROL
+        }
+        write_summary(stored)
+    if notes:
+        print(f"{len(notes)} change(s) the ledgers take when rewritten")
+    if fails:
+        print("\n".join(fails[:50]), file=sys.stderr)
+        if args.check:
+            return 1
+    return 0
+
+
+if __name__ == "__main__":
+    with contextlib.suppress(KeyboardInterrupt):
+        raise SystemExit(main())

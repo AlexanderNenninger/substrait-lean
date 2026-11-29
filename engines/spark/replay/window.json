@@ -1,0 +1,417 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/window.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/window.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 26,
+  "skipped": 41
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 64,
+   "query": "5473416f2cdbf6b9",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 81,
+   "query": "705ad5668a213ee3",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 98,
+   "query": "c5326556273e0269",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 124,
+   "query": "1877177ce9d28588",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 141,
+   "query": "5c4b0a79963bee77",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 158,
+   "query": "57e3f4bd58da8e0a",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 175,
+   "query": "ae57f2096c2c9125",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 192,
+   "query": "a2ac8a863c27c852",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 209,
+   "query": "05992bd9f4f987d3",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 227,
+   "query": "05a42b9c310e7c53",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 245,
+   "query": "88d8981f1501ddea",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 263,
+   "query": "2af9fcd5effba7e8",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 281,
+   "query": "908d01247cf73042",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 299,
+   "query": "5dc82b6ef1f6cc2f",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 317,
+   "query": "4156795fee2ab090",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 335,
+   "query": "4fd02467c8def0d3",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 361,
+   "query": "e6685cbdf61ffbee",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 378,
+   "query": "1e455581f6880519",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 403,
+   "query": "a2929673a5ea5898",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 426,
+   "query": "98d5ebf862228c32",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 450,
+   "query": "3cbf13e30fcaf788",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 475,
+   "query": "1113033b4f312302",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 499,
+   "query": "764a86f47822eb60",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  },
+  {
+   "line": 519,
+   "query": "bb7fb63db0258eaf",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 571,
+   "query": "e290624a5de0fce0",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 587,
+   "query": "1e93eda55cb2f506",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 603,
+   "query": "a23fefcdb7ac0d10",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 620,
+   "query": "6e43ca8482487c63",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 636,
+   "query": "872ec7294fd4e409",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 664,
+   "query": "21a7f43f86b7c684",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 681,
+   "query": "8307afe342fa8990",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 702,
+   "query": "850b09b23d394dd8",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 725,
+   "query": "98dda5a5be9702b3",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 743,
+   "query": "889921e449c7fb1b",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 762,
+   "query": "527fb77f00abdceb",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 781,
+   "query": "27b816cc45eb1167",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 814,
+   "query": "d61188f10fa1953d",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 847,
+   "query": "2323d7eacdae6c05",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 880,
+   "query": "c2d87351e44b4af9",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 913,
+   "query": "bbf50b1b67201dde",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 946,
+   "query": "3d2c94f631228982",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 979,
+   "query": "13bbecf6ea024285",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 1012,
+   "query": "4ee7b583a96ece8d",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 1045,
+   "query": "05374cddce71c4a1",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 1078,
+   "query": "a09a69e05f6e001b",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 1115,
+   "query": "7b79e6fe2b249433",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 1148,
+   "query": "b5e7412e8221d934",
+   "cls": "refused",
+   "construct": "unary +"
+  },
+  {
+   "line": 1186,
+   "query": "3ea7bbc8ef22c7f6",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 1215,
+   "query": "4976f63c047465f6",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 1244,
+   "query": "f45c9178898fd07f",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 1273,
+   "query": "2ea7cb181abc1e9f",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 1302,
+   "query": "29987da1b87a4486",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 1331,
+   "query": "49da6fdbdd0555da",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 1360,
+   "query": "977badb50944a497",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 1389,
+   "query": "8397288db1d3d260",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 1418,
+   "query": "d4d5b8c6b725eedf",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 1437,
+   "query": "89494c9bbc37b55d",
+   "cls": "refused",
+   "construct": "WINDOW"
+  },
+  {
+   "line": 1464,
+   "query": "45648831854e51ca",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 1475,
+   "query": "20e6af6c1639cf32",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 1485,
+   "query": "3162e88001a2cccf",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 1499,
+   "query": "8c74ebb766cb5377",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 1509,
+   "query": "75567ec6246da2c9",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 1523,
+   "query": "ddf9e87e888120af",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 1533,
+   "query": "dfe740ca5d866214",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 1546,
+   "query": "64d71ef5689c5258",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 1562,
+   "query": "db920c09822df8aa",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  },
+  {
+   "line": 1586,
+   "query": "2cec99777d8b94ad",
+   "cls": "skipped",
+   "reason": "setup: testData not read"
+  }
+ ]
+}

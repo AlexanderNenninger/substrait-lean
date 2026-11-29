@@ -1,0 +1,123 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/typeCoercion/native/mapZipWith.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/typeCoercion/native/mapZipWith.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 18
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 51,
+   "query": "d252aab7c574b658",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  },
+  {
+   "line": 60,
+   "query": "31c2395706767909",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  },
+  {
+   "line": 69,
+   "query": "1949a5d1a7f0c977",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  },
+  {
+   "line": 78,
+   "query": "9848763b731b3e2a",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  },
+  {
+   "line": 87,
+   "query": "872ee56188940060",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  },
+  {
+   "line": 96,
+   "query": "fb9567a7bc05e7d5",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  },
+  {
+   "line": 105,
+   "query": "13fa43536dcb40fb",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  },
+  {
+   "line": 114,
+   "query": "03c72965a3e73c31",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  },
+  {
+   "line": 123,
+   "query": "2a6366a0440a92cf",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  },
+  {
+   "line": 132,
+   "query": "d32dfd659a10662c",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  },
+  {
+   "line": 158,
+   "query": "33766f049ab07237",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  },
+  {
+   "line": 184,
+   "query": "5951f6b0b2558dc1",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  },
+  {
+   "line": 210,
+   "query": "50f08d8937c10d7f",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  },
+  {
+   "line": 236,
+   "query": "5a0d1b941869ad37",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  },
+  {
+   "line": 245,
+   "query": "c4c36ad6b358a014",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  },
+  {
+   "line": 254,
+   "query": "57aac6ec35ddfdae",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  },
+  {
+   "line": 263,
+   "query": "f71002eb136dbd96",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  },
+  {
+   "line": 272,
+   "query": "d8510260f2096e95",
+   "cls": "skipped",
+   "reason": "setup: various_maps not read"
+  }
+ ]
+}

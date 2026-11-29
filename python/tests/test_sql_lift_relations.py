@@ -558,6 +558,17 @@ def test_intersect_after_union_needs_parentheses(first):
         lift(q, _SETS)
 
 
+@pytest.mark.parametrize("kind", ["SEMI", "ANTI"])
+def test_a_semi_join_with_using_is_refused_not_a_crash(kind):
+    """SQLGlot's `qualify` fails on `LEFT SEMI JOIN … USING` with the key
+    unqualified (upstream/bugs/SG-13.json): the lift refuses it. The forms
+    `qualify` resolves still lift (oracle A's semijoin.test:82)."""
+    with pytest.raises(Refused, match="USING"):
+        lift(f"SELECT x FROM a LEFT {kind} JOIN b USING (x)", _SETS)
+    for cols in ("*", "a.x"):
+        lift(f"SELECT {cols} FROM a LEFT {kind} JOIN b USING (x)", _SETS)
+
+
 @pytest.mark.parametrize(
     "query",
     [

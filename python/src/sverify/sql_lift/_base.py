@@ -685,6 +685,16 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
         name: {col: _sql_type(s, t) for col, t in schema.items()}
         for name, schema in schemas.items()
     }
+    # `qualify` fails on a semi or anti join's USING key named without its table (SG-13),
+    # after it rewrites the join: found first.
+    semi = next(
+        (
+            j
+            for j in tree.find_all(sge.Join)
+            if (j.kind or "").upper() in ("SEMI", "ANTI") and j.args.get("using")
+        ),
+        None,
+    )
     try:
         tree = qualify(
             tree,
@@ -705,6 +715,14 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
             f"cannot resolve the SQL's names: {message}",
             hint="check the table and column names against the schemas you declared" + close,
             construct="NAME RESOLUTION",
+        ) from e
+    except ValueError as e:
+        if semi is None:
+            raise
+        raise Unsupported(
+            f"{semi.kind.upper()} JOIN … USING with its key unqualified is not supported yet; "
+            "write it with ON a.k = b.k",
+            construct="JOIN USING",
         ) from e
     if not isinstance(tree, sge.Select | sge.SetOperation):
         raise Unsupported(_ONLY_SELECT.format(type(tree).__name__), construct=_keywords(tree))

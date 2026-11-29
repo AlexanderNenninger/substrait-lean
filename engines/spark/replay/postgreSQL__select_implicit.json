@@ -1,0 +1,169 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/postgreSQL/select_implicit.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/postgreSQL/select_implicit.sql.out",
+ "summary": {
+  "agree": 2,
+  "disagree": 0,
+  "refused": 18,
+  "skipped": 6
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 90,
+   "query": "0cd8f52c6b1a43fb",
+   "cls": "refused",
+   "construct": "ORDERED"
+  },
+  {
+   "line": 103,
+   "query": "221098d22a507552",
+   "cls": "refused",
+   "construct": "ORDERED"
+  },
+  {
+   "line": 116,
+   "query": "6a491d5d6c257780",
+   "cls": "refused",
+   "construct": "GROUP BY"
+  },
+  {
+   "line": 139,
+   "query": "c9f6a18c3076565f",
+   "cls": "skipped",
+   "reason": "ties: ORDER BY a key not in the output"
+  },
+  {
+   "line": 150,
+   "query": "f5cb8eaad7f8c83e",
+   "cls": "agree"
+  },
+  {
+   "line": 162,
+   "query": "3cb1fc2313dd76f8",
+   "cls": "skipped",
+   "reason": "ties: ORDER BY a key not in the output"
+  },
+  {
+   "line": 179,
+   "query": "8c9f3387f55aca6e",
+   "cls": "skipped",
+   "reason": "ties: ORDER BY a key not in the output"
+  },
+  {
+   "line": 190,
+   "query": "fc8bcce60cb9efe2",
+   "cls": "agree"
+  },
+  {
+   "line": 198,
+   "query": "53d1b6c7a3d6cc5e",
+   "cls": "refused",
+   "construct": "ORDERED"
+  },
+  {
+   "line": 211,
+   "query": "5cd43e3f1870b5d1",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 234,
+   "query": "d386a93149307886",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 259,
+   "query": "c7d7d5118ba840ef",
+   "cls": "refused",
+   "construct": "DUPLICATE OUTPUT COLUMN"
+  },
+  {
+   "line": 277,
+   "query": "c84618d718d7fbef",
+   "cls": "refused",
+   "construct": "DIV"
+  },
+  {
+   "line": 295,
+   "query": "00bb9bf05fbe06f2",
+   "cls": "refused",
+   "construct": "DIV"
+  },
+  {
+   "line": 313,
+   "query": "aa86b147ba3a8016",
+   "cls": "skipped",
+   "reason": "ties: ORDER BY a key not in the output"
+  },
+  {
+   "line": 326,
+   "query": "024d1e3053fc087f",
+   "cls": "skipped",
+   "reason": "ties: ORDER BY a key not in the output"
+  },
+  {
+   "line": 339,
+   "query": "5fd9cd2952b7e21f",
+   "cls": "skipped",
+   "reason": "ties: ORDER BY a key not in the output"
+  },
+  {
+   "line": 350,
+   "query": "6f1a39d65a344281",
+   "cls": "refused",
+   "construct": "function lower"
+  },
+  {
+   "line": 363,
+   "query": "8971be26b3fc1460",
+   "cls": "refused",
+   "construct": "GROUP BY"
+  },
+  {
+   "line": 386,
+   "query": "194e0a2c8d724971",
+   "cls": "refused",
+   "construct": "DIV"
+  },
+  {
+   "line": 397,
+   "query": "1fc46423701ee2dd",
+   "cls": "refused",
+   "construct": "function lower"
+  },
+  {
+   "line": 409,
+   "query": "568f73ae9f83d1bf",
+   "cls": "refused",
+   "construct": "function upper"
+  },
+  {
+   "line": 426,
+   "query": "ad658fedaba9ff99",
+   "cls": "refused",
+   "construct": "DIV"
+  },
+  {
+   "line": 438,
+   "query": "30bff41785650bd5",
+   "cls": "refused",
+   "construct": "DIV"
+  },
+  {
+   "line": 463,
+   "query": "de51fe5a1e3a6e4d",
+   "cls": "refused",
+   "construct": "DIV"
+  },
+  {
+   "line": 476,
+   "query": "28f82cf8cd2a4de2",
+   "cls": "refused",
+   "construct": "DIV"
+  }
+ ]
+}
