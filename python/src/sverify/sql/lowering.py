@@ -84,6 +84,13 @@ def round_digits(engine: str) -> int | None:
     return None if d is None else int(d)
 
 
+def substr_export(engine: str) -> Json | None:
+    """An engine's `substring` entries at a few lengths, from `--lowering-table`'s
+    `"<engine>_substr"` (`Lowering.polarsSubstrJson`): `"wrap"` and `"left"`, each a
+    list of `{"n", "template"}`, and `"left_max"`. None for an engine without them."""
+    return _export().get(f"{engine}_substr")
+
+
 def floor_table() -> Mapping[str, Json]:
     """The core's `FLOOR` templates as JSON by kind (`"div"`, `"mod"`, `"fmod"`),
     from the `"floor"` key (`LoweringExport.floorJson`)."""

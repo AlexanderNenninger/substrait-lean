@@ -45,10 +45,14 @@ def composed(s: pl.Expr, a: pl.Expr, n):
     c = pl.when(a >= 1).then(0).when(a <= 1 - n).then(0).otherwise(1 - a)
     padded = pl.lit("x").repeat_by(c).list.join("") + s
     w = padded.str.slice(0, n)
-    return pl.when(null).then(None).when(a >= 1).then(s.str.slice(a - 1, n)).when(a <= 1 - n).then(
-        pl.lit("")
-    ).otherwise(
-        w.str.slice(c)
+    return (
+        pl.when(null)
+        .then(None)
+        .when(a >= 1)
+        .then(s.str.slice(a - 1, n))
+        .when(a <= 1 - n)
+        .then(pl.lit(""))
+        .otherwise(w.str.slice(c))
     )
 
 
@@ -59,12 +63,18 @@ def main() -> None:
         for n in LENGTHS:
             starts = list(range(-(n or 3) - 2, 3)) + [-(2**31), None]
             rows = [(s, a) for s in STRINGS for a in starts]
-            df = pl.DataFrame({"s": [r[0] for r in rows], "a": [r[1] for r in rows]},
-                              schema={"s": pl.String, "a": pl.Int64})
-            out = df.lazy().select(
-                sl=pl.col("s").str.slice(pl.col("a"), n),
-                co=composed(pl.col("s"), pl.col("a"), n),
-            ).collect(engine=engine)
+            df = pl.DataFrame(
+                {"s": [r[0] for r in rows], "a": [r[1] for r in rows]},
+                schema={"s": pl.String, "a": pl.Int64},
+            )
+            out = (
+                df.lazy()
+                .select(
+                    sl=pl.col("s").str.slice(pl.col("a"), n),
+                    co=composed(pl.col("s"), pl.col("a"), n),
+                )
+                .collect(engine=engine)
+            )
             for (s, a), sl, co in zip(rows, out["sl"], out["co"], strict=True):
                 if a is not None and a > -(2**31):
                     slice_rows += 1
@@ -77,8 +87,10 @@ def main() -> None:
                 if co != want:
                     comp_bad += 1
                     print(f"[{engine}] composed({s!r}, {a}, {n}) = {co!r}, substr {want!r}")
-        print(f"[{engine}] slice: {slice_rows} rows, {slice_bad} mismatches; "
-              f"composed: {comp_rows} rows, {comp_bad} mismatches")
+        print(
+            f"[{engine}] slice: {slice_rows} rows, {slice_bad} mismatches; "
+            f"composed: {comp_rows} rows, {comp_bad} mismatches"
+        )
 
 
 if __name__ == "__main__":

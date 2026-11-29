@@ -233,7 +233,9 @@ def Profile.polars.obs : ObsTable := [
     "Polars.agg_makes_infinite"),
   (none, "negative_start", (ObsRow.native ["polars-substring"]).proved "Lowering.polars_exact"),
   (none, "case_sensitivity", (ObsRow.native ["polars-match-functions"]).proved "Lowering.polars_exact"),
-  (some "str.sub", "string_positions", (ObsRow.shimmed "substring_wrap" ["polars-substring"]).proved "Polars.substring_wrap"),
+  -- `substring` from Polars's `str.slice`, code points from 0 (ruling 286 B).
+  (some "str.sub", "string_positions", (ObsRow.shimmed "substring from the slice" ["polars-substring"]).proved
+    "Polars.substrWrap_agree"),
   -- `strpos` from the split, without `str.find`'s bytes (ruling 286).
   (some "str.match", "string_positions", (ObsRow.shimmed "strpos from the split"
     ["polars-strpos", "polars-split-first"]).proved "Polars.strpos_agree"),
@@ -260,7 +262,7 @@ def Profile.polars.shimCosts : List (String × ShimCost) :=
    ("round: 0.0 for a negative value that rounds to zero", .expression),
    ("sum_empty_null", .expression), ("avg_int_declared", .expression),
    ("one_zero", .expression), ("strpos from the split", .expression),
-   ("substring_wrap", .expression),
+   ("substring from the slice", .expression),
    ("decimal_round_half_away", .expression), ("decimal_div_half_away", .expression),
    ("max_nan_greatest", .expression), ("nan_through", .expression),
    ("sort on the keys", .sort)]

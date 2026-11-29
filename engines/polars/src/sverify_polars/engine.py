@@ -72,7 +72,7 @@ from typing import Any, Literal
 import pyarrow as pa
 
 from sverify import _decimals, _plan_read, _support
-from sverify._plan_read import REPEAT_MAX, SUBSTR_MAX, US_PER_DAY
+from sverify._plan_read import REPEAT_MAX, US_PER_DAY
 from sverify._support import DUCKDB_ONLY
 from sverify._unsupported import DECIMAL_MOD_38
 from sverify._unsupported import Unsupported as _Unsupported
@@ -799,20 +799,6 @@ def first_code_point(s: pl.Expr) -> pl.Expr:
     return pl.when(s.is_null()).then(None).otherwise(cp).cast(pl.Int64)
 
 
-def substr(s: Val, a: Val, n: int | None) -> pl.Expr:
-    """`Text.substr`: the characters at 1-based positions `a … a+n-1`."""
-    start = wide(a) - 1
-    lo = pl.max_horizontal(start, pl.lit(0, pl.Int128))
-    if n is None:
-        length = None
-    else:
-        # No string has 2^62 characters, so clipping changes nothing.
-        hi = pl.max_horizontal(start + n, pl.lit(0, pl.Int128))
-        length = pl.max_horizontal(hi - lo, pl.lit(0, pl.Int128)).clip(0, 2**62).cast(pl.Int64)
-    lo = lo.clip(0, 2**62).cast(pl.Int64)
-    return pl.when(a.expr.is_null()).then(None).otherwise(s.expr.str.slice(lo, length))
-
-
 def rust_replacement(r: str) -> str:
     """The reference's replacement `r` (`Text.rewriteOk`: `\\0` … `\\9` name
     groups and `\\\\` is a backslash) as the `regex` crate's, which names
@@ -1368,17 +1354,19 @@ class Exprs:
     def substring(self, s: Val, a: Val, n: int | None, wrap: bool = True) -> Val:
         if s.dtype not in (pl.String, pl.Null) or a.dtype not in (pl.Int64, pl.Null):
             raise Unsupported(f"substring of {s.dtype} from {a.dtype}")
-        # `Text.substrInRange` (#336): an offset or length out of range raises.
-        bad = (a.expr < -SUBSTR_MAX) | (a.expr >= SUBSTR_MAX)
-        if n is not None and n >= SUBSTR_MAX:
-            bad = a.expr.is_not_null()
-        err = issue(
-            bad & s.expr.is_not_null(), DomainError, "substring offset or length out of range"
+        # The proved entry over Polars's `str.slice` (`Polars.substrEntry`, ruling 286 B):
+        # an offset out of `Text.substrInRange` (#336) raises before the slice.
+        tmpl = lowering.substr_template(n, wrap)
+        if tmpl is None:
+            raise Unsupported(f"substring with a length of {n} (Polars.substrEntry)")
+        raised: list[pl.Expr] = []
+        out = lowering.render_template(
+            tmpl, [s.expr, a.expr], lambda _, rows: raised.append(rows), "substring"
         )
-        if wrap:
-            # `Text.substrWrap`: a negative start counts from the end (#209).
-            a = Val(shims.substring_wrap(a.expr, s.expr), pl.Int64, a.issues)
-        return Val(substr(s, a, n), pl.String, (*issues(s, a), err))
+        err = issue(
+            pl.any_horizontal(raised), DomainError, "substring offset or length out of range"
+        )
+        return Val(out, pl.String, (*issues(s, a), err))
 
     def cast(self, c: dict) -> Val:
         if c.get("failureBehavior") == "FAILURE_BEHAVIOR_RETURN_NULL":

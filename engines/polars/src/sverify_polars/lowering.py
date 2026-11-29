@@ -73,6 +73,9 @@ _BINARY: dict[str, Callable[[pl.Expr, pl.Expr], pl.Expr]] = {
     # `sverify_split_first` (ruling 286): the first part of a split on the literal `t`
     # (polars-split-first).
     "Substrait.BinFn.splitFirst": lambda a, b: a.str.split(b).list.first(),
+    # String concatenation and repetition, NULL where an operand is (polars-string-natives).
+    "Substrait.BinFn.concat": lambda a, b: a + b,
+    "Substrait.BinFn.strRepeat": lambda a, b: a.repeat_by(b).list.join(""),
 }
 _UNARY: dict[str, Callable[[pl.Expr], pl.Expr]] = {
     "not": lambda a: ~a,
@@ -115,6 +118,89 @@ def round_to(a: pl.Expr, d: int) -> pl.Expr | None:
     return a.round(d, mode=_asked_mode("Substrait.UnFn.froundTo"))
 
 
+#: The bound of `Text.substrInRange` on offsets and lengths.
+SUBSTR_MAX = 2**32
+#: The longest `LEFT_OF_BEGINNING` length the padding's `repeat` holds (ruling 286's L2).
+LEFT_MAX = 2**31
+
+
+def _f(i: int) -> Json:
+    return {"field": i}
+
+
+def _i(i: int) -> Json:
+    return {"int": str(i)}
+
+
+def _call(fn: str, *args: Json, **extra: Any) -> Json:
+    return {"fn": fn, "args": list(args), **extra}
+
+
+def _if(c: Json, t: Json, e: Json) -> Json:
+    return {"if": c, "then": t, "else": e}
+
+
+def _slice(n: int | None, s: Json, o: Json) -> Json:
+    return _call("Substrait.BinFn.substr", s, o, n=n)
+
+
+def _not_lt(a: Json, b: Json) -> Json:
+    return _call("not", _call("lt", a, b))
+
+
+def substr_template(n: int | None, wrap: bool) -> Json | None:
+    """`substring(s, a[, n])`'s entry as `Polars.substrEntry` writes it, for any constant
+    length (`Polars.substrWrapT`, `Polars.substrLeftT`, ruling 286 B), in the export's
+    form; `tests/test_lowering_agrees.py` checks it against the export at its lengths.
+    None where the entry refuses the length."""
+    if n is not None and (n >= SUBSTR_MAX or (not wrap and n > LEFT_MAX)):
+        return None
+    out = _call(
+        "and",
+        _call("not", _call("isNull", _call("Substrait.UnFn.length", _f(0)))),
+        _call("or", _call("lt", _f(1), _i(-SUBSTR_MAX)), _not_lt(_f(1), _i(SUBSTR_MAX))),
+    )
+    err = _call("raise", _f(1), message="substring offset or length out of range")
+    is_int = _call("isNum", _f(1))
+    minus_one = _call("dsub", _f(1), _i(1))
+    null: Json = {"null": True}
+    if wrap:
+        body = _if(
+            _call("lt", _f(1), _i(0)),
+            _slice(n, _f(0), _f(1)),
+            _if(
+                _call("eq", _f(1), _i(0)),
+                _slice(None if n is None else max(n - 1, 0), _f(0), _i(0)),
+                _if(is_int, _slice(n, _f(0), minus_one), null),
+            ),
+        )
+    elif n is None:
+        body = _if(
+            _not_lt(_f(1), _i(1)),
+            _slice(None, _f(0), minus_one),
+            _if(is_int, _slice(None, _f(0), _i(0)), null),
+        )
+    else:
+        pad = _if(
+            _not_lt(_f(1), _i(1)),
+            _i(0),
+            _if(_not_lt(_i(1 - n), _f(1)), _i(0), _call("dsub", _i(1), _f(1))),
+        )
+        padded = _call(
+            "Substrait.BinFn.concat", _call("Substrait.BinFn.strRepeat", {"str": "x"}, pad), _f(0)
+        )
+        body = _if(
+            _not_lt(_f(1), _i(1)),
+            _slice(n, _f(0), minus_one),
+            _if(
+                _not_lt(_i(1 - n), _f(1)),
+                _slice(0, _f(0), _f(1)),
+                _if(is_int, _slice(None, _slice(n, padded, _i(0)), pad), null),
+            ),
+        )
+    return _if(out, err, body)
+
+
 #: A row condition, and Polars's for "every row".
 Rows = pl.Expr | None
 
@@ -136,6 +222,17 @@ def render(
     tmpl = table_export.table("polars").get(fn)
     if tmpl is None:
         return None
+    return render_template(tmpl, args, raise_, fn)
+
+
+def render_template(
+    tmpl: Json,
+    args: Sequence[pl.Expr],
+    raise_: Callable[[str, pl.Expr], None] | None = None,
+    fn: str = "a template",
+) -> pl.Expr:
+    """A template of the export's form as a Polars expression (`render`'s walk), for an
+    entry the table does not list by name (`substr_template`)."""
 
     def go(t: Json, rows: Rows) -> pl.Expr:
         if "field" in t:
@@ -149,6 +246,8 @@ def render(
             return pl.lit(i, pl.Int64 if -(2**63) <= i < 2**63 else pl.Int128)
         if "code" in t:
             return pl.lit(decode_double(int(t["code"])), pl.Float64)
+        if "str" in t:
+            return pl.lit(t["str"], pl.String)
         if "if" in t:
             c = go(t["if"], rows)
             # `pl.when` takes the `else` branch where the condition is NULL.
@@ -164,6 +263,10 @@ def render(
                 raise ValueError(f"lowering table: {fn} raises, and nothing takes its rows")
             raise_(t["message"], _both(rows, pl.lit(True)))
             return pl.lit(None)
+        if name == "Substrait.BinFn.substr":
+            # Polars's own slice: code points from 0, a negative offset from the end
+            # (`Polars.sliceT`).
+            return xs[0].str.slice(xs[1], t["n"])
         if len(xs) == 1 and name in _UNARY:
             return _UNARY[name](xs[0])
         if len(xs) == 2 and name in _BINARY:

@@ -80,9 +80,6 @@ SHIMS: tuple[Shim, ...] = (
     Shim("one_zero", "zero_sign", "ONE_ZERO, also as a group key: on read and after each "
          "operation that can give -0.0", "IEEE: -0.0 kept; a group's key is its first zero",
          "polars-zero-sign-streaming", "expression"),
-    Shim("substring_wrap", "negative_start", "WRAP_FROM_END",
-         "str.slice: a negative offset counts from the end, by characters",
-         "polars-substring", "expression"),
     Shim("decimal_round_half_away", "decimal_rescale",
          "TIE_AWAY_FROM_ZERO: a cast to a smaller scale; a product at scale s1 + s2",
          "TIE_TO_EVEN, and a product at scale max(s1, s2)", "polars-decimal-casts",
@@ -264,15 +261,6 @@ def decimal_div_half_away(x: pl.Expr, n: pl.Expr, k: int) -> tuple[pl.Expr, pl.E
 
 
 # --- Strings -------------------------------------------------------------------
-
-
-def substring_wrap(start: pl.Expr, s: pl.Expr) -> pl.Expr:
-    """`Text.substrWrap`'s start: a negative one counts from the end of `s`, in
-    characters (`negative_start = WRAP_FROM_END`), as a 1-based position for
-    `Text.substr`. Polars's own negative offsets are 0-based from the end and
-    clip differently (polars-substring), so the start is rewritten."""
-    length = s.str.len_chars().cast(pl.Int64)
-    return pl.when(start < 0).then(start + length + 1).otherwise(start)
 
 
 # --- Aggregates ----------------------------------------------------------------

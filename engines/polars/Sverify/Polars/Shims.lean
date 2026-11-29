@@ -25,7 +25,7 @@ DuckDB.
 
 * Value side (`SHIMS`): `round_half_away`,
   `sum_empty_null`, `avg_int_declared`, `one_zero`, `strpos_chars`,
-  `substring_wrap`, `null_order`, `tie_order`, `decimal_round_half_away`,
+  `null_order`, `tie_order`, `decimal_round_half_away`,
   `decimal_div_half_away`, `max_nan_greatest` (and `min_ignore_nan`, which
   needs only `one_zero`).
 * Guards (`GUARDS`): each flag holds exactly where the reference's issue
@@ -327,16 +327,6 @@ theorem strpos_chars (s t : String) : Text.strpos s t = Text.capped (strposChars
     by_cases ho : occurs t.toList s.toList
     · simp [ho, Int.add_comm]
     · simp [ho]
-
-/-- `substring_wrap`: a negative start counts from the end, in characters, as
-a 1-based position (`negative_start` = `WRAP_FROM_END`). -/
-def wrapStart (a : Int) (s : String) : Int := if a < 0 then a + s.length + 1 else a
-
-omit [Boxes.Ambient] in
-/-- **`Polars.substring_wrap`**: the substring from the rewritten start is the
-reference's (`Text.substrWrap`). -/
-theorem substring_wrap (s : String) (a : Int) (n : Option Nat) :
-    Text.substr s (wrapStart a s) n = Text.substrWrap s a n := rfl
 
 /-! ## Sorts: `null_order` and `tie_order` -/
 
