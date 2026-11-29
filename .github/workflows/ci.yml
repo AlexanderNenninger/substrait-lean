@@ -761,6 +761,7 @@ jobs:
         include:
           - leg: branch
             source: -e ./engines/duckdb -e ./python
+            dbt-source: -e ./engines/duckdb -e ./python -e ./dbt
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -797,6 +798,14 @@ jobs:
           require-proved: "true"
           upload: "false"
           sarif-file: required.sarif
+      - name: A dbt project, compiled and checked by sverify-dbt
+        id: dbt
+        uses: ./actions/check
+        with:
+          targets: dbt/examples/shop
+          source: ${{ matrix.dbt-source }}
+          upload: "false"
+          sarif-file: dbt.sarif
       - name: Read the results
         env:
           LEG: ${{ matrix.leg }}
@@ -805,6 +814,9 @@ jobs:
           UNPROVED_OUTCOME: ${{ steps.unproved.outcome }}
           REQUIRED: ${{ steps.required.outputs.exit-code }}
           REQUIRED_OUTCOME: ${{ steps.required.outcome }}
+          DBT: ${{ steps.dbt.outputs.exit-code }}
+          DBT_SELECTORS: ${{ steps.dbt.outputs.selectors-file }}
+          DBT_PROVED: ${{ steps.dbt.outputs.proved-tests }}
         run: |
           test "$PROVED" = 0
           test "$UNPROVED" = 1 && test "$UNPROVED_OUTCOME" = failure
@@ -823,6 +835,19 @@ jobs:
           ids = {r["ruleId"] for r in both["runs"][0]["results"]}
           assert {"may_be_false", "needs"} <= ids, ids
           assert {r["id"] for r in both["runs"][0]["tool"]["driver"]["rules"]} >= ids
+          PY
+          # The dbt project: no contract fails, some tests are proved, and the SARIF names
+          # the models' files from the repository's root.
+          test "$DBT" = 0
+          test "$DBT_SELECTORS" = dbt/examples/shop/selectors.yml && test -f "$DBT_SELECTORS"
+          test "$DBT_PROVED" -gt 0
+          python - <<'PY'
+          import json
+          (run,) = json.load(open("dbt.sarif"))["runs"]
+          assert run["tool"]["driver"]["name"] == "sverify-dbt", run["tool"]["driver"]
+          uris = [loc["physicalLocation"]["artifactLocation"]["uri"]
+                  for r in run["results"] for loc in r["locations"]]
+          assert uris and all(u.startswith("dbt/examples/shop/") for u in uris), uris
           PY
 
   # sverify without DuckDB (#1288, #1485 item 16): the base install, no extra,

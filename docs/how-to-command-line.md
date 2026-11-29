@@ -209,7 +209,24 @@ steps:
 The inputs are `targets`, `version` (default the latest release), `extras`
 (`delta,iceberg`), `source`, `timeout`, `require-proved` (it needs sverify
 0.9.0 or later), `python-version`, `upload` and `sarif-file`; the outputs are
-`exit-code` and `sarif-file`. A pull request from a fork has no token to
+`exit-code` and `sarif-file`.
+
+A target that is a dbt project's directory is compiled and checked by
+[sverify-dbt](../dbt/README.md), with `dbt-adapter` (default `dbt-duckdb`),
+`dbt-profiles-dir` and `selectors` (default `"true"`). Its findings join the
+SARIF, and the job summary lists the proved tests that
+`dbt build --exclude selector:sverify_proved` skips; the outputs
+`proved-tests` and `selectors-file` give their number and the selector's
+file. `dbt compile` connects with the project's profile, so a warehouse
+adapter needs its credentials in the job.
+
+```yaml
+  - uses: AlexanderNenninger/substrait-lean/actions/check@main
+    with:
+      targets: .
+      dbt-adapter: dbt-duckdb
+```
+ A pull request from a fork has no token to
 upload with: set `upload: "false"`. The action imports the targets without
 running them, as `check` does ([The command line](#the-command-line)), so run
 it under `pull_request`, and never `pull_request_target`, for a fork.
