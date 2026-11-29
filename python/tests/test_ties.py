@@ -329,10 +329,13 @@ def test_a_tied_down_pick_reads_no_zero_sign():
     bare = sv.verify(f"SELECT k, m FROM {picked}", tables={"t": _T}, on_inferred="off")
     tied = sv.verify(f"SELECT k, {tie} AS m FROM {picked}", tables={"t": _T}, on_inferred="off")
     assert zero_sign(bare) and not zero_sign(tied)
+
+    def picks(report, engine: str) -> list[str]:
+        problems, _ = routes.reproducibility(report, engine, sv.equivalent())
+        return [p for p in problems if "agg.order's zero_sign" in p or "class of doubles" in p]
+
     for engine in ("duckdb", "polars", "spark"):
-        problems, _ = routes.reproducibility(tied, engine, sv.equivalent())
-        picks = [p for p in problems if "agg.order's zero_sign" in p or "class of doubles" in p]
-        assert not picks, engine
+        assert picks(bare, engine) and not picks(tied, engine), engine
 
 
 def test_an_open_tie_is_open_at_both_levels(monkeypatch):

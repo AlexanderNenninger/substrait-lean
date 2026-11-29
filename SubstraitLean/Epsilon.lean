@@ -1417,6 +1417,13 @@ their classes alone? A tie-down `CASE WHEN c = 0.0 THEN 0.0 WHEN isnan(c) THEN N
 ELSE c END` does (`Expr.fixedIn` with no column flagged, ruling 301). -/
 def classOnly (env : List AVal) (e : Expr) : Bool := e.fixedIn env (fun _ => false) [] []
 
+/-- The items of `xs` (output columns from `base` on) whose values reach the
+output (`live`), and those that reach it only up to their class (`cls`). -/
+def usedLiveCls {α : Type} (live cls : List Nat) (base : Nat) (xs : List α) : List α × List α :=
+  let ys := xs.zipIdx
+  ((ys.filter fun (_, i) => live.contains (base + i)).map (·.1),
+    (ys.filter fun (_, i) => !live.contains (base + i) && cls.contains (base + i)).map (·.1))
+
 /-- `MIN`, `MAX` and `QUANTILE_DISC`'s `zero_sign` (`agg.order`): which zero a pick
 returns, which a consumer that reads only the class does not see. -/
 def pickZeroSign (r : Read) : Bool := r.1 == "agg.order" && r.2.1 == "zero_sign"
@@ -1438,12 +1445,11 @@ def liveReads (cat : Catalog) (A : String → List AVal) (F : String → List Fa
     c.reads ++ liveReads cat A F T r (live ++ l) (cls ++ k)
   | .project r es, live, cls =>
     let n := r.arity cat
-    let env := r.aeval cat A F T
-    let usedL := (es.zipIdx.filter fun (_, i) => live.contains (n + i)).map (·.1)
-    let usedC := (es.zipIdx.filter fun (_, i) => !live.contains (n + i) && cls.contains (n + i)).map
-      (·.1)
-    let toCls (e : Expr) : Bool := classOnly env e
-    let toClsC (e : Expr) : Bool := e.classCongr || classOnly env e
+    -- The input's abstract values, only where an expression is more than a column.
+    let env : Thunk (List AVal) := Thunk.mk fun _ => r.aeval cat A F T
+    let (usedL, usedC) := usedLiveCls live cls n es
+    let toCls (e : Expr) : Bool := !(e matches .field _) && classOnly env.get e
+    let toClsC (e : Expr) : Bool := e.classCongr || classOnly env.get e
     (usedL ++ usedC).flatMap Expr.reads ++
       liveReads cat A F T r
         (live.filter (· < n) ++ (usedL.filter (!toCls ·)).flatMap colRefs ++
@@ -1469,9 +1475,7 @@ def liveReads (cat : Catalog) (A : String → List AVal) (F : String → List Fa
   | .unnest r c, live, cls => liveReads cat A F T r (live ++ [c]) cls
   | .aggregate r gs ms, live, cls =>
     let k := gs.length
-    let usedL := (ms.zipIdx.filter fun (_, i) => live.contains (k + i)).map (·.1)
-    let usedC := (ms.zipIdx.filter fun (_, i) => !live.contains (k + i) && cls.contains (k + i)).map
-      (·.1)
+    let (usedL, usedC) := usedLiveCls live cls k ms
     let picks := usedC.filter (·.fn.classPick)
     let others := usedC.filter (!·.fn.classPick)
     let filterRefs (m : Measure) : List Nat := (m.filter.map colRefs).getD []
@@ -1502,17 +1506,18 @@ def dependsReads (input : Json) : Except String (Option (List Read)) := do
   let A := fun t => tableEnv (schemas t) (preOf t)
   let F := fun t => (preOf t).flatMap Expr.factsOf
   let T := Rel.keyedWindows cat A F { keys := fun _ => [] }
+  let ps := Write.planSchemas plan
   let aggs := aggNodes plan.root
-  let keys := doubleKeys (Write.planSchemas plan) cat plan.root
+  let keys := doubleKeys (ps) cat plan.root
   let empty := aggs.any fun (r, gs, ms) => ms.any fun m =>
     (m.fn = .sum || m.fn = .fsum || m.fn = .avg) &&
       (gs.isEmpty || m.filter.isSome || (m.arg.absD (r.aeval cat A F T) []).null)
-  let ctx := exprCtx (Write.planSchemas plan) cat A F T plan.root
+  let ctx := exprCtx (ps) cat A F T plan.root
   let cmp := ctx.any fun (e, cols, _) => (subExprs e).any (cmpDouble cols)
   let minMod := ctx.any fun (e, _, env) => (subExprs e).any (minModPossible env)
-  let lists := listOrders (Write.planSchemas plan) cat (ctx.map fun (e, cols, _) => (e, cols))
+  let lists := listOrders (ps) cat (ctx.map fun (e, cols, _) => (e, cols))
     plan.root
-  let zeros := zeroOrders (Write.planSchemas plan) cat (ctx.map fun (e, cols, _) => (e, cols))
+  let zeros := zeroOrders (ps) cat (ctx.map fun (e, cols, _) => (e, cols))
     plan.root
   -- Error-side options count wherever they are met (an engine may evaluate a
   -- column nothing reads, and raise); the others where they reach the output.
