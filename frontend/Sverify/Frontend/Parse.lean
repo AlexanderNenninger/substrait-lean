@@ -1486,6 +1486,16 @@ def temporalArith (parse : Json → J Expr) (cols : List Kind) (name : String) (
     | e => .un .neg e
   return some (.bin .dateAdd x days)
 
+-- A time of day plus months or years is refused, so no call of the model adds months to a
+-- TIME and none reads `time_interval_months` (`optionApplies`).
+#guard letI := Boxes.Ambient.none
+  match temporalArith (fun _ => pure (.field 0)) [.tod] "add"
+    [Json.mkObj [("selection", Json.null)],
+     Json.mkObj [("literal", Json.mkObj [("intervalYearToMonth",
+       Json.mkObj [("months", Json.num 1)])])]] .tod with
+  | .error e => e == "a time of day plus months or years is not supported"
+  | .ok _ => false
+
 /-- The preference of option `name` that applies: the first one, or `dflt`
 when the plan omits it. `checkOptions` has checked them and kept the supported ones. -/
 def optionPref (name dflt : String) (opts : List Json) : String := Id.run do

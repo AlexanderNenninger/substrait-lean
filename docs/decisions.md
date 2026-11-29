@@ -885,6 +885,9 @@ of their results (`IntConv.dbl`, `DecToDouble.dbl`). No result changes. A
 lowering entry may rely on it where the engine's function differs from the
 reference's only on codes that are no doubles (Spark's `floor` and `ceil`).
 
+Amended 2026-11-29 by the maintainer (ruling 300): the correction's "values stay raw, a scalar operation gives IEEE's result" is `Rel.eval`'s rule, not a promise. The promise is the class ([D47](#d47-raise-value-or-open-where-engines-differ)'s rule 1, as amended). Canon at identity boundaries is unchanged.
+
+
 ### D32. Calendar functions work on the reference's timestamps, 0001 to 9999
 
 Decided 2026-11-08 (signed off by the maintainer, reviewed by the theory
@@ -1135,6 +1138,9 @@ input and output" and give `1.0 / -0.0 = inf`. D31's correction of
 boundaries, values stay raw, and the code follows it (`Expr.lean`'s
 `fdivIeee` is `FloatCode.fdiv`). The text above is D31's rule; the decision
 keeps its number.
+
+Amended 2026-11-29 by the maintainer (ruling 300): where this decision gives a scalar operation IEEE's result, that is `Rel.eval`'s rule. The promise is the class ([D47](#d47-raise-value-or-open-where-engines-differ)'s rule 1, as amended). One zero and one NaN at identity boundaries are unchanged.
+
 
 ### D37. No operation creates a NaN
 
@@ -1527,6 +1533,27 @@ Why: D21 raised where an engine differs and D40 took an option where two
 engines agree, and no text said which applies when. The raise set stays
 small and guardable, and a value two engines compute alike stays a value.
 
+Amended 2026-11-29 by the maintainer (ruling 299): rule 1 holds at every
+place a value occurs, a scalar function's result included, and no shim
+exists to pick a member. The classes of values are a zero (`0.0`, `-0.0`),
+a NaN (every sign and payload), and a list, struct or row whose parts are
+members of their parts' classes. The classes of rows are D24's. A class
+needs facts that every tier-1 engine treats its members as one; doubles
+within a tolerance, decimals of one value at two scales, strings equal up
+to NFC or case, and timestamps equal up to a unit are not classes.
+`Rel.eval` picks one member (D31's raw values; D75 under rounding and
+`abs`); that choice is the model's, not a promise. No function tells the
+members apart under the reference: where a zero's member would decide a
+result, the reference raises (D76). A `#guard` over the reference's
+function table, computed after its issues, pins that list; it holds only
+IEEE division's divisor until the maintainer decides D76's division half
+(ruling 306). A double literal keeps its member, and a `CASE` returns the
+value of the branch it takes unchanged, on every tier-1 engine
+(duckdb-literal-sign, polars-literal-sign, spark-literal-sign), so a
+`CASE` that writes a literal in place of a class's members fixes the
+member (ruling 301). In DuckDB a bare `-0.0` is a `DECIMAL` and casts to
+`0.0`; the writers spell a negative zero as a double.
+
 ### D48. A result is determined up to the classes its observation reads
 
 Approved 2026-11-18 by the maintainer, on the theory advisor's proposal
@@ -1554,8 +1581,9 @@ Both levels are proved. The exact level is `Rel.detPlan`
 order. The class level is `Rel.detClass` (`check_class_determined_sound`):
 every allowed result is `Rel.eval`'s up to row order and `Row.canon`. A plan
 where an expression reads a picked value and can tell the members apart
-(`atan2`, a cast to a string) is not determined at the class level, and the
-report names the expression.
+(none under the reference, where such a place raises by D76; an engine's own
+function under `semantics="<engine>"` can) is not determined at the class
+level, and the report names the expression.
 
 Tie order, tie picks and an unordered `FETCH` are open at both levels
 ([D24](#d24-tie-order-is-open-and-determinism-is-proved) unchanged).
@@ -2236,3 +2264,32 @@ Recomputes sinks: yes, every stored sink once (as D71); results change only for 
 
 Why: the frontend's meaning was Ibis's DataFusion SQL, and DataFusion left on 2026-11-09 with no
 anchor named in its place. `Rel.eval`, `Rel.Allowed` and `Profile.reference` do not change.
+
+### D76. The reference raises where a zero's member decides the result
+
+Decided 2026-11-29 by the maintainer (ruling 302;
+[#2787](https://github.com/AlexanderNenninger/substrait-lean/issues/2787)), in their words: "So we
+should rule out a zero for now at these functions for 1.0 and should think of relaxing it to
+indeterminate zeros later." Related: [D47](#d47-raise-value-or-open-where-engines-differ)'s rule 1,
+as amended (ruling 299), and [D36](#d36-doubles-have-one-zero-and-one-nan).
+
+Under the reference, a function raises where its result differs between the two zeros of an
+argument by more than a class. `atan2(y, x)` raises where `y` is a zero and `x` is a zero or
+negative, `-∞` included: `atan2(±0.0, -1.0)` is `±π` and `atan2(±0.0, ±0.0)` is `±0` or `±π` in IEEE
+754. The precondition is that `atan2`'s first argument is not a zero where its second is at most
+0. With a positive `x` both zeros give a zero, one class, and with a zero `x` and another `y` the
+result is `±π/2` by `y`'s sign. The issue is `domain`, so `on_domain_error` covers it.
+`power` needs no change: a zero base under a negative finite exponent is `±∞` from finite
+operands, already an error ([D38](#d38-no-operation-on-finite-doubles-overflows-to-infinity)), and under `-∞` both zeros give `+∞`.
+
+IEEE division by a zero is the decision's second part, pending a ruling
+([#2787](https://github.com/AlexanderNenninger/substrait-lean/issues/2787)): the lift of DuckDB's `/`
+on doubles states DuckDB's `±∞` under the reference.
+
+Under `semantics="<engine>"` nothing changes: each engine's profile states the engine's own
+`atan2` there (`duckBin`, `Polars.errBin`, `sparkBin`). Later, not started: relax the raise to
+indeterminate zeros, where the reference allows the result for each member; that needs
+`Rel.Allowed` to hold the value classes (ruling 298, after 1.0), and supersedes this decision.
+
+Recomputes sinks: no. A plan that reached these inputs raises now, and a stored result computed
+before is not read again.

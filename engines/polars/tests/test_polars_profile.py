@@ -30,9 +30,6 @@ from ibis import _
 import sverify as sv
 from sverify import _support, routes
 from sverify.engine import connect, put_table, run_plan, written_plan
-from sverify.errors import ProfilePendingWarning
-
-pytestmark = pytest.mark.filterwarnings("ignore::sverify.errors.ProfilePendingWarning")
 
 MIN, MAX = -(2**63), 2**63 - 1
 #: The preconditions `verify` infers: `i >= -9 * 10**18` (so `MIN // -1`
@@ -92,16 +89,19 @@ def test_the_native_route_is_refused_until_the_generated_lowering(report: sv.Rep
         report.run(con, "polars", route="native")
 
 
-def test_a_polars_request_is_reported_as_pending() -> None:
-    """The report is the reference's and the checker warns (#271)."""
+def test_a_polars_request_reports_its_meaning_under_polars() -> None:
+    """The report's `meaning` is the verdict under Polars's own profile (#2545),
+    and the rest of the report the portable route's, which runs rest on
+    (ruling 308, V1)."""
     con = sv.connect()
     con.put("t", pa.table({"i": pa.array([1], pa.int64()), "j": pa.array([1], pa.int64())}))
     t = con.table("t")
-    with pytest.warns(ProfilePendingWarning, match="polars"):
-        r = sv.verify(
-            t.select(q=t.i // t.j), requires={"t": [_.i >= LOW, _.j != 0]}, semantics="polars"
-        )
+    r = sv.verify(
+        t.select(q=t.i // t.j), requires={"t": [_.i >= LOW, _.j != 0]}, semantics="polars"
+    )
     assert r.verdict == sv.Verdict.PROVED and r.semantics == "portable"
+    assert r.meaning is not None and r.meaning.profile == "polars"
+    assert r.meaning.line(True).startswith("under polars's own profile")
 
 
 def test_written_plan_states_floor(report: sv.Report) -> None:

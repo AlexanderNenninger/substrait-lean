@@ -22,6 +22,7 @@ PUBLIC = {
     "assumed",
     "rows",
     "semantics",
+    "meaning",
     "lenses",
     "engine_version",
     "routes",

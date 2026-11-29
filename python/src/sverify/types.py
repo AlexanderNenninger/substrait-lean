@@ -20,6 +20,8 @@ The report (`sverify.verify`, `Report`):
 * `Lenses`: what the result's consumer observes (`sv.equivalent`),
   with `Within` tolerances (`sv.within`).
 * `Route`: how a plan reaches an engine, or why it doesn't.
+* `Meaning`: the verdict under an engine's own profile
+  (`verify(semantics="polars")`, `Report.meaning`).
 * `DialectDifference`: where an engine's SQL dialect differs from the
   semantics a plan was verified under.
 
@@ -57,7 +59,7 @@ from sverify.counterexample import Counterexample
 from sverify.incremental import BatchRefresh, SourceRefresh
 from sverify.nodes import Group, NodeStatus, Refresh, StageRefresh, Status
 from sverify.observation import Lenses, Within
-from sverify.report import ColumnFacts, Issue, Needed
+from sverify.report import ColumnFacts, Issue, Meaning, Needed
 from sverify.routes import Route
 from sverify.sql_model import SQLStep
 
@@ -74,6 +76,7 @@ __all__ = [
     "Issue",
     "Key",
     "MaxRows",
+    "Meaning",
     "Needed",
     "NodeStatus",
     "NonOverlapping",

@@ -620,19 +620,12 @@ theorem Substrait.duckdbOn.fpow_guards : ∀ (x y : Substrait.Value),
     Substrait.Lowering.fpowTemplate := by
   guards_bin_tac Substrait.duckdbOn.fpow_agree
 
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 1600000 in
 theorem Substrait.duckdbOn.fatan2_guards : ∀ (x y : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
     (fun _ => Bool.false) (Substrait.BinFn.issue Substrait.BinFn.fatan2 x y) [x, y]
-    (Substrait.Expr.ifThen
-      (Substrait.Expr.bin Substrait.BinFn.and
-        (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 0)
-          (Substrait.Expr.lit (Substrait.Value.float 0)))
-        (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
-          (Substrait.Expr.lit (Substrait.Value.float 0))))
-      (Substrait.Expr.un (Substrait.UnFn.raise "domain error") (Substrait.Expr.field 1))
-      (Substrait.Expr.bin Substrait.BinFn.fatan2 (Substrait.Expr.field 0) (Substrait.Expr.field 1))) := by
+    Substrait.Lowering.fatan2Template := by
   guards_bin_tac Substrait.duckdbOn.fatan2_agree
 
 set_option maxHeartbeats 800000 in

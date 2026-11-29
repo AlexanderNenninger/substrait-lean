@@ -89,10 +89,11 @@ def sparkBin : BinFn → Value → Value → Option Outcome
     else if nanCase .fdiv a b then some (.ok (.float FloatCode.nan)) else none
   | .fpow, .float a, .float b => sparkPow a b
   -- Spark adds `0.0` to both arguments, so `-0.0` is `0.0` (spark-math-domain):
-  -- `atan2(0, 0)` is `0`, and `atan2(-0.0, -1)` is `π` (`zero_sign`).
+  -- `atan2(0, 0)` is `0`, and `atan2(-0.0, -1)` is `π` (`zero_sign`), as is
+  -- `atan2(0.0, -1)`, where the reference raises (D76).
   | .fatan2, .float a, .float b =>
     if FloatCode.canon a = 0 ∧ FloatCode.canon b = 0 then some (.ok (.float 0))
-    else if a = FloatCode.negZero ∨ b = FloatCode.negZero then
+    else if a = FloatCode.negZero ∨ b = FloatCode.negZero ∨ (FloatCode.canon a = 0 ∧ FloatCode.canon b < 0) then
       some (.ok (.float (FloatCode.lift₂ Float.atan2 (FloatCode.canon a) (FloatCode.canon b))))
     else none
   -- Java's `<<` and `>>` on a `BIGINT` read the count's low six bits.

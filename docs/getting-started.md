@@ -400,17 +400,17 @@ where the two profiles differ, published in
 one, which Substrait could close with an option, are on the
 [upstream ledger](https://alexandernenninger.github.io/substrait-lean/ledgers/spec-gaps.html) as `ST` entries.
 
-## 9. Polars's profile, still pending
+## 9. Polars's own profile
 
 Polars floors integer `//` and `%`, so `-7 % 2` is `1` there. A plan checked
 under Polars's own profile (the
-[engine profiles](engine-profiles.md) page describes it) would
-prove a postcondition that holds only of the floored remainder. The checker
-does not report under that profile yet, so
-`semantics="polars"` gives the reference's report with a
-`ProfilePendingWarning`. The plan still states `division_type: FLOOR`, which
-the core reads as the floored remainder, so the proof holds, and the plan runs
-on Polars by the translated route:
+[engine profiles](engine-profiles.md) page describes it) proves a
+postcondition that holds only of the floored remainder.
+`semantics="polars"` gives the verdict under that profile as `Report.meaning`,
+and the rest of the report is the portable route's, which the run takes. The
+plan states `division_type: FLOOR`, which the core reads as the floored
+remainder, so the proof holds, and the plan runs on Polars by the translated
+route:
 
 ```python
 con.put("signed", pa.table({"x": [-7, -2, 3, 8]}))
@@ -429,8 +429,7 @@ print(parity.routes["polars"].taken)
 # translated
 ```
 
-Only the report's profile is pending: the floored remainder holds on the
-run. A zero divisor and integer
+The floored remainder holds on the run. A zero divisor and integer
 overflow raise under the reference, so `verify` infers the same preconditions.
 [engine-profiles.md](engine-profiles.md#polars-as-a-profile) says which choices
 the profile takes from Polars.

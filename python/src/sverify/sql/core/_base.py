@@ -169,6 +169,11 @@ class Dialect:
     writer prints the class's canonical value: `"extreme"` (`MIN`, `MAX`) and
     `"keys"` (group keys and `DISTINCT` rows)."""
 
+    smallest_modes: ClassVar[bool] = False
+    """The engine has a `MODE` that keeps the smallest of the tied values
+    (`smallest_mode`): a measure sorted by its own value ascending first needs
+    no row order (spark-first-last)."""
+
     nan_orders: ClassVar[bool] = False
     """The engine compares and sorts doubles as `Value.le` does: NaN equal to
     NaN and above `+∞` (an engine fact, e.g. `duckdb-nan-order`). Then `=`,
@@ -1013,6 +1018,12 @@ class Dialect:
         values that tie the first in the order `order`; NULL without values."""
         raise self.refused("mode")
 
+    def smallest_mode(self, v: str) -> str:
+        """`AggFn.mode` of the column `v` where the measure is sorted by its own
+        value ascending first: of the values that tie, the smallest
+        (`smallest_modes`)."""
+        raise self.refused("mode")
+
     def pair(self, a: str, b: str) -> str:
         """`BinFn.pair`: the two doubles as a list, NULL if either is (#54)."""
         raise self.refused("sverify_pair")
@@ -1212,8 +1223,10 @@ class Dialect:
         at or before `l.on` (#1447, ruling 162). New on DuckDB only."""
         raise self.not_written("an ASOF JOIN")
 
-    def union_all(self, a: str, b: str) -> str:
-        return f"{a} UNION ALL {b}"
+    def union_all(self, *branches: str) -> str:
+        """The branches, each a plain `SELECT`, in one flat `UNION ALL`: one
+        operator throughout, so no engine reads it nested otherwise."""
+        return " UNION ALL ".join(branches)
 
 
 def _timestamp_text(micros: int) -> str:
@@ -1492,8 +1505,11 @@ class Fetch:
 
 @dataclass(frozen=True)
 class UnionAll:
-    left: Rel
-    right: Rel
+    """`Rel.unionAll`, of two or more inputs: Lean's left fold
+    `((a ∪ b) ∪ c) ∪ ...` kept flat, so a wide union is no deeper than one
+    (#2769)."""
+
+    inputs: tuple[Rel, ...]
 
 
 @dataclass(frozen=True)
@@ -1624,8 +1640,8 @@ def kinds(r: Rel) -> list[Kind | None]:
             return [ks[j] if j < len(ks) else None for j in m]
         case Cross(left=a, right=b) | Join(left=a, right=b):
             return kinds(a) + kinds(b)
-        case UnionAll(left=a):
-            return kinds(a)
+        case UnionAll(inputs=xs):
+            return kinds(xs[0])
         case Unnest(input=i, col=c):
             ks = kinds(i)
             k = ks[c]
@@ -1659,8 +1675,8 @@ def lean_kinds(r: Rel) -> list[LeanKind]:
             return [ks[j] if j < len(ks) else "other" for j in m]
         case Cross(left=a, right=b) | Join(left=a, right=b):
             return lean_kinds(a) + lean_kinds(b)
-        case UnionAll(left=a):
-            return lean_kinds(a)
+        case UnionAll(inputs=xs):
+            return lean_kinds(xs[0])
         case Unnest(input=i, col=c):
             ks = lean_kinds(i)
             k = ks[c]
@@ -1698,8 +1714,18 @@ BIT_AGGS = ("bit_and", "bit_or", "bit_xor")
 #: population (#54).
 VAR_FNS = ("var_samp", "var_pop", "std_samp", "std_pop")
 VAR_AGGS = (*VAR_FNS, "covar_samp", "covar_pop", "corr")
+
+
 #: The exact quantiles, the mode and `arg_min`/`arg_max` by their plan names
 #: (#53): DuckDB runs them, other engines refuse them for now (#271).
+def _by_value(m: Measure) -> bool:
+    """A `MODE` sorted by its own value ascending first: of the tied values the
+    smallest wins, and later keys only order equal values."""
+    first = m.sort[0] if m.sort else None
+    return (m.fn == "mode" and first is not None and not first.desc
+            and isinstance(m.arg, Field) and first.col == m.arg.index)  # fmt: skip
+
+
 EXACT_HOLISTIC = ("median", "quantile_cont", "quantile_disc", "mode", "arg_min", "arg_max")
 
 
@@ -3507,7 +3533,7 @@ class _Parser:
                     case "JOIN_TYPE_OUTER":
                         # The left join, plus the right rows nothing matches, padded.
                         pad = Project(Semi(right, left, True, swapped), (Lit(None, None),) * n)
-                        core = UnionAll(Join(left, right, "left", on), Emit(pad, back))
+                        core = UnionAll((Join(left, right, "left", on), Emit(pad, back)))
                     case _:
                         raise WriterUnsupported(
                             f"unsupported join type: {'unspecified' if t is None else t}",
@@ -3533,15 +3559,14 @@ class _Parser:
             case "aggregate":
                 core = self.aggregate(r)
             case _:
-                inputs = [self.rel(i) for i in _arr(r, "inputs")]
+                _arr(r, "inputs")  # an array, or the writer's own error
+                inputs = [self.rel(i) for i in _plan_read.union_inputs(r)]
                 if not inputs:
                     raise WriterUnsupported(
                         "SetRel without inputs",
                         hint=MALFORMED_PLAN,
                     )
-                core = inputs[0]
-                for i in inputs[1:]:
-                    core = UnionAll(core, i)
+                core = inputs[0] if len(inputs) == 1 else UnionAll(tuple(inputs))
                 op = _field(r, "op")
                 if op == "SET_OP_UNION_DISTINCT":
                     core = Distinct(core)
@@ -4405,8 +4430,10 @@ def order_matters(r: Rel) -> bool:
             return order_matters(i)
         case Semi(left=a) | Unnest(input=a):
             return order_matters(a)
-        case Cross(left=a, right=b) | Join(left=a, right=b) | UnionAll(left=a, right=b):
+        case Cross(left=a, right=b) | Join(left=a, right=b):
             return order_matters(a) or order_matters(b)
+        case UnionAll(inputs=xs):
+            return any(map(order_matters, xs))
 
 
 def chain_orders(r: Rel) -> bool:
@@ -4428,8 +4455,10 @@ def inputs(r: Rel) -> list[Rel]:
     match r:
         case Read() | Values():
             return []
-        case Cross(left=a, right=b) | Join(left=a, right=b) | UnionAll(left=a, right=b):
+        case Cross(left=a, right=b) | Join(left=a, right=b):
             return [a, b]
+        case UnionAll(inputs=xs):
+            return list(xs)
         case Semi(left=a, right=b):
             return [a, b]
         case _:
@@ -4476,19 +4505,32 @@ def unchecked_slots(r: Rel, marks: dict) -> dict[int, frozenset[int]]:
     Raises `Unsupported` when the marks are for another plan."""
     out: dict[int, frozenset[int]] = {}
 
-    def walk(x: Rel, m: Any) -> None:
-        kids = inputs(x)
+    def node(x: Rel, m: Any, arity: int) -> list[Any]:
         if (
             not isinstance(m, dict)
             or m.get("node") != type(x).__name__
-            or len(m.get("inputs", ())) != len(kids)
+            or len(m.get("inputs", ())) != arity
         ):
             raise WriterUnsupported(
                 "the unchecked expressions are for another plan",
                 hint=MALFORMED_PLAN,
             )
-        out[id(x)] = frozenset(m.get("slots", ()))
-        for k, mk in zip(kids, m["inputs"], strict=True):
+        return m["inputs"]
+
+    def walk(x: Rel, m: Any) -> None:
+        kids = inputs(x)
+        out[id(x)] = frozenset(m.get("slots", ()) if isinstance(m, dict) else ())
+        if isinstance(x, UnionAll):
+            # Lean's marks nest the union as its left fold: `((a ∪ b) ∪ c)`.
+            rights: list[Any] = []
+            for _ in kids[2:]:
+                left, right = node(x, m, 2)
+                rights.append(right)
+                m = left
+            marks = [*node(x, m, 2), *reversed(rights)]
+        else:
+            marks = node(x, m, len(kids))
+        for k, mk in zip(kids, marks, strict=True):
             walk(k, mk)
 
     walk(r, marks)
@@ -4837,15 +4879,15 @@ class _Writer:
                 return self.select(
                     self.passthrough(a, n, ordered), d.subquery(self.rel(i, True), a), rest
                 )
-            case UnionAll(left=left, right=right):
-                if arity(left) != arity(right):
+            case UnionAll(inputs=xs):
+                if len({arity(x) for x in xs}) != 1:
                     raise WriterUnsupported(
                         "UNION ALL inputs have different numbers of columns",
                         hint=MALFORMED_PLAN,
                     )
                 if not ordered:
                     branches = []
-                    for b in (left, right):
+                    for b in xs:
                         a = self.alias()
                         branches.append(
                             self.select(
@@ -4855,7 +4897,9 @@ class _Writer:
                     return d.union_all(*branches)
                 branch = d.quote("b")
                 branches = []
-                for tag, b in enumerate((left, right)):
+                # Each input's rows in its own order, the inputs in turn: the
+                # order of Lean's nested binary unions, flat.
+                for tag, b in enumerate(xs):
                     a = self.alias()
                     items = self.passthrough(a, n, True) + [f"{d.int_lit(tag)} AS {branch}"]
                     branches.append(self.select(items, d.subquery(self.rel(b, True), a)))
@@ -5031,7 +5075,11 @@ class _Writer:
         # Under `rows="multiset"` a pick takes its keys alone: each measure has
         # its own arrangement of the group's rows in `Measure.Allowed`. `mode`
         # keeps the ordinal, since its tied values win by the first seen.
-        modes = any(ms.fn == "mode" for ms in measures)
+        smallest = [d.smallest_modes and _by_value(ms) for ms in measures]
+        modes = any(ms.fn == "mode" and not s for ms, s in zip(measures, smallest, strict=True))
+        if modes and d.smallest_modes:
+            # Another sort needs the row order; the dialect's refusal says which.
+            d.mode("", ())
         needs = needs or (picks and (self.seq or modes))
         if needs:
             items.append(f"{self.ordinal(a)} AS {d.quote(ORD)}")
@@ -5068,6 +5116,8 @@ class _Writer:
             v = col(d_cols[k] if ms.distinct and not native(ms) else m_cols[k])
             if native(ms):
                 sql = f"COUNT(DISTINCT {v})"
+            elif smallest[k]:
+                sql = d.smallest_mode(v)
             elif ms.fn in ("first", "last", "string_agg", "collect", "mode"):
                 # Ties go in Lean's list order, the ordinal's, where it is asked for.
                 order = [d.sort_key(col(c), key.desc, key.nulls_first, kind)
@@ -5838,8 +5888,10 @@ class _Writer:
                 y, x = self.float_operand(a, ref, cols), self.float_operand(b, ref, cols)
                 if (low := d.lowered("fatan2", [y, x], "float")) is not None:
                     return low
+                # A zero `y` with `x <= 0` raises (`atan2?`, D76): there the
+                # result would tell the two zeros apart.
                 zero = d.float_lit(0.0)
-                bad = f"({d.float_eq(y, zero)} AND {d.float_eq(x, zero)})"
+                bad = f"({d.float_eq(y, zero)} AND NOT {d.float_lt(zero, x)} AND NOT {d.is_nan(x)})"
                 return self.domain(y, bad, d.fn("atan2", y, x))
             case Bin(op="flogb", left=a, right=b):
                 x, base = self.float_operand(a, ref, cols), self.float_operand(b, ref, cols)

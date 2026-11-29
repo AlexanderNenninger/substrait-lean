@@ -19,7 +19,7 @@
   "description": [
     "Int64 and Int128 to Float64 and Float32 are Rust `as` casts (through `num_traits`), which round to nearest, ties to even: ≤ 0.5 ulp, also above 2^53 and for 128-bit values.",
     "Decimal to Float64 divides once when the unscaled value is at most 2^53 and the scale at most 22, and otherwise formats `<unscaled>e-<scale>` and parses it with Rust's correctly rounded parser; Decimal to Float32 rounds the Float64 again unless it sits exactly on a binary32 midpoint, then parses. Both correctly rounded.",
-    "Observed, 3 000 values each: 0 off the correctly rounded value for Int64, Int128 (to ±2^126) and Decimal(18, 6), (18, 17), (38, 10), (38, 30), (38, 2), to Float64 and Float32. Platform-independent. DuckDB's HUGEINT cast misses by up to 0.625 ulp where Polars's Int128 cast is exact on the same values (duckdb-ulp-casts)."
+    "Observed, 3 000 values each: 0 off the correctly rounded value for Int64, Int128 (to ±2^126) and Decimal(18, 6), (18, 17), (38, 10), (38, 30), (38, 2), to Float64 and Float32. Platform-independent. DuckDB 2.0.0's HUGEINT cast misses by up to 0.625 ulp where Polars's Int128 cast is exact on the same values; DuckDB 2.0.1's is exact too (duckdb-ulp-casts)."
   ],
   "reference": "Casts of integers and decimals to doubles round once to nearest, ties to even (Lean's `Float.ofInt`, `Float.ofScientific`).",
   "status": "no-finding",

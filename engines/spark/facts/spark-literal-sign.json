@@ -1,0 +1,65 @@
+{
+  "id": "spark-literal-sign",
+  "engine": "spark",
+  "engine_version": "4.3.0",
+  "title": "A double zero literal keeps its sign, and a CASE returns its branch's bits",
+  "verdict": "no flip: -0.0D and CAST('-0.0' AS DOUBLE) are -0.0 directly and through a CASE branch; a NaN literal is the positive NaN",
+  "area": "doubles",
+  "options": [
+    "zero_sign",
+    "nan_kind"
+  ],
+  "rows": [
+    {
+      "option": "nan_kind",
+      "types": [
+        "fp64"
+      ]
+    }
+  ],
+  "constructs": [
+    "CASE",
+    "CAST AS DOUBLE",
+    "literal"
+  ],
+  "settings": {
+    "spark.sql.ansi.enabled": [
+      true
+    ]
+  },
+  "description": [
+    "A double zero literal keeps its sign bit: `-0.0D` and `CAST('-0.0' AS DOUBLE)` are `0x8000000000000000`, and `CAST('NaN' AS DOUBLE)` is `0x7ff8000000000000`, selected directly or as the value of a `CASE` branch.",
+    "A `CASE` returns the chosen branch's value unchanged: `CASE WHEN x = 0 THEN 0.0D ELSE x END` is +0.0 for x = 0.0 and x = -0.0, and `... THEN -0.0D ...` is -0.0 for both, so the branch alone sets the zero's sign. x = 1.0 comes back as itself.",
+    "sverify's Spark SQL writes a double -0.0 as `-0.0D` and NaN as `CAST('NaN' AS DOUBLE)`. The bare `-0.0` (without `D`) is a decimal and gives 0.0 (spark-zero-sign).",
+    "A negated NaN literal is the positive NaN where the optimizer folds it and -NaN where the query runs as a job (spark-negated-nan-literal)."
+  ],
+  "reference": "One zero and one NaN (`zero_sign: ONE_ZERO`, `nan_kind: ONE_NAN`); an engine may return any member of a value's equivalence class (D47 amended, ruling 299). Each result here is the literal's own member.",
+  "status": "no-finding",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "Claude session for #2540 (ruling 301, item 2), sign_probe.py on homelab, job 1129-124121-8a0f8a",
+      "evidence": [
+        {
+          "sql": "SELECT CASE WHEN x = 0 THEN 0.0D ELSE x END FROM t  -- x = 0.0, -0.0, 1.0",
+          "observed": "0000000000000000, 0000000000000000, 3ff0000000000000"
+        },
+        {
+          "sql": "SELECT CASE WHEN x = 0 THEN -0.0D ELSE x END FROM t  -- x = 0.0, -0.0, 1.0",
+          "observed": "8000000000000000, 8000000000000000, 3ff0000000000000"
+        },
+        {
+          "sql": "SELECT -0.0D; SELECT CAST('-0.0' AS DOUBLE); SELECT x FROM t WHERE x = -0.0 row",
+          "observed": "8000000000000000; 8000000000000000; 8000000000000000"
+        },
+        {
+          "sql": "SELECT CAST('NaN' AS DOUBLE); SELECT CASE WHEN x = 1 THEN CAST('NaN' AS DOUBLE) ELSE x END FROM t WHERE x = 1.0",
+          "observed": "7ff8000000000000; 7ff8000000000000"
+        }
+      ],
+      "notes": "Spark 4.3.0 (pyspark 4.3.0), local session from python/tests/spark_session.py (SPARK_CONF: ANSI on, TIMESTAMP_NTZ, UTC), Linux x86_64. Bits are `struct.pack('>d', v).hex()` of the double the Python driver receives from `collect()`."
+    }
+  ]
+}

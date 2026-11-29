@@ -646,7 +646,8 @@ DOC_SECTIONS: dict[str, list[tuple[str, str, str]]] = {
         (
             "docs/comparison.md",
             "Next to other checks",
-            "Sverify beside dbt tests, Great Expectations, Soda and data contracts, by bug class",
+            "Sverify beside dbt tests, Great Expectations, Soda, pandera and data contracts,"
+            " by bug class",
         ),
         ("docs/prior-work.md", "Prior work", "The work sverify builds on, and related tools"),
     ],

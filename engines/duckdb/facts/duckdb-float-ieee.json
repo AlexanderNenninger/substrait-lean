@@ -31,7 +31,7 @@
   ],
   "reference": "`rounding: TIE_TO_EVEN` for `+ - × /` of doubles (exact, rounded once: docs/core-semantics.md D5, D31; the platform facts `duckdb-ieee-arith-*`). Lean refuses arithmetic on `FLOAT` values (duckdb-R12), so the fp32 rows matter only once binary32 is modelled.",
   "status": "no-finding",
-  "evidence": "engine_test",
+  "evidence": "probe",
   "provenance": [
     {
       "checked_at": "2026-11-04",
@@ -105,6 +105,19 @@
         }
       ],
       "notes": "A FLOAT sum past 3.4e38 is inf, so FLOAT arithmetic rounds at binary32. Overflow to ±inf in both directions rules out TRUNCATE, FLOOR and CEILING, which give ±max there, and leaves the two round-to-nearest modes; no test pins a tie. The runner compares FLOAT and DOUBLE results within 1 % and counts NaN equal to NaN of either sign and `-0.0` equal to `0.0` (`test/sqlite/result_helper.cpp`, `ApproxEqual` in `src/common/types.cpp`); infinities, integers, booleans and strings compare exactly. So the rows stay at the source reading."
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/probes/facts_2_0_1.py",
+          "sql": "SELECT a, b, a + b, a - b, a * b, a / b FROM p",
+          "observed": "3005 pairs, 0 off Python's IEEE doubles"
+        }
+      ],
+      "notes": "DuckDB 2.0.1 gives what the fact states."
     }
   ]
 }

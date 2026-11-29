@@ -132,6 +132,20 @@
           "note": "test_nested_sorting_22557: [['A'], None, [None], ['B']] sorts to [None, [None], ['A'], ['B']] (in-memory)"
         }
       ]
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "session templates-opus (#2545 follow-up)",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/minmax_lists.py",
+          "note": "MIN and MAX of a list column ([1, NULL] beside [1, 2] or [1, 0]) and of a struct column ({a: 1, b: NULL} beside {a: 1, b: 2}): on the streaming engine every case raises InvalidOperationError ('`min` operation not supported for dtype `list[i64]`', and `struct[2]` likewise), grouped and ungrouped. In memory, ungrouped raises the same, and grouped returns NULL."
+        }
+      ],
+      "notes": [
+        "Polars 2.1.0 (Python), macOS arm64. sverify never reaches these: the checker refuses MIN and MAX of a list or struct ('min of this type is not supported'), under `--contract` and `--check`, so neither a verified plan nor `run_plan` writes one for Polars."
+      ]
     }
   ],
   "issues": [

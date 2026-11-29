@@ -190,6 +190,20 @@
           "note": "Spark 4.3.0 local[2], `percentile_cont(q) WITHIN GROUP (ORDER BY x)`: the same four cases: n = 26, q = 0.28: 1.0-then-1e300 gives 8.881784197001253e+284 and `x = i` 7.000000000000001; n = 51, q = 0.58: `x = i` gives 28.999999999999996, the 1.0-then-1e300 shape 1.0."
         }
       ]
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "fuzz",
+      "checked_by": "Claude session for #2540 (S3b/P3), quantile_probe.py on homelab, job 1129-143935-daa15a",
+      "evidence": [
+        {
+          "note": "Spark 4.3.0, local session (SPARK_CONF: ANSI on), the table repartitioned over 3 partitions, `percentile_disc(q) WITHIN GROUP (ORDER BY v)` and `percentile_cont(q) ...` per group. percentile_disc: 0 of 4800 doubles and 0 of 4800 int64 groups differ from `discIndex`. percentile_cont: 0 of 4800 int64 groups and 177 of 4800 double groups fall outside `contAllowed`, every one at a −inf lower neighbour with a greater upper one, where Spark gives NaN (as this fact's LINEAR_DIFF says); the overflowing ±1e308 pair did not occur in the groups."
+        },
+        {
+          "note": "A STRING measure is cast to DOUBLE: `percentile_disc(0) WITHIN GROUP (ORDER BY v)` over strings raises CAST_INVALID_INPUT ('b' cannot be cast to DOUBLE)."
+        }
+      ],
+      "notes": "400 random groups per type (double, int64, string), each of 0, 1, 2, 3, 4, 5, 7, 10, 26 or 50 rows plus one NULL, about 10 % NULLs; the doubles draw from NaN, ±0.0, ±inf, ±1.0, 2.5, ±1e308, 5e-324 and the integers −5 to 5. Twelve fractions q: 0, 0.001, 0.1, 0.25, 0.3, 0.333, 0.5, 0.6, 0.75, 0.9, 0.999, 1. Each result is compared with a Python model of the reference (core/Sverify/Core/Aggregate.lean): `discIndex` (the value at ⌈n·q⌉, at least the first, of the sorted non-NULL values, NaN greatest, one zero), `contAllowed` (the value at the exact position or any double between its neighbours) and the modes (the most frequent values, NaN one value, ±0 one value). "
     }
   ]
 }

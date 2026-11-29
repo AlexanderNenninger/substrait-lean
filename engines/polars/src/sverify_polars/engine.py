@@ -67,6 +67,7 @@ import re
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
+from fractions import Fraction
 from typing import Any, Literal
 
 import pyarrow as pa
@@ -595,14 +596,18 @@ def decimal_rescale(v: Val, p: int, s: int, what: str) -> Val:
     return fit_decimal(shims.decimal_round_half_away(unscaled(v), s0 - s), p, s, what, v)
 
 
-def decimal_mul(a: Val, b: Val, p: int, s: int) -> Val:
+def decimal_mul(
+    a: Val, b: Val, p: int, s: int, bind: Callable[[pl.Expr], pl.Expr] = lambda e: e
+) -> Val:
     """`a × b` at scale `s₁ + s₂`, exactly (`BinFn.dmul`): the product of the
     unscaled values, as the generated table writes it (`Polars.dmulTemplate`).
     Polars's own product rounds to `max(s₁, s₂)`. The template raises an
     overflow before the Int128 product could leave 128 bits; the product's
-    digits are then `fit_decimal`'s."""
+    digits are then `fit_decimal`'s. The template reads each operand several
+    times, so `bind` (`Exprs.bind`) makes each a column of its own first."""
     raised: list[pl.Expr] = []
-    u = lowered("dmul", unscaled(a), unscaled(b), raise_=lambda _, rows: raised.append(rows))
+    x, y = bind(unscaled(a)), bind(unscaled(b))
+    u = lowered("dmul", x, y, raise_=lambda _, rows: raised.append(rows))
     return fit_decimal(u, p, s, "multiply", a, b, bad=pl.any_horizontal(raised))
 
 
@@ -1038,12 +1043,13 @@ def strftime(fmt: str, v: Val) -> Val:
 
 
 def ftoi(v: Val) -> Val:
-    """`CAST(double AS BIGINT)`: truncation toward zero (`FloatCode.toInt?`);
-    NaN, ±∞ and results outside 64 bits are errors."""
+    """`CAST(double AS BIGINT)`: truncation toward zero (`FloatCode.toInt?`), Polars's
+    own cast (polars-cast-double-to-int); NaN, ±∞ and results outside 64 bits are
+    errors. No double lies strictly between -2⁶³ - 1 and -2⁶³, so the range check on the
+    double is the check on its truncation."""
     x = v.expr.cast(pl.Float64)
-    t = pl.when(x >= 0).then(x.floor()).otherwise(x.ceil())
-    bad = v.expr.is_nan() | v.expr.is_infinite() | (t < -(2.0**63)) | (t >= 2.0**63)
-    value = pl.when(bad).then(None).otherwise(t).cast(pl.Int64, strict=False)
+    bad = v.expr.is_nan() | v.expr.is_infinite() | (x < -(2.0**63)) | (x >= 2.0**63)
+    value = pl.when(bad).then(None).otherwise(x).cast(pl.Int64, strict=False)
     return Val(value, pl.Int64, (*v.issues, issue(bad, BadCast, "CAST to BIGINT out of range")))
 
 
@@ -1073,14 +1079,40 @@ def _rounds_to_even(f: dict) -> bool:
     )
 
 
+#: Numbers the columns `Exprs.bind` adds.
+_BIND_IDS = itertools.count()
+
+#: The columns `Exprs.bind` adds to a node's input, each `(name, expression)`, in order:
+#: a later one may read an earlier one (`Translator.bound`).
+Binds = list[tuple[str, pl.Expr]]
+
+
 class Exprs:
     """Translates expressions over input columns of the given dtypes, or, with
-    `param`, a lambda's body over its parameter of that dtype (#94)."""
+    `param`, a lambda's body over its parameter of that dtype (#94). With
+    `binds`, the node adds those columns to its input first (`bind`)."""
 
     def __init__(
-        self, functions: Mapping[int, str], dtypes: list[DType], param: DType | None = None
+        self,
+        functions: Mapping[int, str],
+        dtypes: list[DType],
+        param: DType | None = None,
+        binds: Binds | None = None,
     ):
         self.functions, self.dtypes, self.param = functions, dtypes, param
+        self.binds = binds
+
+    def bind(self, e: pl.Expr) -> pl.Expr:
+        """`e` as a column of its own, for a template that reads an operand several
+        times: it then reads the column, not a copy of the operand's expression, so
+        nested products stay linear in size where they would grow with each level
+        and outgrow Polars's plan formatter (#2801, PL-20). A column or a literal
+        stays, and so does every `e` of a translator without `binds`."""
+        if self.binds is None or e.meta.is_column() or e.meta.is_literal():
+            return e
+        name = f"__sv_b{next(_BIND_IDS)}"
+        self.binds.append((name, e))
+        return pl.col(name)
 
     def function(self, ref: Any) -> str:
         anchor = int(ref or 0)
@@ -1286,7 +1318,7 @@ class Exprs:
                         "a DECIMAL product with more than 38 decimal places is not supported"
                     )
                 p = dp if dp is not None else _decimals.mul((p1, s1), (p2, s2))[0]
-                return decimal_mul(a, b, p, sc)
+                return decimal_mul(a, b, p, sc, self.bind)
             case "modulus", [a, b], [d1, d2]:
                 if (t := _decimals.mod(d1, d2)) is None:
                     raise Unsupported(DECIMAL_MOD_38)
@@ -1749,7 +1781,8 @@ class Exprs:
                 raise Unsupported(f"{name} of {ta} and {tb}")
             x, y = a.expr.cast(pl.Float64), b.expr.cast(pl.Float64)
             if name == "atan2":
-                bad = (x == 0.0) & (y == 0.0)
+                # A zero `y` with `x <= 0` raises (`atan2?`, D76).
+                bad = (x == 0.0) & (y <= 0.0)
                 return self.domain(bad, pl.arctan2(x, y), pl.Float64, name, a, b)
             # `ln x / ln b` (`logb?`), with the arguments made safe where it fails.
             bad = x.is_not_null() & y.is_not_null() & ((x <= 0.0) | (y <= 0.0) | (y == 1.0))
@@ -2190,6 +2223,37 @@ def materialize(t: DType) -> DType:
     return pl.Int64 if t == pl.Null else t
 
 
+def _fraction(j: dict) -> tuple[int, int]:
+    """A quantile's fraction (`Parse.parseMeasure`, #53): a constant decimal,
+    or the integer 0 or 1, as `(numerator, denominator)` in lowest terms. Past
+    18 decimals `n·numerator` could leave the index's `Int128`: refused."""
+    kind, v = _plan_read.literal(j.get("literal", {}), Unsupported)
+    if kind == "decimal":
+        m, _, s = v
+        f = Fraction(m, 10**s)
+    elif kind == "int" and v[1] in (0, 1):
+        f = Fraction(v[1])
+    else:
+        raise Unsupported("a quantile needs a constant decimal fraction")
+    if f.denominator > 10**18:
+        raise Unsupported(
+            f"quantile fraction {f}: Polars's quantile takes at most 18 decimals; "
+            "write the fraction with at most 18 decimals"
+        )
+    return f.numerator, f.denominator
+
+
+def _by_value(m: dict, arg: dict) -> bool:
+    """Whether a `MODE`'s first sort key is its own argument, ascending: then
+    of the most frequent values the smallest wins (`AggFn.mode`)."""
+    sorts = m.get("sorts", [])
+    return (
+        bool(sorts)
+        and sorts[0].get("expr") == arg
+        and not shims.null_order(sorts[0].get("direction"))[0]
+    )
+
+
 def _int_output(f: dict) -> bool:
     """Does an `avg` declare an integer output type (`AggFn.iavg`)?"""
     return any(k in f.get("outputType", {}) for k in ("i8", "i16", "i32", "i64"))
@@ -2207,6 +2271,8 @@ class Measure:
     sorts: tuple[tuple[Val, bool, bool], ...] = ()
     #: `concat`'s separator.
     sep: str = ""
+    #: `qdisc`'s fraction, `(numerator, denominator)`.
+    q: tuple[int, int] = (0, 1)
 
     @property
     def vals(self) -> list[Val]:
@@ -2241,11 +2307,26 @@ class Measure:
         return a if self.filter is None else pl.when(is_true(self.filter.expr)).then(a)
 
     def result(self, values: pl.Expr) -> pl.Expr:
-        """`ARRAY_AGG`, `STRING_AGG`, `FIRST` and `LAST`, the measures without
-        a native aggregation, from the group's list of values in their sort
-        order, NULLs dropped (`Measure.eval`): the list, its values joined by
-        the separator, or its first or last value (`AggFn.pick`). NULL for no
-        values (Polars's list is empty). Every other measure is `native`'s."""
+        """`ARRAY_AGG`, `STRING_AGG`, `FIRST`, `LAST`, `QUANTILE_DISC` and
+        `MODE`, the measures without a native streaming aggregation, from the
+        group's list of values in their sort order, NULLs dropped
+        (`Measure.eval`): the list, its values joined by the separator, its
+        first or last value (`AggFn.pick`), the value at `⌈n·q⌉` (at least the
+        first) of the sorted values, or the smallest of the most frequent. NULL
+        for no values (Polars's list is empty). Every other measure is
+        `native`'s."""
+        if self.fn == "qdisc":
+            # `quantile` reads the values as doubles (polars-quantile): the
+            # index is taken in integers, the sort puts NaN last (polars-nan-order).
+            num, den = self.q
+            n = values.list.len().cast(pl.Int128)
+            at = ((n * num + den - 1) // den - 1).clip(lower_bound=0).cast(pl.Int64)
+            return values.list.sort().list.get(at, null_on_oob=True).cast(self.dtype)
+        if self.fn == "mode":
+            # One zero and one NaN (polars-mode); `min` skips NaN unless every
+            # mode is NaN (polars-min-max-nan), so NaN is the greatest.
+            w = _float_key(pl.element()) if self.arg.dtype == pl.Float64 else pl.element()
+            return values.list.eval(w.mode().min()).list.first().cast(self.dtype)
         if self.fn == "first":
             return values.list.first().cast(self.dtype)
         if self.fn == "last":
@@ -2372,7 +2453,7 @@ class Measure:
 #: only (`sum_order`, `stat_algo`): refused beside a list in one grouping,
 #: which Polars runs on the in-memory engine.
 #: The measures read from the group's list of values (`Measure.result`).
-_LISTED = frozenset({"collect", "concat", "first", "last"})
+_LISTED = frozenset({"collect", "concat", "first", "last", "qdisc", "mode"})
 _STREAMED_ONLY = frozenset({"fsum", "avg", "var_samp", "var_pop", "std_samp", "std_pop"})
 
 
@@ -2756,8 +2837,16 @@ class Translator:
     def guard(self, lf: pl.LazyFrame, vals: list[Val]) -> pl.LazyFrame:
         return guard(lf, vals, self.checks)
 
-    def exprs(self, dtypes: list[DType]) -> Exprs:
-        return Exprs(self.functions, dtypes)
+    def exprs(self, dtypes: list[DType], binds: Binds | None = None) -> Exprs:
+        return Exprs(self.functions, dtypes, binds=binds)
+
+    @staticmethod
+    def bound(lf: pl.LazyFrame, binds: Binds) -> pl.LazyFrame:
+        """`lf` with the columns `Exprs.bind` added, one step each, since a later one
+        may read an earlier one."""
+        for name, e in binds:
+            lf = lf.with_columns(e.alias(name))
+        return lf
 
     def rel(self, j: dict) -> Frame:
         kinds = [
@@ -2876,10 +2965,12 @@ class Translator:
 
     def filter(self, r: dict) -> Frame:
         lf, dtypes = self.rel(r["input"])
-        cond = self.exprs(dtypes)(r["condition"])
+        binds: Binds = []
+        cond = self.exprs(dtypes, binds)(r["condition"])
         if cond.dtype not in (pl.Boolean, pl.Null):
             raise Unsupported(f"filter condition of type {cond.dtype}")
-        return self.guard(lf, [cond]).filter(is_true(cond.expr)), dtypes
+        lf = self.guard(self.bound(lf, binds), [cond]).filter(is_true(cond.expr))
+        return lf.drop([name for name, _ in binds]), dtypes
 
     def project(self, r: dict) -> Frame:
         lf, dtypes = self.rel(r["input"])
@@ -2889,20 +2980,21 @@ class Translator:
             if len(wins) != len(es):
                 raise Unsupported("a project mixing window functions and scalars is not written")
             return self.window(lf, dtypes, [e["windowFunction"] for e in es])
-        ex = self.exprs(dtypes)
+        binds: Binds = []
+        ex = self.exprs(dtypes, binds)
         new = [ex(e) for e in es]
         # An untyped NULL column stays untyped, so that a union can type it
         # (an outer join's padding meets the right side's columns there).
         out = [v.dtype for v in new]
         n = len(dtypes)
         # Every expression is evaluated on every row, used later or not.
-        lf = self.guard(lf, new).with_columns(
+        lf = self.guard(self.bound(lf, binds), new).with_columns(
             [
                 v.expr.cast(t).alias(col(n + k))
                 for k, (v, t) in enumerate(zip(new, out, strict=True))
             ]
         )
-        return lf, dtypes + out
+        return lf.drop([name for name, _ in binds]), dtypes + out
 
     def window(self, lf: pl.LazyFrame, dtypes: list[DType], ws: list[dict]) -> Frame:
         """`Rel.window`: sort stably by the keys (NULLs placed per key), then
@@ -3055,7 +3147,10 @@ class Translator:
         Keys are equal as `Value`s: NULLs equal, doubles by their codes."""
         lf, dtypes = self.rel(r["input"])
         n = len(dtypes)
-        ex = self.exprs(dtypes)
+        # The grouping keys and measures read their bound columns on the input, before
+        # the grouping drops them.
+        binds: Binds = []
+        ex = self.exprs(dtypes, binds)
         top = r.get("groupingExpressions", [])
         groupings = r.get("groupings", [])
         measures = r.get("measures", [])
@@ -3077,7 +3172,7 @@ class Translator:
         ms = [self.measure(m, ex) for m in measures]
         # Grouping expressions and every measure's argument and filter are
         # evaluated on every input row (`Rel.HasIssue`).
-        lf = self.guard(lf, [*groups, *(v for m in ms for v in m.vals)])
+        lf = self.guard(self.bound(lf, binds), [*groups, *(v for m in ms for v in m.vals)])
         keys = [f"__sv_g{k}" for k in range(len(groups))]
         multiset = not self.sequence
         lf = lf.with_columns(
@@ -3181,7 +3276,7 @@ class Translator:
         an optional `FILTER`."""
         m = j.get("measure", {})
         name = ex.function(m.get("functionReference"))
-        if m.get("sorts") and name not in ("array_agg", "string_agg", "first", "last"):
+        if m.get("sorts") and name not in ("array_agg", "string_agg", "first", "last", "mode"):
             raise Unsupported(f"ordered aggregates are not supported: {name}")
         invocation = m.get("invocation", "AGGREGATION_INVOCATION_ALL")
         if invocation not in ("AGGREGATION_INVOCATION_ALL", "AGGREGATION_INVOCATION_DISTINCT"):
@@ -3193,13 +3288,24 @@ class Translator:
             sep = args.pop().get("literal", {}).get("string")
             if sep is None:
                 raise Unsupported("string_agg needs a constant separator")
+        q = (0, 1)
+        if name == "quantile_disc" and len(args) == 2:
+            q = _fraction(args.pop())
         if len(args) != 1:
             raise Unsupported(f"{name} takes one argument in Lean's written form")
+        if name == "mode" and not _by_value(m, args[0]):
+            raise Unsupported(
+                "mode() sorted by anything but its own value, ascending, is not supported "
+                "on Polars: sort the MODE by its own value ascending"
+            )
         arg = ex(args[0])
         cond = ex(j["filter"]) if "filter" in j else None
         if cond is not None and cond.dtype not in (pl.Boolean, pl.Null):
             raise Unsupported(f"aggregate filter of type {cond.dtype}")
         t = arg.dtype
+        # The types sorted as `Value.le` sorts them; doubles too, NaN last.
+        sortable = t in (pl.Int64, pl.Float64, pl.String, pl.Boolean, US, NS, INSTANT, pl.Date)
+        sortable = sortable or is_decimal(t)
         fn: str | None = None
         if name == "count":
             fn = "count"
@@ -3221,12 +3327,9 @@ class Translator:
             fn = ("var" if name == "variance" else "std") + ("_pop" if pop else "_samp")
         elif name == "avg" and t == pl.Int64 and _int_output(m):
             fn = "iavg"
-        elif name in ("min", "max") and (
-            t in (pl.Int64, pl.String, pl.Boolean, US, NS, INSTANT, pl.Date) or is_decimal(t)
-        ):
-            fn = name
-        elif name in ("min", "max") and t == pl.Float64:
-            fn = "f" + name
+        elif name in ("min", "max") and sortable:
+            # Doubles skip NaN in Polars's own `min` and `max` (polars-min-max-nan).
+            fn = "f" + name if t == pl.Float64 else name
         elif name == "array_agg" and t in (pl.Int64, pl.Float64, pl.String, pl.Boolean):
             fn = "collect"
         elif name in ("first", "last"):
@@ -3235,6 +3338,8 @@ class Translator:
             fn = "concat"
         elif name in ("bit_and", "bit_or", "bit_xor") and t == pl.Int64:
             fn = name
+        elif name in ("quantile_disc", "mode") and sortable:
+            fn = "qdisc" if name == "quantile_disc" else name
         if fn is None:
             raise Unsupported(f"unsupported aggregate {name} of {t}")
         sorts = [
@@ -3242,7 +3347,9 @@ class Translator:
             for s in m.get("sorts", [])
         ]
         distinct = invocation == "AGGREGATION_INVOCATION_DISTINCT"
-        return Measure(fn, arg, distinct, cond, tuple(sorts), sep or "")
+        # A `MODE`'s sort decided it above; the native mode reads no keys.
+        keys = () if fn == "mode" else tuple(sorts)
+        return Measure(fn, arg, distinct, cond, keys, sep or "", q)
 
     @staticmethod
     def column(ex: Exprs, j: dict) -> Val:
@@ -3393,7 +3500,8 @@ class Translator:
     def set(self, r: dict) -> Frame:
         if r.get("op") != "SET_OP_UNION_ALL":
             raise Unsupported(f"unsupported set operation {r.get('op')}")
-        inputs = [self.rel(i) for i in r.get("inputs", [])]
+        # A left-deep chain of UNION ALLs is one concat of its leaves (#2769).
+        inputs = [self.rel(i) for i in _plan_read.union_inputs(r)]
         if not inputs:
             raise Unsupported("SetRel without inputs")
         arity = len(inputs[0][1])
