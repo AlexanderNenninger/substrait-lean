@@ -104,11 +104,12 @@ def duckBin (s : DuckDBSettings) : BinFn → Int → Int → Option Outcome
     else if s.ieeeOps then (if nanCase .fpow a b then some (.ok (.float FloatCode.nan)) else none)
     -- Without IEEE operations `0 ^ y` raises for a negative `y` (the reference: `∞`).
     else if a = 0 ∧ b < 0 then some (.error .domain) else none
-  -- `atan2` of two zeros: `0` for `(0.0, 0.0)`, else C's `atan2`,
-  -- signed by the zeros' signs.
+  -- `atan2` of two zeros: `0` for `(0.0, 0.0)`, else C's `atan2`, signed by
+  -- the zeros' signs; of a zero and a negative `x`, `±π`, where the reference
+  -- raises (D76).
   | .fatan2, a, b =>
     if a = 0 ∧ b = 0 then some (.ok (.float 0))
-    else if FloatCode.canon a = 0 ∧ FloatCode.canon b = 0 then
+    else if FloatCode.canon a = 0 ∧ FloatCode.canon b ≤ 0 then
       some (.ok (.float (FloatCode.lift₂ Float.atan2 a b)))
     else none
   | .bit .shl, a, b => some (duckShl a b)
