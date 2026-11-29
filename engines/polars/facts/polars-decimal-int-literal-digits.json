@@ -1,0 +1,130 @@
+{
+  "id": "polars-decimal-int-literal-digits",
+  "engine": "polars",
+  "engine_version": "py-2.1.0",
+  "title": "Decimal arithmetic with an integer literal is Decimal(38, s): Polars counts no literal digits",
+  "verdict": "every decimal `+`, `-`, `*` result is Decimal(38, max scale); a float literal makes it Float64",
+  "area": "decimals",
+  "options": [
+    "decimal_result_type"
+  ],
+  "constructs": [
+    "+",
+    "-",
+    "*"
+  ],
+  "settings": {
+    "engine": [
+      "in-memory",
+      "streaming"
+    ]
+  },
+  "description": [
+    "For `d Decimal(15,2)`, `pl.lit(1) - d`, `pl.lit(100) * d`, `d - pl.lit(Decimal('1.5'))`, `d + pl.lit(2147483648)` and `pl.lit(1, pl.Int8) - d` are all Decimal(38,2), on the in-memory and the streaming engine alike: the result precision is 38 whatever the operands' digits, so how many digits the literal has makes no difference to the type.",
+    "`d * (1 - d)` is Decimal(38,2) too, the larger scale (its rounding is polars-decimal-arith's), and holds the 27-digit product of d = -9999999999999.99. `e * e` for `e Decimal(5,2)` is Decimal(38,2).",
+    "A Python float literal makes the result Float64: `d - pl.lit(1.5)` is a double."
+  ],
+  "reference": "The reference types a decimal `+`, `-` and `*` by D-rules on the operands' kinds, and an integer operand as DECIMAL(19,0) (the Lean parser's `Expr.kind` of an i64; the Ibis producer writes an integer literal as an i64): from the Ibis producer, `1 - d` is DECIMAL(22,2), `100 * d` DECIMAL(35,2), `d * (1 - d)` DECIMAL(38,4) and `d - 1.5` DECIMAL(16,2), for `d DECIMAL(15,2)`. The SQL lift (DuckDB SQL, semantics `duckdb` and `portable`) types the same expressions as DuckDB does (16,2), (18,4), (18,2), (16,2), and `d * (1 - d)` raises on a 15-digit `d` there as on DuckDB. Each writer casts to the plan's type, so the values agree where the plan's type holds them. Ruling 296 (Fable) decides how many digits the reference counts an integer literal at.",
+  "status": "open",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "lift audit session (polars 2.1.0, Python, macOS arm64; LazyFrame.collect)",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/decimal_int_literal_digits.py"
+        },
+        {
+          "sql": "1 - d [in-memory]",
+          "observed": "Decimal(precision=38, scale=2) [Decimal('-11.34'), Decimal('10000000000000.99')]"
+        },
+        {
+          "sql": "1 - d [streaming]",
+          "observed": "Decimal(precision=38, scale=2) [Decimal('-11.34'), Decimal('10000000000000.99')]"
+        },
+        {
+          "sql": "d * (1 - d) [in-memory]",
+          "observed": "Decimal(precision=38, scale=2) [Decimal('-139.94'), Decimal('-100000000000009799999999999.99')]"
+        },
+        {
+          "sql": "d * (1 - d) [streaming]",
+          "observed": "Decimal(precision=38, scale=2) [Decimal('-139.94'), Decimal('-100000000000009799999999999.99')]"
+        },
+        {
+          "sql": "100 * d [in-memory]",
+          "observed": "Decimal(precision=38, scale=2) [Decimal('1234.00'), Decimal('-999999999999999.00')]"
+        },
+        {
+          "sql": "100 * d [streaming]",
+          "observed": "Decimal(precision=38, scale=2) [Decimal('1234.00'), Decimal('-999999999999999.00')]"
+        },
+        {
+          "sql": "d - 1.5 (a decimal literal) [in-memory]",
+          "observed": "Decimal(precision=38, scale=2) [Decimal('10.84'), Decimal('-10000000000001.49')]"
+        },
+        {
+          "sql": "d - 1.5 (a decimal literal) [streaming]",
+          "observed": "Decimal(precision=38, scale=2) [Decimal('10.84'), Decimal('-10000000000001.49')]"
+        },
+        {
+          "sql": "d - 1.5 (a float literal) [in-memory]",
+          "observed": "Float64 [10.84, -10000000000001.49]"
+        },
+        {
+          "sql": "d - 1.5 (a float literal) [streaming]",
+          "observed": "Float64 [10.84, -10000000000001.49]"
+        },
+        {
+          "sql": "1 - e [in-memory]",
+          "observed": "Decimal(precision=38, scale=2) [Decimal('-0.50'), None]"
+        },
+        {
+          "sql": "1 - e [streaming]",
+          "observed": "Decimal(precision=38, scale=2) [Decimal('-0.50'), None]"
+        },
+        {
+          "sql": "e * 100 [in-memory]",
+          "observed": "Decimal(precision=38, scale=2) [Decimal('150.00'), None]"
+        },
+        {
+          "sql": "e * 100 [streaming]",
+          "observed": "Decimal(precision=38, scale=2) [Decimal('150.00'), None]"
+        },
+        {
+          "sql": "e - 1.5 (a decimal literal) [in-memory]",
+          "observed": "Decimal(precision=38, scale=2) [Decimal('0.00'), None]"
+        },
+        {
+          "sql": "e - 1.5 (a decimal literal) [streaming]",
+          "observed": "Decimal(precision=38, scale=2) [Decimal('0.00'), None]"
+        },
+        {
+          "sql": "e * e [in-memory]",
+          "observed": "Decimal(precision=38, scale=2) [Decimal('2.25'), None]"
+        },
+        {
+          "sql": "e * e [streaming]",
+          "observed": "Decimal(precision=38, scale=2) [Decimal('2.25'), None]"
+        },
+        {
+          "sql": "d + 2147483648 [in-memory]",
+          "observed": "Decimal(precision=38, scale=2) [Decimal('2147483660.34'), Decimal('-9997852516351.99')]"
+        },
+        {
+          "sql": "d + 2147483648 [streaming]",
+          "observed": "Decimal(precision=38, scale=2) [Decimal('2147483660.34'), Decimal('-9997852516351.99')]"
+        },
+        {
+          "sql": "1 (Int8) - d [in-memory]",
+          "observed": "Decimal(precision=38, scale=2) [Decimal('-11.34'), Decimal('10000000000000.99')]"
+        },
+        {
+          "sql": "1 (Int8) - d [streaming]",
+          "observed": "Decimal(precision=38, scale=2) [Decimal('-11.34'), Decimal('10000000000000.99')]"
+        }
+      ]
+    }
+  ]
+}

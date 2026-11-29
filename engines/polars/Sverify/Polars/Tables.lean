@@ -124,8 +124,13 @@ def Profile.polars.obs : ObsTable := [
   (none, "rounding", (ObsRow.native ["polars-fp-ieee", "polars-ieee-arith-macos-arm64", "polars-ieee-arith-linux-x86-64"]).proved "Lowering.polars_exact"),
   (none, "nan_creation", (ObsRow.native ["polars-double-arith", "polars-nonfinite-aggregates"]).proved "Rel.polars_sound"),
   -- Up to one zero; the shim `one_zero` makes it exact.
+  -- Two runs give the same zero (ruling 291): division, negation and the elementary
+  -- functions are IEEE's per row, with no morsel effect (polars-zero-sign-streaming), and the
+  -- lowering writes the shims of a literal's shortcut and of `MIN`/`MAX` on every plan,
+  -- whatever the lenses (`shims.ieee_zero_sum`, `ieee_zero_power`, `canon` before `fmin`
+  -- and `fmax`). That Python writes them is trusted (`docs/trusted-base.md`).
   (none, "zero_sign", ({ ObsRow.upTo { zeros := .canon } ["polars-zero-sign-streaming", "polars-zero-order"]
-    with shim := some "one_zero" }).proved "Shim.one_zero"),
+    with shim := some "one_zero", rerun := some Obs.exact }).proved "Shim.one_zero"),
   -- `round` and `ceil` emit IEEE's `-0.0`: the reference's up to one zero, or
   -- exactly through the generated lowering's template (`Lowering.zeroTemplate`).
   (none, "round_zero_sign", ({ ObsRow.upTo { zeros := .canon } ["polars-round",
@@ -146,8 +151,11 @@ def Profile.polars.obs : ObsTable := [
   (some "agg.fsum", "rounding", ObsRow.fsumRounding
     ["polars-fp-ieee", "polars-sum-float-streaming", "polars-mean-float-streaming"]
     "Each Float64 addition rounds to nearest, ties to even (polars-fp-ieee); streaming sums are sequential or pairwise trees of any shape, and mean divides the f64 sum once: StdModel.Summed and fl(s / n), which epsilon_sum_cr and epsilon_avg_cr bound for any rounding to nearest. Float32 sums run in single precision, which no bound covers: the checker marks their bound unproved (Epsilon.hasFp32)."),
-  (none, "window_sum_algo", (ObsRow.approxWithin "plan"
-    ["polars-window-agg", "polars-cum-sum-float", "polars-fp-ieee"]).tracking 2544),
+  -- A sequential sum in row order, and blocks of 2^k rows in frame order: the same on
+  -- every run once the rows' order is (ruling 291).
+  (none, "window_sum_algo", ({ ObsRow.approxWithin "plan"
+    ["polars-window-agg", "polars-cum-sum-float", "polars-fp-ieee"] with
+    rerun := some Obs.exact }).tracking 2544),
   -- This row holds for `COVAR_*` and `CORR` (`agg.stat`): `float-bounds` proves
   -- `COVAR_*` within `StatTol.sg` (`core_cov_polars`) and `PearsonState`'s `CORR`,
   -- `dp_xy / √(dp_xx · dp_yy)`, within `corrErr` (`core_corr_polars`), for two-pass
@@ -183,7 +191,7 @@ def Profile.polars.obs : ObsTable := [
   -- `min`/`max` of `-0.0` and `0.0`: up to one zero.
   (some "agg.order", "zero_sign", ({ ObsRow.upTo { zeros := .canon }
     ["polars-zero-order", "polars-min-max-zero"] with
-    shim := some "one_zero" }).proved "Shim.one_zero"),
+    shim := some "one_zero", rerun := some Obs.exact }).proved "Shim.one_zero"),
   (none, "avg_int_result", (ObsRow.shimmed "avg_int_declared" ["polars-avg-int"]).proved "Polars.avg_int_declared"),
   (none, "empty_group_aggregates", (ObsRow.shimmed "sum_empty_null" ["polars-sum-int"]).proved "Shim.sum_empty_null"),
   -- Every stated placement is native, by `nulls_last`; where a key leaves it
@@ -222,8 +230,12 @@ def Profile.polars.obs : ObsTable := [
   (some "fp.mod", "division_type", ({ ObsRow.native ["polars-double-modulus", "polars-scalar-divisor"] with
     cls := .refused
     note := "`%` of doubles floors the quotient, so the reference's truncating `fmod` has no exact form on Polars: refused under the reference, and Polars's lowering refuses it (`Lowering.polars_no_fmod`: no lowered plan calls it). Under `semantics=\"polars\"` (`division_type: FLOOR`, D41) it runs as `x - y * floor(x / y)` over the calls of the written plan (`Profile.polars_fmod`), on the translated route." }).tracking 2544),
+  -- `x + 0.0`, `x - 0.0` and `0.0 - x` take the literal kernel's shortcut in a morsel of two
+  -- rows or more (polars-zero-sign-streaming); the lowering's `ieee_zero_sum` gives IEEE's
+  -- sign on every run, so reruns agree (ruling 291, trusted: `docs/trusted-base.md`).
   (some "fp.arith", "zero_sign", ({ ObsRow.upTo { zeros := .canon }
-    ["polars-zero-sign-streaming", "polars-zero-add"] with shim := some "one_zero" }).proved "Shim.one_zero"),
+    ["polars-zero-sign-streaming", "polars-zero-add"] with
+    shim := some "one_zero", rerun := some Obs.exact }).proved "Shim.one_zero"),
   (none, "float_overflow", (ObsRow.native ["polars-double-arith"]).proved "Shim.makes_infinite"),
   -- A variance or covariance whose correctly rounded value overflows is `+inf`
   -- (polars-nonfinite-aggregates, #1601); the guard flags it (`Polars.agg_makes_infinite`).
@@ -251,6 +263,27 @@ def Profile.polars.obs : ObsTable := [
   -- `Float64`, its `/` rounds half to even.
   (some "dec.div", "decimal_rescale", (ObsRow.shimmed "decimal_div_half_away"
     ["polars-decimal-arith"]).proved "Polars.decimal_div_half_away")]
+
+/-- What reruns give at the options a plan may read without an observation row here
+(ruling 291). Comparisons hold the zeros equal on every run. A degenerate `CORR`
+(`agg.stat`), ungrouped, gives NaN, an exact 0 or a number of either sign depending on the
+threads and morsels, so a rerun may give another kind of value; grouped it is stable, but
+the row cannot tell the two apart, so it is `open` for both. The sample variance of one
+value is NULL on every run. The others are functions of each row's values, or fixed
+choices, as their facts pin. -/
+def Profile.polars.reruns : RerunTable := [
+  rerunExactOn (some "cmp") "zero_sign" ["polars-zero-order"],
+  (some "agg.stat", "stat_degenerate", RerunStmt.«open»,
+    .tested ["polars-corr-degenerate-ungrouped"] (some rerunIssue)),
+  rerunExactOn (some "agg.var") "stat_degenerate"
+    ["polars-var-std", "polars-corr-degenerate-ungrouped"],
+  rerunExactOn (some "agg.var") "distribution" ["polars-var-std"],
+  rerunExactOn (some "time.arith") "date_range" ["polars-date-range"],
+  rerunExactOn (some "time.arith") "time_interval_months" ["polars-month-arith"],
+  rerunExactOn (some "fp.floor") "float_to_int" ["polars-cast-double-to-int"],
+  rerunExactOn (some "fp.log") "on_log_zero" ["polars-math-domain"],
+  rerunExactOn (some "str.ascii") "non_ascii_text" ["polars-reverse", "polars-regex"],
+  rerunExactOn (some "str.sub") "substring_range" ["polars-substring-range"]]
 
 /-- What each shim Polars's rows name costs at run time. They are
 `engines/polars/src/sverify_polars/shims.py`'s `SHIMS`, named as their lemmas

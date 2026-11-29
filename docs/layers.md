@@ -25,7 +25,8 @@ holds the order (`LAYERS`) and fails on an import against it.
 | public | `cli`, `testing`, `pytest_plugin`, `display`, `engines`, `errors`, `types`, `sverify` | The public modules and the `sverify` command |
 
 Code imports each name from the module that defines it: `sverify.contracts`
-re-exports nothing of `conditions` or `report` (#2081).
+re-exports nothing of `conditions` or `report`
+([#2081](https://github.com/AlexanderNenninger/substrait-lean/issues/2081)).
 
 ## Where a lower layer needs a higher one
 
@@ -64,5 +65,5 @@ some constructs the same way. Each such reading has one home
 The SQL lift's arithmetic on decimals follows DuckDB (`sql_lift/core.py`,
 and `_digits` in `sql_lift/_base.py`): a product of two decimals of at most
 18 digits has at most 18, and its casts round as the engine profile says
-([engine-profiles.md](engine-profiles.md)). Those rules are DuckDB's
+([engine profiles](engine-profiles.md)). Those rules are DuckDB's
 semantics, and they stay in the lift.

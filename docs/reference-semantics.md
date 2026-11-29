@@ -643,7 +643,7 @@ the first column are the names the tables below use.
 | `division_type` (`modulus`) | `TRUNCATE`, `FLOOR` | the two | `TRUNCATE` by default; `FLOOR` when the plan asks (integers, doubles: D41) | `TRUNCATE` native ([R3](../engines/duckdb/facts/duckdb-R3.json)) |
 | `min_mod_neg_one` (sverify's: `MIN % -1`) | `0`, raise | not an option: the remainder, `0`, fits | `0` | raises, written out ([R15-int-modulus](../engines/duckdb/facts/duckdb-R15-int-modulus.json)) |
 | `shift_range` (sverify's: `<<`, `>>` by `< 0` or `≥ 64`, bits shifted out) | raise, `0`, drop the bits | `shift_left` drops the bits shifted out | drop the bits; raise outside `[0, 63]` | `<<` raises on a negative operand and on lost bits, `>>` gives `0` outside `[0, 63]`; both shimmed ([R15-shift-left](../engines/duckdb/facts/duckdb-R15-shift-left.json), [R15-shift-right](../engines/duckdb/facts/duckdb-R15-shift-right.json)) |
-| `decimal_rescale` (sverify's: a result scale smaller than the exact one) | `TIE_AWAY_FROM_ZERO`, `TIE_TO_EVEN`, `TRUNCATE` | `functions_arithmetic_decimal.yaml` gives result types, no rounding | `TIE_AWAY_FROM_ZERO` | `TIE_AWAY_FROM_ZERO`; its own result types, which the translation compensates ([decimals in Engine profiles](engine-profiles.md#decimals-27), [decimal-arith](../engines/duckdb/facts/duckdb-decimal-arith.json)) |
+| `decimal_rescale` (sverify's: a result scale smaller than the exact one) | `TIE_AWAY_FROM_ZERO`, `TIE_TO_EVEN`, `TRUNCATE` | `functions_arithmetic_decimal.yaml` gives result types, no rounding | `TIE_AWAY_FROM_ZERO` | `TIE_AWAY_FROM_ZERO`; its own result types, which the translation compensates ([decimals in Engine profiles](engine-profiles.md#decimals), [decimal-arith](../engines/duckdb/facts/duckdb-decimal-arith.json)) |
 
 ### Doubles
 
