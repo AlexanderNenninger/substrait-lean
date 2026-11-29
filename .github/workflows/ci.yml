@@ -1137,12 +1137,21 @@ jobs:
       - name: substrait-validator (#862)
         working-directory: python
         run: |
-          if ! uv run --no-sync python -m sverify_dev.substrait_validator --check > "$RUNNER_TEMP/gate.txt" 2>&1; then
+          if ! uv run --no-sync python -m sverify_dev.substrait_validator --check --out "$RUNNER_TEMP/substrait_validator.json" > "$RUNNER_TEMP/gate.txt" 2>&1; then
             echo "::warning title=substrait-validator gate::the export's validation differs from python/tests/substrait_validator.json; see the step's log and the summary"
             echo "substrait-validator" >> "$RUNNER_TEMP/drift"
           fi
           cat "$RUNNER_TEMP/gate.txt"
           { echo '### substrait-validator (#862)'; echo '```'; cat "$RUNNER_TEMP/gate.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      # The fresh ledger, to commit when main's cases have moved on: only this
+      # job builds the validator.
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: substrait-validator-ledger
+          path: ${{ runner.temp }}/substrait_validator.json
+          if-no-files-found: ignore
+          retention-days: 14
       # Ibis's own backend tests on DuckDB (#860): the suite at the Ibis
       # release uv.lock pins and its test data (70 MB), cached by both pins.
       - id: ibis
