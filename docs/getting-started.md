@@ -331,7 +331,7 @@ every sink.
 [characterization](https://alexandernenninger.github.io/substrait-lean/ledgers/duckdb-facts.html). A route to Polars then takes the proof
 across only where Polars's choices are within DuckDB's on every option the
 plan reads (the checker's transfer check, proved in [proved-theorems.md](proved-theorems.md)), and
-names the options and facts where they are not. `ROUND(x, 2)` of a double reads
+names the options and facts where they are not. `ROUND(x)` of a double reads
 `rounding`, where DuckDB rounds halves away from zero
 ([duckdb-R15-round](../engines/duckdb/facts/duckdb-R15-round.json)) and Polars to even
 ([polars-round](../engines/polars/facts/polars-round.json)), so a rounded column fails
@@ -339,7 +339,7 @@ the transfer check:
 
 ```python
 t = con.table("orders")
-rounded = sv.verify(t.select("id", r=(t.total / 3).round(2)), semantics="duckdb")
+rounded = sv.verify(t.select("id", r=(t.total / 3).round()), semantics="duckdb")
 try:
     rounded.run(con, "polars", route="auto")
 except RouteError as e:
