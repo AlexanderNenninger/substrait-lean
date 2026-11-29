@@ -104,19 +104,6 @@ theorem sortReads_not_scoped {os : List String} (hos : ScopedOnly os) {keys : Li
     · rw [List.mem_singleton.mp hp] at ho; exact (hos _ ho).2.2.1 rfl
     · simp at hp
 
-/-- An aggregate's choice reads only `aggInterpreted`, which `refAt os` keeps. -/
-theorem AggFn.allowedChoice_refAt {t : ProfileTable} {os : List String}
-    (hos : ∀ o ∈ os, o ∉ aggInterpreted) (f : AggFn) (vs : List Value) (v : Value) :
-    f.AllowedChoice (t.refAt os) vs v ↔ f.AllowedChoice t vs v := by
-  have h : ∀ o ∈ aggInterpreted, ∀ g ps, (t.refAt os).allows g o ps = t.allows g o ps :=
-    fun o ho g ps => ProfileTable.refAt_allows_of_not_mem (fun hm => hos o hm ho) g ps
-  have hs := h "sum_order" (by simp [aggInterpreted])
-  have hv := h "stat_algo" (by simp [aggInterpreted])
-  have hq := h "quantile_interp" (by simp [aggInterpreted])
-  cases f with
-  | quantile c n sc => cases c <;> simp only [AggFn.AllowedChoice, hq]
-  | _ => simp only [AggFn.AllowedChoice, hs, hv]
-
 /-- **An aggregate whose values are in no unreached scope** allows what the
 reference allows, where every other option it reads is transferred. -/
 theorem AggFn.allowedP_ref_of {u : ProfileTable} {os : List String} (hos : ScopedOnly os)

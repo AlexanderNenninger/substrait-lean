@@ -1,0 +1,36 @@
+{
+  "polars": "py-2.1.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_join_right.py",
+  "license": "MIT",
+  "module": "operations__test_join_right",
+  "summary": {
+    "agree": 0,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 0,
+    "unproved": 0,
+    "skipped": 5
+  },
+  "results": {
+    "test_join_right_different_key": {
+      "outcome": "skipped",
+      "reason": "translator: Join Right"
+    },
+    "test_join_right_different_multikey": {
+      "outcome": "skipped",
+      "reason": "translator: Join Right"
+    },
+    "test_join_right_partial_rechunk_25971": {
+      "outcome": "skipped",
+      "reason": "translator: Join Right"
+    },
+    "test_right_join_schemas": {
+      "outcome": "skipped",
+      "reason": "translator: Join Right"
+    },
+    "test_right_join_schemas_multikey": {
+      "outcome": "skipped",
+      "reason": "translator: Join Right"
+    }
+  }
+}

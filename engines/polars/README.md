@@ -22,7 +22,7 @@ The directory holds the whole engine package:
 - `probes/`: the probes' recordings the facts cite;
 - `tests/`: its tests, which run in sverify's test session
   (`python/pyproject.toml`'s `testpaths`);
-- `Sverify/Polars/` and `lakefile.toml`: its Lean half, the Lake package
+- `Sverify/Polars/` and `lakefile.lean`: its Lean half, the Lake package
   `sverify-polars`: the choice table, the shims and their lemmas,
   `Profile.polars` and the `Engine` value, on the core, the analysis and
   engines-common alone ([the proof map](../../docs/proofs.md)).

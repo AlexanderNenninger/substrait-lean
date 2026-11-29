@@ -30,13 +30,13 @@ UnFn.regexExtract	native
 UnFn.regexReplace	native
 UnFn.md5	native
 UnFn.sha256	native
-UnFn.datePart	native
-UnFn.dateTrunc	native
+UnFn.datePart	rendered: date_part, time_part (spark-temporal-renderings)
+UnFn.dateTrunc	rendered: date_trunc (spark-temporal-renderings)
 UnFn.toDate	native
 UnFn.dayPart	native
 UnFn.dayTrunc	native
-UnFn.addMonths	native
-UnFn.timeOfDay	native
+UnFn.addMonths	rendered: add_months (spark-temporal-renderings)
+UnFn.timeOfDay	rendered: time_add (spark-time-type)
 UnFn.asTime	native
 UnFn.dateTime	native
 UnFn.epochUs	native
@@ -107,7 +107,7 @@ BinFn.bit .shr	hand-written schema: shr: error outside 0-63
 BinFn.dadd	native
 BinFn.dsub	native
 BinFn.dmul	native
-BinFn.ddiv	native
+BinFn.ddiv	rendered: decimal_div (spark-decimal-div-rendering)
 BinFn.dmod	native
 BinFn.splitFirst	refused
 BinFn.pair	native

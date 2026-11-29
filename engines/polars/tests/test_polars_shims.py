@@ -20,7 +20,14 @@ import pytest
 import sverify as sv
 from _repo import ROOT, needs_repo
 from _zero import one_zero
-from sverify.engine import connect, run_plan, stated_plan, substrait_json, written_plan
+from sverify.engine import (
+    connect,
+    engine_plan,
+    run_plan,
+    stated_plan,
+    substrait_json,
+    written_plan,
+)
 from sverify.ibis_substrait import to_substrait_json
 from sverify.testing import inline_tables, lean_rows, lean_values
 from sverify_polars import engine as polars_engine
@@ -145,7 +152,8 @@ def test_polars_sums_nothing_to_zero_and_averages_to_a_double():
     df = pl.DataFrame({"a": [None]}, schema={"a": pl.Int64})
     v = pl.col("a")
     assert native(df, v.sum(), v.mean()) == [(0, None)]
-    assert native(df, shims.int_sum(v), shims.avg_int_declared(v)) == [(None, None)]
+    # The exact sum is Polars's 0 too: the plan reads it as NULL (`Rel.aggShims`).
+    assert native(df, shims.int_sum(v), shims.avg_int_declared(v)) == [(0, None)]
     df = pl.DataFrame({"a": [-7, 2, 2]})
     assert native(df, v.mean()) == [(-1.0,)]
     assert native(df, shims.avg_int_declared(v)) == [(-1,)]
@@ -161,6 +169,71 @@ def test_integer_sum_and_avg_match_lean(measure):
     rows = [r for r in GROUPED if r[0] not in (1, 5)] if measure == "SUM(a)" else GROUPED
     lean, polars = lean_and_polars(INTS, rows, f"SELECT g, {measure} AS m FROM r GROUP BY g")
     assert lean == polars
+
+
+def test_the_plan_writes_the_empty_sum_shim_for_polars_only():
+    """`engine_plan` writes Polars's `SUM`s through `Rel.aggShims`: each with
+    its `COUNT` beside it, NULL where that is 0. Polars's writer reads every
+    plan through it (`_translate`), so its entry points, the runners and the
+    store's merge alike, give the reference's NULL; Polars's own `sum` gives
+    0. DuckDB's plan is the plan with its sorts stated."""
+    con = connect()
+    con.create("r", INTS, [(2, None, 0)])
+    plan = written_plan(substrait_json(con, "SELECT g, SUM(a) AS s FROM r GROUP BY g", "portable"))
+    assert '"ifThen"' in engine_plan(plan, "polars")
+    assert engine_plan(plan, "duckdb") == stated_plan(plan)
+    tables = {"r": con._arrow["r"]}
+    assert polars_engine.run(plan, tables)["s"].to_pylist() == [None]
+    assert polars_engine.to_lazy(plan, tables).collect()["s"].to_list() == [None]
+    assert pl.DataFrame({"a": [None]}, schema={"a": pl.Int64}).select(pl.col("a").sum()).item() == 0
+    assert rows_of(run_plan(con, plan, "polars")) == [(2, None)]
+
+
+def test_a_window_sum_over_an_empty_frame_is_null_and_proved():
+    """A window `SUM` over a frame that can hold no values: the checker writes
+    its guard into the plan too (`shimWindow`), so the first row's empty frame
+    and the second's frame of a NULL are NULL, as the reference gives, and
+    the route cites `Rel.AllowedI.aggShims` for the windowed plan as well."""
+    from sverify import report_json
+
+    rows = [(1, 5, 0), (2, None, 0), (3, None, 0), (4, 7, 0)]
+    frame = "OVER (ORDER BY g ROWS BETWEEN 1 PRECEDING AND 1 PRECEDING)"
+    sql = f"SELECT g, SUM(a) {frame} AS s, AVG(a) {frame} AS m FROM r"
+    lean, polars = lean_and_polars(INTS, rows, sql, doubles=True)
+    assert sorted(lean) == sorted(polars)
+    assert [r[1:] for r in sorted(polars)] == [(None, None), (5, 5.0), (None, None), (None, None)]
+    con = connect()
+    con.create("r", INTS, rows)
+    plan = written_plan(substrait_json(con, sql, "portable"))
+    assert '"ifThen"' in engine_plan(plan, "polars")
+    route = report_json.route_json(sv.verify(sql, tables={"r": INTS}).route("polars"))
+    assert "Rel.AllowedI.aggShims" in route["theorems"]
+
+
+@pytest.mark.parametrize(
+    "frame",
+    ["ROWS BETWEEN 1 PRECEDING AND 1 PRECEDING", "ROWS BETWEEN 2 PRECEDING AND 1 PRECEDING"],
+)
+def test_an_empty_frame_sums_to_null_on_the_runner(frame):
+    """Through Polars's runner (`run_plan`), whose plan `engine_plan` writes:
+    a row whose frame holds no rows, or only NULLs, sums to NULL, as the
+    reference gives (#2791's review). Polars refuses a `RANGE` frame with
+    offsets over an integer (#2540); `test_time` has the time windows'."""
+    rows = [(1, 5, 0), (2, None, 0), (4, 7, 0), (5, None, 0)]
+    sql = f"SELECT g, SUM(a) OVER (ORDER BY g {frame}) AS s FROM r"
+    lean, polars = lean_and_polars(INTS, rows, sql)
+    assert sorted(lean) == sorted(polars)
+    assert None in [s for _, s in polars]
+
+
+def test_a_plan_without_an_aggregate_takes_no_checker_call(monkeypatch):
+    import sverify.engine as se
+
+    con = connect()
+    con.create("r", INTS, [(1, 2, 3)])
+    plan = written_plan(substrait_json(con, "SELECT a + b AS s FROM r", "portable"))
+    monkeypatch.setattr(se, "run_checker", lambda *a: pytest.fail("checker called"))
+    assert engine_plan(plan, "polars") == plan
 
 
 @pytest.mark.parametrize("where", ["WHERE g > 9", "WHERE g = 2", ""])
@@ -298,7 +371,8 @@ def test_an_unspecified_direction_is_ascending_with_nulls_last():
     """D6/D8: `SORT_DIRECTION_UNSPECIFIED` (left out of protobuf's JSON) is
     the model's default `SortKey`. `stated_plan` writes it as the reference
     reads it (`Rel.writeSorts`, ruling 289 O1), so the plan with the stated
-    direction is the oracle, and the writer takes stated keys only."""
+    direction is the oracle. The writer reads every plan through
+    `engine_plan`, which states the keys, so an open key runs as stated."""
     con = connect()
     con.create("r", INTS, SORTABLE)
     plan = json.loads(
@@ -318,8 +392,7 @@ def test_an_unspecified_direction_is_ascending_with_nulls_last():
                 k.pop("direction", None)
             else:
                 k["direction"] = unspecified
-        with pytest.raises(AssertionError, match="internal error"):
-            polars_engine.run(plan, {"r": con._arrow["r"]})
+        assert rows_of(polars_engine.run(plan, {"r": con._arrow["r"]})) == stated
         written = stated_plan(json.dumps(plan))
         assert rows_of(polars_engine.run(written, {"r": con._arrow["r"]})) == stated
     assert [a for _, a in stated][-2:] == [None, None]

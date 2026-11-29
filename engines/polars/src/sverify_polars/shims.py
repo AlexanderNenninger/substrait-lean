@@ -74,8 +74,6 @@ SHIMS: tuple[Shim, ...] = (
          "undocumented without maintain_order", "polars-sort-stability-streaming", "argument"),
     Shim("round_half_away", "rounding", "TIE_AWAY_FROM_ZERO (fp.round)",
          "TIE_TO_EVEN", "polars-round", "argument"),
-    Shim("sum_empty_null", "empty_group_aggregates", "NULL for no values",
-         "0 (sum0)", "polars-sum-int", "expression"),
     Shim("avg_int_declared", "avg_int_result", "DECLARED_TYPE: the exact mean, truncated",
          "Float64 mean", "polars-avg-int", "expression"),
     Shim("one_zero", "zero_sign", "ONE_ZERO, also as a group key: on read and after each "
@@ -268,16 +266,19 @@ def decimal_div_half_away(x: pl.Expr, n: pl.Expr, k: int) -> tuple[pl.Expr, pl.E
 
 
 def sum_empty_null(total: pl.Expr, values: pl.Expr) -> pl.Expr:
-    """`SUM` of no values is NULL; Polars's `sum` is 0 (polars-sum-int,
-    polars-sum-float-streaming). `values` is the aggregated column, NULLs not counted."""
+    """NULL for no values: the bitwise aggregates' guard. A `SUM` or `AVG` of
+    no values is the plan's own shim (`Rel.aggShims`, `engine_plan`), where
+    Polars's `sum` gives 0 (polars-sum-int, polars-sum-float-streaming).
+    `values` is the aggregated column, NULLs not counted."""
     return pl.when(values.count() == 0).then(None).otherwise(total)
 
 
 def int_sum(values: pl.Expr) -> pl.Expr:
-    """The exact `SUM` of integers, on 128 bits, NULL for no values. Its
+    """The exact `SUM` of integers, on 128 bits: 0 for no values, as Polars
+    gives, which the plan's own shim reads as NULL (`Rel.aggShims`). Its
     result fits 64 bits unless `sum_leaves_i64`. (A cast of 128-bit values
     is none: Polars drops it.)"""
-    return sum_empty_null(values.cast(pl.Int128).sum(), values)
+    return values.cast(pl.Int128).sum()
 
 
 def sum_leaves_i64(total: pl.Expr) -> pl.Expr:
@@ -302,8 +303,9 @@ def avg_int_declared(values: pl.Expr) -> pl.Expr:
 def float_sum(values: pl.Expr) -> pl.Expr:
     """`SUM` of doubles: Polars's own order (sequential per group, pairwise
     per morsel, polars-sum-float-streaming), within the plan's bound of the
-    reference's correctly rounded sum (D25); NULL for no values and one zero."""
-    return one_zero(sum_empty_null(values.sum(), values))
+    reference's correctly rounded sum (D25), with one zero. No values give 0,
+    which the plan's own shim reads as NULL (`Rel.aggShims`)."""
+    return one_zero(values.sum())
 
 
 def float_avg(values: pl.Expr) -> pl.Expr:

@@ -1,0 +1,1381 @@
+{
+  "polars": "py-2.1.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/namespaces/temporal/test_datetime.py",
+  "license": "MIT",
+  "module": "operations__namespaces__temporal__test_datetime",
+  "summary": {
+    "agree": 1,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 1,
+    "unproved": 0,
+    "skipped": 339
+  },
+  "results": {
+    "test_agg_mean_expr": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_agg_median_expr": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_base_utc_offset[ms]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_base_utc_offset[ns]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_base_utc_offset[us]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_base_utc_offset_invalid": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_base_utc_offset_lazy_schema": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_cast_time_unit_overflow_22878": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_cast_time_units[microseconds]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_cast_time_units[milliseconds]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_cast_time_units[nanoseconds]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_combine_lazy_schema_date[ms]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_combine_lazy_schema_date[ns]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_combine_lazy_schema_date[us]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_combine_lazy_schema_datetime[Asia/Kathmandu-ms]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_combine_lazy_schema_datetime[Asia/Kathmandu-ns]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_combine_lazy_schema_datetime[Asia/Kathmandu-us]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_combine_lazy_schema_datetime[None-ms]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_combine_lazy_schema_datetime[None-ns]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_combine_lazy_schema_datetime[None-us]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_combine_unsupported_types": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_date_median_upcast": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Median"
+    },
+    "test_date_time_combine[None-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_date_time_combine[tzinfo1-Asia/Kathmandu]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_datetime_mean_with_tu[ms-None_dt]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_datetime_mean_with_tu[ms-spread_skewed_dt]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_datetime_mean_with_tu[ns-None_dt]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_datetime_mean_with_tu[ns-spread_skewed_dt]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_datetime_mean_with_tu[us-None_dt]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_datetime_mean_with_tu[us-spread_skewed_dt]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_datetime_median_with_tu[ms-None_dt]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_datetime_median_with_tu[ms-spread_skewed_dt]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_datetime_median_with_tu[ns-None_dt]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_datetime_median_with_tu[ns-spread_skewed_dt]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_datetime_median_with_tu[us-None_dt]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_datetime_median_with_tu[us-spread_skewed_dt]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd0-end_ymd0-28-date-None-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd0-end_ymd0-28-datetime-ms-Asia/Kathmandu]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd0-end_ymd0-28-datetime-ms-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd0-end_ymd0-28-datetime-ns-Asia/Kathmandu]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd0-end_ymd0-28-datetime-ns-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd0-end_ymd0-28-datetime-us-Asia/Kathmandu]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd0-end_ymd0-28-datetime-us-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd1-end_ymd1-28-date-None-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd1-end_ymd1-28-datetime-ms-Asia/Kathmandu]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd1-end_ymd1-28-datetime-ms-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd1-end_ymd1-28-datetime-ns-Asia/Kathmandu]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd1-end_ymd1-28-datetime-ns-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd1-end_ymd1-28-datetime-us-Asia/Kathmandu]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd1-end_ymd1-28-datetime-us-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd2-end_ymd2-29-date-None-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd2-end_ymd2-29-datetime-ms-Asia/Kathmandu]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd2-end_ymd2-29-datetime-ms-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd2-end_ymd2-29-datetime-ns-Asia/Kathmandu]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd2-end_ymd2-29-datetime-ns-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd2-end_ymd2-29-datetime-us-Asia/Kathmandu]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd2-end_ymd2-29-datetime-us-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd3-end_ymd3-29-date-None-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd3-end_ymd3-29-datetime-ms-Asia/Kathmandu]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd3-end_ymd3-29-datetime-ms-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd3-end_ymd3-29-datetime-ns-Asia/Kathmandu]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd3-end_ymd3-29-datetime-ns-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd3-end_ymd3-29-datetime-us-Asia/Kathmandu]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_days_in_month[start_ymd3-end_ymd3-29-datetime-us-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dst_offset[ms]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dst_offset[ns]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dst_offset[us]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dst_offset_invalid": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_dst_offset_lazy_schema": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_date_and_time[date-expected0-Asia/Kathmandu]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_date_and_time[date-expected0-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_date_and_time[time-expected1-Asia/Kathmandu]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_date_and_time[time-expected1-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_datetime_date_time_invalid": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_dt_extract_datetime_component[Asia/Kathmandu-century-expected1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_datetime_component[Asia/Kathmandu-day-expected7]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_datetime_component[Asia/Kathmandu-iso_year-expected3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_datetime_component[Asia/Kathmandu-millennium-expected0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_datetime_component[Asia/Kathmandu-month-expected5]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_datetime_component[Asia/Kathmandu-ordinal_day-expected9]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_datetime_component[Asia/Kathmandu-quarter-expected4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_datetime_component[Asia/Kathmandu-week-expected6]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_datetime_component[Asia/Kathmandu-weekday-expected8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_datetime_component[Asia/Kathmandu-year-expected2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_datetime_component[None-century-expected1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_datetime_component[None-day-expected7]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_datetime_component[None-iso_year-expected3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_datetime_component[None-millennium-expected0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_datetime_component[None-month-expected5]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_datetime_component[None-ordinal_day-expected9]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_datetime_component[None-quarter-expected4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_datetime_component[None-week-expected6]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_datetime_component[None-weekday-expected8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_datetime_component[None-year-expected2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_present_out_of_range_27862[day-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Unsupported:  holds timestamps outside N–N (N, e.g. <value out of range: N>); the reference's calendar covers N–N. Filter them, or read the column a"
+    },
+    "test_dt_extract_present_out_of_range_27862[day-UTC]": {
+      "outcome": "skipped",
+      "reason": "translator: Unsupported:  holds timestamps outside N–N (N, e.g. N-N-N N:N:N.000000Z); the reference's calendar covers N–N. Filter them, or read the column as te"
+    },
+    "test_dt_extract_present_out_of_range_27862[hour-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Unsupported:  holds timestamps outside N–N (N, e.g. <value out of range: N>); the reference's calendar covers N–N. Filter them, or read the column a"
+    },
+    "test_dt_extract_present_out_of_range_27862[hour-UTC]": {
+      "outcome": "skipped",
+      "reason": "translator: Unsupported:  holds timestamps outside N–N (N, e.g. N-N-N N:N:N.000000Z); the reference's calendar covers N–N. Filter them, or read the column as te"
+    },
+    "test_dt_extract_present_out_of_range_27862[minute-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Unsupported:  holds timestamps outside N–N (N, e.g. <value out of range: N>); the reference's calendar covers N–N. Filter them, or read the column a"
+    },
+    "test_dt_extract_present_out_of_range_27862[minute-UTC]": {
+      "outcome": "skipped",
+      "reason": "translator: Unsupported:  holds timestamps outside N–N (N, e.g. N-N-N N:N:N.000000Z); the reference's calendar covers N–N. Filter them, or read the column as te"
+    },
+    "test_dt_extract_present_out_of_range_27862[month-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Unsupported:  holds timestamps outside N–N (N, e.g. <value out of range: N>); the reference's calendar covers N–N. Filter them, or read the column a"
+    },
+    "test_dt_extract_present_out_of_range_27862[month-UTC]": {
+      "outcome": "skipped",
+      "reason": "translator: Unsupported:  holds timestamps outside N–N (N, e.g. N-N-N N:N:N.000000Z); the reference's calendar covers N–N. Filter them, or read the column as te"
+    },
+    "test_dt_extract_present_out_of_range_27862[second-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Unsupported:  holds timestamps outside N–N (N, e.g. <value out of range: N>); the reference's calendar covers N–N. Filter them, or read the column a"
+    },
+    "test_dt_extract_present_out_of_range_27862[second-UTC]": {
+      "outcome": "skipped",
+      "reason": "translator: Unsupported:  holds timestamps outside N–N (N, e.g. N-N-N N:N:N.000000Z); the reference's calendar covers N–N. Filter them, or read the column as te"
+    },
+    "test_dt_extract_present_out_of_range_27862[year-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Unsupported:  holds timestamps outside N–N (N, e.g. <value out of range: N>); the reference's calendar covers N–N. Filter them, or read the column a"
+    },
+    "test_dt_extract_present_out_of_range_27862[year-UTC]": {
+      "outcome": "skipped",
+      "reason": "translator: Unsupported:  holds timestamps outside N–N (N, e.g. N-N-N N:N:N.000000Z); the reference's calendar covers N–N. Filter them, or read the column as te"
+    },
+    "test_dt_extract_with_null_tz_aware_27862[day]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_with_null_tz_aware_27862[hour]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_with_null_tz_aware_27862[minute]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_with_null_tz_aware_27862[month]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_with_null_tz_aware_27862[second]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_with_null_tz_aware_27862[weekday]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_extract_with_null_tz_aware_27862[year]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_replace_time_zone_none[ms-Asia/Kathmandu]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_replace_time_zone_none[ms-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_replace_time_zone_none[ns-Asia/Kathmandu]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_replace_time_zone_none[ns-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_replace_time_zone_none[us-Asia/Kathmandu]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_replace_time_zone_none[us-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_dt_to_string": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_duration_extract_times[total_days-expected0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_duration_extract_times[total_hours-expected1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_duration_extract_times[total_microseconds-expected5]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_duration_extract_times[total_milliseconds-expected4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_duration_extract_times[total_minutes-expected2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_duration_extract_times[total_nanoseconds-expected6]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_duration_extract_times[total_seconds-expected3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_duration_mean_with_tu[ms-None_dur]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_duration_mean_with_tu[ms-spread_skewed_dur]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_duration_mean_with_tu[ns-None_dur]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_duration_mean_with_tu[ns-spread_skewed_dur]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_duration_mean_with_tu[us-None_dur]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_duration_mean_with_tu[us-spread_skewed_dur]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_duration_median_with_tu[ms-None_dur]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_duration_median_with_tu[ms-spread_skewed_dur]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_duration_median_with_tu[ns-None_dur]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_duration_median_with_tu[ns-spread_skewed_dur]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_duration_median_with_tu[us-None_dur]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_duration_median_with_tu[us-spread_skewed_dur]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_epoch_invalid": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_epoch_matches_timestamp": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_is_leap_year[date_range-date-kwargs6]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_is_leap_year[datetime_range-datetime-kwargs0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_is_leap_year[datetime_range-datetime-kwargs1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_is_leap_year[datetime_range-datetime-kwargs2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_is_leap_year[datetime_range-datetime-kwargs3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_is_leap_year[datetime_range-datetime-kwargs4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_is_leap_year[datetime_range-datetime-kwargs5]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_iso_year[date_range-date-kwargs6]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_iso_year[datetime_range-datetime-kwargs0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_iso_year[datetime_range-datetime-kwargs1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_iso_year[datetime_range-datetime-kwargs2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_iso_year[datetime_range-datetime-kwargs3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_iso_year[datetime_range-datetime-kwargs4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_iso_year[datetime_range-datetime-kwargs5]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_date[value0-Date]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_date[value0-dtype1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_date[value0-dtype2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_date[value0-dtype3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_date[value0-dtype4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_date[value0-dtype5]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_date[value0-dtype6]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_date[value1-Date]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_date[value1-dtype1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_date[value1-dtype2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_date[value1-dtype3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_date[value1-dtype4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_date[value1-dtype5]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_date[value1-dtype6]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_date[value2-Date]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_date[value2-dtype1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_date[value2-dtype2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_date[value2-dtype3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_date[value2-dtype4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_date[value2-dtype5]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_date[value2-dtype6]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value0-Date]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_datetime[value0-dtype1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value0-dtype2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value0-dtype3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value0-dtype4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value0-dtype5]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value0-dtype6]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value1-Date]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_datetime[value1-dtype1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value1-dtype2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value1-dtype3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value1-dtype4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value1-dtype5]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value1-dtype6]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value2-Date]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_datetime[value2-dtype1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value2-dtype2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value2-dtype3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value2-dtype4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value2-dtype5]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value2-dtype6]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value3-Date]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_datetime[value3-dtype1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value3-dtype2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value3-dtype3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value3-dtype4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value3-dtype5]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value3-dtype6]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value4-Date]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_datetime[value4-dtype1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value4-dtype2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value4-dtype3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value4-dtype4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value4-dtype5]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value4-dtype6]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value5-Date]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_datetime[value5-dtype1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value5-dtype2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value5-dtype3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value5-dtype4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value5-dtype5]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_datetime[value5-dtype6]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_literal_from_time[value0]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_time[value1]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_time[value2]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_time[value3]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_timedelta[value0-None]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_timedelta[value0-dtype1]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_timedelta[value0-dtype2]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_timedelta[value0-dtype3]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_timedelta[value1-None]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_timedelta[value1-dtype1]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_timedelta[value1-dtype2]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_timedelta[value1-dtype3]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_timedelta[value2-None]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_timedelta[value2-dtype1]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_timedelta[value2-dtype2]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_timedelta[value2-dtype3]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_timedelta[value3-None]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_timedelta[value3-dtype1]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_timedelta[value3-dtype2]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_literal_from_timedelta[value3-dtype3]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_local_date_sortedness[Asia/Kathmandu]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_local_date_sortedness[None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_local_date_sortedness[UTC]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_local_date_truncate_sortedness_28560": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_local_time_before_epoch[ms]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_local_time_before_epoch[ns]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_local_time_before_epoch[us]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_local_time_sortedness[Asia/Kathmandu]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_local_time_sortedness[None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_local_time_sortedness[UTC]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_mean[Nones]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_mean[empty]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_mean[single_date]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_mean[single_datetime]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_mean[single_duration]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_mean[single_time]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_mean[spread_even_date]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_mean[spread_even_datetime]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_mean[spread_even_duration]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_mean[spread_even_time]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_mean[spread_skewed_date]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_mean[spread_skewed_datetime]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_mean[spread_skewed_duration]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_mean[spread_skewed_time]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_median[Nones]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_median[empty]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_median[single_date]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_median[single_datetime]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_median[single_dur]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_median[single_time]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_median[spread_even_date]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_median[spread_even_datetime]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_median[spread_even_dur]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_median[spread_even_time]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_median[spread_skewed_date]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_median[spread_skewed_datetime]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_median[spread_skewed_dur]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_median[spread_skewed_time]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_negative_offset_by_err_msg_8464": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_by": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_by_boundary_value_succeeds_df_29017": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_by_boundary_value_succeeds_series_29017": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_by_broadcasting": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_by_crossing_dst[America/Chicago]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_by_crossing_dst[None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_by_expressions": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_offset_by_invalid_duration[?]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_offset_by_invalid_duration[P1D]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_offset_by_invalid_duration[xx]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_offset_by_invalid_duration[~10d]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_offset_by_invalid_duration_unary_ops[++1d]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_offset_by_invalid_duration_unary_ops[+1d+1m+1s]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_offset_by_invalid_duration_unary_ops[--1d]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_offset_by_invalid_duration_unary_ops[-1d-1m-1s]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_offset_by_missing_or_invalid_unit[-2d1]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_offset_by_missing_or_invalid_unit[12\\u664230\\u520645\\u79d2]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_offset_by_missing_or_invalid_unit[1]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_offset_by_missing_or_invalid_unit[1mo23d4]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_offset_by_missing_unit_in_expr": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_offset_by_out_of_range_no_panic_29017": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_offset_by_saturating_8217_8474[1mo-input_date0-expected0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_by_saturating_8217_8474[1y-input_date1-expected1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_by_saturating_8217_8474[1y1mo-input_date2-expected2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_by_sortedness[Europe/London-1d-False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_by_sortedness[Europe/London-1h-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_by_sortedness[Europe/London-1m-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_by_sortedness[Europe/London-1w-False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_by_sortedness[None-+1d-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_by_sortedness[None-1h-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_by_sortedness[None-1m-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_by_sortedness[None-1w-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_by_sortedness[UTC-+1w-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_by_sortedness[UTC-1d-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_by_sortedness[UTC-1h-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_by_sortedness[UTC-1m-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_by_truncate_sorted_flag": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_out_of_range_date_year_11991": {
+      "outcome": "skipped",
+      "reason": "translator: Unsupported:  holds dates outside N–N (N, e.g. <value out of range: -N>); the reference's calendar covers N–N. Filter them, or read the column as te"
+    },
+    "test_quarter": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_round[microseconds]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_round[milliseconds]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_round[nanoseconds]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_round_expr": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_round_invalid_duration": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_round_negative": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_series_datetime_timeunits": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_strptime_epoch[d-expected0]": {
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: a cast to or from a timestamp in nanoseconds is not supported: a timestamp in nanoseconds (N-N-N ",
+      "collects": 2
+    },
+    "test_strptime_epoch[ms-expected2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Strptime"
+    },
+    "test_strptime_epoch[s-expected1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Strptime"
+    },
+    "test_strptime_extract_times[hour-expected0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Strptime"
+    },
+    "test_strptime_extract_times[microsecond-expected4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Strptime"
+    },
+    "test_strptime_extract_times[millisecond-expected3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Strptime"
+    },
+    "test_strptime_extract_times[minute-expected1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Strptime"
+    },
+    "test_strptime_extract_times[nanosecond-expected5]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Strptime"
+    },
+    "test_strptime_extract_times[second-expected2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Strptime"
+    },
+    "test_strptime_fractional_seconds": {
+      "outcome": "skipped",
+      "reason": "translator: Function Strptime"
+    },
+    "test_truncate[microseconds]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate[milliseconds]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate[nanoseconds]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_negative": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_weekday[microseconds]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_weekday[milliseconds]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_weekday[nanoseconds]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_year_empty_df": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    }
+  }
+}

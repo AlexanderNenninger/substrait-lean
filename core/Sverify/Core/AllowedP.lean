@@ -705,4 +705,108 @@ theorem Rel.RefinesP.trans {cat : Catalog} {P Q R : ProfileTable} {p q r : Rel}
     (h₁ : p.RefinesP cat R Q q) (h₂ : q.RefinesP cat Q P r) : p.RefinesP cat R P r :=
   Rel.RefinesPUpTo.trans (.self .default fun _ _ _ _ _ e₁ e₂ => e₁.trans e₂) h₁ h₂
 
+/-! ## Rows' lengths (#2539) -/
+
+omit [Boxes.Ambient] in
+theorem windowRowsWith_mem {A : List Row → Row → List Row → WinFn → Value → Prop}
+    {part : List Nat} {fns : List WinFn} :
+    ∀ {before s : List Row} {out : Relation}, windowRowsWith A part fns before s out →
+      ∀ row ∈ out, ∃ x ∈ s, ∃ vs, row = x ++ vs ∧ vs.length = fns.length
+  | _, [], _, h, row, hr => by simp only [windowRowsWith] at h; subst h; simp at hr
+  | _, x :: _, _, ⟨vs, _, rfl, hv, hr⟩, row, hrow => by
+    rcases List.mem_cons.mp hrow with rfl | hrow
+    · exact ⟨x, List.mem_cons_self .., vs, rfl, hv.length_eq.symm⟩
+    · obtain ⟨y, hy, ws, rfl, hl⟩ := windowRowsWith_mem hr row hrow
+      exact ⟨y, List.mem_cons_of_mem _ hy, ws, rfl, hl⟩
+
+theorem aggAllowedP_mem {t : ProfileTable} {I : Impl} {gs : List Expr} {ms : List Measure}
+    {i o : Relation} (h : aggAllowedP t I gs ms i o) :
+    ∀ row ∈ o, row.length = gs.length + ms.length := by
+  intro row hrow
+  by_cases hg : gs.isEmpty = true
+  · simp only [aggAllowedP, hg, ↓reduceIte] at h
+    obtain ⟨vs, rfl, hv⟩ := h
+    simp only [List.mem_singleton] at hrow
+    subst hrow
+    simp [List.isEmpty_iff.mp hg, hv.length_eq]
+  · simp only [aggAllowedP, hg, Bool.false_eq_true, ↓reduceIte] at h
+    obtain ⟨ks, hks, h⟩ := h
+    obtain ⟨k, hk, vs, rfl, hv⟩ := Forall2.mem_right h hrow
+    obtain ⟨y, hy, -, he⟩ := hks.2.1 k hk
+    obtain ⟨x, -, rfl⟩ := List.mem_map.mp hy
+    rcases he with rfl | rfl <;> simp [groupKey, Row.canon, hv.length_eq]
+
+/-- **Every row `t` allows for a well-formed plan has its arity**, as
+`Rel.eval_arity` for the reference's. -/
+theorem Rel.AllowedI.arity {t : ProfileTable} {I : Impl} {cat : Catalog} (hcat : cat.WF) :
+    ∀ {r : Rel}, r.WF cat → ∀ {out : Relation}, r.AllowedI t I cat out →
+      ∀ row ∈ out, row.length = r.arity cat
+  | .read tb, _, _, ho, row, h => hcat tb row (ho.mem_iff.mp h)
+  | .values _ _, hwf, _, ho, row, h => hwf row (ho.mem_iff.mp h)
+  | .filter r _, hwf, _, ⟨i, hi, ho⟩, row, h => by
+    subst ho
+    exact Rel.AllowedI.arity hcat (r := r) hwf.1 hi row (List.mem_filter.mp h).1
+  | .project r _, hwf, _, ⟨i, hi, ho⟩, row, h => by
+    subst ho
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp h
+    simp [Rel.arity, Rel.AllowedI.arity hcat (r := r) hwf.1 hi x hx]
+  | .emit _ _, _, _, ⟨_, _, ho⟩, row, h => by
+    subst ho
+    obtain ⟨x, _, rfl⟩ := List.mem_map.mp h
+    simp [Rel.arity]
+  | .cross a b, hwf, _, ⟨x, y, hx, hy, ho⟩, row, h => by
+    obtain ⟨u, hu, v, hv, rfl⟩ := mem_crossRows.mp (ho.mem_iff.mp h)
+    simp [Rel.arity, Rel.AllowedI.arity hcat (r := a) hwf.1 hx u hu,
+      Rel.AllowedI.arity hcat (r := b) hwf.2 hy v hv]
+  | .join a b .inner _, hwf, _, ⟨x, y, hx, hy, ho⟩, row, h => by
+    have h' := ho.mem_iff.mp h
+    simp only [List.mem_filter, mem_crossRows] at h'
+    obtain ⟨⟨u, hu, v, hv, rfl⟩, -⟩ := h'
+    simp [Rel.arity, Rel.AllowedI.arity hcat (r := a) hwf.1 hx u hu,
+      Rel.AllowedI.arity hcat (r := b) hwf.2.1 hy v hv]
+  | .join a b .left _, hwf, _, ⟨x, y, hx, hy, ho⟩, row, h => by
+    have h' := ho.mem_iff.mp h
+    simp only [List.mem_flatMap] at h'
+    obtain ⟨u, hu, h'⟩ := h'
+    have hul := Rel.AllowedI.arity hcat (r := a) hwf.1 hx u hu
+    unfold leftJoinRow at h'
+    simp only [] at h'
+    split at h'
+    · simp only [List.mem_singleton] at h'
+      subst h'
+      simp [Rel.arity, hul]
+    · simp only [List.mem_filter, List.mem_map] at h'
+      obtain ⟨⟨v, hv, rfl⟩, _⟩ := h'
+      simp [Rel.arity, hul, Rel.AllowedI.arity hcat (r := b) hwf.2.1 hy v hv]
+  | .fetch r _ cnt, hwf, _, ⟨i, hi, ho⟩, row, h => by
+    subst ho
+    have := Rel.AllowedI.arity hcat (r := r) hwf hi
+    cases cnt with
+    | none => exact this row (List.mem_of_mem_drop h)
+    | some n => exact this row (List.mem_of_mem_drop (List.mem_of_mem_take h))
+  | .unionAll a b, hwf, _, ⟨x, y, hx, hy, ho⟩, row, h => by
+    rcases List.mem_append.mp (ho.mem_iff.mp h) with h | h
+    · exact Rel.AllowedI.arity hcat (r := a) hwf.1 hx row h
+    · simp only [Rel.arity, hwf.2.2]; exact Rel.AllowedI.arity hcat (r := b) hwf.2.1 hy row h
+  | .window r _ _ fns, hwf, _, ⟨i, hi, s, hs, _, o, hp, ho⟩, row, h => by
+    obtain ⟨x, hx, vs, rfl, hl⟩ := windowRowsWith_mem ho row (hp.mem_iff.mp h)
+    simp [Rel.arity, hl, Rel.AllowedI.arity hcat (r := r) hwf.1 hi x (hs.mem_iff.mp hx)]
+  | .semi a _ _ _, hwf, _, ⟨x, y, hx, _, ho⟩, row, h =>
+    Rel.AllowedI.arity hcat (r := a) hwf.1 hx row (List.mem_filter.mp (ho.mem_iff.mp h)).1
+  | .orderBy r _, hwf, _, ⟨i, hi, hp, _⟩, row, h =>
+    Rel.AllowedI.arity hcat (r := r) hwf.1 hi row (hp.mem_iff.mp h)
+  | .distinct r, hwf, _, ⟨i, hi, d, hd, hp⟩, row, h => by
+    obtain ⟨y, hy, -, he⟩ := hd.2.1 row (hp.mem_iff.mp h)
+    have := Rel.AllowedI.arity hcat (r := r) hwf hi y hy
+    simp only [Rel.arity]
+    rcases he with rfl | rfl
+    · exact this
+    · simpa [Row.canon] using this
+  | .aggregate _ _ _, _, _, ⟨_, _, o, hp, ha⟩, row, h => by
+    simpa [Rel.arity] using aggAllowedP_mem ha row (hp.mem_iff.mp h)
+  | .unnest r _, hwf, _, ⟨i, hi, ho⟩, row, h => by
+    obtain ⟨x, hx, h⟩ := List.mem_flatMap.mp (ho.mem_iff.mp h)
+    obtain ⟨_, _, _, _, rfl⟩ := mem_unnestRow h
+    simp [Rel.arity, Rel.AllowedI.arity hcat (r := r) hwf.1 hi x hx]
+
 end Substrait
