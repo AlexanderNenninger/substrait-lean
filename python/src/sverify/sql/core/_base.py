@@ -1833,8 +1833,16 @@ def lean_expr_kind(e: Expr, cols: list[LeanKind]) -> LeanKind:
             return _lean_lit_kind(v) if isinstance(o, Lit) else lean_expr_kind(o, cols)
         case If(then=Un(op="raise"), orelse=o):
             return lean_expr_kind(o, cols)
-        case If(then=t):
-            return lean_expr_kind(t, cols)
+        case If(then=t, orelse=o):
+            return _widest(lean_expr_kind(t, cols), lambda: lean_expr_kind(o, cols))
+
+
+def _widest(k: Any, other: Callable[[], Any]) -> Any:
+    """A `CASE`'s kind from its first branch's `k`: decimal branches of one scale
+    give the most digits (`Expr.kind`, #2693); `other` is the rest's kind."""
+    if isinstance(k, Dec) and isinstance(o := other(), Dec) and o.s == k.s:
+        return Dec(max(k.p, o.p), k.s)
+    return k
 
 
 def expr_kind(e: Expr, cols: list[Kind | None]) -> Kind | None:
@@ -1890,7 +1898,8 @@ def expr_kind(e: Expr, cols: list[Kind | None]) -> Kind | None:
         case Bin():
             return "bool"
         case If(then=t, orelse=o):
-            return expr_kind(t, cols) or expr_kind(o, cols)
+            kt = expr_kind(t, cols)
+            return _widest(kt, lambda: expr_kind(o, cols)) if kt else expr_kind(o, cols)
 
 
 # --------------------------------------------------------------------------
