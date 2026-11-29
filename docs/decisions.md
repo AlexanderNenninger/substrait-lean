@@ -1537,7 +1537,7 @@ to NFC or case, and timestamps equal up to a unit are not classes.
 `Rel.eval` picks one member (D31's raw values; D75 under rounding and
 `abs`); that choice is the model's, not a promise. No function tells the
 members apart under the reference: where a zero's member would decide a
-result, the reference raises ([D76](#d76)). A `#guard` over the reference's
+result, the reference raises (D76). A `#guard` over the reference's
 function table, computed after its issues, pins that list as empty.
 
 ### D48. A result is determined up to the classes its observation reads
