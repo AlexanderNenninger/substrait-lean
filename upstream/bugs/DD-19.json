@@ -1,0 +1,33 @@
+{
+  "id": "DD-19",
+  "project": "duckdb",
+  "kind": "bug",
+  "version": "2.0.0",
+  "status": "fixed upstream",
+  "status_note": "Reproduces on DuckDB 2.0.0; fixed in 2.0.1, the release uv.lock pins.",
+  "fixed_in": "2.0.1",
+  "summary": "On 2.0.0 `fsum`, `favg`, `kahan_sum` and `sumkahan` of one infinity plus finite values gave NaN; the sum is the infinity. 2.0.1 gives the infinity.",
+  "repro": "```sql\nSELECT fsum(x), kahan_sum(x), favg(x) FROM (VALUES ('inf'::DOUBLE), (1.0)) t(x);\n-- 2.0.0: nan, nan, nan\n-- 2.0.1: inf, inf, inf\n```",
+  "handling": "Nothing to work around on 2.0.1; the engine fact records both versions.",
+  "found_by": "the upstream-bug sweep of 2026-11-29: engine fact duckdb-fsum-infinity",
+  "files": [],
+  "facts": [
+    "duckdb-fsum-infinity"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "duckdb": "2.0.0"
+      },
+      "note": "the repro raises or gives the old value"
+    },
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "duckdb": "2.0.1"
+      },
+      "note": "the repro gives the fixed value"
+    }
+  ]
+}

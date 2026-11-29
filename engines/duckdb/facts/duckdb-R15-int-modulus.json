@@ -64,7 +64,7 @@
     ]
   },
   "description": [
-    "`MIN % -1` raises `Overflow in division` (duckdb-R3); the SQL writes that case out.",
+    "`MIN % -1` raises `Overflow in division` (duckdb-R3) (DD-18); the SQL writes that case out.",
     "Round 4 (probes): at TINYINT and SMALLINT `%` keeps the type and truncates (`-7 % 3 = -1`, `7 % -3 = 1`, `MIN % 1 = 0`), and `MIN % -1` raises `Out of Range Error: Overflow in division of MIN / -1` at all four widths, from table columns.",
     "The docs are silent on the sign of `%` and on `MIN % -1`: a docs gap. No upstream test pins `MIN % -1` below HUGEINT; it may change between versions."
   ],

@@ -7,6 +7,8 @@ import Sverify.Engines.LoweringExport
 import Sverify.Engines.LoweringGuards
 import Sverify.Engines.LoweringHint
 import Sverify.Engines.LoweringSearch
+import Sverify.Engines.LiftLemmas
+import Sverify.Engines.LiftSearch
 import Sverify.Engines.NoDouble
 import Sverify.Engines.OpenSums
 import Sverify.Engines.RelShims
@@ -17,4 +19,5 @@ import Sverify.Engines.Tables
 import Sverify.Engines.Transfer
 
 /-! Engines-common (#1189): what every engine shares. It imports only the
-core, which the standalone build of this package checks. -/
+core, the analysis and the frontend, which the standalone build of this
+package checks. -/

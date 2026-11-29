@@ -21,7 +21,7 @@
     "s3_region": "us-east-1"
   },
   "description": [
-    "For each table it reads, the `unity_catalog` extension asks the catalog for temporary credentials and creates an internal S3 secret with them (`__internal_uc_<table id>`, scoped to the table's location). It does not take the `endpoint_url` the catalog vends with them (an S3-compatible store such as MinIO), so the reads go to AWS and fail with `InvalidAccessKeyId`.",
+    "For each table it reads, the `unity_catalog` extension asks the catalog for temporary credentials and creates an internal S3 secret with them (`__internal_uc_<table id>`, scoped to the table's location) (DD-23). It does not take the `endpoint_url` the catalog vends with them (an S3-compatible store such as MinIO), so the reads go to AWS and fail with `InvalidAccessKeyId`.",
     "Workaround: DuckDB's global S3 settings, which the internal secret falls back to: `SET s3_endpoint='host:port'`, `SET s3_url_style='path'`, `SET s3_use_ssl=false` for plain HTTP, `SET s3_region=...`."
   ],
   "status": "workaround",

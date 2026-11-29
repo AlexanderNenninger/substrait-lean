@@ -227,7 +227,7 @@ def _bracket(lf: _Lift, node: sge.Bracket, sub: Sub, scope: list[Column]) -> E:
 
 
 def _index(k: sge.Expression) -> sge.Expression:
-    """A constant index as SQLGlot reads one inside brackets: less 1."""
+    """A constant index as SQLGlot reads one inside brackets: less 1 (SG-16)."""
     if isinstance(k, sge.Literal) and not k.is_string and k.this.lstrip("-").isdigit():
         return sge.Literal.number(int(k.this) - 1)
     if isinstance(k, sge.Neg) and isinstance(k.this, sge.Literal) and k.this.this.isdigit():

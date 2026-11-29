@@ -1,0 +1,31 @@
+{
+  "id": "PL-15",
+  "project": "polars",
+  "kind": "bug",
+  "version": "2.1.0",
+  "status": "unverified",
+  "status_note": "Reproduced on Polars 2.1.0, the release uv.lock pins; not checked on the latest release (2.2.0). No upstream issue found (searched signed and negative zero).",
+  "title": "Adding a literal `0.0` returns the column unchanged, so `-0.0 + 0.0` is `-0.0`",
+  "summary": "With a literal operand, `x + 0.0` and `x - 0.0` return `x`, and `0.0 - x` returns `-x`. IEEE 754 gives `+0.0` for `-0.0 + 0.0` and for `0.0 - 0.0`; Polars gives `-0.0`. A one-row morsel on the streaming engine takes the IEEE path, so the sign depends on the engine and the frame's size.",
+  "repro": "```python\nimport math, polars as pl\ndf = pl.DataFrame({'x': [-0.0, 0.0]})\nout = df.lazy().select(a=pl.col('x') + 0.0, s=pl.lit(0.0) - pl.col('x')).collect()\n[[math.copysign(1, v) for v in out[c]] for c in out.columns]\n# [[-1.0, 1.0], [1.0, -1.0]]: IEEE gives +0.0 in both columns\n```",
+  "handling": "The engine facts record it; sverify's Polars profile models the zero sign from them.",
+  "found_by": "the upstream-bug sweep of 2026-11-29: engine facts polars-zero-add and polars-zero-sign-streaming (PR #2722, #2589)",
+  "prs": [
+    2589,
+    2722
+  ],
+  "facts": [
+    "polars-zero-add",
+    "polars-zero-sign-streaming",
+    "polars-double-arith"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "polars": "2.1.0"
+      },
+      "note": "in memory: both shortcuts give -0.0; streaming on a three-row frame: +0.0"
+    }
+  ]
+}

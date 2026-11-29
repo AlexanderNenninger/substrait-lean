@@ -786,7 +786,7 @@ def _run_plan(
     a `"marks_theorem"` for (ruling 223), whose runner takes the keyword.
     `rows` is `to_sql`'s, for a runner whose `ProfilePlugin.rows` is
     `"sequence"`: `Report.run` passes `"multiset"` where the result needs no
-    ordinal (`Report._ordinal_free`)."""
+    ordinal (`Report._run_rows`)."""
     from sverify import profiles
 
     plan_json = stated_plan(plan_json)

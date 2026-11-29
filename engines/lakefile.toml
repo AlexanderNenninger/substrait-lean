@@ -2,8 +2,9 @@ name = "sverify-engines"
 defaultTargets = ["SverifyEngines"]
 
 # Engines-common (#1189): what every engine shares (the Engine structure, the
-# generators, the table machinery, Shim.*). It imports only the core and the
-# analysis. A
+# generators, the table machinery, Shim.*). It imports only the core, the
+# analysis and the frontend (ruling 288 Q2: the lift search reads its
+# candidates with the frontend's parser). A
 # standalone `lake build --wfail` here is the guard (CI runs it): inside the
 # root workspace an import of an analysis or engine module would resolve.
 
@@ -14,6 +15,10 @@ path = "../core"
 [[require]]
 name = "sverify-analysis"
 path = "../analysis"
+
+[[require]]
+name = "sverify-frontend"
+path = "../frontend"
 
 [[lean_lib]]
 name = "SverifyEngines"

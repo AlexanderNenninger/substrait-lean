@@ -24,12 +24,13 @@ LEAN = ("Init", "Std", "Lean")
 ENGINE = ["core", "analysis", "frontend", "engines"]
 
 # Each layer: its directory, package, library root and the layers it may import
-# (an engine package also the frontend, which it requires only where it reads plans).
+# (an engine package also the frontend, which it requires only where it reads plans;
+# engines-common the frontend too, for the lift search, ruling 288 Q2).
 LAYERS = {
     "core": ("sverify-core", "Sverify.Core", []),
     "analysis": ("sverify-analysis", "Sverify.Analysis", ["core"]),
     "frontend": ("sverify-frontend", "Sverify.Frontend", ["core", "analysis"]),
-    "engines": ("sverify-engines", "Sverify.Engines", ["core", "analysis"]),
+    "engines": ("sverify-engines", "Sverify.Engines", ["core", "analysis", "frontend"]),
     "engines/polars": ("sverify-polars", "Sverify.Polars", ENGINE),
     "engines/spark": ("sverify-spark", "Sverify.Spark", ENGINE),
     "engines/duckdb": ("sverify-duckdb", "Sverify.DuckDB", ENGINE),
@@ -65,6 +66,19 @@ def _lakefile(layer: str) -> tuple[str, list[list[str]], dict[str, str]]:
     roots = [re.findall(r"`([\w.]+)", r) for r in re.findall(r"roots := #\[([^\]]*)\]", text)]
     requires = dict(re.findall(r'^require «([^»]+)» from "([^"]+)"', text, re.M))
     return name, roots, requires
+
+
+def test_layers_have_no_cycle():
+    """No layer reaches itself through the layers it may import: the frontend,
+    below engines-common since ruling 288 Q2, imports nothing above it."""
+
+    def reach(layer: str, seen: tuple[str, ...]) -> None:
+        for b in LAYERS[layer][2]:
+            assert b not in seen, f"{' -> '.join((*seen, b))}"
+            reach(b, (*seen, b))
+
+    for layer in LAYERS:
+        reach(layer, (layer,))
 
 
 @pytest.mark.parametrize("layer", LAYERS)

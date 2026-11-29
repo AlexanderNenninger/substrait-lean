@@ -1190,7 +1190,7 @@ mixes both: an unverified translator followed by a verified validator is a
 verified translator [Leroy09, Thm. 1], and register allocation is checked
 this way [Leroy09, §8.2.4]. Sverify's lowering and lift searches are of this
 kind at the granularity of table entries: an unproved search proposes an
-entry, each entry carries its lemma, which the build checks, and
+entry; the entry carries its lemma, which the build checks, and
 `Lowering.lower_correct` composes the entries. Single plans are checked only for translations sverify does not own (D7).
 
 ### Institutions

@@ -309,6 +309,8 @@ the guard. The modules below it import it as
 | `Lowering.lean` | Lowerings: tables of proved templates per engine profile; `round` and `ceil` without IEEE's `-0.0` (`Lowering.zeroTemplate_float`), for any profile |
 | `LoweringHint.lean` | The hints that tell the lowering search which template to try first |
 | `LoweringSearch.lean` | `generate_lowering`, the lowering search |
+| `LiftLemmas.lean` | What the reference gives for the functions a SQL lift reads, and the double codes' cases: the lemmas every surface's lift proofs rewrite with (#866) |
+| `LiftSearch.lean` | The lift search for any SQL surface (#866): `LiftSurface`, its entries and table, the proof tactic, and the generated modules' writer (`LiftGen`) |
 | `LoweringExport.lean` | A generated lowering's table as JSON (`substrait-check --lowering-table`), for every engine's table interpreter |
 | `LoweringRaises.lean` | A lowered plan raises only where the reference may (`Lowering.lowerRel_raises`, and `Lowering.lowerRel?_raises` for a partial table) |
 | `LoweringGuards.lean` | The template guards no engine owns (NaN of IEEE operations, a zero divisor, an elementary function's domain), for every engine's hand-written schemas (#271) |
@@ -348,7 +350,7 @@ build as the guard. The modules below import it as `Sverify.DuckDB.*`.
 | `DuckDB/LiftCache.lean` | The lift hints (generated) |
 | `DuckDB/AvgSet.lean` | DuckDB's `avg` of integers as the set of doubles `duckdb-avg-int` states (`DuckAgg.Allowed`): the model's value is in it (`DuckAgg.eval_allowed`), an integer mean is its one member (`DuckAgg.avgBigint_exact`), every member is near the model's value (`DuckAgg.avgBigint_near`), and so near every lifted aggregate's (`AggEntry.allowed_near`); every member within `DuckAgg.nearRel · 2⁻⁵³` of the plan's value, the band of D52's mark (`DuckAgg.avgBigint_nearRel`) |
 | `DuckDB/SumGuard.lean` | DuckDB's `SUM` and `AVG` of doubles as a guarded sum and the extremes: `SumGuard.agree` (it is the aggregate's value, for every group) and `SumGuard.noNan` (no measure has a domain error, #341) |
-| `DuckDB/LiftSearch.lean` | `generate_lift`, the lift search |
+| `DuckDB/LiftSearch.lean` | `generate_lift`: DuckDB's surface for the lift search (`duckSurface`), its proofs' simp sets and tactics |
 | `DuckDB/LiftRefines.lean` | The reference's lift refines DuckDB (#2008, D54): `DuckFn.reference_refines_duckdb`, `liftReference_refines_duckdb` |
 | `DuckDB/Lift.lean` | The lift's tables and their exports |
 | `DuckDB/Lift/Duckdb/*.lean`, `DuckDB/Lift/Reference/*.lean` | The lift's entries per semantics, one module per area (generated) |
@@ -519,5 +521,9 @@ regenerate it. Don't edit them by hand.
 
 A build only checks the generated entries, and only when `check_generated`
 is on (`Generated.lean`); CI turns it on whenever a Lean input changes. Both
-regeneration tasks cap Lean at 8 GB (the lowering's search peaks near 7 GB),
-so they run on homelab (`homelab-run`), past the laptop's memory rule.
+regeneration tasks cap Lean at 8 GB (`-M 8192`), so they run on homelab
+(`homelab-run`), past the laptop's memory rule. The DuckDB lowering's search
+alone last measured 7.1 GB ([ba91ba9cd](https://github.com/AlexanderNenninger/substrait-lean/commit/ba91ba9cd), 2026-11-10,
+before the Polars and Spark lowerings). On homelab, its regeneration with the
+checked build ran within 6.3 GB, a peak of the whole run (run a125600a,
+2026-11-29, [#2712](https://github.com/AlexanderNenninger/substrait-lean/pull/2712)).

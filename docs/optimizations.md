@@ -19,7 +19,7 @@ emit.
 | | DuckDB | Polars | Snowflake | Spark |
 |---|---|---|---|---|
 | Predicate and projection pushdown | yes | yes | yes | yes |
-| Join reordering | yes (cost-based) | no | yes | with CBO (off by default) |
+| Join reordering | yes (cost-based) | no | yes | with CBO (off by default, [`spark.sql.cbo.joinReorder.enabled`](https://spark.apache.org/docs/latest/configuration.html)) |
 | Min/max file and row-group pruning | zone maps, Parquet statistics | Parquet statistics | micro-partitions | Parquet, Delta data skipping |
 | Hash-partitioned parallelism inside the engine | yes | yes | yes | yes |
 | Partial/final (two-phase) aggregation inside the engine | yes | yes | yes | yes |
@@ -40,7 +40,7 @@ The checker knows three things:
 | Rank | Candidate | Why engines cannot do it | Status |
 |---|---|---|---|
 | 1 | Guard elimination | The checks are ours. An engine cannot know that a `CASE WHEN b = 0 THEN error(…)` never fires. | Public, proved: `to_sql(…, guards=False)`, for a plan whose report's internal `_guard_free` holds |
-| 2 | Constraint-based rewrites | Snowflake, BigQuery and Spark/Databricks keep PK/FK/UNIQUE as unenforced metadata. They use it only when the user asserts `RELY`, and the result is then silently wrong if the data disagrees. Our contracts are checked or proved. | `analysis/Sverify/Analysis/Semantic.lean`: DISTINCT elimination, implied filters, outer to inner joins, join elimination, GROUP BY through FDs, eager aggregation |
+| 2 | Constraint-based rewrites | Snowflake, BigQuery and Spark/Databricks keep PK/FK/UNIQUE as unenforced metadata. Snowflake and Databricks use it only when the user asserts `RELY`, BigQuery whenever it is declared, and the result is then silently wrong if the data disagrees. Our contracts are checked or proved. | `analysis/Sverify/Analysis/Semantic.lean`: DISTINCT elimination, implied filters, outer to inner joins, join elimination, GROUP BY through FDs, eager aggregation |
 | 3 | Sharded evaluation with exact semantics | Engines parallelise only inside one engine. Splitting work across engine instances, files or systems needs a proof that the plan commutes with the split, and the 64-bit and float catches below. | Public, proved, including split keys: `sverify.engines.run_sharded` |
 | 4 | Proved partition and file pruning | Engines prune from statistics they trust. We can prune from predicates implied by contracts, which engines do not infer, and prove pruning sound against how statistics are defined (truncated strings, NaN, NULL counts). | Proved, [section 4](#4-partition-and-file-pruning) |
 | 5 | View matching and shared subplans | Needs plan equivalence across pipelines (`≈ᵣ`), which only the checker has. | Not started ([issue #82](https://github.com/AlexanderNenninger/substrait-lean/issues/82)) |
@@ -190,42 +190,61 @@ unique key would mark it.
 
 To give the rows in Lean's order (`to_sql`'s `rows="sequence"`), DuckDB's
 and Polars's runners number them. DuckDB reads `rowid` for it and first copies
-each input into a temporary table, Parquet scans included. Where the checker
-proved that the observation can't see the order the numbering keeps
-(`Report._ordinal_free`), a checked run leaves it out (#1787 item 2,
-ruling 223 O1–O4):
+each input into a temporary table, Parquet scans included. A run writes the
+numbering only where the observation reads the order (`Report._run_rows`,
+ruling 223 O2, ruling 300 Q4):
 
-- Under a multiset lens, the report is exact: every result the reference
-  allows is one up to row order (`check_deterministic_sound`). DuckDB's
-  windows then drop their tiebreak too (`to_sql`'s `deterministic`).
-- Under `rows="sequence"`, the report is sequence-determined: the plan's last
-  sort orders the result on a key, so every result the reference allows is
-  the same row by row (`check_sequence_determined_sound`).
+- Under a lens whose `rows` is not `"sequence"`, the run leaves the order
+  open where `Rel.Allowed` does: the ties of a sort, the rows a `LIMIT` keeps
+  among them, and the order of joins, groups and `DISTINCT`s. It rests on the
+  lens alone and needs no data, as `Report.to_sql` and `Node.to_sql` write it
+  (`Report._rows`). On Polars the joins and sorts then keep no order, and a
+  window leaves its input's order unrestored
+  (`Translator.sequence`). A window still sorts once, and every function of
+  the node reads that one arrangement of its ties. DuckDB's windows drop their
+  tiebreak where the report is exact (`to_sql`'s `deterministic`).
+- Under `rows="sequence"`, or a `reproducible=` whose `rows` is, a run leaves
+  the numbering out where the report is sequence-determined: the plan's last
+  sort orders the result on a key, so every result the reference allows is the
+  same row by row (`check_sequence_determined_sound`). That rests on the
+  preconditions, so the run must have checked them on its tables.
+- A margin check that reads open choices below its sum (a `LIMIT` or a window
+  over ties) is a statement of its own, and it sees the run's choices only
+  through the numbering. That run keeps it, and its route's `warnings` say why.
 
-Both rest on the preconditions, declared keys included, so `Report.run` takes
-them only where it checked the preconditions on its tables, on the translated
-route under the reference (O2). `Report.to_sql` and `Node.to_sql` already
-wrote a multiset lens's SQL this way. That rests on the lens alone and needs
-no data (`Report._rows`). `python/tests/test_ordinal_free.py` compares each
-run with the run that keeps the ordinal, as the lens compares, on DuckDB and
-Polars (O4).
+`python/tests/test_ordinal_free.py` compares each run with the run that keeps
+the ordinal, as the lens compares, on DuckDB and Polars.
 
-Benchmark (`python/scripts/bench_ordinal.py`, homelab, DuckDB 2.0.1, 10⁷
-rows in a shuffled key order, 4 threads, the median of 5, seconds):
+Benchmark (`python/scripts/bench_ordinal.py`, homelab, DuckDB 2.0.1, Polars
+2.1.0, 10⁷ rows in a shuffled key order, 4 threads, the median of 5, seconds;
+before is a run as it was written before ruling 300 Q4, with the ordinal unless
+the report was exact):
 
-| Plan | Engine, input | With the ordinal | Without | |
+| Plan | Engine, input | Before | Now | |
 |---|---|---|---|---|
-| top-N by the key | DuckDB, Arrow | 0.039 | 0.008 | 4.7× |
-| top-N by the key | DuckDB, Parquet | 0.083 | 0.045 | 1.8× |
-| top-N by the key | Polars, Arrow | 0.016 | 0.017 | 0.9× |
-| window ordered by the key | DuckDB, Arrow | 1.574 | 0.596 | 2.6× |
-| window ordered by the key | DuckDB, Parquet | 1.663 | 0.648 | 2.6× |
-| window ordered by the key | Polars, Arrow | 0.351 | 0.337 | 1.0× |
-| grouped sum | DuckDB, Arrow | 0.028 | 0.024 | 1.2× |
-| grouped sum | DuckDB, Parquet | 0.035 | 0.034 | 1.0× |
-| grouped sum | Polars, Arrow | 0.031 | 0.025 | 1.2× |
+| top-N by the key | DuckDB, Arrow | 0.011 | 0.011 | 1.0× |
+| top-N by the key | DuckDB, Parquet | 0.052 | 0.048 | 1.1× |
+| top-N by the key | Polars, Arrow | 0.018 | 0.011 | 1.7× |
+| top-N with ties | DuckDB, Arrow | 0.059 | 0.011 | 5.4× |
+| top-N with ties | DuckDB, Parquet | 0.102 | 0.017 | 6.1× |
+| top-N with ties | Polars, Arrow | 0.017 | 0.010 | 1.8× |
+| sort with ties | DuckDB, Arrow | 0.371 | 0.363 | 1.0× |
+| sort with ties | DuckDB, Parquet | 0.254 | 0.270 | 0.9× |
+| sort with ties | Polars, Arrow | 0.172 | 0.170 | 1.0× |
+| window over ties | DuckDB, Arrow | 1.765 | 0.465 | 3.8× |
+| window over ties | DuckDB, Parquet | 1.880 | 0.529 | 3.6× |
+| window over ties | Polars, Arrow | 0.336 | 0.333 | 1.0× |
+| join on a key | DuckDB, Arrow | 0.099 | 0.090 | 1.1× |
+| join on a key | DuckDB, Parquet | 0.117 | 0.138 | 0.8× |
+| join on a key | Polars, Arrow | 0.359 | 0.051 | 7.1× |
+| grouped sum | DuckDB, Arrow | 0.026 | 0.025 | 1.1× |
+| grouped sum | DuckDB, Parquet | 0.035 | 0.037 | 1.0× |
+| grouped sum | Polars, Arrow | 0.025 | 0.026 | 1.0× |
 
-Polars numbers rows cheaply, so it gains little.
+The top-N by the key and the exact grouped sum ran without the ordinal on DuckDB
+before as well, so their rows measure noise. Polars's `DISTINCT` keeps its first
+rows in order: with `keep="any"` and no order it took 0.277 s where it took
+0.203 s.
 
 Under a multiset observation the writer numbers no rows of its own (#2186,
 ruling 217). A root sort, or a top-N, under column selections sorts the result
@@ -337,8 +356,8 @@ The exact-semantics catches, and what we do with each:
   reverse. Example: a shard with `2^62, 2^62` next to one with
   `-2^62, -2^62`. Engines differ here. Polars wraps, and since
   wrapping addition is associative the wrapped total is still right
-  mod 2⁶⁴. Spark in ANSI mode raises on an overflowing partial sum, as
-  seen while building the Spark dialect. DuckDB sums `BIGINT` into `HUGEINT`. Our dialects
+  mod 2⁶⁴. Spark in ANSI mode raises on an overflowing partial sum
+  ([spark-sum-int](../engines/spark/facts/spark-sum-int.json)). DuckDB sums `BIGINT` into `HUGEINT`. Our dialects
   check each `SUM` (`Dialect.int_sum`), so two-phase evaluation either gives
   the exact answer or raises. It never returns a wrong value
   (`test_partial_sum_may_overflow_where_the_total_does_not`). A spurious
@@ -397,12 +416,18 @@ or warehouses, or incremental maintenance of one partition at a time.
 
 ## 3. Constraint-based semantic rewrites
 
-Snowflake does not enforce PK, FK or UNIQUE constraints; it enforces only
-NOT NULL. Its optimizer eliminates joins only for constraints marked `RELY`,
-which the user asserts and does not check. BigQuery's PK/FK constraints are
-unenforced, Databricks' are informational (`RELY` again), and Spark itself
-has none. DuckDB enforces PK, UNIQUE and FK but uses them little in its
-optimizer. Polars has no constraints. Our contracts are checked at ingestion
+Snowflake does not enforce PK, FK or UNIQUE constraints on standard tables;
+it enforces only NOT NULL and CHECK. Its optimizer eliminates joins only for
+constraints marked `RELY`, which the user asserts and does not check
+([Snowflake's constraints](https://docs.snowflake.com/en/sql-reference/constraints-overview)).
+BigQuery's PK/FK constraints are unenforced, and its optimizer uses them to
+eliminate and reorder joins
+([BigQuery's keys](https://docs.cloud.google.com/bigquery/docs/primary-foreign-keys)).
+Databricks' are informational (`RELY` again,
+[Databricks' constraints](https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-create-table-constraint)),
+and Spark itself has none. DuckDB enforces PK, UNIQUE and FK
+([DuckDB's constraints](https://duckdb.org/docs/stable/sql/constraints)).
+Polars has no constraints. Our contracts are checked at ingestion
 or proved through composition, so each rewrite below rests on facts we know
 hold:
 
@@ -457,7 +482,8 @@ Run `optimized` in place of the transformation (`to_sql`, `duckdb_engine.run`,
   of the others determines and carries it through `MIN`, which is the
   group's one value, NULL included (`Measure.eval_min_const`). The groups
   stay the same (`dedup_parallel`), so the result is the same list of rows.
-  Benchmark (`scripts/bench_optimizations.py`, laptop, 10⁶ line items,
+  Benchmark ([`bench_optimizations.py`](../python/scripts/bench_optimizations.py), laptop under load,
+  recorded in [#118](https://github.com/AlexanderNenninger/substrait-lean/pull/118), 10⁶ line items,
   TPC-H Q3-style `GROUP BY l_orderkey, o_date, o_prio` after a join on the
   order key): DuckDB 57 ms as written, 67 ms by key; Polars 420 ms and
   600 ms. Neither engine gains: both hash a few more key columns more
@@ -473,7 +499,8 @@ Run `optimized` in place of the transformation (`to_sql`, `duckdb_engine.run`,
   scaling of `COUNT` or `SUM` is needed, since every multiplicity is 0 or 1.
   The general case, without a key, needs measures scaled by match counts
   (`AggFn.combine_apply` in `Partition.lean`) and is not done.
-  Benchmark (`scripts/bench_optimizations.py`, laptop): 10⁶ line items
+  Benchmark ([`bench_optimizations.py`](../python/scripts/bench_optimizations.py), laptop, recorded
+  in [#127](https://github.com/AlexanderNenninger/substrait-lean/pull/127)): 10⁶ line items
   grouped by order key, 4 rows per group: DuckDB 10 ms as written, 12 ms
   aggregated first; Polars 78 ms and 131 ms. With 1000 rows per group, DuckDB
   is even (4.9 ms and 4.2 ms) and Polars still slower (31 ms and 43 ms). The

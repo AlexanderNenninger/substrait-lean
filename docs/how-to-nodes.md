@@ -110,7 +110,7 @@ Every check uses sverify's reference semantics unless you opt into DuckDB's.
 `semantics="portable"`, the default, means what sverify's reference
 computes, so a double divided by zero raises; `semantics="duckdb"` means what
 DuckDB computes, which gives `inf`, and models NaN and ±inf as DuckDB has
-them. `sv.sql(query, semantics=...)` attaches the choice to the query.
+them ([DuckDB's profile](engine-profiles.md#profiles-and-shims-in-lean)). `sv.sql(query, semantics=...)` attaches the choice to the query.
 `sv.verify(..., semantics=...)` and `@sv.transform(..., semantics=...)` make
 it for the SQL they lift themselves: a SQL transformation and SQL conditions.
 An `sv.sql` expression inside an Ibis transformation keeps its own. The report

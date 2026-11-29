@@ -1,9 +1,10 @@
-"""A checked run leaves out the ordinal that keeps Lean's row order where the
-checker proved the observation cannot see it (#1787 item 2, ruling 223 O1–O4):
-under a multiset lens on an exact report (`check_deterministic_sound`), and
-under a sequence lens on a sequence-determined one
-(`check_sequence_determined_sound`). The result equals the run with the
-ordinal, as the lens compares, on each engine whose runner numbers rows."""
+"""A run leaves out the ordinal that keeps Lean's row order where the
+observation doesn't read the order (ruling 223 O2, ruling 300 Q4): under every
+lens whose `rows` is not `"sequence"`, on the lens alone, and under a sequence
+lens where the checker proved the report sequence-determined on a checked run
+(`check_sequence_determined_sound`). The result is one `Rel.Allowed` allows:
+on these rows, the run with the ordinal's, as the lens compares, on each engine
+whose runner numbers rows."""
 
 import ibis
 import pyarrow as pa
@@ -31,7 +32,9 @@ FREE = {
     ),
     "aggregate": (T.group_by("g").agg(s=T.v.sum()), None),
 }
-KEPT = {
+#: Plans whose ties are open in the reference: a multiset lens leaves them open
+#: on the engine too. `ROWS` has no ties on `g`'s three lowest rows or on `v`.
+OPEN = {
     "top-n with ties": (T.order_by("g").limit(3), None),
     "window with ties": (T.mutate(n=ibis.row_number().over(group_by="g", order_by="v")), None),
 }
@@ -53,6 +56,11 @@ def _con():
 def _report(case: tuple):
     expr, lens = case
     return sv.verify(expr, requires=REQUIRES, ensures=[lens] if lens else [])
+
+
+def _with_ordinal(report, monkeypatch) -> None:
+    """Make `report`'s runs keep the ordinal, as before ruling 300 Q4."""
+    monkeypatch.setattr(report, "_run_rows", lambda *a, **k: (None, None))
 
 
 def _spy(monkeypatch) -> list:
@@ -80,23 +88,42 @@ def test_a_checked_run_drops_the_ordinal_and_gives_the_same_rows(engine, case, m
     """O4: with and without the ordinal, equal as the lens compares."""
     pytest.importorskip(engine)
     report = _report(FREE[case])
-    assert report._ordinal_free
     seen = _spy(monkeypatch)
-    with_ordinal = report.run(_con(), engine, check_requires=False)
     without = report.run(_con(), engine)
-    assert seen == [None, "multiset"]
+    with monkeypatch.context() as m:
+        _with_ordinal(report, m)
+        with_ordinal = report.run(_con(), engine)
+    assert seen == ["multiset", None]
     lens = FREE[case][1]
     assert _as_lens(without, lens) == _as_lens(with_ordinal, lens)
 
 
-@pytest.mark.parametrize("case", KEPT, ids=list(KEPT))
-def test_open_rows_keep_the_ordinal(case, monkeypatch):
-    """O1: ties that a LIMIT or a window's numbering picks among keep it."""
-    report = _report(KEPT[case])
-    assert not report._ordinal_free
+@pytest.mark.parametrize("engine", ["duckdb", "polars"])
+@pytest.mark.parametrize("case", OPEN, ids=list(OPEN))
+def test_open_rows_drop_the_ordinal_under_a_multiset_lens(engine, case, monkeypatch):
+    """Ties a LIMIT or a window's numbering picks among are open in
+    `Rel.Allowed`, so a multiset lens drops the ordinal for them too, on the
+    lens alone: also on a run that checks no preconditions (O2)."""
+    pytest.importorskip(engine)
+    report = _report(OPEN[case])
+    assert not report._exact
     seen = _spy(monkeypatch)
+    without = report.run(_con(), engine, check_requires=False)
+    with monkeypatch.context() as m:
+        _with_ordinal(report, m)
+        with_ordinal = report.run(_con(), engine, check_requires=False)
+    assert seen == ["multiset", None]
+    assert _as_lens(without, None) == _as_lens(with_ordinal, None)
+
+
+def test_a_sequence_lens_keeps_the_ordinal_on_an_unchecked_run(monkeypatch):
+    """Under `rows="sequence"` the numbering goes only on a checked run of a
+    sequence-determined report: the proof rests on the preconditions."""
+    report = _report(FREE["top-n by a key, in sequence"])
+    seen = _spy(monkeypatch)
+    report.run(_con(), "duckdb", check_requires=False)
     report.run(_con(), "duckdb")
-    assert seen == [None]
+    assert seen == [None, "multiset"]
 
 
 def test_duckdb_reads_its_inputs_without_numbering_them():

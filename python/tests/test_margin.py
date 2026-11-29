@@ -277,6 +277,33 @@ def test_duckdb_writes_both_statements_with_the_ordinal_and_neither_warns():
         assert r._check_margins(con, "duckdb", "duckdb") == 0
 
 
+def test_a_run_keeps_the_ordinal_for_a_margin_check_over_open_choices(monkeypatch):
+    """The margin check is a statement of its own: over a `LIMIT` below the sum
+    it reads the run's tied rows only through the ordinal, so DuckDB's run
+    keeps it, and the route says why (ruling 300 Q4)."""
+    from sverify import report as report_module
+
+    bounded = {"orders": [_.amount.between(0, 1e6)]}
+    r = sv.verify(TOP, requires=bounded, on_inferred="off")
+    check = sv.verify(COUNT, requires=bounded, on_inferred="off")
+    assert r.verdict == sv.Verdict.PROVED and check.internal_plan is not None
+    r._margin_checks = [
+        {"plan": json.loads(check.internal_plan), "engines": {"duckdb": {"message": "{k} flagged"}}}
+    ]
+    r.deterministic = False
+    seen: list = []
+    real = report_module._run_plan
+
+    def spy(*args, **kw):
+        seen.append(kw.get("rows"))
+        return real(*args, **kw)
+
+    monkeypatch.setattr(report_module, "_run_plan", spy)
+    r.run(_con([1, 1, 2, 2, 3], [10.0, 20.0, 30.0, 40.0, 50.0]), "duckdb")
+    assert seen == [None]
+    assert any("margin check evaluates a LIMIT" in w for w in r.routes["duckdb"].warnings)
+
+
 def test_a_margin_site_over_a_limit_is_refused_where_the_runner_leaves_ties_open(monkeypatch):
     """Spark writes `rows="multiset"`: the check and the run each pick their own
     rows below the sum, so the run is refused before it starts, and warned

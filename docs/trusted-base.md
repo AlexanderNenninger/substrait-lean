@@ -125,11 +125,6 @@ Each limit below names the theorem that is missing and where it is tracked.
 Sverify's words claim no more than these theorems give
 ([#1484](https://github.com/AlexanderNenninger/substrait-lean/issues/1484)).
 
-- Spark's `ROUND` and `BROUND` give `0.0` at the input `-0.0`, where the
-  reference keeps `-0.0`, and `Profile.spark` states the reference's value, so
-  `sparkOn.fround_native`, `sparkOn.froundEven_native` and `sparkOn.froundTo_native`
-  state a zero Spark does not give. It shows only under `zeros="exact"`; the
-  profile's fix is [#2685](https://github.com/AlexanderNenninger/substrait-lean/issues/2685).
 - The engine models are the reference's relational evaluator with each
   engine's scalar functions. A proof on an engine is a proof on that model:
   DuckDB's, Polars's and Spark's lowerings are generated and proved against
@@ -338,7 +333,8 @@ Sverify's words claim no more than these theorems give
   condition on one input of a join before any pair exists (a pushed-down
   filter, a hash join's key), and the facts record what each engine does
   ([duckdb-exec-filter-pushdown](../engines/duckdb/facts/duckdb-exec-filter-pushdown.json),
-  [DD-7](../upstream/bugs/DD-7.json); `Safety.lean`'s header).
+  [polars-raising-constant](../engines/polars/facts/polars-raising-constant.json),
+  and [DD-7](../upstream/bugs/DD-7.json) at DuckDB 2.0.0; `Safety.lean`'s header).
 - Doubles. Lean's `Float` is an opaque `extern` to C `double`, trusted to be
   IEEE binary64 where the model still calls it: `pow`, `log` and the other
   libm functions. The conversions between integers, decimals
@@ -391,6 +387,22 @@ Sverify's words claim no more than these theorems give
   shows is that value at every one of the 779 decimal types.
 
   Polars's Int128 product joins the table in the next change to it (#2641).
+- Where a profile keeps the reference's member of a class the reference leaves open,
+  though the engine gives another member ("within an open class", ruling 298). The
+  engine's own function is written as data beside the profile and proved equal to the
+  profile's after `canon` on every input. The class is only for an option whose tool is
+  `leaveOpen`, observed up to `canon`, whose scope covers the inputs; a `#guard` checks
+  both (`Spark/Engine.lean`). What is trusted: `Engine.Sound` for Spark speaks of the
+  model, whose member is the reference's, and real Spark gives the other member of the
+  class at these calls, within the class (D47 rule 1, as amended). A later call that reads
+  the member (IEEE division's divisor and `atan2`'s first argument: the reference's
+  readers, which a `#guard` computes over the function table, modulo the reference's
+  issues, and pins) gives
+  the result for the member picked, and such a plan is not class-determined (D48):
+
+  | Function | Inputs | The engine's value | Fact | Lemma | Option |
+  |---|---|---|---|---|---|
+  | Spark's `ROUND`, `BROUND` and `ROUND(x, d)` (`fround`, `froundEven`, `froundTo d`) | the input `-0.0`, for `d ≥ -308` (`Spark.roundOwnExcepted`) | `+0.0`, the class's other member, where the reference keeps `-0.0` (`Spark.roundOwn`) | spark-round | `Spark.roundOwn_canon` | `round_zero_sign` |
 - The table formats' change feeds (`ChangeFeed`, `TableFormat.lean`), a
   hypothesis of `Rel.cdf_sound` wherever sverify reads a Delta change data
   feed; it is proved when the change is computed from two snapshots.

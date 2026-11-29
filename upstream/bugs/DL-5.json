@@ -1,0 +1,28 @@
+{
+  "id": "DL-5",
+  "project": "deltalake",
+  "kind": "bug",
+  "version": "1.6.6",
+  "status": "unverified",
+  "status_note": "Seen on deltalake 1.6.6 against a Unity Catalog server (#451). In this sweep, with no catalog server and no credentials, `is_deltatable('uc://…')` returned an error at once, so the hang needs a reachable catalog.",
+  "summary": "`DeltaTable.is_deltatable` never returns for a `uc://catalog.schema.table` URI with a reachable Unity Catalog, where `DeltaTable(uri)` returns or raises.",
+  "repro": "`DeltaTable.is_deltatable('uc://cat.sch.tbl', storage_options={'unity_workspace_url': …, 'unity_access_token': …})` hangs; `DeltaTable(...)` with the same options returns.",
+  "handling": "`DeltaSink` calls `DeltaTable()` for a catalog URI and catches the error (`io/delta.py`); the catalog test stubs the hang.",
+  "found_by": "the upstream-bug sweep of 2026-11-29: a comment in python/src/sverify/io/delta.py (#451)",
+  "issues": [
+    451
+  ],
+  "files": [
+    "python/src/sverify/io/delta.py",
+    "python/tests/test_io_delta_catalog.py"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "deltalake": "1.6.6"
+      },
+      "note": "without a catalog: DeltaError at once (no hang)"
+    }
+  ]
+}

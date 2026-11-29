@@ -1,0 +1,25 @@
+{
+  "id": "DD-14",
+  "project": "duckdb",
+  "kind": "bug",
+  "version": "2.0.0–2.0.1",
+  "status": "confirmed",
+  "status_note": "The documentation, not the engine. Reproduces on DuckDB 2.0.1, the latest release. No upstream issue found.",
+  "title": "Docs: `contains` is said not to support collations, but it applies a `NOCASE` collation",
+  "summary": "The text functions page says `contains` does not support collations. `contains` pushes combinable collations into its arguments, so a `VARCHAR COLLATE NOCASE` argument matches ignoring case, and DuckDB's own tests pin that.",
+  "repro": "```sql\nSELECT contains('ABC' COLLATE NOCASE, 'b'), contains('ABC', 'b');\n-- true, false\n```",
+  "handling": "The engine fact follows the engine and notes the docs are out of date.",
+  "found_by": "the upstream-bug sweep of 2026-11-29: engine fact duckdb-string-match-case",
+  "facts": [
+    "duckdb-string-match-case"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "duckdb": "2.0.1"
+      },
+      "note": "the query above on 2.0.1 and 2.0.0; duckdb/duckdb searched"
+    }
+  ]
+}
