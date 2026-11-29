@@ -185,7 +185,16 @@ def _dbt(project: Path, *args: str, source: Source | None = None, quiet: bool = 
     exe = Path(sys.executable).with_name("dbt")
     extra = ["--vars", json.dumps(dict(source.vars))] if source and source.vars else []
     done = subprocess.run(
-        [str(exe), *args, *extra, "--profiles-dir", str(project), "--project-dir", str(project)],
+        [
+            str(exe),
+            "--no-use-colors",
+            *args,
+            *extra,
+            "--profiles-dir",
+            str(project),
+            "--project-dir",
+            str(project),
+        ],
         cwd=project,
         check=False,
         capture_output=True,
@@ -202,18 +211,22 @@ def _dbt(project: Path, *args: str, source: Source | None = None, quiet: bool = 
 
 
 def dbt_error(output: str, project: Path) -> str:
-    """dbt's first error in `output`, with its message where dbt prints the
-    error's kind on a line of its own (`Parsing Error`), and without the
-    project's own path, which changes from run to run."""
-    lines = [ln.strip() for ln in output.replace(str(project), "<project>").splitlines()]
-    lines = [re.sub(r"^\d\d:\d\d:\d\d\s+", "", ln) for ln in lines if ln.strip()]
+    """dbt's first error in `output`, with its message where dbt prints it on
+    the next line (`Parsing Error`, then `Error reading …: … - Runtime Error`,
+    then the cause), without colours, timestamps or the project's own path,
+    which changes from run to run."""
+    text = re.sub(r"\x1b\[[\d;]*m", "", output).replace(str(project), "<project>")
+    lines = [re.sub(r"^\d\d:\d\d:\d\d\s+", "", ln.strip()) for ln in text.splitlines()]
+    lines = [ln for ln in lines if ln]
     at = next((i for i, ln in enumerate(lines) if re.search(r"\bError\b", ln)), None)
     if at is None:
         return "no manifest written"
     first = lines[at]
-    if re.fullmatch(r"[\w ]*Error", first) and at + 1 < len(lines):
-        first = f"{first}: {lines[at + 1]}"
-    return normalize(first)
+    # The kind of error alone, or a wrapper ending in one: the next line says why.
+    while re.search(r"\bError$", first) and at + 1 < len(lines):
+        at += 1
+        first = f"{first}: {lines[at]}"
+    return normalize(first, limit=240)
 
 
 def run(source: Source) -> dict[str, Any]:

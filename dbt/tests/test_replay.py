@@ -161,6 +161,14 @@ def test_a_project_dbt_refuses_names_dbt_s_error_without_its_path(tmp_path) -> N
         replay.dbt_error(out, project)
         == "Parsing Error: Invalid test config in <project>/models/x.yml"
     )
+    # A wrapper that ends in an error's kind: the next line gives the cause.
+    nested = "Parsing Error\n  Error reading replay: schema.yml - Runtime Error\n    Syntax error\n"
+    assert replay.dbt_error(nested, project) == (
+        "Parsing Error: Error reading replay: schema.yml - Runtime Error: Syntax error"
+    )
+    # Colours and timestamps are not part of the reason.
+    coloured = "\x1b[0m10:12:13  Runtime Error in model m (models/m.sql)\n"
+    assert replay.dbt_error(coloured, project) == "Runtime Error in model m (models/m.sql)"
     assert replay.dbt_error("12:00:01  Running with dbt=1.12.6\n", project) == "no manifest written"
     e = ValueError(f"no {tmp_path}/case/target/manifest.json: run dbt in {tmp_path}/case")
     assert str(tmp_path) not in replay._unpathed(e, str(tmp_path))

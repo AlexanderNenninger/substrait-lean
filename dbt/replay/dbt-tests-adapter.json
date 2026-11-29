@@ -1263,8 +1263,8 @@
     }
   },
   "unextracted": {
-    "dbt.tests.adapter.constraints.test_constraints.BaseIncrementalForeignKeyConstraint": "dbt refuses the project: Parsing Error",
-    "dbt.tests.adapter.constraints.test_constraints.BaseModelConstraintsRuntimeEnforcement": "dbt refuses the project: Parsing Error",
+    "dbt.tests.adapter.constraints.test_constraints.BaseIncrementalForeignKeyConstraint": "dbt refuses the project: Parsing Error: Error reading replay: schema.yml - Runtime Error",
+    "dbt.tests.adapter.constraints.test_constraints.BaseModelConstraintsRuntimeEnforcement": "dbt refuses the project: Parsing Error: Error reading replay: constraints_schema.yml - Runtime Error",
     "dbt.tests.adapter.functions.test_js_udfs.BasicJSAggregateUDF": "abstract: a subclass provides the project",
     "dbt.tests.adapter.functions.test_js_udfs.BasicJSUDF": "abstract: a subclass provides the project",
     "dbt.tests.adapter.functions.test_js_udfs.JSAggregateUDFBase": "abstract: a subclass provides the project",
@@ -1276,8 +1276,8 @@
     "dbt.tests.adapter.functions.test_js_udfs.JSUDFNonDeterministicVolatility": "abstract: a subclass provides the project",
     "dbt.tests.adapter.functions.test_js_udfs.JSUDFStableVolatilityWarns": "abstract: a subclass provides the project",
     "dbt.tests.adapter.functions.test_udafs.UDAFBase": "abstract: a subclass provides the project",
-    "dbt.tests.adapter.hooks.test_model_hooks.BaseHooksRefsOnSeeds": "dbt refuses the project: Parsing Error",
-    "dbt.tests.adapter.unit_testing.test_quoted_reserved_word_column_names.BaseUnitTestQuotedReservedWordColumnNames": "dbt refuses the project: Parsing Error",
-    "dbt.tests.adapter.unit_testing.test_types.BaseUnitTestingTypes": "dbt refuses the project: Parsing Error"
+    "dbt.tests.adapter.hooks.test_model_hooks.BaseHooksRefsOnSeeds": "dbt refuses the project: Parsing Error: Seeds cannot depend on other nodes. dbt detected a seed with a pre- or post-hook",
+    "dbt.tests.adapter.unit_testing.test_quoted_reserved_word_column_names.BaseUnitTestQuotedReservedWordColumnNames": "dbt refuses the project: Parsing Error: File not found for fixture … in unit tests in models/unit_tests.yml",
+    "dbt.tests.adapter.unit_testing.test_types.BaseUnitTestingTypes": "dbt refuses the project: Parsing Error: Error reading replay: schema.yml - Runtime Error"
   }
 }

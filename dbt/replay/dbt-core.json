@@ -1123,14 +1123,14 @@
     }
   },
   "unextracted": {
-    "tests.functional.schema_tests.test_custom_test_config.TestConfigNotDictError": "dbt refuses the project: Parsing Error",
-    "tests.functional.schema_tests.test_custom_test_config.TestSameKeyErrorDataTestConfig": "dbt refuses the project: Compilation Error",
-    "tests.functional.schema_tests.test_schema_v2_tests.TestGenericTestsCollide": "dbt refuses the project: Compilation Error",
-    "tests.functional.schema_tests.test_schema_v2_tests.TestGenericTestsConfigCustomMacros": "dbt refuses the project: Compilation Error",
-    "tests.functional.schema_tests.test_schema_v2_tests.TestInvalidSchema": "dbt refuses the project: Parsing Error",
-    "tests.functional.schema_tests.test_schema_v2_tests.TestMalformedSchemaTests": "dbt refuses the project: Parsing Error",
-    "tests.functional.sources.test_name_chars.TestNameChars": "dbt refuses the project: Compilation Error",
-    "tests.functional.sources.test_simple_source.TestMalformedSources": "dbt refuses the project: Parsing Error",
-    "tests.functional.sources.test_source_freshness.TestSourceFreshnessSelection": "dbt refuses the project: Runtime Error in model nonsource_descendant (models/nonsource_descendant.sql)"
+    "tests.functional.schema_tests.test_custom_test_config.TestConfigNotDictError": "dbt refuses the project: Parsing Error: Invalid test config given in models/string_config.yml:",
+    "tests.functional.schema_tests.test_custom_test_config.TestSameKeyErrorDataTestConfig": "dbt refuses the project: Compilation Error: Invalid generic test configuration given in models/same_key_error.yml:",
+    "tests.functional.schema_tests.test_schema_v2_tests.TestGenericTestsCollide": "dbt refuses the project: Compilation Error: dbt found two data_tests with the name … defined on column … in ….",
+    "tests.functional.schema_tests.test_schema_v2_tests.TestGenericTestsConfigCustomMacros": "dbt refuses the project: Compilation Error: Invalid generic test configuration given in models/schema.yml:",
+    "tests.functional.schema_tests.test_schema_v2_tests.TestInvalidSchema": "dbt refuses the project: Parsing Error: The schema file at models/schema.yml is invalid because the value of … is not a list",
+    "tests.functional.schema_tests.test_schema_v2_tests.TestMalformedSchemaTests": "dbt refuses the project: Parsing Error: Invalid models config given in models/schema.yml @ models: {…: …, …: …, …: [{…: …, …: …, …: […, …]}, {…: …, …: {…: {…: […, …]}}}], …: …, …: …, …:",
+    "tests.functional.sources.test_name_chars.TestNameChars": "dbt refuses the project: Compilation Error: Model … (models/orders.sql) depends on a node named … which was not found",
+    "tests.functional.sources.test_simple_source.TestMalformedSources": "dbt refuses the project: Parsing Error: Invalid test config given in models/schema.yml:",
+    "tests.functional.sources.test_source_freshness.TestSourceFreshnessSelection": "dbt refuses the project: \u001b[0m10:N:N    Runtime Error in model nonsource_descendant (models/nonsource_descendant.sql)"
   }
 }

@@ -383,7 +383,8 @@
       "model": "test_deduplicate",
       "outcome": "refused",
       "construct": "sverify cannot read data.* with JOIN … USING or NATURAL JOIN yet (SG-N); list the columns",
-      "dbt": "pass"
+      "dbt": "pass",
+      "design": "SQLGlot's qualify drops a USING or NATURAL join's key columns from such a star, so the lift refuses it (upstream/bugs/SG-15.json); the model can list its columns"
     },
     "dbt_utils_equality_test_equal_column_subset_first_name__last_name__email__ref_data_people_.3f31c2f0d2": {
       "test": "dbt_utils.equality",
