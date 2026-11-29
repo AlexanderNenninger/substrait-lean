@@ -106,7 +106,8 @@ TOD = ["TIME '00:00:00'", "TIME '23:59:59.999999'", "TIME '12:00:00.5'"]
 cmp(
     "time_add (wrap vs + INTERVAL)",
     lambda t: (
-        f"time_from_micros((time_diff('MICROSECOND', TIME '00:00:00', {t}) + 3600000000) % 86400000000)"
+        f"time_from_micros((time_diff('MICROSECOND', TIME '00:00:00', {t}) + 3600000000)"
+        " % 86400000000)"
     ),
     lambda t: f"{t} + INTERVAL '1' HOUR",
     TOD,
