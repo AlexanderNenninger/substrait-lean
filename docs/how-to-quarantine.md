@@ -69,6 +69,8 @@ r.outcome           # "quarantined"
 node.quarantined()  # the rows set aside, with _conditions, _reason, _source_version
 ```
 
+## Which rows are set aside
+
 Which rows are set aside is a function of the source's rows alone, so a
 refresh batch by batch and a recompute agree:
 
@@ -84,8 +86,8 @@ refresh batch by batch and a recompute agree:
   have no rule for which rows break them. A batch that breaks one holds the
   node, as `"hold"` does, and the report says why.
 
-Every precondition holds on the rows kept: Lean proves it for this rule
-(on the snapshot with identical rows collapsed, see [proved-theorems.md](proved-theorems.md)),
+Every precondition holds on the rows kept: a Lean theorem proves it for this rule
+(on the snapshot with identical rows collapsed, see [the proved theorems](proved-theorems.md)),
 so the node's contract holds on what it reads. The batch checks then run on the kept rows as on any batch, and a row
 the rule let through by mistake would raise.
 [`tests/test_quarantine.py`](../python/tests/test_quarantine.py) compares
@@ -96,6 +98,8 @@ it out of the quarantine, and the updated row is judged again. A key that is
 on one row again lets that row through. The report counts what each refresh
 set aside, released and saw deleted upstream.
 
+## Where set-aside rows go
+
 A stored node writes the rows it sets aside to a table next to its sink: the
 sink's URI, or Iceberg identifier, with `_quarantine` appended.
 `.write(sink, quarantine=DeltaSink(...))` names another one, and
@@ -104,7 +108,9 @@ distinct row set aside: the source, the row as JSON, its copies, the
 conditions it breaks, the reason, the source version that set it aside, when,
 and the node. Each write records the node's epoch and source versions, and
 is written before the node's sink, so the table never lags the data it
-explains. Its format is stable within 1.x ([stability](stability.md)).
+explains. Its format is stable within 1.x ([1.x stability](stability.md)).
+
+## Outcomes and alerts
 
 `Refresh.outcome` is `"ok"`, `"quarantined"` (rows are set aside) or
 `"held"` (a node skipped a batch), for a job's exit code. `Refresh.alert()`
@@ -117,6 +123,8 @@ issues that more people read than read the data: `alert(rows=True)` shows
 five as a table, `to_json(examples=True)` writes up to ten per source in
 `examples`, and `PreconditionError.rows` and `QuarantineReport.examples`
 hold them in the process.
+
+## Schema changes
 
 A change to the schema that a contract cannot follow raises `SchemaError`,
 and its message names the column, the version and the contract:

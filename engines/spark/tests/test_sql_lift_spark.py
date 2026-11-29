@@ -62,7 +62,7 @@ QUERIES = {
     "Or": "SELECT p OR a > 1 AS r FROM t",
     "Not": "SELECT NOT p AS r FROM t",
     "In": "SELECT a IN (1, 2, NULL) AS r, b IN ('x') AS s FROM t",
-    "Is": "SELECT a IS NULL AS r, b IS NOT NULL AS s FROM t",
+    "Is": "SELECT a IS NULL AS r, b IS NOT NULL AS s, (a = c) IS NULL AS u FROM t",
     "EQ": "SELECT a = c AS r, b = 'x' AS s FROM t",
     "NEQ": "SELECT a <> c AS r FROM t",
     "NullSafeEQ": "SELECT a <=> c AS r FROM t",
@@ -171,6 +171,15 @@ def test_spark_has_no_generated_lift_yet() -> None:
         "SELECT count() AS n FROM t",
         # A TINYINT: Spark widens `n + 100`, DuckDB's literal rule would not.
         "SELECT n + 100 AS r FROM s",
+        # Spark binds its predicates looser than a comparison, SQLGlot
+        # tighter (SG-14): `(p = p) IS NULL` to Spark, `p = (p IS NULL)` here.
+        "SELECT p = p IS NULL AS r FROM t",
+        "SELECT p <> p IS TRUE AS r FROM t",
+        "SELECT p = p IN (true, false) AS r FROM t",
+        "SELECT p = p NOT IN (true) AS r FROM t",
+        "SELECT p IS DISTINCT FROM p = p AS r FROM t",
+        "SELECT p <=> p IS NULL AS r FROM t",
+        "SELECT a FROM t WHERE p = p IS NULL",
     ],
 )
 def test_refused(query: str) -> None:

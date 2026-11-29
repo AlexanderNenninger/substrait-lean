@@ -103,6 +103,22 @@ def holds_opaque(t: Any) -> bool:
     return False
 
 
+def nested_names(t: Any) -> int:
+    """How many names the Substrait type `t` adds to a `NamedStruct`'s
+    `names` after its own: the fields of a struct (and theirs), and those of
+    a struct inside a list or map, depth first."""
+    if not isinstance(t, dict) or len(t) != 1:
+        return 0
+    ((kind, body),) = t.items()
+    if kind == "struct":
+        return sum(1 + nested_names(c) for c in body.get("types", []))
+    if kind == "list":
+        return nested_names(body.get("type"))
+    if kind == "map":
+        return nested_names(body.get("key")) + nested_names(body.get("value"))
+    return 0
+
+
 def type_kind(t: Any) -> tuple[str, Any] | None:
     """A Substrait type as a kind and its payload, `None` for one Lean does
     not write:
