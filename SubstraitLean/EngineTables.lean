@@ -29,7 +29,7 @@ namespace Substrait
 
 /-- DuckDB's tables under its default settings, as the reports read them. -/
 def duckdbRows : EngineProfile :=
-  { table := Profile.duckdb.table {}, obs := withReruns Profile.duckdb.obs,
+  { table := Profile.duckdb.table {}, obs := withReruns Profile.duckdb.obs, reruns := Profile.duckdb.reruns,
     shims := Profile.duckdb.shimCosts,
     -- `log(b, x)` is two libm calls and a division: the reference's own formula is 2.5 ulp
     -- from exact, DuckDB's 2 (`duckdb-ulp-libm`).
@@ -37,7 +37,7 @@ def duckdbRows : EngineProfile :=
 
 /-- Polars' tables, as the reports read them. -/
 def polarsRows : EngineProfile :=
-  { table := Profile.polars.table, obs := withReruns Profile.polars.obs,
+  { table := Profile.polars.table, obs := withReruns Profile.polars.obs, reruns := Profile.polars.reruns,
     shims := Profile.polars.shimCosts, executes := "streaming",
     -- `ln x / ln b`: within 2.1 ulp for `log10` and `log2` of the exact `ln x / ln b`
     -- (`polars-ulp-libm`), plus the reference's 2; `log(b, x)` is the reference's formula twice.
@@ -45,7 +45,7 @@ def polarsRows : EngineProfile :=
 
 /-- Spark's tables, as the reports read them. -/
 def sparkRows : EngineProfile :=
-  { table := Profile.spark.table, obs := withReruns Profile.spark.obs,
+  { table := Profile.spark.table, obs := withReruns Profile.spark.obs, reruns := Profile.spark.reruns,
     shims := Profile.spark.shimCosts, executes := "batch",
     -- Java's functions, not the reference's `libm` (`spark-ulp-libm`, ruling 132):
     -- S + R for `fp64`, `sin`, `cos` and `tan` guarded to `|x| ≤ 2²⁰` (`Epsilon.trigArgMax`).
@@ -53,6 +53,21 @@ def sparkRows : EngineProfile :=
     elemUlps := [("ln", 1.0 + 1.0), ("log10", 1.0 + 2.0), ("log2", 2.5 + 2.5), ("logb", 3.0 + 2.5),
       ("sin", 1.0 + 1.0), ("cos", 1.0 + 1.0), ("tan", 1.0 + 3.0),
       ("asin", 1.0 + 1.0), ("acos", 1.0 + 1.0), ("atan", 1.0 + 1.0)] }
+
+-- What reruns give, as the rerun check reads it (`EngineProfile.rerunAt?`, ruling 291): a
+-- group's statement over the option-wide row's, the option-wide row's where the group has none.
+#guard (sparkRows.rerunAt? "agg.order" "zero_sign").map (·.1) == some (.upTo Obs.exact)
+#guard (sparkRows.rerunAt? "fp.div" "zero_sign").map (·.1) == some (.upTo Obs.exact)
+#guard (duckdbRows.rerunAt? "win.agg" "window_sum_algo").map (·.1) ==
+  some (.upTo { floats := .within "plan" })
+#guard (polarsRows.rerunAt? "win.agg" "window_sum_algo").map (·.1) == some (.upTo Obs.exact)
+#guard (polarsRows.rerunAt? "agg.stat" "stat_degenerate").map (·.1) == some RerunStmt.«open»
+#guard (polarsRows.rerunAt? "cmp" "zero_sign").map (·.1) == some (.upTo Obs.exact)
+-- Polars's zero signs are the same on every run, after the shims its lowering always writes
+-- (`docs/trusted-base.md`), as are Spark's `MIN` and `MAX` after its writer's `+ 0.0`.
+#guard (polarsRows.rerunAt? "agg.order" "zero_sign").map (·.1) == some (.upTo Obs.exact)
+#guard (polarsRows.rerunAt? "fp.div" "zero_sign").map (·.1) == some (.upTo Obs.exact)
+#guard (polarsRows.rerunAt? "fp.arith" "zero_sign").map (·.1) == some (.upTo Obs.exact)
 
 /-- The tables of this repository's engines, as the reports read them. Each
 engine's rows are written once here; the registry (`builtinEntries`,

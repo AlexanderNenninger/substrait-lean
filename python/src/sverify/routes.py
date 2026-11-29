@@ -1146,6 +1146,12 @@ def _rerun_problem(engine: str, p: Mapping[str, Any], report: Report, required: 
             f"{where}: two runs on {engine} agree only up to {from_json(p['observed'])}, and a "
             f"rerun must reproduce its {', '.join(p['components'])} ({required})"
         )
+    if code == "rerun_open":
+        return (
+            f"{where}: a rerun on {engine} may give another kind of value (NULL or NaN against "
+            f"a number), which no lens absorbs{_cited(p.get('facts'))}; rule the case out with "
+            "a precondition, or run on another engine"
+        )
     want = str(required.floats) if isinstance(required.floats, Within) else "exact doubles"
     if code == "unbounded":
         why = f" ({p['why']})" if p.get("why") else ""

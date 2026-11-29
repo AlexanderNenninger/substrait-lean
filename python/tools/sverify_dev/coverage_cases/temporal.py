@@ -46,7 +46,7 @@ CASES: list[Case] = [
     ),
     case(
         "time",
-        "date - date",
+        "date - date",  # IB-15
         V,
         lambda: t.filter(t.ts.date() - DAY0 > ibis.interval(days=3)),
     ),

@@ -3,20 +3,25 @@ with NULLs and edge values, where the reference gives a value, give Ibis's DuckD
 value too, on Lean and on DuckDB running the written plan.
 
 A seeded, small differential: a plan the checker refuses, or one the reference raises on
-(D74 lets Ibis give a value there), is skipped. The expressions leave out exactly D74's two
+(D74 lets Ibis give a value there), is skipped. The expressions leave out D74's first two
 listed exceptions: no cast of a double or decimal to an integer (R9, D54), and `//` only of
-operands below 2⁵³ in magnitude (ruling 294), which a test of its own covers at the edge."""
+operands below 2⁵³ in magnitude (ruling 294). The third, a decimal `+`, `-` or `*` where Ibis
+on DuckDB raises (ruling 297), is the one skip of a case where the reference gives a value;
+any other raise of Ibis on DuckDB alone fails. Tests of their own cover `//` and the decimals
+at the edge."""
 
 import datetime as dt
 import json
 import math
 import random
+import re
 import subprocess
 from decimal import Decimal as D
 from typing import Any
 
 import duckdb
 import ibis
+import ibis.expr.operations as ops
 import pyarrow as pa
 import pytest
 
@@ -53,7 +58,7 @@ def _table(rng: random.Random) -> pa.Table:
             "d": pa.array(
                 [
                     None if v is None else D(f"{v}e-2")
-                    for v in pick([0, 1, -1, 10**9 - 1], lambda: rng.randint(-9999, 9999))
+                    for v in pick([0, 1, -1, 10**10 - 1], lambda: rng.randint(-9999, 9999))
                 ],
                 pa.decimal128(10, 2),
             ),
@@ -108,6 +113,8 @@ def _expr(rng: random.Random, ty: str, depth: int) -> Any:
             lambda: ibis.least(a(), a()),
         ],
         "dec": [
+            lambda: a() * a(),
+            lambda: a() * 2,
             lambda: a() + a(),
             lambda: a() - a(),
             lambda: -a(),
@@ -159,6 +166,23 @@ def _shape(rng: random.Random) -> Any:
     return T.group_by("g").aggregate(r=getattr(e, agg)())
 
 
+#: What Ibis on DuckDB raises on a decimal `+`, `-` or `*` where the reference gives the exact
+#: result (D74's third exception, ruling 297): its own result cast (IB-6), or DuckDB's
+#: 18-digit product (duckdb-decimal-arith).
+RULING_297 = (
+    "Decimal value does not fit in precision",
+    "Rescaling Decimal value would cause data loss",
+    "Overflow in multiplication of DECIMAL(18)",
+)
+
+
+def _ruling_297(expr: Any, err: Exception) -> bool:
+    """Whether `err` is one of D74's third exception's, raised by an expression that holds a
+    decimal `+`, `-` or `*`."""
+    arith = expr.op().find((ops.Add, ops.Subtract, ops.Multiply))
+    return any(n.dtype.is_decimal() for n in arith) and any(m in str(err) for m in RULING_297)
+
+
 def _rows(t: pa.Table) -> list[tuple]:
     return [tuple(r.values()) for r in t.to_pylist()]
 
@@ -192,12 +216,7 @@ def test_the_ibis_frontend_gives_ibis_on_duckdbs_values(seed):
     except Exception:  # noqa: BLE001 - Ibis itself refuses the combination
         pytest.skip("Ibis builds no such expression")
     data = _table(random.Random(10_000 + seed))
-    con = duckdb.connect()
-    con.register("t", data)
-    try:
-        want = _rows(ibis.duckdb.from_connection(con).to_pyarrow(expr))
-    except (duckdb.Error, OverflowError):
-        pytest.skip("Ibis on DuckDB raises, or gives a date past Python's")
+    # The reference first: where it gives a value, Ibis on DuckDB must give it too.
     try:
         plan = to_substrait_json(expr)
         lean = _rows(
@@ -208,6 +227,14 @@ def test_the_ibis_frontend_gives_ibis_on_duckdbs_values(seed):
         )
     except (Unsupported, LeanRaised, subprocess.CalledProcessError):
         pytest.skip("refused, or the reference raises")
+    con = duckdb.connect()
+    con.register("t", data)
+    try:
+        want = _rows(ibis.duckdb.from_connection(con).to_pyarrow(expr))
+    except (duckdb.Error, OverflowError, pa.ArrowInvalid) as err:
+        if _ruling_297(expr, err):
+            pytest.skip("Ibis on DuckDB raises on a decimal + - * (D74, ruling 297)")
+        pytest.fail(f"Ibis on DuckDB raises where the reference gives {lean}: {err}")
     assert _bag(lean) == _bag(want), ibis.to_sql(expr, dialect="duckdb")
     ran = _rows(duckdb_engine.run(written_plan(plan), {"t": data}))
     assert _bag(ran) == _bag(want), ibis.to_sql(expr, dialect="duckdb")
@@ -265,3 +292,40 @@ def test_floor_division_is_ibis_on_duckdbs_below_two_to_the_53_and_exact_past_it
     small = [i for i, (a, b) in enumerate(rows) if abs(a) < 2**53 and abs(b) < 2**53]
     assert [ibis_r[i] for i in small] == [lean[i] for i in small]
     assert ibis_r[rows.index((2**53, 2**53 + 1))] == 1 and lean[rows.index((2**53, 2**53 + 1))] == 0
+
+
+def test_decimal_arithmetic_is_ibis_on_duckdbs_where_it_gives_a_value_and_exact_where_it_raises():
+    """D74's third exception (ruling 297): a decimal sum, difference or product that fits Ibis's
+    type for it (`decimal(15,2)` here, its operands' highest-precedence type) is the same on Ibis
+    on DuckDB, on Lean and on DuckDB running the written plan. Past that type Ibis's own result
+    cast raises (IB-6), and past 18 digits DuckDB's product does; the frontend gives the exact
+    result, a product at scale s₁ + s₂."""
+    t = ibis.table({"d": "decimal(15,2)"}, name="t")
+    exprs = {"d * d": t.d * t.d, "d + d": t.d + t.d, "1 - d": 1 - t.d, "-d": -t.d}
+    big = D("9999999999999.99")
+    cases = [  # (expression, d, the exact result, what Ibis on DuckDB raises or None)
+        ("d * d", D("2.00"), D("4.0000"), None),
+        ("d * d", D("3000000.00"), D("9000000000000.0000"), None),
+        ("d + d", D("2.00"), D("4.00"), None),
+        ("1 - d", D("2.00"), D("-1.00"), None),
+        ("-d", -big, big, None),
+        ("d * d", D("12.34"), D("152.2756"), "Rescaling Decimal value would cause data loss"),
+        ("d + d", -big, 2 * -big, "Decimal value does not fit in precision 15"),
+        ("1 - d", -big, 1 + big, "Decimal value does not fit in precision 15"),
+        ("d * d", D("30000000.00"), D("900000000000000.0000"), RULING_297[2]),
+    ]  # fmt: skip
+    for name, d, exact, raises in cases:
+        data = pa.table({"d": pa.array([d], pa.decimal128(15, 2))})
+        expr = t.select(r=exprs[name])
+        plan = to_substrait_json(expr)
+        (lean,) = lean_values(json.dumps(inline_tables(json.loads(plan), {"t": [(d,)]})))
+        (ran,) = _rows(duckdb_engine.run(written_plan(plan), {"t": data}))
+        assert lean[0] == ran[0] == exact, (name, d)
+        con = duckdb.connect()
+        con.register("t", data)
+        if raises is None:
+            (got,) = _rows(ibis.duckdb.from_connection(con).to_pyarrow(expr))
+            assert got[0] == exact, (name, d)
+        else:
+            with pytest.raises((duckdb.Error, pa.ArrowInvalid), match=re.escape(raises)):
+                ibis.duckdb.from_connection(con).to_pyarrow(expr)

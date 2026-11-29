@@ -487,3 +487,16 @@ end Substrait.Examples
 #print axioms Substrait.FloatCode.ofDecimal_zero
 #print axioms Substrait.Expr.mayIssues_sound
 #print axioms Substrait.Text.Find.findFrom_eq_fast
+-- stat_degenerate's scope (ruling 295): the extra's NaN, the CORR guard's tie
+-- to equal values, and the theorems that now unfold the NULL branch's names.
+#print axioms Substrait.varOf_one_nonFinite
+#print axioms Substrait.Stat.nanGuard_one_nonFinite
+#print axioms Substrait.corrNull_iff
+#print axioms Substrait.varOf_perm
+#print axioms Substrait.covOf_perm
+#print axioms Substrait.corrOf_perm
+#print axioms Substrait.Stat.nanGuard_varStat
+#print axioms Substrait.Measure.abs_sound
+#print axioms Substrait.LinearAgg.varState_sound
+#print axioms Substrait.LinearAgg.covState_sound
+#print axioms Substrait.LinearAgg.corrState_sound

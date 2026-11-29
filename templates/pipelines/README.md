@@ -87,7 +87,7 @@ as the control plane for pull requests, checks, approvals and alerts. Your
 bucket on S3, R2, GCS, Azure or MinIO is reached through OIDC with
 short-lived credentials, switched by the repository variables
 `SVERIFY_STORE` and `SVERIFY_BUCKET`. Same workflows, same catalog.
-[`docs/for-enterprise.md`](docs/for-enterprise.md) has the setup, and the
+[The enterprise guide](docs/for-enterprise.md) has the setup, and the
 variants coming next: AWS, Google Cloud and Azure end to end, and the
 refresh as a job in your cloud next to the bucket (`where: cloud-job` in
 [`refresh.yml`](.github/workflows/refresh.yml), once the sverify container
@@ -104,7 +104,7 @@ image exists, [#770](https://github.com/AlexanderNenninger/substrait-lean/issues
 - No long-lived key is stored for the cloud stores: the workflows log in
   through OIDC, and each environment's role reads the sources and writes
   only its stage
-  ([`docs/for-enterprise.md`](docs/for-enterprise.md#stages)).
+  ([the enterprise guide's stages](docs/for-enterprise.md#stages)).
 - A Claude Code session holds no lake credentials and reads only public
   sources while it probes.
 

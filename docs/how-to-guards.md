@@ -92,5 +92,8 @@ and `run` refuses this batch, whose second row has `n = 0`, with a
 `PreconditionError`. Guard the operation itself,
 `ibis.cases((_.n != 0, _.total // _.n))`, and no precondition is needed.
 A constant subexpression that raises, such as `1 // 0 = 1` in a later
-`WHEN`, makes the whole plan raise on any data, since DuckDB evaluates it
-while it plans the query.
+`WHEN`, makes the whole plan raise on any data, as Polars does: it
+evaluates a constant `when` branch once for the query, so it raises even
+where no row takes it
+([polars-raising-constant](../engines/polars/facts/polars-raising-constant.json)).
+DuckDB 2.0.0 raised too ([DD-7](../upstream/bugs/DD-7.json), fixed in 2.0.1).

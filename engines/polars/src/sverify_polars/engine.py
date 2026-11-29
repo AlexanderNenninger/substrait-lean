@@ -2191,6 +2191,8 @@ class Measure:
     filter: Val | None
     #: `collect`'s order: key, descending, NULLs last.
     sorts: tuple[tuple[Val, bool, bool], ...] = ()
+    #: `concat`'s separator.
+    sep: str = ""
 
     @property
     def vals(self) -> list[Val]:
@@ -2202,6 +2204,8 @@ class Measure:
             return pl.Int64
         if self.fn == "collect":
             return pl.List(materialize(self.arg.dtype))
+        if self.fn == "concat":
+            return pl.String
         if self.fn in ("var_samp", "var_pop", "std_samp", "std_pop"):
             return pl.Float64
         if self.fn in ("dsum", "davg"):
@@ -2223,11 +2227,18 @@ class Measure:
         return a if self.filter is None else pl.when(is_true(self.filter.expr)).then(a)
 
     def result(self, values: pl.Expr) -> pl.Expr:
-        """`ARRAY_AGG`, the one measure without a native aggregation: the
-        group's list of values, NULL for no values (Polars's list is empty).
-        Every other measure is `native`'s."""
-        assert self.fn == "collect", self.fn
-        return pl.when(values.list.len() == 0).then(None).otherwise(values)
+        """`ARRAY_AGG`, `STRING_AGG`, `FIRST` and `LAST`, the measures without
+        a native aggregation, from the group's list of values in their sort
+        order, NULLs dropped (`Measure.eval`): the list, its values joined by
+        the separator, or its first or last value (`AggFn.pick`). NULL for no
+        values (Polars's list is empty). Every other measure is `native`'s."""
+        if self.fn == "first":
+            return values.list.first().cast(self.dtype)
+        if self.fn == "last":
+            return values.list.last().cast(self.dtype)
+        assert self.fn in ("collect", "concat"), self.fn
+        out = values if self.fn == "collect" else values.list.join(self.sep)
+        return pl.when(values.list.len() == 0).then(None).otherwise(out)
 
     def native(self, name: str) -> NativeAgg | None:
         """The measure as Polars's own aggregation of the column `name` (the
@@ -2236,7 +2247,7 @@ class Measure:
         aggregated column `r` of the same name. None for `ARRAY_AGG`, whose
         list `result` reads."""
         v = r = pl.col(name)
-        if self.fn == "collect":
+        if self.fn in _LISTED:
             return None
         if self.distinct:
             # `dedup` by `Value` equality: one zero and one NaN for doubles.
@@ -2346,6 +2357,8 @@ class Measure:
 #: The aggregates whose algorithm the profile states for the streaming engine
 #: only (`sum_order`, `stat_algo`): refused beside a list in one grouping,
 #: which Polars runs on the in-memory engine.
+#: The measures read from the group's list of values (`Measure.result`).
+_LISTED = frozenset({"collect", "concat", "first", "last"})
 _STREAMED_ONLY = frozenset({"fsum", "avg", "var_samp", "var_pop", "std_samp", "std_pop"})
 
 
@@ -2432,14 +2445,27 @@ class Windows:
     - `FIRST_VALUE`, `LAST_VALUE`, `NTH_VALUE`: the value at a position.
     """
 
-    def __init__(self, lf: pl.LazyFrame, dtypes: list[DType], part: list[pl.Expr], sort: list):
+    def __init__(
+        self,
+        lf: pl.LazyFrame,
+        dtypes: list[DType],
+        part: list[pl.Expr],
+        sort: list,
+        *,
+        restore: bool = True,
+    ):
         self.lf, self.dtypes, self.part, self.sort = lf, dtypes, part, sort
         self.temps: list[str] = []
         self.issues: list[Issue] = []
         self.frames: dict[tuple, tuple[pl.Expr, pl.Expr, pl.Expr]] = {}
         self.order: pl.Expr | None = None
         if part:
-            (self.order,) = self.put(running_index())
+            # `restore`: the input's order comes back at the end, which only
+            # `rows="sequence"` reads. The partition sort keeps the key sort's
+            # order either way: it is the node's one arrangement of the ties,
+            # which every function of the node reads (`Rel.Allowed`'s window).
+            if restore:
+                (self.order,) = self.put(running_index())
             self.lf = self.lf.sort(part, maintain_order=True)
         (self.g,) = self.put(running_index())
         if part:
@@ -2703,6 +2729,11 @@ class Translator:
         rows: Literal["sequence", "multiset"] = "sequence",
     ):
         self.rows = rows
+        self.sequence = rows == "sequence"
+        """Give `Rel.eval`'s row order. Under `"multiset"` the joins, sorts,
+        `DISTINCT`s and windows leave it open, as `Rel.Allowed` does (ruling 300
+        Q4): no stable sort, no `maintain_order`, no sort to restore an order."""
+        self.join_order: Literal["left_right", "none"] = "left_right" if self.sequence else "none"
         _support.check(plan, "Polars", Unsupported)
         self.functions = _plan_read.function_names(plan, Unsupported)
         self.tables = tables
@@ -2906,7 +2937,7 @@ class Translator:
             out.append(materialize(t))
         lf = lf.with_columns(new)
         if framed:
-            win = Windows(lf, dtypes + out, keys, self.sort_specs(ex, sorts))
+            win = Windows(lf, dtypes + out, keys, self.sort_specs(ex, sorts), restore=self.sequence)
             outs = {o: win.value(f).cast(f.dtype) for o, f in framed}
             win.lf = self.guard(win.lf, [Val(pl.lit(None), pl.Null, tuple(win.issues))])
             lf = win.finish(outs)
@@ -2991,7 +3022,12 @@ class Translator:
             nulls_last.append(d[1])
         if not by:
             return lf
-        return lf.sort(by, descending=desc, nulls_last=nulls_last, **shims.tie_order())
+        return lf.sort(
+            by,
+            descending=desc,
+            nulls_last=nulls_last,
+            **(shims.tie_order() if self.sequence else {}),
+        )
 
     def sort(self, r: dict) -> Frame:
         """`Rel.orderBy`."""
@@ -3029,7 +3065,7 @@ class Translator:
         # evaluated on every input row (`Rel.HasIssue`).
         lf = self.guard(lf, [*groups, *(v for m in ms for v in m.vals)])
         keys = [f"__sv_g{k}" for k in range(len(groups))]
-        multiset = self.rows == "multiset"
+        multiset = not self.sequence
         lf = lf.with_columns(
             [ordered(g.expr, g.dtype).alias(k) for g, k in zip(groups, keys, strict=True)]
             + (
@@ -3109,7 +3145,9 @@ class Translator:
 
     @staticmethod
     def distinct(lf: pl.LazyFrame, dtypes: list[DType]) -> Frame:
-        """`dedup`: the first of each set of equal rows, in order."""
+        """`dedup`: the first of each set of equal rows, in order. Under
+        `rows="multiset"` too: on homelab `keep="any"` without the order was
+        slower (`scripts/bench_ordinal.py`)."""
         n = len(dtypes)
         keys = [f"__sv_key{i}" for i in range(n)]
         return (
@@ -3129,12 +3167,18 @@ class Translator:
         an optional `FILTER`."""
         m = j.get("measure", {})
         name = ex.function(m.get("functionReference"))
-        if m.get("sorts") and name != "array_agg":
+        if m.get("sorts") and name not in ("array_agg", "string_agg", "first", "last"):
             raise Unsupported(f"ordered aggregates are not supported: {name}")
         invocation = m.get("invocation", "AGGREGATION_INVOCATION_ALL")
         if invocation not in ("AGGREGATION_INVOCATION_ALL", "AGGREGATION_INVOCATION_DISTINCT"):
             raise Unsupported(f"unsupported aggregate invocation {invocation}")
         args = [a["value"] for a in m.get("arguments", [])]
+        sep = None
+        if name == "string_agg" and len(args) == 2:
+            # A constant separator (`Parse.parseMeasure`, #55).
+            sep = args.pop().get("literal", {}).get("string")
+            if sep is None:
+                raise Unsupported("string_agg needs a constant separator")
         if len(args) != 1:
             raise Unsupported(f"{name} takes one argument in Lean's written form")
         arg = ex(args[0])
@@ -3171,6 +3215,10 @@ class Translator:
             fn = "f" + name
         elif name == "array_agg" and t in (pl.Int64, pl.Float64, pl.String, pl.Boolean):
             fn = "collect"
+        elif name in ("first", "last"):
+            fn = name
+        elif name == "string_agg" and sep is not None and t in (pl.String, pl.Null):
+            fn = "concat"
         elif name in ("bit_and", "bit_or", "bit_xor") and t == pl.Int64:
             fn = name
         if fn is None:
@@ -3180,7 +3228,7 @@ class Translator:
             for s in m.get("sorts", [])
         ]
         distinct = invocation == "AGGREGATION_INVOCATION_DISTINCT"
-        return Measure(fn, arg, distinct, cond, tuple(sorts))
+        return Measure(fn, arg, distinct, cond, tuple(sorts), sep or "")
 
     @staticmethod
     def column(ex: Exprs, j: dict) -> Val:
@@ -3197,14 +3245,15 @@ class Translator:
 
     def cross(self, r: dict) -> Frame:
         left, right, dtypes, _ = self.pair(r)
-        return left.join(right, how="cross", maintain_order="left_right"), dtypes
+        return left.join(right, how="cross", maintain_order=self.join_order), dtypes
 
     def join(self, r: dict) -> Frame:
         """`Rel.join`, and `Rel.semi` for semi and anti joins. Equalities
         between a left and a right column become hash-join keys with NULLs
         never matching (`nulls_equal=False`, as `isTrue (eq NULL _)` is
         false); the rest of the condition filters the matches. Row indices
-        restore `Rel.eval`'s order."""
+        tie each match to its left row, and under `rows="sequence"` restore
+        `Rel.eval`'s order."""
         how = {
             "JOIN_TYPE_INNER": "inner",
             "JOIN_TYPE_LEFT": "left",
@@ -3241,10 +3290,10 @@ class Translator:
                 how="inner",
                 nulls_equal=False,
                 coalesce=False,
-                maintain_order="left_right",
+                maintain_order=self.join_order,
             )
         else:
-            matches = left.join(right, how="cross", maintain_order="left_right")
+            matches = left.join(right, how="cross", maintain_order=self.join_order)
         if rest:
             # The rest of the condition, as one `and3` evaluated on every match.
             conds = [ex(c) for c in rest]
@@ -3258,6 +3307,9 @@ class Translator:
         if how in ("semi", "anti"):
             # `Rel.semi`: the left rows with (`anti`: without) a match, in order.
             left_cols = [col(i) for i in range(n)]
+            if not self.sequence:
+                kept = left.join(matches.select(_LEFT).unique(), on=_LEFT, how=how)
+                return kept.select(left_cols), dtypes[:n]
             kept = left.join(
                 matches.select(_LEFT).unique(), on=_LEFT, how=how, maintain_order="left"
             )
@@ -3274,8 +3326,10 @@ class Translator:
                 matches.select(_LEFT, _RIGHT, *right_cols),
                 on=_LEFT,
                 how="left",
-                maintain_order="left_right",
+                maintain_order=self.join_order,
             )
+        if not self.sequence:
+            return matches.select(cols), dtypes
         ordered_rows = matches.sort([_LEFT, _RIGHT], nulls_last=True, maintain_order=True)
         return ordered_rows.select(cols), dtypes
 

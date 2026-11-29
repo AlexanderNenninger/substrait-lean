@@ -1,0 +1,32 @@
+{
+  "id": "IB-8",
+  "project": "ibis",
+  "kind": "bug",
+  "version": "12.0.0",
+  "status": "duplicate",
+  "status_note": "Reproduces on Ibis 12.0.0, the latest release. ibis-project/ibis#10029 (open) proposes characters for `length` across backends; `find` is not mentioned there, so a comment should add it.",
+  "upstream": [
+    "https://github.com/ibis-project/ibis/issues/10029"
+  ],
+  "summary": "Ibis's Polars backend compiles `length` to `str.len_bytes()` and `find` to a byte offset, so both count bytes on non-ASCII text, where DuckDB counts characters.",
+  "repro": "```python\nimport ibis\nt = ibis.memtable({'s': ['héllo']})\nfor be in ['duckdb', 'polars']:\n    print(be, ibis.connect(f'{be}://').execute(t.select(n=t.s.length(), f=t.s.find('l'))).values.tolist())\n# duckdb [[5, 2]]   polars [[6, 3]]\n```",
+  "handling": "Not reached by sverify, which translates to Polars itself; `python/tests/test_backend_semantics.py` pins the behaviour.",
+  "found_by": "the upstream-bug sweep of 2026-11-29: issue #1484 (round 8, the Ibis differential) and python/tests/test_backend_semantics.py",
+  "issues": [
+    1484
+  ],
+  "files": [
+    "python/tests/test_backend_semantics.py"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "ibis-framework": "12.0.0",
+        "duckdb": "2.0.1",
+        "polars": "2.1.0"
+      },
+      "note": "the repro above, against Ibis's DuckDB backend"
+    }
+  ]
+}

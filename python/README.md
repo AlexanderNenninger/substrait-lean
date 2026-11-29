@@ -12,10 +12,10 @@ DuckDB, Polars and Spark.
 
 It finds the bugs that tests on sample data miss:
 
-* A duplicate that arrives late, or a payment that is reversed, in an incremental job ([the tour's first notebook](https://molab.marimo.io/github/AlexanderNenninger/substrait-lean/blob/published/notebooks/01_duplicate_payments.py)).
-* Ties and NaN readings that change a window's result, and SQL that only runs alike on some engines ([second notebook](https://molab.marimo.io/github/AlexanderNenninger/substrait-lean/blob/published/notebooks/02_sensor_alerts.py)).
-* A dbt test on a point-in-time join to a type-2 dimension, proved as a contract, and the promises a left join's NULL padding breaks ([third notebook](https://molab.marimo.io/github/AlexanderNenninger/substrait-lean/blob/published/notebooks/03_orders_mart.py), [what a left join keeps](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/proved-theorems.md#contracts)).
-* Division by zero, integer overflow and bad casts ([the runtime-error theorems](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/proved-theorems.md#runtime-errors)).
+- A duplicate that arrives late, or a payment that is reversed, in an incremental job ([the tour's first notebook](https://molab.marimo.io/github/AlexanderNenninger/substrait-lean/blob/published/notebooks/01_duplicate_payments.py)).
+- Ties and NaN readings that change a window's result, and SQL that only runs alike on some engines ([the tour's second notebook](https://molab.marimo.io/github/AlexanderNenninger/substrait-lean/blob/published/notebooks/02_sensor_alerts.py)).
+- A dbt test on a point-in-time join to a type-2 dimension, proved as a contract, and the promises a left join's NULL padding breaks ([the tour's third notebook](https://molab.marimo.io/github/AlexanderNenninger/substrait-lean/blob/published/notebooks/03_orders_mart.py), [what a left join keeps](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/proved-theorems.md#contracts)).
+- Division by zero, integer overflow and bad casts ([the runtime-error theorems](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/proved-theorems.md#runtime-errors)).
 
 [How sverify compares](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/comparison.md) with dbt tests, Great Expectations, Soda and data contracts says what it does not do.
 
@@ -76,10 +76,10 @@ In CI, `sverify check pipelines/orders.py` proves every transform and node in th
 
 ## Go on from here
 
-* [Getting started](https://alexandernenninger.github.io/substrait-lean/examples/examples.html), ten steps from a first contract to Substrait's own semantics, and [the tour](https://github.com/AlexanderNenninger/substrait-lean/tree/main/notebooks), three guides that run locally with `uvx marimo edit --sandbox notebooks`.
-* [The how-to pages](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/tasks.md), one task each, and [what sverify proves](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/what-sverify-proves.md).
-* [The site](https://alexandernenninger.github.io/substrait-lean/): the API reference of the released version, the [ledgers](https://alexandernenninger.github.io/substrait-lean/ledgers/) of upstream bugs and engine facts, and [skills](https://alexandernenninger.github.io/substrait-lean/skills.html) for coding agents.
-* [Status](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/stability.md#status) and the [repository](https://github.com/AlexanderNenninger/substrait-lean), to work on sverify.
+- [Getting started](https://alexandernenninger.github.io/substrait-lean/examples/examples.html), ten steps from a first contract to Substrait's own semantics, and [the tour](https://github.com/AlexanderNenninger/substrait-lean/tree/main/notebooks), three guides that run locally with `uvx marimo edit --sandbox notebooks`.
+- [The how-to pages](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/tasks.md), one task each, and [what sverify proves](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/what-sverify-proves.md).
+- [The site](https://alexandernenninger.github.io/substrait-lean/): the API reference of the released version, the [ledgers](https://alexandernenninger.github.io/substrait-lean/ledgers/) of upstream bugs and engine facts, and [skills](https://alexandernenninger.github.io/substrait-lean/skills.html) for coding agents.
+- [Status](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/stability.md#status) and the [repository](https://github.com/AlexanderNenninger/substrait-lean), to work on sverify.
 
 ## License
 

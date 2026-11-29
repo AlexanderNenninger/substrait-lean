@@ -4,9 +4,9 @@ Sverify's guarantees are theorems of the Lean project in
 [`core/`](../core) (the reference's semantics),
 [`engines/`](../engines) (what every engine shares),
 [`SubstraitLean/`](../SubstraitLean) and
-[`float-bounds/`](../float-bounds). This page names the theorems each
-guarantee rests on, what each of them assumes, and the one job of every
-module. [How it works](how-it-works.md) explains the checks in prose.
+[`float-bounds/`](../float-bounds). Each guarantee is listed with the
+theorems it rests on and what each of them assumes, and each module with its
+one job. [How it works](how-it-works.md) explains the checks in prose.
 
 The theorems of the contract family have a page each, with an example you
 can run: [theorem cards](theorems/README.md).
@@ -19,7 +19,7 @@ the checker's internals, are in one file:
 
 Each theorem below is stated over one layer of the semantics, named in the
 Layer column: `eval`, `Rel.eval`'s result
-([reference-semantics.md](reference-semantics.md)); `OrderAllowed`, every
+([the reference semantics](reference-semantics.md)); `OrderAllowed`, every
 row order the reference allows; `Allowed`, every result `Rel.Allowed`
 allows; `AllowedP`, a profile's allowed results; `Bags`, results as
 multisets; `Equiv` and `Near`, results equal up to an observation or within a
@@ -142,7 +142,7 @@ contract's preconditions.
 | Every summation order the engines' facts record adds integers with `Σ \|xᵢ\| ≤ 2⁵³` exactly, under `StdModel.ExactInts` (D35, amended 2026-11-19) | the reals (`float-bounds/`) | `StdModel.Summed.int_exact`, `StdModel.kahan_int`, `StdModel.TreeSum.int_exact` | `float-bounds/FloatBounds/IntExact.lean` |
 | Sharded double sums are near the sequential sum | the reals (`float-bounds/`) | `StdModel.sharded_near`, `StdModel.sharded_avg_near` | `float-bounds/FloatBounds/Shard.lean` |
 | A group's double sum, in any order an engine adds, is within `(γₙ + u) · Σ(\|xᵢ\| + tiny)` of the reference's; a group passing the engine-computed check `\|fl(v − t)\| > fl(cₙ · fl(A + n · tiny))` is farther than twice that from `t`, so every evaluation of its sum lies on the reference's side of `t` | the reals (`float-bounds/`) | `StdModel.epsilon_group`, `StdModel.mag_le_absSummed`, `StdModel.check_sound`, `margin_sound`, `StdModel.margin_check`, `StdModel.epsilon_group_avg`, `StdModel.check_sound_avg`, `StdModel.margin_check_avg` | `float-bounds/FloatBounds/Margin.lean` |
-| A sink's refreshes, with crashes, late writes of crashed processes, lost acknowledgements, racing writers, other applications' commits and deploys, never apply a change to a table it was not computed from, and the sink's record names its table. A change lands only on the node's newest commit, adjacent commits of one plan are of strictly later versions, a restarted process resumes from the record and never rewrites it in full, and every table and record an observer sees is one a failure-free run reaches. Once the environment is quiet (no source change, deploy, foreign commit, crash or lost acknowledgement, and no write of a crashed process in flight), the processes' own steps reach the deployed plan's state of the source and keep it ([`Refresh.quiet`](theorems/refresh_quiet.md)). That the processes take those steps, the fairness half of convergence, is an assumption and not proved; the [chaos suite](../python/tests/chaos/) exercises it. They assume only that the state is reachable (`Reachable`), for a durable source and writers deciding as `Refresh.next` (`tests/test_refresh_next.py`). [refresh-findings.md](refresh-findings.md) lists what the protocol's model found | the refresh protocol | [`Refresh.no_corruption`](theorems/refresh_no_corruption.md), [`Refresh.record_describes_table`](theorems/refresh_record_describes_table.md), [`Refresh.read_is_head`](theorems/refresh_read_is_head.md), [`Refresh.monotone`](theorems/refresh_monotone.md), `Refresh.next_unchanged`, `Refresh.next_resumes`, `Refresh.no_needless_rewrite`, `Refresh.observable`, `Refresh.no_needless_rewrite_reachable`, `Refresh.quiet` | `Refresh.lean` |
+| A sink's refreshes, with crashes, late writes of crashed processes, lost acknowledgements, racing writers, other applications' commits and deploys, never apply a change to a table it was not computed from, and the sink's record names its table. A change lands only on the node's newest commit, adjacent commits of one plan are of strictly later versions, a restarted process resumes from the record and never rewrites it in full, and every table and record an observer sees is one a failure-free run reaches. Once the environment is quiet (no source change, deploy, foreign commit, crash or lost acknowledgement, and no write of a crashed process in flight), the processes' own steps reach the deployed plan's state of the source and keep it ([`Refresh.quiet`](theorems/refresh_quiet.md)). That the processes take those steps, the fairness half of convergence, is an assumption and not proved; the [chaos suite](../python/tests/chaos/) exercises it. They assume only that the state is reachable (`Reachable`), for a durable source and writers deciding as `Refresh.next` (`tests/test_refresh_next.py`). [the refresh protocol's findings](refresh-findings.md) lists what the protocol's model found | the refresh protocol | [`Refresh.no_corruption`](theorems/refresh_no_corruption.md), [`Refresh.record_describes_table`](theorems/refresh_record_describes_table.md), [`Refresh.read_is_head`](theorems/refresh_read_is_head.md), [`Refresh.monotone`](theorems/refresh_monotone.md), `Refresh.next_unchanged`, `Refresh.next_resumes`, `Refresh.no_needless_rewrite`, `Refresh.observable`, `Refresh.no_needless_rewrite_reachable`, `Refresh.quiet` | `Refresh.lean` |
 | The same holds for a source that cannot restore (`from_frame`, #988), whose versions count one process's reads and whose records carry the digest of the contents: no change is applied to a table it was not computed from, the record names the table, a change lands only on the newest commit, adjacent commits of one plan are of versions that do not go down and of other contents, and a restarted process resumes from the record and does not rewrite it. Once the environment is quiet (no source change, deploy, foreign commit, crash or lost acknowledgement) and no write of a crashed process is in flight, the processes' own steps reach the deployed plan's state of the source and keep it (`RefreshSnap.quiet`, the same fairness limit as `Refresh.quiet`). They assume only that the state is reachable (`Reachable`), for writers deciding as `RefreshSnap.next`. `python/tests/test_refresh_snapshot_next.py` runs each of its cases against `Sink._commit` | the refresh protocol | `RefreshSnap.no_corruption`, `RefreshSnap.record_describes_table`, `RefreshSnap.read_is_head`, `RefreshSnap.monotone`, `RefreshSnap.no_needless_rewrite`, `RefreshSnap.quiet`, and the witnesses `RefreshSnap.merge_reachable`, `RefreshSnap.zombie_reachable`, `RefreshSnap.lost_ack_reachable`, `RefreshSnap.conflict_replace_reachable` | `RefreshSnapshot.lean` |
 
 `Examples.lean` prints the axioms of the main theorems with
@@ -150,7 +150,7 @@ contract's preconditions.
 
 ## What is trusted
 
-[trusted-base.md](trusted-base.md) lists everything a result rests on that
+[The trusted base](trusted-base.md) lists everything a result rests on that
 the Lean kernel does not check: the project's axiom, its `opaque` and
 `implemented_by` constants, what tests cover and what nothing covers, each
 with what retires it. `python/tests/test_trusted_base.py` keeps it complete.
@@ -309,6 +309,8 @@ the guard. The modules below it import it as
 | `Lowering.lean` | Lowerings: tables of proved templates per engine profile; `round` and `ceil` without IEEE's `-0.0` (`Lowering.zeroTemplate_float`), for any profile |
 | `LoweringHint.lean` | The hints that tell the lowering search which template to try first |
 | `LoweringSearch.lean` | `generate_lowering`, the lowering search |
+| `LiftLemmas.lean` | What the reference gives for the functions a SQL lift reads, and the double codes' cases: the lemmas every surface's lift proofs rewrite with (#866) |
+| `LiftSearch.lean` | The lift search for any SQL surface (#866): `LiftSurface`, its entries and table, the proof tactic, and the generated modules' writer (`LiftGen`) |
 | `LoweringExport.lean` | A generated lowering's table as JSON (`substrait-check --lowering-table`), for every engine's table interpreter |
 | `LoweringRaises.lean` | A lowered plan raises only where the reference may (`Lowering.lowerRel_raises`, and `Lowering.lowerRel?_raises` for a partial table) |
 | `LoweringBounds.lean` | A one-sided entry is exact where the inputs' descriptions bound its operands (`Rel.ExactOnAB`, `Lowering.lowerRel?_raises_bounds`, ruling 296) |
@@ -349,7 +351,7 @@ build as the guard. The modules below import it as `Sverify.DuckDB.*`.
 | `DuckDB/LiftCache.lean` | The lift hints (generated) |
 | `DuckDB/AvgSet.lean` | DuckDB's `avg` of integers as the set of doubles `duckdb-avg-int` states (`DuckAgg.Allowed`): the model's value is in it (`DuckAgg.eval_allowed`), an integer mean is its one member (`DuckAgg.avgBigint_exact`), every member is near the model's value (`DuckAgg.avgBigint_near`), and so near every lifted aggregate's (`AggEntry.allowed_near`); every member within `DuckAgg.nearRel · 2⁻⁵³` of the plan's value, the band of D52's mark (`DuckAgg.avgBigint_nearRel`) |
 | `DuckDB/SumGuard.lean` | DuckDB's `SUM` and `AVG` of doubles as a guarded sum and the extremes: `SumGuard.agree` (it is the aggregate's value, for every group) and `SumGuard.noNan` (no measure has a domain error, #341) |
-| `DuckDB/LiftSearch.lean` | `generate_lift`, the lift search |
+| `DuckDB/LiftSearch.lean` | `generate_lift`: DuckDB's surface for the lift search (`duckSurface`), its proofs' simp sets and tactics |
 | `DuckDB/LiftRefines.lean` | The reference's lift refines DuckDB (#2008, D54): `DuckFn.reference_refines_duckdb`, `liftReference_refines_duckdb` |
 | `DuckDB/Lift.lean` | The lift's tables and their exports |
 | `DuckDB/Lift/Duckdb/*.lean`, `DuckDB/Lift/Reference/*.lean` | The lift's entries per semantics, one module per area (generated) |
@@ -471,7 +473,7 @@ build as the guard.
 ### `float-bounds/`
 
 A separate Lake project with Mathlib, which proves over the reals what the
-core trusts about doubles ([float-bounds.md](float-bounds.md)).
+core trusts about doubles ([float error bounds](float-bounds.md)).
 
 | Module | Job |
 |---|---|
@@ -520,5 +522,9 @@ regenerate it. Don't edit them by hand.
 
 A build only checks the generated entries, and only when `check_generated`
 is on (`Generated.lean`); CI turns it on whenever a Lean input changes. Both
-regeneration tasks cap Lean at 8 GB (the lowering's search peaks near 7 GB),
-so they run on homelab (`homelab-run`), past the laptop's memory rule.
+regeneration tasks cap Lean at 8 GB (`-M 8192`), so they run on homelab
+(`homelab-run`), past the laptop's memory rule. The DuckDB lowering's search
+alone last measured 7.1 GB ([ba91ba9cd](https://github.com/AlexanderNenninger/substrait-lean/commit/ba91ba9cd), 2026-11-10,
+before the Polars and Spark lowerings). On homelab, its regeneration with the
+checked build ran within 6.3 GB, a peak of the whole run (run a125600a,
+2026-11-29, [#2712](https://github.com/AlexanderNenninger/substrait-lean/pull/2712)).

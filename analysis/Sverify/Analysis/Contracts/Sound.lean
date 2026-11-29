@@ -454,7 +454,7 @@ theorem Measure.abs_sound {env : List AVal} {fs : List Fact} {grp : Relation}
     cases m.inputs grp with
     | nil => rfl
     | cons v vs =>
-      simp only [covOf]
+      simp only [covOf, covNull]
       split
       · rfl
       · split <;> exact ⟨_, rfl, Bound.mem_top _, rfl⟩
@@ -462,7 +462,7 @@ theorem Measure.abs_sound {env : List AVal} {fs : List Fact} {grp : Relation}
     cases m.inputs grp with
     | nil => rfl
     | cons v vs =>
-      simp only [AggFn.apply, corrOf]
+      simp only [AggFn.apply, corrOf, corrNull]
       split
       · rfl
       · split <;> exact ⟨_, rfl, Bound.mem_top _, rfl⟩
@@ -555,7 +555,7 @@ theorem Measure.abs_sound {env : List AVal} {fs : List Fact} {grp : Relation}
     cases m.inputs grp with
     | nil => rfl
     | cons v vs =>
-      simp only [AggFn.apply, varOf]
+      simp only [AggFn.apply, varOf, varNull]
       split
       · rfl
       · -- D30: NaN, a rounded square root, or a rounded non-negative quotient.

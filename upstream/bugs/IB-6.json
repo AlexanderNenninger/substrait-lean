@@ -1,0 +1,31 @@
+{
+  "id": "IB-6",
+  "project": "ibis",
+  "version": "12.0.0",
+  "status": "unverified",
+  "status_note": "Seen on 12.0.0, the release uv.lock pins, with DuckDB 2.0.1; not yet checked against the latest release or searched upstream.",
+  "summary": "Ibis types a decimal `+`, `-` and `*` as its operands' highest-precedence type (`ibis.expr.rules.highest_precedence_dtype`): `d * d`, `d + d` and `1 - d` of a `decimal(15,2)` are `decimal(15,2)`. The DuckDB backend writes a plain `*`, `+` or `-`, DuckDB computes the result at its own wider type (`DECIMAL(18,4)` for the product, `DECIMAL(16,2)` for the sum), and `to_pyarrow` casts it to Ibis's type, which raises `ArrowInvalid` wherever the exact result needs more decimal places (`Rescaling Decimal value would cause data loss`: `12.34 * 12.34` is 152.2756) or more digits (`Decimal value does not fit in precision 15`: `d + d` at 9999999999999.99). Where the result fits Ibis's type the value is exact (`2.00 * 3.00` is 6.00). Two decimal operands of different types do not build: `decimal(10,4) * decimal(15,2)` raises `IbisTypeError: Cannot compute precedence`.",
+  "repro": [
+    "```python\nimport duckdb, ibis, pyarrow as pa\nfrom decimal import Decimal as D\nt = ibis.table({'d': 'decimal(15,2)'}, name='t')\n(t.d * t.d).type(), (t.d + t.d).type()   # decimal(15, 2), decimal(15, 2)\nfor v in ['2.00', '12.34', '9999999999999.99']:\n    con = duckdb.connect()\n    con.register('t', pa.table({'d': pa.array([D(v)], pa.decimal128(15, 2))}))\n    for e in (t.d * t.d, t.d + t.d):\n        try:\n            print(v, ibis.duckdb.from_connection(con).to_pyarrow(t.select(r=e)).to_pylist())\n        except Exception as err:\n            print(v, type(err).__name__, err)\n# 2.00: [{'r': Decimal('4.00')}], [{'r': Decimal('4.00')}]\n# 12.34: ArrowInvalid: Rescaling Decimal value would cause data loss; [{'r': Decimal('24.68')}]\n# 9999999999999.99: OutOfRangeException (DuckDB's 18-digit product); ArrowInvalid: Decimal value does not fit in precision 15\n```"
+  ],
+  "handling": "sverify's Ibis frontend keeps the exact result at the reference's type (a product at scale s1 + s2), a listed exception of D74 (ruling 297): where Ibis on DuckDB gives a value it is the frontend's, and where it raises at its own result cast the frontend gives the exact result.",
+  "found_by": "the D74 fuzz with decimal `*` added to its grammar (ruling 297, E1 and E2): 21 of 27 cases where Ibis on DuckDB raises and the reference gives a value",
+  "issues": [],
+  "files": [
+    "docs/decisions.md",
+    "python/tests/test_ibis_vs_duckdb.py"
+  ],
+  "facts": [
+    "duckdb-decimal-arith"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "ibis-framework": "12.0.0",
+        "duckdb": "2.0.1"
+      },
+      "note": "the repro above; d + d, d + e, e + d, 1 - d, d - 1, d * 2, e * d and -d of decimal(15,2) and decimal(5,2) at their bounds, at 5000000000000.00, and at 2.00 and 3.00"
+    }
+  ]
+}

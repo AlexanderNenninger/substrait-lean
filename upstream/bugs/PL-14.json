@@ -5,9 +5,9 @@
   "version": "2.1.0",
   "status": "confirmed",
   "status_note": "Reproduces on Polars 2.1.0, the latest release, streaming engine only, when the group key is one input column taken as it is. Not checked against main. No upstream issue found (searched streaming var/std of a null group).",
-  "title": "Streaming `group_by`: `var` and `std` of a group with only a NULL are 0.0, not null",
-  "summary": "On the streaming engine, `group_by` on one plain input column over a frame of one row whose value is NULL gives `var(ddof=0)` and `std(ddof=0)` 0.0 for that group, where a group with no non-null values should be null, as the in-memory engine and the ungrouped streaming query give. A computed key (`with_columns(k=pl.col(\"g\")).group_by(\"k\")`), two keys, a second NULL row or another group beside it give null.",
-  "repro": "import polars as pl\nlf = pl.LazyFrame({\"g\": [0], \"x\": [None]}, schema={\"g\": pl.Int64, \"x\": pl.Float64})\nq = lf.group_by(\"g\").agg(pl.col(\"x\").var(ddof=0), pl.col(\"x\").std(ddof=0).alias(\"s\"))\nprint(q.collect(engine=\"streaming\").rows())  # [(0, 0.0, 0.0)]\nprint(q.collect(engine=\"in-memory\").rows())  # [(0, None, None)]",
+  "title": "Streaming `group_by`: `var` and `std` of a one-row group whose value is NULL or NaN are 0.0",
+  "summary": "On the streaming engine, `group_by` on one plain input column over a frame of one row whose value is NULL gives `var(ddof=0)` and `std(ddof=0)` 0.0 for that group, where a group with no non-null values should be null, as the in-memory engine and the ungrouped streaming query give. A computed key (`with_columns(k=pl.col(\"g\")).group_by(\"k\")`), two keys, a second NULL row or another group beside it give null. A one-row group whose value is NaN (or ±inf) gives 0.0 the same way, where the in-memory engine and the ungrouped streaming query give NaN (engine fact polars-var-pop-one-nan).",
+  "repro": "import polars as pl\nlf = pl.LazyFrame({\"g\": [0], \"x\": [None]}, schema={\"g\": pl.Int64, \"x\": pl.Float64})\nq = lf.group_by(\"g\").agg(pl.col(\"x\").var(ddof=0), pl.col(\"x\").std(ddof=0).alias(\"s\"))\nprint(q.collect(engine=\"streaming\").rows())  # [(0, 0.0, 0.0)]\nprint(q.collect(engine=\"in-memory\").rows())  # [(0, None, None)]\nlf = pl.LazyFrame({\"g\": [1], \"x\": [float(\"nan\")]}).group_by(\"g\").agg(pl.col(\"x\").var(ddof=0))\nprint(lf.collect(engine=\"streaming\").rows())  # [(1, 0.0)]\nprint(lf.collect(engine=\"in-memory\").rows())  # [(1, nan)]",
   "handling": "Not reached by sverify: its translation groups by computed key columns (`__sv_g0`, …, `polars_engine`'s aggregate), which give null. Checked through `sverify.verify(...).run(con, \"polars\")` with a one-row NULL `DOUBLE`, `BIGINT` and `INT` column: NULL, as DuckDB. A translation that grouped by the input column itself would need a count check.",
   "found_by": "sverify_dev.probe_statistics (statistics evidence session for #918 Part B, 2026-11-07): the n0 case, grouped, on the streaming engine",
   "issues": [
@@ -18,7 +18,8 @@
     "engines/polars/facts/polars-var-std-streaming.json"
   ],
   "facts": [
-    "polars-var-std-streaming"
+    "polars-var-std-streaming",
+    "polars-var-pop-one-nan"
   ],
   "checked": [
     {
@@ -34,6 +35,13 @@
         "polars": "2.1.0"
       },
       "note": "triage: repro run on 2.1.0; pola-rs/polars searched"
+    },
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "polars": "2.1.0"
+      },
+      "note": "the upstream-bug sweep: a one-row NaN group gives 0.0 streaming, NaN in memory and ungrouped"
     }
   ]
 }

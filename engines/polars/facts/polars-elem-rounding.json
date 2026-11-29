@@ -33,7 +33,7 @@
   },
   "description": [
     "`sqrt`, `exp`, `sin`, `cos`, `tan`, `arcsin`, `arccos`, `arctan`, `arctan2` and `**` are generic over the float type and call Rust's `f32` or `f64` method: `Float32` computes in single precision and returns `Float32`, `Float64` in double. `sqrt` is IEEE's correctly rounded square root; the others go to the platform's libm (`sinf`, `exp`, `pow`, …), which promises no correct rounding, so their last bits can differ between macOS and Linux. Integer inputs are cast to `Float64` first.",
-    "`x ** y` with a literal exponent takes shortcuts: 1 returns `x`, 0.5 is `sqrt(x)`, and an integer from 2 to 9 multiplies `x` by itself that many times, rounding after each product, where `powf` rounds once. With a column exponent it is `powf`, except that a one-row exponent of 2 is `x * x`.",
+    "`x ** y` with a literal exponent takes shortcuts: 1 returns `x`, 0.5 is `sqrt(x)`, and an integer from 2 to 9 multiplies `x` by itself that many times, rounding after each product, where `powf` rounds once (PL-17). With a column exponent it is `powf`, except that a one-row exponent of 2 is `x * x`.",
     "The docs are silent on the rounding of these functions and on `Float32` staying single precision: a docs gap.",
     "No upstream test pins their last bits or `Float32`'s precision; they may change between versions."
   ],

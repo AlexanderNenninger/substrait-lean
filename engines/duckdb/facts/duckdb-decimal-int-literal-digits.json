@@ -1,0 +1,85 @@
+{
+  "id": "duckdb-decimal-int-literal-digits",
+  "engine": "duckdb",
+  "engine_version": "2.0.1",
+  "title": "An integer literal next to a decimal counts as INTEGER (10 digits), or BIGINT (19) where it needs it; `*` stays at 18 digits when both operands fit 18",
+  "verdict": "the literal's digits are its integer type's: 10 for 1 or 100, 19 for 2147483648",
+  "area": "decimals",
+  "options": [
+    "decimal_result_type"
+  ],
+  "constructs": [
+    "+",
+    "-",
+    "*"
+  ],
+  "settings": {},
+  "description": [
+    "An integer literal beside a decimal is typed as the narrowest of INTEGER and BIGINT that holds it, and that integer type counts as DECIMAL(10,0) or DECIMAL(19,0) in the decimal rule: for `d DECIMAL(15,2)`, `1 - d` and `d - 1` are DECIMAL(16,2) (`1::INTEGER - d` too), `1::BIGINT - d` and `d + 2147483648` DECIMAL(22,2). For `e DECIMAL(5,2)`, `1 - e` is DECIMAL(13,2): the literal counts 10 digits, not its own one.",
+    "`*` adds the precisions, but where both operands have at most 18 digits the result stays at DECIMAL(18, s₁+s₂) and raises past it: `d * 1`, `100 * d` are DECIMAL(18,2), `d * (1 - d)` DECIMAL(18,4), which raises `Overflow in multiplication of DECIMAL(18)` for d = -9999999999999.99. `e * 100` is DECIMAL(15,2) and `e * e` DECIMAL(10,4) (the sums, under 18).",
+    "A literal with a point is a decimal of its own digits: `d - 1.5` is DECIMAL(16,2), `e - 1.5` DECIMAL(6,2)."
+  ],
+  "reference": "The reference types a decimal `+`, `-` and `*` by D-rules on the operands' kinds, and an integer operand as DECIMAL(19,0) (the Lean parser's `Expr.kind` of an i64; the Ibis producer writes an integer literal as an i64): from the Ibis producer, `1 - d` is DECIMAL(22,2), `100 * d` DECIMAL(35,2), `d * (1 - d)` DECIMAL(38,4) and `d - 1.5` DECIMAL(16,2), for `d DECIMAL(15,2)`. The SQL lift (DuckDB SQL, semantics `duckdb` and `portable`) types the same expressions as DuckDB does (16,2), (18,4), (18,2), (16,2), and `d * (1 - d)` raises on a 15-digit `d` there as on DuckDB. Each writer casts to the plan's type, so the values agree where the plan's type holds them. Ruling 296 (Fable) decides how many digits the reference counts an integer literal at.",
+  "status": "open",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "lift audit session (duckdb 2.0.1, Python, macOS arm64)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/probes/decimal_int_literal_digits.py"
+        },
+        {
+          "sql": "1 - d",
+          "observed": "DECIMAL(16,2) [Decimal('-11.34'), Decimal('10000000000000.99')]"
+        },
+        {
+          "sql": "d * (1 - d)",
+          "observed": "OutOfRangeException: Out of Range Error: Overflow in multiplication of DECIMAL(18) (-999999999999999 * 1000000000000099). You might"
+        },
+        {
+          "sql": "100 * d",
+          "observed": "DECIMAL(18,2) [Decimal('1234.00'), Decimal('-999999999999999.00')]"
+        },
+        {
+          "sql": "d - 1.5",
+          "observed": "DECIMAL(16,2) [Decimal('10.84'), Decimal('-10000000000001.49')]"
+        },
+        {
+          "sql": "1 - e",
+          "observed": "DECIMAL(13,2) [Decimal('-0.50'), None]"
+        },
+        {
+          "sql": "e * 100",
+          "observed": "DECIMAL(15,2) [Decimal('150.00'), None]"
+        },
+        {
+          "sql": "e - 1.5",
+          "observed": "DECIMAL(6,2) [Decimal('0.00'), None]"
+        },
+        {
+          "sql": "d * 1",
+          "observed": "DECIMAL(18,2) [Decimal('12.34'), Decimal('-9999999999999.99')]"
+        },
+        {
+          "sql": "e * e",
+          "observed": "DECIMAL(10,4) [Decimal('2.2500'), None]"
+        },
+        {
+          "sql": "d + 2147483648",
+          "observed": "DECIMAL(22,2) [Decimal('2147483660.34'), Decimal('-9997852516351.99')]"
+        },
+        {
+          "sql": "1::INTEGER - d",
+          "observed": "DECIMAL(16,2) [Decimal('-11.34'), Decimal('10000000000000.99')]"
+        },
+        {
+          "sql": "1::BIGINT - d",
+          "observed": "DECIMAL(22,2) [Decimal('-11.34'), Decimal('10000000000000.99')]"
+        }
+      ]
+    }
+  ]
+}

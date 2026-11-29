@@ -112,7 +112,10 @@ def rerunExact : List String :=
   ["overflow", "on_division_by_zero", "on_domain_error", "division_type", "min_mod_neg_one",
    "rounding", "nan_creation", "float_overflow", "negative_start", "case_sensitivity",
    "string_positions", "avg_int_result", "empty_group_aggregates", "null_order",
-   "null_join_keys", "quantile_interp", "decimal_rescale"]
+   "null_join_keys", "quantile_interp", "decimal_rescale",
+   -- Functions of each row's values, or a total order with the NaNs one class (ruling 291).
+   "float_to_int", "nan_equality", "nan_order", "null_handling", "pow_one_inf",
+   "round_zero_sign"]
 
 /-- The issue that tracks the proof that reruns give what a row says (D20):
 the Engine object's (#900). -/
@@ -134,6 +137,25 @@ def withReruns (obs : ObsTable) : ObsTable :=
       -- Exact only with evidence: a row without facts stays unknown.
       if ev != .none && (rerunExact.contains o || (o == "zero_sign" && g == some "fp.arith")) then (g, o, { r with rerun := some Obs.exact, rerunEvidence := ev })
       else (g, o, r)
+
+/-- What two runs of an engine give at an option (D20, ruling 291): the same result up to
+an observation (`Obs.exact` where every run gives the same one), or `open`, where a rerun
+may give another kind of value (NULL or NaN against a number), which no lens absorbs. -/
+inductive RerunStmt where
+  | upTo (q : Obs)
+  | «open»
+  deriving Repr, DecidableEq
+
+/-- Rerun statements at options where the engine has no observation row, by group (or
+`none`: every group) and option, each with its evidence (ruling 291). They sit beside
+the rows and are read with them (`EngineProfile.rerunAt?`). -/
+abbrev RerunTable := List (Option String × String × RerunStmt × Evidence)
+
+/-- Every run gives the same result at `(g, o)`, as the facts `ids` show: tested, with
+the issue that tracks the proof of reruns (#900). -/
+def rerunExactOn (g : Option String) (o : String) (ids : List String) :
+    Option String × String × RerunStmt × Evidence :=
+  (g, o, .upTo Obs.exact, .tested ids (some rerunIssue))
 
 /-- What a shim costs at run time. -/
 inductive ShimCost
@@ -174,8 +196,21 @@ structure EngineProfile where
   (from its source) plus the reference's (ruling 132). The plan's bound adds
   twice this per call, tested and never proved. -/
   elemUlps : List (String × Rat) := []
+  /-- What reruns give at options without an observation row (ruling 291). -/
+  reruns : RerunTable := []
 
 def EngineProfile.name (e : EngineProfile) : String := e.table.name
+
+/-- What reruns of `e` give at option `o` in group `g` (ruling 291): the statement at the
+group, from its observation row or else from `reruns`; where the engine has no row at the
+group, the option-wide one, read the same way. None where nothing says. -/
+def EngineProfile.rerunAt? (e : EngineProfile) (g o : String) : Option (RerunStmt × Evidence) :=
+  let rowAt (k : Option String) : Option ObsRow :=
+    (e.obs.find? fun (g', o', _) => g' == k && o' == o).map (·.2.2)
+  let own (k : Option String) : Option (RerunStmt × Evidence) :=
+    ((rowAt k).bind fun r => r.rerun.map fun q => (RerunStmt.upTo q, r.rerunEvidence)) <|>
+      (e.reruns.find? fun (g', o', _) => g' == k && o' == o).map fun (_, _, s, ev) => (s, ev)
+  if (rowAt (some g)).isSome then own (some g) else own (some g) <|> own none
 
 /-- The cost of the shim `name` of `e`, if `e` has it. -/
 def EngineProfile.shimCost? (e : EngineProfile) (name : String) : Option ShimCost :=
@@ -195,7 +230,14 @@ def ObsTable.wf (t : ObsTable) : Bool :=
 its table within the core's (`EngineProfile.leCore`). `#check_engine_profiles`
 evaluates it for a profile from outside; this repository's are proved. -/
 def EngineProfile.rowsWf (e : EngineProfile) : Bool :=
-  e.obs.wf && e.obs.all fun (_, o, _) => prototypeSlice.contains o
+  e.obs.wf && e.obs.all (fun (_, o, _) => prototypeSlice.contains o) && rerunsWf e
+where
+  /-- Rerun statements at options of the catalogue, one per group and option, each with
+  evidence, and none where the observation row states its reruns already. -/
+  rerunsWf (e : EngineProfile) : Bool :=
+    e.reruns.all (fun (g, o, _, ev) => (OptionSpec.find? o).isSome && ev != .none &&
+      !(e.obs.any fun (g', o', r) => g' == g && o' == o && r.rerun.isSome)) &&
+      nodupB (e.reruns.map fun (g, o, _) => (g, o))
 
 /-- `e`'s choices refine the core's (`ProfileTable.le_of_leB`). -/
 def EngineProfile.leCore (e : EngineProfile) : Bool := e.table.leB Profile.core.table
@@ -284,5 +326,47 @@ def profileRowsJson (t : ProfileTable) (obs : ObsTable) (reference : Bool) : Jso
     -- At an option the reference leaves open, `q` is what a contract keeps.
     let obsFields := if toolFields.any (·.1 == "q") then obsFields.filter (·.1 != "q") else obsFields
     Json.mkObj (base ++ obsFields ++ toolFields)).toArray
+
+/-! ## `stat_degenerate`'s scope against the facts (ruling 295 S5) -/
+
+/-- S5: the degenerate inputs the engines' facts record (no values, one value,
+one pair, a constant side, one NaN, one infinity), each with whether it is in
+`stat_degenerate`'s scope and whether the engine's recorded value differs from
+the reference's there. Each difference lies in the scope (the `#guard` below);
+none is `stat_algo`'s. -/
+def degenerateFacts : List (String × AggFn × List Value × Bool × Bool) :=
+  let d (i : Int) : Value := .float (FloatCode.ofInt i)
+  let p (a b : Int) : Value := .list [.float (FloatCode.ofInt a), .float (FloatCode.ofInt b)]
+  let nan : Value := .float FloatCode.nan
+  let inf : Value := .float FloatCode.posInf
+  [ -- `VAR_POP` and `STDDEV_POP` of one value are 0: NaN's and ∞'s differ.
+    ("duckdb-var-pop-one-value", .var false false, [nan], true, true),
+    ("duckdb-var-pop-one-value", .var false true, [inf], true, true),
+    ("duckdb-var-pop-one-value", .var false false, [d 3], false, false),
+    ("duckdb-var-pop-one-value", .cov false, [.list [.float FloatCode.nan, .float FloatCode.nan]],
+      false, false),
+    -- `CORR` is NaN for one pair or a constant side, where the reference is NULL.
+    ("duckdb-corr", .corr, [p 1 2], true, true),
+    ("duckdb-corr", .corr, [p 1 2, p 1 3], true, true),
+    ("polars-corr", .corr, [p 1 2], true, true),
+    ("polars-corr", .corr, [p 1 2, p 1 3], true, true),
+    ("polars-corr-degenerate-ungrouped", .corr, [p 1 2, p 1 3, p 1 5], true, true),
+    -- `cov` of no pairs or one pair matches the reference.
+    ("polars-corr-degenerate-ungrouped", .cov true, [], true, false),
+    ("polars-corr-degenerate-ungrouped", .cov true, [p 1 2], true, false),
+    -- Streaming over a one-row input: 0 for one NaN or ±∞, NaN elsewhere.
+    ("polars-var-pop-one-nan", .var false false, [nan], true, true),
+    ("polars-var-pop-one-nan", .var false false, [inf], true, true),
+    ("polars-var-pop-one-nan", .var false false, [nan, d 1], false, false),
+    -- A sample of one is NULL, as in the reference.
+    ("polars-var-std", .var true false, [d 3], true, false),
+    -- Spark: NaN for one NaN, NULL for one pair or a constant side, as in the reference.
+    ("spark-var-pop-one-nan", .var false false, [nan], true, false),
+    ("spark-var-pop-one-nan", .var false false, [nan, d 1], false, false),
+    ("spark-corr", .corr, [p 1 2], true, false),
+    ("spark-corr", .corr, [p 1 2, p 1 3], true, false)]
+
+#guard degenerateFacts.all fun (_, f, vs, inScope, differs) =>
+  f.degenerate vs == inScope && (!differs || inScope)
 
 end Substrait

@@ -107,18 +107,14 @@ def _asked_mode(fn: str) -> RoundMode:
 
 
 def round_to(a: pl.Expr, d: int) -> pl.Expr | None:
-    """`round(x, d)` as `Polars.froundToEntry` writes it (ruling 282, #2586):
-    Polars's own `round(d, mode=…)` with the mode `Polars.asks` states, for
-    `0 ≤ d ≤ Polars.roundDigitsMax`, and `0.0` where a negative value rounds to
-    zero (`Lowering.froundToTemplate`, ruling 292), as `round`'s template writes
-    it; None where the entry refuses."""
+    """`round(x, d)` as `Polars.froundToEntry` writes it (ruling 282, #2586), through
+    `--entry`: Polars's own `round(d, mode=…)` with the mode `Polars.asks` states, `0.0`
+    where a negative value rounds to zero (`Lowering.froundToTemplate`, ruling 292); None
+    where the entry refuses (`d` outside `0 ≤ d ≤ Polars.roundDigitsMax`)."""
     from sverify.sql import lowering as table_export
 
-    top = table_export.round_digits("polars")
-    if top is None or not 0 <= d <= top:
-        return None
-    r = a.round(d, mode=_asked_mode("Substrait.UnFn.froundTo"))
-    return pl.when((a < 0.0) & (r == 0.0)).then(pl.lit(0.0)).otherwise(r)
+    tmpl = table_export.entry("polars", "Substrait.UnFn.froundTo", d=d)
+    return None if tmpl is None else render_template(tmpl, [a], fn="round")
 
 
 def substr_template(n: int | None, wrap: bool) -> Json | None:
@@ -160,7 +156,7 @@ def render_template(
     fn: str = "a template",
 ) -> pl.Expr:
     """A template of the export's form as a Polars expression (`render`'s walk), for an
-    entry the table does not list by name (`substr_template`)."""
+    entry the table does not list by name (`round_to`, `substr_template`)."""
 
     def go(t: Json, rows: Rows) -> pl.Expr:
         if "field" in t:
@@ -195,6 +191,8 @@ def render_template(
             # Polars's own slice: code points from 0, a negative offset from the end
             # (`Polars.sliceT`).
             return xs[0].str.slice(xs[1], t["n"])
+        if name == "Substrait.UnFn.froundTo":
+            return xs[0].round(t["d"], mode=_asked_mode(name))
         if len(xs) == 1 and name in _UNARY:
             return _UNARY[name](xs[0])
         if len(xs) == 2 and name in _BINARY:

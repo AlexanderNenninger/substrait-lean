@@ -530,13 +530,13 @@ def entryJsonUn {p : Profile} (L : Lowering p) (f : UnFn) : Lean.Json :=
 def entryJsonBin {p : Profile} (L : Lowering p) (f : BinFn) : Lean.Json :=
   ((L.bin f).map fun e => LoweringExport.exprJson e.tmpl).getD Lean.Json.null
 
-/-- `--entry < {"engine", "fn", "params"}`: one table entry's template, as the writers
-render it, so that no writer rebuilds a template of its own (one source of truth). `fn` is
+/-- `--entry {"engine", "fn", "params"}`: one table entry's template, as the writers
+render it, so that no writer rebuilds a template of its own (one source of truth). A mode,
+so a writer asks the `--serve` process it already runs rather than start one per entry. `fn` is
 the export's name (`LoweringExport.unName`, `binName`); the functions with an infinite
 parameter take it from `params`: `substr` `{"n", "wrap"}`, `froundTo` `{"d"}`, `dtrunc` and
 `dround` `{"k"}`. Prints `null` where the table has no entry. -/
-def entryRequest : IO UInt32 := do
-  let input ← (← IO.getStdin).readToEnd
+def entryRequest (input : String) : IO UInt32 := do
   let fail (m : String) : IO UInt32 := do IO.eprintln s!"error: --entry: {m}"; return 2
   match Lean.Json.parse input with
   | .error e => fail e
@@ -562,6 +562,8 @@ def entryRequest : IO UInt32 := do
         | _, _ => none
       | _ => LoweringExport.binFns.find? (LoweringExport.binName · == fn)
     let out? : Option Lean.Json := match engine, un?, bin? with
+      -- The variant DuckDB's writer renders, as data on the entry (`Lowering.dtruncJson`).
+      | "duckdb", some (.dtrunc k), _ => some (Lowering.dtruncJson k)
       | "duckdb", some f, _ => some (entryJsonUn Lowering.duckdb f)
       | "duckdb", _, some f => some (entryJsonBin Lowering.duckdb f)
       | "polars", some f, _ => some (entryJsonUn Lowering.polars f)
@@ -602,6 +604,9 @@ def modes (es : List EngineProfile) : List (Flag (String → IO UInt32)) := [
     (outcomes (Profile.duckdb {})),
   planMode "--raises" .diagnostics "the first error the reference raises in the plan" raises,
   planMode "--assumed" .diagnostics "the first assumed issue the plan runs into (#2018)" assumed,
+  { flag := "--entry", group := .tables, arg := "<request.json>",
+    help := "one lowering table's entry, {\"engine\", \"fn\", \"params\"} in, its template as JSON out (null where there is none)",
+    run := entryRequest },
   { flag := "--law-break-selftest", group := .diagnostics, arg := "<text>",
     help := "call a law-breaking black box, which must be refused (internal)",
     run := fun input => do IO.println (repr (lawBreakRow.call [.str input])); return 0 }]
@@ -701,9 +706,6 @@ def commands (entries : List EngineEntry) : List (Flag (Unit → IO UInt32)) :=
   [{ flag := "--serve", group := .serve,
      help := "answer requests for the modes above on stdin, one process for many plans",
      run := fun _ => serve es },
-   { flag := "--entry", group := .tables, arg := "< request.json",
-     help := "one lowering table's entry, {\"engine\", \"fn\", \"params\"} in, its template as JSON out (null where there is none)",
-     run := fun _ => entryRequest },
    { flag := "--transfer", group := .serve, arg := "< report.json",
      help := "the option-wise transfer check on a dependency report (#444)",
      run := fun _ => do

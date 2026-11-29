@@ -25,7 +25,7 @@ import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
-from sverify._checker import checker_path, decode_double
+from sverify._checker import checker_path, decode_double, run_checker
 
 Json = Any
 
@@ -53,37 +53,6 @@ def table(engine: str = SETTING) -> Mapping[str, Json]:
     return {e["fn"]: e["template"] for e in _export()[engine]}
 
 
-def render_dtrunc(x: str, width: str = "HUGEINT") -> str:
-    """DuckDB's decimal cast to an integer as its entry writes it at every scale
-    (`Lowering.dtruncEntry`, `--lowering-table`'s `"dtrunc"`): the template
-    `dtrunc k (x − x % 10ᵏ)`, its `x − x % 10ᵏ` rendered as the export says, `trunc(x)`
-    (duckdb-decimal-trunc), and the cast as a HUGEINT, which never raises on 38 digits, or
-    as a BIGINT where the caller has the bound that it cannot fail (`width`)."""
-    entry = _export()["dtrunc"]
-    t = entry["template"]
-    assert entry["renders"] == "trunc", entry
-    assert t["fn"].startswith("Substrait.UnFn.dtrunc") and t["args"][0]["fn"] == "dsub", t
-    assert width in ("HUGEINT", "BIGINT"), width
-    return f"CAST(trunc({x}) AS {width})"
-
-
-def render_round_to(x: str, d: int, float_lit: Callable[[float], str]) -> str:
-    """DuckDB's `round(x, d)` as its entry writes it (`Lowering.froundToEntry`,
-    `--lowering-table`'s `"froundTo"`, ruling 292): DuckDB's own `round(x, d)` below
-    `native_below`, where it is the reference's, and from there `addZeroTemplate`,
-    `round(x, d) + 0.0` where `x` is negative, which makes the zero of a value that
-    rounds to it `0.0` and calls `round` once per row."""
-    entry = _export()["froundTo"]
-    t = entry["template"]
-    assert t["if"]["fn"] == "lt" and t["then"]["fn"] == "fadd", t
-    assert t["else"]["fn"].startswith("Substrait.UnFn.froundTo"), t
-    native = f"round({x}, {d})"
-    if d < entry["native_below"]:
-        return native
-    zero = float_lit(0.0)
-    return f"(CASE WHEN ({x} < {zero}) THEN ({native} + {zero}) ELSE {native} END)"
-
-
 @functools.cache
 def asks(engine: str) -> Mapping[tuple[str, str], str]:
     """What an engine's rendering of a function asks for (ruling 282's C8): the
@@ -105,16 +74,12 @@ def entry(engine: str, fn: str, **params: Any) -> Json | None:
     """One lowering table entry's template, as the checker writes it (`--entry`): the
     function by its export name, with its parameters for those that take one (`substr`'s
     `n` and `wrap`, `froundTo`'s `d`, `dtrunc`'s and `dround`'s `k`); None where the table
-    has no entry. Read once per request (`_entry`), so a writer renders the proved template
-    and rebuilds none of its own."""
-    return _entry(json.dumps({"engine": engine, "fn": fn, "params": params}, sort_keys=True))
-
-
-@functools.cache
-def _entry(request: str) -> Json | None:
-    out = subprocess.run(
-        [str(checker_path()), "--entry"], input=request, capture_output=True, text=True, check=True
-    ).stdout
+    has no entry. A request to the `--serve` process every check uses (`run_checker`,
+    memoized), so a writer renders the proved template and rebuilds none of its own."""
+    request = json.dumps({"engine": engine, "fn": fn, "params": params}, sort_keys=True)
+    code, out, err = run_checker(("--entry",), request)
+    if code != 0:
+        raise RuntimeError(f"substrait-check --entry {request}: {err.strip()}")
     return json.loads(out)
 
 
@@ -188,7 +153,9 @@ def reduce(t: Json, consts: Sequence[float | int | None]) -> Json:
         if any(v.get("bool") is stop for v in vs):
             return known(stop)
         if name == "and" and any(
-            a.get("fn") == "isNum" and {"fn": "isNull", "args": a["args"]} in args for a in args
+            a.get("fn") == "isNum" and b.get("fn") == "isNull" and b["args"] == a["args"]
+            for a in args
+            for b in args
         ):
             return known(False)  # `isNum x` and `isNull x`
         rest = [v for v in vs if "bool" not in v]
@@ -228,6 +195,65 @@ def render(
     tmpl = table(engine).get(fn)
     if tmpl is None:
         return None
+    return render_template(
+        tmpl, args, raise_, float_lit, int_lit, guards, consts, call=call, date_lit=date_lit
+    )
+
+
+def render_dtrunc(x: str, width: str = "HUGEINT") -> str:
+    """DuckDB's decimal cast to an integer as its entry writes it at every scale
+    (`Lowering.dtruncEntry`, through `--entry`): `dtrunc k (x − x % 10ᵏ)`, the cast as a
+    HUGEINT, which never raises on 38 digits, or as a BIGINT where the caller has the bound
+    that it cannot fail (`width`). The template has one shape at every scale, so it is read
+    at 0."""
+    assert width in ("HUGEINT", "BIGINT"), width
+    tmpl = entry("duckdb", "Substrait.UnFn.dtrunc", k=0)
+    assert tmpl is not None, "DuckDB's table has a dtrunc entry at every scale"
+    return render_template(
+        tmpl,
+        [x],
+        _no_raise,
+        _no_float,
+        str,
+        call=lambda name, xs: (
+            f"CAST({xs[0]} AS {width})" if name == "Substrait.UnFn.dtrunc" else None
+        ),
+    )
+
+
+def render_round_to(x: str, d: int, float_lit: Callable[[float], str]) -> str:
+    """DuckDB's `round(x, d)` as its entry writes it (`Lowering.froundToEntry`, through
+    `--entry`, ruling 292): DuckDB's own `round(x, d)` below −308, where it is the
+    reference's, and from there `addZeroTemplate`, `round(x, d) + 0.0` where `x` is
+    negative, which makes the zero of a value that rounds to it `0.0` and calls `round`
+    once per row."""
+    tmpl = entry("duckdb", "Substrait.UnFn.froundTo", d=d)
+    assert tmpl is not None, "DuckDB's table has a froundTo entry at every d"
+    return render_template(tmpl, [x], _no_raise, float_lit, str)
+
+
+def _no_raise(message: str, dep: str) -> str:
+    raise ValueError(f"lowering table: an entry raises where none should ({message})")
+
+
+def _no_float(v: float) -> str:
+    raise ValueError(f"lowering table: a double literal where none should be ({v})")
+
+
+def render_template(
+    tmpl: Json,
+    args: Sequence[str],
+    raise_: Callable[[str, str], str],
+    float_lit: Callable[[float], str],
+    int_lit: Callable[[int], str],
+    guards: bool = True,
+    consts: Sequence[float | int | None] = (),
+    *,
+    call: Callable[[str, list[str]], str | None] | None = None,
+    date_lit: Callable[[int], str] | None = None,
+) -> str:
+    """A template of the export's form as SQL (`render`'s walk), for an entry the table
+    does not list by name (`entry`: `render_dtrunc`, `render_round_to`)."""
 
     def go(t: Json) -> str:
         if "field" in t:
@@ -257,7 +283,14 @@ def render(
                 t = t["else"]
             last = go(t)
             return f"(CASE {' '.join(whens)} ELSE {last} END)" if whens else last
-        name, xs = t["fn"], [go(a) for a in t["args"]]
+        name = t["fn"]
+        if name == "Substrait.UnFn.dtrunc" and t["args"][0].get("renders") == "trunc":
+            # The entry marks its argument `x − x % 10ᵏ` as DuckDB's `trunc(x)`
+            # (`Lowering.dtruncJson`, duckdb-decimal-trunc, ruling 284 V4 as amended), cast
+            # to a HUGEINT unless `call` names the width.
+            xs = [f"trunc({go(t['args'][0]['args'][0])})"]
+            return (call(name, xs) if call is not None else None) or _hugeint(xs[0])
+        xs = [go(a) for a in t["args"]]
         if name == "raise":
             return raise_(t["message"], xs[0])
         if call is not None and (own := call(name, xs)) is not None:
@@ -288,6 +321,8 @@ def render(
             # DuckDB's (duckdb-split-part), which the template calls only for a pattern
             # that is not empty (ruling 290).
             return f"split_part({xs[0]}, {xs[1]}, 1)"
+        if name == "Substrait.UnFn.froundTo":
+            return f"round({xs[0]}, {t['d']})"
         if name == "Substrait.UnFn.ftoi":
             return f"CAST({xs[0]} AS BIGINT)"
         if name == "Substrait.UnFn.ftoiOrNull":

@@ -6,12 +6,17 @@
 
 Sverify-dbt proves a dbt project's data tests and model contracts before
 the models run. It reads the project after `dbt compile`, checks each
-model's compiled SQL with [sverify](https://github.com/AlexanderNenninger/substrait-lean/blob/main/python/README.md) against the tests on
-the models and sources it reads, and reports per model which tests hold on
-every run, which may fail and why, and which source tests would let it prove
-more. A test it proves can be left out of `dbt build`: it rests on
-[`contract_sound`](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/theorems/contract_sound.md) and [`Rel.keys_sound`](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/theorems/keys_sound.md), applied to the model's compiled SQL
-under `semantics="duckdb"` ([proofs.md](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/proofs.md)).
+model's compiled SQL with
+[sverify](https://github.com/AlexanderNenninger/substrait-lean/blob/main/python/README.md)
+against the tests on the models and sources it reads, and reports per model
+which tests hold on every run, which may fail and why, and which source
+tests would let it prove more. A test it proves can be left out of
+`dbt build`: it rests on
+[`contract_sound`](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/theorems/contract_sound.md)
+and
+[`Rel.keys_sound`](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/theorems/keys_sound.md),
+applied to the model's compiled SQL under `semantics="duckdb"`
+([the proof map](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/proofs.md)).
 
 It reads DuckDB projects (dbt-duckdb). The other adapters wait on sverify's
 other engines, which don't run every function DuckDB does yet.
@@ -88,9 +93,13 @@ dbt build --exclude selector:sverify_proved
 `sverify-dbt suggest` prints the tests that would let sverify prove more,
 as a dbt properties file to merge into the project's YAML: what each model
 needs, and the tests on its inputs under which an unproved test would hold,
-each with its reason as a comment (`--output FILE` writes it). Where a NULL comes through an expression of the model, such as `cast(ordered_at as date)`, it also tries `not_null` on the columns of the inputs that no test covers, and names the ones the proof needs. Merge them
-by hand, and tighten a bound where your data allows:
-[`examples/shop/PROOF-STATUS.md`](examples/shop/PROOF-STATUS.md) shows one.
+each with its reason as a comment (`--output FILE` writes it). Where a NULL
+comes through an expression of the model, such as `cast(ordered_at as date)`,
+it also tries `not_null` on the columns of the inputs that no test covers,
+and names the ones the proof needs. Merge them by hand, and tighten a bound
+where your data allows:
+[what sverify proves of the shop project](examples/shop/PROOF-STATUS.md)
+shows one.
 
 ```bash
 # skip: needs a dbt project
@@ -192,7 +201,7 @@ the test to add under `needs`, as YAML for the input's column (sverify's
   `UNION ALL`, which proves `accepted_values` there;
   what is inside a string (`LIKE`, regexes, lengths) is not tracked, so those
   tests are proved where the same test holds upstream and the column passes
-  through ([the guide](../docs/how-to-contracts.md#contracts)). Sverify reads no regex
+  through ([the contracts guide](../docs/how-to-contracts.md#contracts)). Sverify reads no regex
   flags, so a regex test with `flags` is not checked.
 - Python models, and models whose inputs have no column types, are refused.
 - What each materialization gets: a table or view is checked; an incremental
@@ -229,7 +238,7 @@ constraint of an enforced contract, beside dbt's own result, in
 These projects test macros more than they model data: most of their tests
 compare two relations or match patterns with flags, which sverify-dbt leaves
 to dbt by design, and most of dbt-expectations' models cast to float32,
-which Lean's model does not cover
+which the Lean model does not cover
 ([#417](https://github.com/AlexanderNenninger/substrait-lean/issues/417)),
 or use `random()`. Every refusal and test not checked names its issue or the
 reason it is by design ([`replay/constructs.json`](replay/constructs.json)).
@@ -255,5 +264,6 @@ checker its build hook links or builds.
 The tests compile the sample project and a few small ones with dbt's own
 runner. CI runs them, then the check of `examples/shop`, and `dbt build`
 without the proved tests (the `dbt` job of
-[ci.yml](../.github/workflows/ci.yml)). [API-NOTES.md](API-NOTES.md) lists
-what building on sverify's public API showed.
+[ci.yml](../.github/workflows/ci.yml)).
+[The notes on sverify's API](API-NOTES.md) list what building on sverify's
+public API showed.

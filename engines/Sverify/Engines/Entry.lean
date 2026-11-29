@@ -60,6 +60,10 @@ structure EngineEntry where
   /-- The engine's elementary functions that are not the reference's, S + R in ulps
   (`EngineProfile.elemUlps`). -/
   elemUlps : List (String × Rat) := []
+  /-- What reruns give at options without an observation row (`EngineProfile.reruns`,
+  ruling 291). An engine's entry states what two runs give at every option a plan may
+  read: where neither a row nor this list says, a rerun check reads exact on a test. -/
+  reruns : RerunTable := []
 
 open Lean Elab Term Meta in
 /-- The entry whose proof is the constant `thm`, with `ps` its unmodelled list. -/
@@ -73,7 +77,7 @@ def elabEngineEntry (thm : Ident) (ps : TSyntax `term) : TermElabM Lean.Expr := 
   let some side := side? | throwError
     "engine_entry%: the side condition of {n} is no named predicate; state it as a definition"
   let stx ← `(EngineEntry.mk _ _ @$(mkCIdent n) $(quote n) $(quote side) $ps
-    (by decide +kernel) [] "" true [])
+    (by decide +kernel) [] "" true [] [])
   elabTermEnsuringType stx (some (mkConst ``EngineEntry))
 
 /-- `engine_entry% thm`: the entry whose proof is `thm`, with `soundName` the
@@ -101,7 +105,7 @@ every catalogue. -/
 def EngineEntry.rows (e : EngineEntry) : EngineProfile :=
   letI := Boxes.Ambient.none
   { table := e.engine.table, obs := withReruns e.engine.obs, shims := e.shims,
-    executes := e.executes, sameLibm := e.sameLibm, elemUlps := e.elemUlps }
+    executes := e.executes, sameLibm := e.sameLibm, elemUlps := e.elemUlps, reruns := e.reruns }
 
 def EngineEntry.name (e : EngineEntry) : String := e.rows.name
 
