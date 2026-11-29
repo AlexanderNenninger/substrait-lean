@@ -13,7 +13,7 @@ uv run python scripts/measure.py jaffle_shop --overlay scripts/measure_overlays/
 uv run python scripts/measure.py calitp --types scripts/measure_types/calitp.yml --origins catalog declared --transpile
 ```
 
-dbt 1.12.6 and the DuckDB adapter ran every measurement. sverify-dbt reads DuckDB projects only, so a project written for another warehouse is parsed as DuckDB SQL.
+dbt 1.12.6 and the DuckDB adapter ran every measurement. Sverify-dbt reads DuckDB projects only, so a project written for another warehouse is parsed as DuckDB SQL.
 
 ## The projects
 
@@ -140,7 +140,7 @@ The top refusal causes after transpiling:
 - 40 models: `TRY_CAST` of a non-string.
 - 39 models: `UNHEX(MD5(…))`, which sverify cannot read yet.
 - 17 models: `st_geogpoint` does not exist in DuckDB.
-- 12 models: a string cast to a decimal (#27).
+- 12 models: a string cast to a decimal ([#27](https://github.com/AlexanderNenninger/substrait-lean/issues/27)).
 
 SQLGlot can change what a query means. A translation is correct when BigQuery and DuckDB agree on the function, the types, the NULL handling and the timestamp zones. Sverify checks the translated SQL as DuckDB SQL, and no oracle here compares it with BigQuery, so a number read from a transpiled model says what the DuckDB reading proves and nothing about BigQuery. The read rate therefore bounds how much of Cal-ITP the SQLGlot translation delivers.
 
