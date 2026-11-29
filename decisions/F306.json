@@ -1,0 +1,13 @@
+{
+  "id": "F306",
+  "date": "2026-11-29",
+  "decided_by": "fable",
+  "scope": "reference-semantics",
+  "status": "in-force",
+  "summary": "Ruling 302's line that nothing changes under `semantics=\"<engine>\"` is withdrawn for IEEE division, since `semantics=\"duckdb\"` writes `on_division_by_zero: IEEE`; the choice between (b) IEEE division raises under every semantics and (c) atan2 now with division after 1.0 goes to the maintainer, and meanwhile atan2 lands as D76 part 1 pinning `[(fdivIeee, 1)]`.",
+  "amends": [
+    "F302"
+  ],
+  "source": "fable-ruling-306-d76-division-conflict.md",
+  "note": "The division half of D76 waits for the maintainer; the advisor recommends (b), which would amend D39 and D54's promise for `semantics=\"duckdb\"`. Integer `/`'s explicit-`±inf` rewrite can land with part 1."
+}

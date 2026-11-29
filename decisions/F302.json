@@ -1,0 +1,16 @@
+{
+  "id": "F302",
+  "date": "2026-11-29",
+  "decided_by": "fable",
+  "scope": "reference-semantics",
+  "status": "in-force",
+  "summary": "For 1.0 the reference raises (issue kind `domain`) where a zero's member would decide the result: `atan2(y, x)` with `y` a zero and `x < 0`, and `x / y` with `on_division_by_zero: IEEE` and `y` a zero; no function of the reference then tells the two zeros apart.",
+  "amends": [
+    "F301"
+  ],
+  "amended_by": [
+    "F306"
+  ],
+  "source": "fable-ruling-302-readers-raise-for-1-0.md",
+  "note": "Drafted as D76; relaxing both to indeterminate zeros is after 1.0. Ruling 306 withdraws the claim that nothing changes under `semantics=\"<engine>\"` and holds the division half until the maintainer answers. The part of ruling 301 amended is item 5."
+}

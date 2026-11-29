@@ -1,0 +1,19 @@
+{
+  "id": "F299",
+  "date": "2026-11-29",
+  "decided_by": "fable",
+  "scope": "reference-semantics",
+  "status": "in-force",
+  "summary": "D47's rule 1 holds at every place a value occurs, a scalar function's result included, and no shim exists to pick a member: the value classes are a zero, a NaN and composites of them, and the row classes are D24's; `Rel.eval` picks one member as the model's choice, not a promise.",
+  "amends": [
+    "D47",
+    "D31",
+    "D36",
+    "D48"
+  ],
+  "amended_by": [
+    "F301"
+  ],
+  "source": "fable-ruling-299-equivalence-classes.md",
+  "note": "Decided by the maintainer in the user's own words; the first draft as a new D-number was withdrawn for overlap with D24 and D47, and the entry is an amendment of D47's rule 1. D31, D36 and D48 are reworded to match. The question of `zeros=\"exact\"` was answered by ruling 301. No separate maintainer entry exists in the ledger yet."
+}

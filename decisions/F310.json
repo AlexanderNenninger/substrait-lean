@@ -1,0 +1,16 @@
+{
+  "id": "F310",
+  "date": "2026-11-29",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "A1, A2 and the ZERO case are built now; a no-list absorber is one more unreached case of S1, `time_interval_months`'s scope is narrowed to the ctors that can take months on a `TIME`, `decimal_rescale` and the reciprocal stay unproved and named, and D1 goes ahead if Polars passes a third of the 56 after #2789, the K row, (1) and (2).",
+  "issues": [
+    2545
+  ],
+  "amends": [
+    "F308"
+  ],
+  "source": "fable-ruling-310-2545-census-2.md",
+  "note": "Below a third, expanding scope is the maintainer's call. Rulings 308 and 309 stand. No D-number."
+}
