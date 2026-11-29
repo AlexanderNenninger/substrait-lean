@@ -58,7 +58,7 @@ def Lowering.duckdbTableJson : Lean.Json :=
       ("renders", Lean.Json.str "trunc")]),
     -- `round(x, d)` (`Lowering.froundToEntry`, ruling 292): DuckDB's own call below
     -- `native_below`, the zero template over it from there.
-    ("froundTo", Lean.Json.mkObj [("template", LoweringExport.exprJson (Lowering.froundToTemplate 0)),
+    ("froundTo", Lean.Json.mkObj [("template", LoweringExport.exprJson (Lowering.froundToAddTemplate 0)),
       ("native_below", (-308 : Int))])]
 
 /-- The generated lowering to DuckDB under its default settings. -/
@@ -139,12 +139,12 @@ theorem Rel.duckdb_guardFree_sound {cat : Catalog} (hcat : cat.WF) {A : String �
     (Lowering.duckdb.un (.dtrunc k)).any (·.tmpl == Lowering.dtruncTemplate k)
 
 -- `round(x, d)` is `Lowering.froundToEntry` (ruling 292): DuckDB's own call below
--- `d = -308`, the zero template the export renders from there. A regeneration that drops
+-- `d = -308`, `addZeroTemplate` from there, which the export renders. A regeneration that drops
 -- `excluding [.., UnFn.froundTo]` fails here.
 #guard letI := Boxes.Ambient.none
   [-1000, -309].all (fun d =>
     (Lowering.duckdb.un (.froundTo d)).any (·.tmpl == .un (.froundTo d) (.field 0))) &&
   [-308, -1, 0, 2, 22, 400].all fun d =>
-    (Lowering.duckdb.un (.froundTo d)).any (·.tmpl == Lowering.froundToTemplate d)
+    (Lowering.duckdb.un (.froundTo d)).any (·.tmpl == Lowering.froundToAddTemplate d)
 
 end Substrait

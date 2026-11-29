@@ -1370,4 +1370,57 @@ theorem Lowering.zeroTemplate_float {p : Profile} {f : UnFn} {g : Int → Int}
       simp [Outcome.ok_bind, heq', h0, hr, hneg, hr0, hb, FloatCode.canon_zero,
         FloatCode.canon_negZero', and3, Value.isTrue, Outcome.Agree]
 
+/-- `CASE WHEN x < 0 THEN f(x) + 0.0 ELSE f(x) END`: `f(x)` once per row, with IEEE's
+`-0.0 + 0.0 = +0.0` making the zero of a negative value that rounds to zero `0.0`, and
+`-0.0` itself, not below zero, kept (ruling 292). -/
+def Lowering.addZeroTemplate (f : UnFn) : Expr :=
+  .ifThen (.bin .lt (.field 0) (.lit (.float 0)))
+    (.bin .fadd (.un f (.field 0)) (.lit (.float 0))) (.un f (.field 0))
+
+/-- `round(x, d)` as `addZeroTemplate` writes it (ruling 292). -/
+def Lowering.froundToAddTemplate (d : Int) : Expr := Lowering.addZeroTemplate (.froundTo d)
+
+omit [Boxes.Ambient] in
+theorem Lowering.froundToAddTemplate_must (d : Int) : 0 ∈ (Lowering.froundToAddTemplate d).must := by
+  simp [Expr.must, Lowering.froundToAddTemplate, Lowering.addZeroTemplate]
+
+/-- `addZeroTemplate f` agrees with the reference on a double, under a profile whose `<`
+and `+ 0.0` are the reference's and whose `f` is a rounding `g` of the codes, `-0.0` below
+zero, as `zeroTemplate_float` asks, with `g` closed on doubles and giving `-0.0` and the
+negative NaN only for themselves. -/
+theorem Lowering.addZeroTemplate_float {p : Profile} {f : UnFn} {g : Int → Int}
+    (hlt : ∀ x y, p.bin .lt x y = .ok (BinFn.apply .lt x y))
+    (hadd : ∀ v, p.bin .fadd (.float v) (.float 0) = .ok (.float (FloatCode.fadd v 0)))
+    (hun : ∀ c, p.un f (.float c) =
+      (if c < 0 ∧ g c = 0 then some (Except.ok (.float FloatCode.negZero)) else none).getD
+        (.ok (.float (g c))))
+    (href : ∀ c, Profile.reference.un f (.float c) = .ok (.float (g c)))
+    (hz : g FloatCode.negZero = FloatCode.negZero) (hn : g FloatCode.negNan = FloatCode.negNan)
+    (hdbl : ∀ c, FloatCode.Dbl (g c)) (hnz : ∀ c, c ≠ FloatCode.negZero → g c ≠ FloatCode.negZero)
+    (hnn : ∀ c, c ≠ FloatCode.negNan → g c ≠ FloatCode.negNan) (c : Int) :
+    ((Lowering.addZeroTemplate f).evalP p [.float c]).Agree (Profile.reference.un f (.float c)) := by
+  have hlt' : ∀ a b : Int, BinFn.apply .lt (.float a) (.float b) =
+      .bool (decide (FloatCode.canon a < FloatCode.canon b)) := fun _ _ => rfl
+  have hZ := FloatCode.negZero_eq'; have hY := FloatCode.negNan_eq'
+  have hq : FloatCode.nan = 2 * (FloatCode.maxMag : Int) + 5 := fp64.nan_eq
+  simp only [Lowering.addZeroTemplate, Expr.evalP, List.getD_cons_zero, Outcome.ok_bind, hlt, hlt',
+    href]
+  have hz0 : FloatCode.negZero ≠ 0 := by omega
+  have hn0 : FloatCode.negNan ≠ 0 := by omega
+  rcases FloatCode.canon_cases c with ⟨rfl, h0⟩ | ⟨rfl, h0⟩ | h0
+  · simp [h0, FloatCode.canon_zero, Value.isTrue, hun, hz, hz0, Outcome.Agree]
+  · have hn1 : ¬ (FloatCode.nan < 0) := by omega
+    simp [h0, hn1, FloatCode.canon_zero, Value.isTrue, hun, hn, hn0, Outcome.Agree]
+  · have hc1 : c ≠ FloatCode.negZero := fun h => by
+      subst h; rw [FloatCode.canon_negZero'] at h0; omega
+    have hc2 : c ≠ FloatCode.negNan := fun h => by
+      subst h; rw [FloatCode.canon_negNan'] at h0; omega
+    by_cases hneg : c < 0
+    · by_cases hr0 : g c = 0
+      · simp [h0, hneg, hr0, FloatCode.canon_zero, Value.isTrue, hun, Outcome.ok_bind, hadd,
+          FloatCode.fadd_negZero_zero, Outcome.Agree]
+      · simp [h0, hneg, hr0, FloatCode.canon_zero, Value.isTrue, hun, Outcome.ok_bind, hadd,
+          FloatCode.fadd_zero_of_dbl (hdbl c) (hnz c hc1) (hnn c hc2), Outcome.Agree]
+    · simp [h0, hneg, FloatCode.canon_zero, Value.isTrue, hun, Outcome.Agree]
+
 end Substrait

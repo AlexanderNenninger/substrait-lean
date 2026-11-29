@@ -179,8 +179,8 @@ class DuckDBDialect(Dialect):
 
     def float_round_to(self, x: str, digits: int) -> str:
         # The proved entry (`Lowering.froundToEntry`, ruling 292): DuckDB's own
-        # `round(x, d)`, `0.0` where a negative value rounds to zero, in place of the
-        # composition through `float_round` (duckdb-round-digits-2).
+        # `round(x, d)` once per row, `+ 0.0` where `x` is negative so a zero result is
+        # `0.0`, in place of the composition through `float_round` (duckdb-round-digits-2).
         from sverify.sql import lowering
 
         return lowering.render_round_to(x, digits, self.float_lit)
