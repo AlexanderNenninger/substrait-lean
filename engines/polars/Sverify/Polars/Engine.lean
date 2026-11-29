@@ -330,9 +330,9 @@ theorem Profile.polars_bin_within (f : BinFn) (v w x : Value) (h : Profile.polar
   | none => simp only [Profile.polars, hf] at h; exact .inl (raiseIf_ok h)
   | some t =>
     have hx := Profile.polars_bin_ok hf h
-    have hfc : f = .idiv ∨ f = .imod ∨ f = .fmod ∨ f = .dmod := by
+    have hfc : f = .idiv ∨ f = .imod ∨ f = .fmod ∨ f = .dmod ∨ ∃ n wr, f = .substr n wr := by
       cases f <;> simp only [BinFn.polarsTmpl, reduceCtorEq] at hf <;> simp
-    rcases hfc with rfl | rfl | rfl | rfl
+    rcases hfc with rfl | rfl | rfl | rfl | ⟨n, wr, rfl⟩
     rotate_left 2
     · exact absurd rfl hne
     · -- Decimal `%`: Polars floors it (D62), so it differs from the reference where `FLOOR` does.
@@ -360,6 +360,12 @@ theorem Profile.polars_bin_within (f : BinFn) (v w x : Value) (h : Profile.polar
                 simpa [floorDiffers] using this
               simp only [BinFn.apply, hv, hw, hb, ↓reduceIte, Polars.floorMod,
                 (Polars.floor_or_differs hd').2]
+    · -- `substr`: Polars's `str.slice` counts code points from 0 (`string_positions` =
+      -- `ZERO_BASED_CHARS`, polars-substring), a scope that covers every call (ruling 286 B).
+      have hx : extraAtB Profile.polars.table (.bin (.substr n wr)) "string_positions" = true := by
+        show extraAtB Profile.polars.table (.bin (.substr none true)) "string_positions" = true
+        decide
+      exact .inr (callExtra_of_at hx (by simp [optionScope, positionReads]))
     · simp only [BinFn.polarsTmpl, Option.some.injEq] at hf; subst hf
       cases v
       case int a =>
