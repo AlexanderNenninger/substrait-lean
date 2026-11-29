@@ -346,20 +346,22 @@ def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String
   let reads := T.reads.eraseDups.filter fun q => !u.leAtB Profile.reference.table q
   -- An option `AllowedI` does not read the table at says nothing of the engine, so it
   -- is never absorbed (ruling 289 N2): it fails closed.
-  let basis (g : String) (o : String) : Option String :=
-    if u.unmodelled.contains (g, o) then none else a.basis o
+  let basis (g : String) (o : String) : Option String := a.readBasis u g o
   let ok := reads.all fun (g, o, _) => (basis g o).isSome
   let rows := reads.map fun (g, o, ps) => Json.mkObj [("group", toJson g), ("option", toJson o),
       ("preferences", toJson ps), (name, toJson (u.allows g o ps)),
       ("reference", toJson (Profile.reference.table.allows g o ps)),
       ("basis", match basis g o with | some b => toJson b | none => Json.null)]
-  let mark (k : String) : Json :=
+  let mark (k : String) (also : Bool) : Json :=
     match report.getObjValAs? (Array Json) k with
     | .ok xs => Json.arr (xs.map fun x =>
-        x.setObjVal! "proved" (toJson ((x.getObjValAs? Bool "proved").toOption.getD false && ok)))
+        x.setObjVal! "proved"
+          (toJson ((x.getObjValAs? Bool "proved").toOption.getD false && ok && also)))
     | .error _ => Json.arr #[]
-  return Json.mkObj [("profile", toJson name), ("ok", toJson ok), ("ensures", mark "ensures"),
-    ("keys", mark "keys"), ("options", Json.arr rows.toArray)]
+  -- Postconditions: `contract_sound_profile`; keys: `keys_sound_profile`, which needs
+  -- every allowed result to be one of an order (`Rel.closedB`).
+  return Json.mkObj [("profile", toJson name), ("ok", toJson ok), ("ensures", mark "ensures" true),
+    ("keys", mark "keys" T.closedB), ("options", Json.arr rows.toArray)]
 
 open Lean (Json toJson) in
 /-- A `--contract` report under the profile the request names (`"profile"`).

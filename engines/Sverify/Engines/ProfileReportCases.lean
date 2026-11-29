@@ -997,4 +997,37 @@ theorem contract_sound_profile {cat : Catalog} (hcat : cat.WF) {S : String → L
   contract_sound_allowed hcat hS hpre hT hq hsafe hsh hrob hQ hW hproved
     ⟨_, ⟨t, Rel.allowed_of_basis hcat hA hF hT' hk hT hsm hb ht, rfl⟩, rfl⟩
 
+/-- **Keys under the engine's own profile**: a key the reference's analysis derives
+is a key of every result the engine's table `u` allows for `r`, where every option
+`r` reads that `u` moves off the reference has a basis and `r` has no open measure
+(`Rel.closedB`, so every allowed result is one of an order). -/
+theorem keys_sound_profile {cat : Catalog} (hcat : cat.WF) {A : String → List AVal}
+    {F : String → List Fact}
+    (hA : ∀ t, ∀ row ∈ (cat t).rows, EnvMem (A t) row)
+    (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {K : TableCond} (hK : K.Hold cat)
+    {T' : WindowKeys} (hT' : T'.SoundAll cat) {tk : String → List Kind} (hk : cat.HasKinds tk)
+    {u : ProfileTable} {r : Rel} (hwf : r.WF cat) (hsm : r.SmallAll cat) (hc : r.closedB = true)
+    (hb : (r.untransferred u).all (fun o =>
+      ((r.absorbers cat A F T' tk (r.untransferred u)).basis o).isSome) = true)
+    {out : Relation} (h : r.AllowedP u cat out) : ∀ k ∈ r.keys cat A F K, KeyOn k out :=
+  fun k hkey => Rel.keys_sound_all hcat hA hF hK hwf k hkey
+    (Rel.allowed_orderAllowed hc (Rel.allowed_of_basis hcat hA hF hT' hk hwf hsm hb h))
+
+/-- A read's basis for the report: none at an option `AllowedI` does not read the
+engine's table at (`ProfileTable.unmodelled`), whatever the absorbers give, so it
+fails closed (ruling 289 N2). -/
+def Absorbers.readBasis (a : Absorbers) (u : ProfileTable) (g o : String) : Option String :=
+  if u.unmodelled.contains (g, o) then none else a.basis o
+
+-- An unmodelled read fails closed though every absorber holds: a table whose keys
+-- compare zeros as IEEE does, which `AllowedI` does not read.
+#guard letI := Boxes.Ambient.none
+  let t : ProfileTable := { Profile.reference.table with choices :=
+    (some "rel.keys", "zero_sign", .oneOf ["IEEE"]) :: Profile.reference.table.choices }
+  t.unmodelled.contains ("rel.keys", "zero_sign") &&
+    (({ issues := true, noDouble := true, nonEmpty := true } : Absorbers).readBasis t
+      "rel.keys" "zero_sign").isNone &&
+    (({ issues := true, noDouble := true, nonEmpty := true } : Absorbers).readBasis t
+      "cmp" "zero_sign") == some "no double"
+
 end Substrait
