@@ -135,13 +135,12 @@ def _string_join(x: Exprs, op: Any) -> Json:
 
 
 def _find_in_set(x: Exprs, op: Any) -> Json:
-    # Ibis's DataFusion SQL: `array_position(make_array(values), needle) - 1`,
-    # -1 if absent; NULL finds a NULL value.
+    # Ibis's DuckDB SQL: `CASE WHEN needle IS NULL THEN NULL ELSE
+    # COALESCE(LIST_INDEXOF(values, needle), 0) END - 1`: the first equal
+    # value's index, -1 if absent, NULL for a NULL needle (#2688).
     needle = x(op.needle)
-    ifs = [
-        (call("is_not_distinct_from", [needle, x(v)]), literal(k, dt.int64))
-        for k, v in enumerate(op.values)
-    ]
+    ifs = [(call("is_null", [needle]), literal(None, dt.int64))]
+    ifs += [(call("equal", [needle, x(v)]), literal(k, dt.int64)) for k, v in enumerate(op.values)]
     return if_then(ifs, literal(-1, dt.int64))
 
 

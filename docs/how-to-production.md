@@ -23,13 +23,14 @@ per_line = sv.verify(kept.select(kept.id, per=kept.total // kept.n), requires={"
 ## Reproducible sinks
 
 A stored node's sink commits each epoch once, so a rerun must give the same
-result. The sink states what "the same" means (`reproducible=`,
-[two lenses per output](how-to-production.md#reproducible-sinks)): `sv.equivalent()` asks for exact
-bits, and `sv.equivalent(floats=sv.within(...))` accepts doubles within a
+result. The sink states what "the same" means with `reproducible=`, one
+of an output's two lenses, as the double sum below shows: `sv.equivalent()`
+asks for exact bits, and `sv.equivalent(floats=sv.within(...))` accepts doubles within a
 tolerance. A refresh whose engine may give another result on a rerun is
 refused with a `RouteError`; so is a plan whose ties stay open, since the
-sink then needs a determined result, and the error names the
-place. Polars's streaming `SUM` of doubles may add in
+sink then needs a determined result, and the error names the place.
+
+Polars's streaming `SUM` of doubles may add in
 another order each run, so a double sum on Polars states both: the transform's
 `ensures=[sv.equivalent(floats=sv.within(abs=...))]` for the route, and the
 sink's `reproducible=sv.equivalent(floats=sv.within(abs=...))` for the
@@ -120,8 +121,8 @@ lines.get_backend().raw_sql("SET GLOBAL integer_division = false")
 ## Sharding and other optimizations
 
 `sverify.engines.run_sharded(plan, shards, sharded=[...], broadcast=...)`
-runs a plan on each shard of its data and combines the results, with a Lean
-proof that this equals the result on all the data. Filters, projections and
+runs a plan on each shard of its data and combines the results, and a Lean
+theorem proves that this equals the result on all the data. Filters, projections and
 joins with a broadcast table are concatenated; `COUNT`, integer `SUM`, `MIN`
 and `MAX` combine in two phases; with split keys (`keys={"orders":
 ["region"]}`, as a partition column guarantees), aggregates grouped by the
@@ -134,12 +135,14 @@ reals (`sharded_near`), and
 the tolerance. `tolerance=True` returns that bound per row on how far
 each is from the one-pass sum
 ([Sharded `SUM` and `AVG`](float-bounds.md#sharded-sum-and-avg)).
-Anything else raises `NotShardable` with the reason. The checker also proves
+Anything else raises `NotShardable` with the reason.
+
+The checker also proves
 where the per-row overflow checks can go, and rewrites the transformation
 with what the preconditions establish (a `DISTINCT` over a key goes, a filter
 the preconditions imply goes, a left join on a NOT NULL foreign key becomes an
 inner join, an unread join to a dimension goes); the report keeps both
-internally, and [docs/optimizations.md](optimizations.md) describes them and
+internally, and [Optimizations](optimizations.md) describes them and
 compares them with what the engines already do.
 
 ## Testing with pytest
@@ -151,13 +154,15 @@ also runs the node on those rows, checks the preconditions and
 postconditions on them, and diffs the output against the expected rows.
 `assert_engines_agree(node, data)` runs it on every installed engine and
 diffs their results. `cases(node)` is a Hypothesis strategy of inputs that
-meet the preconditions (`pip install 'sverify[testing]'`, beside an engine's
-extra such as `sverify[testing,duckdb]`, since it checks them on an engine). The fixtures are
-`sv_source(rows, schema, name=...)`, an in-memory source, and `sv_engine`,
-which runs a test once per installed engine (`--sv-engines=duckdb,polars`
-picks them). [`python/tests/test_plugin_example.py`](../python/tests/test_plugin_example.py)
-is an example test file, and [`python/tests/test_tour.py`](../python/tests/test_tour.py)
-tests the tour's transforms the same way.
+meet the preconditions (`pip install 'sverify[testing]'`, beside an
+engine's extra such as `sverify[testing,duckdb]`, since it checks them on an
+engine). The fixtures are `sv_source(rows, schema, name=...)`, an in-memory
+source, and `sv_engine`, which runs a test once per installed engine
+(`--sv-engines=duckdb,polars` picks them).
+[`python/tests/test_plugin_example.py`](../python/tests/test_plugin_example.py)
+is an example test file, and
+[`python/tests/test_tour.py`](../python/tests/test_tour.py) tests the tour's
+transforms the same way.
 
 A test of a transform, in one file:
 

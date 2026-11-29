@@ -2,10 +2,9 @@
 
 These tools check data. Sverify proves a transformation's contract before any
 data runs, and checks only what it can't prove. The tools overlap in the rules
-they state and differ in when a rule is checked and what it covers, so this
-page goes by bug class. Each claim about sverify links to the doc, test or
-issue that backs it; [prior work](prior-work.md#related-tools) has the survey
-the page condenses.
+they state and differ in when a rule is checked and what it covers. Each
+claim about sverify below links to the doc, test or issue that backs it;
+[prior work](prior-work.md#related-tools) has the fuller survey.
 
 ## What each one checks
 
@@ -14,11 +13,13 @@ the page condenses.
 | When is a rule checked? | After the model builds, on its rows ([dbt data tests](https://docs.getdbt.com/docs/build/data-tests)) | While or after a job runs, on its rows ([prior work](prior-work.md#related-tools)) | At build time, against the schema and constraints ([prior work](prior-work.md#related-tools)) | Before the job runs, for every input that meets the preconditions ([contracts theorems](proved-theorems.md#contracts)) |
 | What does a pass say? | These rows pass | These rows pass | The columns and types match | The postcondition holds on every such input |
 
-A rule sverify proves can be left out of `dbt build`: [sverify-dbt](../dbt/README.md#how-a-project-becomes-contracts)
-reads a project's tests as preconditions and postconditions and reports which
+A rule sverify proves can be left out of `dbt build`:
+[sverify-dbt](../dbt/README.md#how-a-project-becomes-contracts) reads a
+project's tests as preconditions and postconditions and reports which
 hold on every run. Many tests hold by construction (`unique` on a `GROUP BY`
 key, `not_null` on a filtered column), and those are the cheap ones to prove;
-how much a real project saves is [still to be measured](https://github.com/AlexanderNenninger/substrait-lean/issues/1485).
+how much a real project saves is
+[still to be measured](https://github.com/AlexanderNenninger/substrait-lean/issues/1485).
 
 ## By bug class
 
@@ -35,12 +36,14 @@ how much a real project saves is [still to be measured](https://github.com/Alexa
 
 - It does not watch the data's behaviour over time: freshness, volume, schema
   drift, upstream duplicates and distribution shifts are not contracts of a
-  transformation ([review finding 6](https://github.com/AlexanderNenninger/substrait-lean/issues/1485)).
+  transformation
+  ([review finding 6](https://github.com/AlexanderNenninger/substrait-lean/issues/1485)).
   Great Expectations, Soda and Deequ stay the tools for them.
 - Its preconditions are not proved. They are checked on each batch before the
-  run, as dbt's source tests are ([guide](tasks.md)).
+  run, as dbt's source tests are ([Tasks](tasks.md)).
 - It proves what the model states. Tests that hold by construction gain little
-  from a proof ([review finding 6](https://github.com/AlexanderNenninger/substrait-lean/issues/1485)).
+  from a proof
+  ([review finding 6](https://github.com/AlexanderNenninger/substrait-lean/issues/1485)).
 - Its proofs and code need a human audit before anyone relies on them
   ([README](../python/README.md)).
 - It reads a subset of SQL and a subset of Ibis; the rest is refused with the
