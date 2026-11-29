@@ -2358,10 +2358,10 @@ class Measure:
         return pl.when(values.list.len() == 0).then(None).otherwise(out)
 
     def neighbours(self, values: pl.Expr) -> tuple[pl.Expr, pl.Expr, pl.Expr]:
-        """`qcont`'s neighbours in the sorted doubles (NaN last,
-        polars-nan-order) and the remainder of `(n − 1)·num` by `den`."""
+        """`qcont`'s neighbours in its group's doubles, which `aggregate` sorts
+        (NaN last, polars-nan-order), and the remainder of `(n − 1)·num` by `den`."""
         num, den = self.q
-        s = values.cast(pl.List(pl.Float64)).list.sort()
+        s = values  # sorted doubles (`aggregate`)
         p = (values.list.len().cast(pl.Int128) - 1).clip(lower_bound=0) * num
         k = (p // den).cast(pl.Int64)
         lo = s.list.get(k, null_on_oob=True)
@@ -3255,6 +3255,9 @@ class Translator:
                 # The first of equal values, in order (`dedup`).
                 key = _float_key(v) if m.arg.dtype == pl.Float64 else v
                 v = key.unique(maintain_order=True)
+            if m.fn == "qcont":
+                # Sorted once here, NaN last (polars-nan-order): `neighbours` reads it.
+                v = v.cast(pl.Float64).sort()
             values.append(v)
         if groups and values and (bad := [m.fn for m in ms if m.fn in _STREAMED_ONLY]):
             # A list per group puts the whole grouping on the in-memory engine
