@@ -1,0 +1,44 @@
+{
+  "id": "duckdb-float-keys",
+  "engine": "duckdb",
+  "engine_version": "2.0.1",
+  "title": "Double keys at joins, grouping, `DISTINCT` and partitions: one zero and one NaN",
+  "verdict": "`-0.0` and `0.0` are one key, and every NaN is one key, at every relational boundary probed",
+  "area": "doubles",
+  "options": [
+    "zero_sign",
+    "nan_equality",
+    "nan_zero_grouping"
+  ],
+  "constructs": [
+    "JOIN",
+    "LEFT JOIN",
+    "SEMI JOIN",
+    "ANTI JOIN",
+    "GROUP BY",
+    "DISTINCT",
+    "PARTITION BY"
+  ],
+  "description": [
+    "Each pair of the keys `0.0` (0x0000000000000000), `-0.0` (0x8000000000000000), a quiet NaN (0x7FF8000000000000), a negative quiet NaN (0xFFF8000000000000), a quiet NaN with a payload (0x7FF8000000000001) and a signalling NaN (0x7FF0000000000001) was put at an inner, left, semi and anti join on `k = k`, `GROUP BY`, `DISTINCT` and a window `PARTITION BY`. At every boundary the two zeros are one key, and every NaN is one key with every other NaN, whatever its sign, payload or signalling bit. No key is unequal to itself.",
+    "A `GROUP BY` keeps the bits of the first member it sees: grouping `[0.0, -0.0]` gives `0.0`, `[-0.0, NaN]` keeps `-0.0`, and `[-NaN, NaN with a payload]` keeps `-NaN`'s bits. The input reached DuckDB with its bits (a signalling NaN read back unchanged).",
+    "This settles the left, semi and anti joins and the NaN window partitions, which duckdb-float-signs and duckdb-nan-equality left open (ruling 289, I1)."
+  ],
+  "reference": "D31: keys compare by canonical codes, one zero and one NaN (`Row.canon`); a group's key is a member of its class or the class's canonical value (`IsReps`).",
+  "status": "no-finding",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "sverify_dev.probe_float_keys (session parity-2539)",
+      "evidence": [
+        {
+          "file": "python/tools/sverify_dev/probe_float_keys.py",
+          "note": "python -m sverify_dev.probe_float_keys [--spark]"
+        }
+      ],
+      "notes": "DuckDB 2.0.1 (Python) on macOS arm64, tables registered from Arrow with exact bits."
+    }
+  ]
+}
