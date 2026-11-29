@@ -7,11 +7,11 @@
   "project": "tests/functional",
   "license": "Apache-2.0",
   "summary": {
-    "proved": 22,
+    "proved": 34,
     "not proved": 12,
-    "not checked": 40,
+    "not checked": 46,
     "refused": 35,
-    "input": 3
+    "input": 34
   },
   "unsound": 0,
   "results": {
@@ -845,24 +845,292 @@
       "why": "a singular test: sverify-dbt reads generic tests only",
       "dbt": "pass",
       "design": "sverify-dbt reads generic tests (dbt/README.md, Limits)"
+    },
+    "sources.common_source_setup.BaseSourcesTest::not_null_descendant_model_id.e245b4be40": {
+      "test": "not_null(id)",
+      "model": "descendant_model",
+      "outcome": "proved",
+      "dbt": "pass"
+    },
+    "sources.common_source_setup.BaseSourcesTest::relationships_descendant_model_favorite_color__favorite_color__source_test_source_test_table_.54d706578a": {
+      "test": "relationships(favorite_color)",
+      "model": "descendant_model",
+      "outcome": "not checked",
+      "why": "sverify proves no foreign keys of a model's result; dbt still runs it, and the same test on a model that reads this one is a precondition sverify checks",
+      "dbt": "pass",
+      "design": "a foreign key relates two relations, and sverify-dbt proves conditions on one model's result; dbt still runs it"
+    },
+    "sources.common_source_setup.BaseSourcesTest::source_not_null_test_source_other_test_table_id.ae4870cf13": {
+      "test": "not_null(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.common_source_setup.BaseSourcesTest::source_not_null_test_source_test_table_id.8d045a5044": {
+      "test": "not_null(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.common_source_setup.BaseSourcesTest::source_relationships_test_source_test_table_favorite_color__favorite_color__ref_descendant_model_.d4925d9ed4": {
+      "test": "relationships(favorite_color)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.common_source_setup.BaseSourcesTest::source_unique_test_source_other_test_table_id.06f7901864": {
+      "test": "unique(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.common_source_setup.BaseSourcesTest::source_unique_test_source_test_table_id.8ec18baec4": {
+      "test": "unique(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.common_source_setup.BaseSourcesTest::unique_descendant_model_id.d0e4d7f608": {
+      "test": "unique(id)",
+      "model": "descendant_model",
+      "outcome": "proved",
+      "dbt": "pass"
+    },
+    "sources.test_simple_source.SuccessfulSourcesTest::not_null_descendant_model_id.e245b4be40": {
+      "test": "not_null(id)",
+      "model": "descendant_model",
+      "outcome": "proved",
+      "dbt": "pass"
+    },
+    "sources.test_simple_source.SuccessfulSourcesTest::relationships_descendant_model_favorite_color__favorite_color__source_test_source_test_table_.54d706578a": {
+      "test": "relationships(favorite_color)",
+      "model": "descendant_model",
+      "outcome": "not checked",
+      "why": "sverify proves no foreign keys of a model's result; dbt still runs it, and the same test on a model that reads this one is a precondition sverify checks",
+      "dbt": "pass",
+      "design": "a foreign key relates two relations, and sverify-dbt proves conditions on one model's result; dbt still runs it"
+    },
+    "sources.test_simple_source.SuccessfulSourcesTest::source_not_null_test_source_other_test_table_id.ae4870cf13": {
+      "test": "not_null(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_simple_source.SuccessfulSourcesTest::source_not_null_test_source_test_table_id.8d045a5044": {
+      "test": "not_null(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_simple_source.SuccessfulSourcesTest::source_relationships_test_source_test_table_favorite_color__favorite_color__ref_descendant_model_.d4925d9ed4": {
+      "test": "relationships(favorite_color)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_simple_source.SuccessfulSourcesTest::source_unique_test_source_other_test_table_id.06f7901864": {
+      "test": "unique(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_simple_source.SuccessfulSourcesTest::source_unique_test_source_test_table_id.8ec18baec4": {
+      "test": "unique(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_simple_source.SuccessfulSourcesTest::unique_descendant_model_id.d0e4d7f608": {
+      "test": "unique(id)",
+      "model": "descendant_model",
+      "outcome": "proved",
+      "dbt": "pass"
+    },
+    "sources.test_simple_source.TestRenderingInSourceTests::source_relationships_test_source_test_table_favorite_color___favorite_color___ref_model_.e2917e5a49": {
+      "test": "relationships(favorite_color)",
+      "outcome": "input",
+      "dbt": "skipped"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshness::not_null_descendant_model_id.e245b4be40": {
+      "test": "not_null(id)",
+      "model": "descendant_model",
+      "outcome": "proved",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshness::relationships_descendant_model_favorite_color__favorite_color__source_test_source_test_table_.54d706578a": {
+      "test": "relationships(favorite_color)",
+      "model": "descendant_model",
+      "outcome": "not checked",
+      "why": "sverify proves no foreign keys of a model's result; dbt still runs it, and the same test on a model that reads this one is a precondition sverify checks",
+      "dbt": "pass",
+      "design": "a foreign key relates two relations, and sverify-dbt proves conditions on one model's result; dbt still runs it"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshness::source_not_null_test_source_other_test_table_id.ae4870cf13": {
+      "test": "not_null(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshness::source_not_null_test_source_test_table_id.8d045a5044": {
+      "test": "not_null(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshness::source_relationships_test_source_test_table_favorite_color__favorite_color__ref_descendant_model_.d4925d9ed4": {
+      "test": "relationships(favorite_color)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshness::source_unique_test_source_other_test_table_id.06f7901864": {
+      "test": "unique(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshness::source_unique_test_source_test_table_id.8ec18baec4": {
+      "test": "unique(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshness::unique_descendant_model_id.d0e4d7f608": {
+      "test": "unique(id)",
+      "model": "descendant_model",
+      "outcome": "proved",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshnessDefault::not_null_descendant_model_id.e245b4be40": {
+      "test": "not_null(id)",
+      "model": "descendant_model",
+      "outcome": "proved",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshnessDefault::relationships_descendant_model_favorite_color__favorite_color__source_test_source_test_table_.54d706578a": {
+      "test": "relationships(favorite_color)",
+      "model": "descendant_model",
+      "outcome": "not checked",
+      "why": "sverify proves no foreign keys of a model's result; dbt still runs it, and the same test on a model that reads this one is a precondition sverify checks",
+      "dbt": "pass",
+      "design": "a foreign key relates two relations, and sverify-dbt proves conditions on one model's result; dbt still runs it"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshnessDefault::source_not_null_test_source_other_test_table_id.ae4870cf13": {
+      "test": "not_null(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshnessDefault::source_not_null_test_source_test_table_id.8d045a5044": {
+      "test": "not_null(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshnessDefault::source_relationships_test_source_test_table_favorite_color__favorite_color__ref_descendant_model_.d4925d9ed4": {
+      "test": "relationships(favorite_color)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshnessDefault::source_unique_test_source_other_test_table_id.06f7901864": {
+      "test": "unique(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshnessDefault::source_unique_test_source_test_table_id.8ec18baec4": {
+      "test": "unique(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshnessDefault::unique_descendant_model_id.d0e4d7f608": {
+      "test": "unique(id)",
+      "model": "descendant_model",
+      "outcome": "proved",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshnessDisabled::not_null_descendant_model_id.e245b4be40": {
+      "test": "not_null(id)",
+      "model": "descendant_model",
+      "outcome": "proved",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshnessDisabled::relationships_descendant_model_favorite_color__favorite_color__source_test_source_test_table_.54d706578a": {
+      "test": "relationships(favorite_color)",
+      "model": "descendant_model",
+      "outcome": "not checked",
+      "why": "sverify proves no foreign keys of a model's result; dbt still runs it, and the same test on a model that reads this one is a precondition sverify checks",
+      "dbt": "pass",
+      "design": "a foreign key relates two relations, and sverify-dbt proves conditions on one model's result; dbt still runs it"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshnessDisabled::source_not_null_test_source_other_test_table_id.ae4870cf13": {
+      "test": "not_null(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshnessDisabled::source_not_null_test_source_test_table_id.8d045a5044": {
+      "test": "not_null(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshnessDisabled::source_relationships_test_source_test_table_favorite_color__favorite_color__ref_descendant_model_.d4925d9ed4": {
+      "test": "relationships(favorite_color)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshnessDisabled::source_unique_test_source_other_test_table_id.06f7901864": {
+      "test": "unique(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshnessDisabled::source_unique_test_source_test_table_id.8ec18baec4": {
+      "test": "unique(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestHooksInSourceFreshnessDisabled::unique_descendant_model_id.d0e4d7f608": {
+      "test": "unique(id)",
+      "model": "descendant_model",
+      "outcome": "proved",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestSourceFreshnessMacroOverride::not_null_descendant_model_id.e245b4be40": {
+      "test": "not_null(id)",
+      "model": "descendant_model",
+      "outcome": "proved",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestSourceFreshnessMacroOverride::relationships_descendant_model_favorite_color__favorite_color__source_test_source_test_table_.54d706578a": {
+      "test": "relationships(favorite_color)",
+      "model": "descendant_model",
+      "outcome": "not checked",
+      "why": "sverify proves no foreign keys of a model's result; dbt still runs it, and the same test on a model that reads this one is a precondition sverify checks",
+      "dbt": "pass",
+      "design": "a foreign key relates two relations, and sverify-dbt proves conditions on one model's result; dbt still runs it"
+    },
+    "sources.test_source_freshness.TestSourceFreshnessMacroOverride::source_not_null_test_source_other_test_table_id.ae4870cf13": {
+      "test": "not_null(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestSourceFreshnessMacroOverride::source_not_null_test_source_test_table_id.8d045a5044": {
+      "test": "not_null(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestSourceFreshnessMacroOverride::source_relationships_test_source_test_table_favorite_color__favorite_color__ref_descendant_model_.d4925d9ed4": {
+      "test": "relationships(favorite_color)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestSourceFreshnessMacroOverride::source_unique_test_source_other_test_table_id.06f7901864": {
+      "test": "unique(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestSourceFreshnessMacroOverride::source_unique_test_source_test_table_id.8ec18baec4": {
+      "test": "unique(id)",
+      "outcome": "input",
+      "dbt": "pass"
+    },
+    "sources.test_source_freshness.TestSourceFreshnessMacroOverride::unique_descendant_model_id.d0e4d7f608": {
+      "test": "unique(id)",
+      "model": "descendant_model",
+      "outcome": "proved",
+      "dbt": "pass"
     }
   },
   "unextracted": {
-    "tests.functional.schema_tests.test_custom_test_config.TestConfigNotDictError": "not replayed: no /tmp/tmpsexexmsc/tests_functional_schema_tests_test_custom_test_config_TestConfigNotDictError/target/manifest.json: run … in /tmp/tmpsexexmsc/tests_functiona",
-    "tests.functional.schema_tests.test_custom_test_config.TestSameKeyErrorDataTestConfig": "not replayed: no /tmp/tmpsexexmsc/tests_functional_schema_tests_test_custom_test_config_TestSameKeyErrorDataTestConfig/target/manifest.json: run … in /tmp/tmpsexexmsc/tests_f",
-    "tests.functional.schema_tests.test_schema_v2_tests.TestGenericTestsCollide": "not replayed: no /tmp/tmpsexexmsc/tests_functional_schema_tests_test_schema_v2_tests_TestGenericTestsCollide/target/manifest.json: run … in /tmp/tmpsexexmsc/tests_functional_",
-    "tests.functional.schema_tests.test_schema_v2_tests.TestGenericTestsConfigCustomMacros": "not replayed: no /tmp/tmpsexexmsc/tests_functional_schema_tests_test_schema_v2_tests_TestGenericTestsConfigCustomMacros/target/manifest.json: run … in /tmp/tmpsexexmsc/tests_",
-    "tests.functional.schema_tests.test_schema_v2_tests.TestInvalidSchema": "not replayed: no /tmp/tmpsexexmsc/tests_functional_schema_tests_test_schema_v2_tests_TestInvalidSchema/target/manifest.json: run … in /tmp/tmpsexexmsc/tests_functional_schema",
-    "tests.functional.schema_tests.test_schema_v2_tests.TestMalformedSchemaTests": "not replayed: no /tmp/tmpsexexmsc/tests_functional_schema_tests_test_schema_v2_tests_TestMalformedSchemaTests/target/manifest.json: run … in /tmp/tmpsexexmsc/tests_functional",
-    "tests.functional.sources.common_source_setup.BaseSourcesTest": "not replayed: no /tmp/tmpsexexmsc/tests_functional_sources_common_source_setup_BaseSourcesTest/target/manifest.json: run … in /tmp/tmpsexexmsc/tests_functional_sources_common",
-    "tests.functional.sources.test_name_chars.TestNameChars": "not replayed: no /tmp/tmpsexexmsc/tests_functional_sources_test_name_chars_TestNameChars/target/manifest.json: run … in /tmp/tmpsexexmsc/tests_functional_sources_test_name_ch",
-    "tests.functional.sources.test_simple_source.SuccessfulSourcesTest": "not replayed: no /tmp/tmpsexexmsc/tests_functional_sources_test_simple_source_SuccessfulSourcesTest/target/manifest.json: run … in /tmp/tmpsexexmsc/tests_functional_sources_t",
-    "tests.functional.sources.test_simple_source.TestMalformedSources": "not replayed: no /tmp/tmpsexexmsc/tests_functional_sources_test_simple_source_TestMalformedSources/target/manifest.json: run … in /tmp/tmpsexexmsc/tests_functional_sources_te",
-    "tests.functional.sources.test_simple_source.TestRenderingInSourceTests": "not replayed: no /tmp/tmpsexexmsc/tests_functional_sources_test_simple_source_TestRenderingInSourceTests/target/manifest.json: run … in /tmp/tmpsexexmsc/tests_functional_sour",
-    "tests.functional.sources.test_source_freshness.TestHooksInSourceFreshness": "not replayed: no /tmp/tmpsexexmsc/tests_functional_sources_test_source_freshness_TestHooksInSourceFreshness/target/manifest.json: run … in /tmp/tmpsexexmsc/tests_functional_s",
-    "tests.functional.sources.test_source_freshness.TestHooksInSourceFreshnessDefault": "not replayed: no /tmp/tmpsexexmsc/tests_functional_sources_test_source_freshness_TestHooksInSourceFreshnessDefault/target/manifest.json: run … in /tmp/tmpsexexmsc/tests_funct",
-    "tests.functional.sources.test_source_freshness.TestHooksInSourceFreshnessDisabled": "not replayed: no /tmp/tmpsexexmsc/tests_functional_sources_test_source_freshness_TestHooksInSourceFreshnessDisabled/target/manifest.json: run … in /tmp/tmpsexexmsc/tests_func",
-    "tests.functional.sources.test_source_freshness.TestSourceFreshnessMacroOverride": "not replayed: no /tmp/tmpsexexmsc/tests_functional_sources_test_source_freshness_TestSourceFreshnessMacroOverride/target/manifest.json: run … in /tmp/tmpsexexmsc/tests_functi",
-    "tests.functional.sources.test_source_freshness.TestSourceFreshnessSelection": "LookupError: project_config_update needs the pytest fixture logs_dir"
+    "tests.functional.schema_tests.test_custom_test_config.TestConfigNotDictError": "dbt refuses the project: Parsing Error",
+    "tests.functional.schema_tests.test_custom_test_config.TestSameKeyErrorDataTestConfig": "dbt refuses the project: Compilation Error",
+    "tests.functional.schema_tests.test_schema_v2_tests.TestGenericTestsCollide": "dbt refuses the project: Compilation Error",
+    "tests.functional.schema_tests.test_schema_v2_tests.TestGenericTestsConfigCustomMacros": "dbt refuses the project: Compilation Error",
+    "tests.functional.schema_tests.test_schema_v2_tests.TestInvalidSchema": "dbt refuses the project: Parsing Error",
+    "tests.functional.schema_tests.test_schema_v2_tests.TestMalformedSchemaTests": "dbt refuses the project: Parsing Error",
+    "tests.functional.sources.test_name_chars.TestNameChars": "dbt refuses the project: Compilation Error",
+    "tests.functional.sources.test_simple_source.TestMalformedSources": "dbt refuses the project: Parsing Error",
+    "tests.functional.sources.test_source_freshness.TestSourceFreshnessSelection": "dbt refuses the project: Runtime Error in model nonsource_descendant (models/nonsource_descendant.sql)"
   }
 }

@@ -227,10 +227,10 @@
     "assert_equal_test_width_bucket_actual__expected.5781abe245": {
       "test": "assert_equal",
       "model": "test_width_bucket",
-      "outcome": "refused",
-      "construct": "sverify cannot read % of decimal(N, N) and decimal(N, N) yet (write this step in Ibis)",
+      "outcome": "not checked",
+      "why": "sverify-dbt has no mapping for assert_equal; dbt still runs it; write it as dbt_utils.expression_is_true to have sverify prove it",
       "dbt": "pass",
-      "issue": 1941
+      "design": "a project's own generic test: sverify-dbt maps the tests of dbt, dbt-utils and dbt-expectations; the project can state it as dbt_utils.expression_is_true"
     },
     "assert_get_query_results_as_dict_objects_equal": {
       "test": "singular test",
@@ -381,10 +381,9 @@
     "dbt_utils_equality_test_deduplicate_ref_data_deduplicate_expected_.8d8bddfd8c": {
       "test": "dbt_utils.equality",
       "model": "test_deduplicate",
-      "outcome": "not checked",
-      "why": "dbt_utils.equality: it compares the rows of two relations; dbt still runs it",
-      "dbt": "pass",
-      "design": "a test of two relations is not a condition on one model's output; sverify-dbt checks one model at a time, and dbt still runs it"
+      "outcome": "refused",
+      "construct": "sverify cannot read data.* with JOIN … USING or NATURAL JOIN yet (SG-N); list the columns",
+      "dbt": "pass"
     },
     "dbt_utils_equality_test_equal_column_subset_first_name__last_name__email__ref_data_people_.3f31c2f0d2": {
       "test": "dbt_utils.equality",

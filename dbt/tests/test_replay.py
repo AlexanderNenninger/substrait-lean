@@ -157,7 +157,10 @@ def test_a_project_dbt_refuses_names_dbt_s_error_without_its_path(tmp_path) -> N
         "12:00:02  Encountered an error:\nParsing Error\n"
         f"  Invalid test config in {project}/models/x.yml\n"
     )
-    assert replay.dbt_error(out, project) == "Parsing Error"
+    assert (
+        replay.dbt_error(out, project)
+        == "Parsing Error: Invalid test config in <project>/models/x.yml"
+    )
     assert replay.dbt_error("12:00:01  Running with dbt=1.12.6\n", project) == "no manifest written"
     e = ValueError(f"no {tmp_path}/case/target/manifest.json: run dbt in {tmp_path}/case")
     assert str(tmp_path) not in replay._unpathed(e, str(tmp_path))

@@ -202,11 +202,18 @@ def _dbt(project: Path, *args: str, source: Source | None = None, quiet: bool = 
 
 
 def dbt_error(output: str, project: Path) -> str:
-    """dbt's first error in `output`, without the project's own path, which
-    changes from run to run."""
-    lines = [ln.split("  ", 1)[-1].strip() for ln in output.splitlines()]
-    first = next((ln for ln in lines if re.search(r"\bError\b", ln)), "no manifest written")
-    return normalize(first.replace(str(project), "<project>"))
+    """dbt's first error in `output`, with its message where dbt prints the
+    error's kind on a line of its own (`Parsing Error`), and without the
+    project's own path, which changes from run to run."""
+    lines = [ln.strip() for ln in output.replace(str(project), "<project>").splitlines()]
+    lines = [re.sub(r"^\d\d:\d\d:\d\d\s+", "", ln) for ln in lines if ln.strip()]
+    at = next((i for i, ln in enumerate(lines) if re.search(r"\bError\b", ln)), None)
+    if at is None:
+        return "no manifest written"
+    first = lines[at]
+    if re.fullmatch(r"[\w ]*Error", first) and at + 1 < len(lines):
+        first = f"{first}: {lines[at + 1]}"
+    return normalize(first)
 
 
 def run(source: Source) -> dict[str, Any]:
