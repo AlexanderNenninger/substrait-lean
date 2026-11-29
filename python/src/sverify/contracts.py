@@ -204,6 +204,39 @@ def _expr_semantics(transform: Transform) -> Semantics:
     return "duckdb" if sems == {"duckdb"} else "portable"
 
 
+def _refuse_round_digits(plan: Any) -> None:
+    """Refuse `round(x, d)` of a double at `1 ≤ d ≤ 22` under DuckDB's semantics:
+    DuckDB 2.0.1 lets the exact product decide a midpoint there, and the profile
+    states 2.0.0's formula (duckdb-round-digits-3, #2825). Any frontend's plan."""
+    from sverify import _plan_read
+    from sverify.sql.lowering import ROUND_MIDPOINT_DIGITS
+
+    fns = _plan_read.function_names(plan, _Unsupported)
+    for node in _plan_read.objects(plan.get("relations", [])):
+        call = node.get("scalarFunction")
+        if not isinstance(call, dict):
+            continue
+        name = fns.get(call.get("functionReference", 0), "")
+        args = call.get("arguments", [])
+        if _plan_read.base_name(name) != "round" or len(args) != 2:
+            continue
+        # A double unless the signature or the output type says otherwise (an Ibis
+        # plan names `round` without a signature).
+        out = call.get("outputType") or {}
+        sig = name.partition(":")[2]
+        if (sig and not sig.startswith("fp64")) or (out and "fp64" not in out):
+            continue
+        lit = (args[1].get("value") or {}).get("literal") or {}
+        d = next((lit[k] for k in ("i8", "i16", "i32", "i64") if k in lit), None)
+        if d is not None and int(d) in ROUND_MIDPOINT_DIGITS:
+            raise _Unsupported(
+                f"round(x, {d}) of a double under semantics='duckdb': DuckDB 2.0.1 rounds "
+                "a midpoint by the exact product at 1 to 22 digits, where the profile states "
+                "2.0.0's round(x * 10^d) / 10^d (duckdb-round-digits-3); verify under "
+                "'portable', or round to 0 or more than 22 digits (#2825)"
+            )
+
+
 def _profile_requests() -> frozenset[str]:
     """The profiles the checker is asked for by name (`"profile"` in a
     `--contract` request): every installed engine's that has one
@@ -1304,7 +1337,10 @@ def _prove_once(
     def plan(query: Transform, where: str = "the query") -> Any:
         text, found = plan_and_differences(sql_schemas, query, lift(query))
         differences.update(dict.fromkeys(replace(d, where=where) for d in found))
-        return json.loads(text)
+        out = json.loads(text)
+        if lift(query) == "duckdb":
+            _refuse_round_digits(out)
+        return out
 
     def table_ref(name: str, cond: Condition) -> Transform:
         if isinstance(transform, str) and isinstance(cond, str):

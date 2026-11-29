@@ -86,6 +86,25 @@ What a test checks and no proof does.
 | The writers' SQL and the Polars translation compute what the lowered plan states | Golden, round-trip and differential tests ([the translations](engine-profiles.md#the-translations-today)) |
 | A report survives its JSON: `Report.from_json(report.to_json())` | `python/tests/test_formats.py` |
 
+### Renderings
+
+Some entries of a lowering table are native, while the writer composes
+several of the engine's functions for that one model function. Each such
+rendering reads only the call's own arguments, and a differential test runs
+it on the engine against the reference over the function's edge classes. The
+lowering coverage labels these entries `rendered` (`Lowering.duckdbRenderings`,
+`Lowering.sparkRenderings`), and each one's fact describes the SQL as written
+(#2824).
+
+| Engine | Model function | Writer hook | Fact | Test |
+|---|---|---|---|---|
+| DuckDB | `BinFn.ddiv` | `decimal_div` | [duckdb-decimal-div-rendering](../engines/duckdb/facts/duckdb-decimal-div-rendering.json) | `engines/duckdb/tests/test_duckdb_decimal_div.py` |
+| Spark | `BinFn.ddiv` | `decimal_div` | [spark-decimal-div-rendering](../engines/spark/facts/spark-decimal-div-rendering.json) | `engines/spark/tests/test_spark_renderings.py` |
+| Spark | `UnFn.datePart` | `date_part`, `time_part` | [spark-temporal-renderings](../engines/spark/facts/spark-temporal-renderings.json) | the same |
+| Spark | `UnFn.dateTrunc` | `date_trunc` | [spark-temporal-renderings](../engines/spark/facts/spark-temporal-renderings.json) | the same |
+| Spark | `UnFn.addMonths` | `add_months` | [spark-temporal-renderings](../engines/spark/facts/spark-temporal-renderings.json) | the same |
+| Spark | `UnFn.timeOfDay` | `time_add` | [spark-time-type](../engines/spark/facts/spark-time-type.json) | the same |
+
 ## Trusted
 
 What neither a proof nor a test covers. Each row names what stands in its
@@ -108,11 +127,13 @@ place, and what retires it.
 | CLI glue | `parse`, `schemaEnv`, `Report.json`, `runOn`, `serve`, `underProfile` | `SubstraitLean/ContractCheck.lean`, `SubstraitCheck.lean` | Reading the request and writing the answer; `underProfile` marks a request under an engine's profile pending (the reference's report, labelled `reference`) | Engine profiles of their own ([issue #2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)) |
 | CLI glue | `"class_basis": "computed"`, `"sorted_basis": "computed"` | `SubstraitLean/Realize.lean` | The class and the sort per engine are computed from the rows; no theorem connects them to the engine's refinement | A theorem that does |
 | ε path | `"epsilon"`, `"rows_exact"`, `"margin_checks"` | `SubstraitLean/Epsilon.lean`, `core/Sverify/Core/MarginCheck.lean` | The [float bounds](float-bounds.md) and the threshold rule feed the per-engine verdict and the run-time checks; `check_proved_sound` covers the analysis without them | A second lemma that covers them |
+| dependency report | `"depends"`, `liveReads`, `dependsReads` | `SubstraitLean/Epsilon.lean` | The options that can reach the output or decide the rows kept. The transfer to an engine (`--transfer`) and the rerun check (`Realize.lean`) read only these, so a read it leaves out is trusted not to change the output up to its observation: a column nothing reads, and a class pick's `zero_sign` (`agg.order`) above a tie-down (ruling 301) | A lemma that a read outside `liveReads` can't change the output up to its observation |
 | Python glue | `verdict`, `_proof_cache`, `SVERIFY_CHECKER`, `Report.from_json` | `python/src/sverify/` | The one report of an answer; a cached answer for the same request and checker binary; a checker named by the environment or a plugin; a report read back from a file | |
 | Python glue | `Report.verdict`, `Report._proved`, `Report._verified`, `Report._unproved_reasons` | `python/src/sverify/report.py` | The one place that decides proved from the report's fields: every postcondition `portable` (or `checked`, for `_verified`), and no `errors`, `_transfer`, `needs` or `floats_unmet`. `python/tests/test_trusted_base.py` fails where another module reads `portable` | |
 | Python glue | `routes.verified`, `routes.not_verified`, `cli/_discover.py`, `substrait_export._refuse_unverified`; sverify-dbt's per-test status (`dbt/src/sverify_dbt/check.py`) | `python/src/sverify/`, `dbt/src/sverify_dbt/` | The reads after the decision: a run, a discovered transform's status and an export call `Report`'s functions. A dbt test is proved when its own condition is `portable` and it needs no source test, whether or not the model may raise, since dbt runs the model | |
 | Python glue | `Lenses.reads_members`, `routes.reproducibility` | `python/src/sverify/observation.py`, `python/src/sverify/routes.py` | The step from an observation to a level of determinism (D48): an observation that reads one zero and one NaN (`zeros="canon"`, `floats="plan"` or a tolerance) is met by `Report.deterministic`, the class level (`check_class_determined_sound`, and `check_class_determined_determined` for `Rel.DeterminedUpTo` at `Obs.classes`); one that reads the members asks for the exact level (`check_deterministic_sound`, `check_deterministic_determined`). The bridge from `Row.canon` to `Relation.Equiv` is proved (`Relation.Equiv_classes_of_canon_perm`); what stays trusted is that the kinds the Python side passes read every column that may hold a double as a double (`Relation.DoublesKinded`) | `Rel.kinds_sound` (`core/Sverify/Core/Kinds.lean`) gives a result's kinds; the lemma that they meet `DoublesKinded`, and `data.HasKinds` beside `DataMeets`, are P1c (#1285) |
 | Python glue | `Report.check_inputs`, `Report._unchecked_requires` | `python/src/sverify/report.py` | On Polars (and Spark) a guard-free plan runs without its per-row guards, and on DuckDB the expressions the checker marked run without theirs, the check against `±∞` included (`Rel.duckdb_marks`, ruling 223); both rest on `check_inputs` deciding the theorem's `hpre` on the data the run reads: each `requires` is checked on the run's engine, a report read back with `Report.from_substrait` carries its preconditions as plans (`PlannedCondition`), and a run refuses a report with a precondition it holds no check for | A theorem that ties the checks to `hpre` |
+| Python glue | `Dialect.float_round_to`, `ROUND_MIDPOINT_DIGITS`, `contracts._refuse_round_digits` | `python/src/sverify/sql/core/_base.py`, `python/src/sverify/sql/lowering.py`, `engines/duckdb/src/sverify_duckdb/dialect.py`, `python/src/sverify/contracts.py` | `round(x, d)` of a double at 1 to 22 digits on DuckDB. The writer writes `round(x · 10^d) / 10^d` through `float_round`, the formula Spark's writer writes at every `d`, in place of the lowering's proved entry, DuckDB's own `round(x, d)`: DuckDB 2.0.1 lets the exact product decide a midpoint there ([duckdb-round-digits-3](../engines/duckdb/facts/duckdb-round-digits-3.json)), where `Profile.duckdb` states 2.0.0's formula. The step from the written formula to `FloatCode.roundTo` is trusted, since `roundTo` is native `Float` arithmetic. `verify` under `semantics="duckdb"` refuses those digits, whatever the frontend | A profile statement of 2.0.1's `round(x, d)` and an entry proved against it ([issue #2825](https://github.com/AlexanderNenninger/substrait-lean/issues/2825)) |
 | frontends | The Ibis producer, the SQLGlot lift, the request builder | `python/src/sverify/ibis_substrait/`, `python/src/sverify/sql_lift/`, `python/src/sverify/contracts.py` | That the plan is the one the user meant | |
 | engine facts | `docs`, `source`, `probe`, `fuzz`, `proof` | `engines/<engine>/facts/` | What an engine computes, by provenance: its documentation, its source, a probe, a fuzzer, a proof (`engine-fact` skill) | Each fact's evidence |
 | size hypothesis | `Rel.Small`, `Text.sizeCap` | `analysis/Sverify/Analysis/Contracts/Sound.lean`, `core/Sverify/Core/Text.lean` | Fewer than 2⁶² rows a window reads, strings under 2³² characters ([the size hypothesis](reference-semantics.md#overrides)) | |
@@ -135,6 +156,9 @@ Sverify's words claim no more than these theorems give
   [#2539](https://github.com/AlexanderNenninger/substrait-lean/issues/2539).
   On Polars, `round(x, d)` with `d < 0` or `d > 22` is refused: the generated
   entry covers the digits polars-round's probes cover (`Polars.froundToEntry`).
+  On DuckDB, `round(x, d)` with `1 ≤ d ≤ 22` is written as the formula, not by
+  the proved entry, and refused under `semantics="duckdb"`: `Profile.duckdb`
+  states it at 2.0.0 only (duckdb-round-digits-3).
 - The report's `ε` (`SubstraitLean/Epsilon.lean`, `robust`, `rows_exact`,
   `margin_checks`) has no theorem that it bounds an engine's doubles. The
   bounds hold over the reals in `float-bounds/`, which `StdModel` links to the

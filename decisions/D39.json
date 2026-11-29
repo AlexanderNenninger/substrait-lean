@@ -4,5 +4,8 @@
   "decided_by": "fable",
   "scope": "reference-semantics",
   "status": "in-force",
-  "summary": "on_division_by_zero gains IEEE: x / 0.0 is IEEE 754's quotient on the raw codes."
+  "summary": "on_division_by_zero gains IEEE: x / 0.0 is IEEE 754's quotient on the raw codes.",
+  "amended_by": [
+    "U-2026-11-29-d76-division-nonzero"
+  ]
 }

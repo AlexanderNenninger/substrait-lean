@@ -163,3 +163,22 @@ def test_only_the_report_decides_proved() -> None:
     page = PAGE.read_text()
     for name in ("Report.verdict", "Report._verified", "cli/_discover.py", "sverify_dbt"):
         assert name in page, name
+
+
+def test_the_renderings_are_the_lowering_tables() -> None:
+    """The renderings table lists the entries the lowering coverage labels
+    `rendered` (`Lowering.duckdbRenderings`, `Lowering.sparkRenderings`,
+    printed into `tests/lowering/`), with the hook and fact each names
+    (ruling 314)."""
+    section = PAGE.read_text().split("\n### Renderings\n", 1)[1].split("\n## ", 1)[0]
+    rows = [line for line in section.splitlines() if line.startswith("| ")][1:]
+    listed = set()
+    for row in rows:
+        engine, fn, hook, fact, _ = (c.strip() for c in row.strip("|").split(" | "))
+        listed.add((engine.lower(), fn.strip("`"), hook, re.findall(r"\[([^\]]+)\]", fact)[0]))
+    labelled = set()
+    for engine in ("duckdb", "spark"):
+        golden = (ROOT / "tests" / "lowering" / f"{engine}.expected").read_text()
+        for m in re.finditer(r"([A-Za-z.]+)\trendered: (.+) \((.+)\)$", golden, re.M):
+            labelled.add((engine, m[1], ", ".join(f"`{h}`" for h in m[2].split(", ")), m[3]))
+    assert listed == labelled

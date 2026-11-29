@@ -1,0 +1,19 @@
+{
+  "id": "F309",
+  "date": "2026-11-29",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "After the census of 137 plans, D1 gains the absorbers A1 (issue options, one lemma per option) and A2 (no double), both from one induction S1 over unreached options, plus ZERO by NOT NULL as a reachability case; M1's Perm lemma is out of D1, and Polars's key boundaries get `zero_sign` = `ONE_ZERO` in `Profile.polars` under K1-K3.",
+  "issues": [
+    2545
+  ],
+  "amends": [
+    "F308"
+  ],
+  "amended_by": [
+    "F311"
+  ],
+  "source": "fable-ruling-309-2545-census-absorbers.md",
+  "note": "Conditions S1-S5 and K1-K3. Ruling 308's conditions stand, V1 included. No D-number."
+}

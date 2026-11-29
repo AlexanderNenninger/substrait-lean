@@ -1,0 +1,13 @@
+{
+  "id": "F313",
+  "date": "2026-11-29",
+  "decided_by": "fable",
+  "scope": "reference-semantics",
+  "status": "in-force",
+  "summary": "COMPENSATED stays classic Kahan after DuckDB 2.0.1's fsum moved to Neumaier: duckdb-kahan-sum is split by version (2.0.0 stays COMPENSATED's citation), texts naming DuckDB's kahan_sum name 2.0.0, and NEUMAIER enters only when a table must allow it (K1-K3).",
+  "issues": [
+    2827
+  ],
+  "source": "fable-ruling-313-compensated-neumaier.md",
+  "note": "No D-number. 2.0.0 is inside D70's 2.0 minor."
+}

@@ -89,3 +89,12 @@ def test_without_the_setting_a_time_is_refused_and_the_rest_runs(spark):
             assert rows(con, plain, spark) == rows(con, plain, "duckdb")
     finally:
         spark.conf.set(TIME_TYPE, old)
+
+
+@pytest.mark.parametrize("fmt", ["%%", "x", ""])
+def test_a_format_without_a_field_is_null_for_a_null_timestamp(spark, fmt):
+    """The writer renders a format that reads no field as its text, kept NULL for a NULL
+    timestamp (#2837)."""
+    con, plan = plan_of(T.select("i", s=T.ts.strftime(fmt)))
+    want = [(i, None if TS[i] is None else fmt.replace("%%", "%")) for i in range(len(TS))]
+    assert rows(con, plan, spark) == rows(con, plan, "duckdb") == want

@@ -1,0 +1,10 @@
+{
+  "id": "F303",
+  "date": "2026-11-29",
+  "decided_by": "fable",
+  "scope": "reference-semantics",
+  "status": "in-force",
+  "summary": "A constant subexpression that raises stays a raise (D21), and its stated reason is restated: Polars evaluates a branch whose inputs are only literals on every row, and under `group_by().agg` and `over()` every branch (polars-exec-when-eager), beside D21's own reason; DD-7 stays as history.",
+  "source": "fable-ruling-303-raising-constants-reason.md",
+  "note": "No D-number and no change of the reference. The reason is provisional until the probe of item 3 is in; if no tier-1 engine raises anywhere, removing the raise is a maintainer decision."
+}

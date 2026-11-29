@@ -1,0 +1,46 @@
+{
+  "id": "polars-rolling-var",
+  "engine": "polars",
+  "engine_version": "py-2.1.0",
+  "title": "`rolling_var` is an algorithm of its own, not the grouped `var` of each window",
+  "verdict": "a sliding state over the window; differs from the grouped `var` of the same values in a quarter of the windows, with a larger error",
+  "area": "windows",
+  "options": [
+    "stat_algo"
+  ],
+  "constructs": [
+    "rolling_var",
+    "rolling_std"
+  ],
+  "settings": {
+    "engine": [
+      "in-memory",
+      "streaming"
+    ]
+  },
+  "description": [
+    "`pl.col('x').rolling_var(3, min_samples=1, ddof).over(k)` keeps one state as the window slides, adding the new value and removing the old one, where the grouped `var` (polars-var-std-streaming) computes each group's moments from its own values. Of 17 232 windows of up to three rows, 4 057 to 4 204 differ in their bits from the grouped `var` of the same values, on either engine.",
+    "Its error against the exact variance reaches 2.1e-6 relative on values near 1e8 that differ by less than 1, where the grouped `var` of the same windows stays within 5.2e-8 (streaming) and 3.6e-9 (in memory): the removed value's rounding stays in the state. No stated `stat_algo` describes it, and no bound is proved for it.",
+    "sverify's Polars translation does not use it."
+  ],
+  "reference": "`VAR_*` and `STDDEV_*` over a frame are the aggregate of the frame's rows (`WinFn.agg`, `Measure.eval`), so they meet `stat_algo` as a grouped aggregate does: within the plan's bound of the exact moments rounded once (D30).",
+  "status": "open",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "Claude session for #2540 (P4), winvar_probe.py, laptop (macOS arm64)",
+      "evidence": [
+        {
+          "note": "rolling_var(3, min_samples=1) vs the grouped var of each window's values: in-memory ddof=0 4059, ddof=1 4204; streaming ddof=0 4057, ddof=1 4202 mismatches of 17232. Worst relative error against the exact variance 2.065e-6 on every setting; the grouped var's 3.550e-9 (in memory) and 5.244e-8 (streaming)."
+        },
+        {
+          "sql": "pl.DataFrame({'x': [99999999.4614831, 99999999.91666932, 100000000.27633308]}).select(pl.col('x').rolling_var(3, min_samples=1, ddof=1)).tail(1)  # streaming",
+          "observed": "0.1667555008459718, where the grouped var of the three values is 0.1667554964705672 and the exact 0.1667554979290354"
+        }
+      ],
+      "notes": "240 groups of 0, 1, 2, 3, 4, 7, 127, 128, 129 or 300 rows, about 8 % NULLs, in four kinds: uniform in [-100, 100]; 1e8 plus uniform in [-1, 1] (cancellation); ±1e300, 1e-300 and 3.0 times uniform in [0.5, 2]; and plain values with NaN, ±inf and ±0.0. ddof 0 and 1, `collect(engine='in-memory')` and `collect(engine='streaming')`. Each result's bits are compared with the grouped `group_by(k).agg(pl.col('x').var(ddof))` on the same engine (of the whole group, or of each frame's values as a group of its own), and its error with the exact variance (Python fractions, rounded once)."
+    }
+  ]
+}

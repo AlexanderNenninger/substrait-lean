@@ -19,7 +19,7 @@
   ],
   "reference": "Substrait's `rank`, `percent_rank`, `cume_dist` and `ntile` rank by the window's sort and take no ordering of their own, and the reference evaluates them over the partition, whatever the frame (`SubstraitLean`, docs/reference-semantics.md, windows). DuckDB's argument-ordered, framed form has no Substrait counterpart, so the frontend should refuse it. At v2.0.0's tests the SQL lift reads `rank(ORDER BY id) OVER (ORDER BY ch ROWS …)` as `rank() OVER (ORDER BY ch)`: the replay ledger records Lean and the written plan both giving 1, 2, 2 where DuckDB gives 1, 1, 1. The lift's `window` (`python/src/sverify/sql_lift/_base.py`, the `_RANKING` branch) reads no argument of a ranking function other than `ntile`'s count, and `ntile(2 ORDER BY id)` is refused only because the count is not a plain constant.",
   "status": "open",
-  "evidence": "engine_test",
+  "evidence": "probe",
   "provenance": [
     {
       "checked_at": "2026-11-04",
@@ -81,6 +81,19 @@
       "evidence": [
         {"url": "https://duckdb.org/docs/2.0/sql/functions/window_functions", "note": "argument ORDER BY allowed for all but dense_rank; computed within the frame using the provided ordering"}
       ]
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/probes/facts_2_0_1.py",
+          "sql": "SELECT id, rank(ORDER BY id) OVER (ORDER BY ch ROWS BETWEEN 1 PRECEDING AND 2 PRECEDING), percent_rank(ORDER BY id) OVER (ORDER BY ch ROWS BETWEEN 1 PRECEDING AND 2 PRECEDING), ntile(2 ORDER BY id) OVER (ORDER BY ch ROWS BETWEEN 1 PRECEDING AND 2 PRECEDING) FROM (VALUES (1, 'b'), (2, 'a'), (3, 'c')) t(id, ch) ORDER BY id",
+          "observed": "[(1, 1, 0.0, None), (2, 1, 0.0, None), (3, 1, 0.0, None)]"
+        }
+      ],
+      "notes": "DuckDB 2.0.1 gives what the fact states."
     }
   ]
 }
