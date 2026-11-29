@@ -1,8 +1,8 @@
 # Upstream bugs
 
 Bugs and surprising behaviours that sverify found in the projects it builds
-on: SQLGlot, the engines (DuckDB, Polars, Spark), Ibis, delta-rs and
-Substrait's tooling, and DataFusion, which it ran until it was dropped. We file them upstream in batches, so each one
+on: SQLGlot, the engines (DuckDB, Polars, Spark), Ibis, delta-rs,
+pyiceberg and Substrait's tooling, and DataFusion, which it ran until it was dropped. We file them upstream in batches, so each one
 records enough to file it: the version, a minimal reproduction, and how
 sverify works around it today.
 
@@ -32,6 +32,7 @@ The id is the project's prefix and the next free number:
 | `PL` | Polars |
 | `SP` | Spark |
 | `IB` | Ibis |
+| `PI` | pyiceberg |
 | `ST` | Substrait: its tooling and its spec |
 
 The status is `unverified` (seen, not yet reduced to a minimal repro or

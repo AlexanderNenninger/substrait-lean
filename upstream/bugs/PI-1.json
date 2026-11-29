@@ -1,0 +1,33 @@
+{
+  "id": "PI-1",
+  "project": "pyiceberg",
+  "kind": "bug",
+  "version": "0.12.0",
+  "status": "fixed upstream",
+  "fixed_in": "unreleased (main after 0.12.0, apache/iceberg-python#4401)",
+  "status_note": "Reproduces on pyiceberg 0.12.0, the latest release. apache/iceberg-python#4401, merged into main on 2026-11-18, counts the NaNs of top-level float and double columns; no release has it yet. apache/iceberg-python#4396 and #4130 report it, and #4131 asks for nested fields.",
+  "title": "The pyarrow writer never fills `nan_value_counts`, so a double column's upper bound can't be trusted",
+  "summary": "`data_file_statistics_from_parquet_metadata` returns an empty `nan_value_counts` for every data file the pyarrow writer writes, although its docstring lists the field. The Iceberg spec's bounds leave NaN out, so a reader can trust a float or double column's upper bound only where the NaN count is known to be 0: with the map empty, no file written by pyiceberg gives a usable maximum, and a reader that takes the bound as is (or prunes on it) misses the NaN rows.",
+  "repro": "```python\nimport pyarrow as pa\nfrom pyiceberg.catalog.sql import SqlCatalog\ncat = SqlCatalog('c', uri='sqlite:///:memory:', warehouse='file:///tmp/wh')\ncat.create_namespace('db')\nt = cat.create_table('db.p', schema=pa.schema([pa.field('price', pa.float64())]))\nt.append(pa.table({'price': [0.5, float('nan'), 2.5, None]}))\n[dict(task.file.nan_value_counts) for task in t.scan().plan_files()]\n# [{}]; null_value_counts {1: 1}, upper bound 2.5\n```",
+  "handling": "`IcebergSource` reads file statistics into preconditions (`io/_common.py`, `stats_facts`) and drops a double column's maximum unless every file's NaN count is 0, so on a pyiceberg-written table it proves only the minimum (`tests/test_io_iceberg.py::test_double_statistics_use_the_nan_count`). The fix upstream needs nothing from sverify: a written NaN count of 0 turns the maximum back on.",
+  "found_by": "the upstream-bug sweep of 2026-11-29: the comment in python/tests/test_io_iceberg.py",
+  "upstream": [
+    "https://github.com/apache/iceberg-python/pull/4401",
+    "https://github.com/apache/iceberg-python/issues/4396",
+    "https://github.com/apache/iceberg-python/issues/4130"
+  ],
+  "files": [
+    "python/src/sverify/io/_common.py",
+    "python/tests/test_io_iceberg.py"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "pyiceberg": "0.12.0",
+        "pyarrow": "26.0.1"
+      },
+      "note": "the repro above, a float64 and a float32 column"
+    }
+  ]
+}
