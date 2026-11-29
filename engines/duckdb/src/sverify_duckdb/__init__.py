@@ -448,7 +448,7 @@ PLUGIN = ProfilePlugin(
             *black_box.NAMES,
         }
     ),
-    # The variance over a frame, which only DuckDB's writer computes so far.
-    window_functions=frozenset({"variance", "std_dev"}),
+    # The variance, `first`, `last` and `string_agg` over a frame.
+    window_functions=frozenset({"variance", "std_dev", "first", "last", "string_agg"}),
     guards=(RANGE_GUARD, MIN_MOD_GUARD),
 )

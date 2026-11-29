@@ -241,8 +241,8 @@
   "native": "runs",
   "engines": {
    "duckdb": "runs",
-   "polars": "refused: first() (SQL first) runs on duckdb only: run it with engine='duckdb' (Polars does not run it yet; see #2540, https://github.com/AlexanderNenninger/substrait-lean/issues/2540)",
-   "snowflake": "refused: first() (SQL first) runs on duckdb only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
+   "polars": "runs",
+   "snowflake": "refused: first() (SQL first) runs on duckdb, polars and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
   }
  },
  "fin-bollinger": {
@@ -542,8 +542,8 @@
   "native": "runs",
   "engines": {
    "duckdb": "runs (Lean's rows: null_at_extreme)",
-   "polars": "refused: first() (SQL first) runs on duckdb only: run it with engine='duckdb' (Polars does not run it yet; see #2540, https://github.com/AlexanderNenninger/substrait-lean/issues/2540)",
-   "snowflake": "refused: first() (SQL first) runs on duckdb only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
+   "polars": "refused: avg of doubles beside a list in one Polars grouping, which Polars runs on the in-memory engine (polars-exec-streaming-fallback); run it with engine='duckdb' (see #2540, https://github.com/AlexanderNen",
+   "snowflake": "refused: first() (SQL first) runs on duckdb, polars and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
   }
  },
  "iot-latest-reading": {
@@ -896,8 +896,8 @@
   "native": "runs",
   "engines": {
    "duckdb": "runs",
-   "polars": "refused: group_concat() (SQL string_agg) runs on duckdb and spark only: run it with engine='duckdb' (Polars does not run it yet; see #2540, https://github.com/AlexanderNenninger/substrait-lean/issues/2540)",
-   "snowflake": "refused: group_concat() (SQL string_agg) runs on duckdb and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
+   "polars": "runs",
+   "snowflake": "refused: group_concat() (SQL string_agg) runs on duckdb, polars and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
   }
  },
  "pa-ntile-free-spenders": {
@@ -1665,8 +1665,8 @@
   "native": "runs",
   "engines": {
    "duckdb": "runs",
-   "polars": "refused: first() (SQL first) runs on duckdb only: run it with engine='duckdb' (Polars does not run it yet; see #2540, https://github.com/AlexanderNenninger/substrait-lean/issues/2540)",
-   "snowflake": "refused: first() (SQL first) runs on duckdb only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
+   "polars": "runs",
+   "snowflake": "refused: first() (SQL first) runs on duckdb, polars and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
   }
  },
  "win-top-n-per-group": {

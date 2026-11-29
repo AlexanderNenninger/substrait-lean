@@ -358,10 +358,16 @@ class SparkDialect(Dialect):
         return f"string_agg({v}, {sep}) {w}"
 
     def collect(self, v: str, order: Sequence[str]) -> str:
-        if order:
-            raise self.refused("array_agg")
         # `collect_list` skips NULLs and gives `[]` for no values, where the model gives NULL.
-        return f"(CASE WHEN COUNT({v}) = 0 THEN NULL ELSE collect_list({v}) END)"
+        values = f"transform({_sorted(v, order)}, s -> s.v)" if order else f"collect_list({v})"
+        return f"(CASE WHEN COUNT({v}) = 0 THEN NULL ELSE {values} END)"
+
+    def pick(self, fn: str, v: str, order: Sequence[str]) -> str:
+        # `first` and `last` without an order take the rows as they arrive, any
+        # row of a tie (spark-first-last); with one, the ends of the sorted list.
+        if not order:
+            return f"{fn}({v}, true)"
+        return f"try_element_at({_sorted(v, order)}, {1 if fn == 'first' else -1}).v"
 
     # Literals
 
@@ -782,3 +788,25 @@ class SparkDialect(Dialect):
 
 
 SPARK: Dialect = SparkDialect("spark")
+
+
+def _sorted(v: str, order: Sequence[str]) -> str:
+    """The non-NULL values of `v` as structs `(v, k0, k1, …)` sorted by the
+    keys `order` (`expr ASC|DESC NULLS FIRST|LAST`), each with its own
+    direction and NULLs' place: `array_sort` with a comparator, a stable sort
+    (`sortLe`; spark-first-last)."""
+    keys = [term.rsplit(" ", 3) for term in order]
+    fields = ", ".join([f"'v', {v}", *(f"'k{i}', {e}" for i, (e, _, _, _) in enumerate(keys))])
+    cmp = "0"
+    for i, (_, direction, _, nulls) in reversed(list(enumerate(keys))):
+        lo, hi = ("1", "-1") if direction == "DESC" else ("-1", "1")
+        null_lo, null_hi = ("-1", "1") if nulls == "FIRST" else ("1", "-1")
+        a, b = f"sv_l.k{i}", f"sv_r.k{i}"
+        # Two NULLs, or equal keys, fall through to the next key.
+        cmp = (
+            f"CASE WHEN {a} IS NULL AND {b} IS NOT NULL THEN {null_lo}"
+            f" WHEN {b} IS NULL AND {a} IS NOT NULL THEN {null_hi}"
+            f" WHEN {a} < {b} THEN {lo} WHEN {a} > {b} THEN {hi} ELSE {cmp} END"
+        )
+    collected = f"collect_list(named_struct({fields})) FILTER (WHERE {v} IS NOT NULL)"
+    return f"array_sort({collected}, (sv_l, sv_r) -> {cmp})"
