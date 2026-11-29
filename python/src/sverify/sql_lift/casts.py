@@ -141,10 +141,12 @@ def _cast(lf: _Lift, node: sge.Cast, sub: Sub, scope: list[Column]) -> E:
             construct="CAST",
         )
     if isinstance(t, dt.Timestamp) and t.scale in (0, 3):
-        # DuckDB's cast to TIMESTAMP_S or TIMESTAMP_MS truncates toward zero
-        # (`duckdb-ts-narrow-toward-zero`); the model's narrowing floors (D61).
+        # DuckDB's cast to TIMESTAMP_S or TIMESTAMP_MS rounds to the nearest unit,
+        # ties away from the epoch (`duckdb-ts-narrow-rounds`); the model's
+        # narrowing floors (D61).
         raise SqlUnsupported(
-            f"CAST to {_sql(node.to)} truncates toward zero in DuckDB; "
+            f"CAST to {_sql(node.to)} rounds to the nearest unit, ties away from the "
+            "epoch, in DuckDB; "
             "write date_trunc to the unit instead",
             issue=323,
             construct="CAST",

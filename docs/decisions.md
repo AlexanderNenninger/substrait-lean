@@ -2144,12 +2144,18 @@ until then the two kinds never meet.
 
 Recomputes sinks: no
 
+Amended 2026-11-29, a factual correction that changes no ruling: DuckDB's
+narrowing casts round to the nearest unit, ties away from the epoch; they do not
+truncate toward zero, as the rationale first said
+([duckdb-ts-narrow-rounds](../engines/duckdb/facts/duckdb-ts-narrow-rounds.json)).
+The reference still floors.
+
 Why: a `timestamp[ms]` value and the microsecond timestamp of the same instant
 are equal on every engine, so they are one value of the reference, and nothing
-in the model rests on a column being a multiple of 1000. The engines floor
-differently below 1970 (DuckDB's narrowing casts truncate toward zero, Polars
-floors), so the reference picks the floor, which is `date_trunc`
-([duckdb-ts-narrow-toward-zero](../engines/duckdb/facts/duckdb-ts-narrow-toward-zero.json),
+in the model rests on a column being a multiple of 1000. The engines narrow
+differently (DuckDB's narrowing casts round to the nearest unit, ties away from
+the epoch, Polars floors), so the reference picks the floor, which is `date_trunc`
+([duckdb-ts-narrow-rounds](../engines/duckdb/facts/duckdb-ts-narrow-rounds.json),
 [polars-ts-narrow-floor](../engines/polars/facts/polars-ts-narrow-floor.json),
 [polars-ts-units-compare-coarse](../engines/polars/facts/polars-ts-units-compare-coarse.json),
 [polars-ts-widen-wraps](../engines/polars/facts/polars-ts-widen-wraps.json),
