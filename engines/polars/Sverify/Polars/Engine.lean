@@ -2,6 +2,7 @@ import Sverify.Polars.Profile
 import Sverify.Polars.Lowering
 import Sverify.Polars.LoweringLemmas
 import Sverify.Engines.LoweringRaises
+import Sverify.Engines.LoweringBounds
 import Sverify.Polars.Tables
 import Sverify.Engines.Sound
 
@@ -64,17 +65,50 @@ end Polars
 (ruling 259): `%` of doubles. Polars computes it as `x - y * floor(x / y)`
 (polars-double-modulus, `Profile.polars_fmod`), which rounds twice where the
 reference's `fmod` is exact, and no option of `fp.mod` allows that; Polars's
-lowering refuses it (`Lowering.polars_no_fmod`), so no run calls it. -/
+lowering refuses it (`Lowering.polars_no_fmod`), so no run calls it. The inputs
+where the two differ are `Polars.fmodExcepted`. -/
 def Polars.implExceptions : List BinFn := [.fmod]
+
+/-- **P2 (ruling 290)**: the inputs where `Polars.impl` keeps the reference's `fmod` though
+Polars computes another value. Polars's own `%` of doubles is `Profile.polars`'s
+`floorFmodT`, `x - y * floor(x / y)` with each operation rounded, and `Polars.errBin` where
+that raises (polars-double-modulus): it floors where `fmod` truncates (`5.5 % -2` is `-0.5`,
+`fmod` gives `1.5`), rounds twice where `fmod` is exact (`1e20 % 3.0` is `0.0`, `fmod` gives
+`2.0`), and gives `0.0` where `fmod` keeps the dividend's `-0.0`. These inputs are the
+smallest set (P5): everywhere else the reference's value is Polars's own
+(`Polars.impl_fmod_of_not_excepted`). The fact shows Polars's `%` returns at every input,
+NaN for a zero divisor and for a finite `x % ±∞`, `±∞` where an intermediate overflows (P6),
+and the lowering never calls it (`Lowering.polars_no_fmod`, P1). -/
+def Polars.fmodExcepted (x y : Value) : Bool :=
+  (Profile.polars.okImplOr Polars.errImpl).bin .fmod x y != BinFn.fmod.apply x y
 
 /-- **Polars's functions**: `Profile.polars`'s value wherever the profile gives
 one, Polars's own (`Polars.errImpl`) where it raises (ruling 255). The value
 side is stated once, in the profile. At `Polars.implExceptions` the value is
-the reference's, for a call no lowered plan makes (ruling 259). -/
+the reference's, for a call no lowered plan makes (ruling 259), and it differs from
+Polars's own only at `Polars.fmodExcepted` (ruling 290). -/
 def Polars.impl : Impl :=
   ⟨(Profile.polars.okImplOr Polars.errImpl).un, fun f v w =>
     if f ∈ Polars.implExceptions then f.apply v w
     else (Profile.polars.okImplOr Polars.errImpl).bin f v w⟩
+
+/-- **P5 (ruling 290)**: off `Polars.fmodExcepted`, `Polars.impl`'s `%` of doubles is Polars's
+own, so the exception covers only the inputs where Polars's value differs. -/
+theorem Polars.impl_fmod_of_not_excepted {x y : Value} (h : Polars.fmodExcepted x y = false) :
+    Polars.impl.bin .fmod x y = (Profile.polars.okImplOr Polars.errImpl).bin .fmod x y := by
+  have hm : BinFn.fmod ∈ Polars.implExceptions := by simp [Polars.implExceptions]
+  show (if BinFn.fmod ∈ Polars.implExceptions then BinFn.fmod.apply x y
+    else (Profile.polars.okImplOr Polars.errImpl).bin .fmod x y) = _
+  simp only [hm, ↓reduceIte]
+  exact ((bne_eq_false_iff_eq).1 h).symm
+
+-- Ruling 290's P2, by polars-double-modulus's examples: Polars's `%` floors, rounds twice
+-- and gives one zero where `fmod` differs, and agrees elsewhere.
+#guard letI := Boxes.Ambient.none
+  let d (f : Float) : Value := .float (FloatCode.ofFloat f)
+  Polars.fmodExcepted (d 5.5) (d (-2.0)) && Polars.fmodExcepted (d 1e20) (d 3.0) &&
+    Polars.fmodExcepted (d (-4.0)) (d 2.0) && !Polars.fmodExcepted (d 5.5) (d 2.0) &&
+    !Polars.fmodExcepted (d 7.0) (d 0.5)
 
 /-- `Polars.impl` is the profile's functions with Polars's error side, at every
 call but `Polars.implExceptions`'. -/
@@ -471,6 +505,14 @@ theorem Lowering.polars_no_fmod {r r' : Rel} (hr : Lowering.polars.lowerRel? r =
   obtain ⟨e, t, ht, rfl⟩ := Lowering.mem_lowerRel? hr he'
   exact Lowering.lower_not_mem_ctors (Lowering.polars_un_tmpl) (Lowering.polars_bin_tmpl) ht
 
+-- Ruling 290's P4: no entry, of one argument or two, calls Polars's `%` of doubles
+-- (`Lowering.polars_no_fmod` proves it for every lowered plan).
+#guard letI := Boxes.Ambient.none
+  ((LoweringExport.unFns ++ [0, 2, 22].map UnFn.froundTo ++ (List.range 6).map UnFn.dround).all
+      fun f => (Lowering.polars.un f).all fun e => !e.tmpl.ctors.contains (Functions.Ctor.bin .fmod)) &&
+    LoweringExport.binFns.all fun f => (Lowering.polars.bin f).all fun e =>
+      !e.tmpl.ctors.contains (Functions.Ctor.bin .fmod)
+
 -- Ruling 282's T1: Polars's Int128 `*` (`dmul`) is exact below `2¹²⁷` only, and no
 -- template of the table calls it but `dmul`'s own, whose bound is proved
 -- (`Polars.dmul_bound`).
@@ -533,6 +575,61 @@ theorem Rel.polars_sound_or_raises {cat : Catalog} {r r' : Rel}
     (Lowering.polars_no_fmod hr) h1]
   exact Lowering.lowerRel?_sound Lowering.polars_noneOnDbl hr h1
 
+/-- The bounds of an abstract value of integers and decimals only (an integer's own, a
+decimal's unscaled one), where both are finite. A value that may be NULL is left out: the
+contracts ruling 296 serves read columns declared NOT NULL, and the template's NULL case
+stays on the guarded branch. -/
+def Polars.decBound? (a : AVal) : Option (Int × Int) :=
+  if a.null || a.str || a.tt || a.ff || a.list || a.struct then none
+  else match a.nk, a.int with
+    | some .int, some ⟨some l, some h⟩ | some (.dec _), some ⟨some l, some h⟩ => some (l, h)
+    | _, _ => none
+
+/-- **Where `Polars.dmulEntry` cannot raise** (ruling 296): a decimal product whose operands'
+descriptions bound `|i · j|` by `2¹²⁶ - 1`, where the template's guard holds. -/
+def Polars.dmulSafe : BinFn → AVal → AVal → Bool
+  | .dmul, a, b => match decBound? a, decBound? b with
+    | some (l₁, h₁), some (l₂, h₂) =>
+      decide (max l₁.natAbs h₁.natAbs * max l₂.natAbs h₂.natAbs ≤ 2 ^ 126 - 1)
+    | _, _ => false
+  | _, _, _ => false
+
+omit [Boxes.Ambient] in
+/-- A value `decBound?` describes is an integer or a decimal whose unscaled integer lies within
+the bounds. -/
+theorem Polars.decBound_mem {a : AVal} {l h : Int} (hb : Polars.decBound? a = some (l, h))
+    {x : Value} (hx : a.Mem x) : ∃ i, x.unscaled? = some i ∧ l ≤ i ∧ i ≤ h := by
+  unfold Polars.decBound? at hb
+  split at hb
+  · cases hb
+  rename_i hf
+  simp only [Bool.or_eq_true, not_or, Bool.not_eq_true] at hf
+  obtain ⟨⟨⟨⟨⟨hn, hs⟩, ht⟩, hff⟩, hl⟩, hst⟩ := hf
+  split at hb <;> (try cases hb) <;> rename_i hnk hint <;>
+    cases x <;> simp_all [AVal.Mem, AVal.MemNum, Bound.Mem, NumKind.norm]
+
+/-- **`Polars.dmulSafe` is sound** (ruling 296): where it accepts the operands' descriptions,
+the product of their unscaled integers is within `2¹²⁶ - 1`, where Polars's template is the
+reference's product (`Polars.dmul_agree_of_bound`). -/
+theorem Polars.dmulSafe_agrees : Lowering.polars.SafeAgrees Polars.dmulSafe := by
+  intro f en ea eb x y hen hs hx hy _
+  cases f <;> simp only [Polars.dmulSafe, Bool.false_eq_true] at hs
+  simp only [Lowering.polars, polarsOn, Option.some.injEq] at hen
+  subst hen
+  split at hs
+  · rename_i l₁ h₁ l₂ h₂ hb₁ hb₂
+    obtain ⟨i, hi, hli, hih⟩ := Polars.decBound_mem hb₁ hx
+    obtain ⟨j, hj, hlj, hjh⟩ := Polars.decBound_mem hb₂ hy
+    have hM := of_decide_eq_true hs
+    have hai : i.natAbs ≤ max l₁.natAbs h₁.natAbs := by omega
+    have haj : j.natAbs ≤ max l₂.natAbs h₂.natAbs := by omega
+    have hp : (i * j).natAbs ≤ 2 ^ 126 - 1 := by
+      rw [Int.natAbs_mul]; exact Nat.le_trans (Nat.mul_le_mul hai haj) hM
+    refine Polars.dmul_agree_of_bound hi hj ?_
+    generalize i * j = m at hp
+    omega
+  · cases hs
+
 /-- **A verified plan runs on Polars, guards dropped** (ruling 277's first
 branch, 256 A). When `Rel.mayIssues` reports nothing but assumed issues
 (whose guards the translation keeps), on every catalog that satisfies the
@@ -550,11 +647,15 @@ theorem Rel.polars_sound {cat : Catalog} (hcat : cat.WF) {A : String → List AV
     {r r' : Rel} (hr : Lowering.polars.lowerRel? r = .ok r') (hwf : r.WF cat)
     (hsmall : r.Small cat) (hs : r.looseSub = true)
     (hm : (r.mayIssues cat A F T false).all (·.1.assumed) = true)
-    (hx : r.ExactOnB Lowering.polars = true) :
+    (hx : r.ExactOnB Lowering.polars = true ∨
+      r.ExactOnAB Lowering.polars Polars.dmulSafe cat A F T = true) :
     r'.eval cat Polars.impl = r.eval cat := by
   have h0 := Rel.not_raises_of_assumed hcat hA hF hT hwf hsmall hs hm
-  exact Rel.polars_sound_or_raises hr fun h =>
-    h0 (Lowering.lowerRel?_raises Lowering.polars_noneOnDbl (Rel.exactOn_of_exactOnB hx) hr h)
+  refine Rel.polars_sound_or_raises hr fun h => h0 ?_
+  rcases hx with hx | hx
+  · exact Lowering.lowerRel?_raises Lowering.polars_noneOnDbl (Rel.exactOn_of_exactOnB hx) hr h
+  · exact Lowering.lowerRel?_raises_bounds Lowering.polars_noneOnDbl Polars.dmulSafe_agrees hcat
+      hA hF hT hwf hx hr h
 
 /-- Polars: the plan lowered by `Lowering.polars`, run with `Polars.impl`. -/
 def Engine.polars : Engine where
@@ -571,11 +672,24 @@ theorem Engine.polars_lower {r r' : Rel} (h : Engine.polars.lower r = some r') :
   simp only [Engine.polars] at h
   cases hr : Lowering.polars.lowerRel? r <;> simp_all [Except.toOption]
 
-/-- **Polars's side condition** (ruling 277's form, `Engine.ExactOrNoRaiseSide`):
-the plan is lowered exactly (no decimal multiply) and runs guard-free, or the
-lowered plan, every guard kept, does not raise. -/
+/-- **Polars's side condition** (ruling 277's form, `Engine.ExactOrNoRaiseSide`, widened by
+ruling 296): the run is guard-free and the plan is lowered exactly, by exact entries
+(`Rel.ExactOnB`) or where the decimal products' operands are bounded by the inputs'
+descriptions (`Rel.ExactOnAB` with `Polars.dmulSafe`), or the lowered plan, every guard
+kept, does not raise. -/
 def Engine.PolarsSide (cat : Catalog) (r : Rel) : Prop :=
-  Engine.polars.ExactOrNoRaiseSide Lowering.polars cat r
+  (∃ A F T, Engine.GuardFreeData cat A F T r ∧ Engine.GuardFreePlan cat A F T r ∧
+    (r.ExactOnB Lowering.polars = true ∨
+      r.ExactOnAB Lowering.polars Polars.dmulSafe cat A F T = true)) ∨
+    Engine.polars.NoRaiseSide cat r
+
+/-- `Engine.ExactOrNoRaiseSide` is Polars's side condition: the side only widens
+(ruling 296). -/
+theorem Engine.polarsSide_of {cat : Catalog} {r : Rel}
+    (h : Engine.polars.ExactOrNoRaiseSide Lowering.polars cat r) : Engine.PolarsSide cat r := by
+  rcases h with ⟨hx, A, F, T, hd, hp⟩ | hn
+  · exact .inl ⟨A, F, T, hd, hp, .inl hx⟩
+  · exact .inr hn
 
 /-- **Polars's run is sound** under `Engine.PolarsSide`: `Rel.polars_sound` on
 the first branch, `Rel.polars_sound_or_raises` on the second. -/
@@ -583,7 +697,7 @@ theorem Engine.polars_sound : Engine.polars.Sound Engine.PolarsSide := by
   intro cat r r' hl hb
   have hr := Engine.polars_lower hl
   show r.Allowed cat (r'.eval cat Polars.impl)
-  rcases hb with ⟨hx, _, _, _, ⟨hcat, hA, hF, hT, hsmall⟩, hwf, hs, hm⟩ | hn
+  rcases hb with ⟨_, _, _, ⟨hcat, hA, hF, hT, hsmall⟩, ⟨hwf, hs, hm⟩, hx⟩ | hn
   · rw [Rel.polars_sound hcat hA hF hT hr hwf hsmall hs hm hx]; exact r.eval_allowed cat
   · rw [Rel.polars_sound_or_raises hr (hn r' hl)]; exact r.eval_allowed cat
 
@@ -601,7 +715,7 @@ theorem Engine.polars_contract_example :
         (Engine.examplePlan.eval Engine.exampleCat Engine.polars.impl),
       ∀ v ∈ row, v = .bool true := by
   exact Engine.example_contract Engine.polars_sound (T' := Engine.examplePlan) rfl
-    (.inl ⟨rfl, Engine.guardFreeSide_example⟩)
+    (Engine.polarsSide_of (.inl ⟨rfl, Engine.guardFreeSide_example⟩))
 
 end Example
 

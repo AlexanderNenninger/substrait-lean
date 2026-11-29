@@ -135,6 +135,10 @@ def options : List OptionSpec := [
   -- not, and has no bound relative to the frame's own values.
   { id := "window_sum_algo", substrait := none,
     core := ["RECOMPUTE", "TREE", "RUNNING_ADD", "SLIDING"] },
+  -- Its scope (`AggFn.degenerate`, ruling 295): the reference's `NULL` names
+  -- the statistic of too few values or a constant side; on the one extra, a
+  -- population variance or deviation of one NaN or infinity, its value is
+  -- `varOf`'s NaN.
   { id := "stat_degenerate", substrait := none, core := ["NULL", "NAN", "ERROR"],
     extra := [("NAN", "duckdb-corr")] },
   { id := "avg_int_result", substrait := none, core := ["DECLARED_TYPE", "FP64", "EXACT_TRUNCATE"],

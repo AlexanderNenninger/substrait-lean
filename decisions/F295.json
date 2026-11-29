@@ -1,0 +1,16 @@
+{
+  "id": "F295",
+  "date": "2026-11-29",
+  "decided_by": "fable",
+  "scope": "reference-semantics",
+  "status": "in-force",
+  "summary": "`stat_degenerate`'s scope (D34) narrows from every call to the reference's NULL branches (`varNull`, `covNull`, `corrNull`, which `varOf`, `covOf` and `corrOf` branch on, stated once in Aggregate.lean) and one extra: `VAR_POP` or `STDDEV_POP` of exactly one value that is NaN or infinite, where duckdb-var-pop-one-value and polars-var-pop-one-nan show engines giving 0 and `varOf` gives NaN (`AggFn.degenerate`). No D-number: D34 provides for narrowing a scope; `Rel.Allowed` and the reference are unchanged, and an engine's model gets narrower.",
+  "issues": [
+    2539
+  ],
+  "amends": [
+    "D34"
+  ],
+  "source": "fable-ruling-295-stat-degenerate-scope.md",
+  "note": "Conditions S1-S6 and, after the first amendment, T1-T7: the extra is exactly that predicate (not vs.length <= 1, not COVAR_POP, whose one NaN pair is covOf's NaN); varOf_one_nonFinite and Stat.nanGuard_one_nonFinite (T2); corrNull_iff ties corrOf's co-moment test to corrStat's equal values (S4); the #guards and degenerateFacts in StatProps.lean tie the facts to the scope (S5, T3). spark-var-pop-one-nan records the reference's NaN, so Spark does not differ there. Follow-up W pins the triples where a wide scope leaves every call open."
+}

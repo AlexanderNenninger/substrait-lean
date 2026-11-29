@@ -260,6 +260,70 @@ def Rel.assumedSites (cat : Catalog) (p : Issue × Expr) : Bool → Rel → List
 def Site.verdict (s : Site) : Rel :=
   .aggregate s.1 [] [{ fn := .max, arg := .ifThen s.2 (.lit (.int 1)) (.lit (.int 0)) }]
 
+/-- The rows of the cross of relations, each row one row of every relation in
+order (`crossRows` from the right; the one empty row for none). -/
+def crossProd : List Relation → Relation
+  | [] => [[]]
+  | x :: xs => crossRows x (crossProd xs)
+
+omit [Boxes.Ambient] in
+theorem crossRows_assoc (x y z : Relation) :
+    crossRows (crossRows x y) z = crossRows x (crossRows y z) := by
+  simp [crossRows, List.flatMap_assoc, List.map_flatMap, List.flatMap_map, Function.comp_def,
+    List.append_assoc]
+
+omit [Boxes.Ambient] in
+theorem crossRows_unit_left (y : Relation) : crossRows [[]] y = y := by
+  simp [crossRows]
+
+omit [Boxes.Ambient] in
+theorem crossRows_unit_right (x : Relation) : crossRows x [[]] = x := by
+  simp [crossRows]
+
+omit [Boxes.Ambient] in
+theorem crossProd_append (xs ys : List Relation) :
+    crossProd (xs ++ ys) = crossRows (crossProd xs) (crossProd ys) := by
+  induction xs with
+  | nil => simp [crossProd, crossRows_unit_left]
+  | cons x xs ih => simp [crossProd, ih, crossRows_assoc]
+
+/-- **The cross of `rs` as a balanced tree**, in their order: as deep as the
+logarithm of their number, where `List.foldl` of `.cross` is as deep as their
+number, and an engine's writer or planner recurses per level (#2769). -/
+def crossTree : List Rel → Rel
+  | [] => .values 0 [[]]
+  | [r] => r
+  | a :: b :: t =>
+    let h := (t.length + 2) / 2
+    .cross (crossTree ((a :: b :: t).take h)) (crossTree ((a :: b :: t).drop h))
+termination_by rs => rs.length
+decreasing_by all_goals simp only [List.length_take, List.length_drop, List.length_cons]; omega
+
+theorem eval_crossTree (cat : Catalog) (I : Impl) :
+    ∀ rs : List Rel, (crossTree rs).eval cat I = crossProd (rs.map (·.eval cat I))
+  | [] => by simp [crossTree, Rel.eval, crossProd]
+  | [r] => by simp [crossTree, crossProd, crossRows_unit_right]
+  | a :: b :: t => by
+    rw [crossTree]
+    simp only [Rel.eval]
+    rw [eval_crossTree cat I, eval_crossTree cat I, ← crossProd_append, ← List.map_append,
+      List.take_append_drop]
+termination_by rs => rs.length
+decreasing_by all_goals simp only [List.length_take, List.length_drop, List.length_cons]; omega
+
+/-- The balanced tree gives the rows of the left fold `((s ∪ r₁) ∪ r₂) ...`, in
+the same order: the same row, its columns where the fold has them. -/
+theorem eval_crossTree_foldl (cat : Catalog) (I : Impl) (s : Rel) (rest : List Rel) :
+    (crossTree (s :: rest)).eval cat I = (rest.foldl .cross s).eval cat I := by
+  rw [eval_crossTree]
+  suffices ∀ (acc : Rel) (l : List Rel),
+      (l.foldl .cross acc).eval cat I = crossRows (acc.eval cat I) (crossProd (l.map (·.eval cat I))) by
+    rw [this]; simp [crossProd]
+  intro acc l
+  induction l generalizing acc with
+  | nil => simp [crossProd, crossRows_unit_right]
+  | cons r l ih => simp [ih, Rel.eval, crossProd, crossRows_assoc]
+
 /-- **The check of the issues `ps`** in the plan `r` as written: one row, one
 column per site (`Site.verdict`), and for each column the index in `ps` of
 the issue it checks. None where no issue has a site. -/
@@ -267,7 +331,9 @@ def assumedCheck (cat : Catalog) (r : Rel) (ps : List (Issue × Expr)) : Option 
   match ps.zipIdx.flatMap fun (p, i) => (r.assumedSites cat p false).map (·, i) with
   | [] => none
   | (s, i) :: rest =>
-    some (rest.foldl (fun acc (s', _) => .cross acc s'.verdict) s.verdict, i :: rest.map (·.2))
+    -- A balanced tree of the one-row verdicts, whose row is the left fold's
+    -- (`eval_crossTree_foldl`): the flags in the order of `ps`'s sites.
+    some (crossTree ((s, i) :: rest |>.map (·.1.verdict)), i :: rest.map (·.2))
 
 /-! ## Checks of the flags
 

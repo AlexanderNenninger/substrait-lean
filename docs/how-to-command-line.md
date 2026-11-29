@@ -104,6 +104,7 @@ shell, a CI job or an agent:
 # skip: runs on pipelines/orders.py, the reader's file
 sverify check pipelines/orders.py            # prove every transform and node in the file
 sverify check pipelines/orders.py:paid       # one node or transform
+sverify check pipelines/*.py                 # several files, exiting with the worst code
 sverify check pipelines/orders.py --full     # with each node's full report
 sverify check pipelines/orders.py --diff     # the preconditions the proofs need, as a diff
 sverify check pipelines/orders.py --fix      # write them into requires=, then check again
@@ -120,6 +121,14 @@ that fails is reported where a call would raise, so one unproved node does
 not hide the next. A `refresh()` in the file belongs under
 `if __name__ == "__main__":`; while sverify checks the file, it raises. A
 directory with a `dbt_project.yml` goes to `sverify-dbt check`.
+
+Several targets are checked in turn, each with its own time budget, and the
+command exits with the worst of their codes. Among several, a `.py` file
+that defines no contracted transform is skipped (exit 0, with a note in the
+text), so a glob or a pre-commit hook can pass every module; alone, it is a
+usage error (exit 2). With `--format json` each target's document is one line
+(JSON Lines), and with `--format sarif` the targets share one run. `--fix`,
+`--diff` and `--against-sink` take one target.
 
 A `.sql` file holds one query (a second statement is a usage error, exit 2).
 `--schema FILE` gives the types of the tables it reads, as YAML or JSON,
@@ -209,7 +218,24 @@ steps:
 The inputs are `targets`, `version` (default the latest release), `extras`
 (`delta,iceberg`), `source`, `timeout`, `require-proved` (it needs sverify
 0.9.0 or later), `python-version`, `upload` and `sarif-file`; the outputs are
-`exit-code` and `sarif-file`. A pull request from a fork has no token to
+`exit-code` and `sarif-file`.
+
+A target that is a dbt project's directory is compiled and checked by
+[sverify-dbt](../dbt/README.md), with `dbt-adapter` (default `dbt-duckdb`),
+`dbt-profiles-dir` and `selectors` (default `"true"`). Its findings join the
+SARIF, and the job summary lists the proved tests that
+`dbt build --exclude selector:sverify_proved` skips; the outputs
+`proved-tests` and `selectors-file` give their number and the selector's
+file. `dbt compile` connects with the project's profile, so a warehouse
+adapter needs its credentials in the job.
+
+```yaml
+  - uses: AlexanderNenninger/substrait-lean/actions/check@main
+    with:
+      targets: .
+      dbt-adapter: dbt-duckdb
+```
+ A pull request from a fork has no token to
 upload with: set `upload: "false"`. The action imports the targets without
 running them, as `check` does ([The command line](#the-command-line)), so run
 it under `pull_request`, and never `pull_request_target`, for a fork.

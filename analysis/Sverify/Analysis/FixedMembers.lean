@@ -76,6 +76,16 @@ theorem Value.lone_of_scalar {a : AVal} {v : Value} (hm : a.Mem v) (hl : a.list 
   case struct vs => exact absurd hm.1 (by simp [hs])
   all_goals (refine Value.lone_of_ne ?_ ?_ ?_ <;> intro _ h <;> cases h)
 
+/-- The abstract value holds no double: no number, or numbers of another kind
+(an integer, a date). -/
+def AVal.noFloat (a : AVal) : Bool := a.int.isNone || a.nk.any (· != .float)
+
+theorem AVal.not_mem_float {a : AVal} (h : a.noFloat = true) (c : Int) : ¬ a.Mem (.float c) := by
+  rintro ⟨b, hb, -, hk⟩
+  cases hn : a.nk with
+  | none => simp [AVal.noFloat, hb, hn] at h
+  | some k => cases k <;> simp_all [AVal.noFloat]
+
 /-! ## A row read up to the class on some columns -/
 
 /-- The row with each column `j` where `f j` is false read up to its class. -/
@@ -186,13 +196,15 @@ of one class on the others (`Row.view f`), where `env` describes the rows and
 none of `zs` is a zero and none of `ns` a NaN? A literal, a flagged column, a
 function of such expressions, and a `CASE` whose condition reads the row only up
 to the class (`Expr.canonSafe`) or is itself fixed. A column without the flag is
-fixed where enclosing conditions have ruled out both its zero and its NaN, and
-`env` holds no list or struct there: its class has one member (the tie-down's
-pass-through). -/
+fixed where `env` holds no list or struct there and either holds no double
+(`AVal.noFloat`: an integer key beside the tie-down) or enclosing conditions
+have ruled out both its zero and its NaN (the tie-down's pass-through): its
+class has one member. -/
 def Expr.fixedIn (env : List AVal) (f : Nat → Bool) (zs ns : List Expr) : Expr → Bool
   | .lit _ => true
-  | .field j => f j || (decide (Expr.field j ∈ zs) && decide (Expr.field j ∈ ns) &&
-      !(env.getD j AVal.top).list && !(env.getD j AVal.top).struct)
+  | .field j => f j || (!(env.getD j AVal.top).list && !(env.getD j AVal.top).struct &&
+      ((env.getD j AVal.top).noFloat ||
+        (decide (Expr.field j ∈ zs) && decide (Expr.field j ∈ ns))))
   | .un _ a => a.fixedIn env f zs ns
   | .bin _ a b => a.fixedIn env f zs ns && b.fixedIn env f zs ns
   | .ifThen c t e => (c.canonSafe || c.fixedIn env f zs ns) && t.fixedIn env f zs ns &&
@@ -213,8 +225,13 @@ theorem Expr.fixedIn_eval {env : List AVal} {f : Nat → Bool} {x y : Row} (hx :
     intro zs ns hs hz hn
     simp only [Expr.fixedIn, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq,
       Bool.not_eq_true'] at hs
-    rcases hs with hj | ⟨⟨⟨hzj, hnj⟩, hl⟩, hst⟩
+    rcases hs with hj | ⟨⟨hl, hst⟩, hnf | ⟨hzj, hnj⟩⟩
     · exact Row.getD_of_view h hj
+    · have hm := hx j
+      exact (Value.lone_of_scalar hm hl hst
+        (fun k hk => absurd (hk ▸ hm) (AVal.not_mem_float hnf k))
+        (fun k hk => absurd (hk ▸ hm) (AVal.not_mem_float hnf k))
+        _ (getD_canonV_of_canon hc j).symm).symm
     · exact (Value.lone_of_scalar (hx j) hl hst (fun k hk => hz _ hzj k hk)
         (fun k hk => hn _ hnj k hk) _ (getD_canonV_of_canon hc j).symm).symm
   | un g a iha =>
@@ -564,6 +581,17 @@ def tieDownSql (col : String) : String :=
 #guard (Expr.tieDown 0).fixedIn [{ int := some Bound.top, nk := some .float }] (fun _ => false) [] []
 #guard (Expr.tieDown 2).fixedIn [AVal.top, AVal.top, { null := true, int := some Bound.top }]
   (fun _ => false) [] []
+-- A key column beside it that holds no double is fixed by its type (the GROUP
+-- BY key of the picked aggregate): an integer, a string, a decimal, a date, a
+-- boolean, an all-NULL column. A double key without its tie-down is not, nor
+-- an untyped one.
+#guard [({ int := some Bound.top, nk := some .int } : AVal), { str := true },
+    { int := some Bound.top, nk := some (.dec 2) }, { int := some Bound.top, nk := some .date },
+    { tt := true, ff := true }, { null := true }].all fun a =>
+  (Expr.field 0).fixedIn [a] (fun _ => false) [] [] &&
+    (Expr.tieDown 1).fixedIn [a, { int := some Bound.top, nk := some .float }] (fun _ => false) [] []
+#guard !(Expr.field 0).fixedIn [{ int := some Bound.top, nk := some .float }] (fun _ => false) [] []
+#guard !(Expr.field 0).fixedIn [{ int := some Bound.top }] (fun _ => false) [] []
 -- Without the NaN test the member stays open, and over a list it does too.
 #guard !(Expr.ifThen (.bin .eq (.field 0) (.lit (.float 0))) (.lit (.float 0)) (.field 0)).fixedIn
   [{ int := some Bound.top }] (fun _ => false) [] []

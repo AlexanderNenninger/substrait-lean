@@ -68,7 +68,8 @@ def _run(
     from sverify.engine import read_tables
 
     # `rows="multiset"`: `Report.run` passes it where the result needs no
-    # ordinal (`Report._ordinal_free`), and the groups come in any order.
+    # ordinal (`Report._run_rows`): joins, sorts, groups and `DISTINCT`s come
+    # in any order, and ties too.
     tables = {t: _table(con, t) for t in read_tables(json.loads(plan_json))}
     if keep:
         return _kept(plan_json, tables, finite=finite, rows=rows)

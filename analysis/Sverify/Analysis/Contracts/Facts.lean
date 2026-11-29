@@ -1,4 +1,5 @@
 import Sverify.Analysis.Contracts.Refine
+import Sverify.Core.Scopes
 
 /-!
 # Contracts: Facts
@@ -52,11 +53,6 @@ theorem FactsHold.append {fs gs : List Fact} {row : Row} (h₁ : FactsHold fs ro
   · exact h₁ f hf
   · exact h₂ f hf
 
-/-- A literal without lists or structs. -/
-def Value.scalar : Value → Bool
-  | .list _ | .struct _ => false
-  | _ => true
-
 /-- Does the expression read a row only up to the class of each value: a
 column or a literal? Rows of one class give it values of one class
 (`Expr.classCongr_canonV`). Each function a lemma shows maps a class to a class
@@ -84,17 +80,6 @@ def Expr.canonSafe : Expr → Bool
   | .un .isNull a => a.classCongr
   | .bin .eq a b | .bin .lt a b => Expr.cmpLitSafe a b
   | _ => false
-
-/-- `=` and `<` against a scalar read the other side's canonical value. -/
-theorem cmp_canonV_left {f : BinFn} (hf : f = .eq ∨ f = .lt) (w : Value) {v : Value}
-    (hv : v.scalar = true) : BinFn.apply f w.canonV v = BinFn.apply f w v := by
-  rcases hf with rfl | rfl <;> cases w <;> cases v <;>
-    simp_all [Value.scalar, Value.canonV, BinFn.apply, FloatCode.canon_idem]
-
-theorem cmp_canonV_right {f : BinFn} (hf : f = .eq ∨ f = .lt) (w : Value) {v : Value}
-    (hv : v.scalar = true) : BinFn.apply f v w.canonV = BinFn.apply f v w := by
-  rcases hf with rfl | rfl <;> cases w <;> cases v <;>
-    simp_all [Value.scalar, Value.canonV, BinFn.apply, FloatCode.canon_idem]
 
 theorem isNull_canonV {u w : Value} (h : u.canonV = w.canonV) :
     UnFn.apply .isNull u = UnFn.apply .isNull w := by

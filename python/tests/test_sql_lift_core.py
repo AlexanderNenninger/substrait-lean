@@ -885,3 +885,46 @@ def test_the_remainder_verdict_does_not_depend_on_the_engine():
         _support.check(plan, engine)
     with pytest.raises(ValueError, match="integer % under semantics="):
         _support.check(plan, "snowflake")
+
+
+# #2799: a zero's sign where DuckDB types a literal as a DECIMAL, and a folded negation.
+ZERO_SIGN_ROWS = [(1, 2.0), (2, -1.0), (3, 0.0)]
+ZERO_SIGN_QUERIES = [
+    # `-0.0` is a `DECIMAL(2,1)`, whose one zero casts to `+0.0` beside a DOUBLE.
+    "SELECT k, CASE WHEN x > 0 THEN -0.0 ELSE x END AS v FROM r",
+    "SELECT k, x * -0.0 AS v FROM r",
+    "SELECT k, x + -0.0 AS v FROM r",
+    "SELECT k, CAST(-0.0 AS DOUBLE) AS v FROM r",
+    "SELECT k, CAST(CAST('-0.0' AS DECIMAL(4, 2)) AS DOUBLE) AS v FROM r",
+    # `-0.0::DOUBLE` negates the DOUBLE `0.0`: IEEE's `-0.0`, folded or not.
+    "SELECT k, -0.0::DOUBLE AS v FROM r",
+    "SELECT k, -(0.0::DOUBLE) AS v FROM r",
+    "SELECT k, -(-0.0::DOUBLE) AS v FROM r",
+    "SELECT k, -0e0 AS v FROM r",
+    "SELECT k, -x AS v FROM r",
+]
+
+
+def _signed(v: Any) -> Any:
+    import math
+
+    return (v, math.copysign(1.0, v)) if isinstance(v, float) and v == 0 else v
+
+
+@pytest.mark.parametrize("query", ZERO_SIGN_QUERIES)
+def test_a_zeros_sign_is_duckdbs(query):
+    """The lift's `Rel.eval` gives DuckDB's zero, its sign included (#2799,
+    duckdb-literal-sign)."""
+    from sverify.testing import inline_tables
+
+    schema = {"r": ibis.schema({"k": "int64", "x": "float64"})}
+    plan = lift(query, schema).plan
+    model = sorted(
+        (r[0], _signed(float(r[1])))
+        for r in lean_values(json.dumps(inline_tables(plan, {"r": ZERO_SIGN_ROWS})))
+    )
+    con = duckdb.connect()
+    con.execute("CREATE TABLE r (k BIGINT, x DOUBLE)")
+    con.executemany("INSERT INTO r VALUES (?, ?)", ZERO_SIGN_ROWS)
+    native = sorted((k, _signed(float(v))) for k, v in con.execute(query).fetchall())
+    assert model == native, query
