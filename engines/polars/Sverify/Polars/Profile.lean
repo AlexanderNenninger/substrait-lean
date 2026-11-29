@@ -137,6 +137,14 @@ def sliceT (n : Option Nat) : Expr :=
   .bin (.substr n true) (.field 0)
     (.ifThen (.bin .lt (.field 1) (.lit (.int 0))) (.field 1) (.bin .dadd (.field 1) (.lit (.int 1))))
 
+/-- **P2 (ruling 290)**: where `Polars.sliceT` keeps the reference's error though Polars's
+`str.slice` clips (polars-substring-range): a string and an offset outside
+`Text.substrInRange`. The lowering never reaches these inputs
+(`Polars.substr_native_not_excepted`). -/
+def sliceExcepted (x y : Value) : Bool := match x, y with
+  | .str _, .int a => !(decide (-Text.substrMax ≤ a) && decide (a < Text.substrMax))
+  | _, _ => false
+
 end Polars
 
 /-- The unary functions where Polars's profile differs from the reference: its

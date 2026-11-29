@@ -1863,6 +1863,27 @@ theorem substrLeft_agree {n : Option Nat} (hn : LenOk n) (hk : n.all (· ≤ 2 ^
           simp [BinFn.apply, Value.isTrue, Value.isNum, Value.numPair, Outcome.Agree]
 
 
+/-- **P1 (ruling 290)**: the templates reach Polars's slice only where the range guard does
+not hold, and there the offset is in range, so not `Polars.sliceExcepted`. -/
+theorem substr_native_not_excepted {x y : Value}
+    (h : ∀ v, substrOut.evalP Profile.polars [x, y] = .ok v → v.isTrue = false) :
+    Polars.sliceExcepted x y = false := by
+  cases x <;> cases y <;> try rfl
+  rename_i s a
+  by_cases hin : -Text.substrMax ≤ a ∧ a < Text.substrMax
+  · simp [Polars.sliceExcepted, hin.1, hin.2]
+  · have hor : (decide (a < -Text.substrMax) || !decide (a < Text.substrMax)) = true := by
+      by_cases h1 : a < -Text.substrMax
+      · simp [h1]
+      · have : ¬ a < Text.substrMax := fun h2 => hin ⟨by omega, h2⟩
+        simp [h1, this]
+    have hv := h (.bool true) (by
+      simp only [substrOut, Expr.evalP, List.getD, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.getD_some, bind, Except.bind, polars_length, polars_ltV, polars_and3, polars_isNull,
+        polars_not, polars_or, Lowering.ref_or, Lowering.lenV, apply_lt_int, or3_bool, and3_bool, hor]
+      rfl)
+    simp [Polars.isTrue_bool] at hv
+
 /-- **Polars's entry for `substring`**, hand-built and partial (ruling 286 B): for
 `negative_start` = `WRAP_FROM_END`, `substrWrapT`, and for `LEFT_OF_BEGINNING`,
 `substrLeftT`, the pad and slice, each exact. A constant length outside `Text.substrInRange`
