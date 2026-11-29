@@ -558,6 +558,53 @@ def read_tables(plan: dict) -> list[str]:
     return found
 
 
+#: The sort directions that state a key's NULL placement (`SortKey.stated`):
+#: not `UNSPECIFIED` (or none, which protobuf's JSON leaves out), not `CLUSTERED`.
+STATED_DIRECTIONS = frozenset(
+    f"SORT_DIRECTION_{d}_NULLS_{n}" for d in ("ASC", "DESC") for n in ("FIRST", "LAST")
+)
+
+
+def sorts_stated(plan: object) -> bool:
+    """Does every sort key of `plan` (protobuf JSON, parsed) state its NULL
+    placement, and is none clustered (`Rel.sortsStatedB`)? A `SortRel`'s, a
+    window function's and a measure's keys are each a `"sorts"` list."""
+    if isinstance(plan, dict):
+        sorts = plan.get("sorts")
+        if isinstance(sorts, list) and not all(
+            isinstance(s, dict) and s.get("direction") in STATED_DIRECTIONS for s in sorts
+        ):
+            return False
+        return all(sorts_stated(v) for v in plan.values())
+    if isinstance(plan, list):
+        return all(sorts_stated(v) for v in plan)
+    return True
+
+
+def stated_plan(plan_json: str) -> str:
+    """`plan_json` with every sort key's NULL placement stated (ruling 289
+    O1, O2): as it is where every key states one (`sorts_stated`), with no
+    checker call; otherwise as the checker writes it with `--write-sorts`
+    (`Rel.writeSorts`: an open key's placement as the reference reads it,
+    `NULLS_LAST`, D8, and a clustered key sorted in its direction), which
+    rewrites nothing else and has none of `--write`'s gates, so a plan a writer
+    ran before is not refused. The front ends state every placement, and the
+    checker writes every plan it hands an engine stated, so only a plan built
+    by hand takes the call. Each public path to a writer (`run_plan`,
+    `run_guard_free`, `sverify.engines.plan.to_sql`, `Node.to_sql`, the
+    shards) goes through this; the writers assert it (`unstated_sort`).
+
+    Raises:
+        UnsupportedError: The checker cannot read the plan.
+    """
+    if sorts_stated(json.loads(plan_json)):
+        return plan_json
+    code, out, err = run_checker(("--write-sorts",), plan_json)
+    if code != 0:
+        raise checker_failed("--write-sorts", err or out)
+    return out
+
+
 def written_plan(plan_json: str) -> str:
     """The plan as Lean parsed it, written back out from its `Rel`
     (`substrait-check --write`; the golden tests check this round trip), once
@@ -742,6 +789,7 @@ def _run_plan(
     ordinal (`Report._ordinal_free`)."""
     from sverify import profiles
 
+    plan_json = stated_plan(plan_json)
     engine = engine or con.engine
     plugin = profiles.find(engine)
     if plugin is None or plugin.runner is None:
@@ -813,6 +861,7 @@ def run_guard_free(
             f"no theorem covers {engine}'s writer without its guards"
             + (f" ({theorem} is not its writer's)" if theorem and covers else "")
         )
+    plan_json = stated_plan(plan_json)
     tables = {t: con._arrow[t] for t in read_tables(json.loads(plan_json))}
     extra = {"rows": rows} if rows is not None else {}
     return run(plan_json, tables, guard_free=True, finite=finite, **extra)

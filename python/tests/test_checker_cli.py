@@ -15,7 +15,7 @@ CALLED = [
     "--assumed", "--build", "--contract", "--delta", "--dependencies", "--eval-choices",
     "--functions", "--lift-table", "--lowering-table", "--options", "--outcomes",
     "--outcomes-duckdb-stopgap", "--profile-diff", "--raises", "--realizability", "--rows",
-    "--serve", "--shard", "--transfer", "--version", "--write",
+    "--serve", "--shard", "--transfer", "--version", "--write", "--write-sorts",
 ]  # fmt: skip
 
 
