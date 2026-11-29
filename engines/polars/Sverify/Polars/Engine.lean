@@ -26,7 +26,7 @@ def Profile.polarsExtras : List (Functions.Ctor × String) :=
   [(.bin .add, "overflow"), (.bin .sub, "overflow"), (.bin .mul, "overflow"),
    (.bin .idiv, "on_division_by_zero"), (.bin .imod, "on_division_by_zero"),
    (.bin .idiv, "division_type"), (.bin .imod, "division_type"), (.bin .dmod, "division_type"),
-   (.bin .fpow, "on_domain_error"), (.bin .fadd, "nan_creation"), (.bin .fsub, "nan_creation"),
+   (.bin .fpow, "on_domain_error"), (.bin .fatan2, "on_domain_error"), (.bin .fadd, "nan_creation"), (.bin .fsub, "nan_creation"),
    (.bin .fmul, "nan_creation"), (.bin .fdiv, "nan_creation"), (.bin .fmod, "nan_creation")]
 
 theorem Profile.polars_extras :
@@ -41,7 +41,8 @@ namespace Polars
 keeps the reference's raise there): integer `+ - *` wrap around
 (polars-int-arith), integer `//` and `%` by zero are `NULL`
 (polars-int-divide, polars-int-modulus), and double operations are IEEE's, NaN
-for `∞ - ∞`, `0 · ∞`, `∞ / ∞` and `power`'s domain (polars-double-arith).
+for `∞ - ∞`, `0 · ∞`, `∞ / ∞` and `power`'s domain (polars-double-arith),
+and `±π` for `atan2` of a zero and a negative `x` (D76).
 Elsewhere the reference's function: no call reaches it where the profile
 gives a value. -/
 def errBin : BinFn → Value → Value → Value
@@ -50,6 +51,11 @@ def errBin : BinFn → Value → Value → Value
   | .mul, .int a, .int b => .int (wrap64 (a * b))
   | .idiv, .int a, .int b => if b = 0 then .null else BinFn.apply .idiv (.int a) (.int b)
   | .imod, .int a, .int b => if b = 0 then .null else BinFn.apply .imod (.int a) (.int b)
+  -- `atan2` of a zero and a negative `x` is `±π` (`arctan2`), where the
+  -- reference raises (D76).
+  | .fatan2, .float a, .float b =>
+    if FloatCode.canon a = 0 ∧ FloatCode.canon b < 0 then .float (FloatCode.lift₂ Float.atan2 a b)
+    else BinFn.apply .fatan2 (.float a) (.float b)
   | f, .float a, .float b =>
     if nanCase f a b then .float FloatCode.nan else f.apply (.float a) (.float b)
   | f, v, w => f.apply v w
@@ -122,6 +128,15 @@ theorem Polars.errBin_within (f : BinFn) (v w : Value) :
     · rename_i hb; subst hb; exact .inr (zero (extraAt_of_all Profile.polars_extras (by decide)))
     · exact .inl rfl
   · rename_i a b
+    split
+    · rename_i hz
+      right
+      refine callExtra_of_at (o := "on_domain_error") (extraAt_of_all Profile.polars_extras (by decide)) ?_
+      have : BinFn.issue .fatan2 (.float a) (.float b) = some .domain := by
+        simp [BinFn.issue, domainIssue, atan2?, hz.1, Int.le_of_lt hz.2]
+      simp [optionScope, Functions.Ctor.issue, BinFn.issueAll, this]
+    · exact .inl rfl
+  · rename_i a b _
     split
     · rename_i hn
       -- IEEE division's NaN is its own value (D39).

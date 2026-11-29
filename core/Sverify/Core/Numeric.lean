@@ -124,11 +124,12 @@ def FMath.apply (f : FMath) (c : Int) : Option Int :=
 #guard FMath.apply .acos (FloatCode.ofFloat 1.5) == none
 #guard FMath.apply .exp FloatCode.posInf == some FloatCode.posInf
 
-/-- `atan2(y, x)`: a domain error at `(0, 0)`. -/
+/-- `atan2(y, x)`: a domain error where `y` is a zero and `x` is a zero or
+negative, `-∞` included (D76). There the result is `±π` or `±0` by the zeros'
+signs, so it would tell the two zeros apart; elsewhere both zeros give one
+class. The domain reads one zero (D31). -/
 def atan2? (y x : Int) : Option Int :=
-  -- The domain reads one zero (D31); the value is the native one on the raw
-  -- doubles (`atan2(-0.0, -1)` is `-π`).
-  if FloatCode.canon y = 0 ∧ FloatCode.canon x = 0 then none else some (FloatCode.lift₂ Float.atan2 y x)
+  if FloatCode.canon y = 0 ∧ FloatCode.canon x ≤ 0 then none else some (FloatCode.lift₂ Float.atan2 y x)
 
 /-- `logb(x, b)`, the logarithm of `x` to base `b`, as `ln x / ln b`: a
 domain error unless `x` and `b` are positive and `b` is not 1. -/
@@ -154,12 +155,13 @@ theorem logb?_isSome_canon (x b : Int) :
   · simp only [Option.isSome_some]
   · rfl
 
-#guard atan2? 0 0 == none && atan2? 0 FloatCode.negOne == some (FloatCode.ofFloat 3.141592653589793)
--- The branch cut reads the raw `-0.0` (D31): `atan2(-0.0, -1)` is `-π`, and
--- `atan2(-0.0, 1)` is `-0.0`; `ONE_ZERO` makes it `0.0`
--- only where values are compared or grouped (`zero_sign`).
-#guard atan2? FloatCode.negZero FloatCode.negOne == some (FloatCode.ofFloat (-3.141592653589793))
+-- A zero `y` with `x ≤ 0` raises, of either zero (D76); `atan2(-0.0, 1)` is
+-- `-0.0`, one class with `atan2(0.0, 1)`; and a zero `x` with another `y` is
+-- `±π/2` by `y`'s sign.
+#guard atan2? 0 0 == none && atan2? 0 FloatCode.negOne == none && atan2? 0 FloatCode.negInf == none
+#guard atan2? FloatCode.negZero FloatCode.negOne == none && atan2? FloatCode.negZero 0 == none
 #guard atan2? FloatCode.negZero FloatCode.one == some FloatCode.negZero
+#guard atan2? FloatCode.one FloatCode.negZero == some (FloatCode.ofFloat 1.5707963267948966)
 #guard logb? (FloatCode.ofFloat 8.0) (FloatCode.ofFloat 2.0) == some (FloatCode.ofFloat 3.0)
 #guard logb? 0 (FloatCode.ofFloat 2.0) == none && logb? FloatCode.one FloatCode.one == none
 

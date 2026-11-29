@@ -5838,8 +5838,10 @@ class _Writer:
                 y, x = self.float_operand(a, ref, cols), self.float_operand(b, ref, cols)
                 if (low := d.lowered("fatan2", [y, x], "float")) is not None:
                     return low
+                # A zero `y` with `x <= 0` raises (`atan2?`, D76): there the
+                # result would tell the two zeros apart.
                 zero = d.float_lit(0.0)
-                bad = f"({d.float_eq(y, zero)} AND {d.float_eq(x, zero)})"
+                bad = f"({d.float_eq(y, zero)} AND NOT {d.float_lt(zero, x)} AND NOT {d.is_nan(x)})"
                 return self.domain(y, bad, d.fn("atan2", y, x))
             case Bin(op="flogb", left=a, right=b):
                 x, base = self.float_operand(a, ref, cols), self.float_operand(b, ref, cols)

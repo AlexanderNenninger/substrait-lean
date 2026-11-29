@@ -2223,3 +2223,32 @@ Recomputes sinks: yes, every stored sink once (as D71); results change only for 
 
 Why: the frontend's meaning was Ibis's DataFusion SQL, and DataFusion left on 2026-11-09 with no
 anchor named in its place. `Rel.eval`, `Rel.Allowed` and `Profile.reference` do not change.
+
+### D76. The reference raises where a zero's member decides the result
+
+Decided 2026-11-29 by the maintainer (ruling 302;
+[#2787](https://github.com/AlexanderNenninger/substrait-lean/issues/2787)), in their words: "So we
+should rule out a zero for now at these functions for 1.0 and should think of relaxing it to
+indeterminate zeros later." Related: [D47](#d47-raise-value-or-open-where-engines-differ)'s rule 1,
+as amended (ruling 299), and [D36](#d36-doubles-have-one-zero-and-one-nan).
+
+Under the reference, a function raises where its result differs between the two zeros of an
+argument by more than a class. `atan2(y, x)` raises where `y` is a zero and `x` is a zero or
+negative, `-∞` included: `atan2(±0.0, -1.0)` is `±π` and `atan2(±0.0, ±0.0)` is `±0` or `±π` in IEEE
+754. The precondition is that `atan2`'s first argument is not a zero where its second is at most
+0. With a positive `x` both zeros give a zero, one class, and with a zero `x` and another `y` the
+result is `±π/2` by `y`'s sign. The issue is `domain`, so `on_domain_error` covers it.
+`power` needs no change: a zero base under a negative finite exponent is `±∞` from finite
+operands, already an error ([D38](#d38-no-operation-on-finite-doubles-overflows-to-infinity)), and under `-∞` both zeros give `+∞`.
+
+IEEE division by a zero is the decision's second part, pending a ruling
+([#2787](https://github.com/AlexanderNenninger/substrait-lean/issues/2787)): the lift of DuckDB's `/`
+on doubles states DuckDB's `±∞` under the reference.
+
+Under `semantics="<engine>"` nothing changes: each engine's profile states the engine's own
+`atan2` there (`duckBin`, `Polars.errBin`, `sparkBin`). Later, not started: relax the raise to
+indeterminate zeros, where the reference allows the result for each member; that needs
+`Rel.Allowed` to hold the value classes (ruling 298, after 1.0), and supersedes this decision.
+
+Recomputes sinks: no. A plan that reached these inputs raises now, and a stored result computed
+before is not read again.

@@ -131,9 +131,13 @@ theorem Profile.spark_withinOk : Profile.spark.WithinOk Profile.spark.table := b
           exact .inr (dom (by simp [BinFn.issue, domainIssue, atan2?, hz.1, hz.2]) (extraAt_of_all Profile.spark_extras (by decide)))
         · split at hs
           · rename_i hz
-            refine .inr (callExtra_of_at (o := "zero_sign") (extraAt_of_all Profile.spark_extras (by decide)) ?_)
-            rcases hz with rfl | rfl <;>
-              simp [optionScope, zeroSignReads, Value.anyZero, Value.hasZero, FloatCode.isZeroCode]
+            rcases hz with hz | hz | hz
+            · refine .inr (callExtra_of_at (o := "zero_sign") (extraAt_of_all Profile.spark_extras (by decide)) ?_)
+              subst hz; simp [optionScope, zeroSignReads, Value.anyZero, Value.hasZero, FloatCode.isZeroCode]
+            · refine .inr (callExtra_of_at (o := "zero_sign") (extraAt_of_all Profile.spark_extras (by decide)) ?_)
+              subst hz; simp [optionScope, zeroSignReads, Value.anyZero, Value.hasZero, FloatCode.isZeroCode]
+            · exact .inr (dom (by simp [BinFn.issue, domainIssue, atan2?, hz.1, Int.le_of_lt hz.2])
+                (extraAt_of_all Profile.spark_extras (by decide)))
           · cases hs
       case h_9 | h_10 =>
         split at hs
@@ -363,15 +367,17 @@ def Spark.zeroReaders [Boxes.Ambient] : List (String × Nat) :=
       (Spark.refBin f y (.float FloatCode.negZero))
   un.map (reprStr ·, 0) ++ left.map (reprStr ·, 0) ++ right.map (reprStr ·, 1)
 
--- The readers: `atan2`'s first argument and IEEE division's divisor. `power`'s base is
--- not one: a zero to a negative exponent is `±∞` from finite operands, an issue
--- (`BinFn.infIssue`). Nor is `atan2`'s second: the reference raises at `atan2(0.0, ±0.0)`
--- (`on_domain_error`). A `-0.0` that Spark gives as `+0.0` reaching one of them gives the
+-- The one reader: IEEE division's divisor, until the ruling on IEEE division by a zero
+-- (D76's second part, pending). `atan2` of a zero and `x ≤ 0` raises (D76), and `power`'s
+-- zero base to a negative exponent is `±∞` from finite operands, an issue
+-- (`BinFn.infIssue`). A `-0.0` that Spark gives as `+0.0` reaching the divisor gives the
 -- result for the member picked, within the class (D47 rule 1, as amended).
 #guard letI := Boxes.Ambient.none
-  Spark.zeroReaders == [("Substrait.BinFn.fatan2", 0), ("Substrait.BinFn.fdivIeee", 1)]
+  Spark.zeroReaders == [("Substrait.BinFn.fdivIeee", 1)]
 #guard letI := Boxes.Ambient.none
   (Profile.reference.bin .fatan2 (.float 0) (.float FloatCode.negZero) matches .error .domain) &&
-    (Profile.reference.bin .fatan2 (.float 0) (.float 0) matches .error .domain)
+    (Profile.reference.bin .fatan2 (.float 0) (.float 0) matches .error .domain) &&
+    (Profile.reference.bin .fatan2 (.float FloatCode.negZero) (.float FloatCode.negOne) matches .error .domain) &&
+    (Profile.reference.bin .fatan2 (.float 0) (.float FloatCode.negInf) matches .error .domain)
 
 end Substrait
