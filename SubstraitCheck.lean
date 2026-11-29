@@ -373,13 +373,14 @@ the report keeps the reference's verdict, which the runs rest on until an
 engine runs its own semantics natively (ruling 308, V1), and adds `"meaning"`:
 the verdict under the engine's own profile (`profileMeaning`). A name the
 checker does not know gets the reference's report alone. -/
-def underProfile (R : ContractCheck.Request) (es : List EngineProfile) (j : Json) (report : Json)
-    (proved : Bool) : Except String (Json × Bool) := do
+def underProfile (es : List EngineProfile) (j : Json) (report : Json) (proved : Bool)
+    (meaning : EngineProfile → Json → Json := fun _ _ => Json.null) :
+    Except String (Json × Bool) := do
   let name := (j.getObjValAs? String "profile").toOption.getD "reference"
   unless name == "substrait" do
     let report := report.setObjVal! "profile" "reference"
     return (match engineNamed? es name with
-      | some e => report.setObjVal! "meaning" (profileMeaning R e.table name report)
+      | some e => report.setObjVal! "meaning" (meaning e report)
       | none => report, proved)
   let tj ← j.getObjVal? "transform"
   let plan ← ContractCheck.parseJsonPlan tj
@@ -502,8 +503,8 @@ def contract (es : List EngineProfile) (input : String) : IO UInt32 := do
         -- The black boxes the transformation calls, with their laws (#1484).
         |>.setObjVal! "black_boxes"
           ((R.transform.map fun T => blackBoxesOf T.root).getD (Lean.Json.arr #[]))
-    match underProfile R es j (engines.foldl (fun r (k, v) => r.setObjVal! k v) base)
-        (report.allProved && source.isEmpty) with
+    match underProfile es j (engines.foldl (fun r (k, v) => r.setObjVal! k v) base)
+        (report.allProved && source.isEmpty) (fun e rep => profileMeaning R e.table e.name rep) with
     | .error e => IO.eprintln s!"error: {e}"; return 1
     | .ok (out, proved) =>
       IO.println out.compress
