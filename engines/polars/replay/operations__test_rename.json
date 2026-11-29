@@ -1,0 +1,60 @@
+{
+  "polars": "py-2.1.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_rename.py",
+  "license": "MIT",
+  "module": "operations__test_rename",
+  "summary": {
+    "agree": 6,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 0,
+    "unproved": 0,
+    "skipped": 5
+  },
+  "results": {
+    "test_rename_df": {
+      "outcome": "skipped",
+      "reason": "translator: Cast to {…: {…: […, None]}}"
+    },
+    "test_rename_df_lambda": {
+      "outcome": "skipped",
+      "reason": "translator: no JSON plan"
+    },
+    "test_rename_invalidate_cache_15884": {
+      "outcome": "skipped",
+      "reason": "translator: an aggregate outside group_by"
+    },
+    "test_rename_lf": {
+      "outcome": "agree",
+      "collects": 1
+    },
+    "test_rename_lf_lambda": {
+      "outcome": "skipped",
+      "reason": "translator: no JSON plan"
+    },
+    "test_rename_same_name": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_rename_schema_17427": {
+      "outcome": "agree",
+      "collects": 1
+    },
+    "test_rename_schema_order_6660": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_rename_swap": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_with_column_renamed": {
+      "outcome": "agree",
+      "collects": 1
+    },
+    "test_with_column_renamed_lf": {
+      "outcome": "agree",
+      "collects": 1
+    }
+  }
+}

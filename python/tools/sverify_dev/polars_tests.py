@@ -45,7 +45,9 @@ prints the totals and with `--write` rewrites the ledgers
 `engines/polars/replay/<module>.json`. `--check` fails on a new disagreement,
 on an untriaged `unattributed` collect and on a test that agreed and no
 longer does. It runs the checker on every captured plan: run it on homelab
-(`homelab-run`), with a module or two at a time on the laptop.
+(`homelab-run`), with a module or two at a time on the laptop. `--write-summary`
+rewrites the facts README's table from the stored ledgers, as the Generated files
+workflow does on main.
 """
 
 from __future__ import annotations
@@ -100,6 +102,32 @@ MODULES = (
     "operations/unique",
     "operations/test_with_columns.py",
     "operations/test_select.py",
+    "operations/test_abs.py",
+    "operations/test_clip.py",
+    "operations/test_bitwise.py",
+    "operations/test_cross_join.py",
+    "operations/test_join_right.py",
+    "operations/test_join_asof.py",
+    "operations/test_inequality_join.py",
+    "operations/test_diff.py",
+    "operations/test_shift.py",
+    "operations/test_rank.py",
+    "operations/test_slice.py",
+    "operations/test_top_k.py",
+    "operations/test_drop.py",
+    "operations/test_drop_nulls.py",
+    "operations/test_has_nulls.py",
+    "operations/test_rename.py",
+    "operations/test_replace.py",
+    "operations/test_scalar.py",
+    "operations/test_sets.py",
+    "operations/test_statistics.py",
+    "operations/test_queries.py",
+    "operations/test_rolling.py",
+    "operations/rolling/test_rolling.py",
+    "operations/namespaces/string/test_string.py",
+    "operations/namespaces/temporal/test_datetime.py",
+    "operations/namespaces/temporal/test_truncate.py",
     "expr",
     "functions",
 )
@@ -965,6 +993,12 @@ README = ROOT / "engines" / "polars" / "facts" / "README.md"
 _MARKERS = ("<!-- replay:start -->", "<!-- replay:end -->")
 
 
+def stored_ledgers() -> dict[str, dict[str, Any]]:
+    """The ledgers in `LEDGERS`, by module."""
+    paths = sorted(p for p in LEDGERS.glob("*.json") if p != TRIAGE)
+    return {p.stem: json.loads(p.read_text()) for p in paths}
+
+
 def write_summary(ledger_set: dict[str, dict[str, Any]], readme: Path = README) -> None:
     """The totals and a row per module between `readme`'s `replay` markers."""
     total = summary(ledger_set)
@@ -1020,14 +1054,19 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--write", action="store_true", help="rewrite the ledgers")
     ap.add_argument("--check", action="store_true", help="compare with the ledgers")
     ap.add_argument("--summary", action="store_true", help="the stored ledgers' totals")
+    ap.add_argument(
+        "--write-summary",
+        action="store_true",
+        help="rewrite the facts README's block from the stored ledgers, not replaying",
+    )
     ap.add_argument("-n", "--workers", type=int, default=2)
     ap.add_argument("--save", type=Path, help="append the replay's records (JSONL) here")
     ap.add_argument("--load", type=Path, help="read the records a --save wrote, not replaying")
     args = ap.parse_args(argv)
-    if args.summary:
-        stored = {
-            p.stem: json.loads(p.read_text()) for p in sorted(LEDGERS.glob("*.json")) if p != TRIAGE
-        }
+    if args.summary or args.write_summary:
+        stored = stored_ledgers()
+        if args.write_summary:
+            write_summary(stored)
         print(json.dumps(summary(stored)))
         return 0
     if args.load:
@@ -1044,10 +1083,7 @@ def main(argv: list[str] | None = None) -> int:
         for module, led in fresh.items():
             text = json.dumps(led, indent=2, ensure_ascii=False) + "\n"
             (LEDGERS / f"{module}.json").write_text(text)
-        stored = {
-            p.stem: json.loads(p.read_text()) for p in sorted(LEDGERS.glob("*.json")) if p != TRIAGE
-        }
-        write_summary(stored)
+        write_summary(stored_ledgers())
     if notes:
         print(f"{len(notes)} change(s) the ledgers take when rewritten:")
         print("\n".join(f"  {n}" for n in notes[:20]))

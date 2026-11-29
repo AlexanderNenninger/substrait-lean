@@ -1,0 +1,156 @@
+{
+  "polars": "py-2.1.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/namespaces/temporal/test_truncate.py",
+  "license": "MIT",
+  "module": "operations__namespaces__temporal__test_truncate",
+  "summary": {
+    "agree": 0,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 0,
+    "unproved": 0,
+    "skipped": 35
+  },
+  "results": {
+    "test_fast_path_vs_slow_path": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_pre_epoch_truncate_17581": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_round_empty_22835": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_date": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_datetime_simple[ms]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_datetime_simple[ns]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_datetime_simple[us]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_datetime_w_expression[ms]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_datetime_w_expression[ns]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_datetime_w_expression[us]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_empty_22835": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_invalid": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truncate_invalid_duration[Date]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truncate_invalid_duration[Datetime]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truncate_invalid_duration[dtype2]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truncate_monthly": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_truncate_origin_22590[Asia/Kathmandu-11-q-value4-expected4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_origin_22590[Asia/Kathmandu-19-y-value6-expected6]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_origin_22590[Asia/Kathmandu-2-h-value0-expected0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_origin_22590[Asia/Kathmandu-3-d-value2-expected2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_origin_22590[Asia/Kathmandu-3-y-value5-expected5]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_origin_22590[Asia/Kathmandu-5-h-value1-expected1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_origin_22590[Asia/Kathmandu-5-mo-value7-expected7]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_origin_22590[Asia/Kathmandu-7-d-value3-expected3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_origin_22590[None-11-q-value4-expected4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_origin_22590[None-19-y-value6-expected6]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_origin_22590[None-2-h-value0-expected0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_origin_22590[None-3-d-value2-expected2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_origin_22590[None-3-y-value5-expected5]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_origin_22590[None-5-h-value1-expected1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_origin_22590[None-5-mo-value7-expected7]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_origin_22590[None-7-d-value3-expected3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_per_row_every_sortedness_28560": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_truncate_unequal_length_22018[False]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truncate_unequal_length_22018[True]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    }
+  }
+}

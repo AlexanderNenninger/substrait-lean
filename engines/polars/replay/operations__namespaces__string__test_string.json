@@ -1,0 +1,782 @@
+{
+  "polars": "py-2.1.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/namespaces/string/test_string.py",
+  "license": "MIT",
+  "module": "operations__namespaces__string__test_string",
+  "summary": {
+    "agree": 8,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 1,
+    "unproved": 1,
+    "skipped": 181
+  },
+  "results": {
+    "test_base64_decode_return_dtype": {
+      "outcome": "skipped",
+      "reason": "translator: Function Base64Decode"
+    },
+    "test_broadcast_self": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_contains": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_contains_any[pattern0-False-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_contains_any[pattern1-False-False]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_contains_any[pattern2-True-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_contains_any[pattern3-False-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+    },
+    "test_contains_any[pattern4-False-False]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+    },
+    "test_contains_any[pattern5-True-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+    },
+    "test_contains_any[pattern6-False-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_contains_any[pattern7-False-False]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_contains_any[pattern8-True-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_contains_any_flat_dtype_invalid": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_contains_dotall_literal_chain": {
+      "outcome": "skipped",
+      "reason": "translator: Function Contains"
+    },
+    "test_contains_expr": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_count_match_literal": {
+      "outcome": "skipped",
+      "reason": "translator: Function CountMatches"
+    },
+    "test_count_matches_many": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_decode_strict": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_escape_regex": {
+      "outcome": "skipped",
+      "reason": "translator: Function EscapeRegex"
+    },
+    "test_extract": {
+      "outcome": "skipped",
+      "reason": "translator: Function Extract"
+    },
+    "test_extract_all_count": {
+      "outcome": "skipped",
+      "reason": "translator: Function CountMatches"
+    },
+    "test_extract_all_many": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_extract_binary": {
+      "outcome": "skipped",
+      "reason": "translator: Function Extract"
+    },
+    "test_extract_groups": {
+      "outcome": "skipped",
+      "reason": "translator: Function ExtractGroups"
+    },
+    "test_extract_groups_empty": {
+      "outcome": "skipped",
+      "reason": "translator: Function ExtractGroups"
+    },
+    "test_extract_many": {
+      "outcome": "skipped",
+      "reason": "translator: Function ExtractMany"
+    },
+    "test_extract_many_raises": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_extract_regex": {
+      "outcome": "skipped",
+      "reason": "translator: Function Extract"
+    },
+    "test_find_many_raises": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_hex_decode_return_dtype": {
+      "outcome": "skipped",
+      "reason": "translator: Function HexDecode"
+    },
+    "test_json_decode_categorical_enum[Categorical]": {
+      "outcome": "skipped",
+      "reason": "translator: Function JsonDecode"
+    },
+    "test_json_decode_categorical_enum[dtype0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function JsonDecode"
+    },
+    "test_json_decode_decimal_25789": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_json_decode_i128": {
+      "outcome": "skipped",
+      "reason": "translator: Function JsonDecode"
+    },
+    "test_json_decode_lazy_expr": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_json_decode_nested_struct": {
+      "outcome": "skipped",
+      "reason": "translator: Function ListExpr"
+    },
+    "test_json_decode_primitive_to_list_11053": {
+      "outcome": "skipped",
+      "reason": "translator: Function JsonDecode"
+    },
+    "test_json_decode_raise_on_data_type_mismatch_13061": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_json_decode_series": {
+      "outcome": "skipped",
+      "reason": "translator: Function JsonDecode"
+    },
+    "test_json_decode_struct_schema": {
+      "outcome": "skipped",
+      "reason": "translator: Function JsonDecode"
+    },
+    "test_json_decode_temporal_numeric": {
+      "outcome": "skipped",
+      "reason": "translator: Function JsonDecode"
+    },
+    "test_json_decode_temporal_strings": {
+      "outcome": "skipped",
+      "reason": "translator: Function JsonDecode"
+    },
+    "test_json_decode_u128": {
+      "outcome": "skipped",
+      "reason": "translator: Function JsonDecode"
+    },
+    "test_json_path_match": {
+      "outcome": "skipped",
+      "reason": "translator: Function JsonPathMatch"
+    },
+    "test_json_path_match_type_4905": {
+      "outcome": "skipped",
+      "reason": "translator: Function JsonPathMatch"
+    },
+    "test_jsonpath_single": {
+      "outcome": "skipped",
+      "reason": "translator: Function JsonPathMatch"
+    },
+    "test_replace": {
+      "outcome": "skipped",
+      "reason": "translator: Function Replace"
+    },
+    "test_replace_all": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_replace_all_literal_no_captures": {
+      "outcome": "skipped",
+      "reason": "translator: Function Replace"
+    },
+    "test_replace_expressions": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_replace_lit_n_char_13385[data0-expected_data0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Replace"
+    },
+    "test_replace_lit_n_char_13385[data1-expected_data1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Replace"
+    },
+    "test_replace_lit_n_char_13385[data2-expected_data2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Replace"
+    },
+    "test_replace_lit_n_char_13385[data3-expected_data3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Replace"
+    },
+    "test_replace_lit_n_char_13385[data4-expected_data4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Replace"
+    },
+    "test_replace_literal_no_captures": {
+      "outcome": "skipped",
+      "reason": "translator: Function Replace"
+    },
+    "test_replace_many[pattern0-replacement0-False-False-Tell me what you want]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_many[pattern1-replacement1-False-False-Tell them what you want]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_many[pattern10-replacement10-True-False-Tell you what me want]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+    },
+    "test_replace_many[pattern11-replacement11-False-False-Text me what you want]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_many[pattern12-replacement12-False-True-Don't tell me what you want]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_many[pattern2-replacement2-False-False-Tell me what you want]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_many[pattern3-replacement3-False-False-Tell it what it want]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_many[pattern4-replacement4-False-False-Tell me what it want]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_many[pattern5-replacement5-False-False-Tell you what me want]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_many[pattern6-replacement6-False-False-Tell it what you want]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_many[pattern7-replacement7-True-False-Tell it what it want]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_many[pattern8-replacement8-True-False-Tell you what me want]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_many[pattern9-replacement9-False-False-Tell you what you want]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+    },
+    "test_replace_many_flat_dtype_invalid": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_replace_many_groupby": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_replace_many_invalid_inputs": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_replace_many_mapping[mapping0-False-Tell me what you want]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_replace_many_mapping[mapping1-False-Tell them what you want]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_many_mapping[mapping2-False-Tell me what you want]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_many_mapping[mapping3-False-Tell it what it want]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_many_mapping[mapping4-False-Tell me what it want]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_many_mapping[mapping5-False-Tell you what me want]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_many_mapping[mapping6-True-Tell me what you want]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_replace_many_mapping[mapping7-True-Tell it what it want]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_many_mapping[mapping8-True-Tell you what me want]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_many_mapping_in_list": {
+      "outcome": "skipped",
+      "reason": "translator: Eval"
+    },
+    "test_replace_pattern_matching_to_end": {
+      "outcome": "skipped",
+      "reason": "translator: Function Replace"
+    },
+    "test_replace_plain_pattern_expands_references": {
+      "outcome": "skipped",
+      "reason": "translator: Function Replace"
+    },
+    "test_split": {
+      "outcome": "skipped",
+      "reason": "translator: Function Split"
+    },
+    "test_split_exact": {
+      "outcome": "skipped",
+      "reason": "translator: Function SplitExact"
+    },
+    "test_split_exact_expr": {
+      "outcome": "skipped",
+      "reason": "translator: Function SplitExact"
+    },
+    "test_split_expr": {
+      "outcome": "skipped",
+      "reason": "translator: Function Split"
+    },
+    "test_splitn": {
+      "outcome": "skipped",
+      "reason": "translator: Function SplitN"
+    },
+    "test_splitn_expr": {
+      "outcome": "skipped",
+      "reason": "translator: Function SplitN"
+    },
+    "test_starts_ends_with": {
+      "outcome": "agree",
+      "collects": 1
+    },
+    "test_str_case_cyrillic": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_str_concat_removed": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_str_contains": {
+      "outcome": "skipped",
+      "reason": "translator: Function Contains"
+    },
+    "test_str_contains_wrong_length": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_str_decode": {
+      "outcome": "skipped",
+      "reason": "translator: Function Base64Decode"
+    },
+    "test_str_decode_exception": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_str_encode": {
+      "outcome": "skipped",
+      "reason": "translator: Function Base64Encode"
+    },
+    "test_str_find[False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Find"
+    },
+    "test_str_find[True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Find"
+    },
+    "test_str_find_escaped_chars": {
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 2
+    },
+    "test_str_find_invalid_regex": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_str_find_wrong_length": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_str_head[input0-0-output0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Head"
+    },
+    "test_str_head[input1-2-output1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Head"
+    },
+    "test_str_head[input2--2-output2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Head"
+    },
+    "test_str_head[input3-100-output3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Head"
+    },
+    "test_str_head[input4--100-output4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Head"
+    },
+    "test_str_head_codepoints[\\u4f60\\u597d\\u4e16\\u754c--1-\\u4f60\\u597d\\u4e16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Head"
+    },
+    "test_str_head_codepoints[\\u4f60\\u597d\\u4e16\\u754c--2-\\u4f60\\u597d]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Head"
+    },
+    "test_str_head_codepoints[\\u4f60\\u597d\\u4e16\\u754c--999-]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Head"
+    },
+    "test_str_head_codepoints[\\u4f60\\u597d\\u4e16\\u754c-0-]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Head"
+    },
+    "test_str_head_codepoints[\\u4f60\\u597d\\u4e16\\u754c-2-\\u4f60\\u597d]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Head"
+    },
+    "test_str_head_codepoints[\\u4f60\\u597d\\u4e16\\u754c-999-\\u4f60\\u597d\\u4e16\\u754c]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Head"
+    },
+    "test_str_head_expr": {
+      "outcome": "skipped",
+      "reason": "translator: Function Head"
+    },
+    "test_str_head_wrong_length": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_str_join_returns_scalar": {
+      "outcome": "skipped",
+      "reason": "translator: Function ConcatVertical"
+    },
+    "test_str_json_decode_25237": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_str_json_path_match_wrong_length": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_str_len_bytes": {
+      "outcome": "skipped",
+      "reason": "translator: Function LenBytes"
+    },
+    "test_str_len_chars": {
+      "outcome": "agree",
+      "collects": 1
+    },
+    "test_str_len_chars_inline_and_long_strings": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_str_len_chars_null_view_with_padding": {
+      "outcome": "skipped",
+      "reason": "translator: ComputeError: view contained non-zero padding in prefix"
+    },
+    "test_str_replace_n_same_length": {
+      "outcome": "skipped",
+      "reason": "translator: Function Replace"
+    },
+    "test_str_replace_n_single": {
+      "outcome": "skipped",
+      "reason": "translator: Function Replace"
+    },
+    "test_str_replace_n_zero_23570": {
+      "outcome": "skipped",
+      "reason": "translator: Function Replace"
+    },
+    "test_str_replace_null_19601": {
+      "outcome": "skipped",
+      "reason": "translator: Function Replace"
+    },
+    "test_str_replace_str_replace_all": {
+      "outcome": "skipped",
+      "reason": "translator: Function Replace"
+    },
+    "test_str_slice": {
+      "outcome": "skipped",
+      "reason": "translator: Function Slice"
+    },
+    "test_str_slice_expr": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_str_slice_multibyte": {
+      "outcome": "skipped",
+      "reason": "translator: Function Slice"
+    },
+    "test_str_slice_sorted_flag[False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Head"
+    },
+    "test_str_slice_sorted_flag[True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Head"
+    },
+    "test_str_slice_wrong_length": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_str_split": {
+      "outcome": "skipped",
+      "reason": "translator: Function Split"
+    },
+    "test_str_split_regex": {
+      "outcome": "skipped",
+      "reason": "translator: Function SplitRegex"
+    },
+    "test_str_split_regex_expr": {
+      "outcome": "skipped",
+      "reason": "translator: Function SplitRegex"
+    },
+    "test_str_split_regex_expr_inclusive": {
+      "outcome": "skipped",
+      "reason": "translator: Function SplitRegex"
+    },
+    "test_str_split_regex_inclusive": {
+      "outcome": "skipped",
+      "reason": "translator: Function SplitRegex"
+    },
+    "test_str_split_regex_invalid_pattern_strict_false": {
+      "outcome": "skipped",
+      "reason": "translator: Function SplitRegex"
+    },
+    "test_str_split_regex_invalid_pattern_strict_true": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_str_split_regex_scalar_string_expr": {
+      "outcome": "skipped",
+      "reason": "translator: Function SplitRegex"
+    },
+    "test_str_split_self_broadcast": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+    },
+    "test_str_split_unequal_length_22018[False]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_str_split_unequal_length_22018[True]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_str_strip_chars": {
+      "outcome": "skipped",
+      "reason": "translator: Function StripChars"
+    },
+    "test_str_strip_chars_end": {
+      "outcome": "skipped",
+      "reason": "translator: Function StripCharsEnd"
+    },
+    "test_str_strip_chars_end_wrong_length": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_str_strip_chars_expr": {
+      "outcome": "skipped",
+      "reason": "translator: Function StripChars"
+    },
+    "test_str_strip_chars_start": {
+      "outcome": "skipped",
+      "reason": "translator: Function StripCharsStart"
+    },
+    "test_str_strip_chars_start_wrong_length": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_str_strip_chars_wrong_length": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_str_strip_prefix_literal": {
+      "outcome": "skipped",
+      "reason": "translator: Function StripPrefix"
+    },
+    "test_str_strip_prefix_suffix_expr": {
+      "outcome": "skipped",
+      "reason": "translator: Function StripPrefix"
+    },
+    "test_str_strip_prefix_wrong_length": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_str_strip_suffix": {
+      "outcome": "skipped",
+      "reason": "translator: Function StripSuffix"
+    },
+    "test_str_strip_suffix_wrong_length": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_str_strip_whitespace": {
+      "outcome": "skipped",
+      "reason": "translator: Function StripChars"
+    },
+    "test_str_tail[input0-0-output0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Tail"
+    },
+    "test_str_tail[input1-2-output1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Tail"
+    },
+    "test_str_tail[input2--2-output2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Tail"
+    },
+    "test_str_tail[input3-100-output3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Tail"
+    },
+    "test_str_tail[input4--100-output4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Tail"
+    },
+    "test_str_tail_codepoints[\\u4f60\\u597d\\u4e16\\u754c--1-\\u597d\\u4e16\\u754c]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Tail"
+    },
+    "test_str_tail_codepoints[\\u4f60\\u597d\\u4e16\\u754c--2-\\u4e16\\u754c]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Tail"
+    },
+    "test_str_tail_codepoints[\\u4f60\\u597d\\u4e16\\u754c--999-]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Tail"
+    },
+    "test_str_tail_codepoints[\\u4f60\\u597d\\u4e16\\u754c-0-]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Tail"
+    },
+    "test_str_tail_codepoints[\\u4f60\\u597d\\u4e16\\u754c-2-\\u4e16\\u754c]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Tail"
+    },
+    "test_str_tail_codepoints[\\u4f60\\u597d\\u4e16\\u754c-999-\\u4f60\\u597d\\u4e16\\u754c]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Tail"
+    },
+    "test_str_tail_expr": {
+      "outcome": "skipped",
+      "reason": "translator: Function Tail"
+    },
+    "test_str_tail_wrong_length": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_str_to_integer": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_str_to_integer_base_expr": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_str_to_integer_base_literal": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_str_to_integer_dtype": {
+      "outcome": "skipped",
+      "reason": "translator: Function ToInteger"
+    },
+    "test_str_to_integer_invalid_base[False]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_str_to_integer_invalid_base[True]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_str_to_integer_large": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_str_to_lowercase": {
+      "outcome": "unproved",
+      "reason": "data: N row(s) of polars_input_0 violate (~_[…].re_search(…)): refused before the run. The precondition was inferred from … (text the engines……[İΣ\\u1c89\\ua7cb-\\",
+      "collects": 2
+    },
+    "test_str_to_uppercase": {
+      "outcome": "agree",
+      "collects": 1
+    },
+    "test_string_extract_groups_lazy_schema_10305": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_string_normalize[NFC-expected_data0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Normalize"
+    },
+    "test_string_normalize[NFD-expected_data1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Normalize"
+    },
+    "test_string_normalize[NFKC-expected_data2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Normalize"
+    },
+    "test_string_normalize[NFKD-expected_data3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Normalize"
+    },
+    "test_string_normalize_wrong_input": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_string_replace_with_nulls_10124": {
+      "outcome": "skipped",
+      "reason": "translator: Function Replace"
+    },
+    "test_string_reverse": {
+      "outcome": "skipped",
+      "reason": "translator: Function Reverse"
+    },
+    "test_strptime_unequal_length_22018": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_titlecase": {
+      "outcome": "skipped",
+      "reason": "translator: Function Titlecase"
+    },
+    "test_to_integer_unequal_lengths_22034": {
+      "outcome": "skipped",
+      "reason": "raises"
+    }
+  }
+}

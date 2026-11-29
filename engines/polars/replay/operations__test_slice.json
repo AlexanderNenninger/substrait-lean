@@ -1,0 +1,773 @@
+{
+  "polars": "py-2.1.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_slice.py",
+  "license": "MIT",
+  "module": "operations__test_slice",
+  "summary": {
+    "agree": 4,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 0,
+    "unproved": 1,
+    "skipped": 184
+  },
+  "results": {
+    "test_double_sort_slice_pushdown_15779": {
+      "outcome": "agree",
+      "collects": 1
+    },
+    "test_group_by_slice_all_keys": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_hconcat_slice_pushdown": {
+      "outcome": "skipped",
+      "reason": "translator: Slice without a Sort below it"
+    },
+    "test_hconcat_tail_unequal_heights_27552": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_hconcat_tail_unequal_heights_strict_raises_27552": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_head_tail_limit": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_hstack_slice_pushdown": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_n_rows_slice_pushdown_26656": {
+      "outcome": "skipped",
+      "reason": "translator: Slice without a Sort below it"
+    },
+    "test_python_slicing_data_frame": {
+      "outcome": "skipped",
+      "reason": "translator: Slice without a Sort below it"
+    },
+    "test_python_slicing_lazy_frame": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_python_slicing_series": {
+      "outcome": "skipped",
+      "reason": "translator: Slice without a Sort below it"
+    },
+    "test_schema_gather_get_on_literal_24101[lit0-0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit0-0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit0-idx1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit0-idx1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit0-idx2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit0-idx2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit1-0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit1-0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit1-idx1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit1-idx1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit1-idx2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit1-idx2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit2-0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit2-0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit2-idx1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit2-idx1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit2-idx2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit2-idx2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit3-0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit3-0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit3-idx1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit3-idx1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit3-idx2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit3-idx2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit4-0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit4-0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit4-idx1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit4-idx1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit4-idx2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_gather_get_on_literal_24101[lit4-idx2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit0-1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit0-1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit0-len1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit0-len1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit0-len2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit0-len2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit1-1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit1-1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit1-len1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit1-len1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit1-len2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit1-len2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit2-1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit2-1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit2-len1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit2-len1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit2-len2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit2-len2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit3-1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit3-1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit3-len1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit3-len1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit3-len2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit3-len2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit4-1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit4-1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit4-len1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit4-len1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit4-len2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_head_tail_on_literal_24102[lit4-len2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit0-0-0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit0-0-0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit0-0-len1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit0-0-len1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit0-0-len2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit0-0-len2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit0-offset1-0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit0-offset1-0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit0-offset1-len1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit0-offset1-len1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit0-offset1-len2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit0-offset1-len2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit0-offset2-0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit0-offset2-0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit0-offset2-len1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit0-offset2-len1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit0-offset2-len2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit0-offset2-len2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit1-0-0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit1-0-0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit1-0-len1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit1-0-len1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit1-0-len2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit1-0-len2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit1-offset1-0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit1-offset1-0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit1-offset1-len1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit1-offset1-len1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit1-offset1-len2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit1-offset1-len2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit1-offset2-0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit1-offset2-0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit1-offset2-len1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit1-offset2-len1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit1-offset2-len2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit1-offset2-len2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit2-0-0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit2-0-0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit2-0-len1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit2-0-len1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit2-0-len2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit2-0-len2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit2-offset1-0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit2-offset1-0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit2-offset1-len1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit2-offset1-len1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit2-offset1-len2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit2-offset1-len2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit2-offset2-0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit2-offset2-0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit2-offset2-len1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit2-offset2-len1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit2-offset2-len2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit2-offset2-len2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit3-0-0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit3-0-0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit3-0-len1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit3-0-len1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit3-0-len2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit3-0-len2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit3-offset1-0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit3-offset1-0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit3-offset1-len1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit3-offset1-len1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit3-offset1-len2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit3-offset1-len2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit3-offset2-0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit3-offset2-0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit3-offset2-len1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit3-offset2-len1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit3-offset2-len2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit3-offset2-len2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit4-0-0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit4-0-0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit4-0-len1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit4-0-len1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit4-0-len2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit4-0-len2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit4-offset1-0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit4-offset1-0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit4-offset1-len1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit4-offset1-len1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit4-offset1-len2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit4-offset1-len2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit4-offset2-0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit4-offset2-0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit4-offset2-len1-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit4-offset2-len1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit4-offset2-len2-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_schema_slice_on_literal_23999[lit4-offset2-len2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_series_slice_neg_offset_29183": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_slice_after_sort_with_nulls_20079": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_slice_empty_morsel_input": {
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 4
+    },
+    "test_slice_first_in_agg_18551": {
+      "outcome": "skipped",
+      "reason": "translator: SortBy"
+    },
+    "test_slice_lazy_frame_raises_proper[input_slice0]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_slice_lazy_frame_raises_proper[input_slice1]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_slice_lazy_frame_raises_proper[input_slice2]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_slice_lazy_frame_raises_proper[input_slice3]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_slice_lazy_frame_raises_proper[input_slice4]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_slice_lazy_frame_raises_proper[input_slice5]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_slice_negative_offset_none_len_26150": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_slice_nullcount[ref0]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_slice_nullcount[ref1]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_slice_nullcount[ref2]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_slice_pushdown_literal_projection_14349": {
+      "outcome": "skipped",
+      "reason": "translator: Slice without a Sort below it"
+    },
+    "test_slice_pushdown_panic_20216": {
+      "outcome": "skipped",
+      "reason": "translator: Function Split"
+    },
+    "test_slice_pushdown_pushes_past_fallible[base_query0]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_slice_pushdown_pushes_past_fallible[base_query1]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_slice_pushdown_set_sorted": {
+      "outcome": "skipped",
+      "reason": "translator: Slice without a Sort below it"
+    },
+    "test_slice_pushdown_simple_projection_18288": {
+      "outcome": "skipped",
+      "reason": "translator: Slice without a Sort below it"
+    },
+    "test_slice_slice_pushdown": {
+      "outcome": "skipped",
+      "reason": "translator: Slice without a Sort below it"
+    },
+    "test_streaming_negative_slice_uneven_morsels_29398[-2-1]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_streaming_negative_slice_uneven_morsels_29398[-2-5]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_streaming_negative_slice_uneven_morsels_29398[-4-3]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_streaming_negative_slice_uneven_morsels_29398[-40-5]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_streaming_negative_slice_uneven_morsels_29398[-50-45]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_streaming_negative_slice_uneven_morsels_29398[-7-0]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_tail_union": {
+      "outcome": "skipped",
+      "reason": "translator: Slice without a Sort below it"
+    }
+  }
+}

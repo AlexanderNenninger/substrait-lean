@@ -1,0 +1,144 @@
+{
+  "polars": "py-2.1.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_replace.py",
+  "license": "MIT",
+  "module": "operations__test_replace",
+  "summary": {
+    "agree": 4,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 0,
+    "unproved": 0,
+    "skipped": 28
+  },
+  "results": {
+    "test_replace_cat_to_cat": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a categorical column"
+    },
+    "test_replace_default_removed": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_replace_duplicates_new": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+    },
+    "test_replace_duplicates_old[old0-100]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_replace_duplicates_old[old1-new1]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_replace_duplicates_old[old2-new2]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_replace_empty_mapping": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_enum": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a categorical column"
+    },
+    "test_replace_enum_to_str": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a categorical column"
+    },
+    "test_replace_fast_path_many_to_one": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_replace_fast_path_many_with_null_to_one": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_replace_fast_path_one_null_to_one": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_replace_fast_path_one_to_one": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_replace_int_to_int": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_int_to_int1": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_int_to_int4": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_int_to_int_keep_dtype": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+    },
+    "test_replace_int_to_str": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_replace_int_to_str_with_null": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_replace_invalid_old_dtype": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_replace_mapping_different_dtype_map_none": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_mapping_different_dtype_str_float": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_mapping_different_dtype_str_int": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_old_new": {
+      "outcome": "skipped",
+      "reason": "translator: Function Replace"
+    },
+    "test_replace_old_new_many_to_one": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+    },
+    "test_replace_old_new_mismatched_lengths": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_replace_return_dtype_removed": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_replace_single_argument_not_mapping": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_replace_str_to_bool_without_default": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_str_to_int2": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_str_to_str": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_str_to_str_replace_all": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    }
+  }
+}

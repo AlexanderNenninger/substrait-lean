@@ -71,6 +71,11 @@ ledgers are [../replay/](../replay/), one per module, and the run belongs on hom
 cd python && uv run python -m sverify_dev.polars_tests --write
 ```
 
+CI's `polars-replay` job replays six modules on a pull request and every module in a
+merge batch, on main and on release branches, and fails on a new disagreement, an
+untriaged collect or a test that no longer agrees, as oracle A does for DuckDB. The table
+below is rewritten on main from the ledgers (`--write-summary`).
+
 <!-- replay:start -->
 Totals over 10736 tests of Polars's `py-2.1.0` suite: 817 agree, 0 disagree, 3 unattributed, 691 refused, 42 unproved, 9183 skipped.
 

@@ -1,0 +1,103 @@
+{
+  "polars": "py-2.1.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_abs.py",
+  "license": "MIT",
+  "module": "operations__test_abs",
+  "summary": {
+    "agree": 8,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 6,
+    "unproved": 1,
+    "skipped": 5
+  },
+  "results": {
+    "test_abs": {
+      "outcome": "agree",
+      "collects": 7
+    },
+    "test_abs_builtin[dtype0]": {
+      "outcome": "skipped",
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
+    },
+    "test_abs_builtin[dtype1]": {
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: abs of FLOAT (fp32) values is not modelled; cast them to DOUBLE first. Lean's model does not cove",
+      "collects": 2
+    },
+    "test_abs_builtin[dtype2]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_abs_builtin[dtype3]": {
+      "outcome": "refused",
+      "construct": "run: divide of Int64 and Int8; run it with engine=… (see #2540, ",
+      "collects": 2
+    },
+    "test_abs_builtin[dtype4]": {
+      "outcome": "refused",
+      "construct": "run: divide of Int64 and Int16; run it with engine=… (see #2540, ",
+      "collects": 2
+    },
+    "test_abs_builtin[dtype5]": {
+      "outcome": "refused",
+      "construct": "run: divide of Int64 and Int32; run it with engine=… (see #2540, ",
+      "collects": 2
+    },
+    "test_abs_builtin[dtype6]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_abs_builtin[dtype7]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_abs_date": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_abs_decimal": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_abs_duration": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
+    },
+    "test_abs_expr": {
+      "outcome": "agree",
+      "collects": 1
+    },
+    "test_abs_method": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_abs_non_numeric": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_abs_overflow_wrapping": {
+      "outcome": "unproved",
+      "reason": "data: N row(s) of polars_input_0 violate (_.a >= -N): refused before the run. The precondition was inferred from … (overflow otherwise): drop those rows before ",
+      "collects": 1
+    },
+    "test_abs_series_builtin": {
+      "outcome": "agree",
+      "collects": 1
+    },
+    "test_abs_series_duration": {
+      "outcome": "skipped",
+      "reason": "translator: AttributeError: … object has no attribute …"
+    },
+    "test_abs_unsigned_int": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
+    },
+    "test_builtin_abs": {
+      "outcome": "agree",
+      "collects": 1
+    }
+  }
+}
