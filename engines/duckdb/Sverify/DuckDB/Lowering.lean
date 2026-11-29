@@ -47,6 +47,15 @@ def loweringCacheSource : String :=
   "def loweringCache : List LoweringHint := [\n" ++ ",\n".intercalate rows ++ "\n]\n\nend Substrait\n"
 
 
+/-- DuckDB's named renderings (ruling 314): what `sverify_duckdb.dialect` writes
+for these native entries, tested against the reference in
+`engines/duckdb/tests/test_duckdb_decimal_div.py`. -/
+def Lowering.duckdbRenderings : List Rendering :=
+  [ { construct := "BinFn.ddiv", hook := "decimal_div", facts := ["duckdb-decimal-div-rendering"],
+      test := "engines/duckdb/tests/test_duckdb_decimal_div.py" } ]
+
+#guard Rendering.onNative Lowering.duckdbRenderings duckdbOn.coverage
+
 variable [Boxes.Ambient]
 /-- The DuckDB table, exported. `"on"` names the setting of
 `error_on_division_by_zero` it is for (`sverify.sql.lowering.SETTING`). -/
