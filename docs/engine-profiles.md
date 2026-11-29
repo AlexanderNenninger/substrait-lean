@@ -2,11 +2,11 @@
 
 How a proof relates to the engines that run a plan. The evidence for each
 engine is in [`engines/<engine>/facts/`](../engines/). This note sums up
-the design and what Lean proves today.
+the design and what the Lean theorems prove today.
 The layers (the core, its profiles, the engines that run them) are in
 [core, profiles and engines](core-and-profiles.md);
 the classes of an engine's functions and which plans run on an engine are in
-[core-semantics.md](core-semantics.md#which-plans-run-on-an-engine).
+[Which plans run on an engine](core-semantics.md#which-plans-run-on-an-engine).
 
 ## The reference profile
 
@@ -15,13 +15,13 @@ core under the reference profile. It is
 not a model of any engine, DuckDB included. Its principles, the decided
 defaults (overflow and division by zero are errors, errors mean "may raise",
 rewrites are refinements) and every row of its behaviour, with its status on
-`main`, are in [reference-semantics.md](reference-semantics.md).
+`main`, are in [the reference semantics](reference-semantics.md).
 
 An engine runs a plan correctly when, on every input, it gives a result
 the reference allows, or raises only where the reference may raise; resource
 errors, such as running out of memory, are excluded
-([engine correctness](reference-semantics.md#what-it-is)). Today Lean proves partial
-correctness, `Rel.eval`'s rows or an error (`Rel.duckdb_shim_sound` below),
+([engine correctness](reference-semantics.md#what-it-is)). Today the Lean
+theorems prove partial correctness, `Rel.eval`'s rows or an error (`Rel.duckdb_shim_sound` below),
 and for a plan proved to never raise the two agree (`Rel.duckdb_sound`).
 
 The size hypothesis. Integers have their declared widths, and so do
@@ -42,7 +42,7 @@ bound from the hypothesis for arithmetic the plan does on its own values
 
 An engine's profile refines the loose core, and its row of the realizability
 table is its diff against the reference
-([core-semantics.md](core-semantics.md#the-realizability-table)). The
+([the realizability table](core-semantics.md#the-realizability-table)). The
 characterization records only where the engine differs from the
 reference: which options it implements natively and which need a shim, its
 settings (such as DuckDB's `error_on_division_by_zero`), the widths of its
@@ -85,15 +85,15 @@ Lean's reference profile, and DuckDB is the default oracle.
 
 `core/Sverify/Core/Profile.lean` states the scalar part:
 
-* An engine evaluation gives an `Outcome`, a value or an error.
-* A `Profile` gives each function's outcome; `Expr.evalP` evaluates under
+- An engine evaluation gives an `Outcome`, a value or an error.
+- A `Profile` gives each function's outcome; `Expr.evalP` evaluates under
   one (strictly, left to right; a `CASE` takes one branch; a lambda runs on
   every element).
-* `Profile.reference` raises exactly where `Safety.lean` reports an error,
+- `Profile.reference` raises exactly where `Safety.lean` reports an error,
   and `Expr.evalP_reference` proves that evaluating under it is `eval`,
   raising the first error `issues` reports. So the reference is one profile
   among others.
-* `Profile.duckdb s` is the reference except where DuckDB 2.0 was probed
+- `Profile.duckdb s` is the reference except where DuckDB 2.0 was probed
   to differ (`python -m sverify_dev.probe`, `engines/duckdb/replay/probes.json`,
   FACTS R15). With `ieee_floating_point_ops` on (the default), operations on
   doubles that have no value give NaN (`∞ - ∞`, `0 · ∞`, `∞ / ∞`, `sqrt(-1)`),
@@ -102,7 +102,7 @@ Lean's reference profile, and DuckDB is the default oracle.
   gives 0 for shifts outside 0–63. Integers divided by zero follow
   `error_on_division_by_zero` (on by default since 2.0). `duckBin` and
   `duckUn` hold the differences; the settings are `DuckDBSettings`.
-* The shims are generated. A shim rewrites an expression into one
+- The shims are generated. A shim rewrites an expression into one
   DuckDB evaluates to the reference's outcome. Its guards are two functions
   of the model: `UnFn.raise` (always an error, `Issue.raised`; DuckDB's
   `error()`) and `UnFn.isNum` (written `x IS NOT NULL`). So a shimmed plan is
@@ -141,7 +141,7 @@ Lean's reference profile, and DuckDB is the default oracle.
   ones sverify runs DuckDB with: its SQL for DuckDB assumes them, and
   `Lowering.duckdb` exists for `Profile.duckdb {}` alone. A plan meant to run
   under other settings has no proved lowering; tables for them are tracked in
-  [an issue](https://github.com/AlexanderNenninger/substrait-lean/issues/241).
+  [issue #241](https://github.com/AlexanderNenninger/substrait-lean/issues/241).
   CI checks every entry's proof; a local `lake build` takes them as
   proved unless run as `lake -R -Kcheck_generated=true build`
   (`engines/Sverify/Engines/Generated.lean`). A committed table that no longer fits fails the
@@ -172,7 +172,7 @@ Lean's reference profile, and DuckDB is the default oracle.
   considered and set aside: it proves equalities and finds no terms,
   it is deprecated, and it needs Lean 4.30 and Rust.
 
-* The lift is generated too: the lowering search run backwards.
+- The lift is generated too: the lowering search run backwards.
   `engines/duckdb/Sverify/DuckDB/SQL.lean` states what DuckDB's SQL functions mean
   (`DuckFn`, at one signature each) under `semantics="duckdb"` and
   `"portable"`: `/` of integers divides as doubles, `%` of doubles is C's
@@ -230,12 +230,13 @@ NOT NULL` included).
 
 ## Polars and Spark as profiles
 
-Each profile refines the loose core of [core-semantics.md](core-semantics.md), option by option.
+Each profile refines the loose core of
+[the core semantics](core-semantics.md), option by option.
 
 ### The Polars example
 
-Polars 2.1.0's characterization ([engines/polars/facts/README.md](../engines/polars/facts/README.md)) lists
-where Polars differs from the reference. Sorted by the three kinds:
+Polars 2.1.0's characterization
+([Polars's facts](../engines/polars/facts/README.md)) lists where Polars differs from the reference. Sorted by the three kinds:
 
 Error side, no shim for a proved plan (15). The reference raises on each,
 so a proved plan never reaches Polars's behaviour:
@@ -552,12 +553,12 @@ gets the reference's translation, with no class claimed.
 ## The translations today
 
 Each engine reaches the reference through a translation, a function from
-a plan to something the engine runs. Lean proves the shims a translation
+a plan to something the engine runs. Lean theorems prove the shims a translation
 applies and that the shimmed plan refines the reference under the engine's
 profile (the theorems in [Engines](#engines)); the code below that writes the
 shimmed plan for the engine is trusted, and tested against `Rel.eval`.
 Each engine's scalar functions come from its generated lowering table, whose
-templates Lean proves against the engine's profile (`Lowering.duckdb_exact`,
+templates Lean theorems prove against the engine's profile (`Lowering.duckdb_exact`,
 `Lowering.polars_exact`, and `Lowering.spark_exact_except`, every entry but
 IEEE division; #2422, #2520). What stays trusted is the code that writes a
 template (`sverify/sql/lowering.py`, `sverify_polars/lowering.py`) and the
@@ -586,21 +587,21 @@ to a `LazyFrame` and raises `UnsupportedError` on anything else. It does not go
 through Ibis's Polars backend, which would compile a different plan. The
 translator pins the semantics and takes no Polars defaults:
 
-* Filters and join conditions keep a row only when it is TRUE. `and`/`or` are
+- Filters and join conditions keep a row only when it is TRUE. `and`/`or` are
   Polars's `&` and `|`, which are Kleene's ([`polars-kleene`](../engines/polars/facts/polars-kleene.json)). Equi-join keys never match on NULL.
   Semi and anti joins keep the left rows with (without) a TRUE match, so an
   anti join keeps a row whose key is NULL. Lean writes an outer join as a
   left join plus the unmatched right rows (an anti join), padded with NULLs.
-* Rows come out in `Rel.eval`'s order. Joins are left-major, with a left
+- Rows come out in `Rel.eval`'s order. Joins are left-major, with a left
   join's padded row in its place, and windows emit their sorted order. Sorts
   are stable, so ties keep their input order, and `DISTINCT` keeps the first
   of each set of equal rows in place. So `FetchRel` takes the same rows as
   Lean, and the tests compare Polars with Lean row for row.
-* Doubles compare, join, partition and sort with one zero and one NaN
+- Doubles compare, join, partition and sort with one zero and one NaN
   (`-inf < … < 0.0 < … < inf < NaN`), as the reference reads the float codes. Sorts place NULLs
   as each key says. `DISTINCT` compares rows as `Value`s: NULLs are equal,
   and so are -0.0 and 0.0, and all NaNs.
-* Aggregates (`aggregateEval`): one row per group, in order of first
+- Aggregates (`aggregateEval`): one row per group, in order of first
   occurrence (or exactly one without `GROUP BY`), grouping as `DISTINCT`
   compares. Each measure skips NULLs and the rows its `FILTER` drops;
   `DISTINCT` measures keep the first of equal values. Integer `SUM` is exact
@@ -608,21 +609,21 @@ translator pins the semantics and takes no Polars defaults:
   and `AVG` of doubles are the exact sum and mean rounded once
   ([correctly rounded sums](reference-semantics.md#of-doubles)),
   whatever the order of the rows.
-* Strings are sequences of Unicode scalar values: `character_length`,
+- Strings are sequences of Unicode scalar values: `character_length`,
   `strpos` and `substring` count characters, and `substring` with
   a start below 1 keeps only the positions that exist. `LIKE` escapes with a
   backslash, and a trailing one stands for itself. `UPPER`, `LOWER` and
   regular expressions are black boxes in Lean; Polars computes regular
   expressions with Rust's `regex` crate
   ([polars-regex](../engines/polars/facts/polars-regex.json)).
-* `date_part` and `date_trunc` follow `core/Sverify/Core/Time.lean`: parts
+- `date_part` and `date_trunc` follow `core/Sverify/Core/Time.lean`: parts
   within a day are integer arithmetic on the microseconds, the calendar comes
   from chrono, and `date_part` is NULL outside the years
   chrono represents.
-* Integers are unbounded in Lean. Polars computes on 128 bits, and a result
+- Integers are unbounded in Lean. Polars computes on 128 bits, and a result
   outside 64 bits raises `IntegerOverflow`. Integer division and remainder truncate
-  toward zero, as `Int.tdiv` and `Int.tmod` do (Polars' own operators floor).
-* Runtime errors are the `Issue`s of `analysis/Sverify/Analysis/Safety.lean`: division by
+  toward zero, as `Int.tdiv` and `Int.tmod` do (Polars's own operators floor).
+- Runtime errors are the `Issue`s of `analysis/Sverify/Analysis/Safety.lean`: division by
   zero, `MIN / -1`, bad `POWER`s, out-of-range casts, regular expressions
   that do not compile, and calendar functions outside the reference's timestamps
   (0001-01-01 to 9999-12-31). Each expression
@@ -631,7 +632,7 @@ translator pins the semantics and takes no Polars defaults:
   it evaluates. Polars runs filters where the plan puts them, so a filter
   guards the projections above it. `Rel.loose` models an engine that merges
   filters.
-* Doubles divide in numpy: Polars divides a column by a constant by
+- Doubles divide in numpy: Polars divides a column by a constant by
   multiplying with its reciprocal, which rounds differently.
 
 `engines/polars/tests/test_polars.py` runs every golden fixture (among them sorts,
@@ -668,33 +669,33 @@ raises `UnsupportedError` on everything else. It then writes SQL whose result is
 `Rel.eval`. The query spells out every semantic choice and leaves none to
 the engine:
 
-* subqueries name their columns `c0, c1, …`;
-* integers are `BIGINT`, and overflow raises;
-* division and remainder truncate; on division by zero, `MIN / -1`, a bad
+- subqueries name their columns `c0, c1, …`;
+- integers are `BIGINT`, and overflow raises;
+- division and remainder truncate; on division by zero, `MIN / -1`, a bad
   `POWER` or `CAST(double AS BIGINT)`, Lean's value is NULL and the SQL
   raises;
-* doubles have one zero and one NaN (`-inf < … < 0.0 < … < inf < NaN`) in
+- doubles have one zero and one NaN (`-inf < … < 0.0 < … < inf < NaN`) in
   comparisons, joins, partitions and sorts, and −0.0 is made 0.0 wherever it
   could arise;
-* every `ORDER BY` key says `NULLS FIRST`/`LAST`;
-* filters keep only TRUE rows; semi and anti joins are `[NOT] EXISTS` over
+- every `ORDER BY` key says `NULLS FIRST`/`LAST`;
+- filters keep only TRUE rows; semi and anti joins are `[NOT] EXISTS` over
   the rows where the condition is TRUE;
-* `DISTINCT` groups by the same keys as a window partition, so equal means
+- `DISTINCT` groups by the same keys as a window partition, so equal means
   equal as `Value`s;
-* aggregates group by the same keys as `DISTINCT`; a `DISTINCT` measure
+- aggregates group by the same keys as `DISTINCT`; a `DISTINCT` measure
   counts the first row of each value, integer `SUM` raises outside 64 bits,
   and a `SUM` or `AVG` of doubles is the engine's own, within the plan's
   bound of the reference's correctly rounded sum
   ([correctly rounded sums](reference-semantics.md#of-doubles));
-* strings: lengths and positions count characters, a negative `substring`
+- strings: lengths and positions count characters, a negative `substring`
   start counts from the end unless the plan asks for `LEFT_OF_BEGINNING`
   (either way the start is normalized before it reaches the engine), and
   `LIKE` names its escape character;
-* `date_part` and `date_trunc` use the engine's calendar functions where they
+- `date_part` and `date_trunc` use the engine's calendar functions where they
   agree with `core/Sverify/Core/Time.lean` (ISO weeks, `dow` from Sunday,
   milliseconds within the minute), and the SQL raises where the reference's
   calendar truncation fails;
-* where the observation's `rows` is `"sequence"`, an ordinal column carries
+- where the observation's `rows` is `"sequence"`, an ordinal column carries
   Lean's list order below a `FETCH`, a window or a sort, so `LIMIT` and ties
   pick Lean's rows and a sorted result comes out in Lean's order. Under the
   default `rows="multiset"` ties are open as `Rel.Allowed` leaves them: the
@@ -726,19 +727,19 @@ sverify writes.
 and Lean delta plans as Snowflake SQL. The SQL is written to match Lean where
 Snowflake's documented behaviour differs:
 
-* integers are `NUMBER(38,0)` and are checked against the 64-bit range;
+- integers are `NUMBER(38,0)` and are checked against the 64-bit range;
   division and remainder truncate (through `MOD`, as `/` rounds to six
   decimals), and `CAST(double AS BIGINT)` truncates and raises out of range;
-* timestamps are `TIMESTAMP_NTZ(6)`; weeks, days of the week and truncation
+- timestamps are `TIMESTAMP_NTZ(6)`; weeks, days of the week and truncation
   to a week use the ISO functions, independent of the session's `WEEK_START`;
-* backslashes and control characters in strings are escaped;
-* every identifier is quoted, so create tables and columns with quoted
+- backslashes and control characters in strings are escaped;
+- every identifier is quoted, so create tables and columns with quoted
   lower-case names.
 
 Where Snowflake can't match, the plan is refused (`UnsupportedError`) or the query
 raises when it would answer differently:
 
-* `rows="sequence"` is refused: Snowflake tables have no row order.
+- `rows="sequence"` is refused: Snowflake tables have no row order.
   A `SUM` or `AVG` of doubles runs natively, within the plan's bound of the
   reference's correctly rounded sum
   ([correctly rounded sums](reference-semantics.md#of-doubles));
@@ -747,7 +748,7 @@ raises when it would answer differently:
   Windows and sorts are refused too, unless you pass `deterministic=True` to
   promise there are no ties on their keys (a contract report's
   `deterministic` says so for windows).
-* Interval-valued expressions (`ts1 - ts0`) are refused: Snowflake has no
+- Interval-valued expressions (`ts1 - ts0`) are refused: Snowflake has no
   interval type.
 
 Time columns must be `TIMESTAMP_NTZ`, and string columns must have no
@@ -776,17 +777,17 @@ names, backslash escapes in string literals and, for a time of day,
 `spark.sql.timeType.enabled`. The SQL matches Lean where
 Spark differs:
 
-* integers are `BIGINT`; division is `div` (`/` gives a double) and
+- integers are `BIGINT`; division is `div` (`/` gives a double) and
   remainder `%`, both truncating; a `SUM` adds `DECIMAL(38,0)` values, since
   Spark raises when a partial sum overflows even if the total fits;
-* doubles divided by zero raise, as the reference does (`on_division_by_zero`
+- doubles divided by zero raise, as the reference does (`on_division_by_zero`
   = ERROR); a plan asking for IEEE gets a `CASE` for ±inf or NaN;
   `CAST(double AS BIGINT)` is range-checked first (Spark saturates at 2⁶³);
   `FLOOR` and `CEIL` (which return `BIGINT`) keep NaN, ±inf and large values;
-* timestamps are `TIMESTAMP_NTZ` and intervals `INTERVAL DAY TO SECOND`;
+- timestamps are `TIMESTAMP_NTZ` and intervals `INTERVAL DAY TO SECOND`;
   `date_trunc` returns a time-zone timestamp, so truncation is computed on
   `TIMESTAMP_NTZ` and `DATE` values;
-* backslashes and control characters in strings are escaped, and every
+- backslashes and control characters in strings are escaped, and every
   identifier is quoted with backticks.
 
 Spark refuses, as Snowflake does, `rows="sequence"` (tables have no row
