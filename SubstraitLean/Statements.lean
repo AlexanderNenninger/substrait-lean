@@ -218,7 +218,7 @@ theorem verified_holds_run_plan_polars {input : Json} {R : Request} {rep : Repor
     p.HoldsOn (s'.eval data Engine.polars.impl) :=
   verified_holds_run_plan h hE.1 hD.meets hs Engine.polars_sound
     (by simp [Engine.polars, hr, Except.toOption])
-    (.inl ⟨hx, run_plan_guardFreeSide h.toChecked hD.meets hs hD.small hE.2⟩)
+    (Engine.polarsSide_of (.inl ⟨hx, run_plan_guardFreeSide h.toChecked hD.meets hs hD.small hE.2⟩))
 
 /-- **A verified postcondition holds on Spark's model of the plan to run**
 (#2007), as `verified_holds_run_plan_polars`. -/

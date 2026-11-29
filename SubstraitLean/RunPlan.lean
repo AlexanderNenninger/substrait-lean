@@ -498,11 +498,15 @@ def runPlanIn (K : KnowledgeEnv) : Except RunGate Rel :=
 
 /-- Per engine whose generated table has a one-sided entry, whether `r`'s
 expressions are lowered by exact entries (`Rel.ExactOnB`, ruling 277 Q2 and
-ruling 282 Q2): the report's `exact_lowering` of the plan as written and
+ruling 282 Q2), and for Polars also by entries exact where the inputs' descriptions
+`A`, `F` and `T` bound their operands (`Rel.ExactOnAB` with `Polars.dmulSafe`, ruling
+296): the report's `exact_lowering` of the plan as written and
 `run_exact_lowering` of the plan to run. A guard-free run on Polars needs it
 (`Engine.PolarsSide`), and Spark's first branch (`Engine.SparkSide`). -/
-def _root_.Substrait.Rel.exactLoweringJson (r : Rel) : Json :=
-  Json.mkObj [("polars", Lean.toJson (r.ExactOnB Lowering.polars)),
+def _root_.Substrait.Rel.exactLoweringJson (r : Rel) (cat : Catalog) (A : String → List AVal)
+    (F : String → List Fact) (T : WindowKeys) : Json :=
+  Json.mkObj [("polars", Lean.toJson (r.ExactOnB Lowering.polars ||
+      r.ExactOnAB Lowering.polars Polars.dmulSafe cat A F T)),
     ("spark", Lean.toJson (r.ExactOnB Lowering.spark))]
 
 /-- The report's `run_plan` (the plan in the writer's JSON, or null),
@@ -527,7 +531,7 @@ def runPlanJson : Except String (List (String × Json)) :=
     .ok [("run_plan", Write.writePlan (Write.planSchemas p) R.cat s.writeSorts p.names),
       ("run_gate", .null),
       ("run_unchecked", if s.looseSub then s.marksJson (s.marks R.cat A F W R.caps false) else .null),
-      ("run_exact_lowering", s.exactLoweringJson)]
+      ("run_exact_lowering", s.exactLoweringJson R.cat A F W)]
   | _, .error g => .ok [("run_plan", .null), ("run_gate", g.name), ("run_unchecked", .null),
       ("run_exact_lowering", .null)]
   | none, .ok _ => .ok [("run_plan", .null), ("run_gate", RunGate.noRewrite.name),

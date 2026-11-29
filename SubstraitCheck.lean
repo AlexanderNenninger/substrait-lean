@@ -467,7 +467,8 @@ def contract (es : List EngineProfile) (input : String) : IO UInt32 := do
         |>.setObjVal! "asof_checks" asofs
         -- Whether each generated table lowers the plan exactly (ruling 282 Q2).
         |>.setObjVal! "exact_lowering"
-          ((R.transform.map fun T => T.root.exactLoweringJson).getD Lean.Json.null)
+          ((R.transform.map fun T => T.root.exactLoweringJson R.cat R.kenv.cols R.kenv.facts
+            (R.kenv.windows R.cat)).getD Lean.Json.null)
         -- The black boxes the transformation calls, with their laws (#1484).
         |>.setObjVal! "black_boxes"
           ((R.transform.map fun T => blackBoxesOf T.root).getD (Lean.Json.arr #[]))
