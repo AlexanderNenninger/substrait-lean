@@ -8,7 +8,7 @@ Lean: `Substrait.Refresh.quiet`, in
 Twin for a source that cannot restore: `RefreshSnap.quiet`, in
 [`RefreshSnapshot.lean`](../../analysis/Sverify/Analysis/RefreshSnapshot.lean).
 Layer: the refresh protocol as a transition system. Axioms: `propext`,
-`Classical.choice`, `Quot.sound` ([trusted-base.md](../trusted-base.md)).
+`Classical.choice`, `Quot.sound` ([the trusted base](../trusted-base.md)).
 
 ## What it says
 
@@ -43,8 +43,8 @@ theorem Refresh.quiet {s : World} (h : Reachable s) (hz : s.zombies = []) :
 
 ## What it does not cover
 
-- Fairness. That the processes take these steps at all is an assumption and
-  not proved; the [chaos suite](../../python/tests/chaos/) exercises it by
+- Fairness. That the processes take these steps at all is an assumption the
+  theorem does not prove; the [chaos suite](../../python/tests/chaos/) exercises it by
   killing and restarting writers and checking the sink converges.
 - The environment's own steps. A late write of a crashed process, a foreign
   commit or a deploy during the run is outside the theorem.

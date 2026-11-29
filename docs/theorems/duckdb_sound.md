@@ -1,12 +1,13 @@
 # `Rel.duckdb_sound`
 
-A plan Sverify has proved returns the reference's rows when it runs on DuckDB as the printer writes it, under DuckDB's default settings.
+A plan Sverify has proved returns the reference's rows when it runs on DuckDB
+as the printer writes it, under DuckDB's default settings.
 
 Lean: `Substrait.Rel.duckdb_sound`, in
 [`engines/duckdb/Sverify/DuckDB/Profile.lean`](../../engines/duckdb/Sverify/DuckDB/Profile.lean).
-Layer: `eval`, the reference's result for the plan. Axioms: `propext`, `Classical.choice`, `Quot.sound` and
-`Substrait.FloatCode.exp_fin`, a float fact that [trusted-base.md](../trusted-base.md)
-lists as trusted.
+Layer: `eval`, the reference's result for the plan. Axioms: `propext`,
+`Classical.choice`, `Quot.sound` and `Substrait.FloatCode.exp_fin`, a float
+fact that [the trusted base](../trusted-base.md) lists as trusted.
 
 ## What it says
 
@@ -14,9 +15,9 @@ DuckDB is the engine Sverify runs by default. This theorem says that for a
 proved plan, DuckDB's functions as the SQL printer writes them (`MIN % -1`
 and `<<` written out, decimals as the profile states them) give the
 reference's rows, under DuckDB's IEEE operations. It carries a size
-hypothesis, and it trusts that DuckDB's aggregates are Lean's: a double `SUM`
-or `AVG` is within the reference's error bound of the model, and
-[`float-bounds`](../float-bounds.md) proves the bound.
+hypothesis, and it trusts that DuckDB's aggregates are the Lean model's: a
+double `SUM` or `AVG` is within the reference's error bound of the model, and
+the bound is [proved in the float error bounds](../float-bounds.md).
 
 ## The statement, line by line
 
@@ -46,8 +47,10 @@ theorem Rel.duckdb_sound (s : DuckDBSettings) (hieee : s.ieeeOps = true) {cat : 
   loses a filter and no `UNNEST` sits below the guards (`Rel.looseSub`).
 - `hm`: the checker's list of issues the plan may raise (`Rel.mayIssues`)
   holds nothing but issues assumed on the data, which the run checks first.
-- `s`, `hieee`: DuckDB's settings, and the assumption that its operations on doubles are IEEE's, which is the default.
-- The conclusion: evaluating the plan with DuckDB's functions as the printer writes them gives the same rows as the reference's `Rel.eval`.
+- `s`, `hieee`: DuckDB's settings, and the assumption that its operations on
+  doubles are IEEE's, which is the default.
+- The conclusion: evaluating the plan with DuckDB's functions as the printer
+  writes them gives the same rows as the reference's `Rel.eval`.
 
 ## What it rules out
 
@@ -60,12 +63,13 @@ theorem Rel.duckdb_sound (s : DuckDBSettings) (hieee : s.ieeeOps = true) {cat : 
 
 - That the profile is DuckDB's. `Profile.duckdb` is probed, and the facts
   are in [`engines/duckdb/facts/`](../../engines/duckdb/facts/); that the
-  SQL printer is faithful, and that DuckDB's aggregates are Lean's, are
-  trusted ([trusted-base.md](../trusted-base.md)).
+  SQL printer is faithful, and that DuckDB's aggregates are the Lean model's,
+  are trusted ([the trusted base](../trusted-base.md)).
 - The exact digits of a double `SUM` or `AVG`: they are within a bound of the
   model.
 - Settings other than the defaults. `hieee` and the settings the run checks
-  decide where it holds ([how-to-engines-and-sql.md](../how-to-engines-and-sql.md)).
+  decide where it holds
+  ([engines, SQL and routes](../how-to-engines-and-sql.md)).
 
 ## Its side conditions
 
@@ -73,8 +77,8 @@ theorem Rel.duckdb_sound (s : DuckDBSettings) (hieee : s.ieeeOps = true) {cat : 
 `hwf`, `hs` and `hm` are the checker's own computations on the plan.
 `hsmall` is about the data, the row counts of what windows and aggregates
 read, and it is trusted: an engine's memory guarantees it
-([trusted-base.md](../trusted-base.md)). `hA` and `hF` are the contract's schemas and preconditions, checked on the
-data on each run; `hT` follows from the key analysis
+([the trusted base](../trusted-base.md)). `hA` and `hF` are the contract's
+schemas and preconditions, checked on the data on each run; `hT` follows from the key analysis
 ([`Rel.keys_sound`](keys_sound.md)) and the table conditions the run checks.
 
 ## Example

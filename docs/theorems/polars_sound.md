@@ -1,20 +1,23 @@
 # `Rel.polars_sound`
 
-A plan Sverify has proved returns the reference's rows when it runs on Polars, lowered by Polars's generated table.
+A plan Sverify has proved returns the reference's rows when it runs on Polars,
+lowered by Polars's generated table.
 
 Lean: `Substrait.Rel.polars_sound`, in
 [`engines/polars/Sverify/Polars/Engine.lean`](../../engines/polars/Sverify/Polars/Engine.lean).
-Layer: `eval`, the reference's result for the plan. Axioms: `propext`, `Classical.choice`, `Quot.sound` and
-`Substrait.FloatCode.exp_fin`, a float fact that [trusted-base.md](../trusted-base.md)
-lists as trusted.
+Layer: `eval`, the reference's result for the plan. Axioms: `propext`,
+`Classical.choice`, `Quot.sound` and `Substrait.FloatCode.exp_fin`, a float
+fact that [the trusted base](../trusted-base.md) lists as trusted.
 
 ## What it says
 
-Sverify lowers the plan for Polars with a generated table: each function Polars computes its own way
-gets a template proved to give the reference's value under Polars's profile (`Lowering.polars_exact`,
-the truncating `//` from Polars's floored one, for the division). This theorem says that the lowered
-plan, run with Polars's functions, gives the reference's rows. A plan whose proof holds on the
-reference therefore holds on Polars for any data that meets the preconditions.
+Sverify lowers the plan for Polars with a generated table: each function
+Polars computes its own way gets a template proved to give the reference's
+value under Polars's profile (`Lowering.polars_exact`, the truncating `//`
+from Polars's floored one, for the division). This theorem says that the
+lowered plan, run with Polars's functions, gives the reference's rows. A plan
+whose proof holds on the reference therefore holds on Polars for any data
+that meets the preconditions.
 
 ## The statement, line by line
 
@@ -40,8 +43,9 @@ theorem Rel.polars_sound {cat : Catalog} (hcat : cat.WF) {A : String → List AV
 - `T`, `hT`: what the analysis assumes about the order of tied window rows
   (the keys that close the ties, from [`Rel.keys_sound`](keys_sound.md)).
 - `r`, `hwf`: the plan, and the assumption that it is well formed.
-- `r'`, `hr`: the plan Polars's generated table lowers it to (`Lowering.lowerRel?`,
-  which refuses a plan with a function the table has no entry for, `%` of doubles).
+- `r'`, `hr`: the plan Polars's generated table lowers it to
+  (`Lowering.lowerRel?`, which refuses a plan with a function the table has
+  no entry for, `%` of doubles).
 - `hsmall`: the size hypothesis (`Rel.Small`): a window reads fewer than
   2⁶² rows and an aggregate fewer than 2⁶³. An engine's memory guarantees it.
 - `hs`: the plan keeps all rows where it must: no left join's right side
@@ -54,8 +58,9 @@ theorem Rel.polars_sound {cat : Catalog} (hcat : cat.WF) {A : String → List AV
   the 128-bit product could wrap, where the reference has a value. Such a
   plan keeps its guards on Polars, and `Rel.polars_sound_or_raises` covers it:
   the lowered plan gives the reference's rows wherever it does not raise.
-- The conclusion: evaluating the lowered plan with Polars's functions (`Polars.impl`: its profile's
-  values, and its own where the profile raises) gives the same rows as the reference's `Rel.eval`.
+- The conclusion: evaluating the lowered plan with Polars's functions
+  (`Polars.impl`: its profile's values, and its own where the profile raises)
+  gives the same rows as the reference's `Rel.eval`.
 
 ## What it rules out
 
@@ -69,8 +74,9 @@ theorem Rel.polars_sound {cat : Catalog} (hcat : cat.WF) {A : String → List AV
 
 - What Polars does outside the model of its functions. The theorem is about
   `Polars.impl`, the model of Polars's scalar functions (`Profile.polars` and
-  its error side, probed, in [`engines/polars/facts/`](../../engines/polars/facts/));
-  that the model matches Polars rests on tests ([trusted-base.md](../trusted-base.md)).
+  its error side, probed, in
+  [`engines/polars/facts/`](../../engines/polars/facts/)); that the model
+  matches Polars rests on tests ([the trusted base](../trusted-base.md)).
 - A double `SUM` or `AVG`, whose order Polars does not fix: the reference
   leaves it open, and [`contract_sound_allowed`](contract_sound_allowed.md)
   covers it.
@@ -81,10 +87,11 @@ theorem Rel.polars_sound {cat : Catalog} (hcat : cat.WF) {A : String → List AV
 `hwf`, `hs` and `hm` are the checker's own computations on the plan.
 `hsmall` is about the data, the row counts of what windows and aggregates
 read, and it is trusted: an engine's memory guarantees it
-([trusted-base.md](../trusted-base.md)). `hA` and `hF` are the contract's schemas and preconditions, checked on the
-data on each run; `hT` follows from the key analysis
-([`Rel.keys_sound`](keys_sound.md)) and the table conditions the run checks. The route that rests on this
-theorem names it: `routes.choose(report, "polars").theorems`.
+([the trusted base](../trusted-base.md)). `hA` and `hF` are the contract's
+schemas and preconditions, checked on the data on each run; `hT` follows from
+the key analysis ([`Rel.keys_sound`](keys_sound.md)) and the table conditions
+the run checks. The route that rests on this theorem names it:
+`routes.choose(report, "polars").theorems`.
 
 ## Example
 

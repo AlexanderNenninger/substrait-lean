@@ -1,11 +1,12 @@
 # `floatAvgCR_mem`
 
-The `AVG` of doubles lies between the bounds of its values, widened by the checker's tolerance.
+The `AVG` of doubles lies between the bounds of its values, widened by the
+checker's tolerance.
 
 Lean: `Substrait.floatAvgCR_mem`, in
 [`core/Sverify/Core/FloatExact.lean`](../../core/Sverify/Core/FloatExact.lean).
-Layer: `eval`, the reference's value of the aggregate. Axioms: `propext`, `Classical.choice`, `Quot.sound`
-([trusted-base.md](../trusted-base.md)).
+Layer: `eval`, the reference's value of the aggregate. Axioms: `propext`,
+`Classical.choice`, `Quot.sound` ([the trusted base](../trusted-base.md)).
 
 ## What it says
 
@@ -14,8 +15,10 @@ rounded once (D25). A mean of values in `[lo, hi]` lies in `[lo, hi]`, and the
 rounded mean lies within the tolerance `avgTolScaled N` of that range. The
 range does not move with the count, and the checker's own bound for an `AVG`
 (`floatBound`, with `crBound`, D25) needs no row cap: it is the range rounded
-once. This theorem is #85's statement of a tolerance around the exact result,
-and that tolerance does grow with `N`: the theorem takes a count `N ≤ 2³²`
+once. This theorem is
+[#85](https://github.com/AlexanderNenninger/substrait-lean/issues/85)'s
+statement of a tolerance around the exact result, and that tolerance does grow
+with `N`: the theorem takes a count `N ≤ 2³²`
 (`_h32`, unused in the proof but in the statement), which a row cap or the
 plan's shape supplies. Where the bounds are finite the checker's bound
 already contains it.
@@ -32,7 +35,8 @@ theorem floatAvgCR_mem {cs : List Int} {N : Nat} {lo hi : Int} (hne : cs ≠ [])
 
 A double is a code, an integer; `scaled c` is the double's value times 2¹⁰⁷⁴
 with its sign, so a bound on doubles becomes a bound on integers the checker
-can compute with. 
+can compute with.
+
 - `cs`, `hne`: the codes of the doubles averaged, and the assumption that
   there is at least one.
 - `N`, `hN`, `_h32`: a count of at most 2³² that bounds the rows, which the
@@ -57,7 +61,8 @@ can compute with.
   rows is NULL.
 - The tolerance in the postcondition. A mean the plan proves at `hi` is
   within the checker's tolerance of it, and a postcondition on the exact
-  bound states that with `sv.approx` ([`float-bounds.md`](../float-bounds.md)).
+  bound states that with `sv.approx`
+  ([the float error bounds](../float-bounds.md)).
 - The order of the sum, as for [`floatSumCR_mem`](floatsumcr_mem.md).
 
 ## Its side conditions

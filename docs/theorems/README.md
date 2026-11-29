@@ -1,10 +1,10 @@
 # Theorem cards
 
-One page for each top-level theorem: what it says in plain language, what it
+Each top-level theorem has a card: what it says in plain language, what it
 assumes, what it does not say, how the Lean statement reads line by line,
 and an example you can run. Each card names the layer the theorem is stated
 over (`eval`, `OrderAllowed`, `Allowed`, `AllowedP`, `Near`) and its axioms.
-[proofs.md](../proofs.md) maps every guarantee to its theorem.
+[The map of the proofs](../proofs.md) links every guarantee to its theorem.
 
 | Card | Says |
 |---|---|
