@@ -1,6 +1,7 @@
 import Sverify.Engines.ProfileReport
 import Sverify.Analysis.Guards
 import Sverify.Analysis.Safety
+import Sverify.Engines.NoDouble
 
 /-!
 # Which options a plan leaves unreached (#2545, rulings 309 and 310)
@@ -410,5 +411,146 @@ theorem Rel.not_hitsAll_of_noIssues {cat : Catalog} (hcat : cat.WF) {A : String 
   obtain ⟨p, hp⟩ := Rel.hasIssueAll_of_hitsAll hos false hc hl hd hab h
   have := Rel.mayIssues_sound_all hcat hA hF hT hwf hsm p hp
   rw [hm] at this; exact absurd this (List.not_mem_nil)
+
+/-! ## A2: options only doubles read, in a plan without doubles -/
+
+/-- The options A2 absorbs (ruling 309, S4): those of `floatOnlyOptions` that
+`AllowedP` does not interpret, whose scope needs a double (`optionScope_floatOnly`). -/
+def doubleOptions : List String := ["zero_sign", "nan_order", "nan_equality"]
+
+omit [Boxes.Ambient] in
+theorem doubleOptions_floatOnly {o : String} (ho : o ∈ doubleOptions) :
+    o ∈ floatOnlyOptions ∧ o ∉ aggInterpreted := by
+  simp only [doubleOptions, List.mem_cons, List.not_mem_nil, or_false] at ho
+  rcases ho with rfl | rfl | rfl <;> simp [floatOnlyOptions, aggInterpreted]
+
+/-- A call without doubles is in no double option's scope. -/
+theorem InScope.false_of_noDouble {os : List String} (hos : ∀ o ∈ os, o ∈ doubleOptions)
+    {c : Ctor} {args : List Value} (ha : ∀ v ∈ args, v.hasDouble = false)
+    (hr : (c.result args).hasDouble = false) : ¬InScope os c args := by
+  rintro ⟨_, -, _, -, o, -, ho, hs⟩
+  obtain ⟨hf, hi⟩ := doubleOptions_floatOnly (hos o ho)
+  rw [optionScope_floatOnly hf hi ha hr] at hs
+  exact Bool.false_ne_true hs
+
+/-- On a row without doubles, an expression without doubles calls nothing in a
+double option's scope. -/
+theorem Expr.not_hits_of_noDouble {os : List String} (hos : ∀ o ∈ os, o ∈ doubleOptions) :
+    ∀ {e : Expr}, e.mayDouble = false → ∀ {row : Row}, (∀ v ∈ row, v.hasDouble = false) →
+      ¬e.Hits (InScope os) row
+  | .lit _, _, _, _, h | .field _, _, _, _, h => h.elim
+  | .un f a, he, row, hr, h => by
+    simp only [Expr.mayDouble, Bool.or_eq_false_iff] at he
+    rcases h with h | h
+    · exact not_hits_of_noDouble hos he.2 hr h
+    · refine InScope.false_of_noDouble hos (fun v hv => ?_) ?_ h
+      · rw [List.mem_singleton.mp hv]; exact Expr.eval_hasDouble he.2 hr
+      · exact Expr.eval_hasDouble (e := .un f a) (by simp [Expr.mayDouble, he]) hr
+  | .bin f a b, he, row, hr, h => by
+    simp only [Expr.mayDouble, Bool.or_eq_false_iff] at he
+    rcases h with h | h | h
+    · exact not_hits_of_noDouble hos he.1.2 hr h
+    · exact not_hits_of_noDouble hos he.2 hr h
+    · refine InScope.false_of_noDouble hos (fun v hv => ?_) ?_ h
+      · simp only [List.mem_cons, List.not_mem_nil, or_false] at hv
+        rcases hv with rfl | rfl
+        · exact Expr.eval_hasDouble he.1.2 hr
+        · exact Expr.eval_hasDouble he.2 hr
+      · exact Expr.eval_hasDouble (e := .bin f a b) (by simp [Expr.mayDouble, he]) hr
+  | .ifThen c t e, he, row, hr, h => by
+    simp only [Expr.mayDouble, Bool.or_eq_false_iff] at he
+    simp only [Expr.Hits] at h
+    rcases h with h | h
+    · exact not_hits_of_noDouble hos he.1.1 hr h
+    · split at h
+      · exact not_hits_of_noDouble hos he.1.2 hr h
+      · exact not_hits_of_noDouble hos he.2 hr h
+  | .hof _ _ _, he, _, _, _ => by simp [Expr.mayDouble] at he
+
+/-- The reference's results hold no double where the plan holds none. -/
+theorem Rel.noDoubles_of_allowed {cat : Catalog} {tk : String → List Kind} (hcat : cat.WF)
+    (hk : cat.HasKinds tk) {r : Rel} (hd : r.mayDouble cat tk = false) {i : Relation}
+    (h : r.Allowed cat i) : NoDoubles i :=
+  (Rel.allowedI_noDouble (Impl.within_reference.mpr rfl) hcat hk hd
+    (fun p _ => ProfileTable.leAt_refAt (os := floatOnlyOptions) fun _ b hb =>
+      ⟨b, hb, by simp [behaviourLe]⟩)
+    ((Rel.allowedI_reference cat r i).mpr h)).2
+
+/-- An aggregate without doubles over rows without doubles is in no double
+option's scope. -/
+theorem Measure.not_inScope_of_noDouble {os : List String} (hos : ∀ o ∈ os, o ∈ doubleOptions)
+    {m : Measure} (hm : m.mayDouble = false) {s : Relation} (hs : NoDoubles s) :
+    ¬InScope os (.agg m.fn) (m.inputs s) := by
+  simp only [Measure.mayDouble, Bool.or_eq_false_iff] at hm
+  have hv := Measure.inputs_hasDouble hm.1.2 hs
+  have ha := AggFn.apply_hasDouble hm.1.1 hv
+  exact InScope.false_of_noDouble hos hv (by simpa [Functions.Ctor.result] using ha)
+
+/-- **A2** (ruling 309, S4): a plan without doubles calls nothing in a double
+option's scope, on any reference result of its inputs. -/
+theorem Rel.not_hitsAll_of_noDouble {cat : Catalog} {tk : String → List Kind} (hcat : cat.WF)
+    (hk : cat.HasKinds tk) {os : List String} (hos : ∀ o ∈ os, o ∈ doubleOptions) :
+    ∀ {r : Rel}, r.mayDouble cat tk = false → ¬r.HitsAll cat (InScope os)
+  | .read _, _, h | .values _ _, _, h => h.elim
+  | .filter r c, hd, h => by
+    simp only [Rel.mayDouble, Bool.or_eq_false_iff] at hd
+    rcases h with h | ⟨i, hi, row, hrow, hh⟩
+    · exact not_hitsAll_of_noDouble hcat hk hos hd.1 h
+    · exact Expr.not_hits_of_noDouble hos hd.2 (Rel.noDoubles_of_allowed hcat hk hd.1 hi row hrow) hh
+  | .project r es, hd, h => by
+    simp only [Rel.mayDouble, Bool.or_eq_false_iff, List.any_eq_false] at hd
+    rcases h with h | ⟨i, hi, row, hrow, e, he, hh⟩
+    · exact not_hitsAll_of_noDouble hcat hk hos hd.1 h
+    · exact Expr.not_hits_of_noDouble hos (by simpa using hd.2 e he)
+        (Rel.noDoubles_of_allowed hcat hk hd.1 hi row hrow) hh
+  | .emit r _, hd, h | .fetch r _ _, hd, h | .orderBy r _, hd, h | .distinct r, hd, h
+  | .unnest r _, hd, h => not_hitsAll_of_noDouble hcat hk hos (r := r) hd h
+  | .cross a b, hd, h | .unionAll a b, hd, h => by
+    simp only [Rel.mayDouble, Bool.or_eq_false_iff] at hd
+    rcases h with h | h
+    · exact not_hitsAll_of_noDouble hcat hk hos hd.1 h
+    · exact not_hitsAll_of_noDouble hcat hk hos hd.2 h
+  | .join a b _ on, hd, h | .semi a b _ on, hd, h => by
+    simp only [Rel.mayDouble, Bool.or_eq_false_iff] at hd
+    rcases h with h | h | ⟨x, y, hx, hy, xr, hxr, yr, hyr, hh⟩
+    · exact not_hitsAll_of_noDouble hcat hk hos hd.1.1 h
+    · exact not_hitsAll_of_noDouble hcat hk hos hd.1.2 h
+    · refine Expr.not_hits_of_noDouble hos hd.2 (fun v hv => ?_) hh
+      rcases List.mem_append.mp hv with hv | hv
+      · exact Rel.noDoubles_of_allowed hcat hk hd.1.1 hx xr hxr v hv
+      · exact Rel.noDoubles_of_allowed hcat hk hd.1.2 hy yr hyr v hv
+  | .window r _ _ fns, hd, h => by
+    simp only [Rel.mayDouble, Bool.or_eq_false_iff, List.any_eq_false] at hd
+    rcases h with h | ⟨i, hi, m, hm, s, hs, hh⟩
+    · exact not_hitsAll_of_noDouble hcat hk hos hd.1 h
+    · simp only [WinFn.aggs, List.mem_filterMap] at hm
+      obtain ⟨f, hf, hfm⟩ := hm
+      cases f <;> simp only [reduceCtorEq, Option.some.injEq] at hfm
+      subst hfm
+      exact Measure.not_inScope_of_noDouble hos (by simpa [WinFn.mayDouble] using hd.2 _ hf)
+        (fun row hrow => Rel.noDoubles_of_allowed hcat hk hd.1 hi row (hs row hrow)) hh
+  | .aggregate r gs ms, hd, h => by
+    simp only [Rel.mayDouble, Bool.or_eq_false_iff, List.any_eq_false] at hd
+    rcases h with h | ⟨i, hi, ⟨row, hrow, e, he, hh⟩ | ⟨m, hm, s, ⟨grp, hgrp, hp⟩, hh⟩⟩
+    · exact not_hitsAll_of_noDouble hcat hk hos hd.1.1 h
+    · have hrow' := Rel.noDoubles_of_allowed hcat hk hd.1.1 hi row hrow
+      rcases List.mem_append.mp he with he | he
+      · exact Expr.not_hits_of_noDouble hos (by simpa using hd.1.2 e he) hrow' hh
+      · obtain ⟨m, hm, he⟩ := List.mem_flatMap.mp he
+        have hmd := hd.2 m hm
+        simp only [Measure.mayDouble, Bool.or_eq_false_iff, Bool.not_eq_true] at hmd
+        simp only [Measure.exprs, List.mem_append, List.mem_cons, List.mem_map] at he
+        rcases he with (rfl | he) | ⟨k, -, rfl⟩
+        · exact Expr.not_hits_of_noDouble hos hmd.1.2 hrow' hh
+        · cases hf : m.filter with
+          | none => simp [hf] at he
+          | some c =>
+            simp only [hf, Option.toList_some, List.mem_singleton] at he
+            subst he
+            exact Expr.not_hits_of_noDouble hos (by simpa [hf] using hmd.2) hrow' hh
+        · exact hh.elim
+    · have hgs : ∀ row ∈ grp, row ∈ i := fun row h => mem_of_mem_aggGroups hgrp h
+      exact Measure.not_inScope_of_noDouble hos (by simpa using hd.2 m hm)
+        (fun row hrow => Rel.noDoubles_of_allowed hcat hk hd.1.1 hi row (hgs row (hp.mem_iff.mp hrow))) hh
 
 end Substrait
