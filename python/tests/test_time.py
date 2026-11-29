@@ -36,6 +36,7 @@ import sverify as sv
 from _repo import ROOT, needs_repo
 from sverify.engine import (
     connect,
+    engine_plan,
     put_table,
     run_checker,
     run_plan,
@@ -942,9 +943,12 @@ def test_time_windows_match_polars(rows):
         assert canonical(lean) == canonical(native)
         plan = written_plan(to_substrait_json(expr))
         for engine in (polars_engine, duckdb_engine):
+            # Polars's runners run the plan with its aggregate shims written
+            # (`engine_plan`): a group without values sums to NULL.
+            ran = engine_plan(plan, "polars") if engine is polars_engine else plan
             got = [
                 tuple(as_micros(v) for v in r.values())
-                for r in engine.run(plan, {"t": table}).to_pylist()
+                for r in engine.run(ran, {"t": table}).to_pylist()
             ]
             assert canonical(got) == canonical(lean), engine.__name__
 

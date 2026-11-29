@@ -132,8 +132,10 @@ def _run_tables(
 ) -> Any:
     from sverify.engine import engine_plan
 
+    # The shards (`run_sharded`) pass their plans parsed.
+    text = plan_json if isinstance(plan_json, str) else json.dumps(plan_json)
     return _run_written(
-        engine_plan(plan_json, "polars"), tables, guard_free=guard_free, finite=finite, rows=rows
+        engine_plan(text, "polars"), tables, guard_free=guard_free, finite=finite, rows=rows
     )
 
 
