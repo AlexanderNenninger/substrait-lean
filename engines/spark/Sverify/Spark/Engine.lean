@@ -286,4 +286,92 @@ def Spark.trueWhereReached : List (Functions.Ctor × String × Expr) :=
       LoweringExport.binFns.all fun f => (Lowering.spark.bin f).all fun e => !e.tmpl.ctors.contains c
 
 
+/-! ## Within an open class (ruling 298): the checks
+
+`Spark.roundOwn` is Spark's own `ROUND`, `BROUND` and `ROUND(x, d)`, which give `+0.0` at
+the input `-0.0` where `Profile.spark` keeps the reference's `-0.0`. A row of this class is
+only for an option the reference leaves open, observed up to `canon`, whose scope covers
+the row's inputs (W2). -/
+
+/-- The option whose class `Spark.roundOwn` stays within. -/
+def Spark.roundOwnOption : String := "round_zero_sign"
+
+/-- The functions of the row, with digits at and around its bound (W5). -/
+def Spark.roundOwnFns : List UnFn :=
+  [.fround, .froundEven, .froundTo (-308), .froundTo (-1), .froundTo 0, .froundTo 2, .froundTo 400]
+
+-- W2: the reference leaves the option open, observed up to `canon`.
+#guard Profile.reference.tools.any fun r =>
+  r.option == Spark.roundOwnOption && r.tool == .leaveOpen && r.q == some { zeros := .canon }
+-- Each function of the row takes the option (its group, `Functions.groups`) ...
+#guard Spark.roundOwnFns.all fun f =>
+  ((Functions.rowOf (.un f)).bind fun r => Functions.groups.lookup r.group).any
+    (·.contains Spark.roundOwnOption)
+-- ... and its scope covers the row's input: the reference's result there is a zero.
+#guard letI := Boxes.Ambient.none
+  Spark.roundOwnFns.all fun f =>
+  Spark.roundOwnExcepted f (.float FloatCode.negZero) &&
+    optionScope Spark.roundOwnOption (.un f) [.float FloatCode.negZero]
+-- Below `d = -308` the row has no input: Spark and the reference both give `+0.0`.
+#guard !Spark.roundOwnExcepted (.froundTo (-309)) (.float FloatCode.negZero)
+
+/-! ### W4: the reference's functions read a zero up to its sign
+
+A `-0.0` that Spark gives as `+0.0` flows on into later calls. The reference's unary
+functions give the same result, after `canon`, on `+0.0` and on `-0.0`; two binary ones
+read the member, on raw values (D31): IEEE division's divisor, and `atan2`'s first
+argument at a negative second (`zero_sign`). A plan that reaches them is not
+class-determined (D48). -/
+
+/-- Two outcomes the same after `canon`, or both errors. -/
+def Spark.sameUpToCanon : Outcome → Outcome → Bool
+  | .ok a, .ok b => a.canonV == b.canonV
+  | .error _, .error _ => true
+  | _, _ => false
+
+/-- The doubles the binary functions are tried against. -/
+def Spark.zeroPartners : List Value :=
+  [.float 0, .float FloatCode.negZero, .float FloatCode.one, .float FloatCode.negOne,
+   .float (FloatCode.ofFloat 1.5), .float FloatCode.nan, .float FloatCode.posInf,
+   .float FloatCode.negInf, .int 0, .int 3, .null]
+
+/-- The reference's outcome of a call, its issues first (`UnFn.issueAll`, `BinFn.issueAll`),
+as a plan evaluates it: an overflow to `±∞` raises there. -/
+def Spark.refUn [Boxes.Ambient] (f : UnFn) (v : Value) : Outcome :=
+  match f.issueAll v with
+  | some e => .error e
+  | none => Profile.reference.un f v
+
+def Spark.refBin [Boxes.Ambient] (f : BinFn) (v w : Value) : Outcome :=
+  match f.issueAll v w with
+  | some e => .error e
+  | none => Profile.reference.bin f v w
+
+/-- **The class-distinguishing readers** (ruling 300): each of the reference's functions,
+with the argument position, whose outcome on `-0.0` is not its outcome on `+0.0` after
+`canon`, against every partner, modulo the reference's issues (ruling 302). Computed over
+the function table, so a new reader shows. -/
+def Spark.zeroReaders [Boxes.Ambient] : List (String × Nat) :=
+  let un := (LoweringExport.unFns ++ [-1000, -309, -308, -1, 0, 2].map UnFn.froundTo).filter
+    fun f => !Spark.sameUpToCanon (Spark.refUn f (.float 0))
+      (Spark.refUn f (.float FloatCode.negZero))
+  let left := LoweringExport.binFns.filter fun f => Spark.zeroPartners.any fun y =>
+    !Spark.sameUpToCanon (Spark.refBin f (.float 0) y)
+      (Spark.refBin f (.float FloatCode.negZero) y)
+  let right := LoweringExport.binFns.filter fun f => Spark.zeroPartners.any fun y =>
+    !Spark.sameUpToCanon (Spark.refBin f y (.float 0))
+      (Spark.refBin f y (.float FloatCode.negZero))
+  un.map (reprStr ·, 0) ++ left.map (reprStr ·, 0) ++ right.map (reprStr ·, 1)
+
+-- The readers: `atan2`'s first argument and IEEE division's divisor. `power`'s base is
+-- not one: a zero to a negative exponent is `±∞` from finite operands, an issue
+-- (`BinFn.infIssue`). Nor is `atan2`'s second: the reference raises at `atan2(0.0, ±0.0)`
+-- (`on_domain_error`). A `-0.0` that Spark gives as `+0.0` reaching one of them gives the
+-- result for the member picked, within the class (D47 rule 1, as amended).
+#guard letI := Boxes.Ambient.none
+  Spark.zeroReaders == [("Substrait.BinFn.fatan2", 0), ("Substrait.BinFn.fdivIeee", 1)]
+#guard letI := Boxes.Ambient.none
+  (Profile.reference.bin .fatan2 (.float 0) (.float FloatCode.negZero) matches .error .domain) &&
+    (Profile.reference.bin .fatan2 (.float 0) (.float 0) matches .error .domain)
+
 end Substrait
