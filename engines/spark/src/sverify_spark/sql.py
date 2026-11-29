@@ -15,7 +15,7 @@ Python: their outside evidence is the replay of Spark's golden files (#2615).
 from __future__ import annotations
 
 import functools
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import sqlglot.expressions as sge
@@ -103,7 +103,6 @@ RULES: Mapping[str, str] = {
     "Abs": "spark-int-abs",
     # Strings
     "DPipe": "spark-concat",
-    "Length": "spark-string-plain",
     # Aggregates
     # `count(x)` skips NULLs and is 0 on no rows (spark-sum-int, second note).
     "Count": "spark-sum-int",
@@ -149,6 +148,32 @@ def _count_of_nothing(tree: Any) -> Any:
     return tree
 
 
+#: Tokens that end an operand: a `+` after any other is a unary plus.
+_OPERAND_ENDS = frozenset(
+    {"NUMBER", "STRING", "VAR", "IDENTIFIER", "R_PAREN", "R_BRACKET", "NULL", "TRUE", "FALSE"}
+)
+
+
+def _check_unary_plus(query: str, tokens: Sequence[Any]) -> None:
+    """Refuse a unary `+`: SQLGlot drops it (SG-12), where Spark reads
+    `+ '1'` as the double 1.0 (the golden file `promoteStrings.sql.out`
+    L3838)."""
+    from sverify.plan_json import SqlUnsupported
+
+    prev = None
+    for t in tokens:
+        if t.token_type.name == "PLUS" and (
+            prev is None or prev.token_type.name not in _OPERAND_ENDS
+        ):
+            raise SqlUnsupported(
+                "a unary + is not read in Spark SQL: SQLGlot drops it, where Spark casts a "
+                "string under it to a double (SG-12)",
+                hint="write the value without the +, or CAST it to the type you mean",
+                construct="unary +",
+            )
+        prev = t
+
+
 def values(t: Any) -> bool:
     """The types the lift reads Spark's SQL over: `INT`, `BIGINT`, booleans
     and strings (and NULL). A narrower integer is refused: the lift types an
@@ -190,6 +215,7 @@ def spark_sql() -> Surface:
         case_sensitive=True,
         loose=LOOSE,
         rewrites=(_count_of_nothing,),
+        checks=(_check_unary_plus,),
     )
 
 

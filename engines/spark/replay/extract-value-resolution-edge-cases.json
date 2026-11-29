@@ -1,0 +1,51 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/extract-value-resolution-edge-cases.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/extract-value-resolution-edge-cases.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 4,
+  "skipped": 2
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 10,
+   "query": "a4930c51e3b6d2cd",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 18,
+   "query": "6f616c9f1d65a3ff",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 26,
+   "query": "9dae495a72f6f155",
+   "cls": "refused",
+   "construct": "BRACKET"
+  },
+  {
+   "line": 42,
+   "query": "723b0aad2ad54bd0",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 50,
+   "query": "c4b596d2661f7b3e",
+   "cls": "refused",
+   "construct": "BRACKET"
+  },
+  {
+   "line": 58,
+   "query": "14321f5fab707fca",
+   "cls": "refused",
+   "construct": "BRACKET"
+  }
+ ]
+}

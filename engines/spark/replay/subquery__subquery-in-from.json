@@ -1,0 +1,51 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/subquery/subquery-in-from.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/subquery/subquery-in-from.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 6
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "389764d722aed794",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 10,
+   "query": "fefd76915c6729ba",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 18,
+   "query": "f1d5cfd8ef0d704a",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 26,
+   "query": "fadeeb01a89ed429",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 34,
+   "query": "766615a261327d13",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 42,
+   "query": "2738fe3385fd01de",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  }
+ ]
+}

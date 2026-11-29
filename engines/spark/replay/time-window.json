@@ -1,0 +1,579 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/time-window.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/time-window.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 48,
+  "skipped": 46
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 16,
+   "query": "1ad71131b124ada3",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 35,
+   "query": "565d8d5c96221d10",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 56,
+   "query": "7f5865a3c593ef0d",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 74,
+   "query": "c9b7dbf7a8287f25",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 88,
+   "query": "d8426d022c6c2bed",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 102,
+   "query": "b7072ed77af42369",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 120,
+   "query": "aae9526dbbeb398a",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 136,
+   "query": "a478a58045fed234",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 155,
+   "query": "ad2b78f17ccd4622",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 187,
+   "query": "db5801183fe3a618",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 230,
+   "query": "3cc9a913632c23d4",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 261,
+   "query": "c6109b144a7079fc",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 288,
+   "query": "f218e032f3f7e920",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 309,
+   "query": "544c30729de3ad93",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 340,
+   "query": "2ed27322a04059c6",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 357,
+   "query": "480d6cb760b0dfff",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 384,
+   "query": "4a3eb08e9510d14f",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 405,
+   "query": "21b84917c445949b",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 426,
+   "query": "110c6f3bbc2f8c40",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 447,
+   "query": "a2cb88b3bf9b7e18",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 462,
+   "query": "4ed6ca9690a49daa",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 476,
+   "query": "8599867b85259def",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 493,
+   "query": "f155ad023db2b29c",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 524,
+   "query": "cf02c95ff0299be3",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 541,
+   "query": "b4dce81637322c9a",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 555,
+   "query": "6bc4f0cad0c337d5",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 571,
+   "query": "57e57c20151eea54",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 589,
+   "query": "8d79f37ffe9688d5",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 609,
+   "query": "3b00e8fdd3ecd06f",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 625,
+   "query": "71d3156c0ab50942",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 647,
+   "query": "675c82762ad3f5de",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 662,
+   "query": "89c7196d5bcc349d",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 677,
+   "query": "604629432b124f05",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 690,
+   "query": "075ecab15422b3a0",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 709,
+   "query": "aa6a972f8a749b86",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 738,
+   "query": "8bf684f867f47633",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 767,
+   "query": "0dd8668fb42b4375",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 787,
+   "query": "fa78c9ae27591737",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 807,
+   "query": "b77378da8b1902a1",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 835,
+   "query": "ea5c6fe8c88b9e1d",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 862,
+   "query": "8cfdcfc34188584b",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 881,
+   "query": "09a3efc55466d741",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 899,
+   "query": "3478691b45f0008a",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 917,
+   "query": "ca2161d50aaf4224",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 936,
+   "query": "d29e3888a8e92d18",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 963,
+   "query": "4728205fcd6b6cfd",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 987,
+   "query": "6eb173351f410473",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 1003,
+   "query": "a84c3a9aa8439069",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 1023,
+   "query": "e5d76ded2c6d282a",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 1050,
+   "query": "4c0f0599b9a2fae7",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 1077,
+   "query": "9737985447cf1863",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 1094,
+   "query": "77d58cc1efcfcdb4",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 1111,
+   "query": "8d18f31d2caeecd1",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 1131,
+   "query": "4c95b1256a779fcd",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 1152,
+   "query": "0c499bdb8b1a424b",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 1172,
+   "query": "6d992a9658794486",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 1184,
+   "query": "093470eb19e7aa55",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 1199,
+   "query": "a3d3eba9132cc58a",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 1214,
+   "query": "937f478449f617c7",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 1237,
+   "query": "76ef2359fe9bef6e",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 1256,
+   "query": "716e4519f57ca43c",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 1280,
+   "query": "385edc14fc71c304",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 1306,
+   "query": "ff1bfe77518fdb76",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 1334,
+   "query": "91924a00f1fe7063",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 1353,
+   "query": "ff3eebf66b5e2215",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 1367,
+   "query": "174a0f114b3447b3",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 1382,
+   "query": "230ce907b7f53238",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 1407,
+   "query": "ba7db5a6535d5ef5",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 1421,
+   "query": "b2ef8888e6bce69e",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 1435,
+   "query": "d211c8289e767235",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 1449,
+   "query": "6c5607a16d5f9ec5",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 1465,
+   "query": "579d13a3c2d13d89",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 1480,
+   "query": "b0c22a1a1097b77f",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 1501,
+   "query": "739ed507bc6f60f1",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 1511,
+   "query": "929ceb3733158dc9",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 1538,
+   "query": "448e508007df3eb2",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 1562,
+   "query": "8f76dc1e0c141387",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 1573,
+   "query": "3d65fa78fa765079",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 1588,
+   "query": "5e313edb06c6d1fc",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 1609,
+   "query": "b9541a378bfe6b56",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 1625,
+   "query": "dca24a0c0bfb3528",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 1641,
+   "query": "a25d33bd90a2943f",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 1667,
+   "query": "4ac569e73c18aa43",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 1687,
+   "query": "5fe5db75b83f6760",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 1706,
+   "query": "a6405e4f8f852e81",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 1724,
+   "query": "13652e022c9d2d0f",
+   "cls": "refused",
+   "construct": "VALUES"
+  },
+  {
+   "line": 1742,
+   "query": "e50a9f555d49c3b4",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 1750,
+   "query": "bb9afa75d56ae888",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 1758,
+   "query": "c9e729c0048db6aa",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 1783,
+   "query": "b5cd086d6521ac98",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 1802,
+   "query": "bce357849b585512",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 1821,
+   "query": "ea2a2eaa59ea748a",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 1831,
+   "query": "ad9da498f124dacb",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  },
+  {
+   "line": 1844,
+   "query": "9df55b8822d5b502",
+   "cls": "skipped",
+   "reason": "setup: ts_data not read"
+  }
+ ]
+}

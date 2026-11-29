@@ -1,0 +1,37 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/postgreSQL/create_view.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/postgreSQL/create_view.sql.out",
+ "summary": {
+  "agree": 2,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 2
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 123,
+   "query": "7978a3cad69c04ab",
+   "cls": "agree"
+  },
+  {
+   "line": 141,
+   "query": "7978a3cad69c04ab",
+   "cls": "agree"
+  },
+  {
+   "line": 1136,
+   "query": "386603cbd87b7989",
+   "cls": "skipped",
+   "reason": "setup: tt1 not read"
+  },
+  {
+   "line": 1145,
+   "query": "772be008f0c677af",
+   "cls": "skipped",
+   "reason": "setup: tt1 not read"
+  }
+ ]
+}

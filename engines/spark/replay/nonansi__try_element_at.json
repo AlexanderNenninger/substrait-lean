@@ -1,0 +1,75 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/nonansi/try_element_at.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/nonansi/try_element_at.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 10
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "7b875bf1e1e64cc6",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 14,
+   "query": "8cbcff290ccd924f",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 22,
+   "query": "0fdf2de262309b06",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 30,
+   "query": "6e8a4a33f6ff9dc1",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 38,
+   "query": "5a94530486aaaa5c",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 46,
+   "query": "d672f7d92ecae398",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 54,
+   "query": "570ec31192b067e1",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 62,
+   "query": "74db87c0ccb80907",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 70,
+   "query": "7071fa9c849419b0",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  },
+  {
+   "line": 78,
+   "query": "ebdbcd50807177e6",
+   "cls": "skipped",
+   "reason": "settings: ANSI off, outside the Spark profile"
+  }
+ ]
+}

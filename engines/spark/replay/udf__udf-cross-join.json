@@ -1,0 +1,57 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/udf/udf-cross-join.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/udf/udf-cross-join.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 7
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 26,
+   "query": "d3db5351443fc14e",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 42,
+   "query": "4f445104cf26e069",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 52,
+   "query": "db1071efe8a3962f",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 62,
+   "query": "3b0ca109d75b5334",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 70,
+   "query": "cadc287a33107e09",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 113,
+   "query": "e27fb226dd0fe734",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 129,
+   "query": "f5d38914b284aa61",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  }
+ ]
+}

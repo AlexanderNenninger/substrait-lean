@@ -1,0 +1,75 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/udf/postgreSQL/udf-select_having.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/udf/postgreSQL/udf-select_having.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 10
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 90,
+   "query": "894764d8b115d4da",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 100,
+   "query": "fccda2f05a20ac5f",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 110,
+   "query": "ca94cb811b89bf5b",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 121,
+   "query": "d8b2c1d39e55fb5e",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 129,
+   "query": "70213b03df48ed0a",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 137,
+   "query": "74dceb449bdce632",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 156,
+   "query": "e678a44254c3ae91",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 179,
+   "query": "fe57d4734ba1da40",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 187,
+   "query": "7b83a119ae016be6",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 195,
+   "query": "f063f3d7f3fbaf56",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  }
+ ]
+}

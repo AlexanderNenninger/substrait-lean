@@ -81,7 +81,6 @@ QUERIES = {
     "Mod": "SELECT a % 3 AS r, -7 % c AS s FROM t WHERE c <> 0",
     "Abs": "SELECT abs(c) AS r FROM t",
     "DPipe": "SELECT b || '!' AS r FROM t",
-    "Length": "SELECT length(b) AS r FROM t",
     "Count": "SELECT count(*) AS n, count(b) AS m, count(DISTINCT c) AS d FROM t",
     "Min": "SELECT min(a) AS r FROM t",
     "Max": "SELECT max(c) AS r FROM t",
@@ -171,6 +170,11 @@ def test_spark_has_no_generated_lift_yet() -> None:
         "SELECT count() AS n FROM t",
         # A TINYINT: Spark widens `n + 100`, DuckDB's literal rule would not.
         "SELECT n + 100 AS r FROM s",
+        # SQLGlot drops a unary +, which casts a string in Spark (SG-12).
+        "SELECT + a AS r FROM t",
+        "SELECT (+a) AS r FROM t",
+        # Spark's length is an INT, the lift's a BIGINT (char_length, operators.sql.out L522).
+        "SELECT length(b) AS r FROM t",
         # Spark binds its predicates looser than a comparison, SQLGlot
         # tighter (SG-14): `(p = p) IS NULL` to Spark, `p = (p IS NULL)` here.
         "SELECT p = p IS NULL AS r FROM t",
@@ -185,7 +189,7 @@ def test_spark_has_no_generated_lift_yet() -> None:
 def test_refused(query: str) -> None:
     """C2 (names that resolve only in another case), a construct with no
     fact (`sum`: a partial sum of BIGINT raises in Spark, spark-sum-int), an
-    order no fact states and a narrow integer."""
+    order no fact states, a narrow integer and a unary plus."""
     with pytest.raises(Unsupported):
         lift_spark(query, {**SCHEMAS, "s": ibis.schema({"n": "int8"})})
 

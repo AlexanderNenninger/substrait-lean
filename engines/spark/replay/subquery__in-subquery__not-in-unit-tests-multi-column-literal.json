@@ -1,0 +1,33 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/subquery/in-subquery/not-in-unit-tests-multi-column-literal.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/subquery/in-subquery/not-in-unit-tests-multi-column-literal.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 3,
+  "skipped": 0
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 14,
+   "query": "157e1a506b0ccb97",
+   "cls": "refused",
+   "construct": "TUPLE"
+  },
+  {
+   "line": 25,
+   "query": "d886e7bf919da845",
+   "cls": "refused",
+   "construct": "TUPLE"
+  },
+  {
+   "line": 36,
+   "query": "d3738c4b31fb62ea",
+   "cls": "refused",
+   "construct": "TUPLE"
+  }
+ ]
+}

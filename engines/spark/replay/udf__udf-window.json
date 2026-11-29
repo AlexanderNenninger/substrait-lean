@@ -1,0 +1,147 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/udf/udf-window.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/udf/udf-window.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 22
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 20,
+   "query": "aca276648450e74e",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 37,
+   "query": "09a7f352fe5b3165",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 54,
+   "query": "6682cb0a3c7eabf0",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 80,
+   "query": "d321342afc57740d",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 97,
+   "query": "291efeee9d110d35",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 114,
+   "query": "463ad32bbfb71318",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 131,
+   "query": "976103056996c2db",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 148,
+   "query": "d8728a2d3c4c2261",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 165,
+   "query": "17d9395150283125",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 183,
+   "query": "996b6ef1b1845ac4",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 200,
+   "query": "b9163c32977674e8",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 225,
+   "query": "e028659abbc0bfba",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 248,
+   "query": "f4b5a7666f57bac2",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 272,
+   "query": "5256c049810c20cd",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 297,
+   "query": "495fcfa647fbd488",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 321,
+   "query": "dfef6143e5d06c7a",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 341,
+   "query": "995c136aa0a0d243",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 393,
+   "query": "31036f26c7c4e238",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 409,
+   "query": "6e8a0ba829828f1d",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 425,
+   "query": "52a3b4d7f46dfbeb",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 441,
+   "query": "2dabff7fae28e4e2",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 469,
+   "query": "b79a39cdbf0e58c4",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  }
+ ]
+}

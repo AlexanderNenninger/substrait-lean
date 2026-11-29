@@ -1,0 +1,57 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/cross-join.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/cross-join.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 7,
+  "skipped": 0
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 26,
+   "query": "d3db5351443fc14e",
+   "cls": "refused",
+   "construct": "DUPLICATE OUTPUT COLUMN"
+  },
+  {
+   "line": 42,
+   "query": "696cba0fd43a9e89",
+   "cls": "refused",
+   "construct": "DUPLICATE OUTPUT COLUMN"
+  },
+  {
+   "line": 52,
+   "query": "8fdd0146cf4615e1",
+   "cls": "refused",
+   "construct": "DUPLICATE OUTPUT COLUMN"
+  },
+  {
+   "line": 62,
+   "query": "dab52a7488115876",
+   "cls": "refused",
+   "construct": "DUPLICATE OUTPUT COLUMN"
+  },
+  {
+   "line": 70,
+   "query": "c2d9931585e98fc5",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 113,
+   "query": "20c03392fde73ade",
+   "cls": "refused",
+   "construct": "SUBQUERY"
+  },
+  {
+   "line": 129,
+   "query": "e5385f880f734108",
+   "cls": "refused",
+   "construct": "DUPLICATE OUTPUT COLUMN"
+  }
+ ]
+}

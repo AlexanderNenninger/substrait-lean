@@ -1,0 +1,60 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/comments.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/comments.sql.out",
+ "summary": {
+  "agree": 9,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 0
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "959ef5ea4dfa59b9",
+   "cls": "agree"
+  },
+  {
+   "line": 13,
+   "query": "f80b35f18a446041",
+   "cls": "agree"
+  },
+  {
+   "line": 24,
+   "query": "e54bb86e3fca048c",
+   "cls": "agree"
+  },
+  {
+   "line": 35,
+   "query": "b84c75516d9cd0dd",
+   "cls": "agree"
+  },
+  {
+   "line": 44,
+   "query": "ef9ec825716f47fb",
+   "cls": "agree"
+  },
+  {
+   "line": 55,
+   "query": "762a074b8062979d",
+   "cls": "agree"
+  },
+  {
+   "line": 67,
+   "query": "d409e5ee2befc846",
+   "cls": "agree"
+  },
+  {
+   "line": 81,
+   "query": "99d92f82aba0be51",
+   "cls": "agree"
+  },
+  {
+   "line": 93,
+   "query": "48c0d6a02655f410",
+   "cls": "agree"
+  }
+ ]
+}

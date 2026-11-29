@@ -1,0 +1,45 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/bin-by.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/bin-by.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 5,
+  "skipped": 0
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 30,
+   "query": "be86fadacd3fbf41",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 46,
+   "query": "8fd5af8b1577074a",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 64,
+   "query": "446b43d463360396",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 85,
+   "query": "9839c98956527f1e",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 104,
+   "query": "1a5db22474abb626",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  }
+ ]
+}

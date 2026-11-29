@@ -1,0 +1,105 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/udf/udf-intersect-all.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/udf/udf-intersect-all.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 15
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 33,
+   "query": "dc4bc14394c635f1",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 47,
+   "query": "b52a9fb346267d11",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 60,
+   "query": "f0ed9635a0913736",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 70,
+   "query": "e58c3f7f4b9c08fb",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 80,
+   "query": "9730e3623411b3e5",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 90,
+   "query": "c3dd7354158883e7",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 119,
+   "query": "cdf6d38c0ef75e67",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 146,
+   "query": "7351c0a7fd6cefc0",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 162,
+   "query": "7cca6e68127e6a25",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 181,
+   "query": "7c4eb1ce8fe7a54c",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 215,
+   "query": "94c1368c00ad7ee7",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 243,
+   "query": "30097be48044ee38",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 263,
+   "query": "7ef133dc63718675",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 283,
+   "query": "19e46f88a748d9ab",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  },
+  {
+   "line": 301,
+   "query": "8311e2e1a53b8d61",
+   "cls": "skipped",
+   "reason": "settings: Python and Scala UDFs"
+  }
+ ]
+}

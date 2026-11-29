@@ -1,0 +1,46 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/postgreSQL/comments.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/postgreSQL/comments.sql.out",
+ "summary": {
+  "agree": 5,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 1
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "5c3f2b1327f4906a",
+   "cls": "agree"
+  },
+  {
+   "line": 10,
+   "query": "2fbee4d11e27538c",
+   "cls": "agree"
+  },
+  {
+   "line": 18,
+   "query": "01156a62a5c12f5f",
+   "cls": "agree"
+  },
+  {
+   "line": 26,
+   "query": "66d73096dd08b23e",
+   "cls": "agree"
+  },
+  {
+   "line": 34,
+   "query": "5520a2689f49ab21",
+   "cls": "agree"
+  },
+  {
+   "line": 45,
+   "query": "eda48ace60924120",
+   "cls": "skipped",
+   "reason": "nondeterministic"
+  }
+ ]
+}

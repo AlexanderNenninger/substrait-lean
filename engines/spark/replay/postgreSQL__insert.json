@@ -1,0 +1,27 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/postgreSQL/insert.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/postgreSQL/insert.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 2
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 42,
+   "query": "30359e19db2cd0e7",
+   "cls": "skipped",
+   "reason": "setup: inserttest not read"
+  },
+  {
+   "line": 61,
+   "query": "9d02fa5b810ef62d",
+   "cls": "skipped",
+   "reason": "setup: inserttest not read"
+  }
+ ]
+}

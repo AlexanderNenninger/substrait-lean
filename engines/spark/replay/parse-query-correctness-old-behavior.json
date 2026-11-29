@@ -1,0 +1,201 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/parse-query-correctness-old-behavior.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/parse-query-correctness-old-behavior.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 10,
+  "skipped": 21
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 17,
+   "query": "ed42afb18f8b42fd",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 41,
+   "query": "ed42afb18f8b42fd",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 75,
+   "query": "ed42afb18f8b42fd",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 109,
+   "query": "ed42afb18f8b42fd",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 143,
+   "query": "ed42afb18f8b42fd",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 167,
+   "query": "ed42afb18f8b42fd",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 191,
+   "query": "ed42afb18f8b42fd",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 214,
+   "query": "ed42afb18f8b42fd",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 248,
+   "query": "ed42afb18f8b42fd",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 282,
+   "query": "ed42afb18f8b42fd",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 316,
+   "query": "ed42afb18f8b42fd",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 339,
+   "query": "ed42afb18f8b42fd",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 362,
+   "query": "ed42afb18f8b42fd",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 385,
+   "query": "ed42afb18f8b42fd",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 419,
+   "query": "ed42afb18f8b42fd",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 453,
+   "query": "ed42afb18f8b42fd",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 487,
+   "query": "ed42afb18f8b42fd",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 510,
+   "query": "ed42afb18f8b42fd",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 541,
+   "query": "ed42afb18f8b42fd",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 564,
+   "query": "ed42afb18f8b42fd",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 587,
+   "query": "ed42afb18f8b42fd",
+   "cls": "skipped",
+   "reason": "settings: not reproduced by the control"
+  },
+  {
+   "line": 624,
+   "query": "74ec33960ddccf5d",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 640,
+   "query": "74ec33960ddccf5d",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 656,
+   "query": "74ec33960ddccf5d",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 672,
+   "query": "74ec33960ddccf5d",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 688,
+   "query": "74ec33960ddccf5d",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 704,
+   "query": "74ec33960ddccf5d",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 735,
+   "query": "74ec33960ddccf5d",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 766,
+   "query": "74ec33960ddccf5d",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 797,
+   "query": "74ec33960ddccf5d",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  },
+  {
+   "line": 828,
+   "query": "74ec33960ddccf5d",
+   "cls": "refused",
+   "construct": "NAME RESOLUTION"
+  }
+ ]
+}

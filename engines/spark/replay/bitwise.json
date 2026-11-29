@@ -1,0 +1,285 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/bitwise.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/bitwise.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 39,
+  "skipped": 6
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 2,
+   "query": "f75494c724588ebc",
+   "cls": "refused",
+   "construct": "function bitwise_count"
+  },
+  {
+   "line": 10,
+   "query": "35a69637c3d9a49e",
+   "cls": "refused",
+   "construct": "function bitwise_count"
+  },
+  {
+   "line": 18,
+   "query": "9a3c99ba16d6aa92",
+   "cls": "refused",
+   "construct": "function bitwise_count"
+  },
+  {
+   "line": 26,
+   "query": "2b70394f7df064bf",
+   "cls": "refused",
+   "construct": "function bitwise_count"
+  },
+  {
+   "line": 34,
+   "query": "b1fcd5470f4b485e",
+   "cls": "refused",
+   "construct": "function bitwise_count"
+  },
+  {
+   "line": 42,
+   "query": "72212a38e498aea8",
+   "cls": "refused",
+   "construct": "function bitwise_count"
+  },
+  {
+   "line": 50,
+   "query": "7b269783d73482ce",
+   "cls": "refused",
+   "construct": "function bitwise_count"
+  },
+  {
+   "line": 58,
+   "query": "d2a485a5dddd7572",
+   "cls": "refused",
+   "construct": "function bitwise_count"
+  },
+  {
+   "line": 66,
+   "query": "e6f91aadc63b1e69",
+   "cls": "refused",
+   "construct": "function bitwise_count"
+  },
+  {
+   "line": 74,
+   "query": "de5ed61d50d96be8",
+   "cls": "refused",
+   "construct": "function bitwise_count"
+  },
+  {
+   "line": 82,
+   "query": "e3c30c9630cfeace",
+   "cls": "refused",
+   "construct": "function bitwise_count"
+  },
+  {
+   "line": 90,
+   "query": "b2d87bfa59087c86",
+   "cls": "refused",
+   "construct": "function bitwise_count"
+  },
+  {
+   "line": 98,
+   "query": "4c2df9bacde90ac2",
+   "cls": "refused",
+   "construct": "function bitwise_count"
+  },
+  {
+   "line": 106,
+   "query": "509f275bbf6816b8",
+   "cls": "refused",
+   "construct": "function bitwise_count"
+  },
+  {
+   "line": 114,
+   "query": "8eb3e08cfdf91ce4",
+   "cls": "refused",
+   "construct": "function bitwise_count"
+  },
+  {
+   "line": 122,
+   "query": "31970d57a8041b88",
+   "cls": "refused",
+   "construct": "function bitwise_count"
+  },
+  {
+   "line": 130,
+   "query": "28acf134bb983a0f",
+   "cls": "refused",
+   "construct": "function bitwise_count"
+  },
+  {
+   "line": 138,
+   "query": "212b006ba4cad445",
+   "cls": "refused",
+   "construct": "function bitwise_count"
+  },
+  {
+   "line": 146,
+   "query": "fa3b63474c0fe2a5",
+   "cls": "refused",
+   "construct": "function bitwise_count"
+  },
+  {
+   "line": 172,
+   "query": "83bcc88d07e72ad0",
+   "cls": "refused",
+   "construct": "function bitwise_count"
+  },
+  {
+   "line": 209,
+   "query": "388564aa11338495",
+   "cls": "skipped",
+   "reason": "setup: bitwise_test not read"
+  },
+  {
+   "line": 217,
+   "query": "d7698e637aee1220",
+   "cls": "skipped",
+   "reason": "setup: bitwise_test not read"
+  },
+  {
+   "line": 225,
+   "query": "921a12a5095521f8",
+   "cls": "skipped",
+   "reason": "setup: bitwise_test not read"
+  },
+  {
+   "line": 239,
+   "query": "fbc9be5a172b1812",
+   "cls": "skipped",
+   "reason": "setup: bitwise_test not read"
+  },
+  {
+   "line": 248,
+   "query": "29fb607e2c194439",
+   "cls": "skipped",
+   "reason": "setup: bitwise_test not read"
+  },
+  {
+   "line": 257,
+   "query": "22fe17115e200a08",
+   "cls": "skipped",
+   "reason": "setup: bitwise_test not read"
+  },
+  {
+   "line": 267,
+   "query": "f7a237d552a4aea8",
+   "cls": "refused",
+   "construct": "function getbit"
+  },
+  {
+   "line": 275,
+   "query": "7fde89c3b56d2364",
+   "cls": "refused",
+   "construct": "unary +"
+  },
+  {
+   "line": 283,
+   "query": "fcd164cb460df014",
+   "cls": "refused",
+   "construct": "function getbit"
+  },
+  {
+   "line": 291,
+   "query": "9a7e2ecf54ca1121",
+   "cls": "refused",
+   "construct": "function getbit"
+  },
+  {
+   "line": 309,
+   "query": "d72e7cc3cfaa659c",
+   "cls": "refused",
+   "construct": "function getbit"
+  },
+  {
+   "line": 327,
+   "query": "e9eab971b439b931",
+   "cls": "refused",
+   "construct": "BITWISE RIGHT SHIFT"
+  },
+  {
+   "line": 335,
+   "query": "db7a049e42b62f29",
+   "cls": "refused",
+   "construct": "BITWISE LEFT SHIFT"
+  },
+  {
+   "line": 343,
+   "query": "ee183c77c30071c9",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 351,
+   "query": "7d57b4c68b61eef9",
+   "cls": "refused",
+   "construct": "BITWISE RIGHT SHIFT"
+  },
+  {
+   "line": 367,
+   "query": "887fe8304712ae97",
+   "cls": "refused",
+   "construct": "BITWISE LEFT SHIFT"
+  },
+  {
+   "line": 383,
+   "query": "bac25ab58884b3cf",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 399,
+   "query": "eaebe11e469c965a",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 415,
+   "query": "00b006e34b57e994",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 431,
+   "query": "2efd49414d63ef71",
+   "cls": "refused",
+   "construct": "function try_cast"
+  },
+  {
+   "line": 439,
+   "query": "c4af44f0391f2b40",
+   "cls": "refused",
+   "construct": "SQL SYNTAX (SQLGlot)"
+  },
+  {
+   "line": 447,
+   "query": "b53a0da3f59789b9",
+   "cls": "refused",
+   "construct": "function try_cast"
+  },
+  {
+   "line": 455,
+   "query": "3ba55c2072b671aa",
+   "cls": "refused",
+   "construct": "BITWISE LEFT SHIFT"
+  },
+  {
+   "line": 463,
+   "query": "2aa327b67928f028",
+   "cls": "refused",
+   "construct": "BITWISE LEFT SHIFT"
+  },
+  {
+   "line": 471,
+   "query": "88d1eacf69b882fa",
+   "cls": "refused",
+   "construct": "BITWISE RIGHT SHIFT"
+  }
+ ]
+}

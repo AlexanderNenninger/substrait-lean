@@ -1,0 +1,111 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/conditional-functions.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/conditional-functions.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 10,
+  "skipped": 6
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 10,
+   "query": "4b96bf81eea31987",
+   "cls": "skipped",
+   "reason": "setup: conditional_t not read"
+  },
+  {
+   "line": 21,
+   "query": "d4a2ab2ab36b4a41",
+   "cls": "skipped",
+   "reason": "setup: conditional_t not read"
+  },
+  {
+   "line": 32,
+   "query": "a1d23d81bca3e707",
+   "cls": "skipped",
+   "reason": "setup: conditional_t not read"
+  },
+  {
+   "line": 43,
+   "query": "c7b1f8c9f8e64a5a",
+   "cls": "skipped",
+   "reason": "setup: conditional_t not read"
+  },
+  {
+   "line": 54,
+   "query": "b6247e2bf1b3a554",
+   "cls": "refused",
+   "construct": "DIV"
+  },
+  {
+   "line": 62,
+   "query": "6a581c154257abce",
+   "cls": "refused",
+   "construct": "DIV"
+  },
+  {
+   "line": 70,
+   "query": "abb3d0ec2dd75e14",
+   "cls": "skipped",
+   "reason": "setup: conditional_t not read"
+  },
+  {
+   "line": 81,
+   "query": "970151ec261dbc80",
+   "cls": "refused",
+   "construct": "DIV"
+  },
+  {
+   "line": 89,
+   "query": "ae018483eefe0f67",
+   "cls": "refused",
+   "construct": "DIV"
+  },
+  {
+   "line": 97,
+   "query": "ef5cb076f6dd3bb6",
+   "cls": "skipped",
+   "reason": "setup: conditional_t not read"
+  },
+  {
+   "line": 108,
+   "query": "8b3add5a5ab01256",
+   "cls": "refused",
+   "construct": "DIV"
+  },
+  {
+   "line": 116,
+   "query": "be3945dd85434948",
+   "cls": "refused",
+   "construct": "DIV"
+  },
+  {
+   "line": 124,
+   "query": "a07dade2030ade2e",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 138,
+   "query": "0772ddd65e1737d0",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 163,
+   "query": "c389df365a7ab354",
+   "cls": "refused",
+   "construct": "function anonymous"
+  },
+  {
+   "line": 174,
+   "query": "5adcee4116fd1f9b",
+   "cls": "refused",
+   "construct": "function anonymous"
+  }
+ ]
+}

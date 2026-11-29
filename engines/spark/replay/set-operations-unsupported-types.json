@@ -1,0 +1,81 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/set-operations-unsupported-types.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/set-operations-unsupported-types.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 11
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 18,
+   "query": "abec11fd06b7faac",
+   "cls": "skipped",
+   "reason": "setup: map_view not read"
+  },
+  {
+   "line": 41,
+   "query": "e819344f16cdc875",
+   "cls": "skipped",
+   "reason": "setup: map_view not read"
+  },
+  {
+   "line": 64,
+   "query": "731760c49055c2b0",
+   "cls": "skipped",
+   "reason": "setup: map_view not read"
+  },
+  {
+   "line": 87,
+   "query": "c71721255832b2b0",
+   "cls": "skipped",
+   "reason": "setup: map_view not read"
+  },
+  {
+   "line": 110,
+   "query": "cadbe5d424f197ed",
+   "cls": "skipped",
+   "reason": "setup: variant_view not read"
+  },
+  {
+   "line": 133,
+   "query": "ad7d538a21f19b1a",
+   "cls": "skipped",
+   "reason": "setup: variant_view not read"
+  },
+  {
+   "line": 156,
+   "query": "f63f641d74d5cf6d",
+   "cls": "skipped",
+   "reason": "setup: variant_view not read"
+  },
+  {
+   "line": 179,
+   "query": "3c1346564fa38c18",
+   "cls": "skipped",
+   "reason": "setup: variant_view not read"
+  },
+  {
+   "line": 202,
+   "query": "6a097f8d78d77e4f",
+   "cls": "skipped",
+   "reason": "setup: variant_view not read"
+  },
+  {
+   "line": 225,
+   "query": "b1fb631efcbb252a",
+   "cls": "skipped",
+   "reason": "setup: variant_view not read"
+  },
+  {
+   "line": 248,
+   "query": "41c097d8a34a8b71",
+   "cls": "skipped",
+   "reason": "setup: variant_view not read"
+  }
+ ]
+}

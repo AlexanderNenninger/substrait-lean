@@ -1,0 +1,93 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/collations-aliases.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/collations-aliases.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 13
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 130,
+   "query": "3fad7a42f84b9c60",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 152,
+   "query": "43f309e59c99276c",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 176,
+   "query": "5bc27e71b5c46136",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 200,
+   "query": "e0c98131c7a9a495",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 224,
+   "query": "06e5039a1f1abf5e",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 249,
+   "query": "2d113c85aa317030",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 259,
+   "query": "4d76554c9e9e7e96",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 269,
+   "query": "c066f9252ea6fdf7",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 282,
+   "query": "b41e85927e26a20a",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 295,
+   "query": "30589299cecc1c52",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 318,
+   "query": "51745e342f7cea7c",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 351,
+   "query": "dc9b3c0b0764f550",
+   "cls": "skipped",
+   "reason": "setup: v1 not read"
+  },
+  {
+   "line": 373,
+   "query": "b8e368b90862cc30",
+   "cls": "skipped",
+   "reason": "setup: v1 not read"
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/subquery/in-subquery/in-basic.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/subquery/in-subquery/in-basic.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 2,
+  "skipped": 2
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 27,
+   "query": "04d491cd30dae775",
+   "cls": "refused",
+   "construct": "TUPLE"
+  },
+  {
+   "line": 35,
+   "query": "27c9cf8bf21498b2",
+   "cls": "refused",
+   "construct": "TUPLE"
+  },
+  {
+   "line": 61,
+   "query": "5035b2524ca22f93",
+   "cls": "skipped",
+   "reason": "setup: struct_tab not read"
+  },
+  {
+   "line": 70,
+   "query": "57c5a7ef06996e4e",
+   "cls": "skipped",
+   "reason": "setup: struct_tab not read"
+  }
+ ]
+}

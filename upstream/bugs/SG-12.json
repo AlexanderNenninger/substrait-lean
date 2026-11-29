@@ -1,0 +1,30 @@
+{
+  "id": "SG-12",
+  "project": "sqlglot",
+  "version": "30.22.0",
+  "status": "unverified",
+  "status_note": "Seen on 30.22.0, the release uv.lock pins; not yet checked against the latest release or searched upstream.",
+  "summary": "SQLGlot's parser drops a unary plus: `SELECT + '1'` parses to the bare string literal `'1'`. Spark reads a unary plus over a string as a cast to DOUBLE (`+ '1'` is 1.0), so the tree means another value than Spark gives.",
+  "repro": [
+    "```python\nimport sqlglot\nsqlglot.parse_one(\"SELECT + '1' FROM t\", read=\"spark\").sql(\"spark\")  # \"SELECT '1' FROM t\"\n```",
+    "observed: the plus is gone. Spark 4.3.0 gives 1.0 of type DOUBLE (`typeCoercion/native/promoteStrings.sql.out` L3838)."
+  ],
+  "handling": "The Spark SQL lift refuses a unary plus in the text before parsing (`_check_unary_plus`).",
+  "found_by": "the replay of Spark's golden files through the Spark SQL lift (`results/typeCoercion/native/promoteStrings.sql.out` L3838, #2615)",
+  "issues": [
+    2615
+  ],
+  "files": [
+    "engines/spark/src/sverify_spark/sql.py",
+    "engines/spark/tests/test_sql_lift_spark.py"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-28",
+      "against": {
+        "sqlglot": "30.22.0",
+        "spark": "4.3.0"
+      }
+    }
+  ]
+}

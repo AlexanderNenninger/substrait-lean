@@ -1,0 +1,73 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/postgreSQL/select_having.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/postgreSQL/select_having.sql.out",
+ "summary": {
+  "agree": 2,
+  "disagree": 0,
+  "refused": 8,
+  "skipped": 0
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 90,
+   "query": "ac745caa79a56665",
+   "cls": "refused",
+   "construct": "ORDERED"
+  },
+  {
+   "line": 100,
+   "query": "e185a58438697260",
+   "cls": "refused",
+   "construct": "ORDERED"
+  },
+  {
+   "line": 110,
+   "query": "b83086a3a25b5835",
+   "cls": "refused",
+   "construct": "ORDERED"
+  },
+  {
+   "line": 121,
+   "query": "a79f218eb4076701",
+   "cls": "agree"
+  },
+  {
+   "line": 129,
+   "query": "4e556417a3459875",
+   "cls": "agree"
+  },
+  {
+   "line": 137,
+   "query": "a31be9baba422975",
+   "cls": "refused",
+   "construct": "GROUP BY"
+  },
+  {
+   "line": 156,
+   "query": "254512afa73c0318",
+   "cls": "refused",
+   "construct": "HAVING"
+  },
+  {
+   "line": 179,
+   "query": "0bdc38cf725fe70a",
+   "cls": "refused",
+   "construct": "HAVING"
+  },
+  {
+   "line": 187,
+   "query": "58870b234c4252a7",
+   "cls": "refused",
+   "construct": "HAVING"
+  },
+  {
+   "line": 195,
+   "query": "b3b729cc1ffcf948",
+   "cls": "refused",
+   "construct": "DIV"
+  }
+ ]
+}

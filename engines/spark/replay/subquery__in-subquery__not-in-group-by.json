@@ -1,0 +1,45 @@
+{
+ "spark": "v4.3.0",
+ "source": "https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/subquery/in-subquery/not-in-group-by.sql.out",
+ "license": "Apache-2.0",
+ "file": "results/subquery/in-subquery/not-in-group-by.sql.out",
+ "summary": {
+  "agree": 0,
+  "disagree": 0,
+  "refused": 0,
+  "skipped": 5
+ },
+ "agree_ambiguous": 0,
+ "results": [
+  {
+   "line": 63,
+   "query": "99993e39bcee2ba7",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 77,
+   "query": "76e5dfe402660d08",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 93,
+   "query": "b1e533e12a3d882d",
+   "cls": "skipped",
+   "reason": "setup: t2 not read"
+  },
+  {
+   "line": 110,
+   "query": "51eade73dba1aced",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  },
+  {
+   "line": 128,
+   "query": "9327f9edf4eb310c",
+   "cls": "skipped",
+   "reason": "setup: t1 not read"
+  }
+ ]
+}
