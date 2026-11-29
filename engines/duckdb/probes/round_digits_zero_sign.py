@@ -56,9 +56,8 @@ def main() -> None:
             f"ELSE round({lit(x)}, {k}) END"
         ).fetchone()[0]
         written = con.execute(f"SELECT {d.float_round_to(lit(x), k)}").fetchone()[0]
-        print(
-            f"round({x!r}, {k}): native {show(native)}, zero template {show(zero)}, written {show(written)}"
-        )
+        seen = f"native {show(native)}, zero template {show(zero)}, written {show(written)}"
+        print(f"round({x!r}, {k}): {seen}")
 
 
 if __name__ == "__main__":
