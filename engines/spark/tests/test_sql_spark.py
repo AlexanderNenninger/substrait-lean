@@ -235,6 +235,18 @@ def test_floats(spark):
     for bad in (2.0**63, math.nan, -math.inf):
         with pytest.raises(Exception, match="sverify"):
             one(d.float_to_int(d.float_lit(bad)))
+    # A BIGINT, from the table's `ftoi` and `ftoiOrNull` entries (ruling 290): the raise arm
+    # is typed as the result, so the `CASE` is not widened to DOUBLE.
+    from sverify.sql import lowering
+
+    try_cast = lowering.render(
+        "Substrait.UnFn.ftoiOrNull", ["x"], lambda m, dep: d.raise_(m, dep, "int", "badCast"),
+        d.float_lit, d.int_lit, engine="spark",
+    )  # fmt: skip
+    assert try_cast is not None
+    for sql in (d.float_to_int("x"), try_cast):
+        ty = spark.sql(f"SELECT {sql} AS c FROM (SELECT CAST(1.5 AS DOUBLE) AS x)").schema["c"]
+        assert ty.dataType.simpleString() == "bigint", sql
     # Values stay raw (D31): a computed -0.0 comes out as Spark gives it.
     spark.range(3).selectExpr("CAST(id AS DOUBLE) - 1 AS x").createOrReplaceTempView("signs")
     got = query("SELECT x, (x * -0.0D) FROM signs ORDER BY x")
