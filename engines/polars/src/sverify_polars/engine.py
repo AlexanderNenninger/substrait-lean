@@ -2191,6 +2191,8 @@ class Measure:
     filter: Val | None
     #: `collect`'s order: key, descending, NULLs last.
     sorts: tuple[tuple[Val, bool, bool], ...] = ()
+    #: `concat`'s separator.
+    sep: str = ""
 
     @property
     def vals(self) -> list[Val]:
@@ -2202,6 +2204,8 @@ class Measure:
             return pl.Int64
         if self.fn == "collect":
             return pl.List(materialize(self.arg.dtype))
+        if self.fn == "concat":
+            return pl.String
         if self.fn in ("var_samp", "var_pop", "std_samp", "std_pop"):
             return pl.Float64
         if self.fn in ("dsum", "davg"):
@@ -2223,11 +2227,18 @@ class Measure:
         return a if self.filter is None else pl.when(is_true(self.filter.expr)).then(a)
 
     def result(self, values: pl.Expr) -> pl.Expr:
-        """`ARRAY_AGG`, the one measure without a native aggregation: the
-        group's list of values, NULL for no values (Polars's list is empty).
-        Every other measure is `native`'s."""
-        assert self.fn == "collect", self.fn
-        return pl.when(values.list.len() == 0).then(None).otherwise(values)
+        """`ARRAY_AGG`, `STRING_AGG`, `FIRST` and `LAST`, the measures without
+        a native aggregation, from the group's list of values in their sort
+        order, NULLs dropped (`Measure.eval`): the list, its values joined by
+        the separator, or its first or last value (`AggFn.pick`). NULL for no
+        values (Polars's list is empty). Every other measure is `native`'s."""
+        if self.fn == "first":
+            return values.list.first().cast(self.dtype)
+        if self.fn == "last":
+            return values.list.last().cast(self.dtype)
+        assert self.fn in ("collect", "concat"), self.fn
+        out = values if self.fn == "collect" else values.list.join(self.sep)
+        return pl.when(values.list.len() == 0).then(None).otherwise(out)
 
     def native(self, name: str) -> NativeAgg | None:
         """The measure as Polars's own aggregation of the column `name` (the
@@ -2236,7 +2247,7 @@ class Measure:
         aggregated column `r` of the same name. None for `ARRAY_AGG`, whose
         list `result` reads."""
         v = r = pl.col(name)
-        if self.fn == "collect":
+        if self.fn in _LISTED:
             return None
         if self.distinct:
             # `dedup` by `Value` equality: one zero and one NaN for doubles.
@@ -2346,6 +2357,8 @@ class Measure:
 #: The aggregates whose algorithm the profile states for the streaming engine
 #: only (`sum_order`, `stat_algo`): refused beside a list in one grouping,
 #: which Polars runs on the in-memory engine.
+#: The measures read from the group's list of values (`Measure.result`).
+_LISTED = frozenset({"collect", "concat", "first", "last"})
 _STREAMED_ONLY = frozenset({"fsum", "avg", "var_samp", "var_pop", "std_samp", "std_pop"})
 
 
@@ -3129,12 +3142,18 @@ class Translator:
         an optional `FILTER`."""
         m = j.get("measure", {})
         name = ex.function(m.get("functionReference"))
-        if m.get("sorts") and name != "array_agg":
+        if m.get("sorts") and name not in ("array_agg", "string_agg", "first", "last"):
             raise Unsupported(f"ordered aggregates are not supported: {name}")
         invocation = m.get("invocation", "AGGREGATION_INVOCATION_ALL")
         if invocation not in ("AGGREGATION_INVOCATION_ALL", "AGGREGATION_INVOCATION_DISTINCT"):
             raise Unsupported(f"unsupported aggregate invocation {invocation}")
         args = [a["value"] for a in m.get("arguments", [])]
+        sep = None
+        if name == "string_agg" and len(args) == 2:
+            # A constant separator (`Parse.parseMeasure`, #55).
+            sep = args.pop().get("literal", {}).get("string")
+            if sep is None:
+                raise Unsupported("string_agg needs a constant separator")
         if len(args) != 1:
             raise Unsupported(f"{name} takes one argument in Lean's written form")
         arg = ex(args[0])
@@ -3171,6 +3190,10 @@ class Translator:
             fn = "f" + name
         elif name == "array_agg" and t in (pl.Int64, pl.Float64, pl.String, pl.Boolean):
             fn = "collect"
+        elif name in ("first", "last"):
+            fn = name
+        elif name == "string_agg" and sep is not None and t in (pl.String, pl.Null):
+            fn = "concat"
         elif name in ("bit_and", "bit_or", "bit_xor") and t == pl.Int64:
             fn = name
         if fn is None:
@@ -3180,7 +3203,7 @@ class Translator:
             for s in m.get("sorts", [])
         ]
         distinct = invocation == "AGGREGATION_INVOCATION_DISTINCT"
-        return Measure(fn, arg, distinct, cond, tuple(sorts))
+        return Measure(fn, arg, distinct, cond, tuple(sorts), sep or "")
 
     @staticmethod
     def column(ex: Exprs, j: dict) -> Val:

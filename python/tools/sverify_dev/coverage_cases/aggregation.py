@@ -7,7 +7,6 @@ from ibis import _
 from sverify_dev.coverage_cases._common import (
     DUCKDB_ONLY,
     NO_LISTS_SNOWFLAKE,
-    NO_ORDERED_LISTS,
     NOT_ON_POLARS,
     Case,
     R,
@@ -153,18 +152,18 @@ CASES: list[Case] = [
 
 REFUSED: dict[str, dict[str, str]] = {
     "cov, corr": NOT_ON_POLARS,
-    "first, last ordered": DUCKDB_ONLY,
-    "distinct(on=)": DUCKDB_ONLY,
-    "arbitrary": DUCKDB_ONLY,
-    "group_concat ordered": NOT_ON_POLARS,
-    "group_concat": NOT_ON_POLARS,
+    "first, last ordered": {"snowflake": "Snowflake is out of tree"},
+    "distinct(on=)": {"snowflake": "Snowflake is out of tree"},
+    "arbitrary": {"snowflake": "Snowflake is out of tree"},
+    "group_concat ordered": {"snowflake": "Snowflake is out of tree"},
+    "group_concat": {"snowflake": "Snowflake is out of tree"},
     "median, quantile": DUCKDB_ONLY,
     "mode": DUCKDB_ONLY,
     "mode of an expression": DUCKDB_ONLY,
     "quantile of several": DUCKDB_ONLY,
-    "argmin, argmax": DUCKDB_ONLY,
+    "argmin, argmax": {"snowflake": "Snowflake is out of tree"},
     "collect": NO_LISTS_SNOWFLAKE,
-    "collect ordered": NO_ORDERED_LISTS,
+    "collect ordered": NO_LISTS_SNOWFLAKE,
     "unnest": NO_LISTS_SNOWFLAKE,
     # Snowflake's VAR_SAMP and STDDEV of doubles cancel catastrophically
     # (Snowflake behaviour recorded privately).

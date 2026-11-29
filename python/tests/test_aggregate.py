@@ -644,15 +644,15 @@ def test_first_and_last_follow_their_order(rows):
 
 def test_first_and_last_are_determined_by_a_key():
     """Ties make the choice the engine's, unless the group and order columns
-    contain a key (`Rel.windowsTotal`); other engines refuse it for now (#271)."""
+    contain a key (`Rel.windowsTotal`); DuckDB and Polars give the same pick."""
     expr = P.group_by("k").aggregate(f=P.x.first(order_by=P.o))
     assert not sv.verify(expr).deterministic
     assert sv.verify(expr, requires={"t": [sv.unique("k", "o")]}).deterministic
     con = connect()
-    con.create("t", P.schema(), [(1, "a", 1)])
+    con.create("t", P.schema(), [(1, "a", 2), (1, None, 0), (1, "b", 1)])
     written = written_plan(to_substrait_json(expr))
-    with pytest.raises(Exception, match="see #2540"):
-        run_plan(con, written, "polars")
+    for engine in ("duckdb", "polars"):  # NULLs skipped (`AggFn.pick`)
+        assert run_plan(con, written, engine).to_pylist() == [{"k": 1, "f": "b"}], engine
     # Without an order every row ties: determined only by a key on the group.
     any_row = P.group_by("k").aggregate(f=P.x.first())
     assert not sv.verify(any_row, requires={"t": [sv.unique("k", "o")]}).deterministic
@@ -855,16 +855,15 @@ def test_group_concat_follows_its_order(rows):
 
 def test_group_concat_is_determined_by_a_key():
     """Ties make the order the engine's, unless the group and order columns
-    contain a key (`Rel.windowsTotal`); without `order_by` every row ties, and
-    other engines refuse it for now (#271)."""
+    contain a key (`Rel.windowsTotal`); without `order_by` every row ties."""
     expr = P.group_by("k").aggregate(s=P.x.group_concat(",", order_by=P.o))
     assert not sv.verify(expr).deterministic
     assert sv.verify(expr, requires={"t": [sv.unique("k", "o")]}).deterministic
     con = connect()
-    con.create("t", P.schema(), [(1, "a", 1)])
+    con.create("t", P.schema(), [(1, "a", 2), (1, None, 0), (1, "b", 1)])
     written = written_plan(to_substrait_json(expr))
-    with pytest.raises(Exception, match="see #2540"):
-        run_plan(con, written, "polars")
+    for engine in ("duckdb", "polars"):
+        assert run_plan(con, written, engine).to_pylist() == [{"k": 1, "s": "b,a"}], engine
     unordered = P.group_by("k").aggregate(s=P.x.group_concat(","))
     assert not sv.verify(unordered).deterministic
     assert not sv.verify(unordered, requires={"t": [sv.unique("k", "o")]}).deterministic
@@ -1074,7 +1073,7 @@ def test_the_median_of_doubles_is_open():
 
 @pytest.mark.parametrize(
     "agg",
-    [Q.i.median(), Q.x.quantile(0.5), Q.s.median(), Q.i.mode(), Q.s.argmin(Q.i)],
+    [Q.i.median(), Q.x.quantile(0.5), Q.s.median(), Q.i.mode()],
 )
 def test_quantiles_are_refused_on_other_engines(agg):
     con = connect()

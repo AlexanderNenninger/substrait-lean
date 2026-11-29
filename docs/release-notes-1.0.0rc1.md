@@ -9,7 +9,7 @@ upgrade has to change and the defaults that changed under it.
 
 Sverify 1.0 keeps no deprecated alias. A renamed or removed name raises
 `AttributeError`, `TypeError` or `ImportError`, and the formats Sverify
-reads back read their earlier versions too ([stability.md](stability.md)).
+reads back read their earlier versions too ([Stability in 1.x](stability.md)).
 
 ## Install
 
@@ -127,7 +127,7 @@ expect (`changelog.d/1484-report-verdict.md`). `SinkChange` takes keywords
 ## Formats
 
 Each changed format is bumped once. Sverify reads the earlier versions of
-the formats it reads back ([stability.md, The formats](stability.md#the-formats)).
+the formats it reads back ([Stability in 1.x, The formats](stability.md#the-formats)).
 
 | Format | 0.8.0 | 1.0 | What changed |
 |---|---|---|---|
