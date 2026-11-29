@@ -174,8 +174,8 @@ Over the 137 queries that verify (some only as DOUBLE):
 | snowflake: refused: corr runs on duckdb and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowf | 1 |
 | polars: refused: hexdigest('md5') (SQL md5): Polars has no md5 (polars-string-functions-missing); run it with engine=' | 1 |
 | snowflake: refused: hexdigest('md5') (SQL md5) runs on duckdb and spark only: run it with engine='duckdb' (snowflake does | 1 |
-| polars: refused: group_concat() (SQL string_agg) runs on duckdb only: run it with engine='duckdb' (Polars does not run | 1 |
-| snowflake: refused: group_concat() (SQL string_agg) runs on duckdb only: run it with engine='duckdb' (snowflake does not  | 1 |
+| polars: refused: group_concat() (SQL string_agg) runs on duckdb and spark only: run it with engine='duckdb' (Polars do | 1 |
+| snowflake: refused: group_concat() (SQL string_agg) runs on duckdb and spark only: run it with engine='duckdb' (snowflake | 1 |
 | snowflake: refused: Snowflake window functions need an ORDER BY: run it with engine='duckdb' (Snowflake is out of tree (p | 1 |
 | snowflake: refused: Snowflake has no interval type, so an interval result column is refused: run it with engine='duckdb'  | 1 |
 
