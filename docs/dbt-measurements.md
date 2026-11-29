@@ -10,6 +10,7 @@ uv run python scripts/measure.py jaffle_shop
 uv run python scripts/measure.py calitp
 uv run python scripts/measure.py calitp --types scripts/measure_types/calitp.yml --origins catalog declared
 uv run python scripts/measure.py jaffle_shop --overlay scripts/measure_overlays/jaffle_shop.yml
+uv run python scripts/measure.py jaffle_shop --overlay scripts/measure_overlays/jaffle_shop_no_range.yml
 uv run python scripts/measure.py calitp --types scripts/measure_types/calitp.yml --origins catalog declared --transpile
 ```
 
@@ -98,20 +99,20 @@ A model's preconditions are the tests its direct inputs declare, so a fact about
 
 dbt still runs these 18 tests, and all of them pass, so each assumption holds on the data.
 
-| | As published | With source assumptions |
-|---|---|---|
-| Declared tests | 20 | 38 |
-| Proved | 5 | 22 |
-| The project's own 20 tests, proved | 5 (25%) | 19 (95%) |
-| All declared tests, proved | 5 of 20 (25%) | 22 of 38 (58%) |
-| Test queries skipped | 5 of 20 | 22 of 38 |
-| Test time skipped on DuckDB | 0.29 of 1.45 s | 0.40 of 0.77 s |
+| | As published | With source assumptions | Without the ranges |
+|---|---|---|---|
+| Declared tests | 20 | 38 | 36 |
+| Proved | 5 | 22 | 16 |
+| The project's own 20 tests, proved | 5 (25%) | 19 (95%) | 14 (70%) |
+| All declared tests, proved | 5 of 20 (25%) | 22 of 38 (58%) | 16 of 36 (44%) |
+| Test queries skipped | 5 of 20 | 22 of 38 | 16 of 36 |
+| Test time skipped on DuckDB | 0.29 of 1.45 s | 0.40 of 0.77 s | 0.96 of 2.33 s |
 
 The 8 staging tests (`unique` and `not_null` on each key, `accepted_values` on `status` and `payment_method`) turn proved: each is a rename of the seed column that carries the same test. So does `orders.not_null(customer_id)`, through the test on `stg_orders`. The 13 tests on seeds are dbt's to run, and `sverify_proved` never skips them.
 
 The `orders` amounts (`not_null(amount)` and the four `*_amount` columns) turn proved through the left join: with the relationship declared, every row of `stg_orders` has a match in the per-order payment sums, so the proof reads the join as an inner join (`contract_sound_all_fk`) and the sums are as non-NULL as their terms. Without the `relationships` test they stay open, and the report proposes it (`sv.references`).
 
-The five amount tests need the relationship and the ranges together. With the relationship alone they stay open, which leaves 17 of 38 proved and 14 of the project's own 20 (the count minus those five; this variant was not re-run). The gate reads the relationship-only numbers.
+The five amount tests need the relationship and the ranges together. [`jaffle_shop_no_range.yml`](../dbt/scripts/measure_overlays/jaffle_shop_no_range.yml) is the overlay without the two `accepted_range` tests and the dbt_utils package, measured on 2026-11-29 (dbt 1.12.6, `6c974e67`): the five amounts stay open, which leaves 16 of the 36 declared tests proved and 14 of the project's own 20. The gate reads these relationship-only numbers, and the [launch demo](../dbt/examples/jaffle_shop_ci/README.md) runs this overlay.
 
 The 2 tests that stay open are not checked: `orders.relationships(customer_id)` and `stg_orders.relationships(order_id)`. Sverify-dbt proves no foreign key of a model's result, and dbt runs them.
 

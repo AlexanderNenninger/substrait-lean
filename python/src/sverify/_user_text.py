@@ -456,18 +456,10 @@ def plan_doubles(plans: Any) -> dict[str, str]:
     keeps Lean's six decimals unless `_short_double`'s 2^33 rule applies."""
     found: dict[str, set[float]] = {}
 
-    def walk(x: Any) -> None:
-        if isinstance(x, dict):
-            for k in ("fp64", "i8", "i16", "i32", "i64"):
-                if (v := _number(x.get(k))) is not None:
-                    found.setdefault(f"{abs(v):.6f}", set()).add(abs(v))
-            for y in x.values():
-                walk(y)
-        elif isinstance(x, list):
-            for y in x:
-                walk(y)
-
-    walk(plans)
+    for x in _plan_read.objects(plans):
+        for k in ("fp64", "i8", "i16", "i32", "i64"):
+            if (v := _number(x.get(k))) is not None:
+                found.setdefault(f"{abs(v):.6f}", set()).add(abs(v))
     return {k: repr(next(iter(v))) for k, v in found.items() if len(v) == 1}
 
 
