@@ -1,0 +1,84 @@
+{
+  "polars": "py-2.1.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_drop.py",
+  "license": "MIT",
+  "module": "operations__test_drop",
+  "summary": {
+    "agree": 6,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 0,
+    "unproved": 0,
+    "skipped": 11
+  },
+  "results": {
+    "test_drop": {
+      "outcome": "agree",
+      "collects": 4
+    },
+    "test_drop_columns": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_drop_explode_6641": {
+      "outcome": "skipped",
+      "reason": "translator: MapFunction Explode"
+    },
+    "test_drop_invalid_selector_19023": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_drop_nan_ignore_null_3525": {
+      "outcome": "skipped",
+      "reason": "translator: Function DropNans"
+    },
+    "test_drop_nans[False]": {
+      "outcome": "skipped",
+      "reason": "translator: Selector"
+    },
+    "test_drop_nans[True]": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_drop_nans_empty_subset": {
+      "outcome": "skipped",
+      "reason": "translator: Selector"
+    },
+    "test_drop_nulls[foo]": {
+      "outcome": "skipped",
+      "reason": "translator: Selector"
+    },
+    "test_drop_nulls[subset1]": {
+      "outcome": "skipped",
+      "reason": "translator: Selector"
+    },
+    "test_drop_nulls[subset2]": {
+      "outcome": "skipped",
+      "reason": "translator: Selector"
+    },
+    "test_drop_nulls_empty_subset": {
+      "outcome": "skipped",
+      "reason": "translator: Selector"
+    },
+    "test_drop_nulls_lazy": {
+      "outcome": "agree",
+      "collects": 4
+    },
+    "test_drop_nulls_misc": {
+      "outcome": "skipped",
+      "reason": "translator: Function DropNulls"
+    },
+    "test_drop_regex_14069": {
+      "outcome": "skipped",
+      "reason": "translator: Selector Union"
+    },
+    "test_drop_strict": {
+      "outcome": "agree",
+      "collects": 4
+    },
+    "test_drop_without_parameters": {
+      "outcome": "agree",
+      "collects": 3
+    }
+  }
+}

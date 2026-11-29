@@ -1,0 +1,24 @@
+{
+  "polars": "py-2.1.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_diff.py",
+  "license": "MIT",
+  "module": "operations__test_diff",
+  "summary": {
+    "agree": 0,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 0,
+    "unproved": 0,
+    "skipped": 2
+  },
+  "results": {
+    "test_diff_duration_dtype": {
+      "outcome": "skipped",
+      "reason": "translator: Function Diff"
+    },
+    "test_diff_scalarity": {
+      "outcome": "skipped",
+      "reason": "raises"
+    }
+  }
+}

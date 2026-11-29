@@ -708,6 +708,17 @@ def tod_runs(
     return {"lean": lean_values(json.dumps(plan))} | {e: runs[e]() for e in engines}
 
 
+@pytest.mark.parametrize("fmt", ["%%", "x", "", "%% x %%"])
+def test_a_format_without_a_field_is_null_for_a_null_timestamp(fmt):
+    """A format that reads no part of the timestamp is its text, and NULL for a NULL
+    timestamp, as the reference has every `strftime` (#2837): the SQL writers rendered
+    it as a constant."""
+    text = fmt.replace("%%", "%")
+    runs = tod_runs(R_TS.select(s=R_TS.ts.strftime(fmt)), [None, 0])
+    for engine, got in runs.items():
+        assert sorted(got, key=repr) == sorted([(None,), (text,)], key=repr), engine
+
+
 #: Within the reference's timestamps (D32).
 in_range = st.one_of(edges.filter(lambda v: TS_MIN <= v <= TS_MAX), st.integers(TS_MIN, TS_MAX))
 
