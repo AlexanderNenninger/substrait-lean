@@ -685,6 +685,16 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
         name: {col: _sql_type(s, t) for col, t in schema.items()}
         for name, schema in schemas.items()
     }
+    # `qualify` fails on a semi or anti join's USING key named without its table (SG-13),
+    # after it rewrites the join: found first.
+    semi = next(
+        (
+            j
+            for j in tree.find_all(sge.Join)
+            if (j.kind or "").upper() in ("SEMI", "ANTI") and j.args.get("using")
+        ),
+        None,
+    )
     try:
         tree = qualify(
             tree,
@@ -705,6 +715,14 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
             f"cannot resolve the SQL's names: {message}",
             hint="check the table and column names against the schemas you declared" + close,
             construct="NAME RESOLUTION",
+        ) from e
+    except ValueError as e:
+        if semi is None:
+            raise
+        raise Unsupported(
+            f"{semi.kind.upper()} JOIN … USING with its key unqualified is not supported yet; "
+            "write it with ON a.k = b.k",
+            construct="JOIN USING",
         ) from e
     if not isinstance(tree, sge.Select | sge.SetOperation):
         raise Unsupported(_ONLY_SELECT.format(type(tree).__name__), construct=_keywords(tree))
@@ -3281,19 +3299,11 @@ def _check_using_stars(tree: Any) -> None:
     out of the right table's, and `*` over a further join drops that join's
     columns of an earlier key's name, where DuckDB and Spark keep both. A
     `*` over a chain the engines and `qualify` read alike still lifts
-    (`_star_chain_kept`). Refuse a semi or anti join with USING too:
-    `qualify` fails on it (SG-13)."""
+    (`_star_chain_kept`)."""
     for node in tree.find_all(sge.Select):
         joins = node.args.get("joins") or []
         if not any(j.args.get("using") or j.method.upper() == "NATURAL" for j in joins):
             continue
-        for j in joins:
-            if (j.kind or "").upper() in ("SEMI", "ANTI") and j.args.get("using"):
-                raise Unsupported(
-                    f"{j.kind.upper()} JOIN … USING is not supported yet; "
-                    "write it with ON a.k = b.k",
-                    construct="JOIN USING",
-                )
         for e in node.expressions:
             qualified = isinstance(e, sge.Column) and isinstance(e.this, sge.Star) and e.table
             if qualified or (isinstance(e, sge.Star) and not _star_chain_kept(joins)):
