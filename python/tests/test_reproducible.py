@@ -220,14 +220,16 @@ def test_deterministic_is_gone():
 
 def test_a_min_of_doubles_reruns_up_to_the_zeros_sign(con) -> None:
     """`MIN` keeps the first of two equal zeros (spark-zero-order, polars-zero-order), so two
-    runs agree up to the zero's sign. On Polars the realization writes `one_zero` under a lens
-    that reads zero signs, and every run then gives one zero; Spark's row has no shim."""
+    runs agree up to the zero's sign. Under a lens that reads zero signs (and not the class's
+    members, which `sv.equivalent()`'s exact doubles would refuse first), the realization on
+    Polars writes `one_zero`, and every run gives one zero; Spark's row has no shim."""
     t = con.table("t")
     report = sv.verify(t.group_by("k").aggregate(m=t.x.min()))
-    polars = routes.choose(report, "polars", reproducible=sv.equivalent())
+    signs = sv.equivalent(floats="plan")
+    polars = routes.choose(report, "polars", reproducible=signs)
     assert polars.taken == "translated", polars.why
     assert any("one_zero" in s for s in polars.shims)
-    spark = routes.choose(report, "spark", reproducible=sv.equivalent())
+    spark = routes.choose(report, "spark", reproducible=signs)
     assert spark.refused and "agg.order's zero_sign" in spark.why
     assert routes.choose(report, "spark", reproducible=PLAN_BOUND).taken == "translated"
 
@@ -244,12 +246,13 @@ def test_a_min_of_integers_reads_no_zero_sign(con) -> None:
 
 def test_a_window_sum_reruns_within_the_plans_bound(con) -> None:
     """DuckDB adds a whole-partition frame's per-thread partials (duckdb-window-sum-order):
-    two runs agree within the plan's bound, which a window sum has none of, so exact doubles
-    are refused and the sinks' default is met."""
-    import ibis
-
+    two runs agree within the plan's bound, which exact doubles don't meet, so they are
+    refused and the sinks' default is met."""
     t = con.table("t")
-    report = sv.verify(t.mutate(s=t.x.sum().over(ibis.window(group_by="k"))))
+    report = sv.verify(
+        t.mutate(s=t.x.sum().over(ibis.window(group_by="k"))),
+        requires={"t": [_.x.between(0, 1e6), sv.max_rows(1_000_000)]},
+    )
     exact = routes.choose(report, "duckdb", reproducible=sv.equivalent())
     assert exact.refused and "window_sum_algo" in exact.why
     assert not any(

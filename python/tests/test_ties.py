@@ -20,6 +20,7 @@ import sverify as sv
 from sverify import routes
 from sverify.engine import connect, run_plan
 from sverify.ibis_substrait import to_substrait_json
+from sverify.observation import PLAN_BOUND
 from sverify.routes import RouteError
 from sverify.testing import allows_rows, inline_tables, lean_choices
 
@@ -336,7 +337,7 @@ def test_a_class_pick_reruns_under_the_default_and_not_under_exact_zeros(expr):
     # default keeps `zeros` as one: no row may refuse the default on its zeros
     # (Fable's ruling on #1642, item 3).
     for engine in ("duckdb", "polars", "spark"):
-        problems, _ = routes.reproducibility(report, engine, sv.equivalent(floats="plan"))
+        problems, _ = routes.reproducibility(report, engine, PLAN_BOUND)
         assert not [p for p in problems if "zeros" in p or "class of doubles" in p], engine
     r = routes.choose(report, "duckdb", reproducible=sv.equivalent())
     assert r.refused and "reads the members of a class of doubles" in r.why
