@@ -117,3 +117,17 @@ def test_a_refusal_with_no_installed_engine_names_an_exit(monkeypatch):
     text = _support.refusal("regexp_extract", "duckdb")
     assert "no installed engine runs it" in text
     assert "rewrite the step" in text and "pip install" not in text
+
+
+def test_a_window_runs_where_its_engine_lists_it():
+    """`group_concat` runs on Polars, and over a window only on DuckDB and Spark (#2540)."""
+    window = plan("string_agg", "windowFunction")
+    with pytest.raises(
+        Unsupported,
+        match=r"^group_concat\(\) over a window \(SQL string_agg OVER\) "
+        r"runs on duckdb and spark only: ",
+    ):
+        _support.check(window, "polars", Unsupported)
+    for engine in ("duckdb", "spark"):
+        _support.check(window, engine, Unsupported)
+    _support.check(plan("string_agg", "measure"), "polars", Unsupported)
