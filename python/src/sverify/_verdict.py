@@ -90,7 +90,7 @@ def verdict(
         _generated_proofs=generated_proofs(),
         _contract=dict(request),
         _transfer=(out.get("transfer") or {}).get("failures") if semantics == "substrait" else None,
-        meaning=Meaning.from_json(out.get("meaning")),
+        meaning=Meaning._from_json(out.get("meaning")),
         engine_version=probed_version(semantics),
         **context,
     )

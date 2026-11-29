@@ -157,7 +157,7 @@ class Meaning:
     leaves the postconditions unproved under the profile."""
 
     @classmethod
-    def from_json(cls, j: Mapping[str, Any] | None) -> Meaning | None:
+    def _from_json(cls, j: Mapping[str, Any] | None) -> Meaning | None:
         if not j:
             return None
         opts = j.get("options") or []
