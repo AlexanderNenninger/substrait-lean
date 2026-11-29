@@ -84,18 +84,19 @@ def round_digits(engine: str) -> int | None:
     return None if d is None else int(d)
 
 
+def entry(engine: str, fn: str, **params: Any) -> Json | None:
+    """One lowering table entry's template, as the checker writes it (`--entry`): the
+    function by its export name, with its parameters for those that take one (`substr`'s
+    `n` and `wrap`, `froundTo`'s `d`, `dtrunc`'s and `dround`'s `k`); None where the table
+    has no entry. Read once per request (`_entry`), so a writer renders the proved template
+    and rebuilds none of its own."""
+    return _entry(json.dumps({"engine": engine, "fn": fn, "params": params}, sort_keys=True))
+
+
 @functools.cache
-def polars_substr_entry(n: int | None, wrap: bool) -> Json | None:
-    """Polars's `substring` entry at a constant length `n` and start rule, as the checker
-    writes it (`--polars-substr-entry`, `Polars.substrEntry`, ruling 286 B), read once per
-    length; None where the entry refuses the length."""
-    arg = f"{'none' if n is None else n},{'true' if wrap else 'false'}"
+def _entry(request: str) -> Json | None:
     out = subprocess.run(
-        [str(checker_path()), "--polars-substr-entry"],
-        input=arg,
-        capture_output=True,
-        text=True,
-        check=True,
+        [str(checker_path()), "--entry"], input=request, capture_output=True, text=True, check=True
     ).stdout
     return json.loads(out)
 

@@ -123,7 +123,7 @@ def substr_template(n: int | None, wrap: bool) -> Json | None:
     rule `wrap` as the checker writes it (ruling 286 B); None where it refuses."""
     from sverify.sql import lowering as table_export
 
-    return table_export.polars_substr_entry(n, wrap)
+    return table_export.entry("polars", "Substrait.BinFn.substr", n=n, wrap=wrap)
 
 
 #: A row condition, and Polars's for "every row".

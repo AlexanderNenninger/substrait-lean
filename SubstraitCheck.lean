@@ -510,22 +510,55 @@ def planMode (flag : String) (group : Group) (help : String) (mode : Plan → IO
     Flag (String → IO UInt32) :=
   { flag, group, arg := "<plan.json>", help, run := onPlan mode }
 
-/-- `--polars-substr-entry < "<n|none>,<true|false>"`: Polars's `substring` entry
-(`Polars.substrEntry`, ruling 286 B) at a constant length and start rule, as JSON, or
-`null` where it refuses. The writer renders this template; it does not rebuild it. -/
-def polarsSubstrEntry : IO UInt32 := do
-  let arg := (← (← IO.getStdin).getLine).trimAscii.toString
-  match arg.splitOn "," with
-  | [ns, ws] =>
-    let n : Option (Option Nat) := if ns == "none" then some none else ns.toNat?.map some
-    match n, ws with
-    | some n, "true" | some n, "false" =>
-      let j := match Polars.substrEntry n (ws == "true") with
-        | some e => LoweringExport.exprJson e.tmpl
-        | none => Lean.Json.null
-      IO.println j.compress; return 0
-    | _, _ => IO.eprintln s!"error: expected <n|none>,<true|false>, got {arg}"; return 2
-  | _ => IO.eprintln s!"error: expected <n|none>,<true|false>, got {arg}"; return 2
+/-- A table entry's template as JSON, or `null` where the table has none. -/
+def entryJsonUn {p : Profile} (L : Lowering p) (f : UnFn) : Lean.Json :=
+  ((L.un f).map fun e => LoweringExport.exprJson e.tmpl).getD Lean.Json.null
+
+def entryJsonBin {p : Profile} (L : Lowering p) (f : BinFn) : Lean.Json :=
+  ((L.bin f).map fun e => LoweringExport.exprJson e.tmpl).getD Lean.Json.null
+
+/-- `--entry < {"engine", "fn", "params"}`: one table entry's template, as the writers
+render it, so that no writer rebuilds a template of its own (one source of truth). `fn` is
+the export's name (`LoweringExport.unName`, `binName`); the functions with an infinite
+parameter take it from `params`: `substr` `{"n", "wrap"}`, `froundTo` `{"d"}`, `dtrunc` and
+`dround` `{"k"}`. Prints `null` where the table has no entry. -/
+def entryRequest : IO UInt32 := do
+  let input ← (← IO.getStdin).readToEnd
+  let fail (m : String) : IO UInt32 := do IO.eprintln s!"error: --entry: {m}"; return 2
+  match Lean.Json.parse input with
+  | .error e => fail e
+  | .ok j =>
+    let engine := (j.getObjValAs? String "engine").toOption.getD ""
+    let fn := (j.getObjValAs? String "fn").toOption.getD ""
+    let ps := (j.getObjVal? "params").toOption.getD (Lean.Json.mkObj [])
+    let nat (k : String) : Option Nat := (ps.getObjValAs? Nat k).toOption
+    let int (k : String) : Option Int := (ps.getObjValAs? Int k).toOption
+    let un? : Option UnFn := match fn with
+      | "Substrait.UnFn.froundTo" => (int "d").map UnFn.froundTo
+      | "Substrait.UnFn.dtrunc" => (nat "k").map UnFn.dtrunc
+      | "Substrait.UnFn.dround" => (nat "k").map UnFn.dround
+      | _ => LoweringExport.unFns.find? (LoweringExport.unName · == fn)
+    let bin? : Option BinFn := match fn with
+      | "Substrait.BinFn.substr" =>
+        let n : Option (Option Nat) := match ps.getObjVal? "n" with
+          | .ok .null => some none
+          | .ok v => (v.getNat?).toOption.map some
+          | .error _ => none
+        match n, (ps.getObjValAs? Bool "wrap").toOption with
+        | some n, some w => some (.substr n w)
+        | _, _ => none
+      | _ => LoweringExport.binFns.find? (LoweringExport.binName · == fn)
+    let out? : Option Lean.Json := match engine, un?, bin? with
+      | "duckdb", some f, _ => some (entryJsonUn Lowering.duckdb f)
+      | "duckdb", _, some f => some (entryJsonBin Lowering.duckdb f)
+      | "polars", some f, _ => some (entryJsonUn Lowering.polars f)
+      | "polars", _, some f => some (entryJsonBin Lowering.polars f)
+      | "spark", some f, _ => some (entryJsonUn Lowering.spark f)
+      | "spark", _, some f => some (entryJsonBin Lowering.spark f)
+      | _, _, _ => none
+    match out? with
+    | some o => IO.println o.compress; return 0
+    | none => fail s!"no engine or function for {input.trimAscii.toString}"
 
 /-- The modes that read an input: from the file named after the flag, or as a
 `--serve` request. The default check's flag is empty. -/
@@ -653,9 +686,9 @@ def commands (entries : List EngineEntry) : List (Flag (Unit → IO UInt32)) :=
   [{ flag := "--serve", group := .serve,
      help := "answer requests for the modes above on stdin, one process for many plans",
      run := fun _ => serve es },
-   { flag := "--polars-substr-entry", group := .tables, arg := "< n,wrap",
-     help := "Polars's substring entry at a length and start rule, as JSON (null where it refuses)",
-     run := fun _ => polarsSubstrEntry },
+   { flag := "--entry", group := .tables, arg := "< request.json",
+     help := "one lowering table's entry, {\"engine\", \"fn\", \"params\"} in, its template as JSON out (null where there is none)",
+     run := fun _ => entryRequest },
    { flag := "--transfer", group := .serve, arg := "< report.json",
      help := "the option-wise transfer check on a dependency report (#444)",
      run := fun _ => do
