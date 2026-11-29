@@ -2,7 +2,7 @@
 
 <!-- Generated from `bugs/*.json` by `python -m sverify_dev.bugs --write`. -->
 
-Sverify's upstream ledger holds 136 entries ([README](README.md)). 44 are bugs to report: each reproduces on the version named, and no upstream issue reports it. Each entry has the repro, what was searched and how sverify handles it. The `upstream-report` skill drafts the issue.
+Sverify's upstream ledger holds 139 entries ([README](README.md)). 46 are bugs to report: each reproduces on the version named, and no upstream issue reports it. Each entry has the repro, what was searched and how sverify handles it. The `upstream-report` skill drafts the issue.
 
 ## To report
 
@@ -31,6 +31,8 @@ Sverify's upstream ledger holds 136 entries ([README](README.md)). 44 are bugs t
 | [SP-6](bugs/SP-6.json) | Spark | `to_timestamp` past the microsecond range raises a bare `ArithmeticException` | pyspark 4.3.0 (2026-11-07) |
 | [SP-7](bugs/SP-7.json) | Spark | `TIMESTAMP_SECONDS` of a decimal with more than six fractional digits raises a bare `Rounding necessary` | pyspark 4.3.0 (2026-11-07) |
 | [SP-9](bugs/SP-9.json) | Spark | `upper` and `lower` of a UTF8_BINARY string follow the JVM's default locale | pyspark 4.3.0, openjdk 21.0.13 (2026-11-18) |
+| [SP-10](bugs/SP-10.json) | Spark | ANSI `CAST` and `try_cast` of the double 2^63 to `BIGINT` give 9223372036854775807 instead of raising or NULL | pyspark 4.3.0, openjdk 21 (2026-11-29) |
+| [SP-11](bugs/SP-11.json) | Spark | Decimal comparisons whose common type passes 38 digits round an operand: `2 = 1.5` is true | pyspark 4.3.0, openjdk 21 (2026-11-29) |
 | [SG-8](bugs/SG-8.json) | SQLGlot | DuckDB: `INTERVAL '1 day ago'` loses `ago` and reads as a positive interval | sqlglot 30.30.0, sqlglot main b99f5d58b1 (2026-11-07) |
 | [SG-9](bugs/SG-9.json) | SQLGlot | DuckDB: `agg(x) EXPORT_STATE` parses as the column alias `EXPORT_STATE` | sqlglot 30.30.0, sqlglot main b99f5d58b1 (2026-11-07) |
 | [IB-1](bugs/IB-1.json) | Ibis | Every `execute()` warns: Ibis reads pandas's deprecated `future.infer_string` | ibis-framework 12.0.0, ibis main 6d40f963, duckdb 2.0.0, pandas 3.1.1 (2026-11-07) |
@@ -112,13 +114,13 @@ What was reported upstream and where it stands, with how sverify handles each.
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | DuckDB | 8 | 3 | 7 | 1 | 1 | 0 | 3 | 23 |
 | Polars | 9 | 0 | 0 | 4 | 3 | 0 | 7 | 23 |
-| Spark | 6 | 2 | 0 | 0 | 0 | 0 | 1 | 9 |
-| SQLGlot | 2 | 0 | 7 | 0 | 1 | 0 | 7 | 17 |
+| Spark | 8 | 2 | 0 | 0 | 0 | 0 | 1 | 11 |
+| SQLGlot | 2 | 0 | 7 | 0 | 1 | 0 | 8 | 18 |
 | Ibis | 9 | 0 | 0 | 4 | 0 | 0 | 2 | 15 |
 | delta-rs | 2 | 1 | 0 | 1 | 0 | 0 | 1 | 5 |
 | DataFusion | 5 | 5 | 6 | 3 | 5 | 0 | 1 | 25 |
 | Substrait | 3 | 0 | 0 | 1 | 0 | 15 | 0 | 19 |
-| total | 44 | 11 | 20 | 14 | 10 | 15 | 22 | 136 |
+| total | 46 | 11 | 20 | 14 | 10 | 15 | 23 | 139 |
 
 The classes:
 
