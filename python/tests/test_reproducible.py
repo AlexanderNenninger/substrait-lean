@@ -220,15 +220,20 @@ def test_deterministic_is_gone():
 
 def test_a_min_of_doubles_reruns_up_to_the_zeros_sign(con) -> None:
     """`MIN` keeps the first of two equal zeros (spark-zero-order, polars-zero-order), so two
-    runs agree up to the zero's sign. Under a lens that reads zero signs (and not the class's
-    members, which `sv.equivalent()`'s exact doubles would refuse first), the realization on
-    Polars writes `one_zero`, and every run gives one zero; Spark's row has no shim."""
+    runs agree up to the zero's sign, which a lens reading zero signs refuses (and not the
+    class's members, which `sv.equivalent()`'s exact doubles would refuse first). On Polars the
+    realization writes `one_zero` where the postcondition reads zero signs, and every run then
+    gives one zero; a rerun's lenses alone write no shim. Spark's row has no shim."""
     t = con.table("t")
-    report = sv.verify(t.group_by("k").aggregate(m=t.x.min()))
+    expr = t.group_by("k").aggregate(m=t.x.min())
     signs = sv.equivalent(floats="plan")
+    report = sv.verify(expr)
     polars = routes.choose(report, "polars", reproducible=signs)
-    assert polars.taken == "translated", polars.why
-    assert any("one_zero" in s for s in polars.shims)
+    assert polars.refused and "agg.order's zero_sign" in polars.why
+    assert not any("one_zero" in s for s in routes.choose(report, "polars").shims)
+    shimmed = routes.choose(sv.verify(expr, ensures=[signs]), "polars", reproducible=signs)
+    assert shimmed.taken == "translated", shimmed.why
+    assert any("one_zero" in s for s in shimmed.shims)
     spark = routes.choose(report, "spark", reproducible=signs)
     assert spark.refused and "agg.order's zero_sign" in spark.why
     assert routes.choose(report, "spark", reproducible=PLAN_BOUND).taken == "translated"
