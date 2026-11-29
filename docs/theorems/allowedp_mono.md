@@ -71,8 +71,9 @@ for engine in ("polars", "spark"):
 ```
 
 `ROUND(x, 2)` of a double reads `rounding`, where DuckDB rounds halves away from
-zero and Polars to even. Polars's choices are not within DuckDB's there, so the
-transfer is refused:
+zero ([duckdb-R15-round](../../engines/duckdb/facts/duckdb-R15-round.json)) and Polars to
+even ([polars-round](../../engines/polars/facts/polars-round.json)). Polars's choices are
+not within DuckDB's there, so the transfer is refused:
 
 ```python
 rounded = sv.verify(orders.select("id", r=orders.amount.round(2)), semantics="duckdb")

@@ -332,8 +332,10 @@ every sink.
 across only where Polars's choices are within DuckDB's on every option the
 plan reads (the checker's transfer check, proved in [proved-theorems.md](proved-theorems.md)), and
 names the options and facts where they are not. `ROUND(x, 2)` of a double reads
-`rounding`, where DuckDB rounds halves away from zero and Polars to even, so a
-rounded column fails the transfer check:
+`rounding`, where DuckDB rounds halves away from zero
+([duckdb-R15-round](../engines/duckdb/facts/duckdb-R15-round.json)) and Polars to even
+([polars-round](../engines/polars/facts/polars-round.json)), so a rounded column fails
+the transfer check:
 
 ```python
 t = con.table("orders")
