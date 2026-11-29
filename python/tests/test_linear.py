@@ -308,10 +308,10 @@ def test_inserts_merge_and_deletes_recompute_only_their_groups(monkeypatch):
     keys = []
     real = incremental.run_plan_on
 
-    def spy(con, plan, *a):
+    def spy(con, plan, *a, **k):
         if plan == regroup:
             keys.append(sorted(con.get(f"{view(node).name}$keys").to_pylist(), key=str))
-        return real(con, plan, *a)
+        return real(con, plan, *a, **k)
 
     monkeypatch.setattr(incremental, "run_plan_on", spy)
     # Only inserts: every group merges, the input is not read.

@@ -2601,6 +2601,10 @@ class ViewContract:
     a class (`Report.deterministic`): the model of each engine holds the same
     rows of it (that it matches the engine rests on tests,
     `docs/trusted-base.md`). False where no single report speaks for the view."""
+    rows: Literal["sequence", "multiset"] = "multiset"
+    """What the report's observation reads of the rows (`Report._rows`): their
+    order only under a `rows="sequence"` lens. Where no single report speaks
+    for the view, the view's state is the observation: a bag."""
 
 
 def view_contract(expr: ir.Table) -> ViewContract:
@@ -2640,6 +2644,7 @@ def view_contract(expr: ir.Table) -> ViewContract:
         {t: {lab: set(ps) for lab, ps in by.items()} for t, by in policies.items()},
         profile=prov.report.semantics if prov else "portable",
         deterministic=bool(prov and prov.report.deterministic),
+        rows=prov.report._rows if prov else "multiset",
     )
 
 

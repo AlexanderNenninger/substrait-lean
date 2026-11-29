@@ -196,6 +196,31 @@ def test_written_typed_null_beside_a_bound_projection(cast, neg):
     assert not finding(sql, "engines", {"t": [T_ROW]})
 
 
+#: The nightly fuzz's shapes of #2764: the source plan projects `(- d)` on its
+#: own, and the writer binds `(d + d)` in a projection between that one and
+#: the typed NULL's.
+_NULL_OVER_TWO_PROJECTIONS = [
+    "SELECT DISTINCT b AS c0, CAST(NULL AS BOOLEAN) AS c1, ((- d) + (d + d)) AS c2 FROM t AS q",
+    "SELECT DISTINCT b AS c0, CAST(NULL AS DOUBLE) AS c1, ((- d) + (d + d)) AS c2 FROM t AS q"
+    " ORDER BY c0, c1, c2",
+    "SELECT DISTINCT CAST(NULL AS DOUBLE) AS c0, ((- d) + (d + d)) AS c1 FROM t AS q"
+    " ORDER BY c0, c1",
+    "SELECT CAST(NULL AS DOUBLE) AS c0, (abs(d) + (d + d)) AS c1 FROM t AS q",
+    "SELECT CAST(NULL AS BIGINT) AS c0, ((d * 2) + (d + d)) AS c1 FROM t AS q",
+]
+
+
+@pytest.mark.parametrize("engine", fuzz.ENGINES)
+@pytest.mark.parametrize("rows", [[], [T_ROW]], ids=["empty", "row"])
+@pytest.mark.parametrize("sql", _NULL_OVER_TWO_PROJECTIONS)
+def test_written_typed_null_above_two_projections(sql, rows, engine):
+    """#2764: a typed NULL keeps its declared type where the writer binds a
+    nested call in a projection between the NULL's and one of the source
+    plan's own: the declared kinds are looked up at each level of unbinding."""
+    found = finding(sql, "engines", {"t": rows})
+    assert not [f for f in found if f.oracle.endswith(f":{engine}")]
+
+
 def test_written_not_null_condition_takes_the_else_branch():
     """#2103: `NOT NULL` is NULL, not TRUE, so a CASE on it takes ELSE."""
     for sql in (

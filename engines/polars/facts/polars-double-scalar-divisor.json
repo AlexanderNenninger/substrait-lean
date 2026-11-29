@@ -258,6 +258,20 @@
         }
       ],
       "notes": "From the reverse pass's check of PL-3, which this fact records."
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "session templates-opus (#2586)",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/round_digits_range.py",
+          "note": "x / m on 3,287 doubles for m = 10, 1e5, 1e22, 1e100, 1e308, in-memory and streaming: pl.lit(m), pl.when(...).then(pl.lit(m)).otherwise(pl.lit(m)) and pl.repeat(m, pl.len()) differ from IEEE's x / m on 671 to 1,692 inputs; pl.col('x') * 0 + m differs on none."
+        }
+      ],
+      "notes": [
+        "Polars 2.1.0 (Python), macOS arm64. A divisor computed from a column, `x * 0 + m`, is not folded to a scalar, so Polars divides; it is NaN where x is ±inf or NaN."
+      ]
     }
   ]
 }
