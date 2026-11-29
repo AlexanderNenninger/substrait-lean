@@ -1537,7 +1537,7 @@ to NFC or case, and timestamps equal up to a unit are not classes.
 `Rel.eval` picks one member (D31's raw values; D75 under rounding and
 `abs`); that choice is the model's, not a promise. A function that tells
 members apart (IEEE division's divisor, `power`'s base at a negative
-exponent, `atan2`'s arguments) allows the result for each member, and D48
+exponent, `atan2`'s first argument) allows the result for each member, and D48
 reports such a plan as not class-determined. A `#guard` over the reference's
 function table lists these readers and their argument positions.
 
@@ -1569,7 +1569,7 @@ order. The class level is `Rel.detClass` (`check_class_determined_sound`):
 every allowed result is `Rel.eval`'s up to row order and `Row.canon`. A plan
 where an expression reads a picked value and can tell the members apart
 (IEEE division's divisor, `power`'s base at a negative exponent, `atan2`'s
-arguments: the readers D47's amended rule 1 names and its `#guard` lists) is not
+first argument: the readers D47's amended rule 1 names and its `#guard` lists) is not
 determined at the class level, and the report names the expression.
 
 Tie order, tie picks and an unordered `FETCH` are open at both levels
