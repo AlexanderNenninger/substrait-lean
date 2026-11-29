@@ -95,6 +95,7 @@ def schemaBin? (f : BinFn) : Option Tm :=
 
 /-- DuckDB's schemas, for `generate_lowering`. -/
 def duckdbSchemas : Schemas :=
-  { un := schema?, bin := schemaBin?, entries := [(``UnFn.dtrunc, ``Lowering.dtruncEntry)] }
+  { un := schema?, bin := schemaBin?, entries := [(``UnFn.dtrunc, ``Lowering.dtruncEntry),
+    (``UnFn.froundTo, ``Lowering.froundToEntry)] }
 
 end Substrait.LoweringSearch
