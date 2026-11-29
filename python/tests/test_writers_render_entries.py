@@ -50,3 +50,13 @@ def test_the_scan_sees_a_built_template(tmp_path):
     p = tmp_path / "w.py"
     p.write_text('t = {"if": {"fn": "lt", "args": [x, z]}, "then": z, "else": r}\n')
     assert built_nodes(p) == [1, 1]
+
+
+def test_dtrunc_says_how_it_renders():
+    # The variant is data on the entry (`Lowering.dtruncJson`, ruling 284 V4), not a shape the
+    # writer recognises.
+    from sverify.sql import lowering
+
+    t = lowering.entry("duckdb", "Substrait.UnFn.dtrunc", k=2)
+    assert t["args"][0]["renders"] == "trunc"
+    assert lowering.render_dtrunc("x", "BIGINT") == "CAST(trunc(x) AS BIGINT)"

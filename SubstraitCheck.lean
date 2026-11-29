@@ -561,6 +561,8 @@ def entryRequest (input : String) : IO UInt32 := do
         | _, _ => none
       | _ => LoweringExport.binFns.find? (LoweringExport.binName · == fn)
     let out? : Option Lean.Json := match engine, un?, bin? with
+      -- The variant DuckDB's writer renders, as data on the entry (`Lowering.dtruncJson`).
+      | "duckdb", some (.dtrunc k), _ => some (Lowering.dtruncJson k)
       | "duckdb", some f, _ => some (entryJsonUn Lowering.duckdb f)
       | "duckdb", _, some f => some (entryJsonBin Lowering.duckdb f)
       | "polars", some f, _ => some (entryJsonUn Lowering.polars f)

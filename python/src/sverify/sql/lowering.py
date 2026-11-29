@@ -284,10 +284,10 @@ def render_template(
             last = go(t)
             return f"(CASE {' '.join(whens)} ELSE {last} END)" if whens else last
         name = t["fn"]
-        if name == "Substrait.UnFn.dtrunc" and _is_trunc(t["args"][0], t["k"]):
-            # `dtrunc k (x − x % 10ᵏ)`: the argument is DuckDB's `trunc(x)` of a decimal
-            # of scale `k` (duckdb-decimal-trunc, ruling 284 as amended), cast to a HUGEINT
-            # unless `call` names the width.
+        if name == "Substrait.UnFn.dtrunc" and t["args"][0].get("renders") == "trunc":
+            # The entry marks its argument `x − x % 10ᵏ` as DuckDB's `trunc(x)`
+            # (`Lowering.dtruncJson`, duckdb-decimal-trunc, ruling 284 V4 as amended), cast
+            # to a HUGEINT unless `call` names the width.
             xs = [f"trunc({go(t['args'][0]['args'][0])})"]
             return (call(name, xs) if call is not None else None) or _hugeint(xs[0])
         xs = [go(a) for a in t["args"]]
@@ -336,11 +336,3 @@ def render_template(
         raise ValueError(f"lowering table: no SQL for {name}")
 
     return go(tmpl)
-
-
-def _is_trunc(t: Json, k: int) -> bool:
-    """`t` is `x − x % 10ᵏ` for one `x` (`Lowering.dtruncArg`)."""
-    if t.get("fn") != "dsub":
-        return False
-    x, m = t["args"]
-    return m.get("fn") == "dmod" and m["args"] == [x, {"int": str(10**k)}]

@@ -56,6 +56,17 @@ def Lowering.duckdbTableJson : Lean.Json :=
 /-- The generated lowering to DuckDB under its default settings. -/
 def Lowering.duckdb : Lowering (Profile.duckdb {}) := duckdbOn
 
+/-- DuckDB's entry of a decimal cast to an integer, exported (`--entry`): the template
+`dtrunc k (x − x % 10ᵏ)`, its argument marked `"renders": "trunc"`, the variant the writer
+writes, `trunc(x)` (duckdb-decimal-trunc), as data on the entry (ruling 284 V4 as amended). -/
+def Lowering.dtruncJson (k : Nat) : Lean.Json :=
+  (LoweringExport.exprJson (Lowering.dtruncTemplate k)).setObjVal! "args"
+    (Lean.Json.arr #[(LoweringExport.exprJson (Lowering.dtruncArg k)).setObjVal! "renders" "trunc"])
+
+-- The marked template is DuckDB's entry at every scale (`Lowering.dtruncEntry`).
+#guard letI := Boxes.Ambient.none; [0, 2, 18, 38].all fun k =>
+  (Lowering.duckdb.un (.dtrunc k)).map (·.tmpl) == some (Lowering.dtruncTemplate k)
+
 theorem Lowering.duckdb_total : Lowering.duckdb.Total := duckdbOn.total
 /-- Every entry is exact, the hand-built ones included (`Lowering.dtruncEntry`,
 `Lowering.froundToEntry`): the generator leaves this to the table's module once a table
