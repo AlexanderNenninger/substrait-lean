@@ -29,6 +29,7 @@ on:
       - lakefile.lean
       - .github/workflows/wheels.yml
       - .github/actions/setup-lean/**
+      - docker/**
   workflow_dispatch:
     inputs:
       pythons:
@@ -466,6 +467,53 @@ jobs:
           cd "$RUNNER_TEMP/template"
           python scripts/lake.py check --require-proved --out check.json --comment comment.md --plans plans
           ls plans | grep -q 'substrait.json'
+
+  # The container image (`docker/Dockerfile`, #770 item 4), built from this
+  # run's wheels for each Linux platform built, and smoke-tested: the
+  # template's `check` proves its pipelines and exports them in the image.
+  # Nothing is pushed (the registry and name are the maintainer's), and the
+  # release does not wait for it.
+  image:
+    needs: [nightly, build]
+    if: ${{ !inputs.notebooks && needs.nightly.outputs.build == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'pull_request'
+          && '["ubuntu-latest"]' || '["ubuntu-latest", "ubuntu-24.04-arm"]') }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-${{ matrix.os }}
+          path: docker/wheels
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: engine-*
+          path: docker/wheels
+          merge-multiple: true
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: false
+      - name: Build the image and check the template's pipelines in it
+        run: |
+          # The dependencies at python/uv.lock's versions; sverify and its engines
+          # come from this run's wheels.
+          docker/constraints.sh
+          wheel=$(ls docker/wheels/sverify-*.whl)
+          version=$(basename "$wheel" | cut -d- -f2)
+          docker build --build-arg VERSION="$version" --tag sverify:smoke docker
+          docker run --rm sverify:smoke sverify --version
+          cp -R templates/pipelines "$RUNNER_TEMP/template"
+          # As the runner's user, so the files it writes stay the runner's.
+          docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp \
+            --volume "$RUNNER_TEMP/template:/work" sverify:smoke \
+            python scripts/lake.py check --require-proved --out check.json --plans plans
+          ls "$RUNNER_TEMP/template/plans" | grep -q 'substrait.json'
+          docker image ls sverify:smoke --format 'size {{.Size}}'
 
   # The tour notebooks as molab runs them, before a release: each header
   # rewritten as `publish-notebooks` rewrites it (pinned to this version, no
