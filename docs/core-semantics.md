@@ -6,7 +6,7 @@ engine's
 ([#444](https://github.com/AlexanderNenninger/substrait-lean/issues/444)).
 Plans are proved under the strict reference profile
 ([Terminology](#terminology)).
-The loose core began as the design pass of step 3 of epic
+The design of the loose core began as step 3 of epic
 [#544](https://github.com/AlexanderNenninger/substrait-lean/issues/544), and
 both epics have closed. It lists, per function, the points where profiles
 differ, gives the tables that hold each profile's choices, says which values
@@ -254,7 +254,7 @@ the raise-set half of [Soundness](#soundness). Today a Lean theorem proves
 partial correctness for every lowered plan, an allowed result or an error
 (`Rel.duckdb_shim_sound`). For a plan proved to never raise the two agree,
 and the engine raises nowhere (`Rel.duckdb_sound`,
-[Profiles and shims in Lean](engine-profiles.md#profiles-and-shims-in-lean-185-first-slice)).
+[Profiles and shims in Lean](engine-profiles.md#profiles-and-shims-in-lean)).
 
 ### Values of an option the YAML does not list
 
@@ -545,7 +545,7 @@ for DuckDB and Polars (`SubstraitLean/Obligations.lean`), printed by
 workflow rewrites it on `main` after every merge, so feature branches leave
 it alone. Lean checks that no row differs from the reference without a
 shim, an observation or a precondition (`obligations_consistent`), that
-every shim has a cost class and evidence (`obligations_shims_evidenced`),
+every shim has a cost class and evidence (`obligations_evidenced`),
 and that every theorem a row names exists. Each row is computed from the
 reference's choices and tools and the engine's choices and observation
 rows; behaviours of an open option that are one of the reference's though
@@ -682,7 +682,7 @@ the engines' tables:
   `CLUSTERED` is the adjacency relation
   ([D6](decisions.md#d6-sort-keys-without-a-null-order)).
 
-A Lean theorem proves `Profile.substrait_le_core` by `decide` on the table, so
+`Profile.substrait_le_core` is proved by `decide` on the table, so
 `Rel.allowed_substrait_core` gives `Allowed_substrait ⊆ Allowed_core` by
 `Rel.AllowedP_mono`. Two `decide` checks show the two siblings apart: neither
 table is within the other.
@@ -925,7 +925,7 @@ reference only ([Which plans run on an engine](#which-plans-run-on-an-engine)),
 so `P` is the reference wherever a shim is written; for other pairs only the
 first case, `q ⊆ p`, is used, as the option-wise transfer check. It is generated from `P`'s and
 `Q`'s choices rows and the shim table, so it stays current with the facts.
-Two of its rows are other tables of the design:
+Two of its rows are tables on this page:
 `obligations reference E` is the [realizability table](#the-realizability-table)
 for the engine `E`, and `obligations substrait reference` is step 2's diff
 between Substrait and the reference.
@@ -1190,7 +1190,7 @@ mixes both: an unverified translator followed by a verified validator is a
 verified translator [Leroy09, Thm. 1], and register allocation is checked
 this way [Leroy09, §8.2.4]. Sverify's lowering and lift searches are of this
 kind at the granularity of table entries: an unproved search proposes an
-entry, a Lean theorem proves it at build time, and
+entry, each entry carries its lemma, which the build checks, and
 `Lowering.lower_correct` composes the entries. Single plans are checked only for translations sverify does not own (D7).
 
 ### Institutions
