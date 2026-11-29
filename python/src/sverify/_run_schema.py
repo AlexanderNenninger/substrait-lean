@@ -27,7 +27,7 @@ from dataclasses import dataclass
 import pyarrow as pa
 import pyarrow.compute as pc
 
-from sverify._plan_read import nested_names, type_kind
+from sverify._plan_read import column_names, type_kind
 from sverify._scan import schema_mismatches
 
 _BITS = {"i8": 8, "i16": 16, "i32": 32, "i64": 64}
@@ -96,16 +96,13 @@ def declared_columns(plan: object) -> dict[str, list[list[Declared]]]:
 
 
 def _columns(base: dict) -> list[Declared]:
-    names = base.get("names", [])
+    out = []
+    # A schema may name fewer columns than it types: the rest are unnamed.
     types = base.get("struct", {}).get("types", [])
-    out, i = [], 0
-    for t in types:
-        if i >= len(names):
-            break
+    for name, t in zip(column_names(base), types, strict=False):
         body = next(iter(t.values()), {}) if isinstance(t, dict) and t else {}
         required = isinstance(body, dict) and body.get("nullability") == "NULLABILITY_REQUIRED"
-        out.append(Declared(names[i], type_kind(t), required))
-        i += 1 + nested_names(t)
+        out.append(Declared(name, type_kind(t), required))
     return out
 
 

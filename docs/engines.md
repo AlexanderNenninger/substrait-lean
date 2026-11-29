@@ -1,14 +1,13 @@
 # Engines and installs
 
 Sverify runs a proved plan on DuckDB, Polars and Spark, and writes it as
-DuckDB, Snowflake or Spark SQL. This page says which engines there are,
-how to pick one, and how to install what you need.
+DuckDB, Snowflake or Spark SQL.
 
 ## The engines
 
 | Engine | Runs plans | Writes its SQL | Verify under its profile | Installed by |
 |---|---|---|---|---|
-| DuckDB | `engine="duckdb"`, the default | `"duckdb"` | `semantics="duckdb"` | `sverify` |
+| DuckDB | `engine="duckdb"`, the default | `"duckdb"` | `semantics="duckdb"` | `sverify[duckdb]`, its SQL `sverify` |
 | Polars, on its streaming engine | `engine="polars"` | | `semantics="polars"` | `sverify[polars]` |
 | Spark 4 | `engine="spark"`, or a Spark session | `"spark"` | `semantics="spark"` | `sverify[spark]` |
 | Snowflake | in your account, from the written SQL | `"snowflake"` | | `sverify` |
@@ -26,7 +25,7 @@ how to pick one, and how to install what you need.
 
 DuckDB, Polars and Spark are in the 1.x promise, and so is Snowflake's
 written SQL; the `all` extra installs every engine in it
-([stability.md](stability.md#engines)).
+([Stability in 1.x](stability.md#engines)).
 
 ## Installing
 
@@ -44,17 +43,19 @@ pip install 'sverify[all]'             # every engine in the promise, Delta, Ice
   package carries the engine's plugin, its dialect where it has one, and
   its facts; its `[run]` extra brings the runtime (`duckdb`, `polars` and
   `numpy`, or `pyspark`).
-- `sverify` itself brings `sverify-duckdb` with DuckDB, which is also its
-  table store, and Ibis, PyArrow and SQLGlot, with the checker as a native
-  binary in the wheel. `sverify[polars]` and `sverify[spark]` install the
-  engine's package with its runtime.
+- `sverify` itself brings `sverify-duckdb` without DuckDB, so it writes
+  DuckDB's SQL, and Ibis, PyArrow and SQLGlot, with the checker as a native
+  binary in the wheel. `sverify[duckdb]` adds DuckDB, which runs plans and is
+  also sverify's table store. `sverify[polars]` and `sverify[spark]` install
+  the engine's package with its runtime.
 - `pip install sverify-spark` without the extra verifies under Spark's
   profile and writes Spark SQL without PySpark.
 - Sverify finds every installed engine through its plugin, registered in
   the entry-point group `sverify.profiles` (`sverify.profiles.ProfilePlugin`).
 - The other extras: `delta`, `iceberg`, `flight`, `testing`, `odcs`,
   `openlineage` and the secret backends (`secrets-aws`, `secrets-gcp`,
-  `secrets-azure`, `secrets-keychain`).
+  `secrets-azure`, `secrets-keychain`), each glossed in
+  [Install](how-to-install.md#extras).
 
 ## What each engine does
 
@@ -68,8 +69,10 @@ evidence and the engine version it was probed at:
 The [ledgers](https://alexandernenninger.github.io/substrait-lean/ledgers/)
 render them, searchable by id, function and option, and the
 [realizability table](realizability.md) gives each engine's class on every
-option. [engine-profiles.md](engine-profiles.md) describes each engine's
+option. [Engine profiles](engine-profiles.md) describes each engine's
 translation and shims.
 
-Spark's parser refuses a statement nested about 80 levels deep (a nest of bound guards in a contract); sverify then raises `Unsupported` naming the fact
+Spark's parser refuses a statement nested about 80 levels deep (a nest of
+bound guards in a contract); sverify then raises `Unsupported` naming the
+fact
 ([`spark-exec-parser-depth`](../engines/spark/facts/spark-exec-parser-depth.json)).

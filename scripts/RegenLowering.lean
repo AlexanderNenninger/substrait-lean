@@ -41,7 +41,9 @@ generate_lowering duckdbOn : Profile.duckdb { errorOnDivZero := true }
     BinFn.apply_eq_nondouble_l, BinFn.apply_eq_nondouble_r, BinFn.apply_lt_nondouble_l,
     BinFn.apply_lt_nondouble_r, Value.isNum_float_nondouble]
   -- `sverify_split_first`'s entry is a schema (ruling 286, 290): no other template calls it.
-  excluding [UnFn.fit, UnFn.dtextFull, BinFn.splitFirst]
+  -- A decimal cast to an integer rounds half away from zero on DuckDB (duckdb-R9): a
+  -- hand-built entry, `Lowering.dtruncEntry`, and no other template calls it (ruling 290).
+  excluding [UnFn.fit, UnFn.dtextFull, UnFn.dtrunc, BinFn.splitFirst]
   hand_written LoweringSearch.duckdbSchemas
   cache loweringCache
   writing "engines/duckdb/Sverify/DuckDB/LoweringOn"

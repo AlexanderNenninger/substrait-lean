@@ -2,8 +2,7 @@
 
 `verify` hands back a report you could give an auditor: what was assumed,
 what was proved, what was not and why, and for each engine what the
-proof's reach there rests on. This page says what a report holds and how
-to follow a verdict to what supports it.
+proof's reach there rests on.
 
 ## Proving, before any data
 
@@ -50,15 +49,17 @@ instead.
 - The runtime errors. `report.issues` lists the errors the checker could
   not rule out (division by zero, overflow, a bad cast), each with the
   operation and its fix; `report.errors` those an engine fails on.
-- What is known about the output. `report.facts` per column, `report.output` (the types, not nullable where never NULL),
+- What is known about the output. `report.facts` per column,
+  `report.output` (the types, not nullable where never NULL),
   `report.rows` (a bound on the output's rows from the inputs' row caps).
 - The semantics. `report.semantics` is the profile the proof is under
   ([Verifying: the two paths](verifying.md)).
 - The lenses. `report.lenses` is what the result's consumer
   observes: rows as a multiset and doubles within the plan's bound unless
   `ensures` states otherwise with `sv.equivalent(...)`, and it prints the
-  bound (`equivalent(elements='multiset', floats=plan, ≤ 1.1e-10, zeros='canon')`). Every component's default is
-  in [the default observation](core-semantics.md#the-default-observation).
+  bound
+  (`equivalent(elements='multiset', floats=plan, ≤ 1.1e-10, zeros='canon')`).
+  Every component's default is in [the default observation](core-semantics.md#the-default-observation).
 - Determinism. `report.deterministic` is false when rows may tie in the
   order of a window, an ordered aggregate or a `LIMIT`, or the reference
   leaves a value open (the median of doubles, which member of a class of
@@ -73,8 +74,8 @@ without a search:
 
 - A proved postcondition or a runtime error ruled out rests on the checker's
   run on this plan, and the checker's soundness rests on theorems Lean's
-  kernel checks ([the proofs](proofs.md)). [trusted-base.md](trusted-base.md)
-  lists everything a result rests on: those theorems, and beyond them the
+  kernel checks ([the proofs](proofs.md)).
+  [The trusted base](trusted-base.md) lists everything a result rests on: those theorems, and beyond them the
   parser and writer, the engines' execution and the facts.
 - An assumption is named in the report, and checked on the data before
   each run.
@@ -91,7 +92,7 @@ evidence: polars exact, proved by ... on polars's model (facts polars-sum-int)
 evidence: spark shim, proved by ... on spark's model (facts spark-sum-int, spark-exec-parallel)
 ```
 
-[How to, Row caps](how-to-bounds.md#row-caps) shows such a report in full, with
+[Row caps](how-to-bounds.md#row-caps) shows such a report in full, with
 the names of the proofs.
 
 ## Running is separate
@@ -106,7 +107,7 @@ there too (`UnverifiedRunError`) unless `unverified=True` says otherwise.
 `report.to_json()` writes the report for another tool, and
 `report.to_substrait()` exports the proved plan with its contract.
 
-[How to, Contracts](how-to-contracts.md#contracts) shows reports in full, and
+[Contracts](how-to-contracts.md#contracts) shows reports in full, and
 [the rejection set](reference-semantics.md#errors) what a report may
 refuse.
 

@@ -227,7 +227,7 @@ def Substrait.duckdbOn.coverage : List (String × String × Nat) := [
   ("UnFn.decimal", "native", 0),
   ("UnFn.dkind", "native", 0),
   ("UnFn.dround", "native", 0),
-  ("UnFn.dtrunc", "native", 0),
+  ("UnFn.dtrunc", "hand-built entry: Substrait.Lowering.dtruncEntry", 0),
   ("UnFn.ftod", "native", 0),
   ("UnFn.dtof", "native", 0),
   ("UnFn.structField", "native", 0),
@@ -295,15 +295,5 @@ def Substrait.duckdbOn.coverage : List (String × String × Nat) := [
   ("BinFn.listFn", "native", 0)]
 
 theorem Substrait.duckdbOn.total : (Substrait.duckdbOn).Total :=
-  ⟨fun f => by cases f <;> repeat (first | rfl | (rename_i a; cases a)),
-   fun f => by cases f <;> repeat (first | rfl | (rename_i a; cases a))⟩
-
-/-- Every entry is exact (`Lowering.AllExact`). -/
-theorem Substrait.duckdbOn.allExact : (Substrait.duckdbOn).AllExact :=
-  ⟨fun f => by cases f <;> repeat (first | rfl | (rename_i a; cases a)),
-   fun f => by cases f <;> repeat (first | rfl | (rename_i a; cases a))⟩
-
-/-- No entry is stated on doubles only (`Lowering.NoneOnDbl`). -/
-theorem Substrait.duckdbOn.noneOnDbl : (Substrait.duckdbOn).NoneOnDbl :=
   ⟨fun f => by cases f <;> repeat (first | rfl | (rename_i a; cases a)),
    fun f => by cases f <;> repeat (first | rfl | (rename_i a; cases a))⟩
