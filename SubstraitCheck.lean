@@ -1,4 +1,5 @@
 import SubstraitLean
+import Sverify.Engines.ProfileReportCases
 
 /-!
 `substrait-check`: Sverify's Lean checker. `substrait-check plan.json` parses

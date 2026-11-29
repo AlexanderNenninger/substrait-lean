@@ -2256,7 +2256,7 @@ class Report:
         lines += [f"note: {n}" for n in self.notes]
         lines.append(f"semantics: {self.semantics}")
         if self.meaning is not None:
-            lines.append(self.meaning.line(self._proved()))
+            lines.append(self.meaning.line(self._proved))
         lines += [f"  {_transfer_failure(f)}" for f in self._transfer or ()]
         lines += self._observes_lines()
         lines += self._evidence_lines()
