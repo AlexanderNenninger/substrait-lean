@@ -4861,25 +4861,29 @@ class _Writer:
                     items.append(f"{d.row_ordinal()} AS {d.quote(ORD)}")
                 return self.select(items, ".".join(d.quote(p) for p in name))
             case Values(rows=rows, kinds=ks):
-                cols = [self.c(i) for i in range(n)] + ([d.quote(ORD)] if ordered else [])
                 for row in rows:
                     if len(row) != n:
                         raise WriterUnsupported(
                             f"a virtual table row has {len(row)} fields, expected {n}",
                             hint=MALFORMED_PLAN,
                         )
+                # The columns read, and any whose value is computed (it may raise).
+                keep = self.keep(r)
+                idx = [
+                    i
+                    for i in range(n)
+                    if keep is None or i in keep or any(not isinstance(row[i], Lit) for row in rows)
+                ]
+                cols = [self.c(i) for i in idx] + ([d.quote(ORD)] if ordered else [])
                 if not rows:
-                    items = [f"{d.null(k)} AS {self.c(i)}" for i, k in enumerate(ks)]
+                    items = [f"{d.null(ks[i])} AS {self.c(i)}" for i in idx]
                     if ordered:
                         items.append(f"{d.null('int')} AS {d.quote(ORD)}")
                     return f"SELECT {', '.join(items)} WHERE FALSE"
                 sql_rows = []
-                for idx, row in enumerate(rows):
-                    vals = [
-                        self.expr(e, lambda i: _no_fields(), [], k)
-                        for e, k in zip(row, ks, strict=True)
-                    ]
-                    sql_rows.append(vals + ([d.int_lit(idx)] if ordered else []))
+                for pos, row in enumerate(rows):
+                    vals = [self.expr(row[i], lambda _: _no_fields(), [], ks[i]) for i in idx]
+                    sql_rows.append(vals + ([d.int_lit(pos)] if ordered else []))
                 a = "v"
                 return self.select(
                     [f"{self.ref(a, c)} AS {c}" for c in cols], d.values(sql_rows, cols)

@@ -119,3 +119,23 @@ def test_a_wide_read_writes_only_the_columns_read():
         _base.PRUNE_COLUMNS = True
     assert '"c7"' in sql and '"c3"' in sql and '"c20"' not in sql
     assert '"c20"' in full and len(sql) < len(full) / 3
+
+
+def test_a_wide_virtual_table_writes_only_the_columns_read():
+    """An inlined table (a memtable's `VALUES`) is pruned as a read is, with
+    the same rows: Ibis's `describe` of one has two assumed sites per column,
+    each over the table (#2821)."""
+    import sverify as sv
+    from sverify.engine import connect
+
+    t = ibis.memtable({f"col_{i}": [i, -i] for i in range(40)})
+    report = sv.verify(t.filter(t.col_3 > 0).select("col_7"), on_inferred="warn")
+    con = connect()
+    sql, pruned = report.to_sql("duckdb"), report.run(con, "duckdb")
+    _base.PRUNE_COLUMNS = False
+    try:
+        full_sql, full = report.to_sql("duckdb"), report.run(con, "duckdb")
+    finally:
+        _base.PRUNE_COLUMNS = True
+    assert pruned.equals(full)
+    assert '"c20"' in full_sql and '"c20"' not in sql
