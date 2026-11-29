@@ -500,3 +500,7 @@ end Substrait.Examples
 #print axioms Substrait.LinearAgg.varState_sound
 #print axioms Substrait.LinearAgg.covState_sound
 #print axioms Substrait.LinearAgg.corrState_sound
+-- The aggregate shims written into the plan (#2539 B2).
+#print axioms Substrait.Rel.AllowedI.aggShims
+#print axioms Substrait.Rel.AllowedP.aggShims
+#print axioms Substrait.Rel.AllowedI.arity

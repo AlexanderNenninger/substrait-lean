@@ -2313,13 +2313,14 @@ class Measure:
             return NativeAgg({name: shims.avg_int_declared(v)}, r)
         if self.fn in ("dsum", "davg"):
             # Polars's exact sum, a `Decimal(38, s)` (polars-decimal-arith),
-            # NULL without values (`sum_empty_null`); the sum's digits are
-            # those of `SUM`'s type (`Measure.sumDigits`, #316), for `AVG` too.
+            # 0 without values, which the plan's shim reads as NULL
+            # (`Rel.aggShims`); the sum's digits are those of `SUM`'s type
+            # (`Measure.sumDigits`, #316), for `AVG` too.
             out = self.dtype
             p, s = self.arg.dtype.precision, self.arg.dtype.scale  # pyrefly: ignore
             digits = _decimals.sum_of((p, s))[0]
             total, n = f"{name}_sum", f"{name}_n"
-            aggs = {total: shims.sum_empty_null(v.sum(), v), n: v.count().cast(pl.Int64)}
+            aggs = {total: v.sum(), n: v.count().cast(pl.Int64)}
             u = pl.col(total).to_physical()
             leaves = (u.abs() >= i128(10**digits)).fill_null(False)
             flags = ((leaves, SumOverflow, f"SUM leaves DECIMAL({digits}, {s})"),)
@@ -3466,8 +3467,15 @@ def _translate(
     rows: Literal["sequence", "multiset"] = "sequence",
 ) -> tuple[pl.LazyFrame, list[str]]:
     """The plan's `LazyFrame`, with its columns still positional (`c0`, `c1`,
-    …) and cast to their output types, and the root's column names."""
-    p = json.loads(plan) if isinstance(plan, str) else plan
+    …) and cast to their output types, and the root's column names. Every
+    entry point (`run`, `to_lazy`, `plan_fallbacks`) reads the plan through
+    here, with the aggregate shims Polars's profile needs written into it by
+    the checker (`sverify.engine.engine_plan`, `Rel.aggShims`), so the
+    translation renders the native aggregates and no path runs without them."""
+    from sverify.engine import engine_plan
+
+    text = plan if isinstance(plan, str) else json.dumps(plan)
+    p = json.loads(engine_plan(text, "polars"))
     roots = [r["root"] for r in p.get("relations", []) if "root" in r]
     if len(roots) != 1:
         raise Unsupported("plan must have exactly one root relation")
