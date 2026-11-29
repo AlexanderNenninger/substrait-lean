@@ -404,12 +404,16 @@ class SparkDialect(Dialect):
         # as Spark's own (spark-quantile), corrected where it leaves the
         # neighbours (`Shim.quant_diff_guard`): a NaN at a `-∞` lower neighbour
         # is `-∞`, a `+∞` below a finite upper one (the difference overflowed)
-        # is `lo`. `-∞` beside `+∞` makes a NaN, which the reference raises (#561).
-        p = f"(greatest({n} - 1, 0) * {num})"
+        # is `lo`, and the sum is kept between the neighbours, which rounding
+        # may leave. `-∞` beside `+∞` makes a NaN, which the reference raises
+        # (#561). The sorted values and the count are bound once, as a lambda's
+        # argument: Spark evaluates each copy of an expression.
+        a = "sv_q"
+        p = f"(greatest({a}.n - 1, 0) * {num})"
         rest = f"({p} % {den})"
         k = f"CAST({p} div {den} + 1 AS INT)"
-        lo = f"try_element_at({s}, {k})"
-        hi = f"try_element_at({s}, {k} + 1)"
+        lo = f"try_element_at({a}.s, {k})"
+        hi = f"try_element_at({a}.s, {k} + 1)"
         w = f"(CAST({rest} AS DOUBLE) / {self.float_lit(float(den))})"
         raw = f"({lo} + ({hi} - {lo}) * {w})"
         inf, neg = self.float_lit(math.inf), self.float_lit(-math.inf)
@@ -420,7 +424,6 @@ class SparkDialect(Dialect):
             self.case_when(
                 f"({self.is_nan(raw)} AND {lo} = {neg})",
                 neg,
-                # Rounding may take the sum an ulp past `hi`: kept between the neighbours.
                 self.case_when(
                     f"({raw} = {inf} AND NOT ({hi} = {inf}))",
                     lo,
@@ -430,9 +433,11 @@ class SparkDialect(Dialect):
         )
         if self.guards:
             both = f"({rest} <> 0 AND {lo} = {neg} AND {hi} = {inf})"
-            fail = self.raise_("domain error", f"MIN({v})", "float", "domain")
+            fail = self.raise_("domain error", f"element_at({a}.s, 1)", "float", "domain")
             value = self.case_when(both, fail, value)
-        return self.case_when(f"COUNT({v}) = 0", self.null("float"), value)
+        value = self.case_when(f"{a}.n = 0", self.null("float"), value)
+        bound = f"array(named_struct('s', {s}, 'n', {n}))"
+        return f"element_at(transform({bound}, {a} -> {value}), 1)"
 
     def mode(self, v: str, order: Sequence[str]) -> str:
         raise Unsupported(
