@@ -10,5 +10,5 @@
     2688
   ],
   "source": "docs/decisions.md",
-  "note": "Ruling 293, on the lift audit's Ibis fuzz. Related: D54 and D73, the same rule for a dialect's SQL text."
+  "note": "Rulings 293 (2026-11-28) and 294 (2026-11-29), on the lift audit's Ibis fuzz. Related: D54 and D73, the same rule for a dialect's SQL text."
 }

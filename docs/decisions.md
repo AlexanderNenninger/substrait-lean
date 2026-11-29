@@ -1748,8 +1748,8 @@ Decided 2026-11-19 (theory advisor, ruling 105; #1484).
 
 Under `semantics="reference"`, a SQL text in dialect X lifts to a plan with
 this property: wherever the reference gives a value, X running the same text
-natively gives that value, up to the classes D47 leaves open and the float
-bands of D52 and D53. Where the reference raises, X may give a value, NaN or
+natively gives that value, up to the classes D47 leaves open and the band a
+source mark carries (D52). Where the reference raises, X may give a value, NaN or
 an infinity, and the inferred preconditions name those inputs. A construct that
 cannot meet this is refused by the lift, with a hint that names spellings
 that do. A construct whose two readings differ only on a named degenerate input
@@ -2177,7 +2177,7 @@ and one entry covers a third.
 
 ### D74. The Ibis frontend refines Ibis on DuckDB
 
-Decided 2026-11-28 (theory advisor, rulings 293 and 294, on the lift audit's Ibis fuzz;
+Decided 2026-11-28 and 2026-11-29 (theory advisor, rulings 293 and 294, on the lift audit's Ibis fuzz;
 [#2702](https://github.com/AlexanderNenninger/substrait-lean/issues/2702),
 [#2688](https://github.com/AlexanderNenninger/substrait-lean/issues/2688)). Related:
 [D54](#d54-the-lift-refines-the-dialect) and
@@ -2186,24 +2186,26 @@ for a dialect's SQL text.
 
 An Ibis expression lifts to a plan with this property: wherever the reference gives a value,
 Ibis's DuckDB backend, at the Ibis and DuckDB versions `python/uv.lock` pins, running the same
-expression gives that value, up to the classes D47 leaves open and the float bands of D52 and
-D53. Where the reference raises, Ibis on DuckDB may give a value. An operation that cannot meet
+expression gives that value, up to the classes D47 leaves open. Where the reference raises, Ibis on DuckDB may give a value. An operation that cannot meet
 this is refused, or is a listed exception that names its decision:
 
 | Operation | Inputs it differs on | Ibis on DuckDB | The frontend | Decision |
 | --- | --- | --- | --- | --- |
-| A cast of a double or decimal to an integer | a value with a fraction | rounds half away from zero (`1.5` is `2`, `-0.5` is `-1`) | truncates (`1.5` is `1`, `-0.5` is `0`) | R9 ([#209](https://github.com/AlexanderNenninger/substrait-lean/issues/209)), D54 |
+| A cast of a double or decimal to an integer | a fraction of one half or more in magnitude (`1.2` is `1` on both) | rounds half away from zero (`1.5` is `2`, `-0.5` is `-1`) | truncates (`1.5` is `1`, `-0.5` is `0`) | R9 ([#209](https://github.com/AlexanderNenninger/substrait-lean/issues/209)), D54 |
 | Integer `//` | an operand at or past 2⁵³ in magnitude | `CAST(FLOOR(a / b) AS BIGINT)`, a division in doubles: `(10¹⁸ + 1) // 3` is `333333333333333312`, `2⁵³ // (2⁵³ + 1)` is `1` ([IB-5](../upstream/bugs/IB-5.json)) | the exact floor (`int.div`): `333333333333333333` and `0` | ruling 294 |
 
-Integer `//` agrees with Ibis on DuckDB wherever both operands are below 2⁵³ in magnitude: the
-double quotient then never rounds across an integer, since it is at least `1/b` from the next
-one. `tests/test_ibis_vs_duckdb.py` keeps the statement true, with random expressions over
-tables with NULLs and edge values that leave out exactly these two exceptions, and with `//` at
-2⁵³ − 1, 2⁵³ and 2⁵³ + 1 on each side.
+Integer `//` agrees with Ibis on DuckDB wherever both operands are below 2⁵³ in magnitude: a
+quotient that is not an integer is at least `1/|b|` from the nearest integer, which is more than
+the division's rounding error. `tests/test_ibis_vs_duckdb.py` tests the statement with random
+expressions over tables with NULLs and edge values that leave out exactly these two exceptions,
+and with `//` at 2⁵³ − 1, 2⁵³ and 2⁵³ + 1 on each side. It compares doubles rounded to six
+decimal places, with one zero and one NaN (`round(float(v), 6) + 0.0`), so the statement is
+tested at that precision.
 
 `isnan()` of NULL is NULL, the reference's `is_nan`, in plans and in contracts. A filter on
-`~x.isnan()` drops the NULL rows, and a contract `~_.v.isnan()` on a column that may be NULL is
-not proved. Written `(~_.v.isnan()).fill_null(True)`, it lets a NULL pass. Where the schema says
+`~x.isnan()` drops the NULL rows. On a column that may be NULL, a `requires` of `~_.v.isnan()`
+rejects the NULL rows, and an `ensures` of it is not proved. Written
+`(~_.v.isnan()).fill_null(True)`, it lets a NULL pass. Where the schema says
 NOT NULL, `~_.v.isnan()` stays as it is. `find_in_set` of NULL is NULL.
 
 DuckDB is the anchor because it is sverify's default oracle, and Ibis promises no equality
