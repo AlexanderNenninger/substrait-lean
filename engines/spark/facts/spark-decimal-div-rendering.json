@@ -1,0 +1,43 @@
+{
+  "id": "spark-decimal-div-rendering",
+  "engine": "spark",
+  "engine_version": "4.3.0",
+  "title": "`decimal_div`: a decimal by an integer, split into Spark's exact steps and rounded half away from zero",
+  "verdict": "The rendering gives `roundDivInt?` of the unscaled values on every edge class probed, up to 38 digits at 6 places and 37 at 12; the writer refuses wider quotients",
+  "area": "decimals",
+  "constructs": [
+    "%",
+    "/",
+    "DIV",
+    "NULLIF",
+    "CASE",
+    "CAST AS DECIMAL"
+  ],
+  "description": [
+    "What `SparkDialect.decimal_div` writes for `BinFn.ddiv` (a decimal `AVG`, and `sverify_decimal_div`), not Spark's own `/`, which rounds at a scale of its own first (spark-decimal-arith).",
+    "With `n = CAST(NULLIF(b, 0) AS DECIMAL(20, 0))`: the remainder `r = a % n` (it keeps `a`'s sign), the whole part `q = (a - r) / n` cast to the result's integer digits, and the tail `(2·r·10ᵏ ± n) DIV 2n`, whose sign term makes the truncating `DIV` round half away from zero; the result is `q` plus the tail at scale `k`. A zero divisor gives NULL.",
+    "Each step's type stays within 38 digits where the writer writes it: at most 12 places, 32 integer digits, and 6 places at 38 digits. Past those the writer refuses the quotient (`to_duckdb`), naming this fact's parent spark-decimal-arith. A decimal divisor of more than 18 digits is refused before the hook (`_Writer.decimal`)."
+  ],
+  "reference": "`BinFn.ddiv`: `roundDivInt?` of the unscaled operands (`core/Sverify/Core/Expr.lean`), NULL for a zero divisor.",
+  "status": "shimmed",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "session templates-opus (#2824, ruling 314)",
+      "evidence": [
+        {
+          "file": "engines/spark/tests/test_spark_renderings.py",
+          "note": "test_decimal_division_is_the_exact_quotient_rounded_half_away: nine (precision, scale, result) shapes, dividends 0, ±1, ±5, the halves of ±2, 10^p - 1 and the largest remainder of each divisor, divisors ±1, ±2, 3, 7, -8, 14, 0, 10^18 + 1 and the bounds of 64 bits; every quotient is roundDivInt?'s."
+        }
+      ],
+      "notes": [
+        "Spark 4.3.0 (pyspark 4.3.0), Java 21, macOS arm64, local session with sverify's SPARK_CONF."
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}

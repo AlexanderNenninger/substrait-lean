@@ -14,6 +14,7 @@ or the one a call names.
 
 from __future__ import annotations
 
+import functools
 import importlib.util
 import json
 from collections.abc import Iterable, Iterator, Mapping, MutableMapping, Sequence
@@ -587,6 +588,31 @@ def stated_plan(plan_json: str) -> str:
     code, out, err = run_checker(("--write-sorts",), plan_json)
     if code != 0:
         raise checker_failed("--write-sorts", err or out)
+    return out
+
+
+@functools.lru_cache(maxsize=256)
+def engine_plan(plan_json: str, engine: str) -> str:
+    """The plan `engine`'s runner runs: `plan_json` with the aggregate shims
+    of `engine`'s profile written into it and every sort key's NULL placement
+    stated (`substrait-check --write-engine`: `Rel.aggShims`, proved by
+    `Rel.AllowedI.aggShims`, then `Rel.writeSorts`). Where the engine's table
+    allows an aggregate a behaviour the reference does not, at an option the
+    shims decide (`aggShimOptions`: a `SUM` or `AVG` of no values), the plan
+    computes the reference's value itself, so the writer renders the native
+    aggregate. A plan without an aggregate or a window function takes no
+    checker call (`stated_plan`).
+
+    Raises:
+        UnsupportedError: The checker cannot read the plan, or knows no
+            engine `engine`.
+    """
+    if '"aggregate"' not in plan_json and '"windowFunction"' not in plan_json:
+        return stated_plan(plan_json)
+    request = json.dumps({"engine": engine, "plan": json.loads(plan_json)})
+    code, out, err = run_checker(("--write-engine",), request)
+    if code != 0:
+        raise checker_failed("--write-engine", err or out)
     return out
 
 
