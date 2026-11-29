@@ -20,7 +20,14 @@ import pytest
 import sverify as sv
 from _repo import ROOT, needs_repo
 from _zero import one_zero
-from sverify.engine import connect, run_plan, stated_plan, substrait_json, written_plan
+from sverify.engine import (
+    connect,
+    engine_plan,
+    run_plan,
+    stated_plan,
+    substrait_json,
+    written_plan,
+)
 from sverify.ibis_substrait import to_substrait_json
 from sverify.testing import inline_tables, lean_rows, lean_values
 from sverify_polars import engine as polars_engine
@@ -145,7 +152,8 @@ def test_polars_sums_nothing_to_zero_and_averages_to_a_double():
     df = pl.DataFrame({"a": [None]}, schema={"a": pl.Int64})
     v = pl.col("a")
     assert native(df, v.sum(), v.mean()) == [(0, None)]
-    assert native(df, shims.int_sum(v), shims.avg_int_declared(v)) == [(None, None)]
+    # The exact sum is Polars's 0 too: the plan reads it as NULL (`Rel.aggShims`).
+    assert native(df, shims.int_sum(v), shims.avg_int_declared(v)) == [(0, None)]
     df = pl.DataFrame({"a": [-7, 2, 2]})
     assert native(df, v.mean()) == [(-1.0,)]
     assert native(df, shims.avg_int_declared(v)) == [(-1,)]
@@ -161,6 +169,32 @@ def test_integer_sum_and_avg_match_lean(measure):
     rows = [r for r in GROUPED if r[0] not in (1, 5)] if measure == "SUM(a)" else GROUPED
     lean, polars = lean_and_polars(INTS, rows, f"SELECT g, {measure} AS m FROM r GROUP BY g")
     assert lean == polars
+
+
+def test_the_plan_writes_the_empty_sum_shim_for_polars_only():
+    """`engine_plan` writes Polars's `SUM`s through `Rel.aggShims`: each with
+    its `COUNT` beside it, NULL where that is 0. The writer alone gives
+    Polars's 0; DuckDB's plan is the plan with its sorts stated."""
+    con = connect()
+    con.create("r", INTS, [(2, None, 0)])
+    plan = written_plan(substrait_json(con, "SELECT g, SUM(a) AS s FROM r GROUP BY g", "portable"))
+    polars_plan = engine_plan(plan, "polars")
+    assert '"ifThen"' in polars_plan
+    assert engine_plan(plan, "duckdb") == stated_plan(plan)
+    tables = {"r": con._arrow["r"]}
+    assert polars_engine.run(plan, tables)["s"].to_pylist() == [0]
+    assert polars_engine.run(polars_plan, tables)["s"].to_pylist() == [None]
+    assert rows_of(run_plan(con, plan, "polars")) == [(2, None)]
+
+
+def test_a_plan_without_an_aggregate_takes_no_checker_call(monkeypatch):
+    import sverify.engine as se
+
+    con = connect()
+    con.create("r", INTS, [(1, 2, 3)])
+    plan = written_plan(substrait_json(con, "SELECT a + b AS s FROM r", "portable"))
+    monkeypatch.setattr(se, "run_checker", lambda *a: pytest.fail("checker called"))
+    assert engine_plan(plan, "polars") == plan
 
 
 @pytest.mark.parametrize("where", ["WHERE g > 9", "WHERE g = 2", ""])

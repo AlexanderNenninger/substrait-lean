@@ -12,6 +12,7 @@ import Sverify.Engines.LiftSearch
 import Sverify.Engines.NoDouble
 import Sverify.Engines.OpenSums
 import Sverify.Engines.RelShims
+import Sverify.Engines.AggShims
 import Sverify.Engines.Rewrite
 import Sverify.Engines.Shims
 import Sverify.Engines.Sound

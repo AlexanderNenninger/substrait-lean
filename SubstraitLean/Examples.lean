@@ -487,3 +487,6 @@ end Substrait.Examples
 #print axioms Substrait.FloatCode.ofDecimal_zero
 #print axioms Substrait.Expr.mayIssues_sound
 #print axioms Substrait.Text.Find.findFrom_eq_fast
+-- The aggregate shims written into the plan (#2539 B2).
+#print axioms Substrait.Rel.AllowedI.aggShims
+#print axioms Substrait.Rel.AllowedP.aggShims

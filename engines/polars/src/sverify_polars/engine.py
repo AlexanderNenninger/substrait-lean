@@ -2269,13 +2269,14 @@ class Measure:
             return NativeAgg({name: shims.avg_int_declared(v)}, r)
         if self.fn in ("dsum", "davg"):
             # Polars's exact sum, a `Decimal(38, s)` (polars-decimal-arith),
-            # NULL without values (`sum_empty_null`); the sum's digits are
-            # those of `SUM`'s type (`Measure.sumDigits`, #316), for `AVG` too.
+            # 0 without values, which the plan's shim reads as NULL
+            # (`Rel.aggShims`); the sum's digits are those of `SUM`'s type
+            # (`Measure.sumDigits`, #316), for `AVG` too.
             out = self.dtype
             p, s = self.arg.dtype.precision, self.arg.dtype.scale  # pyrefly: ignore
             digits = _decimals.sum_of((p, s))[0]
             total, n = f"{name}_sum", f"{name}_n"
-            aggs = {total: shims.sum_empty_null(v.sum(), v), n: v.count().cast(pl.Int64)}
+            aggs = {total: v.sum(), n: v.count().cast(pl.Int64)}
             u = pl.col(total).to_physical()
             leaves = (u.abs() >= i128(10**digits)).fill_null(False)
             flags = ((leaves, SumOverflow, f"SUM leaves DECIMAL({digits}, {s})"),)
