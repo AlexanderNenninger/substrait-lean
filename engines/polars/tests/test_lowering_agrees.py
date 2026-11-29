@@ -259,3 +259,53 @@ def test_the_split_and_strpos_agree_with_the_reference():
     got = run({"split": split, "pos": pos}, cols)
     assert got["split"] == [_split_first(s, t) for s, t in SPLIT_CASES]
     assert got["pos"] == [None if s is None or t is None else s.find(t) + 1 for s, t in SPLIT_CASES]
+
+
+def _substr(s: str | None, a: int | None, n: int | None, wrap: bool) -> str | None:
+    """`Text.substr` and `Text.substrWrap`: the window `[a - 1, a - 1 + n)` of the code
+    points, clamped, a negative start counted from the end where `wrap`."""
+    if s is None or a is None:
+        return None
+    if wrap and a < 0:
+        a += len(s) + 1
+    lo, hi = max(a - 1, 0), (len(s) if n is None else max(a - 1 + n, 0))
+    return s[lo:hi] if hi > lo else ""
+
+
+SUBSTR_STRINGS = ["", "a", "abcdef", "héllo", "éx", "日本語テキスト", None]
+
+
+def test_the_substring_entry_is_the_checkers_and_refuses_past_its_bounds():
+    """Ruling 286 B: the writer renders `Polars.substrEntry` as the checker writes it at
+    each length (`--polars-substr-entry`), with no template of its own; the entry refuses a
+    length outside `Text.substrInRange`, and a `LEFT_OF_BEGINNING` length past `2³¹`."""
+    for n in (None, 0, 1, 5, 1000, 2**31):
+        for wrap in (True, False):
+            assert lowering.substr_template(n, wrap) is not None, (n, wrap)
+    assert lowering.substr_template(2**31 + 1, False) is None
+    assert lowering.substr_template(2**31 + 1, True) is not None
+    assert lowering.substr_template(2**32, True) is None
+
+
+@pytest.mark.parametrize("wrap", [True, False])
+@pytest.mark.parametrize("n", [None, 0, 1, 2, 5, 37])
+def test_substring_is_the_reference_and_raises_out_of_range(n, wrap):
+    """The entry over Polars's `str.slice` gives `Text.substr` (or `Text.substrWrap`) on
+    every start from `-n - 2` to `2`, NULLs included, and raises for an offset outside
+    `Text.substrInRange` (ruling 290: the slice is never reached there)."""
+    starts = [*range(-(n or 3) - 2, 3), -(2**31), None, 2**32, -(2**32) - 1, 2**32 - 1]
+    rows = [(s, a) for s in SUBSTR_STRINGS for a in starts]
+    tmpl = lowering.substr_template(n, wrap)
+    assert tmpl is not None
+    raised: list[pl.Expr] = []
+    e = lowering.render_template(tmpl, [pl.col("s"), pl.col("a")], lambda _, r: raised.append(r))
+    got = run(
+        {"o": e, "r": pl.any_horizontal(raised).fill_null(False)},
+        {"s": pl.Series([r[0] for r in rows], dtype=pl.String),
+         "a": pl.Series([r[1] for r in rows], dtype=pl.Int64)},
+    )  # fmt: skip
+    for (s, a), o, r in zip(rows, got["o"], got["r"], strict=True):
+        out = s is not None and a is not None and not -(2**32) <= a < 2**32
+        assert r == out, (s, a)
+        if not out:
+            assert o == _substr(s, a, n, wrap), (s, a)

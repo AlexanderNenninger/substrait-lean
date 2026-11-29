@@ -354,9 +354,9 @@ theorem Profile.polars_bin_within (f : BinFn) (v w x : Value) (h : Profile.polar
   | none => simp only [Profile.polars, hf] at h; exact .inl (raiseIf_ok h)
   | some t =>
     have hx := Profile.polars_bin_ok hf h
-    have hfc : f = .idiv ∨ f = .imod ∨ f = .fmod ∨ f = .dmod := by
+    have hfc : f = .idiv ∨ f = .imod ∨ f = .fmod ∨ f = .dmod ∨ ∃ n wr, f = .substr n wr := by
       cases f <;> simp only [BinFn.polarsTmpl, reduceCtorEq] at hf <;> simp
-    rcases hfc with rfl | rfl | rfl | rfl
+    rcases hfc with rfl | rfl | rfl | rfl | ⟨n, wr, rfl⟩
     rotate_left 2
     · exact absurd rfl hne
     · -- Decimal `%`: Polars floors it (D62), so it differs from the reference where `FLOOR` does.
@@ -384,6 +384,12 @@ theorem Profile.polars_bin_within (f : BinFn) (v w x : Value) (h : Profile.polar
                 simpa [floorDiffers] using this
               simp only [BinFn.apply, hv, hw, hb, ↓reduceIte, Polars.floorMod,
                 (Polars.floor_or_differs hd').2]
+    · -- `substr`: Polars's `str.slice` counts code points from 0 (`string_positions` =
+      -- `ZERO_BASED_CHARS`, polars-substring), a scope that covers every call (ruling 286 B).
+      have hx : extraAtB Profile.polars.table (.bin (.substr n wr)) "string_positions" = true := by
+        show extraAtB Profile.polars.table (.bin (.substr none true)) "string_positions" = true
+        decide
+      exact .inr (callExtra_of_at hx (by simp [optionScope, positionReads]))
     · simp only [BinFn.polarsTmpl, Option.some.injEq] at hf; subst hf
       cases v
       case int a =>
@@ -438,15 +444,24 @@ theorem Lowering.polars_un_tmpl (f : UnFn) (en : UnEntry Profile.polars f)
 
 theorem Lowering.polars_bin_tmpl (f : BinFn) (en : BinEntry Profile.polars f)
     (h : Lowering.polars.bin f = some en) : Functions.Ctor.bin .fmod ∉ en.tmpl.ctors := by
-  cases f <;> (try cases ‹BitOp›) <;>
-    simp only [Lowering.polars, polarsOn, Option.some.injEq, reduceCtorEq] at h <;>
-    subst h <;>
-    simp [BinEntry.native, BinEntry.ofAgree, Expr.ctors, Polars.idivTemplate, Polars.imodTemplate,
-      Polars.bitAndT, Polars.bitOrT, Polars.bitXorT, Polars.shlTemplate, Polars.shrTemplate,
-      Polars.shlLow, Polars.shlK, Polars.shrOutside, Polars.shrPow,
-      Polars.dmodTemplate, Polars.dmulEntry, Polars.dmulTemplate, Polars.dmulFits, Polars.dmulSmall,
-      Polars.dmulWide, Polars.dmulQuot, Polars.dmulArg, Polars.strposEntry, Polars.strposTemplate,
-      Lowering.splitFirstSchemaT, Lowering.splitGuard]
+  -- `substring`'s entry is partial (`Polars.substrEntry`): its templates where it is some.
+  cases f
+  case substr n w =>
+    simp only [Lowering.polars, polarsOn, Substrait.polarsOn.substr, Polars.substrEntry] at h
+    cases w <;> simp only at h <;> split at h <;> simp only [Option.some.injEq, reduceCtorEq] at h <;>
+      subst h <;> cases n <;>
+      simp [BinEntry.ofAgree, Expr.ctors, Polars.substrWrapT, Polars.substrLeftT, Polars.substrOut,
+        Polars.substrRaise, Polars.sliceE, Polars.padCount]
+  all_goals
+    (try cases ‹BitOp›) <;>
+      simp only [Lowering.polars, polarsOn, Option.some.injEq, reduceCtorEq] at h <;>
+      subst h <;>
+      simp [BinEntry.native, BinEntry.ofAgree, Expr.ctors, Polars.idivTemplate, Polars.imodTemplate,
+        Polars.bitAndT, Polars.bitOrT, Polars.bitXorT, Polars.shlTemplate, Polars.shrTemplate,
+        Polars.shlLow, Polars.shlK, Polars.shrOutside, Polars.shrPow,
+        Polars.dmodTemplate, Polars.dmulEntry, Polars.dmulTemplate, Polars.dmulFits, Polars.dmulSmall,
+        Polars.dmulWide, Polars.dmulQuot, Polars.dmulArg, Polars.strposEntry, Polars.strposTemplate,
+        Lowering.splitFirstSchemaT, Lowering.splitGuard]
 
 /-- **Polars's lowering calls no `%` of doubles** (R1): the table has no entry
 for it (`refusing`), and no template calls it, so no expression of a plan it
@@ -599,12 +614,21 @@ end Example
 -- the observation row absorbs (C2, C3); what is left is ruling 282's C4, likely real.
 #guard letI := Boxes.Ambient.none
   nativeOffIs Profile.polars.table Profile.polars.obs Lowering.polars.nativeUn Lowering.polars.nativeBin
-    [-- C4: zero-based characters.
-     (.bin (.substr none true), "string_positions")]
+    -- `substring` is `Polars.substrEntry` over Polars's zero-based `str.slice` (ruling 286 B).
+    []
     -- C7: `+` and `-` of decimals are at `max(s₁, s₂)` on Polars and never rescale.
     [(.bin .dadd, "decimal_rescale", "polars-decimal-arith"),
      (.bin .dsub, "decimal_rescale", "polars-decimal-arith")]
     -- C8: `round(x, d)` asks for half away from zero (`Polars.asks`).
     Polars.asks
+
+-- Ruling 290's P4: Polars's slice is called only by `Polars.substrEntry`'s templates, which
+-- raise before it for an offset out of range (`Polars.substr_native_not_excepted`). No other
+-- entry, of one argument or two, calls it.
+#guard letI := Boxes.Ambient.none
+  let isSlice : Functions.Ctor → Bool := fun | .bin (.substr _ _) => true | _ => false
+  ((LoweringExport.unFns ++ [0, 2, 22].map UnFn.froundTo ++ (List.range 6).map UnFn.dround).all fun f =>
+      (Lowering.polars.un f).all fun e => !e.tmpl.ctors.any isSlice) &&
+    LoweringExport.binFns.all fun f => (Lowering.polars.bin f).all fun e => !e.tmpl.ctors.any isSlice
 
 end Substrait

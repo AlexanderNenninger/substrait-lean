@@ -45,6 +45,10 @@ abbrev Substrait.polarsOn.dround : (k : Nat) → Substrait.UnEntry Substrait.Pro
 abbrev Substrait.polarsOn.strpos : Substrait.BinEntry Substrait.Profile.polars Substrait.BinFn.strpos :=
   Substrait.Polars.strposEntry
 
+abbrev Substrait.polarsOn.substr : (n : Option Nat) →
+  (w : Bool) → Option (Substrait.BinEntry Substrait.Profile.polars (Substrait.BinFn.substr n w)) :=
+  Substrait.Polars.substrEntry
+
 abbrev Substrait.polarsOn.dmul : Substrait.BinEntry Substrait.Profile.polars Substrait.BinFn.dmul :=
   Substrait.Polars.dmulEntry
 

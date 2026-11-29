@@ -124,6 +124,27 @@ def droundEvenT (k : Nat) : Expr :=
       (.bin .eq (.bin .imod t (.lit (.int 2))) (.lit (.int 0))))
     t (.un (.dround k) (.field 0))
 
+/-- **Polars's `str.slice(o, n)`** (polars-substring, `substr_pad_slice.py`): code points
+counted from 0, a negative offset counted from the end, both ends of the window clamped.
+In reference operations, the reference's `substring` with `negative_start` =
+`WRAP_FROM_END` (`Text.substrWrap`) at the one-based start `o + 1`, or `o` itself where it
+is negative; `string_positions` = `ZERO_BASED_CHARS` covers the difference (ruling 286 B).
+The renderer writes `.bin (.substr n _)` as `str.slice(o, n)`, whatever the wrap flag.
+Where the offset or length leaves `Text.substrInRange`, the template raises as the
+reference does, where Polars clips: the lowering never reaches those inputs
+(`Polars.sliceExcepted`, ruling 290). -/
+def sliceT (n : Option Nat) : Expr :=
+  .bin (.substr n true) (.field 0)
+    (.ifThen (.bin .lt (.field 1) (.lit (.int 0))) (.field 1) (.bin .dadd (.field 1) (.lit (.int 1))))
+
+/-- **P2 (ruling 290)**: where `Polars.sliceT` keeps the reference's error though Polars's
+`str.slice` clips (polars-substring-range): a string and an offset outside
+`Text.substrInRange`. The lowering never reaches these inputs
+(`Polars.substr_native_not_excepted`). -/
+def sliceExcepted (x y : Value) : Bool := match x, y with
+  | .str _, .int a => !(decide (-Text.substrMax ≤ a) && decide (a < Text.substrMax))
+  | _, _ => false
+
 end Polars
 
 /-- The unary functions where Polars's profile differs from the reference: its
@@ -152,6 +173,7 @@ def BinFn.polarsTmpl : BinFn → Option Expr
   | .imod => some Polars.floorModT
   | .fmod => some Polars.floorFmodT
   | .dmod => some Polars.floorDModT
+  | .substr n _ => some (Polars.sliceT n)
   | _ => none
 
 variable [Boxes.Ambient]
@@ -540,17 +562,17 @@ theorem tmpl_subst_eval {f : BinFn} {t : Expr} (h : f.polarsTmpl = some t) (a b 
   cases ha : a.evalP Profile.reference row with
   | error k =>
     cases f <;> simp only [BinFn.polarsTmpl, reduceCtorEq, Option.some.injEq] at h <;> subst h <;>
-      simp [floorDivT, floorModT, floorFmodT, floorDModT, Expr.floorDivOf, Expr.floorModOf,
+      simp [floorDivT, floorModT, floorFmodT, floorDModT, sliceT, Expr.floorDivOf, Expr.floorModOf,
         Expr.floorFmodOf, Expr.floorDModOf, Expr.subst, Expr.evalP,
         ha, bind, Except.bind]
   | ok x =>
     cases hb : b.evalP Profile.reference row with
     | error k =>
       cases f <;> simp only [BinFn.polarsTmpl, reduceCtorEq, Option.some.injEq] at h <;> subst h <;>
-        simp [floorDivT, floorModT, floorFmodT, floorDModT, Expr.floorDivOf, Expr.floorModOf,
+        simp [floorDivT, floorModT, floorFmodT, floorDModT, sliceT, Expr.floorDivOf, Expr.floorModOf,
           Expr.floorFmodOf, Expr.floorDModOf, Expr.subst, Expr.evalP,
           ha, hb, bind, Except.bind, Lowering.ref_lt]
-      all_goals split <;> rfl
+      all_goals (try split) <;> rfl
     | ok y =>
       simp only [bind, Except.bind]
       exact Expr.evalP_subst (vs := [x, y]) (fun i => by
