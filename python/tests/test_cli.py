@@ -485,6 +485,47 @@ def test_a_duckdb_memory_breach_exits_5_and_writes_nothing(tmp_path):
     assert after == (version, contract)
 
 
+def test_several_targets_exit_with_the_worst_and_skip_a_plain_module(tmp_path, capsys):
+    """`check a.py b.py` checks each in turn and exits with the worst code
+    (#2772); among several, a module with no transform is skipped (#2773)."""
+    proved = str(write(tmp_path, PROVED, "proved.py"))
+    unproved = str(write(tmp_path, NOT_PROVED, "unproved.py"))
+    plain = tmp_path / "plain.py"
+    plain.write_text("x = 1\n")
+    code, out = run(capsys, "check", proved, str(plain), unproved)
+    assert code == 1
+    assert "paid (p): proved" in out and "NOT proved" in out
+    assert f"{plain}: skipped, it defines no contracted transform" in out
+    assert run(capsys, "check", str(plain))[0] == 2  # alone, still a usage error
+    assert run(capsys, "check", proved, str(plain))[0] == 0
+
+
+def test_several_targets_print_json_lines_and_one_sarif_run(tmp_path, capsys):
+    proved = str(write(tmp_path, PROVED, "proved.py"))
+    unproved = str(write(tmp_path, NOT_PROVED, "unproved.py"))
+    missing = str(tmp_path / "missing.py")
+    plain = tmp_path / "plain.py"
+    plain.write_text("x = 1\n")
+    code, out = run(capsys, "check", proved, unproved, str(plain), missing, "--format", "json")
+    docs = [json.loads(line) for line in out.splitlines()]
+    jsonschema = pytest.importorskip("jsonschema")
+    schema = json.loads((SCHEMAS / "cli.schema.json").read_text())
+    for doc in docs:
+        jsonschema.validate(doc, schema)
+    assert [d["status"] for d in docs] == ["proved", "not_proved", "skipped", "usage"]
+    assert code == 2
+    code, out = run(capsys, "check", proved, unproved, str(plain), "--format", "sarif")
+    (sarif_run,) = json.loads(out)["runs"]
+    rules = [r["id"] for r in sarif_run["tool"]["driver"]["rules"]]
+    assert code == 1 and sarif_run["results"]
+    assert all(rules[r["ruleIndex"]] == r["ruleId"] for r in sarif_run["results"])
+
+
+def test_fix_takes_one_target(tmp_path, capsys):
+    a, b = (str(write(tmp_path, NEEDS, f"{n}.py")) for n in "ab")
+    assert run(capsys, "check", a, b, "--fix")[0] == 2
+
+
 def test_a_dbt_project_needs_sverify_dbt(tmp_path, capsys, monkeypatch):
     (tmp_path / "dbt_project.yml").write_text("name: x\n")
     monkeypatch.setattr("shutil.which", lambda _: None)
@@ -502,11 +543,11 @@ def test_a_dbt_project_gets_the_flags_sverify_dbt_parses(tmp_path, capsys, monke
     monkeypatch.setattr("shutil.which", lambda _: "sverify-dbt")
     seen: list[list[str]] = []
 
-    def call(argv: list[str]) -> int:
+    def call(argv: list[str], **_: object) -> subprocess.CompletedProcess:
         seen.append(argv)
-        return sverify_dbt_cli.main(argv[1:])
+        return subprocess.CompletedProcess(argv, sverify_dbt_cli.main(argv[1:]), stdout="")
 
-    monkeypatch.setattr("subprocess.call", call)
+    monkeypatch.setattr("subprocess.run", call)
     for fmt in ("json", "github", "sarif"):
         code, _ = run(capsys, "check", str(tmp_path), "--format", fmt)
         assert code == 2 and seen[-1][-2:] == ["--format", fmt]  # no target/manifest.json
