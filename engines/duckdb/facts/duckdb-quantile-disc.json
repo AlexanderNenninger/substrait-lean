@@ -99,6 +99,18 @@
         }
       ],
       "notes": "Read at tag v2.0.0 (commit d54cbbe3); the tests were not run. For n = 101 values and q = 0.9 the position is ⌈90.9⌉ = 91, which is 91.0 only when the two NaNs sort last. This settles `nan_order` for `FLOAT` as well."
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/probes/facts_replay.py",
+          "note": "each recorded SQL query of this fact, run again: python facts_replay.py duckdb-quantile-disc"
+        }
+      ],
+      "notes": "DuckDB 2.0.1 gives what is recorded at 2.0.0 for each of the 6 recorded queries (a multi-statement entry checked statement by statement)."
     }
   ],
   "issues": [

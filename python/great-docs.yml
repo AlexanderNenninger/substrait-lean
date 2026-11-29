@@ -82,6 +82,7 @@ reference:
       - types.Lenses
       - types.Within
       - types.Route
+      - types.Meaning
       - types.DialectDifference
 
   - title: Transforms, nodes and refresh
@@ -284,7 +285,6 @@ reference:
       - errors.InferredWarning
       - errors.EngineVersionWarning
       - errors.EngineSettingsWarning
-      - errors.ProfilePendingWarning
       - errors.ProfilePluginWarning
 
 # Agent skills for sverify users, written by hand and shipped in the wheel

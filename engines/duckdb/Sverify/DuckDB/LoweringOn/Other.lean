@@ -94,6 +94,11 @@ abbrev Substrait.duckdbOn.dtextFull : Substrait.UnEntry (Substrait.Profile.duckd
   (Substrait.Lowering.dtextFullTemplate)
   (by exact Substrait.Lowering.dtextFullTemplate_must) Substrait.duckdbOn.dtextFull_agree
 
+abbrev Substrait.duckdbOn.dtrunc : (k : Nat) →
+  Substrait.UnEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
+    (Substrait.UnFn.dtrunc k) :=
+  Substrait.Lowering.dtruncEntry
+
 theorem Substrait.duckdbOn.splitFirst_agree : ∀ (x y : Substrait.Value),
   Substrait.Outcome.Agree
     (Substrait.Expr.evalP
@@ -107,9 +112,4 @@ abbrev Substrait.duckdbOn.splitFirst : Substrait.BinEntry (Substrait.Profile.duc
   Substrait.BinEntry.ofAgree
   (Substrait.Lowering.splitFirstSchemaT)
   (by exact Substrait.Lowering.splitFirstSchemaT_must) Substrait.duckdbOn.splitFirst_agree
-
-abbrev Substrait.duckdbOn.dtrunc : (k : Nat) →
-  Substrait.UnEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-    (Substrait.UnFn.dtrunc k) :=
-  Substrait.Lowering.dtruncEntry
 

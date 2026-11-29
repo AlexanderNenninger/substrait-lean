@@ -39,7 +39,10 @@ findings; `--write` rewrites the ledger (`python/tests/substrait_validator.json`
 keeping each finding's record; `--check` fails on a finding the ledger does
 not list, a finding with no record and a plan that validated and no longer
 does; other changes (main's cases and catalogue move on) only print.
-Gates report and never block: CI turns the failure into a warning.
+`--out PATH` writes the fresh ledger to `PATH` as well, which CI's
+`evidence` job uploads as the `substrait-validator-ledger` artifact: the
+ledger to commit when main's cases have moved on. CI turns a failed check
+into a warning, and in a merge batch into a failure (#747).
 """
 
 from __future__ import annotations
@@ -270,6 +273,9 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--python", help="the validator's interpreter")
     ap.add_argument("--write", action="store_true", help="rewrite the ledger")
+    ap.add_argument(
+        "--out", type=Path, help="write the fresh ledger here too (with --check: a copy to commit)"
+    )
     ap.add_argument("--check", action="store_true", help="compare with the ledger")
     ap.add_argument("--only", help="plans whose id contains this")
     args = ap.parse_args(argv)
@@ -277,8 +283,11 @@ def main(argv: list[str] | None = None) -> int:
     print(json.dumps(fresh["summary"]))
     for f, e in fresh["findings"].items():
         print(f"{e['plans']:4d}  {e['record'] or '(no record)'}  {f}")
+    text = json.dumps(fresh, indent=2, ensure_ascii=False) + "\n"
+    if args.out:
+        args.out.write_text(text, encoding="utf-8")
     if args.write:
-        LEDGER.write_text(json.dumps(fresh, indent=2, ensure_ascii=False) + "\n")
+        LEDGER.write_text(text)
     if args.check:
         fails, notes = problems(fresh, json.loads(LEDGER.read_text()))
         if notes:

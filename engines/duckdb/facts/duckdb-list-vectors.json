@@ -74,6 +74,18 @@
       "evidence": [
         {"url": "https://duckdb.org/docs/2.0/sql/functions/list#list_cosine_similaritylist1-list2", "note": "'same-sized lists' only; NULLs, lengths, empty lists, NaN and range not stated (docs gap)"}
       ]
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/probes/facts_replay.py",
+          "note": "each recorded SQL query of this fact, run again: python facts_replay.py duckdb-list-vectors"
+        }
+      ],
+      "notes": "DuckDB 2.0.1 gives what is recorded at 2.0.0 for each of the 9 recorded queries (a multi-statement entry checked statement by statement)."
     }
   ],
   "issues": [

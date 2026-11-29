@@ -1,0 +1,16 @@
+{
+  "id": "U-2026-11-29-equivalence-classes",
+  "date": "2026-11-29",
+  "decided_by": "user",
+  "scope": "reference-semantics",
+  "status": "in-force",
+  "summary": "An engine under the reference may return any member of a value's equivalence class, at every place the value occurs, and no shim exists to pick a member. The user's words: \"The gap is not a gap. Record as a ruling that engines under the reference may always return any value of an equivalence class. The classes are (non-exhaustively) +-0.0, NaN, any rows that go into a limit expression.\" The classes of values are a zero, a NaN, and composites of members; the classes of rows are D24's. Recorded as an amendment of D47's rule 1 (ruling 299).",
+  "amends": [
+    "D31",
+    "D36",
+    "D47",
+    "D48"
+  ],
+  "source": "https://github.com/AlexanderNenninger/substrait-lean/issues/2685",
+  "note": "Given to the theory advisor and to the coordinator, 2026-11-29. D24 already opens the row classes. The open user question (ruling 299 item 5): drop `zeros` from the observations, or refuse zeros=\"exact\" wherever a zero or NaN can occur."
+}

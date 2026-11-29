@@ -70,7 +70,8 @@ def schema? : UnFn → Option Tm
   (`zeroGuard`), and the operands of which IEEE 754 makes a NaN (`nanGuard`),
   where DuckDB gives NaN or `±∞`.
 * `%` of integers is `0` by `-1`, where DuckDB raises on `MIN % -1`.
-* `>>` raises on a shift outside `0`–`63`, where DuckDB gives `0`. -/
+* `>>` raises on a shift outside `0`–`63`, where DuckDB gives `0`.
+* `atan2` raises at a zero `y` and `x ≤ 0` (D76), where DuckDB gives `±π` or `±0`. -/
 def schemaBin? (f : BinFn) : Option Tm :=
   let self := Tm.self [.field 0, .field 1]
   let nan (e : Tm) : Option Tm := (nanGuard f).map fun g => .ite g (.raise "domain error" (.field 1)) e
@@ -92,6 +93,10 @@ def schemaBin? (f : BinFn) : Option Tm :=
   -- empty `#1`, where DuckDB splits into code points (duckdb-split-part, ruling 290).
   | .splitFirst => some (.expr Lowering.splitFirstSchemaT (Lean.mkConst ``Lowering.splitFirstSchemaT)
       "split_first: #0 for an empty #1, else split_part(#0, #1, 1)")
+  -- `atan2(y, x)` raises where `y` is a zero and `x ≤ 0` (D76): `Lowering.fatan2Template`,
+  -- written and proved by hand (`Lowering.fatan2_agree`), as the tactic does not reach it.
+  | .fatan2 => some (.expr Lowering.fatan2Template (Lean.mkConst ``Lowering.fatan2Template)
+      "CASE WHEN (#0 = 0 AND NOT (0 < #1)) THEN error('domain error', #1) ELSE fatan2(#0, #1) END")
   | .bit .shr => some (.ite (andFn (isNumFn .int (.field 0))
       (orFn (ltFn (.field 1) (.lit (.int 0))) (notFn (ltFn (.field 1) (.lit (.int 64))))))
       (.raise "domain error" (.field 1)) self)

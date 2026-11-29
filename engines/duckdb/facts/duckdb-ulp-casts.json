@@ -2,8 +2,8 @@
   "id": "duckdb-ulp-casts",
   "engine": "duckdb",
   "engine_version": "2.0.0",
-  "title": "Integer and decimal to DOUBLE and FLOAT: correctly rounded but from HUGEINT",
-  "verdict": "BIGINT and DECIMAL ≤ 0.5 ulp; HUGEINT and DECIMAL(38, 0) < 1 ulp (0.625 seen)",
+  "title": "Integer and decimal to DOUBLE and FLOAT: correctly rounded (from HUGEINT too at 2.0.1)",
+  "verdict": "BIGINT and DECIMAL ≤ 0.5 ulp; HUGEINT and DECIMAL(38, 0) < 1 ulp (0.625 seen) at 2.0.0, ≤ 0.5 ulp at 2.0.1",
   "area": "casts",
   "options": [
     "fp32"
@@ -96,6 +96,19 @@
       "evidence": [
         {"url": "https://duckdb.org/docs/2.0/sql/data_types/typecasting.html", "note": "silent on how integer and DECIMAL casts to floating point round"}
       ]
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/probes/facts_2_0_1.py",
+          "sql": "SELECT s, CAST(x AS DOUBLE), CAST(CAST(x AS DECIMAL(38, 0)) AS DOUBLE) FROM h",
+          "observed": "4002 values, 0 off the correctly rounded double"
+        }
+      ],
+      "notes": "At 2.0.1 HUGEINT and DECIMAL(38, 0) to DOUBLE are correctly rounded: 0 of 4,002 values off, where 2.0.0 missed by up to 0.625 ulp; BIGINT and narrower decimals were already correctly rounded (#2827)."
     }
   ]
 }

@@ -177,7 +177,16 @@ PLUGIN = ProfilePlugin(
     # `string_agg` in the window's order (`Windows.framewise`).
     window_functions=frozenset({"variance", "std_dev", "string_agg"}),
     functions=frozenset(
-        {"array_agg", "string_agg", "first", "last", "regexp_extract", "regexp_replace"}
+        {
+            "array_agg",
+            "string_agg",
+            "first",
+            "last",
+            "quantile_disc",
+            "mode",
+            "regexp_extract",
+            "regexp_replace",
+        }
     ),
     # Polars has no digests, and engine paths compute nothing in Python.
     refuses={

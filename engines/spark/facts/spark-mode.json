@@ -3,7 +3,7 @@
   "engine": "spark",
   "engine_version": "4.3.0",
   "title": "`mode` returns one of the most frequent values",
-  "verdict": "a most frequent value, NULLs skipped, NaN one value and ±0 one value; which of tied values is unstated",
+  "verdict": "a most frequent value, NULLs skipped, NaN one value and ±0 one value; of tied values any one, or the lowest with `mode(v, true)` (spark-first-last)",
   "area": "aggregates",
   "options": [
     "tie_pick"
@@ -18,7 +18,7 @@
   },
   "description": [
     "`mode(v)` gives one of the group's most frequent non-NULL values, and NULL without values. NaN counts as one value and -0.0 and 0.0 as one, as in grouping (spark-nan-equality); the sign of the zero it returns is not checked.",
-    "Of values that tie for most frequent, which one it returns is unstated: Spark counts the values in a map per partition and merges the maps, so the pick may depend on the partitioning. `mode(v) WITHIN GROUP (ORDER BY v)` and the deterministic argument are not probed here."
+    "Of values that tie for most frequent, `mode(v)` returns any one: Spark counts the values in a map per partition and merges the maps, so the pick may depend on the partitioning. `mode(v, true)` returns the lowest of the tied values and `mode() WITHIN GROUP (ORDER BY v DESC)` the highest (spark-first-last, from the source and Spark's own `mode.sql` tests: -10 of -10, 0, 10); sverify writes `mode(v, true)` for a `MODE` sorted by its own value."
   ],
   "reference": "`MODE` (#53): the most frequent value, and of the values that tie, the first in the measure's sort order; without a sort every value ties on order, so the pick among tied values is open.",
   "status": "open",
