@@ -16,5 +16,5 @@
     "F307"
   ],
   "source": "fable-ruling-300-strictness-audit.md",
-  "note": "Q1-Q5 and the bugs B1-B3. Ruling 298's W1 is amended to allow a relation for an engine whose member is not a function of the inputs. Q4's ordinal rule is narrowed by ruling 307. No separate maintainer entry exists in the ledger yet."
+  "note": "Q1-Q5 and the bugs B1-B3. Ruling 298's W1 is amended to allow a relation for an engine whose member is not a function of the inputs. Q4's ordinal rule is narrowed by ruling 307. The maintainer's side is U-2026-11-29-equivalence-classes."
 }

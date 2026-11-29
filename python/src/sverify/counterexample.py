@@ -30,6 +30,7 @@ from typing import Any
 import ibis.expr.datatypes as dt_types
 
 from sverify._lean_eval import lean_values, with_tables
+from sverify._plan_read import objects
 from sverify.plan_json import is_utc
 
 EPOCH = dt.datetime(1970, 1, 1)
@@ -79,28 +80,19 @@ def _plan_literals(plans: Sequence[dict]) -> dict[str, set[object]]:
     """The constants of the plans, by kind."""
     found: dict[str, set[object]] = {"int": set(), "float": set(), "str": set(), "ts": set()}
 
-    def walk(node: object) -> None:
-        if isinstance(node, dict):
-            lit = node.get("literal")
-            if isinstance(lit, dict):
-                for key in ("i8", "i16", "i32", "i64"):
-                    if key in lit and abs(int(lit[key])) < 2**53:
-                        found["int"].add(int(lit[key]))
-                if isinstance(lit.get("fp64"), int | float):
-                    found["float"].add(float(lit["fp64"]))
-                if isinstance(lit.get("string"), str):
-                    found["str"].add(lit["string"])
-                ts = lit.get("precisionTimestamp") or {}
-                if "value" in ts and ts.get("precision", 6) == 6:
-                    found["ts"].add(int(ts["value"]))
-            for v in node.values():
-                walk(v)
-        elif isinstance(node, list):
-            for v in node:
-                walk(v)
-
-    for p in plans:
-        walk(p)
+    for node in objects(list(plans)):
+        lit = node.get("literal")
+        if isinstance(lit, dict):
+            for key in ("i8", "i16", "i32", "i64"):
+                if key in lit and abs(int(lit[key])) < 2**53:
+                    found["int"].add(int(lit[key]))
+            if isinstance(lit.get("fp64"), int | float):
+                found["float"].add(float(lit["fp64"]))
+            if isinstance(lit.get("string"), str):
+                found["str"].add(lit["string"])
+            ts = lit.get("precisionTimestamp") or {}
+            if "value" in ts and ts.get("precision", 6) == 6:
+                found["ts"].add(int(ts["value"]))
     return found
 
 

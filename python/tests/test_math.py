@@ -198,6 +198,8 @@ OUTSIDE = [
     ("asin", lambda: X.select(a=x.x.asin()), (1.5, 0, 0)),
     ("acos", lambda: X.select(a=x.x.acos()), (inf, 0, 0)),
     ("atan2(0, 0)", lambda: X.select(a=x.x.atan2(x.x)), (0.0, 0, 0)),
+    # A zero `y` and a negative `x` (D76).
+    ("atan2(0, -1)", lambda: X.select(a=x.x.atan2(-1.0)), (0.0, 0, 0)),
     ("shift by 64", lambda: X.select(a=x.i << x.n), (0.0, 5, 64)),
     ("shift by -1", lambda: X.select(a=x.i >> x.n), (0.0, 5, -1)),
 ]

@@ -22,7 +22,7 @@ from typing import Any
 
 from sverify._checker import decode_double, run_checker
 from sverify._decimals import scaled
-from sverify._plan_read import holds_opaque
+from sverify._plan_read import holds_opaque, objects
 
 EPOCH = dt.datetime(1970, 1, 1)
 
@@ -179,52 +179,48 @@ def inline_tables(plan: dict, rows: Rows) -> dict:
     Each value takes its column's type, so a NULL, an empty list or a
     decimal is of the column's type."""
 
-    def walk(node: object) -> None:
-        if isinstance(node, dict):
-            if "namedTable" in node:
-                name = ".".join(node.pop("namedTable")["names"])
-                schema = node.get("baseSchema", {})
-                types = schema.get("struct", {}).get("types", [])
-                # The model holds no value of an opaque column, so the reference
-                # evaluates no plan that reads a table with one.
-                if any(holds_opaque(t) for t in types):
-                    raise TypeError(
-                        f"the reference evaluator reads no opaque column (binary, map, ...): {name}"
-                    )
-                # Each column's name, then its writer, which reads its
-                # struct fields' names from the rest.
-                it = iter(schema.get("names", []))
-                columns, writers = [], []
-                for t in types:
-                    columns.append(next(it, ""))
-                    writers.append(_typed(t, it))
-
-                def fields(row: Sequence[object] | Mapping[str, object]) -> list[dict]:
-                    # A tuple first: the `Mapping` check is the slower one.
-                    if not isinstance(row, (tuple, list)) and isinstance(row, Mapping):
-                        row = [row[c] for c in columns]
-                    elif types and len(row) != len(types):
-                        raise ValueError(
-                            f"a row of {name} has {len(row)} values, and the plan reads "
-                            f"{len(types)} columns ({', '.join(columns)}): give the rows "
-                            "as mappings from column name to value"
-                        )
-                    if not types:
-                        return [literal(v) for v in row]
-                    # Of the read's arity, as checked above.
-                    return [{"literal": w(v)} for w, v in zip(writers, row, strict=False)]
-
-                node["virtualTable"] = {"expressions": [{"fields": fields(r)} for r in rows[name]]}
-            # A virtual table holds literals only: no read to inline below it.
-            for k, v in node.items():
-                if k != "virtualTable":
-                    walk(v)
-        elif isinstance(node, list):
-            for v in node:
-                walk(v)
-
-    walk(plan)
+    # The reads first: the virtual tables written in their place hold
+    # literals only, and the walk need not go into them.
+    for node in [o for o in objects(plan) if "namedTable" in o]:
+        _inline(node, rows)
     return plan
+
+
+def _inline(node: dict, rows: Rows) -> None:
+    """Replace the read `node` by a virtual table of its table's `rows`."""
+    name = ".".join(node.pop("namedTable")["names"])
+    schema = node.get("baseSchema", {})
+    types = schema.get("struct", {}).get("types", [])
+    # The model holds no value of an opaque column, so the reference
+    # evaluates no plan that reads a table with one.
+    if any(holds_opaque(t) for t in types):
+        raise TypeError(
+            f"the reference evaluator reads no opaque column (binary, map, ...): {name}"
+        )
+    # Each column's name, then its writer, which reads its
+    # struct fields' names from the rest.
+    it = iter(schema.get("names", []))
+    columns, writers = [], []
+    for t in types:
+        columns.append(next(it, ""))
+        writers.append(_typed(t, it))
+
+    def fields(row: Sequence[object] | Mapping[str, object]) -> list[dict]:
+        # A tuple first: the `Mapping` check is the slower one.
+        if not isinstance(row, (tuple, list)) and isinstance(row, Mapping):
+            row = [row[c] for c in columns]
+        elif types and len(row) != len(types):
+            raise ValueError(
+                f"a row of {name} has {len(row)} values, and the plan reads "
+                f"{len(types)} columns ({', '.join(columns)}): give the rows "
+                "as mappings from column name to value"
+            )
+        if not types:
+            return [literal(v) for v in row]
+        # Of the read's arity, as checked above.
+        return [{"literal": w(v)} for w, v in zip(writers, row, strict=False)]
+
+    node["virtualTable"] = {"expressions": [{"fields": fields(r)} for r in rows[name]]}
 
 
 def with_tables(plan: object, rows: Rows) -> object:
