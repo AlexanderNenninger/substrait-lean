@@ -224,7 +224,7 @@ constraint of an enforced contract, beside dbt's own result, in
 | dbt-utils 1.4.1 | 3 | 13 | 46 | 14 | 37 |
 | dbt-expectations 0.10.10 | 0 | 33 | 9 | 115 | 0 |
 | dbt-tests-adapter 1.20.0 | 37 | 11 | 98 | 10 | 13 |
-| dbt-core v1.12.6 | 22 | 12 | 38 | 35 | 3 |
+| dbt-core v1.12.6 | 34 | 12 | 46 | 35 | 34 |
 
 These projects test macros more than they model data: most of their tests
 compare two relations or match patterns with flags, which sverify-dbt leaves
@@ -235,8 +235,10 @@ or use `random()`. Every refusal and test not checked names its issue or the
 reason it is by design ([`replay/constructs.json`](replay/constructs.json)).
 dbt-core's refusals are mostly tables its suite creates outside dbt, which no
 `ref()` or `source()` names. The suites' classes whose fixtures need a running
-warehouse, abstract bases a subclass fills in, and the projects dbt cannot
-build are listed under `unextracted` in each ledger. CI's `dbt` job replays
+warehouse, abstract bases a subclass fills in, and the projects dbt itself
+refuses, with dbt's error, are listed under `unextracted` in each ledger.
+Most of those dbt-core projects are invalid on purpose: the suite asserts
+that dbt rejects them. CI's `dbt` job replays
 them: a changed outcome warns, and a test sverify-dbt proves that fails in
 dbt's own run fails the job.
 
