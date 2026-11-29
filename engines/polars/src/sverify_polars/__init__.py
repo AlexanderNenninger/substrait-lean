@@ -173,6 +173,9 @@ PLUGIN = ProfilePlugin(
     run_tables=_run_tables,
     guard_free_theorem="Rel.polars_sound",
     fallbacks=_fallbacks,
+    # The variances over a frame, the grouped `var` of each frame's values, and
+    # `string_agg` in the window's order (`Windows.framewise`).
+    window_functions=frozenset({"variance", "std_dev", "string_agg"}),
     functions=frozenset(
         {"array_agg", "string_agg", "first", "last", "regexp_extract", "regexp_replace"}
     ),
