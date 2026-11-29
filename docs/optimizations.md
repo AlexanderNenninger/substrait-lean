@@ -407,8 +407,8 @@ eliminate and reorder joins
 Databricks' are informational (`RELY` again,
 [Databricks' constraints](https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-create-table-constraint)),
 and Spark itself has none. DuckDB enforces PK, UNIQUE and FK
-([DuckDB's constraints](https://duckdb.org/docs/stable/sql/constraints)) but
-uses them little in its optimizer. Polars has no constraints. Our contracts are checked at ingestion
+([DuckDB's constraints](https://duckdb.org/docs/stable/sql/constraints)).
+Polars has no constraints. Our contracts are checked at ingestion
 or proved through composition, so each rewrite below rests on facts we know
 hold:
 
@@ -463,7 +463,8 @@ Run `optimized` in place of the transformation (`to_sql`, `duckdb_engine.run`,
   of the others determines and carries it through `MIN`, which is the
   group's one value, NULL included (`Measure.eval_min_const`). The groups
   stay the same (`dedup_parallel`), so the result is the same list of rows.
-  Benchmark ([`bench_optimizations.py`](../python/scripts/bench_optimizations.py), laptop, 10⁶ line items,
+  Benchmark ([`bench_optimizations.py`](../python/scripts/bench_optimizations.py), laptop under load,
+  recorded in [#118](https://github.com/AlexanderNenninger/substrait-lean/pull/118), 10⁶ line items,
   TPC-H Q3-style `GROUP BY l_orderkey, o_date, o_prio` after a join on the
   order key): DuckDB 57 ms as written, 67 ms by key; Polars 420 ms and
   600 ms. Neither engine gains: both hash a few more key columns more
@@ -479,7 +480,8 @@ Run `optimized` in place of the transformation (`to_sql`, `duckdb_engine.run`,
   scaling of `COUNT` or `SUM` is needed, since every multiplicity is 0 or 1.
   The general case, without a key, needs measures scaled by match counts
   (`AggFn.combine_apply` in `Partition.lean`) and is not done.
-  Benchmark ([`bench_optimizations.py`](../python/scripts/bench_optimizations.py), laptop): 10⁶ line items
+  Benchmark ([`bench_optimizations.py`](../python/scripts/bench_optimizations.py), laptop, recorded
+  in [#127](https://github.com/AlexanderNenninger/substrait-lean/pull/127)): 10⁶ line items
   grouped by order key, 4 rows per group: DuckDB 10 ms as written, 12 ms
   aggregated first; Polars 78 ms and 131 ms. With 1000 rows per group, DuckDB
   is even (4.9 ms and 4.2 ms) and Polars still slower (31 ms and 43 ms). The
