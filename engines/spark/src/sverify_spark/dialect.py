@@ -397,14 +397,18 @@ class SparkDialect(Dialect):
             return super().quantile(cont, v, q)
         f = Fraction(q)
         if f.denominator > 10**18:
-            raise Unsupported(f"quantile fraction {q}: Spark's quantile takes at most 18 decimals")
+            raise Unsupported(
+                f"quantile fraction {q}: Spark's quantile takes at most 18 decimals; "
+                "write the fraction with at most 18 decimals"
+            )
         n = f"CAST(COUNT({v}) AS DECIMAL(38, 0))"
         at = f"greatest(({n} * {f.numerator} + {f.denominator - 1}) div {f.denominator}, 1)"
         return f"try_element_at(array_sort(collect_list({v})), CAST({at} AS INT))"
 
     def mode(self, v: str, order: Sequence[str]) -> str:
         raise Unsupported(
-            "mode() sorted by anything but its own value, ascending, is not supported on Spark"
+            "mode() sorted by anything but its own value, ascending, is not supported on Spark: "
+            "sort the MODE by its own value ascending, or run it with engine='duckdb'"
         )
 
     def smallest_mode(self, v: str) -> str:

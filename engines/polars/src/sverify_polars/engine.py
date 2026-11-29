@@ -2234,7 +2234,10 @@ def _fraction(j: dict) -> tuple[int, int]:
     else:
         raise Unsupported("a quantile needs a constant decimal fraction")
     if f.denominator > 10**18:
-        raise Unsupported(f"quantile fraction {f}: Polars's quantile takes at most 18 decimals")
+        raise Unsupported(
+            f"quantile fraction {f}: Polars's quantile takes at most 18 decimals; "
+            "write the fraction with at most 18 decimals"
+        )
     return f.numerator, f.denominator
 
 
@@ -3290,7 +3293,8 @@ class Translator:
             raise Unsupported(f"{name} takes one argument in Lean's written form")
         if name == "mode" and not _by_value(m, args[0]):
             raise Unsupported(
-                "mode() sorted by anything but its own value, ascending, is not supported on Polars"
+                "mode() sorted by anything but its own value, ascending, is not supported "
+                "on Polars: sort the MODE by its own value ascending"
             )
         arg = ex(args[0])
         cond = ex(j["filter"]) if "filter" in j else None
