@@ -921,7 +921,7 @@ class Dialect:
         sign = f"CASE WHEN ({u} < 0) <> ({n} < 0) THEN -1 ELSE 1 END"
         mag = f"((2 * ABS({u}) * {10 ** (k.s - sa)} + ABS({n})) // (2 * ABS({n})))"
         q = self.cast(f"({sign} * {mag})", Dec(38, 0))
-        scaled = f"{q} * {self.decimal_lit(1, Dec(k.s + 1, k.s))}"
+        scaled = f"{q} * {self.decimal_lit(1, Dec(max(k.s, 1), k.s))}"
         return self.case_when(f"{n} = 0", self.null(k), self.cast(scaled, k))
 
     def decimal_pair(self, what: str, ka: Kind | None, kb: Kind | None) -> None:
@@ -6070,7 +6070,14 @@ class _Writer:
             case "cast", [a]:
                 return d.decimal_cast(a, k, expr_kind(e.args[0], cols))
             case "div", [a, b]:
-                ka = expr_kind(e.args[0], cols)
+                ka, kb = expr_kind(e.args[0], cols), expr_kind(e.args[1], cols)
+                if isinstance(kb, Dec) and kb.p > 18:
+                    # The writers' quotient holds the divisor and its remainder in
+                    # 64 bits beside the scale step (#2824).
+                    raise WriterUnsupported(
+                        f"decimal division by a DECIMAL({kb.p}, {kb.s}), which can pass 64 bits",
+                        hint="cast the divisor to BIGINT or to 18 digits",
+                    )
                 return d.decimal_div(a, b, ka.s if isinstance(ka, Dec) else 0, k)
             case "mod", [a, b]:
                 return d.decimal_mod(a, b, k)

@@ -227,19 +227,26 @@ class DuckDBDialect(Dialect):
         return self.cast(self.cast(a, Dec(p + 1, s)), "str")
 
     def decimal_div(self, a: str, b: str, sa: int, k: Dec) -> str:
-        """As the base writes it, with the quotient `⌊(2·|u|·10ᵏ + |n|) / 2|n|⌋`
-        split as `|u| = q·|n| + r`, so that no product passes 38 digits
-        where the result fits (#1497)."""
+        """As the base writes it, with the quotient `⌊(2·|u|·f + |n|) / 2|n|⌋`
+        (`f = 10ᵏ`) split as `|u| = q·|n| + r`: `q·f` plus the rounded tail
+        `⌊(r·f + ⌊|n|/2⌋) / |n|⌋`, the same integer (#1497). The divisor has
+        at most 64 bits (the writer refuses a wider one), so `r·f` stays within
+        a HUGEINT for `f ≤ 10¹⁹`, and `q·f` wherever the result fits."""
+        if k.s - sa > 19:
+            raise Unsupported(
+                f"decimal division from scale {sa} to scale {k.s} on DuckDB: a step of "
+                "more than 19 places passes a HUGEINT (#2824); divide at fewer places"
+            )
         u = self._unscaled(a, sa)
         n = f"CAST({b} AS HUGEINT)"
         sign = f"CASE WHEN ({u} < 0) <> ({n} < 0) THEN -1 ELSE 1 END"
         f = 10 ** (k.s - sa)
         mag = (
-            f"((ABS({u}) // ABS({n})) * {f} + (2 * (ABS({u}) % ABS({n})) * {f} + ABS({n})) "
-            f"// (2 * ABS({n})))"
+            f"((ABS({u}) // ABS({n})) * {f} + ((ABS({u}) % ABS({n})) * {f} + ABS({n}) // 2) "
+            f"// ABS({n}))"
         )
         q = self.cast(f"({sign} * {mag})", Dec(38, 0))
-        scaled = f"{q} * {self.decimal_lit(1, Dec(k.s + 1, k.s))}"
+        scaled = f"{q} * {self.decimal_lit(1, Dec(max(k.s, 1), k.s))}"
         return self.case_when(f"{n} = 0", self.null(k), self.cast(scaled, k))
 
     def decimal_compare(self, op: str, a: str, ka: Kind | None, b: str, kb: Kind | None) -> str:
