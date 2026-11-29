@@ -206,7 +206,7 @@ def Profile.spark.obs : ObsTable := [
     "FloatBounds.StdModel.core_var_chan"),
   -- `lo + (hi - lo) · w`, as Polars's: NaN with a `-∞` lower neighbour, `+∞` where `hi - lo` overflows (spark-quantile).
   (none, "quantile_interp", ({ ObsRow.shimmed "quantile_guard" ["spark-quantile"] with
-    note := "The writer takes the exact neighbours of `(n − 1)·q` from the sorted values (the decimal `q` read exactly, `contNeighbours`) and writes `lo + (hi − lo) · w` as Spark's own `LINEAR_DIFF` (spark-quantile), between the neighbours on finite pairs; a NaN at a `-∞` lower neighbour is written as `-∞` and a `+∞` below a finite upper neighbour (the difference overflowed) as the lower neighbour, both neighbours (`Shim.quant_diff_guard`; `quant_diff_nan_of` and `quant_diff_posInf_of` show these are the only sources of the two values); `-∞` beside `+∞` raises, as the reference does (#561)." }).proved
+    note := "The writer takes the exact neighbours of `(n − 1)·q` from the sorted values (the decimal `q` read exactly, `contNeighbours`) and writes `lo + (hi − lo) · w` as Spark's own `LINEAR_DIFF` (spark-quantile), kept between the neighbours, which its rounding may leave by an ulp; a NaN at a `-∞` lower neighbour is written as `-∞` and a `+∞` below a finite upper neighbour (the difference overflowed) as the lower neighbour, all between the neighbours whatever the engine computes (`Shim.quant_diff_guard`; `quant_diff_nan_of` and `quant_diff_posInf_of` show these are the only sources of the two values); `-∞` beside `+∞` raises, as the reference does (#561)." }).proved
     "Shim.quant_diff_guard"),
   (none, "decimal_rescale", (ObsRow.native ["spark-decimal-arith"]).tracking 2544),
   -- A double to a decimal: the native cast rounds the shortest decimal text

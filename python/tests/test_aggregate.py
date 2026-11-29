@@ -1107,6 +1107,20 @@ def test_a_continuous_quantile_lies_between_its_neighbours(engine, xs, q, want):
 
 
 @pytest.mark.parametrize("engine", ["polars", "spark"])
+def test_a_continuous_quantile_that_rounds_past_its_upper_neighbour_is_kept_below_it(engine):
+    """`lo + (hi − lo)·w` rounds past `hi` where `hi − lo` rounds up and `w`
+    is 1 in doubles (a fraction of 18 decimals): the written value is kept
+    between the neighbours (`Shim.quant_diff_guard`)."""
+    lo, hi = -1.602231670102243e-13, -1.1676937592056292e-17
+    assert lo + (hi - lo) * 1.0 > hi
+    con = connect()
+    con.create("t", Q.schema(), [(1, 1, lo, "a"), (1, 1, hi, "a")])
+    sql = "SELECT quantile_cont(x, 0.999999999999999999) AS v FROM t"
+    got = run_plan(con, written_plan(substrait_json(con, sql)), engine).column("v").to_pylist()[0]
+    assert got == hi
+
+
+@pytest.mark.parametrize("engine", ["polars", "spark"])
 def test_a_continuous_quantile_of_minus_and_plus_infinity_raises(engine):
     """`-∞` beside `+∞` makes a NaN, which the reference raises (#561)."""
     with pytest.raises(Exception, match="(?i)domain|NaN"):

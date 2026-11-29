@@ -246,36 +246,37 @@ theorem makes_infinite (f : BinFn) (hf : f.makesInf = true) (hi : f ≠ .fdivIee
 /-- The correction of `lo + (hi − lo)·w`'s value `r` (`LINEAR_DIFF`,
 spark-quantile, polars-quantile) at the neighbours `l` and `h`: `-∞` for a NaN
 at a `-∞` lower neighbour, `l` for a `+∞` below a finite upper one (the
-difference overflowed), `r` elsewhere. The writers write it
+difference overflowed), and `r` kept between `l` and `h` elsewhere. The writers
+write it
 (`SparkDialect.quantile`, Polars's `qcont`); where `l` is `-∞` and `h` is
 `+∞` they raise first, as the reference does (`AggFn.makesNan`, #561). -/
 def quantDiffCorrect (l h r : Int) : Int :=
   if r = FloatCode.nan ∧ l = FloatCode.negInf then FloatCode.negInf
   else if r = FloatCode.posInf ∧ h ≠ FloatCode.posInf then l
+  -- Rounding may take `lo + (hi − lo)·w` an ulp past `hi` (`hi − lo` rounds up):
+  -- kept between the neighbours, in the order of canonical codes (`ORDER BY`'s).
+  else if FloatCode.canon r < FloatCode.canon l then l
+  else if FloatCode.canon h < FloatCode.canon r then h
   else r
 
 omit [Boxes.Ambient] in
-/-- **`Shim.quant_diff_guard`**: the corrected value of `LINEAR_DIFF` lies
-between the neighbours (`contAllowedOf`): the engine's value does, or is one of
-`contDiffExtra`'s, which the correction maps to a neighbour. -/
-theorem quant_diff_guard {l h w r : Int}
-    (hq : contAllowedOf (some (l, h, w)) (.float r) ∨ contDiffExtra (some (l, h, w)) (.float r)) :
+/-- **`Shim.quant_diff_guard`**: the written value of `LINEAR_DIFF`, corrected
+and kept between the neighbours, lies between them (`contAllowedOf`), whatever
+the engine's value `r`. -/
+theorem quant_diff_guard (l h w r : Int) :
     contAllowedOf (some (l, h, w)) (.float (quantDiffCorrect l h r)) := by
   unfold quantDiffCorrect
   split
   · rename_i h1
     exact ⟨_, rfl, .inl h1.2.symm⟩
-  rename_i h1
   split
   · exact ⟨l, rfl, .inl rfl⟩
-  rename_i h2
-  rcases hq with hq | hq
-  · exact hq
-  simp only [contDiffExtra, Value.float.injEq] at hq
-  rcases hq with ⟨hr, hl, _⟩ | ⟨hr, _⟩
-  · exact absurd ⟨hr, hl⟩ h1
-  · have hh : h = FloatCode.posInf := Classical.byContradiction fun hne => h2 ⟨hr, hne⟩
-    exact ⟨r, rfl, .inr (.inl (hr.trans hh.symm))⟩
+  split
+  · exact ⟨l, rfl, .inl rfl⟩
+  split
+  · exact ⟨h, rfl, .inr (.inl rfl)⟩
+  rename_i h3 h4
+  exact ⟨r, rfl, .inr (.inr ⟨Int.not_lt.mp h3, Int.not_lt.mp h4⟩)⟩
 
 omit [Boxes.Ambient] in
 /-- **Detecting the NaN is exact**: a NaN from `LINEAR_DIFF` where neither

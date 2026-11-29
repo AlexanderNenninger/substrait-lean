@@ -2316,7 +2316,8 @@ class Measure:
             # `lo + (hi − lo)·w` as Polars's own (polars-quantile), corrected
             # where it leaves the neighbours (`Shim.quant_diff_guard`): a NaN at
             # a `-∞` lower neighbour is `-∞`, a `+∞` below a finite upper one
-            # (the difference overflowed) is `lo`; equal neighbours are the value.
+            # (the difference overflowed) is `lo`; equal neighbours are the value, and
+            # the sum is kept between the neighbours, which rounding may leave.
             lo, hi, rest = self.neighbours(values)
             raw = lo + (hi - lo) * (rest.cast(pl.Float64) / float(self.q[1]))
             inf = float("inf")
@@ -2329,6 +2330,11 @@ class Measure:
                 .then(-inf)
                 .when((raw == inf) & ~(hi == inf))
                 .then(lo)
+                # Rounding may take the sum an ulp past `hi`: kept between the neighbours.
+                .when(raw < lo)
+                .then(lo)
+                .when(raw > hi)
+                .then(hi)
                 .otherwise(raw)
             )
         if self.fn == "qdisc":

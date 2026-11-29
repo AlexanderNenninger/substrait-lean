@@ -420,7 +420,12 @@ class SparkDialect(Dialect):
             self.case_when(
                 f"({self.is_nan(raw)} AND {lo} = {neg})",
                 neg,
-                self.case_when(f"({raw} = {inf} AND NOT ({hi} = {inf}))", lo, raw),
+                # Rounding may take the sum an ulp past `hi`: kept between the neighbours.
+                self.case_when(
+                    f"({raw} = {inf} AND NOT ({hi} = {inf}))",
+                    lo,
+                    f"greatest({lo}, least({raw}, {hi}))",
+                ),
             ),
         )
         if self.guards:
