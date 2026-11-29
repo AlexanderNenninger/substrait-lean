@@ -52,11 +52,6 @@ theorem FactsHold.append {fs gs : List Fact} {row : Row} (h₁ : FactsHold fs ro
   · exact h₁ f hf
   · exact h₂ f hf
 
-/-- A literal without lists or structs. -/
-def Value.scalar : Value → Bool
-  | .list _ | .struct _ => false
-  | _ => true
-
 /-- A condition with one value on every row of a class of rows equal up to
 canonical codes (D31): comparisons (`=`, `<`) of a column with a scalar
 literal, `IS NULL` of a column, and literals, under `AND`, `OR` and `NOT`.
@@ -70,17 +65,6 @@ def Expr.canonSafe : Expr → Bool
   | .bin .eq (.field _) (.lit v) | .bin .lt (.field _) (.lit v)
   | .bin .eq (.lit v) (.field _) | .bin .lt (.lit v) (.field _) => v.scalar
   | _ => false
-
-/-- `=` and `<` against a scalar read the other side's canonical value. -/
-theorem cmp_canonV_left {f : BinFn} (hf : f = .eq ∨ f = .lt) (w : Value) {v : Value}
-    (hv : v.scalar = true) : BinFn.apply f w.canonV v = BinFn.apply f w v := by
-  rcases hf with rfl | rfl <;> cases w <;> cases v <;>
-    simp_all [Value.scalar, Value.canonV, BinFn.apply, FloatCode.canon_idem]
-
-theorem cmp_canonV_right {f : BinFn} (hf : f = .eq ∨ f = .lt) (w : Value) {v : Value}
-    (hv : v.scalar = true) : BinFn.apply f v w.canonV = BinFn.apply f v w := by
-  rcases hf with rfl | rfl <;> cases w <;> cases v <;>
-    simp_all [Value.scalar, Value.canonV, BinFn.apply, FloatCode.canon_idem]
 
 theorem isNull_canonV {u w : Value} (h : u.canonV = w.canonV) :
     UnFn.apply .isNull u = UnFn.apply .isNull w := by
