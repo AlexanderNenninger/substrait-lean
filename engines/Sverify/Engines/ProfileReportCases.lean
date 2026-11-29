@@ -1,5 +1,6 @@
 import Sverify.Engines.ProfileReport
 import Sverify.Analysis.Guards
+import Sverify.Analysis.Safety
 
 /-!
 # Which options a plan leaves unreached (#2545, rulings 309 and 310)
@@ -149,5 +150,265 @@ theorem Rel.orderAllowed_loose_exact {cat : Catalog} :
     exact ⟨fun ⟨xr, hxr, h⟩ => ⟨xr, (hxs xr).mp hxr, (key xr).mp h⟩,
       fun ⟨xr, hxr, h⟩ => ⟨xr, (hxs xr).mpr hxr, (key xr).mpr h⟩⟩
 end
+
+/-! ## A1: issue options the issue analysis leaves unreached -/
+
+/-- The options A1 absorbs (ruling 309, S2): at a function call, each one's scope
+is a call the reference reports an issue at. An option whose scope is `true`
+(`sum_order`, `stat_algo`, `time_interval_months`, `decimal_rescale`) is never
+among them. -/
+def issueOptions : List String :=
+  ["overflow", "on_domain_error", "on_log_zero", "date_range", "float_overflow", "nan_creation"]
+
+theorem UnFn.issue_of_scope {o : String} (ho : o ∈ issueOptions) {f : UnFn} {v : Value}
+    (h : optionScope o (.un f) [v] = true) : f.issueAll v ≠ none := by
+  simp only [issueOptions, List.mem_cons, List.not_mem_nil, or_false] at ho
+  rcases ho with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp [optionScope, Functions.Ctor.issue] at h <;>
+    first | (intro hn; simp [hn] at h) | skip
+  all_goals (rcases h with h | h | h <;> intro hn <;> simp [hn] at h)
+
+theorem BinFn.issue_of_scope {o : String} (ho : o ∈ issueOptions) {f : BinFn} {v w : Value}
+    (h : optionScope o (.bin f) [v, w] = true) : f.issueAll v w ≠ none := by
+  intro hn
+  have hi : f.issue v w = none := by
+    cases h1 : f.issue v w with
+    | none => rfl
+    | some k => simp [BinFn.issueAll, h1] at hn
+  simp only [issueOptions, List.mem_cons, List.not_mem_nil, or_false] at ho
+  rcases ho with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    try (simp [optionScope, Functions.Ctor.issue, hn] at h; done)
+  -- `nan_creation`: a NaN case, a modulus by zero, or `0 / 0`.
+  cases v <;> cases w <;> simp only [optionScope] at h <;> try (simp at h; done)
+  rename_i a b
+  simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at h
+  rcases h with (h | ⟨rfl, hb⟩) | ⟨⟨rfl, -⟩, hb⟩
+  · exact nanCase_issue h hi
+  · simp [BinFn.issue, hb] at hi
+  · simp [BinFn.issue, hb] at hi
+
+/-- **A call in an issue option's scope is an issue**: where `os` holds issue
+options only, every call in their scope adds an issue to `e.issues`. -/
+theorem Expr.issues_of_hits {os : List String} (hos : ∀ o ∈ os, o ∈ issueOptions) :
+    ∀ {e : Expr} {row : Row}, e.Hits (InScope os) row → ∃ p, p ∈ e.issues row
+  | .lit _, _, h | .field _, _, h => h.elim
+  | .un f a, row, h => by
+    rcases h with h | ⟨_, -, _, -, o, -, ho, hs⟩
+    · obtain ⟨p, hp⟩ := issues_of_hits hos h
+      exact ⟨p, List.mem_append_left _ hp⟩
+    · obtain ⟨k, hk⟩ := Option.ne_none_iff_exists'.mp (UnFn.issue_of_scope (hos o ho) hs)
+      exact ⟨(k, .un f a), List.mem_append_right _ (by simp [hk])⟩
+  | .bin f a b, row, h => by
+    rcases h with h | h | ⟨_, -, _, -, o, -, ho, hs⟩
+    · obtain ⟨p, hp⟩ := issues_of_hits hos h
+      exact ⟨p, List.mem_append_left _ (List.mem_append_left _ hp)⟩
+    · obtain ⟨p, hp⟩ := issues_of_hits hos h
+      exact ⟨p, List.mem_append_left _ (List.mem_append_right _ hp)⟩
+    · obtain ⟨k, hk⟩ := Option.ne_none_iff_exists'.mp (BinFn.issue_of_scope (hos o ho) hs)
+      exact ⟨(k, .bin f a b), List.mem_append_right _ (by simp [hk])⟩
+  | .ifThen c t e, row, h => by
+    simp only [Expr.Hits] at h
+    simp only [Expr.issues]
+    rcases h with h | h
+    · obtain ⟨p, hp⟩ := issues_of_hits hos h
+      exact ⟨p, List.mem_append_left _ hp⟩
+    · split at h
+      · next hc =>
+        obtain ⟨p, hp⟩ := issues_of_hits hos h
+        exact ⟨p, List.mem_append_right _ (by simp only [hc, ↓reduceIte]; exact hp)⟩
+      · next hc =>
+        obtain ⟨p, hp⟩ := issues_of_hits hos h
+        exact ⟨p, List.mem_append_right _ (by simp only [hc, Bool.false_eq_true, ↓reduceIte]; exact hp)⟩
+  | .hof _ l b, row, h => by
+    simp only [Expr.Hits] at h
+    simp only [Expr.issues]
+    rcases h with h | ⟨x, hx, h⟩
+    · obtain ⟨p, hp⟩ := issues_of_hits hos h
+      exact ⟨p, List.mem_append_left _ hp⟩
+    · obtain ⟨p, hp⟩ := issues_of_hits hos (row := x :: row) h
+      exact ⟨p, List.mem_append_right _ (List.mem_flatMap.mpr ⟨x, hx, hp⟩)⟩
+
+/-- The options of an aggregate's group. -/
+def AggFn.groupOptions (f : AggFn) : List String :=
+  match Functions.rowOf (.agg f) with
+  | some r => (Functions.groups.lookup r.group).getD []
+  | none => []
+
+/-- Does A1 map each option of `os` an aggregate's group has onto the issue
+analysis? `nan_creation` of a `SUM`, `AVG`, variance or covariance of doubles
+(`makesNan`), and `overflow` of an integer `SUM` (`sumOk`): a decimal `SUM`'s
+scope is wider than the issue the reference reports, so it is not absorbed. -/
+def Measure.issueAbsorbs (os : List String) (m : Measure) : Bool :=
+  m.fn.groupOptions.all fun o => !os.contains o ||
+    (o == "nan_creation" && (m.fn matches .fsum | .avg | .var _ _ | .cov _ | .corr)) ||
+    (o == "overflow" && m.fn == .sum && m.sumDigits.isNone)
+
+/-- A1's side condition on a plan's aggregates and windows: each aggregate's
+measures map onto the issue analysis, and no window aggregate's group has an
+option of `os`. -/
+def Rel.issueAbsorbs (os : List String) : Rel → Bool
+  | .read _ | .values _ _ => true
+  | .filter r _ | .project r _ | .emit r _ | .fetch r _ _ | .orderBy r _ | .distinct r
+  | .unnest r _ => r.issueAbsorbs os
+  | .window r _ _ fns => r.issueAbsorbs os &&
+      (WinFn.aggs fns).all fun m => m.fn.groupOptions.all (!os.contains ·)
+  | .cross a b | .unionAll a b | .join a b _ _ | .semi a b _ _ => a.issueAbsorbs os && b.issueAbsorbs os
+  | .aggregate r _ ms => r.issueAbsorbs os && ms.all (·.issueAbsorbs os)
+
+omit [Boxes.Ambient] in
+theorem any_perm {α : Type} {l l' : List α} (h : l.Perm l') (q : α → Bool) : l.any q = l'.any q := by
+  rw [Bool.eq_iff_iff, List.any_eq_true, List.any_eq_true]
+  exact ⟨fun ⟨x, hx, hq⟩ => ⟨x, h.mem_iff.mp hx, hq⟩, fun ⟨x, hx, hq⟩ => ⟨x, h.mem_iff.mpr hx, hq⟩⟩
+
+omit [Boxes.Ambient] in
+theorem contains_perm {l l' : List Value} (h : l.Perm l') (a : Value) : l.contains a = l'.contains a := by
+  rw [Bool.eq_iff_iff, List.contains_iff_mem, List.contains_iff_mem]; exact h.mem_iff
+
+omit [Boxes.Ambient] in
+theorem AggFn.nanCase_perm {f : AggFn} (hf : (f matches .fsum | .avg | .var _ _ | .cov _ | .corr) = true)
+    {vs ws : List Value} (h : vs.Perm ws) : f.nanCase vs = f.nanCase ws := by
+  cases f <;> simp only [Bool.false_eq_true] at hf <;>
+    simp only [AggFn.nanCase, contains_perm h, any_perm h]
+
+omit [Boxes.Ambient] in
+theorem AggFn.groupOptions_eq {f : AggFn} {r : Functions.FnRow} (hr : Functions.rowOf (.agg f) = some r)
+    {gos : List String} (hg : Functions.groups.lookup r.group = some gos) : f.groupOptions = gos := by
+  simp [AggFn.groupOptions, hr, hg]
+
+/-- An aggregate's value list in an absorbed option's scope is an issue the
+reference reports on one of its groups. -/
+theorem Measure.issue_of_scope {os : List String} {m : Measure} (hab : m.issueAbsorbs os = true)
+    {s grp : Relation} (hp : s.Perm grp) (h : InScope os (.agg m.fn) (m.inputs s)) :
+    (m.fn = .sum ∧ m.sumOk (intSum (m.inputs grp)) = false) ∨
+      m.fn.makesNan (m.inputs grp) = true := by
+  obtain ⟨r, hr, gos, hg, o, ho, hoos, hs⟩ := h
+  have hab' := List.all_eq_true.mp hab o (by rw [AggFn.groupOptions_eq hr hg]; exact ho)
+  have hin : os.contains o = true := List.contains_iff_mem.mpr hoos
+  simp only [hin, Bool.not_true, Bool.false_or, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at hab'
+  have hperm := Measure.inputs_perm m hp
+  rcases hab' with ⟨rfl, hf⟩ | ⟨⟨rfl, hsum⟩, hd⟩
+  · right
+    simp only [optionScope, Bool.and_eq_true] at hs
+    have hn := hs.2
+    rw [AggFn.nanCase_perm hf hperm] at hn
+    cases hm : m.fn <;> simp only [hm, Bool.false_eq_true] at hf <;> simpa [AggFn.makesNan, hm] using hn
+  · left
+    refine ⟨hsum, ?_⟩
+    simp only [optionScope, Functions.Ctor.issue, Bool.or_eq_true, beq_iff_eq, reduceCtorEq,
+      false_or, Bool.true_and] at hs
+    have hd' : m.sumDigits = none := Option.isNone_iff_eq_none.mp hd
+    simp only [Measure.sumOk, hd']
+    simpa [sumOverflows, intSum_perm hperm] using hs
+
+/-- **A1's mapping** (ruling 309, S2 and S3): a call or aggregate of an
+absorbable plan in the scope of an issue option is an issue `Rel.HasIssueAll`
+reports, on every order. -/
+theorem Rel.hasIssueAll_of_hitsAll {cat : Catalog} {os : List String}
+    (hos : ∀ o ∈ os, o ∈ issueOptions) :
+    ∀ (u : Bool) {r : Rel}, r.closedB = true → r.looseSub = true → r.distinctFree = true →
+      r.issueAbsorbs os = true → r.HitsAll cat (InScope os) → ∃ p, r.HasIssueAll cat u p
+  | _, .read _, _, _, _, _, h | _, .values _ _, _, _, _, _, h => h.elim
+  | _, .distinct _, _, _, hd, _, _ => by simp [Rel.distinctFree] at hd
+  | _, .unnest _ _, _, hl, _, _, _ => by simp [Rel.looseSub] at hl
+  | _, .filter r c, hc, hl, hd, hab, h => by
+    rcases h with h | ⟨i, hi, row, hrow, hh⟩
+    · obtain ⟨p, hp⟩ := hasIssueAll_of_hitsAll hos true (r := r) hc hl hd hab h
+      exact ⟨p, .inl hp⟩
+    · obtain ⟨i', hi', hsub⟩ := Rel.orderAllowed_loose_sub (r := r) hl hd
+        (Rel.allowed_orderAllowed (r := r) hc hi)
+      obtain ⟨p, hp⟩ := Expr.issues_of_hits hos hh
+      exact ⟨p, .inr (.inl ⟨i', hi', row, hsub row hrow, hp⟩)⟩
+  | u, .project r es, hc, hl, hd, hab, h => by
+    rcases h with h | ⟨i, hi, row, hrow, e, he, hh⟩
+    · obtain ⟨p, hp⟩ := hasIssueAll_of_hitsAll hos u (r := r) hc hl hd hab h
+      exact ⟨p, .inl hp⟩
+    · obtain ⟨p, hp⟩ := Expr.issues_of_hits hos hh
+      have ho := Rel.allowed_orderAllowed (r := r) hc hi
+      cases u
+      · exact ⟨p, .inr (.inl ⟨i, ho, row, hrow, e, he, hp⟩)⟩
+      · obtain ⟨i', hi', hsub⟩ := Rel.orderAllowed_loose_sub (r := r) hl hd ho
+        exact ⟨p, .inr (.inl ⟨i', hi', row, hsub row hrow, e, he, hp⟩)⟩
+  | u, .emit r _, hc, hl, hd, hab, h | u, .fetch r _ _, hc, hl, hd, hab, h
+  | u, .orderBy r _, hc, hl, hd, hab, h =>
+    hasIssueAll_of_hitsAll hos u (r := r) hc hl hd hab h
+  | u, .cross a b, hc, hl, hd, hab, h | u, .unionAll a b, hc, hl, hd, hab, h => by
+    simp only [Rel.closedB, Rel.looseSub, Rel.distinctFree, Rel.issueAbsorbs, Bool.and_eq_true]
+      at hc hl hd hab
+    rcases h with h | h
+    · obtain ⟨p, hp⟩ := hasIssueAll_of_hitsAll hos u (r := a) hc.1 hl.1 hd.1 hab.1 h
+      exact ⟨p, .inl hp⟩
+    · obtain ⟨p, hp⟩ := hasIssueAll_of_hitsAll hos u (r := b) hc.2 hl.2 hd.2 hab.2 h
+      exact ⟨p, .inr hp⟩
+  | _, .join a b ty on, hc, hl, hd, hab, h => by
+    simp only [Rel.closedB, Rel.distinctFree, Rel.issueAbsorbs, Bool.and_eq_true] at hc hd hab
+    -- The right side's loose rows: all of them (inner), or the same set (left).
+    have hb : b.looseSub = true ∧ ∀ {y : Relation}, b.OrderAllowed cat y →
+        ∃ y', b.loose.OrderAllowed cat y' ∧ ∀ row ∈ y, row ∈ y' := by
+      cases ty
+      · simp only [Rel.looseSub, Bool.and_eq_true] at hl
+        exact ⟨hl.2, fun hy => Rel.orderAllowed_loose_sub hl.2 hd.2 hy⟩
+      · simp only [Rel.looseSub, Bool.and_eq_true] at hl
+        exact ⟨Rel.looseExact_sub hl.2, fun hy => by
+          obtain ⟨y', hy', hiff⟩ := Rel.orderAllowed_loose_exact hl.2 hd.2 hy
+          exact ⟨y', hy', fun row h => (hiff row).mpr h⟩⟩
+    have ha : a.looseSub = true := by cases ty <;> simp_all [Rel.looseSub]
+    rcases h with h | h | ⟨x, y, hx, hy, xr, hxr, yr, hyr, hh⟩
+    · obtain ⟨p, hp⟩ := hasIssueAll_of_hitsAll hos true (r := a) hc.1 ha hd.1 hab.1 h
+      exact ⟨p, .inl hp⟩
+    · obtain ⟨p, hp⟩ := hasIssueAll_of_hitsAll hos true (r := b) hc.2 hb.1 hd.2 hab.2 h
+      exact ⟨p, .inr (.inl hp)⟩
+    · obtain ⟨x', hx', hxs⟩ := Rel.orderAllowed_loose_sub ha hd.1 (Rel.allowed_orderAllowed hc.1 hx)
+      obtain ⟨y', hy', hys⟩ := hb.2 (Rel.allowed_orderAllowed hc.2 hy)
+      obtain ⟨p, hp⟩ := Expr.issues_of_hits hos hh
+      exact ⟨p, .inr (.inr (.inl ⟨x', hx', y', hy', xr, hxs xr hxr, yr, hys yr hyr, hp⟩))⟩
+  | _, .semi a b _ on, hc, hl, hd, hab, h => by
+    simp only [Rel.closedB, Rel.looseSub, Rel.distinctFree, Rel.issueAbsorbs, Bool.and_eq_true]
+      at hc hl hd hab
+    rcases h with h | h | ⟨x, y, hx, hy, xr, hxr, yr, hyr, hh⟩
+    · obtain ⟨p, hp⟩ := hasIssueAll_of_hitsAll hos true (r := a) hc.1 hl.1 hd.1 hab.1 h
+      exact ⟨p, .inl hp⟩
+    · obtain ⟨p, hp⟩ := hasIssueAll_of_hitsAll hos true (r := b) hc.2 hl.2 hd.2 hab.2 h
+      exact ⟨p, .inr (.inl hp)⟩
+    · obtain ⟨x', hx', hxs⟩ := Rel.orderAllowed_loose_sub hl.1 hd.1 (Rel.allowed_orderAllowed hc.1 hx)
+      obtain ⟨y', hy', hys⟩ := Rel.orderAllowed_loose_sub hl.2 hd.2 (Rel.allowed_orderAllowed hc.2 hy)
+      obtain ⟨p, hp⟩ := Expr.issues_of_hits hos hh
+      exact ⟨p, .inr (.inr (.inl ⟨x', hx', y', hy', xr, hxs xr hxr, yr, hys yr hyr, hp⟩))⟩
+  | u, .window r _ _ fns, hc, hl, hd, hab, h => by
+    simp only [Rel.issueAbsorbs, Bool.and_eq_true, List.all_eq_true] at hab
+    rcases h with h | ⟨i, -, m, hm, s, -, ⟨rw, hr, gos, hg, o, ho, hoos, -⟩⟩
+    · obtain ⟨p, hp⟩ := hasIssueAll_of_hitsAll hos u (r := r) hc hl hd hab.1 h
+      exact ⟨p, .inl hp⟩
+    · have := hab.2 m hm o (by rw [AggFn.groupOptions_eq hr hg]; exact ho)
+      simp at this
+      exact absurd hoos this
+  | u, .aggregate r gs ms, hc, hl, hd, hab, h => by
+    simp only [Rel.closedB, Rel.issueAbsorbs, Bool.and_eq_true, List.all_eq_true] at hc hab
+    rcases h with h | ⟨i, hi, ⟨row, hrow, e, he, hh⟩ | ⟨m, hm, s, ⟨grp, hgrp, hp⟩, hh⟩⟩
+    · obtain ⟨p, hp⟩ := hasIssueAll_of_hitsAll hos u (r := r) hc.1 hl hd hab.1 h
+      exact ⟨p, .inl hp⟩
+    · obtain ⟨p, hp⟩ := Expr.issues_of_hits hos hh
+      have ho := Rel.allowed_orderAllowed hc.1 hi
+      cases u
+      · exact ⟨p, .inr (.inl ⟨i, ho, row, hrow, e, he, hp⟩)⟩
+      · obtain ⟨i', hi', hsub⟩ := Rel.orderAllowed_loose_sub (r := r) hl hd ho
+        exact ⟨p, .inr (.inl ⟨i', hi', row, hsub row hrow, e, he, hp⟩)⟩
+    · have ho := Rel.allowed_orderAllowed hc.1 hi
+      rcases Measure.issue_of_scope (hab.2 m hm) hp hh with ⟨hs, hok⟩ | hn
+      · exact ⟨_, .inr (.inr (.inl ⟨i, ho, .inl ⟨m, hm, hs, rfl, grp, hgrp, hok⟩⟩))⟩
+      · exact ⟨_, .inr (.inr (.inl ⟨i, ho, .inr (.inl ⟨m, hm, rfl, grp, hgrp, hn⟩)⟩))⟩
+
+/-- **A1** (ruling 309): where the issue analysis reports no issue, no call of an
+absorbable plan is in an issue option's scope on any reference result. -/
+theorem Rel.not_hitsAll_of_noIssues {cat : Catalog} (hcat : cat.WF) {A : String → List AVal}
+    {F : String → List Fact}
+    (hA : ∀ t, ∀ row ∈ (cat t).rows, EnvMem (A t) row)
+    (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {T : WindowKeys} (hT : T.SoundAll cat)
+    {os : List String} (hos : ∀ o ∈ os, o ∈ issueOptions) {r : Rel} (hwf : r.WF cat)
+    (hsm : r.SmallAll cat) (hc : r.closedB = true) (hl : r.looseSub = true)
+    (hd : r.distinctFree = true) (hab : r.issueAbsorbs os = true)
+    (hm : r.mayIssues cat A F T false = []) : ¬r.HitsAll cat (InScope os) := fun h => by
+  obtain ⟨p, hp⟩ := Rel.hasIssueAll_of_hitsAll hos false hc hl hd hab h
+  have := Rel.mayIssues_sound_all hcat hA hF hT hwf hsm p hp
+  rw [hm] at this; exact absurd this (List.not_mem_nil)
 
 end Substrait
