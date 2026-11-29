@@ -163,16 +163,16 @@ def test_a4_double_product_that_may_reach_infinity(con) -> None:
     good.put("u", pa.table({"x": [2.0, -3.0], "y": [4.0, 0.5]}))
     out = run_both(report, good)
     assert all(math.isfinite(z) for z in out["polars"].column("z").to_pylist())
-    for e in ("duckdb", "spark"):
+    for e in ("duckdb", "polars", "spark"):
         assert route_of(report, e).cls == "exact"
-    # Polars is observed for any double product, proved outright or not: its
-    # route reads `-0.0` as `0.0` (facts polars-zero-sign-streaming, polars-zero-add).
+    # Polars too: a zero product is a member of the zero class, as the reference's
+    # (ruling 301; polars-zero-sign-streaming, polars-zero-add).
     proved = sv.verify(
         u.select(z=u.x * u.y),
         requires={"u": [_.x.between(-1e150, 1e150), _.y.between(-1e150, 1e150)]},
     )
     assert proved.verdict == sv.Verdict.PROVED
-    assert route_of(proved, "polars").cls == route_of(report, "polars").cls == "observed"
+    assert route_of(proved, "polars").cls == "exact"
     bad = sv.connect()
     bad.put("u", pa.table({"x": [1e200], "y": [1e200]}))
     for e in ENGINES:
@@ -485,10 +485,10 @@ def test_f1e_recheck_is_unavailable_for_polars_until_271(con) -> None:
     )
 
 
-def test_f2_duckdb_plan_is_refused_on_polars_until_271(con) -> None:
+def test_f2_duckdb_plan_transfers_to_polars(con) -> None:
     """Double arithmetic allowed to reach `±∞`, verified under `Profile.duckdb`:
-    DuckDB's `zero_sign` is `ONE_ZERO` and Polars's `IEEE`, so the transfer
-    check fails, and the re-check under Polars's profile waits for #271."""
+    Polars's choices are within DuckDB's at every option it reads (both give IEEE's
+    `±∞` and a member of the zero class, ruling 301), so the proof transfers."""
     big = sv.connect()
     big.put("u", pa.table({"x": [1e200, 2.0, -3.0], "y": [1e200, 3.0, 0.5]}))
     report = sv.verify(
@@ -500,8 +500,9 @@ def test_f2_duckdb_plan_is_refused_on_polars_until_271(con) -> None:
     assert report.verdict == sv.Verdict.PROVED, str(report)
     assert routes.choose(report, "duckdb").taken == "native"
     r = routes.choose(report, "polars")
-    assert r.refused and "semantics='portable'" in r.why, r
-    assert math.inf in report.run(big, "duckdb").column("z").to_pylist()
+    assert not r.refused and r.taken == "transfer", r
+    for e in ("duckdb", "polars"):
+        assert math.inf in report.run(big, e).column("z").to_pylist(), e
 
 
 # Needs the engines' choices (the transfer check), not their classes: it holds

@@ -331,15 +331,15 @@ every sink.
 [characterization](https://alexandernenninger.github.io/substrait-lean/ledgers/duckdb-facts.html). A route to Polars then takes the proof
 across only where Polars's choices are within DuckDB's on every option the
 plan reads (the checker's transfer check, proved in [proved-theorems.md](proved-theorems.md)), and
-names the options and facts where they are not. A comparison reads `zero_sign`,
-where DuckDB gives one zero and Polars IEEE's two, so a filter on a double
-fails the transfer check:
+names the options and facts where they are not. `ROUND(x, 2)` of a double reads
+`rounding`, where DuckDB rounds halves away from zero and Polars to even, so a
+rounded column fails the transfer check:
 
 ```python
 t = con.table("orders")
-filtered = sv.verify(t.filter(t.total > 50).select("id", "total"), semantics="duckdb")
+rounded = sv.verify(t.select("id", r=(t.total / 3).round(2)), semantics="duckdb")
 try:
-    filtered.run(con, "polars", route="auto")
+    rounded.run(con, "polars", route="auto")
 except RouteError as e:
     print(e)
 # refused on polars: verify with semantics='portable' to run on polars...
@@ -353,7 +353,7 @@ try:
     divided.run(con, "polars", route="transfer")
 except RouteError as e:
     print(e)
-# refused on polars: the transfer check fails on cmp's zero_sign: duckdb gives ONE_ZERO, polars gives IEEE ...
+# refused on polars: the transfer check fails on int.arith's overflow: duckdb gives ERROR, polars gives SILENT ...
 try:
     divided.run(con, "polars", route="auto")
 except RouteError as e:

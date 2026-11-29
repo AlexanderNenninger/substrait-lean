@@ -70,12 +70,12 @@ for engine in ("polars", "spark"):
 # spark transfer exact
 ```
 
-A comparison of doubles reads `zero_sign`, where DuckDB has one zero and
-Polars IEEE's two. DuckDB's choices are not within Polars's there, so the
+`ROUND(x, 2)` of a double reads `rounding`, where DuckDB rounds halves away from
+zero and Polars to even. Polars's choices are not within DuckDB's there, so the
 transfer is refused:
 
 ```python
-filtered = sv.verify(orders.filter(orders.amount > 50).select("id", "amount"), semantics="duckdb")
-print(routes.choose(filtered, "polars").refused)
+rounded = sv.verify(orders.select("id", r=orders.amount.round(2)), semantics="duckdb")
+print(routes.choose(rounded, "polars").refused)
 # True
 ```
