@@ -32,6 +32,8 @@ def binName : BinFn → String
   | .idiv => "idiv"
   | .fadd => "fadd" | .fsub => "fsub" | .fmul => "fmul" | .fdiv => "fdiv" | .fmod => "fmod"
   | .fdivIeee => "fdivIeee" | .fpow => "fpow" | .fatan2 => "fatan2" | .bit op => s!"bit:{op.name}"
+  -- One name for every length and either start rule: the length is the call's `"n"`.
+  | .substr _ _ => "Substrait.BinFn.substr"
   | f => reprStr f
 
 /-- A literal: a double by its code (`core/Sverify/Core/Float.lean`), a date by
@@ -42,6 +44,7 @@ def litJson : Value → Json
   | .int i => Json.mkObj [("int", toString i)]
   | .float c => Json.mkObj [("code", toString c)]
   | .date d => Json.mkObj [("date", toString d)]
+  | .str s => Json.mkObj [("str", s)]
   | v => Json.mkObj [("unsupported", reprStr v)]
 
 /-- A template as JSON: fields, literals, calls and `CASE`s. -/
@@ -50,8 +53,9 @@ def exprJson : Expr → Json
   | .lit v => litJson v
   | .un f a => Json.mkObj ([("fn", Json.str (unName f)), ("args", Json.arr #[exprJson a])] ++
       match f with | .raise m => [("message", Json.str m)] | _ => [])
-  | .bin f a b => Json.mkObj [("fn", Json.str (binName f)),
-      ("args", Json.arr #[exprJson a, exprJson b])]
+  | .bin f a b => Json.mkObj ([("fn", Json.str (binName f)),
+      ("args", Json.arr #[exprJson a, exprJson b])] ++
+      match f with | .substr n _ => [("n", match n with | some k => Lean.toJson k | none => Json.null)] | _ => [])
   | .ifThen c t e => Json.mkObj [("if", exprJson c), ("then", exprJson t),
       ("else", exprJson e)]
   | .hof .. => Json.mkObj [("unsupported", "a higher-order function")]

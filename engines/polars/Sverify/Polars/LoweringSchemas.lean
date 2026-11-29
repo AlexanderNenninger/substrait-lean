@@ -54,6 +54,7 @@ def polarsSchemas : Schemas where
     | _ => none
   proofs := `Substrait.Polars
   entries := [(``UnFn.dround, ``Polars.droundEntry), (``UnFn.froundTo, ``Polars.froundToEntry),
-    (``BinFn.dmul, ``Polars.dmulEntry), (``BinFn.strpos, ``Polars.strposEntry)]
+    (``BinFn.dmul, ``Polars.dmulEntry), (``BinFn.strpos, ``Polars.strposEntry),
+    (``BinFn.substr, ``Polars.substrEntry)]
 
 end Substrait.LoweringSearch

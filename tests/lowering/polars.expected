@@ -80,7 +80,7 @@ BinFn.strpos	hand-built entry: Substrait.Polars.strposEntry
 BinFn.startsWith	native
 BinFn.endsWith	native
 BinFn.like	native
-BinFn.substr	native
+BinFn.substr	hand-built entry: Substrait.Polars.substrEntry
 BinFn.trim	native
 BinFn.strRepeat	native
 BinFn.ilike	native

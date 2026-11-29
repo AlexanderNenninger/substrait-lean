@@ -1,11 +1,12 @@
 # `floatSumCR_mem`
 
-The `SUM` of doubles lies between the bounds the checker computes from the values' range and the row cap.
+The `SUM` of doubles lies between the bounds the checker computes from the
+values' range and the row cap.
 
 Lean: `Substrait.floatSumCR_mem`, in
 [`core/Sverify/Core/FloatExact.lean`](../../core/Sverify/Core/FloatExact.lean).
-Layer: `eval`, the reference's value of the aggregate. Axioms: `propext`, `Classical.choice`, `Quot.sound`
-([trusted-base.md](../trusted-base.md)).
+Layer: `eval`, the reference's value of the aggregate. Axioms: `propext`,
+`Classical.choice`, `Quot.sound` ([the trusted base](../trusted-base.md)).
 
 ## What it says
 
@@ -31,7 +32,8 @@ theorem floatSumCR_mem {cs : List Int} {N : Nat} {lo hi : Int} (hne : cs ≠ [])
 
 A double is a code, an integer; `scaled c` is the double's value times 2¹⁰⁷⁴
 with its sign, so a bound on doubles becomes a bound on integers the checker
-can compute with. 
+can compute with.
+
 - `cs`, `hne`: the codes of the doubles summed, and the assumption that there
   is at least one.
 - `N`, `hN`, `h32`: a count of at most 2³² that bounds the rows, from
@@ -57,17 +59,17 @@ can compute with.
   bound is not there, though the sign bound is. The report names the cap to
   declare.
 - The order of the sum. The reference's `SUM` is order-free; an engine that
-  adds in another order is within the plan's bound of it, which
-  [`float-bounds.md`](../float-bounds.md) proves over the reals.
+  adds in another order is within the plan's bound of it, a bound
+  [proved over the reals](../float-bounds.md).
 - Which tolerance a postcondition states: that is `sv.approx` and
   `sv.equivalent(floats=...)`.
 
 ## Its side conditions
 
 `hne` is the group being non-empty (the `SUM` of no rows is NULL). `hN` and
-`h32` are the row count the contract states or the plan's shape gives, which the checker checks on the
-data on each run. `hlo`, `hhi` and `hb` are the column's
-range, a precondition checked on the data. The checker computes `sumTolScaled`
+`h32` are the row count the contract states or the plan's shape gives, which
+the checker checks on the data on each run. `hlo`, `hhi` and `hb` are the
+column's range, a precondition checked on the data. The checker computes `sumTolScaled`
 from `N` and the bound.
 
 ## Example

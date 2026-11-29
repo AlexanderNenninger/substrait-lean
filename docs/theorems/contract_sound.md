@@ -6,7 +6,7 @@ Lean: `Substrait.contract_sound`, in
 [`analysis/Sverify/Analysis/Contracts/Sound.lean`](../../analysis/Sverify/Analysis/Contracts/Sound.lean).
 Layer: `eval`, the reference's result for the plan. Axioms: `propext`,
 `Classical.choice`, `Quot.sound`
-([trusted-base.md](../trusted-base.md)).
+([the trusted base](../trusted-base.md)).
 
 ## What it says
 
