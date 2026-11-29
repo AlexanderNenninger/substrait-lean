@@ -105,17 +105,23 @@ the request finds guard-free (`Request.guardFreeIn`) meets
 hypothesis, with the request's own description of its inputs. It serves the
 plan as written (`check_guardFreeSide`) and the plan to run
 (`run_plan_guardFreeSide`). -/
-theorem Request.guardFreeSide {R : Request} {data : Catalog} (hD : DataMeets R data) {T : Plan}
+theorem Request.guardFreeParts {R : Request} {data : Catalog} (hD : DataMeets R data) {T : Plan}
     (hT : R.transform = some T) (hsm : T.root.Small data) (hg : R.guardFreeIn R.kenv = true) :
-    Engine.GuardFreeSide data T.root := by
+    Engine.GuardFreeData data R.kenv.cols R.kenv.facts (R.kenv.windows data) T.root ∧
+      Engine.GuardFreePlan data R.kenv.cols R.kenv.facts (R.kenv.windows data) T.root := by
   simp only [Request.guardFreeIn, hT, Bool.and_eq_true] at hg
   obtain ⟨⟨⟨hw, hloose⟩, hm⟩, -⟩ := hg
   have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
   rw [KnowledgeEnv.windows, ← Rel.keyedWindows_congr hD.arity, ← Rel.mayIssues_congr hD.arity] at hm
-  exact ⟨R.kenv.cols, R.kenv.facts, R.kenv.windows data,
-    ⟨hD.wf, hK.cols, hK.facts, hK.windows hD.wf, hsm⟩,
+  exact ⟨⟨hD.wf, hK.cols, hK.facts, hK.windows hD.wf, hsm⟩,
     ⟨Rel.wf_congr hD.arity (Rel.checkWF_iff.mp hw), hloose,
       by simpa [KnowledgeEnv.windows] using hm⟩⟩
+
+/-- `Request.guardFreeParts` as `Engine.GuardFreeSide`. -/
+theorem Request.guardFreeSide {R : Request} {data : Catalog} (hD : DataMeets R data) {T : Plan}
+    (hT : R.transform = some T) (hsm : T.root.Small data) (hg : R.guardFreeIn R.kenv = true) :
+    Engine.GuardFreeSide data T.root :=
+  ⟨_, _, _, R.guardFreeParts hD hT hsm hg⟩
 
 /-- **Guard elimination's side condition from the report**: a guard-free
 transformation (`guard_free`) meets `Engine.GuardFreeSide` on data that meets
@@ -141,7 +147,29 @@ theorem check_proved_on_polars {input : Json} {R : Request} {rep : Report}
     ∀ row ∈ postRows p.exprs p.mapping (r'.eval data Engine.polars.impl),
       ∀ v ∈ row, v = .bool true :=
   check_proved_on Engine.polars_sound hR hc hD hT hp hproved hclosed
-    (by simp [Engine.polars, hr, Except.toOption]) (.inl ⟨hx, check_guardFreeSide hR hc hD hT hsm hg⟩)
+    (by simp [Engine.polars, hr, Except.toOption])
+    (Engine.polarsSide_of (.inl ⟨hx, check_guardFreeSide hR hc hD hT hsm hg⟩))
+
+/-- **A proved postcondition holds on Polars's model** for a plan whose decimal products'
+operands the request's descriptions of its inputs bound (`Rel.ExactOnAB` with
+`Polars.dmulSafe`, ruling 296): `check_proved_on_polars` with that check in place of
+`Rel.ExactOnB`, on the descriptions `Request.guardFreeParts` names. -/
+theorem check_proved_on_polars_bounds {input : Json} {R : Request} {rep : Report}
+    (hR : parse input = .ok R) (hc : check input = .ok rep)
+    {data : Catalog} (hD : DataMeets R data)
+    {T : Plan} (hT : R.transform = some T) {k : Nat} {p : Post} (hp : R.posts[k]? = some p)
+    (hproved : ∀ e ∈ rep.ensures.getD k [], e.2.1 = true) (hclosed : rep.closed = true)
+    (hsm : T.root.Small data) (hg : rep.guardFree = true)
+    (hx : T.root.ExactOnAB Lowering.polars Polars.dmulSafe data R.kenv.cols R.kenv.facts
+      (R.kenv.windows data) = true) {r' : Rel}
+    (hr : Lowering.polars.lowerRel? T.root = .ok r') :
+    ∀ row ∈ postRows p.exprs p.mapping (r'.eval data Engine.polars.impl),
+      ∀ v ∈ row, v = .bool true :=
+  check_proved_on Engine.polars_sound hR hc hD hT hp hproved hclosed
+    (by simp [Engine.polars, hr, Except.toOption])
+    (let h := R.guardFreeParts hD hT hsm
+      (by rwa [(Request.check_ok (check_parse hR hc)).guardFree] at hg)
+    .inl ⟨_, _, _, h.1, h.2, .inr hx⟩)
 
 /-- **A proved postcondition holds on Polars's model where the lowered plan
 does not raise**: proved and closed in the report, on the plan Polars's table
