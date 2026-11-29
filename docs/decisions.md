@@ -1520,6 +1520,20 @@ Why: D21 raised where an engine differs and D40 took an option where two
 engines agree, and no text said which applies when. The raise set stays
 small and guardable, and a value two engines compute alike stays a value.
 
+Amended 2026-11-29 by the maintainer (ruling 299): rule 1 holds at every
+place a value occurs, a scalar function's result included, and no shim
+exists to pick a member. The classes of values are a zero (`0.0`, `-0.0`),
+a NaN (every sign and payload), and a list, struct or row whose parts are
+members of their parts' classes. The classes of rows are D24's. A class
+needs facts that every tier-1 engine treats its members as one; doubles
+within a tolerance, decimals of one value at two scales, strings equal up
+to NFC or case, and timestamps equal up to a unit are not classes.
+`Rel.eval` picks one member (D31's raw values; D75 under rounding); that
+choice is the model's, not a promise. A function that tells members apart
+(`atan2` of a zero, IEEE division by a zero, `power` of a zero base) allows
+the result for each member, and D48 reports such a plan as not
+class-determined.
+
 ### D48. A result is determined up to the classes its observation reads
 
 Approved 2026-11-18 by the maintainer, on the theory advisor's proposal
