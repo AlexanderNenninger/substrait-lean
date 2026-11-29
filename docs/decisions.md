@@ -1004,7 +1004,14 @@ never narrower; one not pinned down yet is every call.
 | `null_handling` | an argument is NULL |
 | `empty_group_aggregates` | an aggregate of no values |
 | `avg_int_result` | an `AVG` with an integer result (`AggFn.iavg`); a `SUM` never meets it |
+| `stat_degenerate` | the reference's statistic is NULL for too few values or a constant side, or a population variance or deviation of exactly one value that is NaN or infinite (`AggFn.degenerate`) |
 | the others (`rounding`, `sum_order`, `stat_algo`, `tie_*`, `shift_range`, …) | every call |
+
+Amended 2026-11-29 (ruling 295): `stat_degenerate`'s scope narrowed from every
+call to the reference's NULL branches (`varNull`, `covNull`, `corrNull`, which
+the evaluators branch on) and the one extra a fact shows engines differing on
+(duckdb-var-pop-one-value, polars-var-pop-one-nan). `Rel.Allowed` and the
+reference are unchanged.
 
 `sum_order`'s true scope is a sum that is not exact; it is every call until
 the analyses can tell. An engine's own order of additions, overflow to `±∞`

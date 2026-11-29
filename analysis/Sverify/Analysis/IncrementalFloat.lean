@@ -274,7 +274,7 @@ theorem varState_sound {m : Measure} {sample sqrt : Bool} (hf : m.fn = .var samp
   | nil => simp [AggFn.apply]
   | cons a l =>
     have hn : ((a :: l).length : Int) ≠ 0 := by simp; omega
-    simp only [hn, ite_false, AggFn.apply, varOf]
+    simp only [hn, ite_false, AggFn.apply, varOf, varNull]
     by_cases h1 : sample = true ∧ (a :: l).length = 1
     · have h2 : ((a :: l).length : Int) = 1 := by exact_mod_cast h1.2
       simp [h1.1, h1.2]
@@ -362,7 +362,7 @@ theorem covState_sound {m : Measure} {sample : Bool} (hf : m.fn = .cov sample)
     | nil => rfl
     | cons _ _ => rfl
   simp only [covState, List.map_cons, List.map_nil, List.getD_cons_zero, List.getD_cons_succ,
-    ← pairs_sum, sum_map_one, ← nonFinite_pairs, hf, happ, covOf]
+    ← pairs_sum, sum_map_one, ← nonFinite_pairs, hf, happ, covOf, covNull]
   generalize pairsOf vs = ps
   by_cases h1 : ps.length = 0 ∨ (sample = true ∧ ps.length = 1)
   · have h2 : (ps.length : Int) = 0 ∨ (sample = true ∧ (ps.length : Int) = 1) := by
@@ -398,7 +398,7 @@ theorem corrState_sound {m : Measure} (hf : m.fn = .corr) (hd : m.distinct = fal
     | nil => rfl
     | cons _ _ => rfl
   simp only [corrState, List.map_cons, List.map_nil, List.getD_cons_zero, List.getD_cons_succ,
-    ← pairs_sum, sum_map_one, ← nonFinite_pairs, hf, happ, corrOf]
+    ← pairs_sum, sum_map_one, ← nonFinite_pairs, hf, happ, corrOf, corrNull]
   generalize pairsOf vs = ps
   have hx : comomentNum (ps.map (·.1)) = ps.length * (ps.map fun q => scaled q.1 * scaled q.1).sum -
       (ps.map fun q => scaled q.1).sum * (ps.map fun q => scaled q.1).sum := by
