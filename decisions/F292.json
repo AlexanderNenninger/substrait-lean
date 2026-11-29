@@ -4,10 +4,10 @@
   "decided_by": "fable",
   "scope": "reference-semantics",
   "status": "in-force",
-  "summary": "`round(x, d)`'s zero follows `round(x)`'s (`round_zero_sign`, the ruling of 2026-11-09 in duckdb-R15-round): `FloatCode.roundTo` keeps a zero input as it is and gives `+0.0` where a non-zero value rounds to zero, so `eval`'s `+0.0` holds for the whole `fp.round` group; `Rel.Allowed` is unchanged and no D-number is added.",
+  "summary": "`round(x, d)`'s zero follows `round(x)`'s (`round_zero_sign`, the ruling of 2026-11-09 in duckdb-R15-round): `FloatCode.roundTo` keeps a zero input as it is and gives `+0.0` where a non-zero value rounds to zero, and `+0.0` for every finite input below `d = -308`, so `eval`'s `+0.0` holds for the whole `fp.round` group; `Rel.Allowed` is unchanged and no D-number is added.",
   "issues": [
     2586
   ],
   "source": "fable-ruling-292-roundto-zero-sign.md",
-  "note": "As amended after G1's probe: a zero stays (D31); `round(-0.0, d)` with an infinite `10^|d|` moves from `+0.0` to `-0.0`. Conditions G1-G7: DuckDB's entry is the zero template over its native ROUND(x, d) once duckdb-round-digits-2 covers it, Polars's entry is the zero template over its own round(d), Spark unchanged (its zero at the input -0.0 is #2685). The floor note was withdrawn."
+  "note": "As amended three times. First, after G1's probe: a zero stays (D31). Second (E1-E3): below d = -308, where 10^|d| is infinite, every finite input gives +0.0, -0.0 included, as DuckDB and Spark give it; the split is stated on the integer with a #guard on C's pow. Third (K1-K6): roundTo's fallback where its result is not finite is ofExact (scaled c), which is c on every double, so roundTo is closed on doubles, and DuckDB's entry is the one-call CASE WHEN x < 0 THEN round(x, d) + 0.0 ELSE round(x, d) END, chosen over the zero template for runtime. Polars's entry is the zero template over its own round(d); Spark is unchanged (its zero at the input -0.0 is #2685). The floor note was withdrawn."
 }
