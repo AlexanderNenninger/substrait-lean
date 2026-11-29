@@ -59,6 +59,7 @@ import pyarrow as pa
 import pyarrow.compute as pc
 
 from sverify._keys import canonical_key
+from sverify._plan_read import column_names
 from sverify._run_schema import table_problems
 from sverify._weighted import _call, _indices, _is_in
 from sverify.engine import checker_failed, run_checker
@@ -147,7 +148,7 @@ def _columns(plan: dict) -> dict[str, list[str]]:
         if isinstance(node, dict):
             if "namedTable" in node:
                 name = ".".join(node["namedTable"]["names"])
-                found[name] = list(node.get("baseSchema", {}).get("names", []))
+                found[name] = column_names(node.get("baseSchema") or {})
             for v in node.values():
                 walk(v)
         elif isinstance(node, list):
