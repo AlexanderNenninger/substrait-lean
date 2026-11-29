@@ -169,11 +169,11 @@ Over the 137 queries that verify (some only as DOUBLE):
 | snowflake: refused: Snowflake's LN is not documented to be C's libm, which the Lean model uses; rewrite this step | 2 |
 | polars: refused: median() or quantile() (SQL median, quantile_cont) runs on duckdb only: run it with engine='duckdb' ( | 2 |
 | snowflake: refused: median() or quantile() (SQL median, quantile_cont) runs on duckdb only: run it with engine='duckdb' ( | 2 |
-| snowflake: refused: re_replace() (SQL regexp_replace) runs on duckdb and polars only: run it with engine='duckdb' (snowfl | 1 |
+| snowflake: refused: re_replace() (SQL regexp_replace) runs on duckdb, polars and spark only: run it with engine='duckdb'  | 1 |
 | polars: refused: corr runs on duckdb and spark only: run it with engine='duckdb' (Polars does not run it yet; see #254 | 1 |
 | snowflake: refused: corr runs on duckdb and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowf | 1 |
 | polars: refused: hexdigest('md5') (SQL md5): Polars has no md5 (polars-string-functions-missing); run it with engine=' | 1 |
-| snowflake: refused: hexdigest('md5') (SQL md5) runs on duckdb only: run it with engine='duckdb' (snowflake does not run i | 1 |
+| snowflake: refused: hexdigest('md5') (SQL md5) runs on duckdb and spark only: run it with engine='duckdb' (snowflake does | 1 |
 | polars: refused: group_concat() (SQL string_agg) runs on duckdb only: run it with engine='duckdb' (Polars does not run | 1 |
 | snowflake: refused: group_concat() (SQL string_agg) runs on duckdb only: run it with engine='duckdb' (snowflake does not  | 1 |
 | snowflake: refused: Snowflake window functions need an ORDER BY: run it with engine='duckdb' (Snowflake is out of tree (p | 1 |
