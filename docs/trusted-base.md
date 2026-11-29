@@ -105,6 +105,12 @@ lowering coverage labels these entries `rendered` (`Lowering.duckdbRenderings`,
 | Spark | `UnFn.addMonths` | `add_months` | [spark-temporal-renderings](../engines/spark/facts/spark-temporal-renderings.json) | the same |
 | Spark | `UnFn.timeOfDay` | `time_add` | [spark-time-type](../engines/spark/facts/spark-time-type.json) | the same |
 | DuckDB | `BinFn.pair` | `pair` | [duckdb-pair-rendering](../engines/duckdb/facts/duckdb-pair-rendering.json) | `engines/duckdb/tests/test_duckdb_renderings.py` |
+| DuckDB | `BinFn.listFn` | `list_fn` | [duckdb-list-contains-rendering](../engines/duckdb/facts/duckdb-list-contains-rendering.json) | the same |
+| DuckDB | `BinFn.substr` | `substring` | [duckdb-substring-rendering](../engines/duckdb/facts/duckdb-substring-rendering.json) | the same |
+| DuckDB | `BinFn.eq` | `decimal_compare` | [duckdb-decimal-compare-rendering](../engines/duckdb/facts/duckdb-decimal-compare-rendering.json) | the same |
+| DuckDB | `BinFn.lt` | `decimal_compare` | [duckdb-decimal-compare-rendering](../engines/duckdb/facts/duckdb-decimal-compare-rendering.json) | the same |
+| DuckDB | `BinFn.dmul` | `decimal_arith` | [duckdb-decimal-mul-rendering](../engines/duckdb/facts/duckdb-decimal-mul-rendering.json) | the same |
+| DuckDB | `UnFn.dtof` | `decimal_to_float` | [duckdb-decimal-to-double-rendering](../engines/duckdb/facts/duckdb-decimal-to-double-rendering.json) | the same |
 | Spark | `BinFn.pair` | `pair` | [spark-pair-rendering](../engines/spark/facts/spark-pair-rendering.json) | `engines/spark/tests/test_spark_renderings.py` |
 
 ## Trusted

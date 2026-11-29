@@ -1,0 +1,37 @@
+{
+  "id": "duckdb-decimal-to-double-rendering",
+  "engine": "duckdb",
+  "engine_version": "2.0.1",
+  "title": "A decimal to DOUBLE through its text: the nearest double",
+  "verdict": "The rendering gives the model's `dtof` on every value probed",
+  "area": "decimals",
+  "constructs": [
+    "CAST AS VARCHAR",
+    "CAST AS DOUBLE"
+  ],
+  "description": [
+    "What `Dialect.decimal_to_float` writes for `UnFn.dtof`: `CAST(CAST(a AS VARCHAR) AS DOUBLE)`, the decimal's text read as a double, which is the nearest double; DuckDB's own DECIMAL(38, 0) and HUGEINT casts missed by up to 0.625 ulp at 2.0.0 (duckdb-ulp-casts)."
+  ],
+  "reference": "`UnFn.dtof`: the double nearest the decimal's value.",
+  "status": "shimmed",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824 R3 (ruling 314), duckdb 2.0.1, Python 3.12, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/duckdb/tests/test_duckdb_renderings.py",
+          "note": "NULL, 0, ±0.01, 0.1, 0.3, ±1.5, 2.25, -0.07, 12345678.91 and ±99999999.99 at DECIMAL(10, 2), lifted from DuckDB SQL, against lean_values."
+        }
+      ],
+      "notes": [
+        "DuckDB 2.0.1 (Python), macOS arm64."
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}

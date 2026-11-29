@@ -1,0 +1,37 @@
+{
+  "id": "duckdb-decimal-mul-rendering",
+  "engine": "duckdb",
+  "engine_version": "2.0.1",
+  "title": "`*` of decimals: the product at scale `s₁ + s₂`, through DECIMAL(38, s₁)",
+  "verdict": "The rendering gives the model's `dmul` on every pair probed, and raises where the product leaves its declared type",
+  "area": "decimals",
+  "constructs": [
+    "*",
+    "CAST AS DECIMAL"
+  ],
+  "description": [
+    "What the writer gives `BinFn.dmul` on DuckDB (`_base.py`'s `decimal_arith`): the left operand cast to DECIMAL(38, s₁) before `*`, so DuckDB computes the product in 38 digits and not at its own 18-digit cap (duckdb-decimal-arith); the result is cast to the plan's declared type, which raises where the product does not fit, as the reference's overflow does."
+  ],
+  "reference": "`BinFn.dmul`: the exact product at scale `s₁ + s₂`, an overflow past the declared precision.",
+  "status": "shimmed",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824 R3 (ruling 314), duckdb 2.0.1, Python 3.12, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/duckdb/tests/test_duckdb_renderings.py",
+          "note": "NULL, 0, ±0.01, ±1.5, 2.25 and ±99999999.99 at DECIMAL(10, 2), every pair; with the largest ones the product leaves DECIMAL(18, 4) and both raise. Lifted from DuckDB SQL, against lean_values."
+        }
+      ],
+      "notes": [
+        "DuckDB 2.0.1 (Python), macOS arm64."
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}

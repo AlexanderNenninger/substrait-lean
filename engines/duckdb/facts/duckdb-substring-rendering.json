@@ -1,0 +1,39 @@
+{
+  "id": "duckdb-substring-rendering",
+  "engine": "duckdb",
+  "engine_version": "2.0.1",
+  "title": "`substring(s, a, n)`: the start normalised before DuckDB's own `substring`",
+  "verdict": "The rendering gives the model's `substr` for starts from -10 to 10 and lengths 0 to 100, by code points",
+  "area": "strings",
+  "constructs": [
+    "substring",
+    "CASE",
+    "length",
+    "GREATEST"
+  ],
+  "description": [
+    "What the writer gives `BinFn.substr` on DuckDB (`_base.py`'s `_Writer.substring`, `strings.py`): a negative start becomes `a + length(s) + 1`, and a start below 1 is written as `substring(s, 1, GREATEST(a + n - 1, 0))`, so DuckDB's own wrap from the end (duckdb-R13) never runs; DuckDB's `substring` counts code points from 1."
+  ],
+  "reference": "`BinFn.substr` with the reference's `negative_start` and `string_positions` (`ONE_BASED_CHARS`).",
+  "status": "shimmed",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824 R3 (ruling 314), duckdb 2.0.1, Python 3.12, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/duckdb/tests/test_duckdb_renderings.py",
+          "note": "Starts -10, -6, -5, -3, -1, 0, 1, 2, 5, 6, 10 and constant lengths 0, 1, 3, 100 over '', 'abcde', 'héllo', 'a😀b' and NULL, lifted from DuckDB SQL, against lean_values."
+        }
+      ],
+      "notes": [
+        "DuckDB 2.0.1 (Python), macOS arm64."
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}

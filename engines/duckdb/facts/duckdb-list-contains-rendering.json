@@ -1,0 +1,38 @@
+{
+  "id": "duckdb-list-contains-rendering",
+  "engine": "duckdb",
+  "engine_version": "2.0.1",
+  "title": "`list_contains`: NULL for a NULL needle, DuckDB's own call otherwise",
+  "verdict": "The rendering gives the model's `list_contains` on every edge class probed",
+  "area": "nested",
+  "constructs": [
+    "list_contains",
+    "CASE",
+    "IS NULL"
+  ],
+  "description": [
+    "What `DuckDBDialect.list_fn` writes for `BinFn.listFn` `list_contains`: `CASE WHEN x IS NULL THEN NULL ELSE list_contains(l, x) END`. DuckDB 2.0.1's own call gives FALSE for a NULL needle in an empty list, where the model gives NULL (duckdb-list-contains-null); the guard gives NULL for every NULL needle."
+  ],
+  "reference": "`BinFn.listFn \"list_contains\"`: NULL for a NULL list or needle, else whether a non-NULL element equals the needle (`core/Sverify/Core/Expr.lean`).",
+  "status": "shimmed",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824 R3 (ruling 314), duckdb 2.0.1, Python 3.12, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/duckdb/tests/test_duckdb_renderings.py",
+          "note": "Lists [1, 2], [], [1, NULL], [NULL], NULL with needles 1, 3 and NULL, lifted from DuckDB SQL, against lean_values."
+        }
+      ],
+      "notes": [
+        "DuckDB 2.0.1 (Python), macOS arm64."
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "id": "duckdb-decimal-compare-rendering",
+  "engine": "duckdb",
+  "engine_version": "2.0.1",
+  "title": "Decimals at different scales compare by value, integer parts and fractions apart",
+  "verdict": "The rendering gives the model's `=`, `<`, `<=` and `>` of a DECIMAL(10, 2) and a DECIMAL(14, 5) on every pair probed",
+  "area": "decimals",
+  "constructs": [
+    "CASE",
+    "//",
+    "%",
+    "CAST AS DECIMAL"
+  ],
+  "description": [
+    "What `DuckDBDialect.decimal_compare` writes for `BinFn.eq` and `BinFn.lt` of two decimals at different scales: the integer parts and the fractions compared apart, so neither operand is cast to a type that loses digits (duckdb-decimal-compare-scale). Of decimals at one scale, and of other types, the comparison is DuckDB's own."
+  ],
+  "reference": "`BinFn.eq` and `BinFn.lt` of decimals: by value (`Value.dec` at a common scale).",
+  "status": "shimmed",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824 R3 (ruling 314), duckdb 2.0.1, Python 3.12, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/duckdb/tests/test_duckdb_renderings.py",
+          "note": "NULL, 0, ±0.01, ±1.5, 2.25 and ±99999999.99 at scale 2 against the same at scale 5, every pair, for =, <, <= and >, lifted from DuckDB SQL, against lean_values."
+        }
+      ],
+      "notes": [
+        "DuckDB 2.0.1 (Python), macOS arm64."
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}

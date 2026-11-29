@@ -54,6 +54,18 @@ def Lowering.duckdbRenderings : List Rendering :=
   [ { construct := "BinFn.ddiv", hook := "decimal_div", facts := ["duckdb-decimal-div-rendering"],
       test := "engines/duckdb/tests/test_duckdb_decimal_div.py" },
     { construct := "BinFn.pair", hook := "pair", facts := ["duckdb-pair-rendering"],
+      test := "engines/duckdb/tests/test_duckdb_renderings.py" },
+    { construct := "BinFn.listFn", hook := "list_fn", facts := ["duckdb-list-contains-rendering"],
+      test := "engines/duckdb/tests/test_duckdb_renderings.py" },
+    { construct := "BinFn.substr", hook := "substring", facts := ["duckdb-substring-rendering"],
+      test := "engines/duckdb/tests/test_duckdb_renderings.py" },
+    { construct := "BinFn.eq", hook := "decimal_compare", facts := ["duckdb-decimal-compare-rendering"],
+      test := "engines/duckdb/tests/test_duckdb_renderings.py" },
+    { construct := "BinFn.lt", hook := "decimal_compare", facts := ["duckdb-decimal-compare-rendering"],
+      test := "engines/duckdb/tests/test_duckdb_renderings.py" },
+    { construct := "BinFn.dmul", hook := "decimal_arith", facts := ["duckdb-decimal-mul-rendering"],
+      test := "engines/duckdb/tests/test_duckdb_renderings.py" },
+    { construct := "UnFn.dtof", hook := "decimal_to_float", facts := ["duckdb-decimal-to-double-rendering"],
       test := "engines/duckdb/tests/test_duckdb_renderings.py" } ]
 
 #guard Rendering.onNative Lowering.duckdbRenderings duckdbOn.coverage

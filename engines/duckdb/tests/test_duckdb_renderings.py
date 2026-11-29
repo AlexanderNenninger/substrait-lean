@@ -8,11 +8,12 @@ from __future__ import annotations
 import json
 import math
 
+import duckdb
 import ibis
 import pyarrow as pa
 import pytest
 
-from sverify._lean_eval import inline_tables, lean_values
+from sverify._lean_eval import LeanRaised, inline_tables, lean_values
 from sverify.engine import connect, put_table, run_plan, written_plan
 from sverify.ibis_substrait import to_substrait
 
@@ -75,8 +76,6 @@ def test_pair_is_the_models_pair(a, b):
     """The rendering of `pair` alone is the model's: NULL when either double is, else
     the two. DuckDB's own covariances skip a row with a NULL on either side too, so
     the aggregate test above holds without the guard; this one does not."""
-    import duckdb
-
     from sverify_duckdb.dialect import DUCKDB
 
     sql = f"SELECT {DUCKDB.pair('a', 'b')} FROM (SELECT ?::DOUBLE AS a, ?::DOUBLE AS b)"
@@ -86,3 +85,105 @@ def test_pair_is_the_models_pair(a, b):
         assert got is None
     else:
         assert got is not None and all(_same(x, y) for x, y in zip(got, want, strict=True))
+
+
+# -- Renderings reached from DuckDB SQL (the lift), checked through the written plan ------
+
+
+def _lifted(sql: str, schema: dict[str, str], rows: list[tuple]) -> None:
+    """DuckDB's rows of the lifted `sql` over `rows` are the reference's (`Rel.eval`)."""
+    from decimal import Decimal
+
+    from sverify_duckdb.sql import lift_duckdb
+
+    names = list(schema)
+    arrow = ibis.schema(schema).to_pyarrow()
+    con = connect()
+    put_table(con, "t", pa.table({n: [r[i] for r in rows] for i, n in enumerate(names)},
+                                 schema=arrow))  # fmt: skip
+    plan = json.dumps(lift_duckdb(sql, {"t": ibis.schema(schema)}).plan)
+    try:
+        want = lean_values(json.dumps(inline_tables(json.loads(plan), {"t": rows})))
+    except LeanRaised:
+        # The reference raises (an overflow at the declared type): so must DuckDB.
+        with pytest.raises(duckdb.Error):
+            run_plan(con, written_plan(plan), "duckdb")
+        return
+    got = [tuple(r.values()) for r in run_plan(con, written_plan(plan), "duckdb").to_pylist()]
+
+    def key(r: tuple) -> str:
+        return repr(tuple(round(v, 6) if isinstance(v, float) else v for v in r))
+
+    got, want = sorted(got, key=key), sorted(want, key=key)
+    assert len(got) == len(want), (got, want)
+    for r, w in zip(got, want, strict=True):
+        same = all(
+            _same(float(a), float(b))
+            if isinstance(a, Decimal | float) and isinstance(b, Decimal | float)
+            else a == b
+            for a, b in zip(r, w, strict=True)
+        )
+        assert same, (sql, r, w)
+
+
+def test_list_contains_is_null_for_a_null_needle():
+    """`list_contains` (F1): NULL for a NULL needle, also in an empty list, where DuckDB
+    2.0.1 gives FALSE (duckdb-list-contains-null); TRUE or FALSE otherwise, a NULL
+    element matching nothing."""
+    rows = [
+        (0, [1, 2], 1), (1, [1, 2], 3), (2, [], None), (3, [1, None], None), (4, None, 1),
+        (5, [1, None], 3), (6, [], 1), (7, [None], None), (8, None, None),
+    ]  # fmt: skip
+    _lifted("SELECT i, list_contains(a, x) AS r FROM t",
+            {"i": "int64", "a": "array<int64>", "x": "int64"}, rows)  # fmt: skip
+
+
+@pytest.mark.parametrize("n", [0, 1, 3, 100])
+@pytest.mark.parametrize("start", [-10, -6, -5, -3, -1, 0, 1, 2, 5, 6, 10])
+def test_substring_from_any_start(start, n):
+    """`substring(s, start, n)` (F5): a negative start counts from the end and a start
+    left of the beginning shortens the length, both normalised before DuckDB's own
+    `substring` sees them (duckdb-R13), by code points."""
+    rows = [(i, s) for i, s in enumerate(["", "abcde", "héllo", "a😀b", None])]
+    _lifted(
+        f"SELECT i, substring(s, {start}, {n}) AS r FROM t", {"i": "int64", "s": "string"}, rows
+    )
+
+
+_DECIMALS = [None, "0", "-0.01", "0.01", "1.5", "-1.5", "2.25", "99999999.99", "-99999999.99"]
+
+
+@pytest.mark.parametrize("op", ["=", "<", "<=", ">"])
+def test_decimals_at_different_scales_compare_by_value(op):
+    """A comparison of decimals at different scales (A1): by value, the integer parts
+    split from the fractions (duckdb-decimal-compare-scale)."""
+    from decimal import Decimal
+
+    a = [None if v is None else Decimal(v) for v in _DECIMALS]
+    b = [None if v is None else Decimal(v).quantize(Decimal("0.00001")) for v in _DECIMALS]
+    rows = [(i, x, y) for i, (x, y) in enumerate((x, y) for x in a for y in b)]
+    _lifted(f"SELECT i, a {op} b AS r FROM t",
+            {"i": "int64", "a": "decimal(10, 2)", "b": "decimal(14, 5)"}, rows)  # fmt: skip
+
+
+def test_a_decimal_product_is_exact():
+    """`*` of decimals (A3): exact, at the scale `s₁ + s₂`, widened to DECIMAL(38, ·) where
+    DuckDB's own product type would stop at 18 digits (duckdb-decimal-arith)."""
+    from decimal import Decimal
+
+    a = [None if v is None else Decimal(v) for v in _DECIMALS]
+    for big in (False, True):
+        # A product past DuckDB's DECIMAL(18, 4) raises, on DuckDB as in the reference.
+        vals = [v for v in a if big or v is None or abs(v) < 1000]
+        rows = [(i, x, y) for i, (x, y) in enumerate((x, y) for x in vals for y in vals)]
+        _lifted("SELECT i, a * b AS r FROM t",
+                {"i": "int64", "a": "decimal(10, 2)", "b": "decimal(10, 2)"}, rows)  # fmt: skip
+
+
+def test_a_decimal_to_double_is_the_nearest_double():
+    """A decimal to DOUBLE (A4): through its text, the nearest double."""
+    from decimal import Decimal
+
+    vals = _DECIMALS + ["0.1", "0.3", "12345678.91", "-0.07"]
+    rows = [(i, None if v is None else Decimal(v)) for i, v in enumerate(vals)]
+    _lifted("SELECT i, CAST(a AS DOUBLE) AS r FROM t", {"i": "int64", "a": "decimal(10, 2)"}, rows)
