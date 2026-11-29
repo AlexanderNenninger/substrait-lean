@@ -1,12 +1,13 @@
 # `Refresh.record_describes_table`
 
-When the node's commit is the newest on a sink, the table is the state its record names.
+When the node's commit is the newest on a sink, the table is the state its
+record names.
 
 Lean: `Substrait.Refresh.record_describes_table`, in
 [`analysis/Sverify/Analysis/Refresh.lean`](../../analysis/Sverify/Analysis/Refresh.lean).
-Layer: the refresh protocol of one stored node as a transition system, not a
-plan: the theorem speaks of `Reachable` states. Axioms: `propext`,
-`Quot.sound` ([trusted-base.md](../trusted-base.md)).
+Layer: the refresh protocol of one stored node as a transition system: the
+theorem speaks of `Reachable` states, and of no plan. Axioms: `propext`,
+`Quot.sound` ([the trusted base](../trusted-base.md)).
 
 ## What it says
 
@@ -48,8 +49,9 @@ theorem Refresh.record_describes_table {s : World} (h : Reachable s) (hk : kept 
 ## What it does not cover
 
 - A source dropped and created again with lower versions (`table_ids`,
-  #516). This card's model has a durable source: one counter, whose version
-  names its contents and only grows. A source that cannot restore
+  [#516](https://github.com/AlexanderNenninger/substrait-lean/issues/516)).
+  This theorem's model has a durable source: one counter, whose version names
+  its contents and only grows. A source that cannot restore
   (`from_frame`) has the twin theorem `RefreshSnap.record_describes_table`
   ([`RefreshSnapshot.lean`](../../analysis/Sverify/Analysis/RefreshSnapshot.lean)),
   where the contract's digest of the contents says whether the sink holds

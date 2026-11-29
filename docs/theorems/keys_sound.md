@@ -8,7 +8,7 @@ Lean: `Substrait.Rel.keys_sound`, in
 Layer: `eval`, the reference's result for the plan; `Rel.keys_sound_all` is
 the same statement for every row order the reference allows. Axioms:
 `propext`, `Classical.choice`, `Quot.sound`
-([trusted-base.md](../trusted-base.md)).
+([the trusted base](../trusted-base.md)).
 
 ## What it says
 
@@ -78,8 +78,9 @@ theorem Rel.keys_sound {cat : Catalog} (hcat : cat.WF) {A : String → List AVal
 `hwf` is decided by the checker's well-formedness check of the plan. `hcat`
 is a fact about the data, that every row has its table's arity, and the run's
 schema check covers it. `hA`, `hF` and `hK` are the contract's schemas,
-preconditions and table conditions, checked on the data on each run. The conclusion is what the
-report says when it lists a key under "The output guarantees".
+preconditions and table conditions, checked on the data on each run. The
+conclusion is what the report says when it lists a key under "The output
+guarantees".
 
 ## Example
 

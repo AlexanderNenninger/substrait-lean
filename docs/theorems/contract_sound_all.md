@@ -7,7 +7,7 @@ Lean: `Substrait.contract_sound_all`, in
 [`analysis/Sverify/Analysis/Contracts/Sound.lean`](../../analysis/Sverify/Analysis/Contracts/Sound.lean).
 Layer: `OrderAllowed`, every row order the reference allows. Axioms:
 `propext`, `Classical.choice`, `Quot.sound`
-([trusted-base.md](../trusted-base.md)).
+([the trusted base](../trusted-base.md)).
 
 ## What it says
 

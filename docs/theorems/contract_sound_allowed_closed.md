@@ -6,7 +6,7 @@ side condition replaced by a check the checker runs.
 Lean: `Substrait.contract_sound_allowed_closed`, in
 [`analysis/Sverify/Analysis/AllowedAnalysis.lean`](../../analysis/Sverify/Analysis/AllowedAnalysis.lean).
 Layer: `Allowed`. Axioms: `propext`, `Classical.choice`, `Quot.sound`
-([trusted-base.md](../trusted-base.md)).
+([the trusted base](../trusted-base.md)).
 
 ## What it says
 

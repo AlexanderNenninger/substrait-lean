@@ -4,8 +4,9 @@ A plan with no open choices refines any plan that has its rows in some order.
 
 Lean: `Substrait.Rel.refines_of_perm`, in
 [`analysis/Sverify/Analysis/AllowedAnalysis.lean`](../../analysis/Sverify/Analysis/AllowedAnalysis.lean).
-Layer: `RefinesBag`, every result `q` allows is one `r` allows, up to the order of rows. Axioms: `propext`, `Classical.choice`, `Quot.sound`
-([trusted-base.md](../trusted-base.md)).
+Layer: `RefinesBag`, every result `q` allows is one `r` allows, up to the
+order of rows. Axioms: `propext`, `Classical.choice`, `Quot.sound`
+([the trusted base](../trusted-base.md)).
 
 ## What it says
 
