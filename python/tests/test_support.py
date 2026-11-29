@@ -131,3 +131,13 @@ def test_a_window_runs_where_its_engine_lists_it():
     for engine in ("duckdb", "spark"):
         _support.check(window, engine, Unsupported)
     _support.check(plan("string_agg", "measure"), "polars", Unsupported)
+
+
+@pytest.mark.parametrize("name", ["arg_min", "arg_max"])
+def test_argmin_and_argmax_run_where_their_written_first_does(name: str) -> None:
+    """`arg_min`/`arg_max` reach the writers as an ordered `first`, which DuckDB,
+    Polars and Spark run (#2540): the gate reads the plan before Lean writes it."""
+    for engine in ("duckdb", "polars", "spark"):
+        _support.check(plan(name, "measure"), engine, Unsupported)
+    with pytest.raises(Unsupported, match="runs on duckdb, polars and spark only"):
+        _support.check(plan(name, "measure"), "snowflake", Unsupported)
