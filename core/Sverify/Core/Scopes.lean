@@ -96,6 +96,32 @@ def floorDiffers : List Value → Bool
 /-- Is an integer `SUM` of `vs` outside 64 bits? -/
 def sumOverflows (vs : List Value) : Bool := !inI64 (intSum vs)
 
+/-- A literal without lists or structs. -/
+def Value.scalar : Value → Bool
+  | .list _ | .struct _ => false
+  | _ => true
+
+/-- `=` and `<` against a scalar read the other side's canonical value
+(ruling 305, N1). -/
+theorem cmp_canonV_left {f : BinFn} (hf : f = .eq ∨ f = .lt) (w : Value) {v : Value}
+    (hv : v.scalar = true) : BinFn.apply f w.canonV v = BinFn.apply f w v := by
+  rcases hf with rfl | rfl <;> cases w <;> cases v <;>
+    simp_all [Value.scalar, Value.canonV, BinFn.apply, FloatCode.canon_idem]
+
+theorem cmp_canonV_right {f : BinFn} (hf : f = .eq ∨ f = .lt) (w : Value) {v : Value}
+    (hv : v.scalar = true) : BinFn.apply f v w.canonV = BinFn.apply f v w := by
+  rcases hf with rfl | rfl <;> cases w <;> cases v <;>
+    simp_all [Value.scalar, Value.canonV, BinFn.apply, FloatCode.canon_idem]
+
+/-- Is the call `=` or `<` of two scalars? It reads no zero's sign: the
+reference compares canonical values (`cmp_canonV_left`, `cmp_canonV_right`),
+IEEE's `==` and `<` hold `-0.0` and `0.0` equal, and so does every engine
+(`duckdb-float-signs`, `polars-zero-order`, `spark-zero-order`; ruling 305). A
+list or struct argument may still tell its elements' zeros apart. -/
+@[simp] def scalarCmp : Ctor → List Value → Bool
+  | .bin .eq, [a, b] | .bin .lt, [a, b] => a.scalar && b.scalar
+  | _, _ => false
+
 /-- Can a call of `c` show a zero's sign? Not the connectives and `IS NULL`, whose
 results are booleans that a zero of either sign gives alike (ruling 282, C1). -/
 def zeroSignReads : Ctor → Bool
@@ -140,8 +166,9 @@ def optionScope (o : String) (c : Ctor) (args : List Value) : Bool :=
         (f == .fdiv && FloatCode.canon a == 0 && FloatCode.canon b == 0)
     | .agg f, vs => !Value.anyNaN vs && f.nanCase vs
     | _, _ => false
-  -- A zero argument or a zero result (underflow, `x − x`, a sum rounding to zero).
-  | "zero_sign" => zeroSignReads c && (Value.anyZero args || r.hasZero)
+  -- A zero argument or a zero result (underflow, `x − x`, a sum rounding to
+  -- zero), at a call that can show its sign: not `=` or `<` of scalars.
+  | "zero_sign" => zeroSignReads c && !scalarCmp c args && (Value.anyZero args || r.hasZero)
   -- The reference's result is a zero (`round(-0.4)`, `ceil(-0.4)`).
   | "round_zero_sign" => r.hasZero
   -- `power` of `±1` to `±∞`, or of `1` to NaN (D40).
@@ -208,7 +235,7 @@ theorem optionApplies_of_scope {o : String} {c : Ctor} {args : List Value}
   split
   · simpa [optionScope] using h
   · cases c <;> simp_all [optionScope]
-  · simp only [optionScope, Bool.and_eq_true] at h; exact h.1
+  · simp only [optionScope, Bool.and_eq_true] at h; exact h.1.1
   · simpa [optionScope] using h
   · rfl
 
@@ -258,6 +285,14 @@ def scopedOptions : List String :=
 #guard letI := Boxes.Ambient.none;
   optionScope "list_null_order" (.agg .max) [.list [.int 1, .null], .list [.int 1]] &&
     !optionScope "list_null_order" (.agg .max) [.int 1, .int 2, .null]
+
+-- `=` and `<` of two scalars read no zero's sign (ruling 305, N2), so `x = NaN` is exact under
+-- a table with `zero_sign = IEEE`; of a list holding `-0.0`, and in arithmetic, they still do.
+#guard letI := Boxes.Ambient.none;
+  !optionScope "zero_sign" (.bin .eq) [.float FloatCode.negZero, .float 0] &&
+    !optionScope "zero_sign" (.bin .lt) [.float FloatCode.negZero, .float 0] &&
+    optionScope "zero_sign" (.bin .eq) [.list [.float FloatCode.negZero], .list [.float 0]] &&
+    optionScope "zero_sign" (.bin .fadd) [.float FloatCode.negZero, .float 0]
 
 -- `pow_one_inf` is `power`'s alone (D40): it sits on the group of `power` and on no other, and
 -- `atan2`, whose `zero_sign` is not the unary functions', has a group of its own (ruling 163).
