@@ -3143,9 +3143,11 @@ class Translator:
         )
         return out, [materialize(g.dtype) for g in groups] + [m.dtype for m in ms]
 
-    def distinct(self, lf: pl.LazyFrame, dtypes: list[DType]) -> Frame:
-        """`dedup`: the first of each set of equal rows, in order; under
-        `rows="multiset"` any row of each set (`IsReps`), in any order."""
+    @staticmethod
+    def distinct(lf: pl.LazyFrame, dtypes: list[DType]) -> Frame:
+        """`dedup`: the first of each set of equal rows, in order. Under
+        `rows="multiset"` too: on homelab `keep="any"` without the order was
+        slower (`scripts/bench_ordinal.py`)."""
         n = len(dtypes)
         keys = [f"__sv_key{i}" for i in range(n)]
         return (
@@ -3155,11 +3157,7 @@ class Translator:
                     for i, (t, k) in enumerate(zip(dtypes, keys, strict=True))
                 ]
             )
-            .unique(
-                subset=keys,
-                keep="first" if self.sequence else "any",
-                maintain_order=self.sequence,
-            )
+            .unique(subset=keys, keep="first", maintain_order=True)
             .select([col(i) for i in range(n)]),
             dtypes,
         )
