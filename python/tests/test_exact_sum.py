@@ -178,6 +178,7 @@ def test_the_split_is_frexp(engine):
     assert [got[i] for i in range(len(xs))] == want
 
 
+@pytest.mark.polars_uninspectable
 @pytest.mark.parametrize(("engine", "kind"), LIMB_CASES)
 def test_limbs_are_the_exact_moments(engine, kind):
     """The engine's limbs of random rows (NaN, infinities, subnormals, the
@@ -408,6 +409,7 @@ def _check(node, live, names=("s", "a")) -> None:
             assert _same(row[c], MEASURES[n][1](xs, ys)), (g, n, row[c])
 
 
+@pytest.mark.polars_uninspectable
 @pytest.mark.parametrize(
     ("engine", "seed", "batches"),
     [

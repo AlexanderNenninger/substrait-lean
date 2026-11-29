@@ -82,6 +82,7 @@ def mean(orders):
     return orders.group_by("customer").aggregate(m=orders.amount.cast("float64").mean())
 
 
+@pytest.mark.polars_uninspectable
 @pytest.mark.parametrize("engine", PROFILED)
 def test_a_mean_into_a_sink_needs_no_settings(tmp_path, engine) -> None:
     orders = make_orders(tmp_path / "orders", [(1, "ada", 5), (2, "ada", 7)])
@@ -236,6 +237,7 @@ def test_non_deterministic_sql_is_refused_as_such(con, call) -> None:
 # -- route classes and observations -------------------------------------------
 
 
+@pytest.mark.polars_uninspectable
 def test_a_route_names_its_class_and_observation(tmp_path) -> None:
     """Four classes (exact, observed, shim, refused); an observed route keeps
     the observation, the tolerance its plan's bound gives, and whether that
