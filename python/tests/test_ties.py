@@ -313,6 +313,26 @@ def test_the_suggested_tie_down_makes_a_pick_exact():
     assert not zero_only._exact
 
 
+def test_a_tied_down_pick_is_determined_and_reruns():
+    """Ruling 301: an exact plan is determined up to the class too, so a `MIN` with
+    the suggested tie-down above it reports `deterministic` and names no class
+    place, and a rerun that reads the members (`zeros="exact"`) is not refused
+    for the pick on any engine; without the tie-down it is."""
+    picked = "(SELECT k, MIN(x) AS m FROM t GROUP BY k) AS s"
+    tie = "CASE WHEN m = 0.0 THEN 0.0 WHEN isnan(m) THEN CAST('NaN' AS DOUBLE) ELSE m END"
+    bare = sv.verify(f"SELECT k, m FROM {picked}", tables={"t": _T}, on_inferred="off")
+    tied = sv.verify(f"SELECT k, {tie} AS m FROM {picked}", tables={"t": _T}, on_inferred="off")
+    assert tied.deterministic and tied._exact and tied._class_places == []
+    assert bare.deterministic and not bare._exact
+
+    def picks(report, engine: str) -> list[str]:
+        problems, _ = routes.reproducibility(report, engine, sv.equivalent(zeros="exact"))
+        return [p for p in problems if "agg.order's zero_sign" in p or "class of doubles" in p]
+
+    for engine in ("duckdb", "polars", "spark"):
+        assert picks(bare, engine) and not picks(tied, engine), engine
+
+
 def test_an_open_tie_is_open_at_both_levels(monkeypatch):
     seen = _checker_reports(monkeypatch)
     sv.verify(_T.group_by("k").aggregate(f=_T.x.first()))
