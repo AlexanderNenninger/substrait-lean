@@ -372,9 +372,11 @@ jobs:
           assert log["version"] == "2.1.0" and run["tool"]["driver"]["name"] == "sverify-dbt", log
           print(f"shop.sarif: {len(run['results'])} finding(s)")
           PY
-          # dbt runs the project on DuckDB (its build loads the seeds): the
-          # models the checker did not prove build, and the proved ones are
-          # tested (as the `dbt` job of `ci.yml` does from a checkout).
+          # dbt runs the project on DuckDB: the models the checker did not
+          # prove build, and the proved ones are tested (as the `dbt` job of
+          # `ci.yml` does from a checkout). The seeds load first: org_depth
+          # reads `employees` as a source, which gives dbt no edge to the seed.
+          dbt --no-use-colors seed --project-dir shop --profiles-dir shop
           dbt --no-use-colors build --project-dir shop --profiles-dir shop --exclude selector:sverify_proved
           dbt --no-use-colors test --project-dir shop --profiles-dir shop --select selector:sverify_proved
 
