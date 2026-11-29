@@ -885,6 +885,9 @@ of their results (`IntConv.dbl`, `DecToDouble.dbl`). No result changes. A
 lowering entry may rely on it where the engine's function differs from the
 reference's only on codes that are no doubles (Spark's `floor` and `ceil`).
 
+Amended 2026-11-29 by the maintainer (ruling 300): the correction's "values stay raw, a scalar operation gives IEEE's result" is `Rel.eval`'s rule, not a promise. The promise is the class ([D47](#d47-raise-value-or-open-where-engines-differ)'s rule 1, as amended). Canon at identity boundaries is unchanged.
+
+
 ### D32. Calendar functions work on the reference's timestamps, 0001 to 9999
 
 Decided 2026-11-08 (signed off by the maintainer, reviewed by the theory
@@ -1135,6 +1138,9 @@ input and output" and give `1.0 / -0.0 = inf`. D31's correction of
 boundaries, values stay raw, and the code follows it (`Expr.lean`'s
 `fdivIeee` is `FloatCode.fdiv`). The text above is D31's rule; the decision
 keeps its number.
+
+Amended 2026-11-29 by the maintainer (ruling 300): where this decision gives a scalar operation IEEE's result, that is `Rel.eval`'s rule. The promise is the class ([D47](#d47-raise-value-or-open-where-engines-differ)'s rule 1, as amended). One zero and one NaN at identity boundaries are unchanged.
+
 
 ### D37. No operation creates a NaN
 
@@ -1527,6 +1533,27 @@ Why: D21 raised where an engine differs and D40 took an option where two
 engines agree, and no text said which applies when. The raise set stays
 small and guardable, and a value two engines compute alike stays a value.
 
+Amended 2026-11-29 by the maintainer (ruling 299): rule 1 holds at every
+place a value occurs, a scalar function's result included, and no shim
+exists to pick a member. The classes of values are a zero (`0.0`, `-0.0`),
+a NaN (every sign and payload), and a list, struct or row whose parts are
+members of their parts' classes. The classes of rows are D24's. A class
+needs facts that every tier-1 engine treats its members as one; doubles
+within a tolerance, decimals of one value at two scales, strings equal up
+to NFC or case, and timestamps equal up to a unit are not classes.
+`Rel.eval` picks one member (D31's raw values; D75 under rounding and
+`abs`); that choice is the model's, not a promise. No function tells the
+members apart under the reference: where a zero's member would decide a
+result, the reference raises (D76). A `#guard` over the reference's
+function table, computed after its issues, pins that list; it holds only
+IEEE division's divisor until the maintainer decides D76's division half
+(ruling 306). A double literal keeps its member, and a `CASE` returns the
+value of the branch it takes unchanged, on every tier-1 engine
+(duckdb-literal-sign, polars-literal-sign, spark-literal-sign), so a
+`CASE` that writes a literal in place of a class's members fixes the
+member (ruling 301). In DuckDB a bare `-0.0` is a `DECIMAL` and casts to
+`0.0`; the writers spell a negative zero as a double.
+
 ### D48. A result is determined up to the classes its observation reads
 
 Approved 2026-11-18 by the maintainer, on the theory advisor's proposal
@@ -1554,8 +1581,9 @@ Both levels are proved. The exact level is `Rel.detPlan`
 order. The class level is `Rel.detClass` (`check_class_determined_sound`):
 every allowed result is `Rel.eval`'s up to row order and `Row.canon`. A plan
 where an expression reads a picked value and can tell the members apart
-(`atan2`, a cast to a string) is not determined at the class level, and the
-report names the expression.
+(none under the reference, where such a place raises by D76; an engine's own
+function under `semantics="<engine>"` can) is not determined at the class
+level, and the report names the expression.
 
 Tie order, tie picks and an unordered `FETCH` are open at both levels
 ([D24](#d24-tie-order-is-open-and-determinism-is-proved) unchanged).
