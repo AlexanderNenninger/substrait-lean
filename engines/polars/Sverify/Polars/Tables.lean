@@ -123,12 +123,12 @@ def Profile.polars.obs : ObsTable := [
   -- lowering's entries are native (`Lowering.polars_exact`, #271).
   (none, "rounding", (ObsRow.native ["polars-fp-ieee", "polars-ieee-arith-macos-arm64", "polars-ieee-arith-linux-x86-64"]).proved "Lowering.polars_exact"),
   (none, "nan_creation", (ObsRow.native ["polars-double-arith", "polars-nonfinite-aggregates"]).proved "Rel.polars_sound"),
-  -- Up to one zero: a zero result is a member of the class of IEEE's (D47 rule 1, as
-  -- amended; ruling 301), which the translation leaves as Polars gives it. Division,
-  -- negation, `power` and the elementary functions give the same zero on every run, at
-  -- every morsel length (polars-zero-sign-streaming's 2026-11-29 probe); `+` and `-`
-  -- (`fp.arith`), `MIN` and `MAX` (`agg.order`) and keys (`Profile.polars.reruns`) don't.
-  (none, "zero_sign", ({ ObsRow.upTo { zeros := .canon } ["polars-zero-sign-streaming",
+  -- A zero result is a member of the reference's class (D47 rule 1, as amended; ruling
+  -- 301), as DuckDB's and Spark's are, which the translation leaves as Polars gives it.
+  -- Division, negation, `power` and the elementary functions give the same zero on every
+  -- run, at every morsel length (polars-zero-sign-streaming's 2026-11-29 probe); `+` and
+  -- `-` (`fp.arith`), `MIN` and `MAX` (`agg.order`) and keys (`Profile.polars.reruns`) don't.
+  (none, "zero_sign", ({ ObsRow.native ["polars-zero-sign-streaming",
     "polars-zero-order"] with rerun := some Obs.exact }).tracking 2544),
   -- `round` and `ceil` emit IEEE's `-0.0`: the reference's up to one zero, or
   -- exactly through the generated lowering's template (`Lowering.zeroTemplate`).
@@ -188,7 +188,7 @@ def Profile.polars.obs : ObsTable := [
     note := "MIN and MAX; QUANTILE_DISC sorts its values, NaN last (polars-nan-order)." }).proved
     "Polars.max_nan_greatest"),
   -- `min`/`max` of `-0.0` and `0.0`: either zero, up to one zero (`Polars.min_ignore_nan`).
-  (some "agg.order", "zero_sign", ({ ObsRow.upTo { zeros := .canon }
+  (some "agg.order", "zero_sign", ({ ObsRow.native
     ["polars-zero-order", "polars-min-max-zero"] with
     rerun := some { zeros := .canon } }).proved "Polars.min_ignore_nan"),
   (none, "avg_int_result", (ObsRow.shimmed "avg_int_declared" ["polars-avg-int"]).proved "Polars.avg_int_declared"),
@@ -233,7 +233,7 @@ def Profile.polars.obs : ObsTable := [
   -- rows or more (polars-zero-sign-streaming, polars-zero-add): a zero result is a member of
   -- the class of IEEE's, which morsels pick, so not a function of the inputs (ruling 300),
   -- and a rerun may give the other.
-  (some "fp.arith", "zero_sign", ({ ObsRow.upTo { zeros := .canon }
+  (some "fp.arith", "zero_sign", ({ ObsRow.native
     ["polars-zero-sign-streaming", "polars-zero-add"] with
     rerun := some { zeros := .canon } }).tracking 2544),
   (none, "float_overflow", (ObsRow.native ["polars-double-arith"]).proved "Shim.makes_infinite"),

@@ -404,9 +404,9 @@ Sverify's words claim no more than these theorems give
   | Spark's `ROUND`, `BROUND` and `ROUND(x, d)` (`fround`, `froundEven`, `froundTo d`) | the input `-0.0`, for `d ≥ -308` (`Spark.roundOwnExcepted`) | `+0.0`, the class's other member, where the reference keeps `-0.0` (`Spark.roundOwn`) | spark-round | `Spark.roundOwn_canon` | `round_zero_sign` |
 
   Where the engine's member is no function of the inputs, the row is a relation (ruling
-  300): the engine's result is in the class of its profile's, and the profile's rows for
-  the option are observed up to `canon`, with no shim, which a `#guard` checks
-  (`Polars/Engine.lean`). Where the member may change from run to run (`+` and `-`, whose
+  300): the engine's result is in the class of its profile's. The reference's zero is that
+  class, so the profile's rows for the option are native, with no shim, which a `#guard`
+  checks (`Polars/Engine.lean`). Where the member may change from run to run (`+` and `-`, whose
   literal kernels depend on the morsel), the row is rerun up to `canon` too, so a rerun
   compared at `zeros="exact"` is refused there (ruling 301):
 

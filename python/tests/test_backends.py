@@ -404,10 +404,21 @@ _ZERO_SIGNS = {
 }
 
 
+#: Polars's literal kernels compute these as `x` or `-x` in a morsel of two rows or more
+#: (polars-zero-add): a zero result is the class's other member (ruling 301).
+_LITERAL_SHORTCUTS = {
+    "sum with a zero literal",
+    "difference from a zero literal",
+    "difference of a zero literal",
+}
+
+
 @pytest.mark.parametrize("name", _ZERO_SIGNS)
 def test_scalar_results_keep_the_sign_of_a_zero_on_polars_and_duckdb(con, name):
     """Values stay raw (D31, #1461, #1794): the plan's `-0.0` and `0.0` results are the
-    reference's, so a later division reads the same infinity on both engines."""
+    reference's, so a later division reads the same infinity on both engines. Where
+    Polars's literal kernel takes its shortcut, a zero is either member, and the other
+    values are the same."""
     schema = {n: s.to_pyarrow() for n, s in coverage.T.schema().items()}
     amount = [-0.0, 0.0, -1.0, 2.0, -0.5, 0.5]
     t = {"id": list(range(6)), "name": [None] * 6, "amount": amount, "qty": [None] * 6,
@@ -418,6 +429,8 @@ def test_scalar_results_keep_the_sign_of_a_zero_on_polars_and_duckdb(con, name):
 
     def signed(engine: str) -> list:
         out = run_plan(con, plan, engine).sort_by("i").column("x").to_pylist()
+        if name in _LITERAL_SHORTCUTS:
+            return [str(v + 0.0) for v in out]
         return [math.copysign(1.0, v) if v == 0 else v for v in out]
 
     assert signed("polars") == signed("duckdb")
