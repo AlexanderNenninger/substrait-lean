@@ -5,5 +5,5 @@ reference's value (`Polars.substrWrap_agree`, `Polars.substrLeft_agree`), writte
 Polars's own `str.slice`, which counts code points from 0. A start left of the string
 with `negative_start = LEFT_OF_BEGINNING` pads the string and slices twice. The
 hand-written position rewrite is gone, and substring runs faster on Polars. A constant
-length of `2³²` or more, or `2³¹` or more with `LEFT_OF_BEGINNING`, is refused when the
-plan is lowered (#2586).
+length of `2³²` or more, or more than `2³¹` with `LEFT_OF_BEGINNING`, is refused when the
+plan is lowered ([#2586](https://github.com/AlexanderNenninger/substrait-lean/issues/2586)).
