@@ -12,9 +12,9 @@ The [docs site](https://alexandernenninger.github.io/substrait-lean/) renders
 the pages marked "site", in the section named; the rest are read here. The
 pages for contributors, last, are records of the project's design: they keep
 its decision numbers and issue links, and the site leaves them out.
-`tests/test_docs_pages.py` checks that this map lists every page of `docs/`
-and every notebook once, and `tests/test_docs_paths.py` that their links resolve and that no page
-names the old place of the engine facts.
+`tests/test_docs_pages.py` checks that the map lists every page of `docs/`
+and every notebook once, and `tests/test_docs_paths.py` that their links
+resolve and that no page names the old place of the engine facts.
 
 ## Entry pages
 
@@ -44,7 +44,9 @@ release on PyPI.
 
 ## How-to
 
-A page of this kind runs its Python examples in `tests/test_readme.py`, and the test fails a page of more than 600 lines (a tutorial or how-to page) or `python/README.md` of more than 90, two screens.
+A page of this kind runs its Python examples in `tests/test_readme.py`, and
+the test fails a page of more than 600 lines (a tutorial or how-to page) or
+`python/README.md` of more than 90, two screens.
 
 | Page | Job | Site |
 |---|---|---|

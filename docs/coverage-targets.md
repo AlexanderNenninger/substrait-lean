@@ -1,9 +1,10 @@
 # Coverage targets for 1.0
 
 Sverify 1.0 covers the SQL and Ibis constructs that real pipelines use, and
-lists the rest with a reason. This page is that list
-([#743](https://github.com/AlexanderNenninger/substrait-lean/issues/743)),
-the decision behind each entry, and the number that tracks it. The roadmap
+lists the rest with a reason
+([#743](https://github.com/AlexanderNenninger/substrait-lean/issues/743)):
+each entry with the decision behind it, and the number that tracks the
+list. The roadmap
 ([#757](https://github.com/AlexanderNenninger/substrait-lean/issues/757), M4)
 sets the bar: coverage is high, and hard blockers are skipped and listed.
 
@@ -71,7 +72,7 @@ Real queries decide what is in. The sources, measured on 2026-11-05:
   wide tables to unpivot, values as text with `:` for missing and flags to
   split off.
 - DuckDB's sqllogictest replay (`sverify_dev.slt`, the ledgers in
-  [`engines/duckdb/`](../engines/duckdb/facts/README.md), DuckDB
+  [DuckDB's characterization](../engines/duckdb/facts/README.md), DuckDB
   2.0.0): 86,155 queries agree, 168 disagree, 22,368 are refused and 12,984
   skipped. The replay tests DuckDB's edge cases more than it samples real
   use, so its counts break ties. Of the refusals, 3,932 are out of scope
