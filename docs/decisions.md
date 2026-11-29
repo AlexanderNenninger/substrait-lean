@@ -2177,7 +2177,7 @@ and one entry covers a third.
 
 ### D74. The Ibis frontend refines Ibis on DuckDB
 
-Decided 2026-11-28 and 2026-11-29 (theory advisor, rulings 293 and 294, on the lift audit's Ibis fuzz;
+Decided 2026-11-28 and 2026-11-29 (theory advisor, rulings 293, 294 and 297, on the lift audit's Ibis fuzz;
 [#2702](https://github.com/AlexanderNenninger/substrait-lean/issues/2702),
 [#2688](https://github.com/AlexanderNenninger/substrait-lean/issues/2688)). Related:
 [D54](#d54-the-lift-refines-the-dialect) and
@@ -2187,19 +2187,25 @@ for a dialect's SQL text.
 An Ibis expression lifts to a plan with this property: wherever the reference gives a value,
 Ibis's DuckDB backend, at the Ibis and DuckDB versions `python/uv.lock` pins, running the same
 expression gives that value, up to the classes D47 leaves open. Where the reference raises, Ibis on DuckDB may give a value. An operation that cannot meet
-this is refused, or is a listed exception that names its decision:
+this is refused, or is a listed exception that names its decision. A listed exception may also
+be an input where Ibis on DuckDB raises and the reference gives a value:
 
 | Operation | Inputs it differs on | Ibis on DuckDB | The frontend | Decision |
 | --- | --- | --- | --- | --- |
 | A cast of a double or decimal to an integer | a fraction of one half or more in magnitude (`1.2` is `1` on both) | rounds half away from zero (`1.5` is `2`, `-0.5` is `-1`) | truncates (`1.5` is `1`, `-0.5` is `0`) | R9 ([#209](https://github.com/AlexanderNenninger/substrait-lean/issues/209)), D54 |
 | Integer `//` | an operand at or past 2⁵³ in magnitude | `CAST(FLOOR(a / b) AS BIGINT)`, a division in doubles: `(10¹⁸ + 1) // 3` is `333333333333333312`, `2⁵³ // (2⁵³ + 1)` is `1` ([IB-5](../upstream/bugs/IB-5.json)) | the exact floor (`int.div`): `333333333333333333` and `0` | ruling 294 |
+| Decimal `+`, `-` and `*` | an exact result with more digits or decimal places than Ibis's type for it, the operands' highest-precedence type (`ibis.expr.rules.highest_precedence_dtype`): `12.34 * 12.34` at `decimal(15,2)`; or a product of operands of at most 18 digits that needs more than 18 | raises: `ArrowInvalid` at Ibis's own result cast, `Decimal value does not fit in precision p` or `Rescaling Decimal value would cause data loss` ([IB-6](../upstream/bugs/IB-6.json)), or DuckDB's `Overflow in multiplication of DECIMAL(18)` ([duckdb-decimal-arith](../engines/duckdb/facts/duckdb-decimal-arith.json)) | the exact result, a product at scale s₁ + s₂ (`152.2756`) | ruling 297 |
 
 Integer `//` agrees with Ibis on DuckDB wherever both operands are below 2⁵³ in magnitude: a
 quotient that is not an integer is at least `1/|b|` from the nearest integer, which is more than
-the division's rounding error. `tests/test_ibis_vs_duckdb.py` tests the statement with random
-expressions over tables with NULLs and edge values that leave out exactly these two exceptions,
-and with `//` at 2⁵³ − 1, 2⁵³ and 2⁵³ + 1 on each side. It compares doubles rounded to six
-decimal places, with one zero and one NaN (`round(float(v), 6) + 0.0`), so the statement is
+the division's rounding error. Where Ibis on DuckDB gives a decimal sum, difference or product,
+its value is the frontend's (`2.00 * 3.00` is `6.00` on both). `tests/test_ibis_vs_duckdb.py`
+tests the statement with random expressions over tables with NULLs and edge values. They leave
+out the first two exceptions, and they skip a case where Ibis on DuckDB raises only when the
+reference raises too, or when the expression holds a decimal `+`, `-` or `*` and the message is
+one of the third row's. Tests of their own take `//` at 2⁵³ − 1, 2⁵³ and 2⁵³ + 1 on each side,
+and decimals within Ibis's type, past it, and at products of 18 and 19 digits. The file
+compares doubles rounded to six decimal places, with one zero and one NaN (`round(float(v), 6) + 0.0`), so the statement is
 tested at that precision.
 
 `isnan()` of NULL is NULL, the reference's `is_nan`, in plans and in contracts. A filter on
