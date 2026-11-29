@@ -18,6 +18,7 @@ import Sverify.Core.Robust
 import Sverify.Core.AllowedNear
 import Sverify.Analysis.AllowedAnalysis
 import Sverify.Analysis.AnalysisCongr
+import Sverify.Analysis.FixedMembers
 import Sverify.Analysis.LeftFk
 
 /-!
@@ -632,30 +633,35 @@ def measureTies (m : Measure) : String :=
     s!"{m.render}: any double between the two neighbours"
   else s!"{m.render}: not proved a function of its values"
 
-/-- Which member of a class of doubles (`0.0` and `-0.0`, the NaNs, D31). -/
-def doublesTies (what : String) : String :=
-  s!"{what} keeps any member of a class of doubles (0.0 and -0.0, the NaNs)"
+/-- Which member of a class of doubles (`0.0` and `-0.0`, the NaNs, D31), and the
+tie-down that fixes it (`tieDownSql`, ruling 301): a projection of it above the
+pick makes the column exact (`Rel.fixedCols`). -/
+def doublesTies (what col : String) : String :=
+  s!"{what} keeps any member of a class of doubles (0.0 and -0.0, the NaNs); a " ++
+    s!"projection above it fixes the member: {tieDownSql "c"}, with c {col}"
 
 /-- What the relation `r` leaves open beyond its inputs: each check of
 `Rel.detPlan` at `r` that fails (`tiesIn_eq_nil`). -/
 def tiesHere (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
     (K : TableCond) : Rel → List (String × String)
   | .distinct r =>
-    if (r.aeval cat A F .none).all AVal.noDoubles then [] else [("class", doublesTies "DISTINCT")]
+    if (r.aeval cat A F .none).all AVal.noDoubles then [] else [("class", doublesTies "DISTINCT" "each double column")]
   | .window r part sort fns =>
     (if Rel.windowDetAt cat A F K r part sort fns then [] else
       let fs := ", ".intercalate ((fns.filter (!·.orderFree)).map WinFn.render)
       [("tie", s!"{fs} over rows that tie in PARTITION BY {part.map (s!"${·}")} ORDER BY " ++
         s!"{sort.map (s!"${·.col}")}, with no key among those columns")]) ++
-      (fns.filter fun f => !WinFn.pickFixed cat A F r f).map fun f => ("class", doublesTies f.render)
+      (fns.filter fun f => !WinFn.pickFixed cat A F r f).map fun f =>
+        ("class", doublesTies f.render s!"the column of {f.render}")
   | .aggregate r gs ms =>
     let env := r.aeval cat A F .none
     (gs.filter fun g => !(g.abs env).noDoubles).map
-        (fun g => ("class", doublesTies s!"GROUP BY {g.render}")) ++
+        (fun g => ("class", doublesTies s!"GROUP BY {g.render}" s!"the column of {g.render}")) ++
       -- A measure that only picks a member of a class says so, its one open place.
       (ms.filter fun m => !Measure.detIn cat A F K r gs m && Measure.pickFixed cat A F r m).map
         (("tie", measureTies ·)) ++
-      (ms.filter fun m => !Measure.pickFixed cat A F r m).map fun m => ("class", doublesTies m.render)
+      (ms.filter fun m => !Measure.pickFixed cat A F r m).map fun m =>
+        ("class", doublesTies m.render s!"the column of {m.render}")
   | .fetch (.orderBy i keys) _ _ =>
     if Rel.fetchTotalAt cat A F K i keys then [] else
       if keys.any (·.clustered) then
@@ -1375,18 +1381,24 @@ theorem classPlaces_eq_nil (cat : Catalog) (A : String → List AVal) (F : Strin
     exact h n (List.mem_of_getElem? (List.mem_zipIdx_iff_getElem?.mp hi))
 
 /-- Is the transformation well-formed and without choices but the order of
-its rows (`Rel.detPlan`) under the description `K` of the inputs: the report's
+its rows under the description `K` of the inputs: without choices at all
+(`Rel.detPlan`), or with every class pick tied down above it, so that every
+output column has one member (`Rel.allFixed`, ruling 301). The report's
 `deterministic` (`check_deterministic_sound`). -/
 def Request.deterministicIn (R : Request) (K : KnowledgeEnv) : Bool := match R.transform with
-  | some T => T.root.checkWF R.cat && T.root.detPlan R.cat K.cols K.facts K.keys
+  | some T => T.root.checkWF R.cat && (T.root.detPlan R.cat K.cols K.facts K.keys ||
+      T.root.allFixed R.cat K.cols K.facts K.keys)
   | none => false
 
 /-- Where the transformation leaves its result open (`tiePlaces`): the
-report's `tie_places`. A transformation that is not well-formed is open
-as a whole (`check` refuses it). -/
+report's `tie_places`, none where every class pick is tied down
+(`Rel.allFixed`). A transformation that is not well-formed is open as a whole
+(`check` refuses it). -/
 def Request.tiePlacesIn (R : Request) (K : KnowledgeEnv) : List (Nat × String × String × String) :=
   match R.transform with
-  | some T => if T.root.checkWF R.cat then tiePlaces R.cat K.cols K.facts K.keys T.root
+  | some T => if T.root.checkWF R.cat then
+      let ps := tiePlaces R.cat K.cols K.facts K.keys T.root
+      if !ps.isEmpty && T.root.allFixed R.cat K.cols K.facts K.keys then [] else ps
     else [(0, opName T.root, "tie", "the transformation plan is not well-formed")]
   | none => []
 
@@ -1402,7 +1414,12 @@ theorem Request.deterministicIn_eq (R : Request) (K : KnowledgeEnv) :
     cases hw : T.root.checkWF R.cat
     · simp [hw]
     · simp only [hw, Option.isSome_some, Bool.true_and, ↓reduceIte]
-      exact Bool.eq_iff_iff.mpr (by rw [List.isEmpty_iff, tiePlaces_eq_nil])
+      have he : (tiePlaces R.cat K.cols K.facts K.keys T.root).isEmpty =
+          T.root.detPlan R.cat K.cols K.facts K.keys :=
+        Bool.eq_iff_iff.mpr (by rw [List.isEmpty_iff, tiePlaces_eq_nil])
+      rw [← he]
+      cases h₁ : (tiePlaces R.cat K.cols K.facts K.keys T.root).isEmpty <;>
+        cases h₂ : T.root.allFixed R.cat K.cols K.facts K.keys <;> simp [h₁, h₂]
 
 /-- Is the transformation well-formed and determined up to the class
 (`Rel.detClass`, D48) under the description `K` of the inputs: the report's
@@ -1416,7 +1433,8 @@ its sort leave none about that order (`Rel.seqTotal`) under the description `K`
 of the inputs: the report's `sequence_determined`
 (`check_sequence_determined_sound`). -/
 def Request.sequenceDeterminedIn (R : Request) (K : KnowledgeEnv) : Bool := match R.transform with
-  | some T => R.deterministicIn K && T.root.seqTotal R.cat K.cols K.facts K.keys
+  | some T => T.root.checkWF R.cat && T.root.detPlan R.cat K.cols K.facts K.keys &&
+      T.root.seqTotal R.cat K.cols K.facts K.keys
   | none => false
 
 /-- Where the transformation is open at the class level (`classPlaces`): the
@@ -1912,7 +1930,8 @@ theorem check_proved_conds {input : Json} {R : Request} {rep : Report}
 allows for it (`Rel.Allowed`), is `Rel.eval`'s
 up to the order of its rows, for any data that meets the request
 (`DataMeets`): through `Rel.detPlan` (`check_deterministic`) and
-`Rel.allowed_perm_eval`. -/
+`Rel.allowed_perm_eval`, or with every class pick tied down through
+`Rel.allFixed` and `Rel.allowed_perm_eval_of_allFixed` (ruling 301). -/
 theorem check_deterministic_sound {input : Json} {R : Request} {rep : Report}
     (hR : parse input = .ok R) (hc : check input = .ok rep)
     {data : Catalog} (hD : DataMeets R data)
@@ -1920,13 +1939,18 @@ theorem check_deterministic_sound {input : Json} {R : Request} {rep : Report}
     ∀ {out : Relation}, T.root.Allowed data out → out.Perm (T.root.eval data) := by
   intro out ho
   rw [check_deterministic hR hc] at hdet
-  simp only [Request.deterministicIn, hT, Bool.and_eq_true] at hdet
+  simp only [Request.deterministicIn, hT, Bool.and_eq_true, Bool.or_eq_true] at hdet
   have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
   have hwf : T.root.WF data := Rel.wf_congr hD.arity (Rel.checkWF_iff.mp hdet.1)
-  have hd : T.root.detPlan data R.kenv.cols R.kenv.facts R.kenv.keys = true := by
-    rw [Rel.detPlan_congr hD.arity]
-    exact hdet.2
-  exact Knowledge.allowed_perm_eval hD.wf hK hwf hd ho
+  rcases hdet.2 with hdp | hfx
+  · have hd : T.root.detPlan data R.kenv.cols R.kenv.facts R.kenv.keys = true := by
+      rw [Rel.detPlan_congr hD.arity]
+      exact hdp
+    exact Knowledge.allowed_perm_eval hD.wf hK hwf hd ho
+  · have hd : T.root.allFixed data R.kenv.cols R.kenv.facts R.kenv.keys = true := by
+      rw [Rel.allFixed_congr hD.arity]
+      exact hfx
+    exact Rel.allowed_perm_eval_of_allFixed hD.wf hK.cols hK.facts hK.keys hwf hd ho
 
 /-- **A deterministic report means one result up to `Obs.members`** (the instance
 of `Rel.DeterminedUpTo` at the exact level, in every context: a multiset of rows
@@ -1964,7 +1988,6 @@ theorem check_sequence_determined_sound {input : Json} {R : Request} {rep : Repo
   rw [check_sequenceDetermined hR hc] at hseq
   simp only [Request.sequenceDeterminedIn, hT, Bool.and_eq_true] at hseq
   obtain ⟨hdet, hs⟩ := hseq
-  simp only [Request.deterministicIn, hT, Bool.and_eq_true] at hdet
   have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
   have hwf : T.root.WF data := Rel.wf_congr hD.arity (Rel.checkWF_iff.mp hdet.1)
   have hd : T.root.detPlan data R.kenv.cols R.kenv.facts R.kenv.keys = true := by

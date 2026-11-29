@@ -289,6 +289,28 @@ def test_a_cast_of_a_picked_double_to_a_string_is_refused():
         sv.verify(mins.mutate(s=mins.m.cast("string")))
 
 
+def test_the_suggested_tie_down_makes_a_pick_exact():
+    """Ruling 301: the report names each class pick with the projection that fixes
+    its member, and that projection, written as the report gives it over the
+    picked column, makes the plan determined exactly; without its NaN test it
+    does not."""
+    import re
+
+    picks = sv.verify(_T.group_by("k").aggregate(m=_T.x.min()))
+    (place,) = [p for p in picks._tie_places if p.kind == "class"]
+    suggestion = place.what.split("fixes the member: ")[1].split(", with c")[0]
+    tie = re.sub(r"\bc\b", "m", suggestion)
+    picked = "(SELECT k, MIN(x) AS m FROM t GROUP BY k) AS s"
+    tied = sv.verify(f"SELECT k, {tie} AS m FROM {picked}", tables={"t": _T}, on_inferred="off")
+    assert tied._exact and tied._tie_places == []
+    zero_only = sv.verify(
+        f"SELECT k, CASE WHEN m = 0.0 THEN 0.0 ELSE m END AS m FROM {picked}",
+        tables={"t": _T},
+        on_inferred="off",
+    )
+    assert not zero_only._exact and zero_only.deterministic
+
+
 def test_an_open_tie_is_open_at_both_levels(monkeypatch):
     seen = _checker_reports(monkeypatch)
     sv.verify(_T.group_by("k").aggregate(f=_T.x.first()))

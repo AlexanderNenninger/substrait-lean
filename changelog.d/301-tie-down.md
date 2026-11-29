@@ -1,0 +1,1 @@
+A plan that picks a double (`MIN`, `MAX`, a `GROUP BY` key) is now determined exactly when a projection above the pick fixes its member, `CASE WHEN c = 0.0 THEN 0.0 WHEN isnan(c) THEN CAST('NaN' AS DOUBLE) ELSE c END`, and the report suggests that projection at each pick.

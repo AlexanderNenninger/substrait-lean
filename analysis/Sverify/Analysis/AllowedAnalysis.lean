@@ -351,12 +351,6 @@ theorem Rel.allowed_eq_eval {cat : Catalog} (hcat : cat.WF) {A : String → List
   | .fetch (.distinct _) _ _, _, _, hs, _, _ | .fetch (.aggregate _ _ _) _ _, _, _, hs, _, _
   | .fetch (.unnest _ _) _ _, _, _, hs, _, _ => by simp [seqTotal] at hs
 
-/-- Does the expression read a row only up to the class of each value: a
-column or a literal? -/
-def Expr.classCongr : Expr → Bool
-  | .field _ | .lit _ => true
-  | _ => false
-
 /-- **Does `r` leave the engine no choice but the order of its rows and the
 member of a class** (D31, D48)? `Rel.detPlan` without its three class guards
 (`DISTINCT`'s and the `GROUP BY` keys' `noDoubles`, `Measure.pickFixed` and
@@ -547,12 +541,8 @@ theorem Rel.allowed_canon_perm_eval {cat : Catalog} (hcat : cat.WF) {A : String 
       simp only [Function.comp_apply, Row.canon_append]
       rw [hxy]; congr 1
       simp only [Row.canon, List.map_map]
-      refine List.map_congr_left fun e he => ?_
-      have hc := List.all_eq_true.mp hcs e he
-      cases e with
-      | field j => exact getD_canonV_of_canon hxy j
-      | lit v => rfl
-      | _ => simp [Expr.classCongr] at hc
+      exact List.map_congr_left fun e he =>
+        Expr.classCongr_canonV hxy (List.all_eq_true.mp hcs e he)
   | .emit r m, hwf, hd, _, ⟨i, hi, rfl⟩ => by
     simp only [detClass] at hd
     have ih := allowed_canon_perm_eval hcat hA hF hK hwf.1 hd hi
