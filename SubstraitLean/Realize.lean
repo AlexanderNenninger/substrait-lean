@@ -696,34 +696,12 @@ def rerunCheck (det exact : Bool) (required : Seen) (eps : List (String × EpsCo
     problems := problems ++ pb.map fun p => (PProb.json p).mergeObj (Json.mkObj (where_ d))
   return (problems, proved)
 
-/-- Does the realization write the row's `one_zero` shim at `d`, so that a rerun variation in
-the sign of zero (`q`) is gone (ruling 291)? Exactly where `realizeJson` writes it: under the
-postcondition's lenses (`realized`, the request's `"observation"`), not the rerun's, the row is
-met only up to its observation (`rowClass`), and those lenses read the zero signs its
-observation leaves out. Without a realization nothing is written. The shim makes every zero
-one (`Shim.one_zero`). -/
-def shimAbsorbs (E : EngineProfile) (d : Dep) (realized : Option Seen) (q : Obs) : Bool :=
-  q == { zeros := .canon } &&
-    match realized, E.obs.row? d.group d.option with
-    | some st, some r => r.shim == some "one_zero" && rowClass E d r == .observed &&
-        ({ r.q with floats := .exact }.coarserThan st.q).contains "zeros"
-    | _, _ => false
-
-/-- What the engine's reruns give at `d` (`EngineProfile.rerunAt?`), after a shim the
-realization under `realized` writes (`shimAbsorbs`). -/
-def rerunUnder (E : EngineProfile) (d : Dep) (realized : Option Seen) :
-    Option (RerunStmt × Evidence) :=
-  (E.rerunAt? d.group d.option).map fun
-    | (.upTo q, ev) => if shimAbsorbs E d realized q then (.upTo Obs.exact, ev) else (.upTo q, ev)
-    | s => s
-
 /-- `rerunCheck` as the request's `"rerun"` per engine; an engine without a profile here has no
-rows, and its translation's tests stand for its reruns. `realized` is what the postcondition
-observes, under which the realization writes its shims. -/
+rows, and its translation's tests stand for its reruns. -/
 def rerunJson (E : Option EngineProfile) (ds : List Dep) (det exact : Bool) (required : Seen)
-    (realized : Option Seen) (eps : List (String × EpsCol)) : Json :=
+    (eps : List (String × EpsCol)) : Json :=
   let (problems, proved) := rerunCheck det exact required eps
-    (ds.map fun d => (d, E.bind (rerunUnder · d realized)))
+    (ds.map fun d => (d, E.bind (·.rerunAt? d.group d.option)))
   Json.mkObj [("problems", Json.arr problems.toArray),
     ("evidence", toJson (if proved then "proved" else "tested"))]
 
@@ -810,22 +788,6 @@ private def sums (s : Seen) : List String × Bool :=
 #guard codes (rerunCheck true true (within { abs := some ⟨1, 9⟩ }) eps
   [(sumDep, some (RerunStmt.«open», .proved "t" []))]) == (["rerun_open"], false)
 #guard codes (rerunCheck true false Seen.planBound eps []) == ([], true)
--- Polars's `MIN` of doubles (`agg.order`) under exact zeros: the realization writes
--- `one_zero`, and two runs agree. Under one zero the variation stands, and the lens absorbs
--- it. Spark's row has no shim, so its variation stands; nor does a Polars plan that states
--- IEEE's zeros, which Polars gives as stated, unshimmed (ruling 291).
-private def minDep (ps : List Behaviour := []) : Dep := ⟨"agg.order", "zero_sign", ps, !ps.isEmpty⟩
-#guard (rerunUnder polarsRows (minDep) (some equivalent)).map (·.1) ==
-  some (.upTo Obs.exact)
-#guard (rerunUnder polarsRows (minDep) (some Seen.planBound)).map (·.1) ==
-  some (.upTo { zeros := .canon })
--- The shim follows the postcondition's lenses, not the rerun's: a plan verified under the
--- default gets no `one_zero`, whatever a rerun asks, and without a realization none is written.
-#guard (rerunUnder polarsRows (minDep) none).map (·.1) == some (.upTo { zeros := .canon })
-#guard (rerunUnder sparkRows (minDep) (some equivalent)).map (·.1) ==
-  some (.upTo { zeros := .canon })
-#guard (rerunUnder polarsRows (minDep ["IEEE"]) (some equivalent)).map (·.1) ==
-  some (.upTo { zeros := .canon })
 end rerunExamples
 
 variable [Boxes.Ambient]
@@ -863,7 +825,7 @@ def enginesJson (es : List EngineProfile) (input : Json) (rowsExact : Json)
     Seen.planBound
   let rerunEps := epsCols (epsilonBounds none eps)
   let rerunOf (E : Option EngineProfile) :=
-    rerunJson E ds rep.classDetermined rep.deterministic rerunLenses stated? rerunEps
+    rerunJson E ds rep.classDetermined rep.deterministic rerunLenses rerunEps
   let profiled := es.map fun E =>
     let because := testedBecause E input rep robust
     let v := engineJson es E ds all (exact E.name)

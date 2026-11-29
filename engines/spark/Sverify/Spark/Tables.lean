@@ -125,7 +125,7 @@ def Profile.spark.obs : ObsTable := [
   -- Values are raw (D31), and the zeros are one at `=`, `<`, keys and
   -- partitions; MIN and MAX keep whichever zero came first, a member of the class.
   -- Arithmetic is IEEE's per row, and comparisons hold the zeros equal, on every run; MIN
-  -- and MAX vary between runs (`Profile.spark.reruns`, ruling 291).
+  -- and MAX get one zero from the writer (`Profile.spark.reruns`, ruling 291).
   (none, "zero_sign", ({ ObsRow.native ["spark-zero-sign", "spark-zero-order"] with
     rerun := some Obs.exact }).tracking 2544),
   -- A double or decimal to integer cast truncates natively
@@ -219,12 +219,13 @@ def Profile.spark.obs : ObsTable := [
     ["spark-decimal-negate", "spark-decimal-arith"]).proved "Spark.decimal_negate_sub")]
 
 /-- What reruns give at the options a plan may read without an observation row here
-(ruling 291): `MIN` and `MAX` keep the first of two equal zeros in a partition, so two runs
-agree up to the zero's sign; the others are functions of each row's values, or fixed
+(ruling 291). `MIN` and `MAX` keep the first of two equal zeros in a partition
+(spark-zero-order), and the SQL writer adds `0.0` to every `MIN` and `MAX` of doubles
+(`SparkDialect.canonical_zero_reps`), so two runs give the same zero; that Python writes it is
+trusted (`docs/trusted-base.md`). The others are functions of each row's values, or fixed
 choices, as their facts pin. -/
 def Profile.spark.reruns : RerunTable := [
-  (some "agg.order", "zero_sign", .upTo { zeros := .canon },
-    .tested ["spark-zero-order"] (some rerunIssue)),
+  rerunExactOn (some "agg.order") "zero_sign" ["spark-zero-order"],
   rerunExactOn (some "time.arith") "date_range" ["spark-date-range"],
   rerunExactOn (some "time.arith") "time_interval_months" ["spark-time-type"],
   rerunExactOn (some "agg.var") "distribution" ["spark-var-stddev"],

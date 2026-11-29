@@ -56,18 +56,18 @@ def sparkRows : EngineProfile :=
 
 -- What reruns give, as the rerun check reads it (`EngineProfile.rerunAt?`, ruling 291): a
 -- group's statement over the option-wide row's, the option-wide row's where the group has none.
-#guard (sparkRows.rerunAt? "agg.order" "zero_sign").map (·.1) == some (.upTo { zeros := .canon })
+#guard (sparkRows.rerunAt? "agg.order" "zero_sign").map (·.1) == some (.upTo Obs.exact)
 #guard (sparkRows.rerunAt? "fp.div" "zero_sign").map (·.1) == some (.upTo Obs.exact)
 #guard (duckdbRows.rerunAt? "win.agg" "window_sum_algo").map (·.1) ==
   some (.upTo { floats := .within "plan" })
 #guard (polarsRows.rerunAt? "win.agg" "window_sum_algo").map (·.1) == some (.upTo Obs.exact)
 #guard (polarsRows.rerunAt? "agg.stat" "stat_degenerate").map (·.1) == some RerunStmt.«open»
 #guard (polarsRows.rerunAt? "cmp" "zero_sign").map (·.1) == some (.upTo Obs.exact)
--- Polars's reruns vary in the sign of zero only on rows whose `one_zero` shim the realization
--- writes under a lens that reads zero signs (`Realize.shimAbsorbs`): without the shim, the
--- variation would stand (ruling 291).
-#guard polarsRows.obs.all fun (_, _, r) =>
-  r.rerun != some { zeros := .canon } || r.shim == some "one_zero"
+-- Polars's zero signs are the same on every run, after the shims its lowering always writes
+-- (`docs/trusted-base.md`), as are Spark's `MIN` and `MAX` after its writer's `+ 0.0`.
+#guard (polarsRows.rerunAt? "agg.order" "zero_sign").map (·.1) == some (.upTo Obs.exact)
+#guard (polarsRows.rerunAt? "fp.div" "zero_sign").map (·.1) == some (.upTo Obs.exact)
+#guard (polarsRows.rerunAt? "fp.arith" "zero_sign").map (·.1) == some (.upTo Obs.exact)
 
 /-- The tables of this repository's engines, as the reports read them. Each
 engine's rows are written once here; the registry (`builtinEntries`,
