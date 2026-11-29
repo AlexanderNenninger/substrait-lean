@@ -25,8 +25,6 @@ which the report's `deterministic` reads beside `Rel.detPlan`.
 
 namespace Substrait
 
-variable [Boxes.Ambient]
-
 /-! ## One class, one member -/
 
 mutual
@@ -39,7 +37,8 @@ theorem Value.canonV_idem : ∀ v : Value, v.canonV.canonV = v.canonV
   | .struct vs => by
     simp only [Value.canonV, List.map_map, Value.struct.injEq]
     exact Value.canonV_idem_list vs
-  | .null | .bool _ | .int _ | .date _ | .ts _ | .tod _ | .dec _ _ | .str _ => rfl
+  | .null | .bool _ | .int _ | .date _ | .ts _ | .tod _ | .dec _ _ | .str _ => by
+    simp [Value.canonV]
 
 theorem Value.canonV_idem_list : ∀ vs : List Value,
     vs.map (fun v => v.canonV.canonV) = vs.map Value.canonV
@@ -75,8 +74,7 @@ theorem Value.lone_of_scalar {a : AVal} {v : Value} (hm : a.Mem v) (hl : a.list 
     rw [FloatCode.eq_of_canon_eq (hz c rfl) (hn c rfl) hz']
   case list vs => exact absurd hm.1 (by simp [hl])
   case struct vs => exact absurd hm.1 (by simp [hs])
-  all_goals exact Value.lone_of_ne (fun _ h => by cases h) (fun _ h => by cases h)
-    (fun _ h => by cases h)
+  all_goals (refine Value.lone_of_ne ?_ ?_ ?_ <;> intro _ h <;> cases h)
 
 /-! ## A row read up to the class on some columns -/
 
@@ -132,6 +130,8 @@ theorem Row.getD_of_view {f : Nat → Bool} {x y : Row} (h : Row.view f x = Row.
     (hj : f j = true) : x.getD j .null = y.getD j .null := by
   have := congrArg (·.getD j .null) h
   simpa only [Row.getD_view, hj, ↓reduceIte] using this
+
+variable [Boxes.Ambient]
 
 /-! ## What a condition tests -/
 
@@ -396,12 +396,14 @@ theorem Rel.view_perm_of_fixedOr {cat : Catalog} (hcat : cat.WF) {A : String →
     exact Rel.allowed_perm_eval hcat hA hF hK hwf hd ho
   · cases o with
     | some g =>
-      have hg : some g = some f := by simpa only [Rel.fixedOr, hd, ↓reduceIte] using h
+      have hg : some g = some f := by
+        simpa only [Rel.fixedOr, hd, Bool.false_eq_true, ↓reduceIte] using h
       exact hstep hg ho
     | none =>
       by_cases hc : r.detClass cat A F K = true
       · have hf : f = fun _ => false := by
-          simp only [Rel.fixedOr, hd, hc, ↓reduceIte, Option.some.injEq] at h; exact h.symm
+          simp only [Rel.fixedOr, hd, hc, Bool.false_eq_true, ↓reduceIte, Option.some.injEq] at h
+          exact h.symm
         subst hf
         have hcan : Row.view (fun _ => false) = Row.canon := funext Row.view_false
         rw [hcan]
@@ -440,7 +442,6 @@ theorem Rel.allowed_view_perm {cat : Catalog} (hcat : cat.WF) {A : String → Li
         rcases Bool.or_eq_true_iff.mp hcond with hcs | hcf
         · exact Expr.canonSafe_eval (Row.canon_of_view hxy) c hcs
         · exact Expr.fixedIn_eval hx hxy c [] [] hcf (by simp) (by simp)
-      dsimp only
       rw [hce, hxy]
     · cases hs
   | .project r es, f, hwf, h => by
@@ -451,7 +452,7 @@ theorem Rel.allowed_view_perm {cat : Catalog} (hcat : cat.WF) {A : String → Li
     obtain ⟨g, hg, hs⟩ := hs
     split at hs
     · next hes =>
-      have hgf : g = f := Option.some.inj hs
+      have hgf : Rel.projectFlags (r.aeval cat A F .none) (r.arity cat) g es = f := Option.some.inj hs
       subst hgf
       have ih := Rel.allowed_view_perm hcat hA hF hK hwf.1 hg hi
       let env := r.aeval cat A F .none
