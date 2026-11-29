@@ -457,3 +457,73 @@ def test_a_list_element_is_the_models(k) -> None:
     lists = [[1, 2, 3], [7], [], [None, 4], None]
     table = pa.table({"i": range(len(lists)), "l": pa.array(lists, pa.list_(pa.int64()))})
     _agree_within(LT.select("i", r=LT.l[k]), "lt", table)
+
+
+# -- Renderings shared with DuckDB's writer: LIKE, strftime, bucket -----------------------
+
+_LIKE_TEXTS = ["a", "a\\", "a\\\\", "ab", "%", "_", "\\", "\\\\", "a%", "a_b", "", None]
+
+
+@pytest.mark.parametrize(
+    "pattern",
+    ["a\\", "a\\\\", "a\\\\\\", "%\\", "\\%", "a_\\", "\\", "\\\\", "a%", "\\_", "%", "a\\_b"],
+)
+def test_like_with_a_trailing_backslash(pattern) -> None:
+    """`LIKE … ESCAPE '\\'` (`like_pattern`): a trailing backslash stands for itself, so the
+    writer escapes it."""
+    table = pa.table({"i": range(len(_LIKE_TEXTS)), "s": pa.array(_LIKE_TEXTS, pa.string())})
+    _agree_within(ST.select("i", r=ST.s.like(pattern)), "st", table)
+
+
+TT = ibis.table({"i": "int64", "ts": "timestamp"}, name="tt")
+_STAMPS = [
+    dt.datetime(2024, 1, 1),
+    dt.datetime(2024, 12, 31, 23, 59, 59, 999999),
+    dt.datetime(1, 1, 1),
+    dt.datetime(9999, 12, 31, 23, 59, 59),
+    dt.datetime(2024, 2, 29, 12, 5, 7),
+    dt.datetime(1969, 12, 31, 23, 59, 59, 500000),
+    None,
+]
+
+
+@pytest.mark.parametrize(
+    "fmt", ["%Y-%m-%d %H:%M:%S", "%Y%m%d", "%j", "%H:%M", "%F %T %j %%", "%%", "x", ""]
+)
+def test_strftime_from_date_parts(fmt) -> None:
+    """`strftime` (`_Writer.strftime`): fields from `date_part`, padded; NULL for a NULL
+    timestamp whatever the format (#2837)."""
+    table = pa.table({"i": range(len(_STAMPS)), "ts": pa.array(_STAMPS, pa.timestamp("us"))})
+    _agree_within(TT.select("i", r=TT.ts.strftime(fmt)), "tt", table)
+
+
+_IN_RANGE = [
+    dt.datetime(2024, 1, 1),
+    dt.datetime(2024, 12, 31, 23, 59, 59, 999999),
+    dt.datetime(2024, 2, 29, 12, 5, 7, 123456),
+    dt.datetime(1969, 12, 31, 23, 59, 59, 500000),
+    dt.datetime(1970, 1, 1, 0, 0, 6, 999999),
+    dt.datetime(1960, 3, 1, 0, 7),
+    None,
+]
+
+
+@pytest.mark.parametrize(
+    "kw",
+    [
+        dict(seconds=7),
+        dict(minutes=15),
+        dict(hours=1),
+        dict(hours=5),
+        dict(days=1),
+        dict(days=3),
+        dict(minutes=15, offset=ibis.interval(minutes=5)),
+        dict(minutes=15, offset=ibis.interval(minutes=-5)),
+    ],
+    ids=lambda kw: ",".join(f"{k}={v}" for k, v in kw.items()),
+)
+def test_bucket_from_integer_microseconds(kw) -> None:
+    """`bucket` (`Time.bucket`): the floor of the microseconds since the origin to the
+    width, by integer `%`, before and after 1970."""
+    table = pa.table({"i": range(len(_IN_RANGE)), "ts": pa.array(_IN_RANGE, pa.timestamp("us"))})
+    _agree_within(TT.select("i", r=TT.ts.bucket(**kw)), "tt", table)

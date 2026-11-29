@@ -1,0 +1,36 @@
+{
+  "id": "duckdb-strftime-rendering",
+  "engine": "duckdb",
+  "engine_version": "2.0.1",
+  "title": "`strftime` from `date_part`s, each field padded",
+  "verdict": "The rendering gives the model's `strftime` for every format and timestamp probed, NULL for a NULL timestamp",
+  "area": "temporal",
+  "constructs": [
+    "date_part",
+    "lpad",
+    "||",
+    "CASE"
+  ],
+  "description": [
+    "What `_Writer.strftime` writes for `UnFn.strftime` on DuckDB: each field (`%Y`, `%m`, `%d`, `%H`, `%M`, `%S`, `%j`, `%F`, `%T`) from `date_part`, zero-padded, `%Y` to four digits, the literal text between, `%%` as `%`; a format without a field is its text, NULL for a NULL timestamp (#2837). The engine's own `strftime` is not used, since its `%Y` and its padding differ."
+  ],
+  "reference": "`UnFn.strftime`: `Time.strftime` on the reference's timestamps, 0001 to 9999.",
+  "status": "shimmed",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824 R3 (ruling 314), duckdb 2.0.1, Python 3.12, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/duckdb/tests/test_duckdb_renderings.py",
+          "note": "Formats '%Y-%m-%d %H:%M:%S', '%Y%m%d', '%j', '%H:%M', '%F %T %j %%', '%%', 'x' and '' over 2024-01-01, the last microsecond of 2024, 0001-01-01, 9999-12-31 23:59:59, 2024-02-29, a half second before 1970 and NULL, against lean_values."
+        }
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}

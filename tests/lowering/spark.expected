@@ -40,8 +40,8 @@ UnFn.timeOfDay	rendered: time_add (spark-time-type)
 UnFn.asTime	native
 UnFn.dateTime	native
 UnFn.epochUs	native
-UnFn.strftime	native
-UnFn.bucket	native
+UnFn.strftime	rendered: strftime (spark-strftime-rendering)
+UnFn.bucket	rendered: temporal bucket (spark-bucket-rendering)
 UnFn.fmath .sqrt	hand-written schema: CASE WHEN #0 < lo(sqrt) THEN error('domain error', #0) ELSE fmath(#0) END
 UnFn.fmath .exp	fmath(#0)
 UnFn.fmath .ln	CASE WHEN (#0 = 0 OR #0 < 0) THEN error('domain error', #0) ELSE fmath(#0) END
@@ -89,7 +89,7 @@ BinFn.concat	native
 BinFn.strpos	native
 BinFn.startsWith	native
 BinFn.endsWith	native
-BinFn.like	native
+BinFn.like	rendered: like, like_pattern (spark-like-rendering)
 BinFn.substr	native
 BinFn.trim	native
 BinFn.strRepeat	native

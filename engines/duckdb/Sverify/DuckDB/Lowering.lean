@@ -66,6 +66,12 @@ def Lowering.duckdbRenderings : List Rendering :=
     { construct := "BinFn.dmul", hook := "decimal_arith", facts := ["duckdb-decimal-mul-rendering"],
       test := "engines/duckdb/tests/test_duckdb_renderings.py" },
     { construct := "UnFn.dtof", hook := "decimal_to_float", facts := ["duckdb-decimal-to-double-rendering"],
+      test := "engines/duckdb/tests/test_duckdb_renderings.py" },
+    { construct := "BinFn.like", hook := "like, like_pattern", facts := ["duckdb-like-rendering"],
+      test := "engines/duckdb/tests/test_duckdb_renderings.py" },
+    { construct := "UnFn.strftime", hook := "strftime", facts := ["duckdb-strftime-rendering"],
+      test := "engines/duckdb/tests/test_duckdb_renderings.py" },
+    { construct := "UnFn.bucket", hook := "temporal bucket", facts := ["duckdb-bucket-rendering"],
       test := "engines/duckdb/tests/test_duckdb_renderings.py" } ]
 
 #guard Rendering.onNative Lowering.duckdbRenderings duckdbOn.coverage

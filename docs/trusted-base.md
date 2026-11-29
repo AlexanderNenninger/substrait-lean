@@ -118,6 +118,12 @@ lowering coverage labels these entries `rendered` (`Lowering.duckdbRenderings`,
 | Spark | `UnFn.lower` | `_functions lower` | [spark-case-mapping-rendering](../engines/spark/facts/spark-case-mapping-rendering.json) | the same |
 | Spark | `UnFn.dtof` | `decimal_to_float` | [spark-decimal-to-double-rendering](../engines/spark/facts/spark-decimal-to-double-rendering.json) | the same |
 | Spark | `UnFn.listElement` | `list_element` | [spark-list-element-rendering](../engines/spark/facts/spark-list-element-rendering.json) | the same |
+| DuckDB | `BinFn.like` | `like`, `like_pattern` | [duckdb-like-rendering](../engines/duckdb/facts/duckdb-like-rendering.json) | the same |
+| DuckDB | `UnFn.strftime` | `strftime` | [duckdb-strftime-rendering](../engines/duckdb/facts/duckdb-strftime-rendering.json) | the same |
+| DuckDB | `UnFn.bucket` | `temporal bucket` | [duckdb-bucket-rendering](../engines/duckdb/facts/duckdb-bucket-rendering.json) | the same |
+| Spark | `BinFn.like` | `like`, `like_pattern` | [spark-like-rendering](../engines/spark/facts/spark-like-rendering.json) | the same |
+| Spark | `UnFn.strftime` | `strftime` | [spark-strftime-rendering](../engines/spark/facts/spark-strftime-rendering.json) | the same |
+| Spark | `UnFn.bucket` | `temporal bucket` | [spark-bucket-rendering](../engines/spark/facts/spark-bucket-rendering.json) | the same |
 
 ## Trusted
 

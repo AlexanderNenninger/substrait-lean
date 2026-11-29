@@ -1,0 +1,34 @@
+{
+  "id": "spark-like-rendering",
+  "engine": "spark",
+  "engine_version": "4.3.0",
+  "title": "`LIKE … ESCAPE '\\\\'`: a trailing backslash escaped",
+  "verdict": "The rendering gives the model's `like` for every pattern and text probed",
+  "area": "strings",
+  "constructs": [
+    "LIKE",
+    "ESCAPE"
+  ],
+  "description": [
+    "What the writer gives `BinFn.like` on Spark (`_base.py`'s `like` and `like_pattern`): `s LIKE p ESCAPE '\\\\'`, the pattern from `Text.tokens` in which a backslash escapes the next character; a pattern that ends in an odd run of backslashes gets one more, so its last backslash stands for itself, where an engine rejects a pattern that ends in an escape."
+  ],
+  "reference": "`BinFn.like`: `%` any run, `_` one character, a backslash escaping the next character and standing for itself at the end (`Text.tokens`).",
+  "status": "shimmed",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824 R3 (ruling 314), Spark 4.3.0 local session on homelab",
+      "evidence": [
+        {
+          "file": "engines/spark/tests/test_spark_renderings.py",
+          "note": "Patterns ending in one, two and three backslashes, escaped %, _ and backslash, plain % and _, over 'a', 'a\\\\', 'ab', '%', '_', '\\\\', 'a%', 'a_b', '' and NULL, against lean_values."
+        }
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}

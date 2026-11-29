@@ -187,3 +187,108 @@ def test_a_decimal_to_double_is_the_nearest_double():
     vals = _DECIMALS + ["0.1", "0.3", "12345678.91", "-0.07"]
     rows = [(i, None if v is None else Decimal(v)) for i, v in enumerate(vals)]
     _lifted("SELECT i, CAST(a AS DOUBLE) AS r FROM t", {"i": "int64", "a": "decimal(10, 2)"}, rows)
+
+
+# -- Renderings shared with Spark's writer: LIKE, strftime, bucket ------------------------
+
+import datetime as dt  # noqa: E402
+
+_EPOCH = dt.datetime(1970, 1, 1)
+
+
+def _plain(v: object) -> object:
+    if isinstance(v, dt.datetime):
+        return (v - _EPOCH) // dt.timedelta(microseconds=1)
+    return v
+
+
+def _ibis_agree(expr: ibis.Table, schema: dict[str, str], rows: list[tuple]) -> None:
+    """DuckDB's rows of `expr` over `rows` (table `t`) are the reference's."""
+    arrow = ibis.schema(schema).to_pyarrow()
+    con = connect()
+    put_table(
+        con, "t", pa.table({n: [r[i] for r in rows] for i, n in enumerate(schema)}, schema=arrow)
+    )
+    plan = json.dumps(to_substrait(expr))
+    try:
+        want = lean_values(json.dumps(inline_tables(json.loads(plan), {"t": rows})))
+    except LeanRaised:
+        with pytest.raises(duckdb.Error):
+            run_plan(con, written_plan(plan), "duckdb")
+        return
+    got = [
+        tuple(map(_plain, r.values()))
+        for r in run_plan(con, written_plan(plan), "duckdb").to_pylist()
+    ]
+    assert sorted(got, key=repr) == sorted(want, key=repr), expr
+
+
+_LIKE_TEXTS = ["a", "a\\", "a\\\\", "ab", "%", "_", "\\", "\\\\", "a%", "a_b", "", None]
+
+
+@pytest.mark.parametrize(
+    "pattern",
+    ["a\\", "a\\\\", "a\\\\\\", "%\\", "\\%", "a_\\", "\\", "\\\\", "a%", "\\_", "%", "a\\_b"],
+)
+def test_like_with_a_trailing_backslash(pattern):
+    """`LIKE … ESCAPE '\\'` (`like_pattern`): a backslash escapes the next character, and a
+    trailing one stands for itself, so the writer escapes it, where an engine rejects a
+    pattern that ends in an escape."""
+    t = ibis.table({"i": "int64", "s": "string"}, name="t")
+    rows = list(enumerate(_LIKE_TEXTS))
+    _ibis_agree(t.select("i", r=t.s.like(pattern)), {"i": "int64", "s": "string"}, rows)
+
+
+_STAMPS = [
+    dt.datetime(2024, 1, 1),
+    dt.datetime(2024, 12, 31, 23, 59, 59, 999999),
+    dt.datetime(1, 1, 1),
+    dt.datetime(9999, 12, 31, 23, 59, 59),
+    dt.datetime(2024, 2, 29, 12, 5, 7),
+    dt.datetime(1969, 12, 31, 23, 59, 59, 500000),
+    None,
+]
+
+
+@pytest.mark.parametrize(
+    "fmt", ["%Y-%m-%d %H:%M:%S", "%Y%m%d", "%j", "%H:%M", "%F %T %j %%", "%%", "x", ""]
+)
+def test_strftime_from_date_parts(fmt):
+    """`strftime` (`_Writer.strftime`): each field from `date_part`, padded, `%Y` to four
+    digits; NULL for a NULL timestamp whatever the format (#2837)."""
+    t = ibis.table({"i": "int64", "ts": "timestamp"}, name="t")
+    rows = list(enumerate(_STAMPS))
+    _ibis_agree(t.select("i", r=t.ts.strftime(fmt)), {"i": "int64", "ts": "timestamp"}, rows)
+
+
+_IN_RANGE = [
+    dt.datetime(2024, 1, 1),
+    dt.datetime(2024, 12, 31, 23, 59, 59, 999999),
+    dt.datetime(2024, 2, 29, 12, 5, 7, 123456),
+    dt.datetime(1969, 12, 31, 23, 59, 59, 500000),
+    dt.datetime(1970, 1, 1, 0, 0, 6, 999999),
+    dt.datetime(1960, 3, 1, 0, 7),
+    None,
+]
+
+
+@pytest.mark.parametrize(
+    "kw",
+    [
+        dict(seconds=7),
+        dict(minutes=15),
+        dict(hours=1),
+        dict(hours=5),
+        dict(days=1),
+        dict(days=3),
+        dict(minutes=15, offset=ibis.interval(minutes=5)),
+        dict(minutes=15, offset=ibis.interval(minutes=-5)),
+    ],
+    ids=lambda kw: ",".join(f"{k}={v}" for k, v in kw.items()),
+)
+def test_bucket_from_integer_microseconds(kw):
+    """`bucket` (`Time.bucket`, `temporal.py`): the floor of the microseconds since the
+    origin to the width, by integer `%`, before and after 1970."""
+    t = ibis.table({"i": "int64", "ts": "timestamp"}, name="t")
+    rows = list(enumerate(_IN_RANGE))
+    _ibis_agree(t.select("i", r=t.ts.bucket(**kw)), {"i": "int64", "ts": "timestamp"}, rows)

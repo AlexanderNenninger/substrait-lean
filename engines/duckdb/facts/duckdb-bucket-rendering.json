@@ -1,0 +1,35 @@
+{
+  "id": "duckdb-bucket-rendering",
+  "engine": "duckdb",
+  "engine_version": "2.0.1",
+  "title": "`bucket`: the floor of the microseconds since the origin to the width",
+  "verdict": "The rendering gives the model's `bucket` for every width, offset and timestamp probed",
+  "area": "temporal",
+  "constructs": [
+    "epoch_us",
+    "%",
+    "CASE"
+  ],
+  "description": [
+    "What `temporal.py` writes for `UnFn.bucket` on DuckDB: the timestamp's microseconds since the origin, floored to the width with integer `%` (corrected for a negative remainder before 1970), and the origin added back."
+  ],
+  "reference": "`UnFn.bucket`: `Time.bucket` in integer microseconds.",
+  "status": "shimmed",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824 R3 (ruling 314), duckdb 2.0.1, Python 3.12, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/duckdb/tests/test_duckdb_renderings.py",
+          "note": "Widths of 7 seconds, 15 minutes, 1 and 5 hours, 1 and 3 days, and 15 minutes offset by ±5 minutes, over timestamps in 2024, before 1970 and NULL, against lean_values."
+        }
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}

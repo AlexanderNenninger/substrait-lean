@@ -158,7 +158,13 @@ def Lowering.sparkRenderings : List Rendering :=
     { construct := "UnFn.dtof", hook := "decimal_to_float", facts := ["spark-decimal-to-double-rendering"],
       test },
     { construct := "UnFn.listElement", hook := "list_element", facts := ["spark-list-element-rendering"],
-      test } ]
+      test },
+    { construct := "BinFn.like", hook := "like, like_pattern", facts := ["spark-like-rendering"],
+      test := test },
+    { construct := "UnFn.strftime", hook := "strftime", facts := ["spark-strftime-rendering"],
+      test := test },
+    { construct := "UnFn.bucket", hook := "temporal bucket", facts := ["spark-bucket-rendering"],
+      test := test } ]
 
 #guard Rendering.onNative Lowering.sparkRenderings sparkOn.coverage
 
