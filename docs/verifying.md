@@ -55,9 +55,11 @@ may move between engines later.
   open wherever they say nothing; the report names the options where
   Substrait allows more than the reference.
 
-Spark's and Polars's profiles are their own. Until the checker reports
-under them, `semantics="spark"` and `semantics="polars"` give the reference's report with
-a `ProfilePendingWarning`, and the route to those engines is `translated`.
+Spark's and Polars's profiles are their own. `semantics="spark"` and
+`semantics="polars"` give the verdict under the engine's profile as
+`Report.meaning`; the rest of the report is the portable route's, and the
+route to those engines is `translated`
+([the engine's own report](engine-profiles.md#the-engines-own-report)).
 
 `sv.sql` is DuckDB-dialect SQL, verified under the reference like
 everything else; `semantics="duckdb"` on a `sv.sql` reads that node as

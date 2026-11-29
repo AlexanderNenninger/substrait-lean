@@ -2,8 +2,8 @@
   "id": "spark-negated-nan-literal",
   "engine": "spark",
   "engine_version": "4.3.0",
-  "title": "A negated NaN literal reaches the driver positive",
-  "verdict": "open: -(CAST('NaN' AS DOUBLE)) arrives as 0x7ff8000000000000, where spark-nan-sign has `-x` of a NaN as -NaN",
+  "title": "Constant folding gives a negated NaN literal the positive sign",
+  "verdict": "folded, -(CAST('NaN' AS DOUBLE)) is the positive NaN; run as a job it is -NaN; -x of a NaN column is -NaN either way",
   "area": "doubles",
   "options": [
     "nan_kind"
@@ -27,12 +27,12 @@
     ]
   },
   "description": [
-    "`SELECT -(CAST('NaN' AS DOUBLE))` and `CASE WHEN x = 1 THEN -(CAST('NaN' AS DOUBLE)) ELSE x END` give a double whose sign bit is clear (`0x7ff8000000000000`) at the Python driver. DuckDB and Polars give `0xfff8000000000000` for the same negation (duckdb-literal-sign, polars-literal-sign).",
-    "spark-nan-sign records `-x` of a NaN from `VALUES` as -NaN at the driver, on the folded and the codegen paths. Whether the sign is lost in Spark (constant folding of a negated literal) or in the transfer to Python is open: homelab job 1129-143842-d42fce reads the raw bits inside the JVM (`Double.doubleToRawLongBits`) beside the driver's, on both paths.",
+    "`-(CAST('NaN' AS DOUBLE))` and `-CAST('NaN' AS DOUBLE)`, alone or as a `CASE` branch, are the positive NaN (`0x7ff8000000000000`) where Spark's optimizer folds the constant on the driver, and `0xfff8000000000000` where `ConstantFolding` and `ConvertToLocalRelation` are excluded and the query runs as a job. The bits are the same inside the JVM (`Double.doubleToRawLongBits`) and at the Python driver, so the transfer keeps a NaN's sign.",
+    "`-x` of a NaN column is -NaN on both paths, as spark-nan-sign records. `CAST('-NaN' AS DOUBLE)` is the positive NaN on both. A NaN literal, `-0.0D` and a `CASE` branch's zero keep their bits on both paths (spark-literal-sign).",
     "sverify's writer never emits a negative NaN, and a NaN's sign lies inside the NaN class (D47 amended), so no plan's result depends on it."
   ],
   "reference": "One zero and one NaN (`zero_sign: ONE_ZERO`, `nan_kind: ONE_NAN`); an engine may return any member of a value's equivalence class (D47 amended, ruling 299).",
-  "status": "open",
+  "status": "no-finding",
   "evidence": "probe",
   "provenance": [
     {
@@ -50,6 +50,30 @@
         }
       ],
       "notes": "Spark 4.3.0 (pyspark 4.3.0), local session from python/tests/spark_session.py (SPARK_CONF: ANSI on, TIMESTAMP_NTZ, UTC), Linux x86_64. Bits are `struct.pack('>d', v).hex()` of the double the Python driver receives from `collect()`."
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "Claude session for #2540 (ruling 301, item 2), homelab job 1129-143842-d42fce",
+      "evidence": [
+        {
+          "sql": "SELECT java_method('java.lang.Long','toHexString', CAST(java_method('java.lang.Double','doubleToRawLongBits', -(CAST('NaN' AS DOUBLE))) AS BIGINT)), -(CAST('NaN' AS DOUBLE)) FROM t  -- folded / spark.sql.optimizer.excludedRules = ConstantFolding, ConvertToLocalRelation",
+          "observed": "folded: jvm 7ff8000000000000, driver 7ff8000000000000; job: jvm fff8000000000000, driver fff8000000000000"
+        },
+        {
+          "sql": "the same for -CAST('NaN' AS DOUBLE) and CASE WHEN x = 1 THEN -(CAST('NaN' AS DOUBLE)) ELSE x END",
+          "observed": "folded 7ff8000000000000; job fff8000000000000 (JVM and driver alike)"
+        },
+        {
+          "sql": "the same for -x over a NaN column, and CAST('-NaN' AS DOUBLE)",
+          "observed": "-x: fff8000000000000 on both paths; CAST('-NaN'): 7ff8000000000000 on both"
+        },
+        {
+          "sql": "the same for CAST('NaN' AS DOUBLE), -0.0D, CASE WHEN x = 0 THEN -0.0D ELSE x END at x = 0.0, CASE WHEN x = 0 THEN 0.0D ELSE x END at x = -0.0",
+          "observed": "7ff8000000000000, 8000000000000000, 8000000000000000, 0000000000000000 on both paths"
+        }
+      ],
+      "notes": "Spark 4.3.0 (pyspark 4.3.0), local session from python/tests/spark_session.py (SPARK_CONF: ANSI on), Linux x86_64. Each query once with the optimizer's default rules and once with ConstantFolding and ConvertToLocalRelation excluded."
     }
   ]
 }

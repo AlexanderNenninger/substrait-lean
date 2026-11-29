@@ -31,7 +31,7 @@
     "A double zero literal keeps its sign bit: `-0.0D` and `CAST('-0.0' AS DOUBLE)` are `0x8000000000000000`, and `CAST('NaN' AS DOUBLE)` is `0x7ff8000000000000`, selected directly or as the value of a `CASE` branch.",
     "A `CASE` returns the chosen branch's value unchanged: `CASE WHEN x = 0 THEN 0.0D ELSE x END` is +0.0 for x = 0.0 and x = -0.0, and `... THEN -0.0D ...` is -0.0 for both, so the branch alone sets the zero's sign. x = 1.0 comes back as itself.",
     "sverify's Spark SQL writes a double -0.0 as `-0.0D` and NaN as `CAST('NaN' AS DOUBLE)`. The bare `-0.0` (without `D`) is a decimal and gives 0.0 (spark-zero-sign).",
-    "The sign of a negated NaN literal is spark-negated-nan-literal's, open."
+    "A negated NaN literal is the positive NaN where the optimizer folds it and -NaN where the query runs as a job (spark-negated-nan-literal)."
   ],
   "reference": "One zero and one NaN (`zero_sign: ONE_ZERO`, `nan_kind: ONE_NAN`); an engine may return any member of a value's equivalence class (D47 amended, ruling 299). Each result here is the literal's own member.",
   "status": "no-finding",

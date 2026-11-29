@@ -26,7 +26,6 @@ from ibis import _
 import sverify as sv
 from _pipelines import make_orders, paid
 from sverify import _engine_settings, routes
-from sverify.errors import ProfilePendingWarning
 from sverify.routes import EngineSettingsError, EngineVersionError, EngineVersionWarning
 from sverify_spark.dialect import SPARK_CONF
 
@@ -45,19 +44,19 @@ def tables() -> dict:
 
 @pytest.fixture(scope="module")
 def report() -> sv.Report:
-    """A group-by verified with `semantics="spark"`: until the checker reports
-    under Spark's own profile (#1288), the reference's report, which says so."""
+    """A group-by verified with `semantics="spark"`: the portable route's report,
+    with the verdict under Spark's own profile as `meaning` (#2545)."""
     con = sv.connect()
     con.create("t", SCHEMA, [])
     t = con.table("t")
-    with pytest.warns(ProfilePendingWarning, match="#1288"):
-        r = sv.verify(
-            t.group_by("k").aggregate(s=t.i.sum(), m=t.x.max(), n=t.i.count()),
-            requires={"t": [_.i.between(-(10**15), 10**15)]},
-            ensures=[_.n >= 0],
-            semantics="spark",
-        )
+    r = sv.verify(
+        t.group_by("k").aggregate(s=t.i.sum(), m=t.x.max(), n=t.i.count()),
+        requires={"t": [_.i.between(-(10**15), 10**15)]},
+        ensures=[_.n >= 0],
+        semantics="spark",
+    )
     assert r.verdict == sv.Verdict.PROVED_WITH_CHECKS and r.semantics == "portable", str(r)
+    assert r.meaning is not None and r.meaning.profile == "spark"
     return r
 
 
