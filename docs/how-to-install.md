@@ -43,10 +43,12 @@ links it.
 `delta`, `iceberg` and `duckdb` extras on a slim Python, for CI and for
 refreshes run as in-cloud jobs. No registry publishes it yet
 ([#770](https://github.com/AlexanderNenninger/substrait-lean/issues/770)), so
-build it from a release:
+build it from a release, with the dependency versions of `python/uv.lock`:
 
 ```bash
 # skip: builds a container image on the reader's machine
+uv export --frozen --no-hashes --no-dev --project python \
+  --extra delta --extra iceberg --extra duckdb | grep -v '^-e ' > docker/wheels/constraints.txt
 docker build --build-arg VERSION=0.9.0 --tag sverify docker
 docker run --rm --volume "$PWD:/work" sverify sverify check pipelines/orders.py
 ```
