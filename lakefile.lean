@@ -15,12 +15,14 @@ require «sverify-core» from "core"
 require «sverify-analysis» from "analysis"
 require «sverify-frontend» from "frontend"
 require «sverify-engines» from "engines"
-require «sverify-polars» from "engines/polars"
-require «sverify-spark» from "engines/spark"
 require «sverify-substrait» from "engines/substrait"
-/-- DuckDB's package holds the generated modules (`Sverify.DuckDB.LoweringOn`,
-`Sverify.DuckDB.Lift`), and reads `check_generated` from the options it is
-required with. -/
+/-- The engine packages with generated modules (DuckDB's lowering and lift,
+Polars's lowering, Spark's lowering and lift) read `check_generated` from the
+options they are required with. -/
+require «sverify-polars» from "engines/polars" with
+  NameMap.empty.insert `check_generated (if checkGenerated then "true" else "false")
+require «sverify-spark» from "engines/spark" with
+  NameMap.empty.insert `check_generated (if checkGenerated then "true" else "false")
 require «sverify-duckdb» from "engines/duckdb" with
   NameMap.empty.insert `check_generated (if checkGenerated then "true" else "false")
 
@@ -31,7 +33,7 @@ lean_lib SubstraitLean
 which is why each package has a root of its own (`Sverify.Core`,
 `Sverify.Analysis`, `Sverify.Frontend`, `Sverify.Engines`, `Sverify.DuckDB`,
 `Sverify.Polars`, `Sverify.Spark`, `Sverify.Substrait`) and none is rooted at `Sverify` alone. The
-generated modules (the lowering and the lift) are DuckDB's package's, which
+generated modules (the lowerings and the lifts) are their engines' packages', each of which
 applies `check_generated` to them. -/
 
 /-- The checker's modes as a library, `Substrait.Checker.checkerMain`, so a
