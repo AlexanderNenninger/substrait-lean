@@ -420,7 +420,8 @@ theorem Lowering.polars_bin_tmpl (f : BinFn) (en : BinEntry Profile.polars f)
       Polars.bitAndT, Polars.bitOrT, Polars.bitXorT, Polars.shlTemplate, Polars.shrTemplate,
       Polars.shlLow, Polars.shlK, Polars.shrOutside, Polars.shrPow,
       Polars.dmodTemplate, Polars.dmulEntry, Polars.dmulTemplate, Polars.dmulFits, Polars.dmulSmall,
-      Polars.dmulWide, Polars.dmulQuot, Polars.dmulArg]
+      Polars.dmulWide, Polars.dmulQuot, Polars.dmulArg, Polars.strposEntry, Polars.strposTemplate,
+      Lowering.splitFirstSchemaT, Lowering.splitGuard]
 
 /-- **Polars's lowering calls no `%` of doubles** (R1): the table has no entry
 for it (`refusing`), and no template calls it, so no expression of a plan it
@@ -444,6 +445,17 @@ omit [Boxes.Ambient] in
 cannot list (`Polars.droundEntry`). -/
 example (k : Nat) : Functions.Ctor.bin .dmul ∉ (Polars.droundAwayT k).ctors := by
   simp [Polars.droundAwayT, Expr.ctors]
+
+-- Ruling 290's P4: Polars's `str.find` (native `strpos`) is called by no entry, and its
+-- split only by the split's entry and `strpos`'s template, each behind
+-- `Lowering.splitGuard` (`Polars.split_native_not_excepted`).
+#guard letI := Boxes.Ambient.none
+  (LoweringExport.unFns.all fun f => (Lowering.polars.un f).all fun e =>
+    !e.tmpl.ctors.contains (Functions.Ctor.bin .strpos) &&
+      !e.tmpl.ctors.contains (Functions.Ctor.bin .splitFirst)) &&
+  LoweringExport.binFns.all fun f => (Lowering.polars.bin f).all fun e =>
+    !e.tmpl.ctors.contains (Functions.Ctor.bin .strpos) &&
+      (f == .splitFirst || f == .strpos || !e.tmpl.ctors.contains (Functions.Ctor.bin .splitFirst))
 
 /-- **`Polars.impl` is within Polars's table**: where the profile gives a
 value, the profile's (`Profile.polars_un_within`, `Profile.polars_bin_within`),
@@ -562,8 +574,8 @@ end Example
 -- the observation row absorbs (C2, C3); what is left is ruling 282's C4, likely real.
 #guard letI := Boxes.Ambient.none
   nativeOffIs Profile.polars.table Profile.polars.obs Lowering.polars.nativeUn Lowering.polars.nativeBin
-    [-- C4: zero-based characters and bytes.
-     (.bin .strpos, "string_positions"), (.bin (.substr none true), "string_positions")]
+    [-- C4: zero-based characters.
+     (.bin (.substr none true), "string_positions")]
     -- C7: `+` and `-` of decimals are at `max(s₁, s₂)` on Polars and never rescale.
     [(.bin .dadd, "decimal_rescale", "polars-decimal-arith"),
      (.bin .dsub, "decimal_rescale", "polars-decimal-arith")]
