@@ -171,6 +171,17 @@
       "notes": [
         "Spark 4.3.0 local session (sverify.spark_engine.session), spark.sql.ansi.enabled true. Rechecks that a rounded negative value that reaches zero is +0.0, for the round-to-zero sign option; `ceil` is a BIGINT, which has no signed zero."
       ]
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "ruling 292 session (pyspark 4.3.0, local[1], spark.sql.ansi.enabled=true, a DOUBLE column)",
+      "evidence": [
+        {
+          "file": "engines/spark/probes/round_digits_zero_sign.py"
+        }
+      ],
+      "notes": "`round(x, d)` and sverify's rendering (`SparkDialect.float_round_to`) give +0.0 at (-0.0, 2), (-0.004, 2), (-4.0, -1), (0.0, 2), (-0.4, 0), (-0.0, -1), (-0.0, -1000) and (-42.0, -1000): a zero result is +0.0 wherever it comes from, the input -0.0 included (#2685)."
     }
   ],
   "issues": [

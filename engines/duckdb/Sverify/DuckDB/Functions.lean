@@ -142,6 +142,11 @@ def duckUn (s : DuckDBSettings) : UnFn → Int → Option Outcome
   | .froundEven, x =>
     if x < 0 ∧ FloatCode.roundEven x = 0 then some (.ok (.float FloatCode.negZero)) else none
   | .fceil, x => if x < 0 ∧ FloatCode.ceil x = 0 then some (.ok (.float FloatCode.negZero)) else none
+  -- `round(x, d)` the same, where `10^|d|` is finite; below `d = -308` every finite input is
+  -- `+0.0`, `-0.0` included, as the reference gives it (duckdb-round-digits-2, ruling 292).
+  | .froundTo d, x =>
+    if -308 ≤ d ∧ x < 0 ∧ FloatCode.roundTo d x = 0 then some (.ok (.float FloatCode.negZero))
+    else none
   -- `CAST` of a double to an integer rounds half to even (duckdb-R9, ruling 284
   -- D2), where the reference truncates: the lowering truncates first.
   | .ftoi, x => some (DuckDBSQL.castOut (FloatCode.roundEven x))
@@ -199,7 +204,7 @@ def BinFn.duckdbWritten : BinFn → Bool
 the proved template (`Lowering.zeroTemplate`, `round_zero_sign`), and the casts of a
 double to an integer, which it truncates first (`Lowering.ftoiTruncT`, ruling 284). -/
 def UnFn.duckdbWritten : UnFn → Bool
-  | .fround | .froundEven | .fceil | .ftoi | .ftoiOrNull => true
+  | .fround | .froundEven | .fceil | .froundTo _ | .ftoi | .ftoiOrNull => true
   | _ => false
 
 /-- DuckDB's profile with the functions of `BinFn.duckdbWritten` and

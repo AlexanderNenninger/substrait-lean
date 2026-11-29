@@ -9,7 +9,13 @@
     "rounding"
   ],
   "rows": [
-    {"group": "fp.round", "option": "rounding", "types": ["fp64"]}
+    {
+      "group": "fp.round",
+      "option": "rounding",
+      "types": [
+        "fp64"
+      ]
+    }
   ],
   "constructs": [
     "round"
@@ -56,6 +62,17 @@
           "observed": "1.5e+308, -1.5e+308, 0.0, 1e+308, 0.0"
         }
       ]
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "ruling 292 session (duckdb 2.0.1, Python)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/probes/round_digits_zero_sign.py"
+        }
+      ],
+      "notes": "The zero of `round(x, d)`, with its sign: a negative value that rounds to zero is IEEE's -0.0 where `10^|d|` is finite, (-0.004, 2), (-4.0, -1), (-0.4, 0) and (-5e-324, 300), and -0.0 stays -0.0 at (-0.0, 2). Where `10^|d|` is infinite (d = -1000, -309), every finite input gives +0.0, -0.0 and -42.0 included. NaN and ±inf stay; (-1.5e308, -308) is -1.5e308. The zero template over it, `CASE WHEN x < 0 AND round(x, d) = 0 THEN 0.0 ELSE round(x, d) END`, and sverify's written rendering give +0.0 at each negative input but -0.0 at d = 2, which stays -0.0."
     }
   ],
   "issues": [

@@ -98,19 +98,6 @@ abbrev Substrait.duckdbOn.ffloor : Substrait.UnEntry (Substrait.Profile.duckdb (
   Substrait.UnEntry.native Substrait.UnFn.ffloor
   (Substrait.Lowering.un_agree_of_eq Substrait.duckdbOn.ffloor_native)
 
-theorem Substrait.duckdbOn.froundTo_native : ∀ (d : Int) (x : Substrait.Value),
-  Substrait.Profile.un (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      (Substrait.UnFn.froundTo d) x =
-    Substrait.Profile.un Substrait.Profile.reference (Substrait.UnFn.froundTo d) x := by
-  native_tac
-
-abbrev Substrait.duckdbOn.froundTo : (d : Int) →
-  Substrait.UnEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-    (Substrait.UnFn.froundTo d) :=
-  fun d =>
-  Substrait.UnEntry.native (Substrait.UnFn.froundTo d)
-    (Substrait.Lowering.un_agree_of_eq (Substrait.duckdbOn.froundTo_native d))
-
 theorem Substrait.duckdbOn.narrow_native : ∀ (bits : Nat) (x : Substrait.Value),
   Substrait.Profile.un (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
       (Substrait.UnFn.narrow bits) x =

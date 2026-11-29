@@ -907,4 +907,111 @@ theorem fdiv_ofInt_fin {a k : Int} (ha : IsFin a) (hk : k ≠ 0) : IsFin (canon 
     rw [hone 1 (by decide)] at this
     omega
 
+
+/-! ### `ROUND(x, d)` (#335, ruling 292) -/
+
+/-- `ROUND(x, d)`, (#335, `duckdb-round-digits-2`), halves
+away from zero: with `m = 10^|d|` (C's `pow`), `round(x · m) / m` for
+`d ≥ 0` and `round(x / m) · m` for `d < 0`, or `x` itself where that is not
+finite (`round(1.5e308, -308)` is `1.5e308`, not `2e308`). `±∞` and NaN stay.
+
+Below `d = -308`, where `10^|d|` is infinite, every finite input gives `+0.0`
+(`round(42, -1000)` is 0), `-0.0` included. Elsewhere a zero stays as it is, and a
+non-zero value whose result is a zero gives `+0.0` (`roundTo_ne_negZero`), as
+`round(x)` does (`round_zero_sign`, ruling 292): `round(-0.004, 2)` is `0.0`,
+`round(-0.0, 2)` is `-0.0`.
+
+"`x` itself" is `ofExact (scaled x)`, which is `x` on every double's code
+(`Dbl.ofExact_scaled`) and differs only on codes no value has, so `roundTo` is closed
+on doubles (`dbl_roundTo`), as `EvalDbl`'s preservation (`cat.Dbl`, `ConstsDbl`) needs. -/
+def roundTo (d : Int) (c : Int) : Int :=
+  if c = fp64.nan ∨ c = fp64.negNan ∨ c = fp64.posInf ∨ c = fp64.negInf then c else
+  if d < -308 then (if (toFloat c).isNaN || (toFloat c).isInf then ofExact (scaled c) else 0) else
+  if c = 0 ∨ c = fp64.negZero then c else
+  let x := toFloat c
+  if x.isNaN || x.isInf then ofExact (scaled c)
+  else
+    let m := Float.pow 10.0 (Float.ofNat d.natAbs)
+    let r := if 0 ≤ d then (x * m).round / m else (x / m).round * m
+    if r.isNaN || r.isInf then ofExact (scaled c) else
+    let q := ofFloat r
+    if q = fp64.negZero then 0 else q
+
+-- `ROUND(x, d)` (#335), at ordinary and extreme digits.
+#guard roundTo (-1) (ofFloat 42.0) == ofFloat 40.0 && roundTo (-2) (ofFloat 42.0) == 0
+#guard roundTo (-1000) (ofFloat 42.0) == 0 && roundTo (-2147483648) (ofFloat 1.0) == 0
+#guard roundTo (-5) (ofFloat 521924.88982515107) == ofFloat 500000.0
+#guard roundTo 2 (ofFloat 42.123) == ofFloat 42.12 && roundTo 0 (ofFloat 2.5) == ofFloat 3.0
+#guard roundTo 400 (ofFloat 5e-324) == ofFloat 5e-324 && roundTo 308 (ofFloat 5e-324) == 0
+#guard roundTo (-309) (ofFloat 1e308) == 0 && roundTo (-308) (ofFloat 1e308) == ofFloat 1e308
+#guard roundTo (-308) (ofFloat 1.5e308) == ofFloat 1.5e308 && roundTo (-308) (ofFloat 5e307) == ofFloat 1e308
+#guard roundTo (-308) (ofFloat (-1.5e308)) == ofFloat (-1.5e308) && roundTo (-309) (ofFloat 1.5e308) == 0
+#guard roundTo (-3) posInf == posInf && roundTo 3 nan == nan
+-- The zero sign (ruling 292, G1's probe inputs): a zero stays, and a non-zero value that
+-- rounds to zero gives `+0.0`, at a finite and at an infinite `10^|d|`.
+#guard roundTo 2 fp64.negZero == fp64.negZero && roundTo 2 0 == 0
+#guard roundTo 2 (ofFloat (-0.004)) == 0 && roundTo (-1) (ofFloat (-4.0)) == 0
+#guard roundTo (-308) fp64.negZero == fp64.negZero && roundTo (-309) fp64.negZero == 0
+#guard roundTo (-1000) fp64.negZero == 0 && roundTo (-1000) (ofFloat (-42.0)) == 0
+-- `roundTo`'s split at `d < -308` is where C's `pow` makes `10^|d|` infinite: finite at
+-- 308, infinite at 309 (ruling 292, E2), so the kernel needs no fact about native floats.
+#guard !(Float.pow 10.0 308.0).isInf && (Float.pow 10.0 309.0).isInf
+-- A double whose rounding is not finite stays (ruling 292, K4).
+#guard roundTo 1 (ofFloat 1.5e308) == ofFloat 1.5e308
+
+/-- `roundTo` keeps `-0.0` where `10^|d|` is finite, and the negative NaN. -/
+theorem roundTo_negZero {d : Int} (hd : -308 ≤ d) : roundTo d negZero = negZero := by
+  have := fp64.negZero_eq; have := fp64.nan_eq; have := fp64.posInf_lt_nan
+  have h1 : fp64.negZero ≠ fp64.nan := by omega
+  have h2 : fp64.negZero ≠ fp64.negNan := fp64.negZero_ne_negNan
+  have h3 : fp64.negZero ≠ fp64.posInf := by have := fp64.zero_lt_posInf; omega
+  have h4 : fp64.negZero ≠ fp64.negInf := by rw [fp64.negInf_eq]; omega
+  have h5 : ¬ d < -308 := by omega
+  simp [roundTo, h1, h2, h3, h4, h5]
+theorem roundTo_negNan (d : Int) : roundTo d negNan = negNan := by simp [roundTo]
+
+theorem ofExact_ne_negZero (v : Int) : ofExact v ≠ negZero := by
+  have h := isRef_ofExactDiv v 1
+  have := fp64.negZero_eq; have := fp64.negInf_eq
+  intro he; rw [ofExactDiv_one, he] at h; exact absurd h.1 (by show ¬ fp64.negInf ≤ fp64.negZero; omega)
+
+/-- The zero of `roundTo`'s result (ruling 292): `-0.0` only for the input `-0.0`; a
+non-zero value that rounds to zero gives the code `0`. -/
+theorem roundTo_ne_negZero (d : Int) {c : Int} (h : c ≠ negZero) : roundTo d c ≠ negZero := by
+  have h0 : (0 : Int) ≠ negZero := by
+    show (0 : Int) ≠ fp64.negZero; rw [fp64.negZero_eq]; omega
+  unfold roundTo
+  dsimp only
+  repeat' (split <;> try dsimp only)
+  all_goals first | exact h | exact h0 | exact ofExact_ne_negZero _ | assumption
+
+theorem ofExact_ne_negNan (v : Int) : ofExact v ≠ negNan := by
+  have h := isRef_ofExactDiv v 1
+  have := fp64.negNan_eq; have := fp64.negInf_eq
+  intro he; rw [ofExactDiv_one, he] at h; exact absurd h.1 (by show ¬ fp64.negInf ≤ fp64.negNan; omega)
+
+/-- `roundTo` gives the negative NaN only for itself. -/
+theorem roundTo_ne_negNan (d : Int) {c : Int} (h : c ≠ negNan) : roundTo d c ≠ negNan := by
+  have h0 : (0 : Int) ≠ negNan := by
+    show (0 : Int) ≠ fp64.negNan; rw [fp64.negNan_eq]; omega
+  have hq : ∀ f : Float, ofFloat f ≠ fp64.negZero → ofFloat f ≠ negNan := fun f hz he => by
+    have hc := (ofFloat_cases f).resolve_left hz
+    rw [he, show canon negNan = nan from fp64.canon_negNan] at hc
+    have := nan_eq; have := negNan_eq'; omega
+  unfold roundTo
+  dsimp only
+  repeat' (split <;> try dsimp only)
+  all_goals first | exact h | exact h0 | exact ofExact_ne_negNan _ | exact hq _ (by assumption)
+
+/-- A canonical code rounds to a canonical one. -/
+theorem canon_roundTo (d : Int) {c : Int} (h : canon c = c) : canon (roundTo d c) = roundTo d c := by
+  unfold roundTo
+  dsimp only
+  repeat' (split <;> try dsimp only)
+  all_goals first
+    | exact h
+    | exact canon_zero
+    | exact canon_of_isRef (isRef_ofExactDiv _ 1)
+    | exact (ofFloat_cases _).resolve_left (by assumption)
+
 end Substrait.FloatCode
