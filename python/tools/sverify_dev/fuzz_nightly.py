@@ -441,6 +441,11 @@ def report(night: list[dict], batches: list[dict], closed: Iterable[int] = ()) -
         f"{len(batches)} batches ({len(lost)} stopped), {len(by_id)} distinct signatures, "
         f"{len(new)} new, {len(unexplained)} without an explanation (#747).",
         "",
+        # The release gate reads these two lines (#747, release-sverify).
+        f"unexplained: {len(unexplained)}",
+        f"closed-issue rules: {len(closed_refs)}"
+        + (f" ({', '.join(sorted(closed_refs))})" if closed_refs else ""),
+        "",
     ]
     if lost:
         lines += ["Stopped batches:", ""]

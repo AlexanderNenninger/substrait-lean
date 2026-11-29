@@ -1,0 +1,35 @@
+{
+  "id": "SP-10",
+  "project": "spark",
+  "kind": "bug",
+  "version": "4.3.0",
+  "status": "confirmed",
+  "status_note": "Reproduces on Spark 4.3.0, the latest release. No JIRA issue found (searched 2026-11-29 for the 2^63 double-to-long overflow; SPARK-60943, a resolved DECIMAL(19,0)-to-BIGINT overflow, is related).",
+  "title": "ANSI `CAST` and `try_cast` of the double 2^63 to `BIGINT` give 9223372036854775807 instead of raising or NULL",
+  "summary": "Under ANSI, `DoubleExactNumeric.toLong` checks `Math.floor(x) <= Long.MaxValue` before `x.toLong`. `Long.MaxValue` widens to the double 2^63, so 2^63 itself passes and the JVM's `toLong` saturates it to `Long.MaxValue`. `CAST(9.223372036854775807E18D AS BIGINT)` (the literal is the double 2^63) gives 9223372036854775807 and `try_cast` gives the same, where every value outside the range raises `CAST_OVERFLOW` (or NULL for `try_cast`). The next double, 9.223372036854777E18, raises. -2^63 is in range and casts to `MIN` correctly.",
+  "repro": "```sql\nSET spark.sql.ansi.enabled = true;\nSELECT CAST(9.223372036854775807E18D AS BIGINT);      -- 9223372036854775807, expected CAST_OVERFLOW\nSELECT try_cast(9.223372036854775807E18D AS BIGINT);  -- 9223372036854775807, expected NULL\nSELECT CAST(9.223372036854777E18D AS BIGINT);         -- CAST_OVERFLOW\n```",
+  "handling": "`SparkDialect.float_to_int` and `float_to_int_or_null` guard -2^63 <= x < 2^63 before the native cast (ruling 290, #2630), so the reference's raise at 2^63 stays. The fix upstream is a strict `<` against 2^63 (or `x < 0x1p63`).",
+  "found_by": "the upstream-bug sweep of 2026-11-29: the description of engines/spark/facts/spark-cast-double-to-int.json",
+  "issues": [],
+  "prs": [
+    2630
+  ],
+  "files": [
+    "engines/spark/facts/spark-cast-double-to-int.json",
+    "engines/spark/probes/cast_double_to_bigint_edges.py",
+    "engines/spark/src/sverify_spark/dialect.py"
+  ],
+  "facts": [
+    "spark-cast-double-to-int"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "pyspark": "4.3.0",
+        "openjdk": "21"
+      },
+      "note": "the repro above on homelab, ANSI on and off, a literal and a VALUES column; https://github.com/apache/spark/blob/v4.3.0/sql/catalyst/src/main/scala/org/apache/spark/sql/types/numerics.scala#L168-L174"
+    }
+  ]
+}

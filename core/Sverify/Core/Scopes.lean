@@ -167,7 +167,11 @@ def optionScope (o : String) (c : Ctor) (args : List Value) : Bool :=
   | "sum_order" => true
   | "stat_algo" => true
   | "window_sum_algo" => true
-  | "stat_degenerate" => true
+  -- The reference's NULL branches and the one-value population variance of a
+  -- NaN or an infinity (`AggFn.degenerate`, ruling 295).
+  | "stat_degenerate" => match c with
+    | .agg f => f.degenerate args
+    | _ => true
   -- An `AVG` with an integer result (`AggFn.iavg`): a `SUM` never meets it.
   | "avg_int_result" => c == .agg .iavg
   | "quantile_interp" => true
