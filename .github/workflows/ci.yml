@@ -1233,7 +1233,6 @@ jobs:
         run: |
           $DBT compile $SHOP
           uv run --no-sync sverify-dbt check examples/shop --selectors
-          $DBT seed $SHOP
           $DBT build $SHOP --exclude selector:sverify_proved
           $DBT test $SHOP --select selector:sverify_proved
       # dbt packages' integration projects and dbt's own test suites (#859):
