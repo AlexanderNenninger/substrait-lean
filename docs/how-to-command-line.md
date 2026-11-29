@@ -104,6 +104,7 @@ shell, a CI job or an agent:
 # skip: runs on pipelines/orders.py, the reader's file
 sverify check pipelines/orders.py            # prove every transform and node in the file
 sverify check pipelines/orders.py:paid       # one node or transform
+sverify check pipelines/*.py                 # several files, exiting with the worst code
 sverify check pipelines/orders.py --full     # with each node's full report
 sverify check pipelines/orders.py --diff     # the preconditions the proofs need, as a diff
 sverify check pipelines/orders.py --fix      # write them into requires=, then check again
@@ -120,6 +121,14 @@ that fails is reported where a call would raise, so one unproved node does
 not hide the next. A `refresh()` in the file belongs under
 `if __name__ == "__main__":`; while sverify checks the file, it raises. A
 directory with a `dbt_project.yml` goes to `sverify-dbt check`.
+
+Several targets are checked in turn, each with its own time budget, and the
+command exits with the worst of their codes. Among several, a `.py` file
+that defines no contracted transform is skipped (exit 0, with a note in the
+text), so a glob or a pre-commit hook can pass every module; alone, it is a
+usage error (exit 2). With `--format json` each target's document is one line
+(JSON Lines), and with `--format sarif` the targets share one run. `--fix`,
+`--diff` and `--against-sink` take one target.
 
 A `.sql` file holds one query (a second statement is a usage error, exit 2).
 `--schema FILE` gives the types of the tables it reads, as YAML or JSON,
