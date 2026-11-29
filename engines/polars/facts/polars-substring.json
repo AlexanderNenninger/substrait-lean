@@ -106,6 +106,17 @@
         "Streaming gives what in memory gives on every probe and observation cited here.",
         "`python -m sverify_dev.probe_polars --diff --write` runs each probe one row at a time and on a 6000-row column with `collect(engine='in-memory')` and `collect(engine='streaming')`, and each observation twice: its `df(...)` frame's `select`, `with_columns`, `filter`, `sort`, `unique`, `join` and `group_by` go through the streaming engine the second time (`StreamingFrame`); the `s-` observations collect a lazy query on each engine themselves. Polars 2.1.0 (Python), macOS arm64."
       ]
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "substr session (polars 2.1.0, in-memory and streaming)",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/substr_pad_slice.py"
+        }
+      ],
+      "notes": "`str.slice(o, n)` against `Text.substrWrap(s, o + 1 if o >= 0 else o, n)` (`Polars.sliceT`): 450 rows, 0 mismatches, over offsets from -n - 2 to 2 and lengths 0, 1, 2, 4, 7 and none, on '', 'a', 'ab', 'abcdef', 'héllo', 'e' followed by U+0301 and 'x', CJK text, a flag emoji and NULL. The pad-and-slice composition for `substring` with `LEFT_OF_BEGINNING`: 558 rows against `Text.substr`, 0 mismatches, a start of -2^31 included; `repeat` and `+` of strings are NULL where an operand is."
     }
   ],
   "issues": [
