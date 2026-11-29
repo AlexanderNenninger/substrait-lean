@@ -1,1 +1,1 @@
-A plan that ties a picked double down (`CASE WHEN c = 0.0 THEN 0.0 WHEN isnan(c) THEN CAST('NaN' AS DOUBLE) ELSE c END` above a `MIN`, `MAX` or `QUANTILE_DISC`) no longer depends on the engine's choice of zero there, so a rerun that reads the members is not refused for it.
+A plan that ties a picked double down (`CASE WHEN c = 0.0 THEN 0.0 WHEN isnan(c) THEN CAST('NaN' AS DOUBLE) ELSE c END` above a `MIN`, `MAX` or `QUANTILE_DISC`) no longer depends on the engine's choice of zero at the pick.
