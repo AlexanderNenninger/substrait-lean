@@ -1,0 +1,38 @@
+{
+  "id": "spark-case-mapping-rendering",
+  "engine": "spark",
+  "engine_version": "4.3.0",
+  "title": "`upper` and `lower` through the `UNICODE` collation",
+  "verdict": "The rendering gives the model's case mapping on every text probed",
+  "area": "strings",
+  "constructs": [
+    "upper",
+    "lower",
+    "collate"
+  ],
+  "description": [
+    "What the function table writes for `UnFn.upper` and `UnFn.lower` on Spark (`python/src/sverify/_functions.py`): `collate(upper(collate(x, 'UNICODE')), 'UTF8_BINARY')`, and the same for `lower`. Spark's plain `upper` and `lower` follow each executor's JVM locale (spark-case-collated); the `UNICODE` collation maps case without it, and the outer collation gives the column back its binary order."
+  ],
+  "reference": "`UnFn.upper` and `UnFn.lower`: the Unicode case mapping, raising on the characters whose mapping changes length (`case_mapping`, D51).",
+  "status": "shimmed",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824 R3 (ruling 314), Spark 4.3.0 local session on homelab",
+      "evidence": [
+        {
+          "file": "engines/spark/tests/test_spark_renderings.py",
+          "note": "'', 'abc', 'ABC', 'aBc1', 'éÉàÀüÜ', 'ñÑçÇ', 'ÿ', 'a b\\tc' and NULL, for upper and lower, against lean_values."
+        }
+      ],
+      "notes": [
+        "Spark 4.3.0 (pyspark), local mode, Linux x86-64."
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}

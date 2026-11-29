@@ -1,0 +1,36 @@
+{
+  "id": "spark-list-element-rendering",
+  "engine": "spark",
+  "engine_version": "4.3.0",
+  "title": "A list's element by `try_element_at`: NULL past either end",
+  "verdict": "The rendering gives the model's `listElement` at every offset probed",
+  "area": "nested",
+  "constructs": [
+    "try_element_at"
+  ],
+  "description": [
+    "What `SparkDialect.list_element` writes for `UnFn.listElement`: `try_element_at(l, k)`, counting from 1 and from the end for a negative offset, NULL past either end. Spark's own `element_at` raises past the end under ANSI (spark-list-index)."
+  ],
+  "reference": "`UnFn.listElement`: the element at the offset, NULL past either end or for a NULL list.",
+  "status": "shimmed",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824 R3 (ruling 314), Spark 4.3.0 local session on homelab",
+      "evidence": [
+        {
+          "file": "engines/spark/tests/test_spark_renderings.py",
+          "note": "Offsets 0, 1, 2, 5, -1, -3, -5 over [1, 2, 3], [7], [], [NULL, 4] and NULL, against lean_values."
+        }
+      ],
+      "notes": [
+        "Spark 4.3.0 (pyspark), local mode, Linux x86-64."
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}

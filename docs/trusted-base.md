@@ -112,6 +112,12 @@ lowering coverage labels these entries `rendered` (`Lowering.duckdbRenderings`,
 | DuckDB | `BinFn.dmul` | `decimal_arith` | [duckdb-decimal-mul-rendering](../engines/duckdb/facts/duckdb-decimal-mul-rendering.json) | the same |
 | DuckDB | `UnFn.dtof` | `decimal_to_float` | [duckdb-decimal-to-double-rendering](../engines/duckdb/facts/duckdb-decimal-to-double-rendering.json) | the same |
 | Spark | `BinFn.pair` | `pair` | [spark-pair-rendering](../engines/spark/facts/spark-pair-rendering.json) | `engines/spark/tests/test_spark_renderings.py` |
+| Spark | `BinFn.ipow` | `int_pow`, `int_pow_var`, `int_product` | [spark-int-pow-rendering](../engines/spark/facts/spark-int-pow-rendering.json) | the same |
+| Spark | `UnFn.froundTo` | `float_round_to` | [spark-round-to-rendering](../engines/spark/facts/spark-round-to-rendering.json) | the same |
+| Spark | `UnFn.upper` | `_functions upper` | [spark-case-mapping-rendering](../engines/spark/facts/spark-case-mapping-rendering.json) | the same |
+| Spark | `UnFn.lower` | `_functions lower` | [spark-case-mapping-rendering](../engines/spark/facts/spark-case-mapping-rendering.json) | the same |
+| Spark | `UnFn.dtof` | `decimal_to_float` | [spark-decimal-to-double-rendering](../engines/spark/facts/spark-decimal-to-double-rendering.json) | the same |
+| Spark | `UnFn.listElement` | `list_element` | [spark-list-element-rendering](../engines/spark/facts/spark-list-element-rendering.json) | the same |
 
 ## Trusted
 

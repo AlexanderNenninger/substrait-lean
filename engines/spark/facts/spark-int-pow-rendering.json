@@ -1,0 +1,39 @@
+{
+  "id": "spark-int-pow-rendering",
+  "engine": "spark",
+  "engine_version": "4.3.0",
+  "title": "`power` of integers: checked products, exact in 64 bits",
+  "verdict": "The rendering gives the model's `ipow` on every base and exponent probed, raising where the reference raises",
+  "area": "integers",
+  "constructs": [
+    "*",
+    "aggregate",
+    "array_repeat",
+    "CASE"
+  ],
+  "description": [
+    "What the writer gives `BinFn.ipow` on Spark (`_base.py`'s `int_pow`, `int_pow_var`, `SparkDialect.int_product`): a constant exponent as a chain of `*`, a column exponent as `aggregate(array_repeat(a, n), 1, (acc, e) -> acc * e)`; under ANSI each `*` raises past 64 bits, so the product raises exactly where the result leaves 64 bits. Spark's own `power` is a DOUBLE and never raises (spark-int-pow)."
+  ],
+  "reference": "`BinFn.ipow`: the exact power, an overflow past 64 bits, a raise for a negative exponent.",
+  "status": "shimmed",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824 R3 (ruling 314), Spark 4.3.0 local session on homelab",
+      "evidence": [
+        {
+          "file": "engines/spark/tests/test_spark_renderings.py",
+          "note": "Bases 0, ±1, ±2, ±3, 10, ±2^31 with exponents 0, 1, 2, 3, 39, 62, 63, 64 and -1, and 2^62, -2^63, 2^63 - 1 to the first, NULL on either side; the exact integer against lean_values, a raise on both sides where it overflows."
+        }
+      ],
+      "notes": [
+        "Spark 4.3.0 (pyspark), local mode, Linux x86-64."
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}

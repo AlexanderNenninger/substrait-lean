@@ -7,7 +7,7 @@ UnFn.ffloor	hand-built entry: Substrait.Spark.ffloorEntry
 UnFn.fceil	hand-built entry: Substrait.Spark.fceilEntry
 UnFn.fround	native
 UnFn.froundEven	native
-UnFn.froundTo	native
+UnFn.froundTo	rendered: float_round_to (spark-round-to-rendering)
 UnFn.ftoi	hand-built entry: Substrait.Spark.ftoiEntry
 UnFn.narrow	native
 UnFn.ftoiOrNull	hand-built entry: Substrait.Spark.ftoiOrNullEntry
@@ -19,8 +19,8 @@ UnFn.dtextFull	native
 UnFn.dwiden	native
 UnFn.widen	native
 UnFn.atUtc	native
-UnFn.upper	native
-UnFn.lower	native
+UnFn.upper	rendered: _functions upper (spark-case-mapping-rendering)
+UnFn.lower	rendered: _functions lower (spark-case-mapping-rendering)
 UnFn.length	native
 UnFn.reverse	native
 UnFn.ascii	native
@@ -58,9 +58,9 @@ UnFn.dkind	native
 UnFn.dround	native
 UnFn.dtrunc	native
 UnFn.ftod	refused
-UnFn.dtof	native
+UnFn.dtof	rendered: decimal_to_float (spark-decimal-to-double-rendering)
 UnFn.structField	native
-UnFn.listElement	native
+UnFn.listElement	rendered: list_element (spark-list-element-rendering)
 UnFn.cardinality	native
 UnFn.raise	native
 UnFn.fit	native
@@ -83,7 +83,7 @@ BinFn.fdivIeee	derived from fdiv: Substrait.Spark.ref_fdiv_fdivIeee
 BinFn.fmod	hand-written schema: CASE WHEN ((#0 = 'inf' OR #0 = '-inf') AND NOT (#1 = 'nan')) THEN error('domain error', #1) ELSE fmod(#0, #1) END
 BinFn.idiv	native
 BinFn.imod	native
-BinFn.ipow	native
+BinFn.ipow	rendered: int_pow, int_pow_var, int_product (spark-int-pow-rendering)
 BinFn.fpow	refused
 BinFn.concat	native
 BinFn.strpos	native

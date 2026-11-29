@@ -1,0 +1,40 @@
+{
+  "id": "spark-round-to-rendering",
+  "engine": "spark",
+  "engine_version": "4.3.0",
+  "title": "`ROUND(x, d)` of a double: `ROUND(x · 10ᵈ) / 10ᵈ`, `x` where that is not finite",
+  "verdict": "The rendering gives the model's `roundTo` at halves, at the digits' limits and at non-finite values",
+  "area": "doubles",
+  "constructs": [
+    "ROUND",
+    "*",
+    "/",
+    "CASE",
+    "isnan"
+  ],
+  "description": [
+    "What `Dialect.float_round_to` writes for `UnFn.froundTo` on Spark: `ROUND(x · 10ᵈ) / 10ᵈ` for `d ≥ 0` and `ROUND(x / 10⁻ᵈ) · 10⁻ᵈ` below, guarded to give `x` for NaN, ±inf and a result that is not finite, and 0 for every finite `x` where `10^|d|` is infinite. Spark's own `round(x, d)` rounds the shortest decimal text (spark-round), which the rendering avoids."
+  ],
+  "reference": "`UnFn.froundTo`: `FloatCode.roundTo` (`core/Sverify/Core/FloatArith.lean`).",
+  "status": "shimmed",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824 R3 (ruling 314), Spark 4.3.0 local session on homelab",
+      "evidence": [
+        {
+          "file": "engines/spark/tests/test_spark_renderings.py",
+          "note": "Digits 1, 2, 3, -1, -2, 15, 17, 308, -308, -309 over halves (0.5, ±1.5, ±2.5, 0.125, 0.375, 1.005, ±2.675, 123456789.125), ±0.0, 1e300, ±inf, NaN and NULL, and the small values again times 2^40, against lean_values."
+        }
+      ],
+      "notes": [
+        "Spark 4.3.0 (pyspark), local mode, Linux x86-64."
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}

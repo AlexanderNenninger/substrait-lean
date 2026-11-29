@@ -149,7 +149,16 @@ def Lowering.sparkRenderings : List Rendering :=
     { construct := "UnFn.dateTrunc", hook := "date_trunc", facts := ["spark-temporal-renderings"], test },
     { construct := "UnFn.addMonths", hook := "add_months", facts := ["spark-temporal-renderings"], test },
     { construct := "UnFn.timeOfDay", hook := "time_add", facts := ["spark-time-type"], test },
-    { construct := "BinFn.pair", hook := "pair", facts := ["spark-pair-rendering"], test } ]
+    { construct := "BinFn.pair", hook := "pair", facts := ["spark-pair-rendering"], test },
+    { construct := "BinFn.ipow", hook := "int_pow, int_pow_var, int_product",
+      facts := ["spark-int-pow-rendering"], test },
+    { construct := "UnFn.froundTo", hook := "float_round_to", facts := ["spark-round-to-rendering"], test },
+    { construct := "UnFn.upper", hook := "_functions upper", facts := ["spark-case-mapping-rendering"], test },
+    { construct := "UnFn.lower", hook := "_functions lower", facts := ["spark-case-mapping-rendering"], test },
+    { construct := "UnFn.dtof", hook := "decimal_to_float", facts := ["spark-decimal-to-double-rendering"],
+      test },
+    { construct := "UnFn.listElement", hook := "list_element", facts := ["spark-list-element-rendering"],
+      test } ]
 
 #guard Rendering.onNative Lowering.sparkRenderings sparkOn.coverage
 
