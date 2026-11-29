@@ -7,6 +7,7 @@ import Sverify.Engines.LoweringExport
 import Sverify.Engines.LoweringGuards
 import Sverify.Engines.LoweringHint
 import Sverify.Engines.LoweringSearch
+import Sverify.Engines.LiftSearch
 import Sverify.Engines.NoDouble
 import Sverify.Engines.OpenSums
 import Sverify.Engines.Rewrite
