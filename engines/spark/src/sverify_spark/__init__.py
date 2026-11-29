@@ -256,12 +256,14 @@ PLUGIN = ProfilePlugin(
         )
     },
     guards=(RANGE_GUARD, MIN_MOD_GUARD),
-    # `collect()` of an unordered list (the dialect refuses an ordered one), and
-    # `group_concat` (spark-string-agg).
+    # `collect()`, `group_concat` (spark-string-agg), and `first` and `last`
+    # (spark-first-last).
     functions=frozenset(
         {
             "array_agg",
             "string_agg",
+            "first",
+            "last",
             "covar_samp",
             "covar_pop",
             "corr",
