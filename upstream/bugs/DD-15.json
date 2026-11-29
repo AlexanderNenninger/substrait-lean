@@ -11,7 +11,7 @@
   "handling": "The SQL lift refuses a cast to `TIMESTAMP_S` or `TIMESTAMP_MS` (`sql_lift/casts.py`) and names `date_trunc`, the reference's floor (D61).",
   "found_by": "the upstream-bug sweep of 2026-11-29: engine fact duckdb-ts-narrow-toward-zero",
   "facts": [
-    "duckdb-ts-narrow-toward-zero"
+    "duckdb-ts-narrow-rounds"
   ],
   "checked": [
     {
@@ -31,6 +31,6 @@
   ],
   "files": [
     "python/src/sverify/sql_lift/casts.py",
-    "engines/duckdb/facts/duckdb-ts-narrow-toward-zero.json"
+    "engines/duckdb/facts/duckdb-ts-narrow-rounds.json"
   ]
 }
