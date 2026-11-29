@@ -1141,6 +1141,11 @@ def _rerun_problem(engine: str, p: Mapping[str, Any], report: Report, required: 
             + ("; ".join(map(str, picks)) or "a place the report does not name")
             + f", which the reference leaves open: {CLASS_PICKS}"
         )
+    if code == "rerun_unknown" and p.get("profile") is False:
+        return (
+            f"sverify has no profile of {engine}, so nothing states what two runs on it give; "
+            "run on an engine with a profile"
+        )
     where = _where(p.get("group"), p["option"])
     if code == "rerun_missed":
         return (
