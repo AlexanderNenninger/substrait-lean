@@ -1,4 +1,4 @@
-"""`scripts/docs_version_label.py` names the release on a tag's site and the
+"""`scripts/ci/docs_version_label.py` names the release on a tag's site and the
 development version on main's."""
 
 import importlib.util
@@ -9,7 +9,7 @@ import pytest
 
 from _repo import ROOT, needs_repo
 
-SCRIPT = ROOT / "python" / "scripts" / "docs_version_label.py"
+SCRIPT = ROOT / "python" / "scripts" / "ci" / "docs_version_label.py"
 
 pytestmark = needs_repo
 

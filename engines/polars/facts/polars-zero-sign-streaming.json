@@ -175,6 +175,38 @@
         "So the morsel effect is the literal kernels' of `fp.arith` alone. The 2628 census's reading of this fact for `fp.div`, `fp.neg` and `fp.pow` (a sign by morsel length) is not borne out: their signs are fixed per row.",
         "Polars 2.1.0 (Python), macOS arm64, 10 threads."
       ]
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "float32-zero-sign"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "float32-zero-sign"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "s-zero-sign-literal"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "zero-sign-arith"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "zero-sign-arith"
+        },
+        {
+          "file": "engines/polars/probes/zero_sign_morsels.py",
+          "note": "run on 2.1.0 and 2.2.0: the same counts of negative zeros at every N, on both engines, but the version line"
+        }
+      ],
+      "notes": "Each probe and observation the fact cites gives on 2.2.0 what it gives on 2.1.0 (`engines/polars/probes/py-2.2.0/`, against Lean's outcomes; streaming against in-memory), but for the runs that vary from run to run on both versions."
     }
   ],
   "issues": [

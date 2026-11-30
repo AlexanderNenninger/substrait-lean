@@ -3,7 +3,8 @@
   "project": "polars",
   "kind": "bug",
   "version": "2.1.0",
-  "status": "confirmed",
+  "status": "fixed upstream",
+  "fixed_in": "2.2.0",
   "status_note": "Reproduces on Polars 2.1.0, the latest release; `is_fallible_top_level` was unchanged on main on 2026-11-04 (35a2cb73). No upstream issue: [#22284](https://github.com/pola-rs/polars/issues/22284) fixed the class for strict casts, and [#28521](https://github.com/pola-rs/polars/issues/28521) (open) is a strict `strptime` pushed into a Parquet scan.",
   "title": "Predicate pushdown merges a filter on `str.to_integer` into the one before, which then raises",
   "upstream": [
@@ -41,6 +42,13 @@
         "polars": "2.1.0"
       },
       "note": "triage: repro run on 2.1.0; pola-rs/polars searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "polars": "2.2.0"
+      },
+      "note": "Polars 2.2.0: fixed. `str.to_integer(strict=True)` is no longer merged into the filter before it (explain(): FILTER (col(\"s\").str.to_integer(…) == 1) FROM FILTER col(\"s\") != \"x\"), and the query returns [('1',)] on both engines with predicate pushdown on."
     }
   ]
 }

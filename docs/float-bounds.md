@@ -13,7 +13,7 @@ The proofs are in a separate Lake package, [`float-bounds/`](../float-bounds),
 that depends on Mathlib (`v4.35.0`, the tag for our toolchain). The core
 package `SubstraitLean` stays free of Mathlib, so its build, CI cache and
 toolchain pin are unchanged. CI's `float-bounds` job builds the package with
-Mathlib's prebuilt oleans; `poe prove-floats` does the same locally. It is
+Mathlib's prebuilt oleans; `poe check-float-bounds` does the same locally. It is
 not part of `poe qa`, because of the Mathlib download.
 
 The core cross-references the bound formulas to the proofs here and proves
@@ -614,7 +614,7 @@ contract can state the lower bound on the variances that `corr_le` needs.
 
 ```bash
 # skip: builds or tests the repository, which needs elan and takes minutes
-uv run --project python poe -C python prove-floats
+poe check-float-bounds
 ```
 
 The package builds in about a minute on a laptop once Mathlib's oleans are

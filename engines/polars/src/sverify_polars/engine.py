@@ -2887,9 +2887,8 @@ class Windows:
         if f.agg in ("sum", "iavg"):
             s = self.total(v.cast(pl.Int128).fill_null(0), fr)
             if f.agg == "iavg":
-                # `AggFn.iavg`: the exact mean, truncated toward zero (#209).
-                q = s.abs() // n
-                return pl.when(some).then(pl.when(s >= 0).then(q).otherwise(i128(0) - q))
+                # `AggFn.iavg`: the exact mean, truncated toward zero (#209), as a group's.
+                return shims.int_mean(s, n)
             leaves = some & ((s < I64_MIN) | (s > I64_MAX))
             self.issues.append(issue(leaves, SumOverflow, "SUM leaves 64 bits"))
             return pl.when(some & ~leaves).then(s)
@@ -2922,12 +2921,15 @@ class Windows:
                         None, sep=f.sep)  # fmt: skip
             return self.framewise(x, fr, m)
         if f.agg in ("fmin", "fmax"):
-            # By the codes' order: NaN above every double; of two zeros, either.
-            nan = self.total(v.is_nan().fill_null(False).cast(pl.Int64), fr)
+            # By the codes' order: NaN above every double; of two zeros, either
+            # (ruling 301). The fold skips NaN, as Polars's `min` and `max` do:
+            # `MIN` is NaN only where every value is, and `MAX` reads the
+            # group's shim.
             r = self.fold(v.fill_nan(None), fr, f.agg[1:])
             if f.agg == "fmin":
-                return pl.when(some).then(pl.when(r.is_null()).then(math.nan).otherwise(r))
-            return pl.when(some).then(pl.when(nan > 0).then(math.nan).otherwise(r))
+                return pl.when(some).then(r.fill_null(math.nan))
+            nan = self.total(v.is_nan().fill_null(False).cast(pl.Int64), fr)
+            return pl.when(some).then(shims.max_nan_greatest(r, nan > 0))
         # `MIN`, `MAX` (`pickFold`): equal values are the same value here.
         return self.fold(v, fr, f.agg)
 
@@ -3444,7 +3446,7 @@ class Translator:
     def distinct(lf: pl.LazyFrame, dtypes: list[DType]) -> Frame:
         """`dedup`: the first of each set of equal rows, in order. Under
         `rows="multiset"` too: on homelab `keep="any"` without the order was
-        slower (`scripts/bench_ordinal.py`)."""
+        slower (`scripts/bench/bench_ordinal.py`)."""
         n = len(dtypes)
         keys = [f"__sv_key{i}" for i in range(n)]
         return (

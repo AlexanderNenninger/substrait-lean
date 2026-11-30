@@ -17,6 +17,7 @@ import pyarrow as pa
 from sverify._keys import canonical_key
 from sverify._scan import Native
 from sverify._weighted import (
+    WEIGHT,
     _indices,
     after,
     buckets,
@@ -121,6 +122,23 @@ class Store[S](ABC):
     def expanded(self, z: S) -> S:
         """Each row as many times as its weight."""
         return expanded(arrow_of(z))  # type: ignore[arg-type, return-value]
+
+    def prune(self, rows: pa.Table, keep: frozenset[str]) -> pa.Table:
+        """`rows` as the store holds a table that keeps only the columns `keep`
+        (#1329, reduction 2): here, the others NULL, which Parquet stores at
+        almost no cost. `WEIGHT` stays."""
+        return pa.table(
+            [
+                c if f.name in keep or f.name == WEIGHT else pa.nulls(len(rows), f.type)
+                for f, c in zip(rows.schema, rows.columns, strict=True)
+            ],
+            schema=rows.schema,
+        )
+
+    def widen(self, rows: S, schema: pa.Schema) -> S:
+        """`rows` (an expanded state of pruned rows, `prune`) with every column
+        of `schema`, a column `prune` dropped as NULL: here, `rows` as they are."""
+        return rows
 
     def has_negative(self, z: S) -> bool:
         """Does a row of `z` have a negative weight?"""

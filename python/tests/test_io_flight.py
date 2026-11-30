@@ -645,3 +645,24 @@ def test_a_table_id_and_a_fingerprint_are_different_kinds_of_source():
     old = record()
     check_same_sources("sink", old, table)
     check_same_sources("sink", old, flight)
+
+
+def test_a_batch_the_source_never_held_is_never_a_delete(server):
+    """Ruling 333, S2: `FlightSource`'s deletes are the batches it held and the
+    log then dropped, so a batch dropped before the source read it reaches the
+    pipeline as neither an insert nor a delete. The pipeline reads the window
+    in place, at the version it consumed (S1)."""
+    put(server, "samples", [sample("a", 1, 0.5)], [sample("a", 2, 0.6)])
+    src = FlightSource(location(server), "samples")
+    node = busy(src)
+    node.refresh()
+    put(server, "samples", [sample("a", 3, 0.7)])
+    server.drop("samples", below=4)
+    report = str(node.refresh())
+    assert "0 insert(s), 2 delete(s)" in report
+    assert "reads samples in place" in report and "batches it held" in report
+    assert rows(node) == []
+    assert node._stage is not None
+    pipe = node._stage.pipe
+    assert "samples" not in pipe.inputs
+    assert pipe.con.get("samples") is src.snapshot(pipe.versions["samples"]).table

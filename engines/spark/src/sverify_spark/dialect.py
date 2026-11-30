@@ -292,6 +292,8 @@ class SparkDialect(Dialect):
     nan_orders: ClassVar[bool] = True
     # `mode(v, true)` keeps the smallest of the tied values (spark-first-last).
     smallest_modes: ClassVar[bool] = True
+    # The checker's engine plan, its aggregate shims written (#2902).
+    engine_plan: ClassVar[bool] = True
 
     # The widest flat `UNION ALL` written for Spark. Spark reads one as a
     # left-deep chain, and its analyzer (`DeduplicateRelations`) recurses once

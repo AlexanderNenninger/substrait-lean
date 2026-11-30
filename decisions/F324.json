@@ -1,0 +1,16 @@
+{
+  "id": "F324",
+  "date": "2026-11-30",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "#1329 reduction 3: no join-specific state and no new delta rule; the consolidated pruned store is the bar's form (J1 consolidation on the engine, J2 colsOf extended to aggregate and semi, J3 measurement, J4-J5 proofs and an example). Broadcasting a declared-small side went to the maintainer, who moved it after 1.0.",
+  "issues": [
+    1329
+  ],
+  "source": "fable-ruling-324-join-state.md",
+  "amended_by": [
+    "F325",
+    "F326"
+  ]
+}

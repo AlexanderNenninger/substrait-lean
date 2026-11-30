@@ -116,6 +116,17 @@
           "note": "No error guarantee 'unless mentioned otherwise'; no operator documents its rounding. No upstream test pins the ulp error of / by a literal or of x ** n."
         }
       ]
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "manual-repro",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "note": "the repros of this fact's earlier provenance, rerun on 2.1.0 and on 2.2.0 by one script, in memory and streaming where the fact says so"
+        }
+      ],
+      "notes": "500 random pairs per operation against exact `Fraction`s, on both versions (not the recorded 3000-row probe): column operations within 0.5 ulp; `x / c` within 1.2011; `x ** n` within 2.88 (Float64) and 3.04 (Float32); `1.7975193975534105 ** 7` 3.433 ulp, as recorded. Bit-identical results on both versions."
     }
   ]
 }

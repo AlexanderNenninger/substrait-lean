@@ -1,4 +1,4 @@
-"""`scripts/check_packages.py`, the Wheels workflow's install checks (#1189, #183)."""
+"""`scripts/release/check_packages.py`, the Wheels workflow's install checks (#1189, #183)."""
 
 import importlib.util
 import tomllib
@@ -15,7 +15,7 @@ def test_every_extra_is_checked_alone_or_with_its_engine():
     """A new extra in pyproject goes into `EXTRAS` (checked alone by the
     `extras` job) unless it installs an engine (the `packages` job's
     combinations) or is `all`."""
-    path = PYTHON / "scripts" / "check_packages.py"
+    path = PYTHON / "scripts" / "release" / "check_packages.py"
     spec = importlib.util.spec_from_file_location("check_packages", path)
     assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)

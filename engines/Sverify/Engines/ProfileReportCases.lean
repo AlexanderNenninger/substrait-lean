@@ -237,12 +237,12 @@ def AggFn.groupOptions (f : AggFn) : List String :=
 
 /-- Does A1 map each option of `os` an aggregate's group has onto the issue
 analysis? `nan_creation` of a `SUM`, `AVG`, variance or covariance of doubles
-(`makesNan`), and `overflow` of an integer `SUM` (`sumOk`): a decimal `SUM`'s
-scope is wider than the issue the reference reports, so it is not absorbed. -/
+(`makesNan`), and `overflow` of a `SUM`, whose scope is the issue the reference
+reports (`Measure.sumOk`, ruling 311). -/
 def Measure.issueAbsorbs (os : List String) (m : Measure) : Bool :=
   m.fn.groupOptions.all fun o => !os.contains o ||
     (o == "nan_creation" && (m.fn matches .fsum | .avg | .var _ _ | .cov _ | .corr)) ||
-    (o == "overflow" && m.fn == .sum && m.sumDigits.isNone)
+    (o == "overflow" && m.fn == .sum)
 
 /-- A1's side condition on a plan's aggregates and windows: each aggregate's
 measures map onto the issue analysis, and no window aggregate's group has an
@@ -279,7 +279,7 @@ theorem AggFn.groupOptions_eq {f : AggFn} {r : Functions.FnRow} (hr : Functions.
 /-- An aggregate's value list in an absorbed option's scope is an issue the
 reference reports on one of its groups. -/
 theorem Measure.issue_of_scope {os : List String} {m : Measure} (hab : m.issueAbsorbs os = true)
-    {s grp : Relation} (hp : s.Perm grp) (h : InScope os (.agg m.fn) (m.inputs s)) :
+    {s grp : Relation} (hp : s.Perm grp) (h : InScope os (.agg m.fn) (m.inputs s) m.sumDigits) :
     (m.fn = .sum ∧ m.sumOk (intSum (m.inputs grp)) = false) ∨
       m.fn.makesNan (m.inputs grp) = true := by
   obtain ⟨r, hr, gos, hg, o, ho, hoos, hs⟩ := h
@@ -287,7 +287,7 @@ theorem Measure.issue_of_scope {os : List String} {m : Measure} (hab : m.issueAb
   have hin : os.contains o = true := List.contains_iff_mem.mpr hoos
   simp only [hin, Bool.not_true, Bool.false_or, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at hab'
   have hperm := Measure.inputs_perm m hp
-  rcases hab' with ⟨rfl, hf⟩ | ⟨⟨rfl, hsum⟩, hd⟩
+  rcases hab' with ⟨rfl, hf⟩ | ⟨rfl, hsum⟩
   · right
     simp only [optionScope, Bool.and_eq_true] at hs
     have hn := hs.2
@@ -295,11 +295,8 @@ theorem Measure.issue_of_scope {os : List String} {m : Measure} (hab : m.issueAb
     cases hm : m.fn <;> simp only [hm, Bool.false_eq_true] at hf <;> simpa [AggFn.makesNan, hm] using hn
   · left
     refine ⟨hsum, ?_⟩
-    simp only [optionScope, Functions.Ctor.issue, Bool.or_eq_true, beq_iff_eq, reduceCtorEq,
-      false_or, Bool.true_and] at hs
-    have hd' : m.sumDigits = none := Option.isNone_iff_eq_none.mp hd
-    simp only [Measure.sumOk, hd']
-    simpa [sumOverflows, intSum_perm hperm] using hs
+    rw [hsum, optionScope_sum] at hs
+    simpa [intSum_perm hperm] using hs
 
 /-- **A1's mapping** (ruling 309, S2 and S3): a call or aggregate of an
 absorbable plan in the scope of an issue option is an issue `Rel.HasIssueAll`
@@ -307,7 +304,7 @@ reports, on every order. -/
 theorem Rel.hasIssueAll_of_hitsAll {cat : Catalog} {os : List String}
     (hos : ∀ o ∈ os, o ∈ issueOptions) :
     ∀ (u : Bool) {r : Rel}, r.closedB = true → r.looseSub = true → r.distinctFree = true →
-      r.issueAbsorbs os = true → r.HitsAll cat (InScope os) → ∃ p, r.HasIssueAll cat u p
+      r.issueAbsorbs os = true → r.HitsAll cat os → ∃ p, r.HasIssueAll cat u p
   | _, .read _, _, _, _, _, h | _, .values _ _, _, _, _, _, h => h.elim
   | _, .distinct _, _, _, hd, _, _ => by simp [Rel.distinctFree] at hd
   | _, .unnest _ _, _, hl, _, _, _ => by simp [Rel.looseSub] at hl
@@ -407,7 +404,7 @@ theorem Rel.not_hitsAll_of_noIssues {cat : Catalog} (hcat : cat.WF) {A : String 
     {os : List String} (hos : ∀ o ∈ os, o ∈ issueOptions) {r : Rel} (hwf : r.WF cat)
     (hsm : r.SmallAll cat) (hc : r.closedB = true) (hl : r.looseSub = true)
     (hd : r.distinctFree = true) (hab : r.issueAbsorbs os = true)
-    (hm : r.mayIssues cat A F T false = []) : ¬r.HitsAll cat (InScope os) := fun h => by
+    (hm : r.mayIssues cat A F T false = []) : ¬r.HitsAll cat os := fun h => by
   obtain ⟨p, hp⟩ := Rel.hasIssueAll_of_hitsAll hos false hc hl hd hab h
   have := Rel.mayIssues_sound_all hcat hA hF hT hwf hsm p hp
   rw [hm] at this; exact absurd this (List.not_mem_nil)
@@ -427,7 +424,7 @@ theorem doubleOptions_floatOnly {o : String} (ho : o ∈ doubleOptions) :
 /-- A call without doubles is in no double option's scope. -/
 theorem InScope.false_of_noDouble {os : List String} (hos : ∀ o ∈ os, o ∈ doubleOptions)
     {c : Ctor} {args : List Value} (ha : ∀ v ∈ args, v.hasDouble = false)
-    (hr : (c.result args).hasDouble = false) : ¬InScope os c args := by
+    (hr : (c.result args).hasDouble = false) {q : Option Nat} : ¬InScope os c args q := by
   rintro ⟨_, -, _, -, o, -, ho, hs⟩
   obtain ⟨hf, hi⟩ := doubleOptions_floatOnly (hos o ho)
   rw [optionScope_floatOnly hf hi ha hr] at hs
@@ -479,8 +476,8 @@ theorem Rel.noDoubles_of_allowed {cat : Catalog} {tk : String → List Kind} (hc
 /-- An aggregate without doubles over rows without doubles is in no double
 option's scope. -/
 theorem Measure.not_inScope_of_noDouble {os : List String} (hos : ∀ o ∈ os, o ∈ doubleOptions)
-    {m : Measure} (hm : m.mayDouble = false) {s : Relation} (hs : NoDoubles s) :
-    ¬InScope os (.agg m.fn) (m.inputs s) := by
+    {m : Measure} (hm : m.mayDouble = false) {s : Relation} (hs : NoDoubles s) {q : Option Nat} :
+    ¬InScope os (.agg m.fn) (m.inputs s) q := by
   simp only [Measure.mayDouble, Bool.or_eq_false_iff] at hm
   have hv := Measure.inputs_hasDouble hm.1.2 hs
   have ha := AggFn.apply_hasDouble hm.1.1 hv
@@ -490,7 +487,7 @@ theorem Measure.not_inScope_of_noDouble {os : List String} (hos : ∀ o ∈ os, 
 option's scope, on any reference result of its inputs. -/
 theorem Rel.not_hitsAll_of_noDouble {cat : Catalog} {tk : String → List Kind} (hcat : cat.WF)
     (hk : cat.HasKinds tk) {os : List String} (hos : ∀ o ∈ os, o ∈ doubleOptions) :
-    ∀ {r : Rel}, r.mayDouble cat tk = false → ¬r.HitsAll cat (InScope os)
+    ∀ {r : Rel}, r.mayDouble cat tk = false → ¬r.HitsAll cat os
   | .read _, _, h | .values _ _, _, h => h.elim
   | .filter r c, hd, h => by
     simp only [Rel.mayDouble, Bool.or_eq_false_iff] at hd
@@ -632,7 +629,7 @@ theorem Rel.not_hitsAll_of_nonEmpty {cat : Catalog} (hcat : cat.WF) {A : String 
     (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {T : WindowKeys} (hT : T.SoundAll cat)
     {os : List String} (hos : ∀ o ∈ os, o = "empty_group_aggregates") :
     ∀ {r : Rel}, r.WF cat → r.closedB = true → r.nonEmptyAbsorbs cat A F T = true →
-      ¬r.HitsAll cat (InScope os)
+      ¬r.HitsAll cat os
   | .read _, _, _, _, h | .values _ _, _, _, _, h => h.elim
   | .filter r _, hwf, hc, hn, h => by
     rcases h with h | ⟨_, -, _, -, hh⟩
@@ -730,8 +727,8 @@ theorem Expr.hits_append {os os' : List String} :
     · exact (hits_append h).imp .inl .inl
     · exact (hits_append h).imp (fun h => .inr ⟨x, hx, h⟩) (fun h => .inr ⟨x, hx, h⟩)
 
-theorem InScope.append {os os' : List String} {c : Ctor} {args : List Value}
-    (h : InScope (os ++ os') c args) : InScope os c args ∨ InScope os' c args := by
+theorem InScope.append {os os' : List String} {c : Ctor} {args : List Value} {q : Option Nat}
+    (h : InScope (os ++ os') c args q) : InScope os c args q ∨ InScope os' c args q := by
   obtain ⟨r, hr, gos, hg, o, ho, hoo, hs⟩ := h
   rcases List.mem_append.mp hoo with hoo | hoo
   · exact .inl ⟨r, hr, gos, hg, o, ho, hoo, hs⟩
@@ -739,8 +736,8 @@ theorem InScope.append {os os' : List String} {c : Ctor} {args : List Value}
 
 /-- **Unreached by parts**: a plan unreached at `os` and at `os'` is unreached at both. -/
 theorem Rel.not_hitsAll_append {cat : Catalog} {os os' : List String} :
-    ∀ {r : Rel}, ¬r.HitsAll cat (InScope os) → ¬r.HitsAll cat (InScope os') →
-      ¬r.HitsAll cat (InScope (os ++ os'))
+    ∀ {r : Rel}, ¬r.HitsAll cat os → ¬r.HitsAll cat os' →
+      ¬r.HitsAll cat (os ++ os')
   | .read _, _, _, h | .values _ _, _, _, h => h.elim
   | .filter r _, h1, h2, h | .project r _, h1, h2, h => by
     rcases h with h | ⟨i, hi, rest⟩
@@ -806,7 +803,7 @@ theorem Expr.not_hits_nil : ∀ {e : Expr} {row : Row}, ¬e.Hits (InScope []) ro
     · exact not_hits_nil h
     · exact not_hits_nil h
 
-theorem Rel.not_hitsAll_nil {cat : Catalog} : ∀ {r : Rel}, ¬r.HitsAll cat (InScope [])
+theorem Rel.not_hitsAll_nil {cat : Catalog} : ∀ {r : Rel}, ¬r.HitsAll cat []
   | .read _, h | .values _ _, h => h.elim
   | .filter r _, h => by
     rcases h with h | ⟨_, -, _, -, hh⟩
@@ -929,7 +926,7 @@ theorem Rel.allowed_of_basis {cat : Catalog} (hcat : cat.WF) {A : String → Lis
       · exact ProfileTable.leAt_of_leAtB hle
       · exact absurd (hsub _ (List.mem_eraseDups.mpr (List.mem_map.mpr
           ⟨p, List.mem_filter.mpr ⟨hp, by simpa using hle⟩, rfl⟩))) hn
-  have hnI : ¬r.HitsAll cat (InScope osI) := by
+  have hnI : ¬r.HitsAll cat osI := by
     by_cases hi : a.issues = true
     · simp only [a, Rel.absorbers, Bool.and_eq_true, beq_iff_eq] at hi
       obtain ⟨⟨⟨⟨hm, hc⟩, hl'⟩, hd⟩, hab⟩ := hi
@@ -940,7 +937,7 @@ theorem Rel.allowed_of_basis {cat : Catalog} (hcat : cat.WF) {A : String → Lis
         hwf hsm hc hl' hd hab hm
     · have : osI = [] := by simp [osI, Absorbers.byIssues, hi]
       rw [this]; exact Rel.not_hitsAll_nil
-  have hnD : ¬r.HitsAll cat (InScope osD) := by
+  have hnD : ¬r.HitsAll cat osD := by
     by_cases hd : a.noDouble = true
     · have hosD : osD = os.filter (· ∈ doubleOptions) := by simp [osD, Absorbers.byNoDouble, hd]
       rw [hosD]
@@ -948,7 +945,7 @@ theorem Rel.allowed_of_basis {cat : Catalog} (hcat : cat.WF) {A : String → Lis
         (by simpa [a, Rel.absorbers] using hd)
     · have : osD = [] := by simp [osD, Absorbers.byNoDouble, hd]
       rw [this]; exact Rel.not_hitsAll_nil
-  have hnE : ¬r.HitsAll cat (InScope osE) := by
+  have hnE : ¬r.HitsAll cat osE := by
     by_cases he : a.nonEmpty = true
     · simp only [a, Rel.absorbers, Bool.and_eq_true] at he
       have hosE : osE = os.filter (· == "empty_group_aggregates") := by

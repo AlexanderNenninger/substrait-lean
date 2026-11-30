@@ -88,6 +88,8 @@ class DuckDBDialect(Dialect):
         return f"epoch_us({iv})"
 
     native_asof: ClassVar[bool] = True
+    # The checker's engine plan, its aggregate shims written (#2902).
+    engine_plan: ClassVar[bool] = True
 
     def asof_join(
         self,
