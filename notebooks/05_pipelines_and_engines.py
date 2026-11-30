@@ -1450,8 +1450,8 @@ def _(mo):
     > −∞ < … < 0.0 < … < +∞ < NaN
 
     There is one NaN, equal to itself and larger than every number, and one
-    zero: −0.0 is 0.0, so `-0.0 >= 0` holds and −0.0 never shows in a
-    result. Lean's core keeps both zeros and signed NaNs, and the reference
+    zero: −0.0 equals 0.0, so `-0.0 >= 0` holds, and a result may show
+    either. Lean's core keeps both zeros and signed NaNs, and the reference
     profile reads them this way
     ([core, profiles and engines](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/core-semantics.md#core-profiles-and-engines)).
     An order like Rust's `f64::total_cmp` splits both
@@ -1489,10 +1489,11 @@ def _(mo):
     mo.md(r"""
     Two consequences. `v > 0` keeps NaN rows, so a filter meant as
     "positive readings" lets glitches through, and only an upper bound
-    (`v < 1e9`, say) removes NaN. And the table was given both zeros and
-    holds one: `DISTINCT` keeps a single zero and `-1 * 0.0` is `0.0`, on
-    every engine. Lean models doubles exactly, as integer codes in the same
-    order, so the proofs know all of this. We build a filter and see
+    (`v < 1e9`, say) removes NaN. And the table was given both zeros, which
+    compare equal: `DISTINCT` keeps a single zero on every engine, and which
+    of the two a result shows is the engine's choice. Lean models doubles
+    exactly, as integer codes in the same order, so the proofs know all of
+    this. We build a filter and see
     whether "no NaN" follows:
     """)
     return

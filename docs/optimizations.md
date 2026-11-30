@@ -211,14 +211,22 @@ ruling 223 O2, ruling 300 Q4):
   same row by row (`check_sequence_determined_sound`). That rests on the
   preconditions, so the run must have checked them on its tables.
 - A margin check that reads open choices below its sum (a `LIMIT` or a window
-  over ties) is a statement of its own, and it sees the run's choices only
-  through the numbering. That run keeps it, and its route's `warnings` say why.
+  over ties) is a statement of its own. Where it sums an aggregate's input,
+  that input runs once into a table, and the check and the run read it
+  (`Report._share_margins`, #2792): one choice for both, so the run needs no
+  numbering. The run then keeps every check of its expressions, since the
+  theorems that drop them are about the plan as written over its checked
+  tables. `Rel.allowed_substRead` proves the run's result one the plan allows:
+  every read of the table is an aggregate's input, which reads its input in
+  any order. A window's check sums over a window that reads its input's order
+  (ruling 307), so that run keeps the numbering, and its route's `warnings` say
+  why.
 - An incremental view's plans (`IncrementalView.lens_rows`, #2759) run without
   the numbering under the same lenses, its first run, its delta plans and its
   recomputations alike: its state is a bag. A view whose plan has open choices
   keeps it, unless its report is deterministic. Its state holds the choices of
   earlier runs, and a later run (the audit's recomputation) sees them only
-  through the numbering (#2792).
+  through the numbering (#2795).
 
 `python/tests/test_ordinal_free.py` compares each run with the run that keeps
 the ordinal, as the lens compares, on DuckDB and Polars.
@@ -253,6 +261,21 @@ The top-N by the key and the exact grouped sum ran without the ordinal on DuckDB
 before as well, so their rows measure noise. Polars's `DISTINCT` keeps its first
 rows in order: with `keep="any"` and no order it took 0.277 s where it took
 0.203 s.
+
+Margin checks over a `LIMIT` with ties (`python/scripts/bench_margin_input.py`,
+the laptop, DuckDB 2.0.1, Polars 2.1.0, 10⁶ rows, a double `SUM` per group of
+1000 groups, 4 threads, the median of 5, seconds, through `Report.run`; before
+runs the check and the run with the numbering, the run marked on DuckDB and
+guard-free on Polars, as before #2792):
+
+| Plan | Engine | Before | Now | |
+|---|---|---|---|---|
+| a `LIMIT` of half the rows | DuckDB | 0.130 | 0.075 | 1.7× |
+| a `LIMIT` of half the rows | Polars | 0.858 | 0.089 | 9.7× |
+| a `LIMIT` of a tenth | DuckDB | 0.043 | 0.032 | 1.3× |
+| a `LIMIT` of a tenth | Polars | 0.323 | 0.068 | 4.7× |
+
+At 10⁵ rows DuckDB's `LIMIT` of half the rows takes as long either way.
 
 Incremental views (`python/scripts/bench_incremental_ordinal.py`, the laptop,
 DuckDB 2.0.1, Polars 2.1.0, 10⁶ rows in a shuffled key order and a batch of

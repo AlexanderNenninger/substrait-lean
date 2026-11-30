@@ -128,6 +128,19 @@ rendered rows once the table has one (#2824).
 | Polars | `HoFn.anyMatch`, `HoFn.allMatch` | `higher_order` | [polars-list-any-null](../engines/polars/facts/polars-list-any-null.json) | `engines/polars/tests/test_polars_renderings.py` |
 | Polars | `UnFn.fabs` | `abs` of a double | [polars-abs-zero](../engines/polars/facts/polars-abs-zero.json) | the same |
 
+### Aggregates written as other aggregates
+
+An aggregate can also be rendered as a fixed composition of other aggregates
+over the same measure's values: the same argument, `FILTER` and group, with no
+rank or order read (ruling 329). The integer `AVG` is the exact sum truncated
+toward zero by the count, as `AggFn.iavg` defines it, so each engine writes that
+sum and count. Each is tested like the renderings above, with sums past 2⁶³.
+
+| Engine | Model function | Writer hook | Fact | Test |
+|---|---|---|---|---|
+| DuckDB | `AggFn.iavg` | `int_avg` | [duckdb-avg-int-rendering](../engines/duckdb/facts/duckdb-avg-int-rendering.json) | `engines/duckdb/tests/test_duckdb_int_avg.py` |
+| Polars | `AggFn.iavg` | `avg_int_declared` | [polars-avg-int-rendering](../engines/polars/facts/polars-avg-int-rendering.json) | `engines/polars/tests/test_polars_shims.py` |
+
 ## Trusted
 
 What neither a proof nor a test covers. Each row names what stands in its

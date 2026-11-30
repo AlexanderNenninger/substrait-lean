@@ -1,0 +1,52 @@
+{
+  "id": "polars-avg-int-rendering",
+  "engine": "polars",
+  "engine_version": "py-2.1.0",
+  "title": "`avg_int_declared`: an integer `AVG` as the Int128 sum truncated toward zero by the count",
+  "verdict": "The rendering gives `AggFn.iavg`'s exact mean, truncated toward zero, on every case probed, with sums past 2^63 in both directions, a negative sum with a remainder and a group without values (NULL)",
+  "area": "aggregates",
+  "options": [
+    "avg_int_result"
+  ],
+  "constructs": [
+    "sum",
+    "count",
+    "Int128",
+    "//"
+  ],
+  "description": [
+    "What `shims.avg_int_declared` (through `shims.int_mean`) writes for `AggFn.iavg`, an `AVG` of integers declared to give an integer: the values cast to `Int128` and summed, the count, and the sum divided by the count with the generated lowering's truncating `//` (`Polars.idivTemplate`), NULL where the count is 0. Polars's own `mean` of integers is a `Float64` (polars-avg-int), and its own `sum` of `Int64` wraps past 2^63 (polars-sum-int), so the rendering sums in 128 bits instead (ruling 329, R3').",
+    "A sum of 64-bit values fits 128 bits for any group a frame can hold, and the mean lies between the values, so it fits 64 bits."
+  ],
+  "reference": "`AggFn.iavg`: the exact sum truncated toward zero by the count (`finish_iavg`, `Shim.avg_trunc`), NULL for no values.",
+  "status": "shimmed",
+  "evidence": "probe",
+  "rows": [
+    {
+      "group": "agg.isum",
+      "option": "avg_int_result",
+      "types": [
+        "i64"
+      ]
+    }
+  ],
+  "provenance": [
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "session parity-2539 (#2824 F4-3, ruling 329)",
+      "evidence": [
+        {
+          "file": "engines/polars/tests/test_polars_shims.py",
+          "note": "`test_avg_of_integers_in_the_declared_type_matches_lean`: groups with sums of 2^63 (2^62 + 2^62) and -(2^64 - 1) (MIN + MIN + 1), a negative sum with a remainder (-7 + 2 + 2), only NULL, and others, against the reference (`lean_rows`); the means past 2^63 are 2^62 and MIN + 1. `test_polars_sums_nothing_to_zero_and_averages_to_a_double` checks the expression alone: -1 for -7, 2, 2, NULL for no values, and the exact mean of 2^62, 2^62, 1, which Polars's `mean` rounds."
+        }
+      ],
+      "notes": [
+        "Polars 2.1.0 (Python), macOS arm64."
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}
