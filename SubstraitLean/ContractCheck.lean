@@ -656,7 +656,8 @@ def tiesHere (cat : Catalog) (A : String → List AVal) (F : String → List Fac
   | .aggregate r gs ms =>
     let env := r.aeval cat A F .none
     (gs.filter fun g => !(g.abs env).noDoubles).map
-        (fun g => ("class", doublesTies s!"GROUP BY {g.render}" s!"the column of {g.render}")) ++
+        (fun g => ("class", doublesTies s!"GROUP BY {g.render}" s!"the column of {g.render}" ++
+          "; a tie-down below the aggregate is not carried through its keys (#2949)")) ++
       -- A measure that only picks a member of a class says so, its one open place.
       (ms.filter fun m => !Measure.detIn cat A F K r gs m && Measure.pickFixed cat A F r m).map
         (("tie", measureTies ·)) ++

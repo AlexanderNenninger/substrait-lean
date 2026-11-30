@@ -290,6 +290,23 @@ def test_a_cast_of_a_picked_double_to_a_string_is_refused():
         sv.verify(mins.mutate(s=mins.m.cast("string")))
 
 
+#: A pick, the suggested tie-down over it (ruling 301), and each operator above
+#: the tied-down column one CTE down (#2785); the right input of a join is
+#: integer keys, determined exactly.
+_PICKED = "(SELECT k, MIN(x) AS m FROM t GROUP BY k)"
+_TIE = "CASE WHEN m = 0.0 THEN 0.0 WHEN isnan(m) THEN CAST('NaN' AS DOUBLE) ELSE m END"
+_KEYS = "(SELECT DISTINCT k AS k2 FROM t) AS u"
+_ABOVE = {
+    "project": "SELECT s.k, s.m FROM {s}",
+    "cross": "SELECT s.k, s.m, u.k2 FROM {s} CROSS JOIN " + _KEYS,
+    "inner": "SELECT s.k, s.m FROM {s} JOIN " + _KEYS + " ON s.k = u.k2",
+    "left": "SELECT s.k, s.m, u.k2 FROM {s} LEFT JOIN " + _KEYS + " ON s.k = u.k2",
+    "semi": "SELECT s.k, s.m FROM {s} WHERE s.k IN (SELECT k FROM t)",
+    "anti": "SELECT s.k, s.m FROM {s} WHERE NOT EXISTS "
+    "(SELECT 1 FROM t AS t2 WHERE t2.k = s.k + 1)",
+}
+
+
 def test_the_suggested_tie_down_makes_a_pick_exact():
     """Ruling 301: the report names each class pick with the projection that fixes
     its member, and that projection, written as the report gives it over the
@@ -302,7 +319,7 @@ def test_the_suggested_tie_down_makes_a_pick_exact():
     (place,) = [p for p in picks._tie_places if p.kind == "class"]
     suggestion = place.what.split("fixes the member: ")[1].split(", with c")[0]
     tie = re.sub(r"\bc\b", "m", suggestion)
-    picked = "(SELECT k, MIN(x) AS m FROM t GROUP BY k) AS s"
+    picked = f"{_PICKED} AS s"
     tied = sv.verify(f"SELECT k, {tie} AS m FROM {picked}", tables={"t": _T}, on_inferred="off")
     assert tied._exact and tied._tie_places == []
     zero_only = sv.verify(
@@ -313,11 +330,20 @@ def test_the_suggested_tie_down_makes_a_pick_exact():
     assert not zero_only._exact
 
 
-def test_a_tied_down_pick_reads_no_zero_sign():
-    """Ruling 301: above a tie-down the pick's zero sign is not seen, so the plan no
-    longer depends on `agg.order`'s `zero_sign`; without the tie-down it does."""
-    picked = "(SELECT k, MIN(x) AS m FROM t GROUP BY k) AS s"
-    tie = "CASE WHEN m = 0.0 THEN 0.0 WHEN isnan(m) THEN CAST('NaN' AS DOUBLE) ELSE m END"
+@pytest.mark.parametrize("op", sorted(_ABOVE))
+def test_a_tied_down_pick_is_determined_and_reruns(op):
+    """Ruling 301: above a tie-down the pick's member is fixed, through a projection
+    or a join whose condition reads rows up to the class (#2785). The plan is then
+    determined exactly, names no class place and no longer depends on `agg.order`'s
+    `zero_sign`, and a rerun that reads the members (`zeros="exact"`) is not refused
+    for the pick on any engine; without the tie-down it is, though the plan is
+    determined up to the class."""
+    tied_s = f"(SELECT k, {_TIE} AS m FROM {_PICKED} AS p) AS s"
+    bare_s = f"(SELECT k, m FROM {_PICKED} AS p) AS s"
+    tied = sv.verify(_ABOVE[op].format(s=tied_s), tables={"t": _T}, on_inferred="off")
+    bare = sv.verify(_ABOVE[op].format(s=bare_s), tables={"t": _T}, on_inferred="off")
+    assert tied.deterministic and tied._exact and tied._class_places == []
+    assert bare.deterministic and not bare._exact
 
     def zero_sign(report) -> bool:
         return any(
@@ -325,29 +351,22 @@ def test_a_tied_down_pick_reads_no_zero_sign():
             for d in report._depends or []
         )
 
-    bare = sv.verify(f"SELECT k, m FROM {picked}", tables={"t": _T}, on_inferred="off")
-    tied = sv.verify(f"SELECT k, {tie} AS m FROM {picked}", tables={"t": _T}, on_inferred="off")
     assert zero_sign(bare) and not zero_sign(tied)
-
-
-def test_a_tied_down_pick_is_determined_and_reruns():
-    """Ruling 301: an exact plan is determined up to the class too, so a `MIN` with
-    the suggested tie-down above it reports `deterministic` and names no class
-    place, and a rerun that reads the members (`zeros="exact"`) is not refused
-    for the pick on any engine; without the tie-down it is."""
-    picked = "(SELECT k, MIN(x) AS m FROM t GROUP BY k) AS s"
-    tie = "CASE WHEN m = 0.0 THEN 0.0 WHEN isnan(m) THEN CAST('NaN' AS DOUBLE) ELSE m END"
-    bare = sv.verify(f"SELECT k, m FROM {picked}", tables={"t": _T}, on_inferred="off")
-    tied = sv.verify(f"SELECT k, {tie} AS m FROM {picked}", tables={"t": _T}, on_inferred="off")
-    assert tied.deterministic and tied._exact and tied._class_places == []
-    assert bare.deterministic and not bare._exact
 
     def picks(report, engine: str) -> list[str]:
         problems, _ = routes.reproducibility(report, engine, sv.equivalent(zeros="exact"))
-        return [p for p in problems if "agg.order's zero_sign" in p or "class of doubles" in p]
+        return [p for p in problems if "zero_sign" in p or "class of doubles" in p]
 
     for engine in ("duckdb", "polars", "spark"):
-        assert picks(bare, engine) and not picks(tied, engine), engine
+        assert picks(bare, engine) and not picks(tied, engine), (op, engine)
+
+
+def test_a_double_key_says_a_tie_down_goes_above_the_aggregate():
+    """A tie-down below an aggregate is not carried through its keys (#2949), and the
+    report's suggestion at a key says so."""
+    keyed = sv.verify(_T.group_by("x").aggregate(c=_T.k.count()))
+    (place,) = [p for p in keyed._tie_places if p.kind == "class"]
+    assert "GROUP BY" in place.what and "not carried through its keys" in place.what
 
 
 def test_an_open_tie_is_open_at_both_levels(monkeypatch):
