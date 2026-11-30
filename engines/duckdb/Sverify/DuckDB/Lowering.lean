@@ -3,6 +3,7 @@ import Sverify.Engines.LoweringExport
 import Sverify.DuckDB.LoweringOn.Table
 import Sverify.DuckDB.LoweringOn.Guards
 import Sverify.Core.Allowed
+import Sverify.DuckDB.Tables
 
 /-!
 # The generated lowering to DuckDB (#241)
@@ -48,11 +49,14 @@ def loweringCacheSource : String :=
 
 
 /-- DuckDB's named renderings (ruling 314): what `sverify_duckdb.dialect` writes
-for these native entries, tested against the reference in
-`engines/duckdb/tests/test_duckdb_decimal_div.py`. -/
+for these native entries, each tested against the reference. `round(x, d)` at 1
+to 22 digits is `round(x * 10^d) / 10^d`, since DuckDB 2.0.1's own call lets the
+exact product decide a midpoint there (duckdb-round-digits-3, #2825). -/
 def Lowering.duckdbRenderings : List Rendering :=
   [ { construct := "BinFn.ddiv", hook := "decimal_div", facts := ["duckdb-decimal-div-rendering"],
-      test := "engines/duckdb/tests/test_duckdb_decimal_div.py" } ]
+      test := "engines/duckdb/tests/test_duckdb_decimal_div.py" },
+    { construct := "UnFn.froundTo", hook := "float_round_to", facts := ["duckdb-round-digits-3"],
+      test := "python/tests/test_round_midpoints.py", params := some (1, 22) } ]
 
 #guard Rendering.onNative Lowering.duckdbRenderings duckdbOn.coverage
 
@@ -155,5 +159,16 @@ theorem Rel.duckdb_guardFree_sound {cat : Catalog} (hcat : cat.WF) {A : String �
 #guard letI := Boxes.Ambient.none
   [-1000, -309, -308, -1, 0, 2, 22, 400].all fun d =>
     (Lowering.duckdb.un (.froundTo d)).any (·.tmpl == .un (.froundTo d) (.field 0))
+
+-- The rendering of `round(x, d)` names native entries, at each of its digits, and
+-- while 2.0.1 is probed it covers 1 to 22 digits and cites duckdb-round-digits-3.
+#guard letI := Boxes.Ambient.none
+  Lowering.duckdbRenderings.all fun r => match r.construct, r.params with
+    | "UnFn.froundTo", some (lo, hi) =>
+      (List.range (hi - lo + 1).toNat).all (fun i =>
+        (Lowering.duckdb.un (.froundTo (lo + i))).any (·.tmpl == .un (.froundTo (lo + i)) (.field 0))) &&
+      (!((Profile.duckdb.table {}).alsoProbed.contains "2.0.1") ||
+        (lo, hi) == (1, 22) && r.facts.contains "duckdb-round-digits-3")
+    | _, _ => true
 
 end Substrait

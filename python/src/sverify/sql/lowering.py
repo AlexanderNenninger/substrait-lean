@@ -221,10 +221,18 @@ def render_dtrunc(x: str, width: str = "HUGEINT") -> str:
     )
 
 
-#: The digit counts at which DuckDB 2.0.1's `round(x, d)` of a double lets the exact
-#: product decide a midpoint, so it is not 2.0.0's `round(x · 10^d) / 10^d`, which
-#: `Profile.duckdb` and the entry state (duckdb-round-digits-3, #2825).
-ROUND_MIDPOINT_DIGITS = range(1, 23)
+@functools.cache
+def rendered(engine: str, construct: str) -> range | None:
+    """The values of a family the engine's writer renders (ruling 314), from
+    `--lowering-table`'s `"<engine>_renderings"` (`Lowering.duckdbRenderings`): for
+    DuckDB's `round(x, d)` (`"UnFn.froundTo"`), the digits 1 to 22, where DuckDB 2.0.1
+    lets the exact product decide a midpoint (duckdb-round-digits-3, #2825). None for a
+    construct no rendering of a family names."""
+    for r in _export().get(f"{engine}_renderings", []):
+        if r["construct"] == construct and r["params"] is not None:
+            lo, hi = r["params"]
+            return range(lo, hi + 1)
+    return None
 
 
 def _no_raise(message: str, dep: str) -> str:

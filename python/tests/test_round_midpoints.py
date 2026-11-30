@@ -19,7 +19,7 @@ from sverify.engine import written_plan
 from sverify.errors import UnsupportedError
 from sverify.ibis_substrait import to_substrait_json
 from sverify.sql.core._base import to_sql
-from sverify.sql.lowering import ROUND_MIDPOINT_DIGITS
+from sverify.sql.lowering import rendered
 from sverify.testing import inline_tables, lean_values
 
 T = ibis.table({"x": "float64"}, name="t")
@@ -44,8 +44,8 @@ def test_the_writer_writes_duckdbs_own_call_elsewhere(d):
     assert NATIVE.search(_written(d)), d
 
 
-def test_the_digit_range_is_the_facts():
-    assert list(ROUND_MIDPOINT_DIGITS) == list(range(1, 23))
+def test_the_digits_are_the_renderings():
+    assert rendered("duckdb", "UnFn.froundTo") == range(1, 23)
 
 
 # NaN and `±∞` stay; a product that overflows keeps the input.

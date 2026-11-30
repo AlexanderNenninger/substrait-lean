@@ -176,13 +176,13 @@ class DuckDBDialect(Dialect):
     # reference's (duckdb-R15-round, duckdb-round-digits-2, D75).
 
     def float_round_to(self, x: str, digits: int) -> str:
-        # At 1 to 22 digits DuckDB 2.0.1's own `round(x, d)` lets the exact product
-        # decide a midpoint (duckdb-round-digits-3, #2825): the reference's formula,
-        # `round(x * 10^d) / 10^d` through `float_round`, as Spark's writer has it, and
-        # 2.0.0's value. Elsewhere DuckDB's own call (D75).
+        # The rendering of `round(x, d)` (`Lowering.duckdbRenderings`): at 1 to 22 digits
+        # DuckDB 2.0.1's own call lets the exact product decide a midpoint
+        # (duckdb-round-digits-3), so the reference's formula, `round(x * 10^d) / 10^d`
+        # through `float_round`, as Spark's writer has it. Elsewhere DuckDB's own call (D75).
         from sverify.sql import lowering
 
-        if digits in lowering.ROUND_MIDPOINT_DIGITS:
+        if digits in (lowering.rendered("duckdb", "UnFn.froundTo") or ()):
             return super().float_round_to(x, digits)
         return f"ROUND({x}, {digits})"
 
