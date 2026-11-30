@@ -22,8 +22,8 @@ behaviour is recorded privately.
   `UPPER` and `LOWER` differ between the engines, recorded by
   `sverify_dev.case_tables`, which the case facts cite.
 - [duckdb/replay/benchmarks.json](duckdb/replay/benchmarks.json): each
-  benchmark query's stage (`lift.STAGES`) when last written, which oracle A
-  (`sverify_dev.oracle`) reads.
+  benchmark query's stage (`lift.STAGES`) when last written, which the DuckDB replay
+  (`sverify_dev.duckdb_replay`) reads.
 
 ## What a fact is
 

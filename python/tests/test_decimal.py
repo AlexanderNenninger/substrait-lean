@@ -402,8 +402,8 @@ _NULLS = pa.table(
 def test_a_comparison_across_scales_with_a_null_operand_is_null(op, a, b):
     """The writer compares across scales as integers, `L = ⌊H/m⌋ AND H mod m = 0`,
     which was FALSE for a NULL `L` (`NULL AND FALSE`), so `a <> 1.5` kept a NULL
-    row (#2664). The reference (oracle A) and DuckDB running the written SQL
-    (oracle C) agree with DuckDB on the query, as a value and under NOT."""
+    row (#2664). The reference (the eval check) and DuckDB running the written SQL
+    (the round-trip check) agree with DuckDB on the query, as a value and under NOT."""
     from sverify_dev.lift import check
 
     for query in (
@@ -584,7 +584,7 @@ def test_a_decimal_of_any_scale_writes_its_unscaled_integer_on_duckdb(s):
 @pytest.mark.parametrize("s", [20, 30, 36])
 def test_comparing_and_averaging_decimals_of_a_wide_scale_runs_on_duckdb(s):
     """A comparison across scales and a decimal `AVG` read `_unscaled`, which
-    raised on DuckDB from scale 20 on (#2668); oracles A and C agree now."""
+    raised on DuckDB from scale 20 on (#2668); the eval and round-trip checks agree now."""
     from sverify_dev.lift import check
 
     wide = [D("0.5"), D("-0.25"), None, D("0.1"), D("-0.999")]

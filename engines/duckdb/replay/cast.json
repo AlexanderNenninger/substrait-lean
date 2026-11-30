@@ -4,7 +4,7 @@
   "license": "test/sql \u00a9 Stichting DuckDB Foundation, MIT (LICENSE-duckdb)",
   "area": "cast",
   "summary": {"agree": 49, "disagree": 3, "refused": 1098, "skipped": 172},
-  "agree_oracle_a_only": 4,
+  "agree_eval_only": 4,
   "disagree_sides": {"both": 3},
   "skipped_files": {"cast/string_to_struct_cast.test": "require json", "cast/timestamp_casts_icu.test": "require icu"},
   "refreshed": {"cast/boolean_to_decimal_cast.test": "2.0.1", "cast/decimal_hugeint_zero_to_double.test": "2.0.1", "cast/double_to_varchar_shortest.test": "2.0.1", "cast/nested_union_variant_to_varchar_quoting.test": "2.0.1", "cast/struct_cast_can_throw.test": "2.0.1", "cast/struct_from_string_duplicate_keys.test": "2.0.1", "cast/struct_to_map_null_cast.test": "2.0.1", "cast/try_cast_union_impossible.test": "2.0.1"},

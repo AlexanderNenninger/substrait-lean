@@ -38,7 +38,7 @@ reproduced query enters the gate.
 `python -m sverify_dev.spark_replay` writes a ledger per golden file into
 `engines/spark/replay/` with `--write` (query hashes, no query text) and the
 summary in `engines/spark/facts/README.md`; `--check` fails on a lost
-agreement and on a new disagreement, as oracle A does (H3).
+agreement and on a new disagreement, as `duckdb-replay` does (H3).
 """
 
 from __future__ import annotations
