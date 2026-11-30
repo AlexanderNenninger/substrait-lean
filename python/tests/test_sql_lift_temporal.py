@@ -89,6 +89,14 @@ QUERIES = [
     " last_day(placed) AS lp FROM orders",
     "SELECT id, make_date(2024, amount, 1) AS a, make_date(2023 + id // 3, 2, 28 + id // 4) AS b,"
     " make_date(2024, 2, 29) = DATE '2024-02-29' AS c FROM orders WHERE amount BETWEEN 1 AND 12",
+    # TIMESTAMP - TIMESTAMP, an interval from columns, compared with a constant one and added
+    # to a timestamp (#342): sessionization's `ts - lag(ts) > INTERVAL 30 MINUTE`.
+    "SELECT id, placed - lag(placed) OVER (ORDER BY placed, id) > INTERVAL 30 MINUTE AS gap,"
+    " placed - lag(placed) OVER (ORDER BY placed, id) <= INTERVAL '2 days' AS near FROM orders",
+    "SELECT id FROM orders WHERE placed - TIMESTAMP '2024-01-01' > INTERVAL '5 minutes'"
+    " AND TIMESTAMP '2024-03-01' - placed >= INTERVAL 1 DAY",
+    "SELECT id, placed + (placed - TIMESTAMP '2024-01-01') AS twice,"
+    " placed - (placed - TIMESTAMP '2024-01-01 12:00:00') AS noon FROM orders",
 ]
 
 
@@ -111,6 +119,10 @@ def test_the_reference_lift_is_checked_too(query):
     ("query", "message"),
     [
         ("SELECT INTERVAL 2 DAYS AS x", "INTERVAL output column"),
+        # TIMESTAMP - TIMESTAMP is an interval: no output column yet, and only a
+        # timestamp takes one that is not a constant (#342).
+        ("SELECT placed - placed AS d FROM orders", "INTERVAL output column"),
+        ("SELECT day + (placed - placed) AS d FROM orders", "not a constant"),
         ("SELECT date_diff('decade', day, day) FROM orders", "datediff in decade"),
         ("SELECT dayname(customer) FROM orders", "not a date or a timestamp"),
         ("SELECT day + qty FROM orders", "not a constant"),
