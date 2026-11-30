@@ -1,5 +1,7 @@
 import Sverify.Engines.RelShims
 import Sverify.Engines.AggShims
+import Sverify.Engines.ApproxBases
+import Sverify.Engines.LoweredGuards
 
 /-!
 # The plan an engine runs, back to the plan (#2539 C2b)
@@ -119,5 +121,125 @@ theorem Rel.AllowedI.written {t : ProfileTable} (ht : t.HonoursNulls) {I : Impl}
   have h := Rel.AllowedI.writeSorts ht h
   rw [← Rel.aggShims_refSorts] at h
   exact Rel.AllowedI.aggShims hI.refSorts hcat hwf h
+
+/-! ## The plan the engine runs, lowered -/
+
+/-- **The plan the checker writes for an engine** (`--write-engine`, Python's
+`engine_plan`): `r` with the aggregate shims of the engine's table `t`, then every
+sort key's NULL placement stated. -/
+def Rel.enginePlan (t : ProfileTable) (cat : Catalog) (r : Rel) : Rel :=
+  (r.aggShims t cat).writeSorts
+
+/-- `approx u` is the reference's at the options the written plan states: the sort
+options and the shims' options. -/
+theorem ProfileTable.approx_allows_written {u : ProfileTable} {o : String}
+    (ho : o ∈ sortOptions ++ aggShimOptions) (g : String) (ps : List Behaviour) :
+    u.approx.allows g o ps = Profile.reference.table.allows g o ps := by
+  refine ProfileTable.approx_allows_of_not_mem ?_ g ps
+  simp only [sortOptions, aggShimOptions, AggShimKind.options, aggShimKinds, AggShimKind.empty,
+    List.map_cons, List.map_nil, List.cons_append, List.nil_append, List.mem_cons,
+    List.not_mem_nil, or_false] at ho
+  rcases ho with rfl | rfl | rfl <;> simp [approxOptions, aggInterpreted]
+
+/-- `approx u` keeps a key's stated placement, as the reference does. -/
+theorem ProfileTable.approx_honoursNulls (u : ProfileTable) : u.approx.HonoursNulls := by
+  have hn : ∀ g ps, u.approx.allows g "null_order" ps = Profile.reference.table.allows g "null_order" ps :=
+    ProfileTable.approx_allows_written (by simp [sortOptions])
+  have hc : ∀ g ps, u.approx.allows g "clustered" ps = Profile.reference.table.allows g "clustered" ps :=
+    ProfileTable.approx_allows_written (by simp [sortOptions])
+  refine ⟨fun b hb c hc' => ?_, fun c hc' => by rwa [hc] at hc'⟩
+  rw [hn, reference_allows_stated b hb] at hc'
+  simpa using hc'
+
+/-- Peeled back to the plan, the written plan's table is `approx u` at every read. -/
+theorem ProfileTable.approx_written_leAt (u : ProfileTable) (p : Read) :
+    (u.approx.refSorts.refAt aggShimOptions).LeAt u.approx p := by
+  have he : (u.approx.refSorts.refAt aggShimOptions).allows p.1 p.2.1 p.2.2 =
+      u.approx.allows p.1 p.2.1 p.2.2 := by
+    by_cases hs : p.2.1 ∈ aggShimOptions
+    · rw [ProfileTable.refAt_allows_of_mem hs,
+        ProfileTable.approx_allows_written (List.mem_append_right _ hs)]
+    · rw [ProfileTable.refAt_allows_of_not_mem hs, ProfileTable.refSorts]
+      by_cases ht : p.2.1 ∈ sortOptions
+      · rw [ProfileTable.refAt_allows_of_mem ht,
+          ProfileTable.approx_allows_written (List.mem_append_left _ ht)]
+      · rw [ProfileTable.refAt_allows_of_not_mem ht]
+  intro b hb
+  exact ⟨b, he ▸ hb, by simp [behaviourLe]⟩
+
+omit [Boxes.Ambient] in
+/-- A table with the reference's behaviours at a read opens nothing there. -/
+theorem ProfileTable.opensAt_of_ref {t : ProfileTable} {p : Read}
+    (h : t.allows p.1 p.2.1 p.2.2 = Profile.reference.table.allows p.1 p.2.1 p.2.2) :
+    t.opensAt p = false := by
+  simp only [ProfileTable.opensAt, ProfileTable.opens, h, List.any_eq_false, Bool.not_eq_true']
+  exact fun b hb => by simpa using hb
+
+/-- A table that opens none of the kinds' options covers every plan, whatever table
+the shims were written for. -/
+theorem Rel.coveredBy_of_closed {ks : List AggShimKind} {w t : ProfileTable}
+    (ht : ∀ p : Read, p.2.1 ∈ AggShimKind.options ks → t.opensAt p = false) :
+    ∀ r : Rel, r.CoveredBy ks w t
+  | .read _ | .values _ _ => trivial
+  | .filter r _ | .project r _ | .emit r _ | .fetch r _ _ | .orderBy r _ | .distinct r
+  | .unnest r _ => Rel.coveredBy_of_closed ht r
+  | .cross a b | .join a b _ _ | .unionAll a b | .semi a b _ _ =>
+    ⟨Rel.coveredBy_of_closed ht a, Rel.coveredBy_of_closed ht b⟩
+  | .window r _ _ _ =>
+    ⟨Rel.coveredBy_of_closed ht r, fun _ _ p _ ho hop => absurd hop (by simp [ht p ho])⟩
+  | .aggregate r _ _ =>
+    ⟨Rel.coveredBy_of_closed ht r, fun _ _ p _ ho hop => absurd hop (by simp [ht p ho])⟩
+
+/-- `approx u`, with the reference's sorts, opens none of the shims' options. -/
+theorem ProfileTable.approx_refSorts_closed (u : ProfileTable) (p : Read)
+    (hp : p.2.1 ∈ aggShimOptions) : u.approx.refSorts.opensAt p = false := by
+  refine ProfileTable.opensAt_of_ref ?_
+  have hs : p.2.1 ∉ sortOptions := fun hs => by
+    simp only [sortOptions, List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with h | h
+    · exact aggShimKinds_sortFree.1 (h ▸ hp)
+    · exact aggShimKinds_sortFree.2 (h ▸ hp)
+  rw [ProfileTable.refSorts, ProfileTable.refAt_allows_of_not_mem hs,
+    ProfileTable.approx_allows_written (List.mem_append_right _ hp)]
+
+/-- **The plan an engine runs, back to the plan** (#2539 C2b, ruling 334). The engine
+runs `r'`, the plan the checker writes for its table `u` (`Rel.enginePlan`) lowered by
+`f`. A result `u` allows for `r'`, with functions `u` allows, is one the approximate
+table `approx u` allows for `r` with Lean's functions, where
+* every option `r'` reads at which `u` moves off `approx u` has a basis on `approx u`'s
+  results (`Rel.allowedI_approx_of_basis`): the bases are decided on the plan the engine
+  runs;
+* the issue analysis of the written plan over `approx u`'s results reports only assumed
+  issues;
+* `f` is exact with Lean's functions on the written plan's expressions
+  (`Expr.MapExact`): each engine's lowering states it (C3). -/
+theorem Rel.AllowedP.lowered {u : ProfileTable}
+    (hq : ∀ b ∈ u.allows "agg.quant" "quantile_interp" [],
+      b = "BETWEEN" ∨ b = "LINEAR" ∨ b = "LINEAR_DIFF")
+    {cat : Catalog} (hcat : cat.WF) {A : String → List AVal} {F : String → List Fact}
+    (hA : ∀ tb, ∀ row ∈ (cat tb).rows, EnvMem (A tb) row)
+    (hF : ∀ tb, ∀ row ∈ (cat tb).rows, FactsHold (F tb) row) {T : WindowKeys}
+    (hT : T.SoundAllI u.approx cat) {tk : String → List Kind} (hk : cat.HasKinds tk)
+    {f : Expr → Expr} {r : Rel} (hwf : r.WF cat)
+    (hww : (r.enginePlan u cat).WF cat) (hsw : (r.enginePlan u cat).SmallAllI u.approx cat)
+    (hs : (r.enginePlan u cat).looseSubI = true)
+    (hm : ((r.enginePlan u cat).mayIssuesA cat A F T true false).all (·.1.assumed) = true)
+    (hx : Expr.MapExact f Impl.lean (r.enginePlan u cat).mappedExprs)
+    (hwl : ((r.enginePlan u cat).mapExprs f).WF cat)
+    (hsl : ((r.enginePlan u cat).mapExprs f).SmallAllI u.approx cat)
+    (hb : (((r.enginePlan u cat).mapExprs f).untransferredA u).all (fun o =>
+      ((((r.enginePlan u cat).mapExprs f).absorbersA cat A F T tk
+        (((r.enginePlan u cat).mapExprs f).untransferredA u)).basis o).isSome) = true)
+    {out : Relation} (h : ((r.enginePlan u cat).mapExprs f).AllowedP u cat out) :
+    r.AllowedI u.approx Impl.lean cat out := by
+  have hap := ProfileTable.approx_approx hq
+  have h1 := Rel.allowedI_approx_of_basis hq hcat hA hF hT hk hwl hsl hb h
+  have h2 := Rel.AllowedI.mapExprs (.inr hap.noAggExtra) (u := false) hs (fun p hp => by
+      simpa using List.all_eq_true.mp hm p (Rel.mayIssuesA_sound hap hcat hA hF hT hww hsw p hp))
+    hx h1
+  have h3 := Rel.AllowedI.writeSorts (ProfileTable.approx_honoursNulls u) h2
+  have h4 := Rel.AllowedI.aggShimsWithBy aggShimKinds_sortFree ⟨fun _ _ => .inl rfl, fun _ _ _ => .inl rfl⟩ hcat hwf
+    (Rel.coveredBy_of_closed (ProfileTable.approx_refSorts_closed u) r) h3
+  exact Rel.AllowedI.monoOn (fun p _ => ProfileTable.approx_written_leAt u p) h4
 
 end Substrait
