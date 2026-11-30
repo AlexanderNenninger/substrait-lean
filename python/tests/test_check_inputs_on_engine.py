@@ -230,3 +230,51 @@ def test_a_utc_instant_round_trips_through_a_check_outside_utc(berlin):
     out = node.to_arrow()
     assert out.schema.field("ts").type == utc
     assert sorted(out.column("ts").to_pylist()) == [t0, t0 + dt.timedelta(minutes=5)]
+
+
+#: TPC-H Q1's charge and its `requires` (ruling 320 G4): its decimal products are
+#: guard-free where the requires ranges bound their operands, so those ranges are what
+#: the run rests on.
+LI = ibis.table(
+    {"q": "decimal(15, 2)", "p": "decimal(15, 2)", "d": "decimal(15, 2)", "x": "decimal(15, 2)"},
+    name="li",
+)
+Q01_REQUIRES = {"li": [_.q.between(1, 50), _.d.between(0, 0.1), _.x.between(0, 0.08),
+                       _.p.between(900, 105000)]}  # fmt: skip
+
+
+def _lineitem(price: str):
+    from decimal import Decimal
+
+    con = connect()
+    row = {"q": "17", "p": price, "d": "0.05", "x": "0.04"}
+    cols = {k: pa.array([Decimal(v)], pa.decimal128(15, 2)) for k, v in row.items()}
+    put_table(con, "li", pa.table(cols))
+    return con
+
+
+@pytest.mark.parametrize("engine", ["duckdb", "polars"])
+def test_a_price_just_outside_q01s_range_is_refused_never_wrapped(engine, monkeypatch):
+    """Ruling 320 G1 and G4: the guard-free analysis reads `requires`' ranges, so every
+    run that leaves out guards checks them on the same tables first. A price one cent
+    past its range is refused before the run, on the guard-free route and the guarded
+    one alike; it is never computed past the range."""
+    if engine != "duckdb":
+        pytest.importorskip(f"sverify_{engine}")
+    expr = LI.aggregate(charge=(_.p * (1 - _.d) * (1 + _.x)).sum(), n=_.count())
+    report = sv.verify(expr, requires=Q01_REQUIRES)
+    assert report.verdict == sv.Verdict.PROVED and report._guard_free, str(report)
+    routes: list[str] = []
+    real = report_module.run_guard_free
+
+    def spy(*args, **kw):
+        routes.append("guard_free")
+        return real(*args, **kw)
+
+    monkeypatch.setattr(report_module, "run_guard_free", spy)
+    assert report.run(_lineitem("105000.00"), engine).num_rows == 1
+    with pytest.raises(PreconditionError, match=r"violate"):
+        report.run(_lineitem("105000.01"), engine)
+    if engine == "polars":
+        # The product's operands are bounded by the ranges, so Polars drops its guard.
+        assert routes == ["guard_free"]
