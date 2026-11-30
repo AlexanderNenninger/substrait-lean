@@ -201,7 +201,7 @@ def Profile.polars.obs : ObsTable := [
   (some "agg.order", "zero_sign", ({ ObsRow.upTo { zeros := .canon }
     ["polars-zero-order", "polars-min-max-zero"] with
     shim := some "one_zero", rerun := some Obs.exact }).proved "Shim.one_zero"),
-  (none, "avg_int_result", (ObsRow.shimmed "avg_int_declared" ["polars-avg-int"]).proved "Polars.avg_int_declared"),
+  (none, "avg_int_result", (ObsRow.shimmed "avg_int_declared" ["polars-avg-int", "polars-avg-int-rendering"]).proved "Polars.avg_int_declared"),
   -- Written into the plan by the checker (`Rel.aggShims`, `--write-engine`):
   -- a `SUM` or `AVG` with its `COUNT` beside it, NULL where that is 0.
   (none, "empty_group_aggregates", (ObsRow.shimmed "sum_empty_null" ["polars-sum-int"]).proved "Rel.AllowedI.aggShims"),

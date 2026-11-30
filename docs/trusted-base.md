@@ -139,7 +139,7 @@ sum and count. Each is tested like the renderings above, with sums past 2⁶³.
 | Engine | Model function | Writer hook | Fact | Test |
 |---|---|---|---|---|
 | DuckDB | `AggFn.iavg` | `int_avg` | [duckdb-avg-int-rendering](../engines/duckdb/facts/duckdb-avg-int-rendering.json) | `engines/duckdb/tests/test_duckdb_int_avg.py` |
-| Polars | `AggFn.iavg` | `avg_int_declared` | [polars-avg-int](../engines/polars/facts/polars-avg-int.json) | `engines/polars/tests/test_polars_shims.py` |
+| Polars | `AggFn.iavg` | `avg_int_declared` | [polars-avg-int-rendering](../engines/polars/facts/polars-avg-int-rendering.json) | `engines/polars/tests/test_polars_shims.py` |
 
 ## Trusted
 

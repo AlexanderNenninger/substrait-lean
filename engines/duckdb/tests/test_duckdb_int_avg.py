@@ -38,11 +38,14 @@ def _rows(lo: int, hi: int) -> list[tuple[int, int | None]]:
 
 
 def _measures(node: Any) -> list[dict]:
+    """The plan's aggregate measures and window functions."""
     found, stack = [], [node]
     while stack:
         n = stack.pop()
         if isinstance(n, dict):
             found += [m["measure"] for m in n.get("measures", [])]
+            if "windowFunction" in n:
+                found.append(n["windowFunction"])
             stack.extend(n.values())
         elif isinstance(n, list):
             stack.extend(n)
@@ -75,6 +78,21 @@ def test_the_integer_mean_is_the_references(width: str) -> None:
     assert (got[1], got[2], got[3], got[4], got[7]) == (-1, -3, None, 5, -3)
     assert got[5] == (2 * hi + 1) // 3  # the exact mean, not a wrapped or rounded one
     assert got[6] == -((-(2 * lo + 1)) // 2)  # truncated toward zero
+
+
+def test_the_window_mean_is_the_references() -> None:
+    """`int_avg`'s window form, under the same row: a partition with a negative
+    remainder, one whose sum passes 2⁶³, and one of only NULLs."""
+    _, lo, hi = WIDTHS["int64"]
+    rows = [(1, -7), (1, 0), (2, hi), (2, hi), (2, 1), (3, None), (3, None), (4, lo), (4, lo + 1)]
+    con = connect("duckdb")
+    con.create("r", ibis.schema({"g": "int64", "a": "int64"}), rows)
+    plan = _iavg_plan(con, "SELECT g, AVG(a) OVER (PARTITION BY g) AS m FROM r", "i64")
+    lean = sorted(lean_rows(json.dumps(inline_tables(plan, {"r": rows}))), key=repr)
+    duck = run_plan(con, json.dumps(plan), "duckdb").to_pylist()
+    assert sorted((tuple(r.values()) for r in duck), key=repr) == lean
+    got = {tuple(r.values())[0]: tuple(r.values())[1] for r in duck}
+    assert (got[1], got[2], got[3], got[4]) == (-3, (2 * hi + 1) // 3, None, lo + 1)
 
 
 def test_no_rows_give_null() -> None:
