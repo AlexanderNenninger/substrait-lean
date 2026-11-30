@@ -385,7 +385,7 @@ _FLAGS = {
 )
 def test_is_beside_a_comparison_needs_parentheses(condition):
     """SQLGlot binds IS tighter than a comparison, where DuckDB binds it
-    looser (upstream/bugs/SG-14.json): `c = c IS NULL` is `(c = c) IS NULL`
+    looser (docs/upstream/bugs/SG-14.json): `c = c IS NULL` is `(c = c) IS NULL`
     to DuckDB. Each was lifted with SQLGlot's reading, and oracle A
     disagreed on the first and on `a IS DISTINCT FROM b = false`."""
     with pytest.raises(Refused, match="SG-14"):

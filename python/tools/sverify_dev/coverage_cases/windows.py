@@ -168,7 +168,7 @@ APPROXIMATE = {"stddev over group", "rolling variance (rows)"}
 
 
 def _rolling_variance_oracle() -> ibis.Table:
-    """DuckDB's `VAR_POP` of one value is 0 even for NaN (upstream/bugs/DD-3.json,
+    """DuckDB's `VAR_POP` of one value is 0 even for NaN (docs/upstream/bugs/DD-3.json,
     duckdb-var-pop-one-value); the reference and the plan give NaN for a frame
     with a NaN. Ibis's SQL with that handling written out."""
     nan = t.amount.isnan().cast("int64").sum().over(ROWS_2) > 0

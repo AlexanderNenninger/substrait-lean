@@ -87,12 +87,14 @@ def sparkBin : BinFn → Value → Value → Option Outcome
   -- reference's does (D76).
   | .fdivIeee, .float a, .float b => if nanCase .fdiv a b then some (.ok (.float FloatCode.nan)) else none
   | .fpow, .float a, .float b => sparkPow a b
-  -- Spark adds `0.0` to both arguments, so `-0.0` is `0.0` (spark-math-domain):
-  -- `atan2(0, 0)` is `0`, and `atan2(-0.0, -1)` is `π` (`zero_sign`), as is
-  -- `atan2(0.0, -1)`, where the reference raises (D76).
+  -- Spark adds `0.0` to both arguments, so `-0.0` is `0.0` (spark-math-domain,
+  -- spark-zero-sign): `atan2(0, 0)` is `0`, and `atan2(-0.0, -1)` is `π`, as is
+  -- `atan2(0.0, -1)`, where the reference raises (D76); `atan2(-0.0, 1)` is `+0.0`
+  -- (`round_zero_sign`, ruling 316). A `-0.0` divisor gives IEEE's `±π/2`, the
+  -- reference's value.
   | .fatan2, .float a, .float b =>
     if FloatCode.canon a = 0 ∧ FloatCode.canon b = 0 then some (.ok (.float 0))
-    else if a = FloatCode.negZero ∨ b = FloatCode.negZero ∨ (FloatCode.canon a = 0 ∧ FloatCode.canon b < 0) then
+    else if a = FloatCode.negZero ∨ (FloatCode.canon a = 0 ∧ FloatCode.canon b < 0) then
       some (.ok (.float (FloatCode.lift₂ Float.atan2 (FloatCode.canon a) (FloatCode.canon b))))
     else none
   -- Java's `<<` and `>>` on a `BIGINT` read the count's low six bits.

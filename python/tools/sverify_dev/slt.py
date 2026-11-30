@@ -1258,7 +1258,7 @@ CLASSES = ("agree", "disagree", "refused", "skipped")
 class Known:
     """What explains the `disagree` entries of some test files: an open issue
     (`#909`), a fact (`duckdb-R6`, in `engines/duckdb/facts/`) or an
-    upstream bug (`DD-6`, in `upstream/bugs/`)."""
+    upstream bug (`DD-6`, in `docs/upstream/bugs/`)."""
 
     by: str
     files: tuple[str, ...]

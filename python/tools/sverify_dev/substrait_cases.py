@@ -32,10 +32,10 @@ A case is
 * `disagree`: some run gives another result.
 
 Each disagreement is triaged in the ledger
-(`upstream/substrait-cases.json`): `profile` (the reference and Substrait
+(`docs/upstream/substrait-cases.json`): `profile` (the reference and Substrait
 differ at the option it names; Substrait has no evaluator of its own, so it
 counts as refused), `model` (a bug in sverify's model of Substrait: an issue),
-`case` (a wrong test case: an `ST` tooling entry of `upstream/bugs/`) or
+`case` (a wrong test case: an `ST` tooling entry of `docs/upstream/bugs/`) or
 `gap` (behaviour Substrait leaves open: an `ST` spec gap). The ledger keeps
 the totals per area, the refusals' reasons with counts, and the disagreements
 one by one; `tests/test_substrait_cases.py` fails on a disagreement the
@@ -79,7 +79,7 @@ REPO = "https://github.com/substrait-io/substrait.git"
 CACHE = Path.home() / ".cache" / "sverify" / "substrait-tests"
 
 ROOT = Path(__file__).resolve().parents[3]
-LEDGER = ROOT / "upstream" / "substrait-cases.json"
+LEDGER = ROOT / "docs" / "upstream" / "substrait-cases.json"
 
 #: The most combinations of open options run for one case.
 MAX_RUNS = 64

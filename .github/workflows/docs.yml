@@ -26,8 +26,14 @@ on:
       - uv.lock
       - python/hatch_build.py
       - docs/**
-      - upstream/**
-      - characterization/**
+      # Areas under docs/ that the site doesn't read, as before they moved there.
+      - '!docs/notebooks/**'
+      - '!docs/templates/**'
+      - '!docs/decisions/**'
+      - engines/README.md
+      - engines/areas.json
+      - engines/case-differences.json
+      - engines/fact.schema.json
       - .github/workflows/docs.yml
       - .github/actions/setup-lean/**
   workflow_dispatch:

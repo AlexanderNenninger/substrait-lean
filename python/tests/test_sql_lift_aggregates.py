@@ -167,7 +167,7 @@ def test_median_of_a_float_is_refused_as_it_interpolates():
         ("SELECT bitstring_agg(id) FROM orders", "BIT string"),
         ("SELECT histogram_exact(id, [1, 2]) FROM orders", "MAP"),
         ("SELECT list(qty) OVER (ORDER BY id) FROM orders", "over a window"),
-        # SQLGlot reads EXPORT_STATE as an alias (upstream/bugs/SG-9.json).
+        # SQLGlot reads EXPORT_STATE as an alias (docs/upstream/bugs/SG-9.json).
         ("SELECT first(qty ORDER BY id) EXPORT_STATE FROM orders", "EXPORT_STATE"),
         ("SELECT sum(qty) export_state FROM orders", "EXPORT_STATE"),
     ],
