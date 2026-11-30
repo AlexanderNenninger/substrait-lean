@@ -7,7 +7,8 @@
   "area": "doubles",
   "options": [
     "pow_one_inf",
-    "zero_sign"
+    "zero_sign",
+    "round_zero_sign"
   ],
   "rows": [
     {
@@ -21,6 +22,14 @@
     {
       "group": "fp.atan2",
       "option": "zero_sign",
+      "types": [
+        "fp32"
+      ],
+      "evidence": "probe"
+    },
+    {
+      "group": "fp.atan2",
+      "option": "round_zero_sign",
       "types": [
         "fp32"
       ],

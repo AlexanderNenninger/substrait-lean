@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import re
 
 import pytest
 
@@ -78,5 +79,8 @@ def test_the_budget_names_existing_modules(timings):
         path = module.replace(".", "/") + ".lean"
         engines = ("engines/duckdb", "engines/polars", "engines/spark", "engines/substrait")
         packages = ("core", "analysis", "frontend", "engines", *engines)
-        roots = (ROOT, *(ROOT / d for d in packages))
+        # The root package's libraries with a `srcDir` of their own, such as the
+        # engine template under `docs/templates/engine/`.
+        src_dirs = re.findall(r'srcDir := "([^"]+)"', (ROOT / "lakefile.lean").read_text())
+        roots = (ROOT, *(ROOT / d for d in (*packages, *src_dirs)))
         assert any((root / path).is_file() for root in roots), module

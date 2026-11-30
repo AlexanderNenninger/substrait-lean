@@ -109,16 +109,18 @@ def test_a_deep_nest_is_bound_and_checks_in_time_linear_in_depth(wrappers):
 def test_a_bound_nest_grows_linearly_with_its_depth():
     """Each chain reads its reach from one column (`BindSt.anchor`), so a level adds
     the same bytes to the plan at any depth. Before, a chain's guard held every
-    enclosing chain's (608 KB at 40 levels from a 21 KB request, the check cubic)."""
+    enclosing chain's (608 KB at 40 levels from a 21 KB request, the check cubic).
+    Ten levels are already past the lift's cap (`LIFT_LEVELS`), so 10, 20 and 40
+    show the growth as 20, 40 and 80 did, at a fraction of the check (#2904)."""
 
     def size(levels: int) -> int:
         report = sv.verify(_nest(levels), on_inferred="off")
         assert report.verdict == sv.Verdict.PROVED, str(report)
         return len(json.dumps(report._optimized))
 
-    s20, s40, s80 = size(20), size(40), size(80)
-    # Linear: 40 more levels add twice what 20 do; quadratic: four times.
-    assert (s80 - s40) < 3 * (s40 - s20), (s20, s40, s80)
+    s10, s20, s40 = size(10), size(20), size(40)
+    # Linear: 20 more levels add twice what 10 do; quadratic: four times.
+    assert (s40 - s20) < 3 * (s20 - s10), (s10, s20, s40)
 
 
 def test_a_bound_filter_runs_as_the_lifted_one():

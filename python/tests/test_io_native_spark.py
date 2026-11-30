@@ -305,3 +305,112 @@ def test_a_file_without_partition_values_raises(tmp_path):
     short = replace(scan, partitions=scan.partitions.slice(1))
     with pytest.raises(ValueError, match="no partition values for"):
         spark_scan(session(), short)
+
+
+def test_a_pipeline_on_spark_reads_a_delta_source_as_its_files(tmp_path):
+    """#2907: on a session that shares the driver's filesystem, a Delta source is
+    held as its version's files (`Scan`); the pipeline keeps no copy, and the
+    report rests its deletes on the change log (ruling 325, V4)."""
+    from deltalake import write_deltalake
+
+    import sverify as sv
+    from sverify.io import DeltaSource
+
+    @sv.transform()
+    def per_group(o):
+        return o.group_by("g").aggregate(s=o.a.sum(), n=o.count())
+
+    uri = str(tmp_path / "o")
+    first = pa.table({"id": [1, 2, 3], "g": [1, 1, 2], "a": [5, 6, 7]})
+    write_deltalake(uri, first, configuration={"delta.enableChangeDataFeed": "true"})
+    node = per_group(DeltaSource(uri, name="o"))
+    node.refresh(engine="spark")
+    write_deltalake(uri, pa.table({"id": [4], "g": [2], "a": [8]}), mode="append")
+    DeltaTable(uri).delete("id = 1")
+    report = str(node.refresh(engine="spark"))
+    assert "o read as its v2 files; deletes valid by the change log of o, v0→v2" in report
+    assert node._stage is not None
+    pipe = node._stage.pipe
+    assert "o" not in pipe.inputs
+    assert isinstance(pipe.con.get("o"), Scan)
+    got = sorted(tuple(r.values()) for r in node.to_arrow().to_pylist())
+    assert got == [(1, 6, 1), (2, 15, 2)]
+
+
+def test_a_scan_of_remote_files_keeps_the_store_copy():
+    """A `Scan` in an object store is not one Spark's route reads (`spark_scan`),
+    so `SparkStore.reads` says no and the pipeline keeps its copy."""
+    from sverify_spark.store import SparkStore
+
+    remote = Scan(("s3://bucket/a.parquet",), pa.schema([("id", pa.int64())]))
+    assert not SparkStore().reads(remote, "spark")
+
+
+def test_a_session_that_cannot_read_the_files_gets_the_store_copy(tmp_path, monkeypatch):
+    """#2907: where the views' engine does not read a source's files (a Spark
+    session that does not share the driver's filesystem), the pipeline seals the
+    rows into the store and says so, instead of handing the engine a `Scan` it
+    refuses."""
+    from deltalake import write_deltalake
+
+    import sverify as sv
+    from sverify.io import DeltaSource
+    from sverify_spark.store import SparkStore
+
+    monkeypatch.setattr(SparkStore, "reads", lambda self, scan, engine: False)
+
+    @sv.transform()
+    def per_group(o):
+        return o.group_by("g").aggregate(s=o.a.sum())
+
+    uri = str(tmp_path / "o")
+    write_deltalake(uri, pa.table({"id": [1, 2], "g": [1, 2], "a": [5, 6]}),
+                    configuration={"delta.enableChangeDataFeed": "true"})  # fmt: skip
+    node = per_group(DeltaSource(uri, name="o"))
+    node.refresh(engine="spark")
+    write_deltalake(uri, pa.table({"id": [3], "g": [2], "a": [7]}), mode="append")
+    report = str(node.refresh(engine="spark"))
+    assert "input copy kept: the views' engine does not read the source's files" in report
+    assert node._stage is not None
+    assert "o" in node._stage.pipe.inputs
+    assert sorted(tuple(r.values()) for r in node.to_arrow().to_pylist()) == [(1, 5), (2, 13)]
+
+
+def test_a_spark_pipeline_on_a_local_session_keeps_no_copy(tmp_path):
+    """#2907: `Pipeline(engine="spark")` on a session that shares the driver's
+    filesystem holds a Delta source as its files, as the local engines do."""
+    from deltalake import write_deltalake
+
+    import sverify as sv
+    from sverify.incremental import Pipeline
+    from sverify.io import DeltaSource
+
+    uri = str(tmp_path / "o")
+    write_deltalake(uri, pa.table({"id": [1, 2], "a": [5, 6]}),
+                    configuration={"delta.enableChangeDataFeed": "true"})  # fmt: skip
+    pipe = Pipeline(sv.connect(), engine="spark")
+    o = pipe.source("o", DeltaSource(uri, name="o"))
+    big = pipe.view("big", o.filter(o.a > 5))
+    write_deltalake(uri, pa.table({"id": [3], "a": [7]}), mode="append")
+    pipe.refresh()
+    assert not pipe.inputs
+    assert isinstance(pipe.con.get("o"), Scan)
+    assert sorted(r["id"] for r in big.table.to_pyarrow().to_pylist()) == [2, 3]
+
+
+def test_the_view_s_own_session_decides(tmp_path):
+    """#2907: `SparkStore.reads` asks the session the view runs on, so a session
+    passed as the engine that does not share the driver's filesystem (Spark
+    Connect, a cluster) is not handed files it refuses, while sverify's own
+    local session is."""
+    from sverify_spark.store import SparkStore
+
+    f = tmp_path / "a.parquet"
+    pq.write_table(pa.table({"id": [1]}), f)
+    scan = Scan((str(f),), pa.schema([("id", pa.int64())]))
+    store = SparkStore()
+    assert store.reads(scan, "spark")
+    assert store.reads(scan, session())
+    cluster = type("SparkSession", (_Classic,), {"__module__": "pyspark.sql.session"})
+    for remote in (_Connect(), cluster("spark://cluster:7077")):
+        assert not store.reads(scan, remote)
