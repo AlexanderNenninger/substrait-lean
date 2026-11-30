@@ -591,6 +591,36 @@ def stated_plan(plan_json: str) -> str:
     return out
 
 
+@functools.cache
+def _shims_open(engine: str) -> bool:
+    """Does `engine`'s table leave the reference's choice at an option the
+    aggregate shims decide, so that `Rel.aggShims` may write something into its
+    plans? The options are those a profile's row proves by `Rel.AllowedI.aggShims`
+    in the checker's choices tables (`--options`), so this reads the tables, not
+    a list kept here. Without the tables, or for an engine they don't have, it
+    answers yes and `engine_plan` asks the checker."""
+    from sverify.routes import _options_json
+
+    choices = _options_json().get("choices") or {}
+    if engine not in choices or "reference" not in choices:
+        return True
+    shimmed = {
+        r.get("option")
+        for rows in choices.values()
+        for r in rows
+        if r.get("theorem") == "Rel.AllowedI.aggShims"
+    }
+
+    def at(profile: str) -> dict:
+        return {
+            (r.get("group"), r.get("option")): r.get("choice")
+            for r in choices[profile]
+            if r.get("option") in shimmed
+        }
+
+    return at(engine) != at("reference")
+
+
 @functools.lru_cache(maxsize=256)
 def engine_plan(plan_json: str, engine: str) -> str:
     """The plan `engine`'s runner runs: `plan_json` with the aggregate shims
@@ -600,7 +630,8 @@ def engine_plan(plan_json: str, engine: str) -> str:
     allows an aggregate a behaviour the reference does not, at an option the
     shims decide (`aggShimOptions`: a `SUM` or `AVG` of no values), the plan
     computes the reference's value itself, so the writer renders the native
-    aggregate. A plan without an aggregate or a window function takes no
+    aggregate. A plan without an aggregate or a window function, or on an
+    engine whose table opens none of those options (`_shims_open`), takes no
     checker call (`stated_plan`). Polars's translation reads every plan through
     here, and so does every SQL writer whose dialect sets `Dialect.engine_plan`
     (DuckDB's, Spark's; `writer_plan`, #2902).
@@ -609,7 +640,9 @@ def engine_plan(plan_json: str, engine: str) -> str:
         UnsupportedError: The checker cannot read the plan, or knows no
             engine `engine`.
     """
-    if '"aggregate"' not in plan_json and '"windowFunction"' not in plan_json:
+    if ('"aggregate"' not in plan_json and '"windowFunction"' not in plan_json) or not _shims_open(
+        engine
+    ):
         return stated_plan(plan_json)
     request = json.dumps({"engine": engine, "plan": json.loads(plan_json)})
     code, out, err = run_checker(("--write-engine",), request)
