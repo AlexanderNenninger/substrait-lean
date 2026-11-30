@@ -159,9 +159,9 @@ class Surface:
         syntax: The node classes that carry no meaning of their own (names,
             aliases, parentheses, the clauses that hold the others), read
             beside `rules`.
-        values: Whether the dialect's lift reads a value of an Ibis type: an
-            input column, a literal or any value computed from them; None
-            reads every type.
+        values: Whether the dialect's lift reads a construct, a SQLGlot node
+            class, at a signature: the Ibis types of the operands it reads and
+            of its result. None reads every one.
         coerces: Whether the dialect converts a value of the first Ibis type
             to the second where the text does not say so (C4: each such
             coercion rests on a fact); None converts as the lift's rules do.
@@ -192,7 +192,7 @@ class Surface:
     known: MutableSet[str] = dataclasses.field(default_factory=set)
     rules: Mapping[str, str] | None = None
     syntax: frozenset[str] = frozenset()
-    values: Callable[[Any], bool] | None = None
+    values: Callable[[str, Sequence[Any], Any], bool] | None = None
     coerces: Callable[[Any, Any], bool] | None = None
     orders: Callable[[Any], bool] | None = None
     case_sensitive: bool = False
@@ -389,7 +389,13 @@ def _generated(lf: _Lift, construct: str, args: Sequence[E]) -> E:
     `liftReference_refines_duckdb`, #2008). Raises `Unsupported` where the
     table refuses it, and where the dialect has no generated table (#866)."""
     semantics = _table_semantics(lf)
-    entry = lift_table().scalars[semantics][construct]
+    entry = lift_table().scalars[semantics].get(construct)
+    if entry is None:
+        raise SqlUnsupported(
+            f"{lf.surface.title} SQL has no generated lift of {construct} yet",
+            issue=866,
+            construct=f"function {construct.lower()}",
+        )
     if "refused" in entry:
         raise SqlUnsupported(
             f"{construct}: {entry['refused']}", construct=f"function {construct.lower()}"
@@ -1298,6 +1304,9 @@ class _Lift:
         try:
             outs = [self.expr(e.unalias(), scope, bound) for e in node.expressions]
             shared = self.shared
+            if distinct is not None:
+                for e in outs:
+                    self.keyed(e.type, distinct)
         finally:
             self.shared, self.shared_base = saved
         rel = _with_shared(rel, len(scope), shared)
@@ -1396,6 +1405,8 @@ class _Lift:
             self.common([E(field_ref(i), a.type), E(field_ref(i), b.type)], what)
             for i, (a, b) in enumerate(zip(lcols, rcols, strict=True))
         ]
+        for t in types:
+            self.keyed(t, node)
 
         def at_types(rel: Json, cols: list[Column]) -> Json:
             if all(_same(c.type, t) for c, t in zip(cols, types, strict=True)):
@@ -2011,6 +2022,9 @@ class _Lift:
                 construct="GROUP BY ALL",
             )
         groups = [self.expr(k, scope) for k in keys]
+        if group is not None:
+            for g in groups:
+                self.keyed(g.type, group)
         measures = [self.measure(a, scope) for a in aggs]
         parts = [p for ms, _ in measures for p in ms]
         if len(sets) == 1 and not groupings:
@@ -2541,17 +2555,25 @@ class _Lift:
                 f"{_shown(node)} is not supported yet",
                 construct=_category(node),
             )
+        operands: list[Any] = []
+
+        def sub(n: sge.Expression) -> E:
+            e = self.expr(n, scope, bound)
+            operands.append(e.type)
+            return e
+
         try:
-            return self.read(rule(self, node, lambda n: self.expr(n, scope, bound), scope), node)
+            return self.read(rule(self, node, sub, scope), node, operands)
         except Unsupported as e:
             if e.sql is None:  # the innermost node being read is the fragment (#700)
                 e.sql = _shown(node)
             raise
 
-    def read(self, e: E, node: sge.Expression) -> E:
-        """`e`, the value of `node`, where the dialect reads a value of its
-        type (`Surface.values`)."""
-        if self.surface.values is not None and not self.surface.values(e.type):
+    def read(self, e: E, node: sge.Expression, operands: Sequence[Any]) -> E:
+        """`e`, the value of `node` of operands of the types `operands`, where
+        the dialect reads the construct at that signature (`Surface.values`)."""
+        values = self.surface.values
+        if values is not None and not values(type(node).__name__, operands, e.type):
             raise SqlUnsupported(
                 f"{_shown(node)} is a {e.type}, a type {self.surface.title} SQL is not read "
                 "with yet",
@@ -2559,6 +2581,19 @@ class _Lift:
                 construct=_category(node),
             )
         return e
+
+    def keyed(self, t: Any, node: sge.Expression) -> None:
+        """Refuse a key of type `t`, of `node` (`GROUP BY`, `DISTINCT` or a set
+        operation), where the dialect does not read that construct over it
+        (`Surface.values`, with the key as the operand and the result)."""
+        values = self.surface.values
+        if values is not None and not values(type(node).__name__, [t], t):
+            raise SqlUnsupported(
+                f"{_shown(node)} compares {t} values, which {self.surface.title} SQL is not "
+                "read with yet",
+                issue=866,
+                construct=_category(node),
+            )
 
     def ordered_by(self, t: Any, node: sge.Expression) -> None:
         """Refuse an order of `t`, `node`'s, that the dialect's facts do not
