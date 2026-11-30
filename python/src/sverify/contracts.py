@@ -209,7 +209,7 @@ def _refuse_round_digits(plan: Any) -> None:
     DuckDB 2.0.1 lets the exact product decide a midpoint there, and the profile
     states 2.0.0's formula (duckdb-round-digits-3, #2825). Any frontend's plan."""
     from sverify import _plan_read
-    from sverify.sql.lowering import ROUND_MIDPOINT_DIGITS
+    from sverify.sql.lowering import rendered
 
     fns = _plan_read.function_names(plan, _Unsupported)
     # The first `round` in plan order names the refusal.
@@ -229,7 +229,7 @@ def _refuse_round_digits(plan: Any) -> None:
             continue
         lit = (args[1].get("value") or {}).get("literal") or {}
         d = next((lit[k] for k in ("i8", "i16", "i32", "i64") if k in lit), None)
-        if d is not None and int(d) in ROUND_MIDPOINT_DIGITS:
+        if d is not None and int(d) in (rendered("duckdb", "UnFn.froundTo") or ()):
             raise _Unsupported(
                 f"round(x, {d}) of a double under semantics='duckdb': DuckDB 2.0.1 rounds "
                 "a midpoint by the exact product at 1 to 22 digits, where the profile states "

@@ -1,7 +1,7 @@
 # Upgrading from 0.8 to 0.9
 
 Each breaking change of 0.9.0 has a migration note below: what to write in
-its place, with an example. [The changelog](../CHANGELOG.md)'s 0.9.0 section
+its place, with an example. [The changelog](CHANGELOG.md)'s 0.9.0 section
 lists the changes, and [Stability in 1.x](stability.md#the-python-api) states
 the rule each break follows. The last section names the engine fact or
 upstream record behind each soundness fix of 0.9.0.
@@ -337,7 +337,7 @@ sverify-dbt check . --format json
 Each soundness fix of 0.9.0 that refuses or changes a proof, with the engine
 fact or upstream record that holds its evidence. Facts are under
 [`engines/<engine>/facts/`](../engines/), upstream records under
-[`upstream/bugs/`](../upstream/bugs/).
+[`docs/upstream/bugs/`](upstream/bugs/).
 
 | Changelog entry (0.9.0) | Evidence |
 |---|---|

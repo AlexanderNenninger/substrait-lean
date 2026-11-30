@@ -10,7 +10,9 @@ from _repo import ROOT, needs_repo
 
 pytestmark = needs_repo
 
-DOCS = sorted((ROOT / "docs").glob("*.md"))
+#: The pages of `docs/`. The changelog moved there unedited (#2914): its links
+#: are relative to the root, where each release wrote it.
+DOCS = sorted(p for p in (ROOT / "docs").glob("*.md") if p.name != "CHANGELOG.md")
 
 _LINK = re.compile(r"\]\((?!https?:|mailto:|#)([^)#\s]+)(#[^)\s]*)?\)")
 _FENCE = re.compile(r"^```.*?^```", re.DOTALL | re.MULTILINE)
@@ -54,8 +56,9 @@ def test_every_anchor_into_another_page_of_the_docs_exists(page: Path):
     assert not broken, f"{page.name}: {broken}"
 
 
-#: Where the facts were before #1189: `engines/<engine>/facts/` holds them now.
-_OLD_FACTS = re.compile(r"characterization/(<engine>|\*/facts)")
+#: Where the facts, their schema and their checklist were before they moved
+#: into `engines/` (#1189 for the facts).
+_OLD_FACTS = re.compile(r"characterization/")
 
 
 def test_no_page_names_the_old_place_of_the_engine_facts():

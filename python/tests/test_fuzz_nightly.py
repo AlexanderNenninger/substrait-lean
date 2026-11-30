@@ -290,8 +290,8 @@ def test_a_rule_naming_a_closed_issue_explains_nothing(tmp_path):
 
 
 def test_rule_problems_name_bad_rules(tmp_path):
-    (tmp_path / "upstream" / "bugs").mkdir(parents=True)
-    (tmp_path / "upstream" / "bugs" / "DUCK-1.json").write_text("{}")
+    (tmp_path / "docs" / "upstream" / "bugs").mkdir(parents=True)
+    (tmp_path / "docs" / "upstream" / "bugs" / "DUCK-1.json").write_text("{}")
     rules = [
         {"kind": "k", "shape": "(", "issue": 1},
         {"kind": "k", "shape": "x", "fact": "nope"},

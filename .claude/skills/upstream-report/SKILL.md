@@ -1,18 +1,18 @@
 ---
 name: upstream-report
-description: Draft or revise an upstream bug report for an upstream bug in `upstream/bugs/<ID>.json` (SQLGlot, DuckDB, DataFusion, Spark, Polars, Ibis, delta-rs, Substrait: its tooling and spec gaps), as bullet points the author writes up in their own words, or as full text when asked. Also for community posts about a bug or proposal (forums, Discord, Reddit). Use when asked to write, polish, check or prepare a report or issue for a bug ID (e.g. "write up SG-5", "draft the DuckDB issue for DD-3", "is DF-4 ready to file?"), or to check a report against a project's contributing guide. Covers provenance, duplicate and main-branch checks, the repro script, each project's issue form, and the voice the reports are written in.
+description: Draft or revise an upstream bug report for an upstream bug in `docs/upstream/bugs/<ID>.json` (SQLGlot, DuckDB, DataFusion, Spark, Polars, Ibis, delta-rs, Substrait: its tooling and spec gaps), as bullet points the author writes up in their own words, or as full text when asked. Also for community posts about a bug or proposal (forums, Discord, Reddit). Use when asked to write, polish, check or prepare a report or issue for a bug ID (e.g. "write up SG-5", "draft the DuckDB issue for DD-3", "is DF-4 ready to file?"), or to check a report against a project's contributing guide. Covers provenance, duplicate and main-branch checks, the repro script, each project's issue form, and the voice the reports are written in.
 argument-hint: "Bug ID(s), e.g. SG-5 or DF-4 DF-10"
 ---
 
 # Upstream bug reports
 
-The upstream bugs (`upstream/bugs/<ID>.json`, one document per bug, in the format of `upstream/bug.schema.json`) record what sverify found upstream. A report turns one document into an issue the author files by hand. Reports live in `../sverify-upstream-reports/` (one `<ID>-<project>.md` per entry, repro scripts in `repros/<ID>.py`, and a `README.md` with the status of every entry). If that folder is missing, ask where to put them.
+The upstream bugs (`docs/upstream/bugs/<ID>.json`, one document per bug, in the format of `docs/upstream/bug.schema.json`) record what sverify found upstream. A report turns one document into an issue the author files by hand. Reports live in `../sverify-upstream-reports/` (one `<ID>-<project>.md` per entry, repro scripts in `repros/<ID>.py`, and a `README.md` with the status of every entry). If that folder is missing, ask where to put them.
 
 **Never file an issue, comment, or react upstream.** Draft only; the author files.
 
 ## 1. Establish what happened
 
-Read the document `upstream/bugs/<ID>.json`: `version`, `repro`, `handling`, the links in `upstream`, `issues` and `prs`, and `found_by`. That field decides how the report says the bug was found. Don't guess or embellish:
+Read the document `docs/upstream/bugs/<ID>.json`: `version`, `repro`, `handling`, the links in `upstream`, `issues` and `prs`, and `found_by`. That field decides how the report says the bug was found. Don't guess or embellish:
 
 - "sqllogictest replay", "replay", `<file>.test`: DuckDB's sqllogictest suite replayed through `python/tools/sverify_dev/slt.py`, compared against the formalization.
 - `fuzz__*.json` ledgers: the Hypothesis fuzzer (`sverify_dev/duckdb_fuzz.py`). **Only** these may be called fuzzing.
@@ -73,7 +73,7 @@ What changes the draft itself, as of 2026-11-04:
 
 ### Spec-gap proposals (#1093)
 
-A spec gap goes upstream as a proposal with the formal reading attached, so the discussion starts from a definition. [`upstream/substrait-proposals.md`](../../../upstream/substrait-proposals.md) lists the drafted proposals, what each engine does and what Sverify does, and whether each is posted. The draft (`ST-<n>-substrait.md`) has five parts, in this order, each as bullets ("Bullets, not prose" above) except the tables, diffs and cases:
+A spec gap goes upstream as a proposal with the formal reading attached, so the discussion starts from a definition. [`docs/upstream/substrait-proposals.md`](../../../docs/upstream/substrait-proposals.md) lists the drafted proposals, what each engine does and what Sverify does, and whether each is posted. The draft (`ST-<n>-substrait.md`) has five parts, in this order, each as bullets ("Bullets, not prose" above) except the tables, diffs and cases:
 
 1. **The gap**: the YAML or spec file and lines at the commit checked (re-check `main` and the latest release the day of drafting), and the question in a few bullets, with the calls and types (`subtract(inf::fp64, inf::fp64)`) or the plan (a `SortRel` field with `SORT_DIRECTION_UNSPECIFIED`) that exposes it.
 2. **What engines do**: a table from the entry's `facts` ids, DuckDB, Spark and Polars with their versions, plus engines another thread already cites. Leave out Snowflake. Leave out DataFusion, except as a recorded engine. Where an engine's docs are silent, say each cell comes from running the engine. A cell derived from a fact that did not run the exact case goes in the author's notes as such.
@@ -81,11 +81,11 @@ A spec gap goes upstream as a proposal with the formal reading attached, so the 
 4. **The proposed text as a diff**: reuse an existing option name and its values (`on_domain_error`, `overflow`, `rounding`) before inventing one, and say whether the change is breaking under Substrait's policy.
 5. **A conformance case** in Substrait's `.test` format (`func(args) [option:VALUE] = result`, as `tests/cases/arithmetic/multiply.test` writes options), or for a relation, the plan and its expected rows or rejection.
 
-Where an upstream thread already asks the question, the draft is a comment there, and adds what the thread lacks: an engine that disagrees, a case it misses. A section "For the author" ends every draft: what was not verified, the facts behind each cell, the formalization's D-number, and where the draft comes in #1093's order. When the draft is written, add a `checked` entry to `upstream/bugs/ST-<n>.json` with the commit checked, and update the row in the reports `README.md`.
+Where an upstream thread already asks the question, the draft is a comment there, and adds what the thread lacks: an engine that disagrees, a case it misses. A section "For the author" ends every draft: what was not verified, the facts behind each cell, the formalization's D-number, and where the draft comes in #1093's order. When the draft is written, add a `checked` entry to `docs/upstream/bugs/ST-<n>.json` with the commit checked, and update the row in the reports `README.md`.
 
 ## 6. Finish
 
-- Once the author has filed it, update `upstream/bugs/<ID>.json` in the repository: `status` `filed`, the link in `upstream` and `status_note`, and a new `checked` entry with the versions the report was checked on. `python -m sverify_dev.bugs` checks the document.
+- Once the author has filed it, update `docs/upstream/bugs/<ID>.json` in the repository: `status` `filed`, the link in `upstream` and `status_note`, and a new `checked` entry with the versions the report was checked on. `python -m sverify_dev.bugs` checks the document.
 - Update the reports `README.md`: the entry's row, and a "Worth a look" line for anything unverified (e.g. "may be fixed on main by #N; not tested").
 - Tell the author what still needs them: placeholders to fill, form fields to pick, anything not verified, and whether a duplicate or main-branch fix was found.
-- Keep the thread current. An entry with an open thread (`filed`, or a `duplicate`) gets a `checked` entry at least every 90 days: look at the upstream thread, record its state in `status` and `status_note` (a fix: `fixed upstream` with `fixed_in`), and add the `checked` entry with the versions. The `ledger` job warns (`sverify_dev.bugs --stale`) on a thread not checked in 90 days. `upstream/REPORT.md` ("Filed and fixed") updates on main from these fields.
+- Keep the thread current. An entry with an open thread (`filed`, or a `duplicate`) gets a `checked` entry at least every 90 days: look at the upstream thread, record its state in `status` and `status_note` (a fix: `fixed upstream` with `fixed_in`), and add the `checked` entry with the versions. The `ledger` job warns (`sverify_dev.bugs --stale`) on a thread not checked in 90 days. `docs/upstream/REPORT.md` ("Filed and fixed") updates on main from these fields.

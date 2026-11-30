@@ -202,7 +202,7 @@ checks. A `sverify.io.Sink` implements `write(change)` and optionally
 `contract()`, and sverify writes each state once, with its contract;
 `sink_from(fn)` hands the whole table to a function. `Storage` holds object
 store options and credentials by name for every table that needs them
-([Credentials](how-to-credentials.md#credentials)). [Notebook 5](../notebooks/05_pipelines_and_engines.py) of the tour walks
+([Credentials](how-to-credentials.md#credentials)). [Notebook 5](notebooks/05_pipelines_and_engines.py) of the tour walks
 through both.
 
 ## Arrow Flight

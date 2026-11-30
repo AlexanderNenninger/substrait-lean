@@ -300,7 +300,7 @@ def pytest_runtest_logreport(report: pytest.TestReport) -> None:
 
 # A moto S3 server and a bucket on it, for the tests that read or write an object
 # store. The server runs in another process: delta-rs hangs against one in this
-# process (`upstream/bugs/DL-1.json`).
+# process (`docs/upstream/bugs/DL-1.json`).
 @pytest.fixture(scope="module")
 def endpoint():
     pytest.importorskip("moto.server")

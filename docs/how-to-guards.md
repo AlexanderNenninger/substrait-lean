@@ -96,4 +96,4 @@ A constant subexpression that raises, such as `1 // 0 = 1` in a later
 evaluates a constant `when` branch once for the query, so it raises even
 where no row takes it
 ([polars-raising-constant](../engines/polars/facts/polars-raising-constant.json)).
-DuckDB 2.0.0 raised too ([DD-7](../upstream/bugs/DD-7.json), fixed in 2.0.1).
+DuckDB 2.0.0 raised too ([DD-7](upstream/bugs/DD-7.json), fixed in 2.0.1).

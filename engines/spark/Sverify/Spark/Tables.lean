@@ -44,9 +44,10 @@ def Profile.spark.table : ProfileTable where
     (none, "nan_creation", .oneOf ["NAN"]),
     (none, "float_overflow", .oneOf ["INFINITY"]),
     (none, "zero_sign", .oneOf ["ONE_ZERO"]),
-    -- Spark adds `0.0` to `atan2`'s arguments (spark-zero-sign): `atan2(-0.0, -1)` is `π`.
-    (some "fp.atan2", "zero_sign", .oneOf ["IEEE"]),
     (none, "round_zero_sign", .oneOf ["POSITIVE"]),
+    -- Spark adds `0.0` to `atan2`'s arguments (spark-zero-sign): its input zeros are one,
+    -- and `atan2(-0.0, 1)` is `+0.0`; an underflow keeps IEEE's sign (rulings 316, 318).
+    (some "fp.atan2", "round_zero_sign", .oneOf ["POSITIVE"]),
     -- `StrictMath.pow(1, ±∞)` is NaN (spark-math-domain, D40).
     (none, "pow_one_inf", .oneOf ["NAN"]),
     (none, "nan_kind", .oneOf ["IEEE"]),
@@ -144,6 +145,8 @@ def Profile.spark.obs : ObsTable := [
   (some "fp.atan2", "zero_sign", ({ ObsRow.native ["spark-zero-sign", "spark-float-power-atan2"] with
     cls := .refused }).proved "Lowering.spark_refuses"),
   (some "fp.atan2", "rounding", ({ ObsRow.native ["spark-elem-rounding"] with
+    cls := .refused }).proved "Lowering.spark_refuses"),
+  (some "fp.atan2", "round_zero_sign", ({ ObsRow.native ["spark-zero-sign"] with
     cls := .refused }).proved "Lowering.spark_refuses"),
   (some "fp.pow", "rounding", ({ ObsRow.native ["spark-elem-rounding"] with
     cls := .refused }).proved "Lowering.spark_refuses"),

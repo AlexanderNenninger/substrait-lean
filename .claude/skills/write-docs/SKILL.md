@@ -1,6 +1,6 @@
 ---
 name: write-docs
-description: Write, edit, review or audit sverify's documentation so it is accurate, consistent across pages and easy to follow. Use for any change to a README (`README*`, `*/README.md`), a page in `docs/`, a markdown cell of the tour's notebooks (`notebooks/`), or a Python docstring (Great Docs builds the API reference from them). Covers the reader and task, the document type, one home per concept, verifying claims, the voice, a fresh review and the checks before handing back. Not for the generated tables CLAUDE.md lists, or for upstream reports (`upstream-report`).
+description: Write, edit, review or audit sverify's documentation so it is accurate, consistent across pages and easy to follow. Use for any change to a README (`README*`, `*/README.md`), a page in `docs/`, a markdown cell of the tour's notebooks (`docs/notebooks/`), or a Python docstring (Great Docs builds the API reference from them). Covers the reader and task, the document type, one home per concept, verifying claims, the voice, a fresh review and the checks before handing back. Not for the generated tables CLAUDE.md lists, or for upstream reports (`upstream-report`).
 ---
 
 # Write docs
@@ -19,17 +19,17 @@ rules it applies are in three reference files:
 
 ## Scope
 
-In: the READMEs, `docs/*.md`, the tour's markdown cells (`notebooks/0*.py`)
+In: the READMEs, `docs/*.md`, the tour's markdown cells (`docs/notebooks/0*.py`)
 and docstrings, which are the API reference's source.
 
 Out:
 
 - the generated sections CLAUDE.md lists under "Generated files" (the
   coverage table, the catalogue stats, `docs/realizability.md`,
-  `upstream/REPORT.md`, `docs/ledger.md`, the replay summary). Edit their
+  `docs/upstream/REPORT.md`, `docs/ledger.md`, the replay summary). Edit their
   sources, never the output;
 - upstream bug reports and community posts: the `upstream-report` skill;
-- `CHANGELOG.md`: a feature PR adds a fragment to `changelog.d/` (its README).
+- `docs/CHANGELOG.md`: a feature PR adds a fragment to `docs/changelog.d/` (its README).
 
 ## Workflow
 
@@ -53,7 +53,7 @@ once: a new page gets its row there (`tests/test_docs_pages.py` checks it).
 Before writing a concept, find where it is already said:
 
 ```bash
-git grep -n -i "<term>" -- README.md '*/README.md' docs/ notebooks/ python/src/sverify
+git grep -n -i "<term>" -- README.md '*/README.md' docs/ docs/notebooks/ python/src/sverify
 ```
 
 Search for the synonyms too, and read `docs/README.md`'s map for the page
