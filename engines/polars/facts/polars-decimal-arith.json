@@ -216,6 +216,70 @@
         }
       ],
       "notes": "Polars 2.1.0 Python wheel, macOS arm64, Python 3.12. A decimal `SUM` is exact past 64 bits up to 38 digits, so `agg.isum`'s `overflow` row holds for decimals within the reference's sum type (`Measure.sumDigits`, at most 38 digits): there Polars gives the exact sum, and past it the reference raises."
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "decimal-divide-by-zero"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "decimal-divide-by-zero"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "decimal-mean"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "decimal-mean"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "decimal-overflow"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "decimal-overflow"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "decimal-precision-38"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "decimal-precision-38"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "decimal-result-types"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "decimal-result-types"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "decimal-rounding"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "decimal-rounding"
+        },
+        {
+          "test": "engines/polars/tests",
+          "note": "sverify's Polars tests on 2.2.0, sverify's version gate lifted for the run: 568 of 570 pass, the 2 others being test_probe_polars's checks that probes.json and probes-streaming.json are 2.1.0's; all 570 pass on 2.1.0"
+        },
+        {
+          "file": "engines/polars/probes/decimal_sum_past_i64.py",
+          "note": "run on 2.1.0 and 2.2.0: the same exact sums past 2^63, Decimal(38, 2), on both engines, but the version line"
+        }
+      ],
+      "notes": "Each probe and observation the fact cites gives on 2.2.0 what it gives on 2.1.0 (`engines/polars/probes/py-2.2.0/`, against Lean's outcomes; streaming against in-memory), but for the runs that vary from run to run on both versions."
     }
   ],
   "issues": [

@@ -36,6 +36,13 @@
         "polars": "2.1.0"
       },
       "note": "triage: repro run on 2.1.0; pola-rs/polars searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "polars": "2.2.0"
+      },
+      "note": "Polars 2.2.0: the `quantile` docstring still says it returns f64; it now adds 'A null quantile gives a null result' (#31027)."
     }
   ]
 }
