@@ -313,6 +313,16 @@ SELECT CAST(price AS BIGINT) FROM orders
 SELECT CAST(round(price) AS BIGINT) FROM orders  -- or floor(price), ceil(price)
 ```
 
+### A rerun needs a statement at every option an engine runs
+
+From 0.10, a rerun check (`reproducible=`, and a sink's default) is refused on
+an engine whose entry says nothing about what two runs give at an option the
+plan reads, where 0.9 met it on a test. The built-in engines state every
+option the [catalogue](../catalogue/INDEX.md) reads. An engine package of
+your own adds its statements to its entry, as
+[`engine_entry%`](../engines/Sverify/Engines/Entry.lean) describes; the
+refusal names the option.
+
 ## sverify-dbt
 
 ```python

@@ -294,3 +294,30 @@ def test_a_degenerate_corr_on_polars_is_open_on_reruns(con) -> None:
     problems, _ = routes.reproducibility(report, "polars", PLAN_BOUND)
     assert any("may give another kind of value" in q for q in problems), problems
     assert not routes.reproducibility(report, "duckdb", PLAN_BOUND)[0]
+
+
+def test_an_engine_without_a_profile_refuses_reruns(con) -> None:
+    """Ruling 291's Q2: an engine the checker has no profile of states nothing about what two
+    runs give, so a rerun on it is refused under every lens, the sinks' default included, with
+    one problem that names the missing profile."""
+    import json
+
+    from sverify.engine import run_checker
+
+    t = con.table("t")
+    report = sv.verify(t.group_by("k").aggregate(n=t.k.count()))
+    assert report._contract is not None
+    for lenses in (PLAN_BOUND, sv.equivalent()):
+        request = {
+            **report._contract,
+            "engines": sorted({*report._contract["engines"], "no-profile"}),
+            "rerun_lenses": lenses.checker_json(),
+        }
+        code, out, err = run_checker(("--contract",), json.dumps(request))
+        assert code in (0, 4), err
+        engine = json.loads(out)["engines"]["no-profile"]
+        assert engine["profile"] is False
+        problems = engine["rerun"]["problems"]
+        assert problems == [{"code": "rerun_unknown", "profile": False}], problems
+        words = routes._rerun_problem("no-profile", problems[0], report, lenses)
+        assert words.startswith("sverify has no profile of no-profile"), words

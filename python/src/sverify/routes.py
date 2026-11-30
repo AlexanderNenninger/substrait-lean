@@ -272,8 +272,9 @@ class Route:
     variation refines it."""
     rerun_evidence: Evidence | None = None
     """`"proved"` where every option's run-to-run variation is in the
-    tables and proved, `"tested"` where one is missing (read as exact) or
-    rests on an unproved bound; None without `reproducible`."""
+    tables and proved, `"tested"` where one rests on a test or an unproved
+    bound; None without `reproducible`. An option without a statement
+    refuses the route (`rerun_unknown`)."""
     fallbacks: tuple[str, ...] = ()
     """On Polars, the nodes of the plan's streaming plan that run on the
     in-memory engine (`sverify_polars.engine.fallback_nodes`), recorded by
@@ -1131,6 +1132,11 @@ def _rerun_problem(engine: str, p: Mapping[str, Any], report: Report, required: 
             + ("; ".join(map(str, picks)) or "a place the report does not name")
             + f", which the reference leaves open: {CLASS_PICKS}"
         )
+    if code == "rerun_unknown" and p.get("profile") is False:
+        return (
+            f"sverify has no profile of {engine}, so nothing states what two runs on it give; "
+            "run on an engine with a profile"
+        )
     where = _where(p.get("group"), p["option"])
     if code == "rerun_missed":
         return (
@@ -1142,6 +1148,12 @@ def _rerun_problem(engine: str, p: Mapping[str, Any], report: Report, required: 
             f"{where}: a rerun on {engine} may give another kind of value (NULL or NaN against "
             f"a number), which no lens absorbs{_cited(p.get('facts'))}; rule the case out with "
             "a precondition, or run on another engine"
+        )
+    if code == "rerun_unknown":
+        return (
+            f"{where}: {engine}'s engine table says nothing about what two runs give there, so "
+            "no lens is sure to be met; run on another engine, or add the statement to the "
+            "engine's entry (`RerunTable`)"
         )
     want = str(required.floats) if isinstance(required.floats, Within) else "exact doubles"
     if code == "unbounded":
