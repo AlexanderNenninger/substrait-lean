@@ -671,7 +671,7 @@ def engine_plan(plan_json: str, engine: str) -> str:
     return out
 
 
-def writer_plan(plan_json: str, dialect: Any) -> str:
+def writer_plan(plan_json: str, dialect: Any, *, stated: bool = False) -> str:
     """The plan a SQL writer for `dialect` (a `Dialect`, or an engine's name)
     takes (#2902): the checker's engine plan (`engine_plan`) where the dialect
     sets `Dialect.engine_plan` (DuckDB's, Spark's), so the shims its proofs
@@ -679,6 +679,9 @@ def writer_plan(plan_json: str, dialect: Any) -> str:
     point to a writer (`run_plan`, `run_guard_free`,
     `sverify.engines.plan.to_sql`, `Node.to_sql`, `Report.to_sql`) goes
     through this.
+
+    `stated`: the plan already states every sort key (the checker wrote it), so
+    where no shim applies it is returned as it is, without a parse.
 
     Raises:
         UnsupportedError: The checker cannot read the plan.
@@ -690,7 +693,7 @@ def writer_plan(plan_json: str, dialect: Any) -> str:
         dialect = dialect_of(dialect)
     if getattr(dialect, "engine_plan", False) and _shims_open(dialect.name):
         return engine_plan(plan_json, dialect.name)
-    return stated_plan(plan_json)
+    return plan_json if stated else stated_plan(plan_json)
 
 
 def written_plan(plan_json: str) -> str:

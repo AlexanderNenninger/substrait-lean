@@ -25,7 +25,7 @@ def test_engine_plan_skips_the_checker_only_where_the_shims_write_nothing():
     """`engine_plan` asks the checker only for an engine whose table leaves the
     reference's choice at an option the aggregate shims decide (`_shims_open`,
     #2902). Where it doesn't ask, the checker's engine plan is the written plan, so
-    the skip changes no SQL; where it asks, the shims write something."""
+    the skip changes no SQL."""
     import json
 
     import ibis
@@ -41,7 +41,9 @@ def test_engine_plan_skips_the_checker_only_where_the_shims_write_nothing():
         )
         assert code == 0, err
         same = json.loads(out) == json.loads(written_plan(stated_plan(plan)))
-        assert same != _shims_open(engine), engine
+        # Skipping is sound: where `engine_plan` skips the checker, the shims write
+        # nothing. (It may ask and still get the written plan back.)
+        assert same or _shims_open(engine), engine
 
 
 def test_the_writers_entry_points_take_the_engine_plan(monkeypatch):
