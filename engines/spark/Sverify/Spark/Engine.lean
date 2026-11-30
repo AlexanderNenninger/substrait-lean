@@ -380,7 +380,8 @@ def Spark.zeroReaders [Boxes.Ambient] : List (String × Nat) :=
     (Profile.reference.bin .fatan2 (.float FloatCode.negZero) (.float FloatCode.negOne) matches .error .domain) &&
     (Profile.reference.bin .fatan2 (.float 0) (.float FloatCode.negInf) matches .error .domain) &&
     -- `atan2(-0.0, 1)` is IEEE's `-0.0` (ruling 316), where Spark gives `+0.0`.
-    (Profile.reference.bin .fatan2 (.float FloatCode.negZero) (.float FloatCode.one) ==
-      .ok (.float FloatCode.negZero))
+    (match Profile.reference.bin .fatan2 (.float FloatCode.negZero) (.float FloatCode.one) with
+      | .ok (.float c) => c == FloatCode.negZero
+      | _ => false)
 
 end Substrait
