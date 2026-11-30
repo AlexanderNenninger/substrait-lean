@@ -1,0 +1,60 @@
+{
+  "id": "polars-struct-cast-by-name-2",
+  "engine": "polars",
+  "engine_version": "py-2.2.0",
+  "title": "A cast between struct types needs the same field names in the same order; any other target raises",
+  "area": "casts",
+  "constructs": [
+    "CAST"
+  ],
+  "settings": {
+    "engine": [
+      "in-memory",
+      "streaming"
+    ]
+  },
+  "status": "open",
+  "evidence": "probe",
+  "issues": [
+    2376
+  ],
+  "description": [
+    "On 2.2.0 a struct cast pairs fields by position and requires the target's field names in the source's order and the same number of fields, at every nesting level and inside a list. A reordered target raises `structs field name mismatch: a vs b`, whether or not a field narrows: `{a: 100000, b: 1}` to `Struct(b: Int32, a: Int32)` and to `Struct(b: Int64, a: Int64)`, a nested reorder, and `List(Struct(a: Int32, b: Int16))` to `List(Struct(b: Int32, a: Int32))`. A renamed target (`Struct(x, y)` of `(a, b)`) raises `a vs x`. A target with a field more or less raises `structs do not have the same number of fields: 2 vs 3` (`2 vs 1`). A target in the source's order casts each field: a widening succeeds, and a value that does not fit raises `conversion from i32 to i16 failed in column 'a'`.",
+    "On 2.1.0 (polars-struct-cast-by-name) Polars paired by name: a reorder took each value from the field of its name, a missing field was NULL, an extra one dropped, and a rename gave NULLs. The change is Polars #30538 ('make strict struct casts in expressions match `Series.cast`').",
+    "DuckDB pairs by name (`duckdb-struct-cast-by-name`) and Spark by position (`spark-struct-cast-by-position`); Polars 2.2.0 now refuses every target that the two would read differently."
+  ],
+  "reference": "The core's struct kind carries no field names; a struct cast is refused at 1.0 (ruling 186) and a cast of a list of structs between the same field kinds is the identity, refused by #2376.",
+  "verdict": "Polars casts a struct only to the same field names in the same order, field by field, and raises otherwise.",
+  "rows": [],
+  "supersedes": [
+    "polars-struct-cast-by-name"
+  ],
+  "provenance": [
+    {
+      "checked_at": "2026-11-30",
+      "method": "manual-repro",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "sql": "the twelve struct casts of polars-struct-cast-by-name's provenance (reorder, rename, extra and missing fields, narrowing in order and reordered, nested, Int64 reorder, same order, list of structs), in-memory and streaming",
+          "observed": "2.2.0, both engines: every reorder, rename and nested reorder raises 'structs field name mismatch'; a field more or less raises 'structs do not have the same number of fields'; the narrowing cast in order raises the i32 to i16 conversion error; the same-order cast gives [{'a': 1, 'b': 1}]. 2.1.0 paired by name: [{'b': 1, 'a': 100000}], [{'x': None, 'y': None}], [{'a': 100000, 'b': 1, 'c': None}], [{'a': 100000}]"
+        },
+        {
+          "sql": "upstream/bugs/PL-21.json's repro",
+          "observed": "2.2.0: the Int64 reorder raises 'structs field name mismatch: a vs b' as the narrowing reorder does; the Int32 cast in the source's order gives {1,2}. 2.1.0: the Int64 reorder gave {2,1}"
+        }
+      ]
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "docs",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts)",
+      "evidence": [
+        {
+          "url": "https://github.com/pola-rs/polars/releases/tag/py-2.2.0",
+          "note": "Bug fixes: 'Make strict struct casts in expressions match `Series.cast` (#30538)'"
+        }
+      ]
+    }
+  ]
+}

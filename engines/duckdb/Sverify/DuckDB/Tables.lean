@@ -139,12 +139,11 @@ def Profile.duckdb.obs : ObsTable := [
   (none, "nan_creation", (ObsRow.native ["duckdb-R15-double-arith", "duckdb-R15-double-modulus",
     "duckdb-nonfinite-aggregates"]).proved "Rel.duckdb_shim_sound"),
   -- Values are raw (D31), and the zeros are one at `=`, `<`, keys and
-  -- partitions, as the reference has them. A group's MIN, MAX and QUANTILE_DISC
-  -- return a member of the class (D31, D45); quantiles print canonical too.
-  -- DuckDB's pick among equal zeros depends on row order (duckdb-minmax-zero-sign),
-  -- so the writer prints the class's canonical value for them and for keys
-  -- (`Dialect.zero_rep`): a rerun gives the same sign. A frame's value prints
-  -- canonical, and the reference pins it until D45's window amendment.
+  -- partitions, as the reference has them. MIN, MAX and QUANTILE_DISC return a
+  -- member of the class (D31, D45), and so do keys (`IsReps`): DuckDB's pick among
+  -- equal zeros depends on row order (duckdb-minmax-zero-sign), so a rerun gives the
+  -- same zero up to its sign there (`Profile.duckdb.reruns`). Arithmetic is IEEE's per
+  -- row, on every run.
   (none, "zero_sign", ({ ObsRow.native ["duckdb-R14", "duckdb-float-signs", "duckdb-minmax-zero-sign"] with
     rerun := some Obs.exact,
     rerunEvidence := .probed ["duckdb-minmax-zero-sign", "duckdb-R14", "duckdb-float-signs"] }).tracking 1985),
@@ -172,7 +171,12 @@ def Profile.duckdb.obs : ObsTable := [
   (some "agg.fsum", "rounding", ObsRow.fsumRounding
     ["duckdb-float-ieee", "duckdb-sum-double", "duckdb-avg-double"]
     "Each addition rounds to nearest, ties to even (duckdb-float-ieee); the sum is sequential runs merged in any tree, with a constant run as one fl(k · x) (duckdb-sum-double), and AVG divides it once by the count (duckdb-avg-double): StdModel.TreeSum (its const case) and fl(s / n), which epsilon_sum_cr and epsilon_avg_cr bound for any rounding to nearest."),
-  (none, "avg_int_result", (ObsRow.native ["duckdb-R6"]).tracking 1985),
+  -- The writer's `int_avg`, `SUM // COUNT` over a HUGEINT sum (ruling 329, R3'):
+  -- DuckDB's own `avg` of integers is a `DOUBLE` (duckdb-avg-int).
+  (none, "avg_int_result",
+    (ObsRow.shimmed "int_avg" ["duckdb-avg-int",
+      "../engines/duckdb/tests/test_duckdb_int_avg.py::test_the_integer_mean_is_the_references"]).proved
+      "Shim.avg_trunc"),
   (none, "empty_group_aggregates", (ObsRow.native ["duckdb-sum-double", "duckdb-avg-int"]).tracking 1985),
   -- The printer writes every key's placement (`NULLS FIRST`/`LAST`).
   (none, "null_order", (ObsRow.shimmed "null_order" ["duckdb-F2"]).proved "Shim.null_order"),
@@ -243,6 +247,8 @@ def Profile.duckdb.obs : ObsTable := [
 /-- What reruns give at the options a plan may read without an observation row here
 (ruling 291): each a function of each row's values, or a fixed choice, as its fact pins. -/
 def Profile.duckdb.reruns : RerunTable := [
+  rerunOneZeroOn (some "agg.order") "zero_sign" ["duckdb-minmax-zero-sign"],
+  rerunOneZeroOn (some "rel.keys") "zero_sign" ["duckdb-minmax-zero-sign"],
   rerunExactOn (some "time.arith") "date_range" ["duckdb-date-range"],
   rerunExactOn (some "time.arith") "time_interval_months" ["duckdb-time-plus-interval"],
   rerunExactOn (some "dec.arith") "decimal_rescale" ["duckdb-decimal-arith"],
@@ -274,7 +280,8 @@ def Profile.duckdb.shimCosts : List (String × ShimCost) :=
   [("MIN % -1 written out", .expression),
    ("ORDER BY the keys", .sort), ("nan_through", .expression), ("quantile_guard", .expression),
    ("null_order", .argument), ("list_lt", .expression), ("log(b, x) domain guard", .expression),
-   ("integer power as checked products", .expression), ("trunc before the cast", .expression)]
+   ("integer power as checked products", .expression), ("trunc before the cast", .expression),
+   ("int_avg", .expression)]
 
 /-- The table's test against the core (`ProfileTable.leB`), decided once in
 the kernel for every setting. -/

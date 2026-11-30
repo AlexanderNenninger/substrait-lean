@@ -1,0 +1,13 @@
+{
+  "id": "F332",
+  "date": "2026-11-30",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "Polars 2.2 profile (#2900): string_positions becomes ZERO_BASED_CHARS (still open; ZERO_BASED_BYTES leaves the core catalogue); list and struct order at list.order and agg.order narrows to LEAST; streaming cum_sum in blocks is within TREE, no change; Polars's agg.var drops nan_through after a differential test. The profile describes 2.2 alone and the 2.1 facts stay as history.",
+  "issues": [
+    2900
+  ],
+  "source": "fable-ruling-332-polars-2-2-profile.md",
+  "note": "From the facts recorded in #2903."
+}

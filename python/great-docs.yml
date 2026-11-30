@@ -1,4 +1,4 @@
-# Great Docs configuration for the sverify API reference (`uv run poe docs`).
+# Great Docs configuration for the sverify API reference (`poe docs-build`).
 # See https://posit-dev.github.io/great-docs/user-guide/03-configuration.html
 #
 # The landing page is this directory's README.md (the PyPI page). The notebook
@@ -305,7 +305,7 @@ skill:
       file: src/sverify/skills/sverify-patterns/SKILL.md
 
 # Pages beyond the API reference, written before each build by
-# `scripts/docs_pages.py` (`poe docs` runs it) into directories git ignores:
+# `scripts/ci/docs_pages.py` (`poe docs-build` runs it) into directories git ignores:
 # the on-ramp (`docs/getting-started.md`, at `examples/examples.html`); the reference pages (what a plan
 # means, what 1.x keeps) and the design pages of `docs/`, by the kinds
 # `docs/README.md` maps, without the pages for contributors; and the ledgers, rendered from their

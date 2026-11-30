@@ -128,6 +128,17 @@
           "note": "`test_trigonometric` against numpy with tolerance (eager)"
         }
       ]
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "manual-repro",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "note": "the repros of this fact's earlier provenance, rerun on 2.1.0 and on 2.2.0 by one script, in memory and streaming where the fact says so"
+        }
+      ],
+      "notes": "The same on both versions. Not covered by the fact, on both versions: `x ** pl.col('n')` with a column exponent is `powf` in memory (`1.7975193975534105 ** 7` gives 60.63384367862501) and the repeated product on the streaming engine (60.63384367862499); on a 4-row frame the in-memory engine gave the product too when the exponent column was the constant 7.0."
     }
   ]
 }

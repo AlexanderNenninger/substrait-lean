@@ -170,4 +170,97 @@ theorem Rel.Refines.fetch {q r : Rel} (h : q.Refines cat r) (off : Nat) (cnt : O
     (Rel.fetch q off cnt).Refines cat (.fetch r off cnt) :=
   Rel.refines_iff.2 fun _ ⟨i, hi, he⟩ => ⟨i, Rel.refines_iff.1 h i hi, he⟩
 
+/-! ## A subplan read from a table that holds one of its results (#2792) -/
+
+/-- Whether `r` is a read of `t`. -/
+def Rel.isReadOf (t : String) : Rel → Bool
+  | .read u => u == t
+  | _ => false
+
+omit [Boxes.Ambient] in
+theorem Rel.eq_read_of_isReadOf {t : String} {r : Rel} (h : r.isReadOf t = true) :
+    r = .read t := by
+  cases r <;> simp_all [Rel.isReadOf]
+
+/-- **Every read of `t` in `r` is the direct input of an aggregate**, which
+reads its input in any order (`aggAllowed_perm`). A table holding one
+allowed result of a subplan, in any order, then stands for the subplan
+(`Rel.allowed_substRead`). A `FETCH`, a window or an `ORDER BY` reads its
+input's order, so a read of `t` below one is not covered (ruling 307). -/
+def Rel.readsUnordered (t : String) : Rel → Bool
+  | .read u => u != t
+  | .values _ _ => true
+  | .aggregate r _ _ => r.isReadOf t || r.readsUnordered t
+  | .filter r _ | .project r _ | .emit r _ | .fetch r _ _ | .window r _ _ _ | .orderBy r _
+  | .distinct r | .unnest r _ => r.readsUnordered t
+  | .cross a b | .join a b _ _ | .unionAll a b | .semi a b _ _ =>
+    a.readsUnordered t && b.readsUnordered t
+
+omit [Boxes.Ambient] in
+/-- Where `r` reads `t` only below aggregates, replacing those reads keeps its arity. -/
+theorem Rel.arity_substRead {t : String} {sub : Rel} {tb : Table} :
+    ∀ {r : Rel}, r.readsUnordered t = true →
+      (r.substRead t sub).arity cat = r.arity (fun u => if u = t then tb else cat u)
+  | .read u, h => by
+    have hu : u ≠ t := by simpa [Rel.readsUnordered] using h
+    simp [Rel.substRead, Rel.arity, hu]
+  | .values _ _, _ | .emit _ _, _ | .aggregate _ _ _, _ => rfl
+  | .filter r _, h | .fetch r _ _, h | .orderBy r _, h | .distinct r, h | .unnest r _, h =>
+    arity_substRead (sub := sub) (tb := tb) (r := r) h
+  | .project r _, h | .window r _ _ _, h => by
+    show (r.substRead t sub).arity cat + _ = r.arity _ + _
+    rw [arity_substRead (sub := sub) (tb := tb) (r := r) h]
+  | .cross a b, h | .join a b _ _, h => by
+    simp only [Rel.readsUnordered, Bool.and_eq_true] at h
+    show (a.substRead t sub).arity cat + (b.substRead t sub).arity cat = a.arity _ + b.arity _
+    rw [arity_substRead (sub := sub) (tb := tb) h.1, arity_substRead (sub := sub) (tb := tb) h.2]
+  | .unionAll a b, h | .semi a b _ _, h => by
+    simp only [Rel.readsUnordered, Bool.and_eq_true] at h
+    show (a.substRead t sub).arity cat = a.arity _
+    exact arity_substRead (sub := sub) (tb := tb) h.1
+
+/-- **A table holding an allowed result of a subplan can stand for it** below
+aggregates (#2792): if `tb`'s rows are a result `sub` allows, every result
+`r` allows over the catalog where `t` is `tb` is one that `r` with `sub` in
+place of each read of `t` allows. An aggregate reads its input in any order,
+so one allowed result of `sub`, read twice (by a run and by its margin check),
+is one value of the aggregate's input to both. -/
+theorem Rel.allowed_substRead {t : String} {sub : Rel} {tb : Table}
+    (hsub : sub.Allowed cat tb.rows) :
+    ∀ {r : Rel}, r.readsUnordered t = true → ∀ {out : Relation},
+      r.Allowed (fun u => if u = t then tb else cat u) out → (r.substRead t sub).Allowed cat out
+  | .read u, h, _, ho => by
+    have hu : u ≠ t := by simpa [Rel.readsUnordered] using h
+    simpa [Rel.substRead, Rel.Allowed, hu] using ho
+  | .values _ _, _, _, ho => ho
+  | .aggregate r gs ms, h, _, ⟨i, hi, o, hp, ha⟩ => by
+    simp only [Rel.readsUnordered, Bool.or_eq_true] at h
+    rcases h with hr | hr
+    · obtain rfl := Rel.eq_read_of_isReadOf hr
+      have hi' : i.Perm tb.rows := by simpa [Rel.Allowed] using hi
+      have e : (Rel.aggregate (.read t) gs ms).substRead t sub = .aggregate sub gs ms := by
+        simp [Rel.substRead]
+      rw [e]
+      exact ⟨tb.rows, hsub, o, hp, aggAllowed_perm ha hi'⟩
+    · exact ⟨i, allowed_substRead hsub hr hi, o, hp, ha⟩
+  | .filter r _, h, _, ⟨i, hi, he⟩ | .project r _, h, _, ⟨i, hi, he⟩
+  | .emit r _, h, _, ⟨i, hi, he⟩ | .fetch r _ _, h, _, ⟨i, hi, he⟩
+  | .orderBy r _, h, _, ⟨i, hi, he⟩ | .distinct r, h, _, ⟨i, hi, he⟩
+  | .unnest r _, h, _, ⟨i, hi, he⟩ | .window r _ _ _, h, _, ⟨i, hi, he⟩ =>
+    ⟨i, allowed_substRead hsub (r := r) h hi, he⟩
+  | .cross a b, h, _, ⟨x, y, hx, hy, hp⟩ | .unionAll a b, h, _, ⟨x, y, hx, hy, hp⟩
+  | .semi a b _ _, h, _, ⟨x, y, hx, hy, hp⟩ => by
+    simp only [Rel.readsUnordered, Bool.and_eq_true] at h
+    exact ⟨x, y, allowed_substRead hsub h.1 hx, allowed_substRead hsub h.2 hy, hp⟩
+  | .join a b ty _, h, _, ho => by
+    simp only [Rel.readsUnordered, Bool.and_eq_true] at h
+    cases ty with
+    | inner =>
+      obtain ⟨x, y, hx, hy, hp⟩ := ho
+      exact ⟨x, y, allowed_substRead hsub h.1 hx, allowed_substRead hsub h.2 hy, hp⟩
+    | left =>
+      obtain ⟨x, y, hx, hy, hp⟩ := ho
+      refine ⟨x, y, allowed_substRead hsub h.1 hx, allowed_substRead hsub h.2 hy, ?_⟩
+      rw [Rel.arity_substRead (sub := sub) (tb := tb) h.2]; exact hp
+
 end Substrait

@@ -10,8 +10,6 @@ own shims are in its module (`engines/polars/Sverify/Polars/Shims.lean`,
 `engines/spark/Sverify/Spark/Shims.lean`, DuckDB's lowering); its rows cite these
 where its shim is one of them.
 
-* `one_zero`: `-0.0` as `0.0` (Polars's `one_zero`; the DuckDB and Spark
-  writers print raw values, D31).
 * `null_order`: each key's NULL placement written (`nullsLast`, `sortWith`).
 * `sum_empty_null`: an exact integer `SUM`, NULL for no values (Polars's
   `sum_empty_null`, Spark's `int_sum_decimal`).
@@ -26,38 +24,6 @@ namespace Substrait.Shim
 variable [Boxes.Ambient]
 
 open FloatCode
-
-/-! ## Zeros: `zero_sign` = `ONE_ZERO` -/
-
-/-- `one_zero`: `-0.0` as `0.0`, on the full set of codes
-(`FloatFormat.negZero`, #444 step 1b). An engine that compares IEEE doubles,
-where `-0.0 = 0.0`, writes it as Polars's `one_zero` (polars-zero-sign-streaming); the
-DuckDB and Spark writers print no canon (D31, #1461). -/
-def oneZero (c : Int) : Int := if c = 0 ∨ c = FloatCode.negZero then 0 else c
-
-omit [Boxes.Ambient] in
-/-- **`Shim.one_zero`**: the shim is `canon` on every code but the negative
-NaN, whose sign an engine may keep (`nan_kind`, refines up to `canon`, B2);
-so the keys it groups, deduplicates and joins on are the reference's codes. -/
-theorem one_zero {c : Int} (h : c ≠ FloatCode.negNan) : oneZero c = FloatCode.canon c := by
-  unfold oneZero
-  have hz := fp64.negZero_ne_negNan
-  by_cases h0 : c = 0
-  · subst h0; simp [FloatCode.canon_zero]
-  · by_cases hn : c = FloatCode.negZero
-    · subst hn; simp [fp64.canon_negZero]
-    · simp only [h0, hn, or_self, ite_false]
-      exact (fp64.canon_eq_self ⟨hn, h⟩).symm
-
-omit [Boxes.Ambient] in
-theorem one_zero_isRef {c : Int} (h : FloatCode.IsRef c ∨ c = FloatCode.negZero) :
-    FloatCode.IsRef (oneZero c) := by
-  have hne : c ≠ FloatCode.negNan := by
-    rcases h with h | h
-    · intro e; subst e; exact fp64.not_isRef_negNan h
-    · intro e; exact fp64.negZero_ne_negNan (h.symm.trans e)
-  rw [one_zero hne]
-  exact fp64.isRef_canon_of_isRef_or (h.elim .inl fun e => .inr (.inl e))
 
 /-! ## Aggregates: `empty_group_aggregates` and `avg_int_result` -/
 

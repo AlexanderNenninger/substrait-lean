@@ -102,6 +102,7 @@ import Sverify.Spark.Shims
 import Sverify.Spark.Profile
 import Sverify.Spark.Tables
 import Sverify.Spark.Engine
+import Sverify.Spark.Lift
 import Sverify.Substrait.Profile
 import Sverify.Engines.Transfer
 import SubstraitLean.Obligations

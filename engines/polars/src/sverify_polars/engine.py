@@ -25,7 +25,9 @@ Semantics are pinned to `Rel.eval` rather than left to Polars:
   sort keys use a key with that order (`_float_key`: the one zero and the
   one positive NaN, which Polars orders and compares that way). Values stay
   raw (D31, #1461): a read and a scalar result keep `-0.0`, so `cot(-0.0)` is
-  `-inf`; only a sum or difference gets IEEE's zero sign (`shims.ieee_zero_sum`).
+  `-inf`. A sum, difference or power of zeros gives Polars's zero, a member of
+  the class (D47 rule 1, as amended): Polars's literal kernels and morsels pick
+  it (polars-zero-add, polars-zero-sign-streaming).
 * Integers are unbounded in Lean. Columns are widened to `Int64` on read.
   `+`, `-` and `*` of `Int64` run natively, and a guard on 128 bits raises
   `IntegerOverflow` where Polars would wrap. Division and remainder truncate
@@ -267,9 +269,6 @@ def col(i: int) -> str:
 
 
 # --- Doubles: one zero, one NaN ---------------------------------------------
-
-
-canon = shims.one_zero
 
 
 def _float_key(e: pl.Expr) -> pl.Expr:
@@ -1877,13 +1876,12 @@ class Exprs:
                     "% of doubles on Polars: Polars's % floors (polars-double-modulus), "
                     "where the reference's truncates as C's fmod; run it on DuckDB or Spark"
                 )
-            # Polars rewrites `0.0 - x` as `-x` and `x + 0.0` as `x` on a morsel
-            # of two rows or more (polars-zero-sign-streaming): a sum or difference gets
-            # IEEE's zero sign by a shim.
-            ops = {"add": shims.ieee_zero_sum(x + y, x, y, False),
-                   "subtract": shims.ieee_zero_sum(x - y, x, y, True), "multiply": x * y,
+            # Polars rewrites `0.0 - x` as `-x` and `x + 0.0` as `x` on a morsel of
+            # two rows or more (polars-zero-sign-streaming), and `x ** 0.5` as
+            # `sqrt(x)`: a zero result is a member of IEEE's class (D47 rule 1).
+            ops = {"add": x + y, "subtract": x - y, "multiply": x * y,
                    "divide": fdiv(x, y), "divide_ieee": fdiv(x, y),
-                   "power": shims.ieee_zero_power(x.pow(y), x, y)}  # fmt: skip
+                   "power": x.pow(y)}  # fmt: skip
             nan = issue(nan_case(name, x, y), DomainError, f"{name} would make a NaN")
             inf = (
                 issue(shims.makes_infinite(ops[name], x, y) & y.ne(0.0), InfiniteResult,
@@ -2466,11 +2464,10 @@ class Measure:
                    "bit_xor": v.bitwise_xor()}[self.fn]  # fmt: skip
             return NativeAgg({name: shims.sum_empty_null(agg, v)}, r)
         if self.fn == "fmin":
-            # NaN is the greatest double and there is one zero; Polars's
-            # `min` skips NaN and keeps either zero (polars-min-max-nan,
-            # polars-min-max-zero). The shims read the aggregated columns, so
-            # `unique` stays the last step before the reduction.
-            return NativeAgg({name: v.min()}, shims.min_ignore_nan(r))
+            # NaN is the greatest double; Polars's `min` skips NaN and keeps
+            # either zero, a member of the class (polars-min-max-nan,
+            # polars-min-max-zero, `Polars.min_ignore_nan`).
+            return NativeAgg({name: v.min()}, r)
         if self.fn == "fmax":
             # Whether the group holds a NaN does not depend on `DISTINCT`.
             nan = f"{name}_nan"
@@ -2849,9 +2846,8 @@ class Windows:
         if f.agg in ("sum", "iavg"):
             s = self.total(v.cast(pl.Int128).fill_null(0), fr)
             if f.agg == "iavg":
-                # `AggFn.iavg`: the exact mean, truncated toward zero (#209).
-                q = s.abs() // n
-                return pl.when(some).then(pl.when(s >= 0).then(q).otherwise(i128(0) - q))
+                # `AggFn.iavg`: the exact mean, truncated toward zero (#209), as a group's.
+                return shims.int_mean(s, n)
             leaves = some & ((s < I64_MIN) | (s > I64_MAX))
             self.issues.append(issue(leaves, SumOverflow, "SUM leaves 64 bits"))
             return pl.when(some & ~leaves).then(s)
@@ -2865,10 +2861,9 @@ class Windows:
             odd = self.total((x.is_infinite() | x.is_nan()).fill_null(False).cast(pl.Int64), fr)
             self.issues.append(issue(some & (odd == 0) & s.is_infinite(), InfiniteAggregate,
                                      f"{f.agg} overflows to infinity"))  # fmt: skip
-            # Polars returns a one-row frame's `-0.0` as its sum, where the reference's
-            # correctly rounded sum of an exact zero is `0.0` (ruling 285, #2587): one
-            # zero, as the grouped `float_sum` (`Shim.one_zero`).
-            return pl.when(some).then(shims.one_zero(s if f.agg == "fsum" else s / n))
+            # A one-row frame's `-0.0` is its sum, a member of the class of the
+            # reference's `0.0` (polars-sum-negative-zero, D47 rule 1).
+            return pl.when(some).then(s if f.agg == "fsum" else s / n)
         if f.agg in _WINDOW_VARS or f.agg == "concat":
             # A frame that grows with its partition holds quadratically many
             # values: for a variance, against one value per row; for
@@ -2885,12 +2880,15 @@ class Windows:
                         None, sep=f.sep)  # fmt: skip
             return self.framewise(x, fr, m)
         if f.agg in ("fmin", "fmax"):
-            # By the codes' order: NaN above every double, and one zero.
-            nan = self.total(v.is_nan().fill_null(False).cast(pl.Int64), fr)
-            r = self.fold(canon(v).fill_nan(None), fr, f.agg[1:])
+            # By the codes' order: NaN above every double; of two zeros, either
+            # (ruling 301). The fold skips NaN, as Polars's `min` and `max` do:
+            # `MIN` is NaN only where every value is, and `MAX` reads the
+            # group's shim.
+            r = self.fold(v.fill_nan(None), fr, f.agg[1:])
             if f.agg == "fmin":
-                return pl.when(some).then(pl.when(r.is_null()).then(math.nan).otherwise(r))
-            return pl.when(some).then(pl.when(nan > 0).then(math.nan).otherwise(r))
+                return pl.when(some).then(r.fill_null(math.nan))
+            nan = self.total(v.is_nan().fill_null(False).cast(pl.Int64), fr)
+            return pl.when(some).then(shims.max_nan_greatest(r, nan > 0))
         # `MIN`, `MAX` (`pickFold`): equal values are the same value here.
         return self.fold(v, fr, f.agg)
 
@@ -3327,14 +3325,7 @@ class Translator:
         multiset = not self.sequence
         lf = lf.with_columns(
             [ordered(g.expr, g.dtype).alias(k) for g, k in zip(groups, keys, strict=True)]
-            + (
-                []
-                if multiset
-                else [
-                    (canon(g.expr) if g.dtype == pl.Float64 else g.expr).alias(f"__sv_v{k}")
-                    for k, g in enumerate(groups)
-                ]
-            )
+            + ([] if multiset else [g.expr.alias(f"__sv_v{k}") for k, g in enumerate(groups)])
             + [m.values.alias(f"__sv_m{j}") for j, m in enumerate(ms)]
             + [
                 ordered(key.expr, key.dtype).alias(f"__sv_m{j}_k{i}")
@@ -3406,7 +3397,7 @@ class Translator:
     def distinct(lf: pl.LazyFrame, dtypes: list[DType]) -> Frame:
         """`dedup`: the first of each set of equal rows, in order. Under
         `rows="multiset"` too: on homelab `keep="any"` without the order was
-        slower (`scripts/bench_ordinal.py`)."""
+        slower (`scripts/bench/bench_ordinal.py`)."""
         n = len(dtypes)
         keys = [f"__sv_key{i}" for i in range(n)]
         return (

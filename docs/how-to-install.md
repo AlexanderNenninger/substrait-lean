@@ -43,7 +43,7 @@ links it.
 `delta`, `iceberg` and `duckdb` extras on a slim Python, for CI and for
 refreshes run as in-cloud jobs. No registry publishes it yet
 ([#770](https://github.com/AlexanderNenninger/substrait-lean/issues/770)), so
-build it from a release, with the dependency versions of `python/uv.lock`:
+build it from a release, with the dependency versions of `uv.lock`:
 
 ```bash
 # skip: builds a container image on the reader's machine

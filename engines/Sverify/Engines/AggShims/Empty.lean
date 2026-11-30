@@ -42,8 +42,8 @@ variable {t : ProfileTable}
 
 /-- `empty_group_aggregates`' scope, read without unfolding `optionScope`'s
 other cases. -/
-theorem optionScope_empty (c : Ctor) (args : List Value) :
-    optionScope "empty_group_aggregates" c args =
+theorem optionScope_empty (c : Ctor) (args : List Value) (q : Option Nat) :
+    optionScope "empty_group_aggregates" c args q =
       ((match c with | .agg _ => true | _ => false) && args.isEmpty) := rfl
 
 omit [Boxes.Ambient] in
@@ -76,8 +76,8 @@ theorem Impl.Within.refAt {I : Impl} (h : I.Within t) : I.Within (t.refAt emptyO
 
 /-- An aggregate of some values is no extra of `t.refAt emptyOptions` beyond
 `t`'s: `empty_group_aggregates`'s scope is no values. -/
-theorem AggExtra.refAt_of_ne_nil {f : AggFn} {vs : List Value} (hv : vs ≠ []) :
-    AggExtra t f vs → AggExtra (t.refAt emptyOptions) f vs := by
+theorem AggExtra.refAt_of_ne_nil {f : AggFn} {q : Option Nat} {vs : List Value} (hv : vs ≠ []) :
+    AggExtra t f q vs → AggExtra (t.refAt emptyOptions) f q vs := by
   rintro ⟨r, hr, os, hos, o, ho, hi, ⟨b, hb, hn⟩, hs⟩
   have hno : o ∉ emptyOptions := by
     intro hm

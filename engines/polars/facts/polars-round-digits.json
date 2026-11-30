@@ -3,7 +3,7 @@
   "engine": "polars",
   "engine_version": "py-2.1.0",
   "title": "`round(d)`: `op(x · 10ᵈ) / 10ᵈ`, no negative `d`",
-  "verdict": "matches the reference for 0 ≤ d ≤ 32 and d ≥ 326 and at a few d between; differs where `powi(10, d)` is not `pow(10, d)`; `d < 0` refused",
+  "verdict": "matches the reference for 0 ≤ d ≤ 22, where 10^d is exact, and d ≥ 326; between, it agrees where `powi(10, d)` is `pow(10, d)`, which depends on the platform (to 32 on macOS arm64, not at 23 on Linux x86-64); `d < 0` refused",
   "area": "doubles",
   "options": [
     "rounding"
@@ -26,7 +26,7 @@
     "The `round` docs say the `half_` modes round to the nearest rounded value, which `round(2.675, 2) = 2.68` contradicts: PL-9. The docs are silent on a negative `decimals` and on `d ≥ 326` returning the input: a docs gap.",
     "No upstream test pins this; it may change between versions.",
     "A negative value that rounds to zero keeps its sign: `round(-0.04, 1)` is `-0.0`.",
-    "Past `d = 22`: Polars multiplies by `10.0.powi(d)`, a square-and-multiply product, where the reference takes C's `pow(10, d)`. The two agree for `d ≤ 32` and at a few larger `d` (35, 36, 38, 40–44, 46–48, 50–56, 60–63, 69, 93), and there Polars's `round` is the reference's on every input probed. Elsewhere below 300 they differ in the last bit, and so does the rounding of some inputs (`round(2.675, 33)` is 2.675, the reference's 2.6749999999999994). From 300 to 325 the split multiplier differs on small values, and from 326 both return the input."
+    "Past `d = 22`: Polars multiplies by `10.0.powi(d)`, a square-and-multiply product, where the reference takes C's `pow(10, d)`. On macOS arm64 the two agree for `d ≤ 32` and at a few larger `d` (35, 36, 38, 40–44, 46–48, 50–56, 60–63, 69, 93); on Linux x86-64 they differ already at `d = 23` (`round(-0.4, 23)`), and there Polars's `round` is the reference's on every input probed. Elsewhere below 300 they differ in the last bit, and so does the rounding of some inputs (`round(2.675, 33)` is 2.675, the reference's 2.6749999999999994). From 300 to 325 the split multiplier differs on small values, and from 326 both return the input."
   ],
   "reference": "`round` to `d` digits (#335), `TIE_AWAY_FROM_ZERO`, with negative digits. On the probe's edge cases at `d` = 1, 2, 16, 308, 309, 400 Polars and the reference agree; on the wider inputs of `round_digits_range.py` they agree for `0 ≤ d ≤ 32` and `d ≥ 326`, and differ at 308 and 309, among others.",
   "status": "open",
@@ -189,6 +189,96 @@
       "notes": [
         "Polars 2.1.0 (Python), macOS arm64. The reference is computed in the script as Lean computes FloatCode.roundTo (C's pow and round on IEEE doubles), checked first against roundTo's 15 #guards."
       ]
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "engine-test",
+      "checked_by": "CI outside-repo job on PR #2891 (Linux x86-64), session templates-opus (#2586)",
+      "evidence": [
+        {
+          "url": "https://github.com/AlexanderNenninger/substrait-lean/pull/2891",
+          "note": "test_round_digits_is_round_to[23]: Polars's round(-0.4, 23) is -0.4 on Linux x86-64, where the reference (C's pow(10, 23) and round) gives -0.4000000000000001; the same test passes on macOS arm64. Past d = 22, where 10^d stops being an exact double, powi and pow agree or not by platform."
+        }
+      ],
+      "notes": [
+        "Polars 2.1.0 (Python), Linux x86-64, GitHub Actions."
+      ]
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "Float64.round(1)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "Float64.round(1)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "Float64.round(16)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "Float64.round(16)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "Float64.round(2)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "Float64.round(2)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "Float64.round(308)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "Float64.round(308)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "Float64.round(309)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "Float64.round(309)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "Float64.round(400)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "Float64.round(400)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "round-digits-negative"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "round-digits-negative"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "round-digits-ties"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "round-digits-ties"
+        },
+        {
+          "file": "engines/polars/probes/round_digits_range.py",
+          "note": "run on 2.1.0 and 2.2.0: the same output but the version line"
+        }
+      ],
+      "notes": "Each probe and observation the fact cites gives on 2.2.0 what it gives on 2.1.0 (`engines/polars/probes/py-2.2.0/`, against Lean's outcomes; streaming against in-memory), but for the runs that vary from run to run on both versions."
     }
   ],
   "issues": [

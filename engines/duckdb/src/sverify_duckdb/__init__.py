@@ -47,6 +47,7 @@ from sverify._unsupported import MIN_MOD_GUARD, RANGE_GUARD
 from sverify._weighted import WEIGHT, _same_rows
 from sverify.profiles import Finite, ProfilePlugin, Setting, SQLFrontEnd
 from sverify_duckdb.declared import refuse_base_table
+from sverify_duckdb.scan import duckdb_types
 
 if TYPE_CHECKING:
     import duckdb
@@ -299,6 +300,27 @@ class DuckDBStore(Store[Any]):
         cols = ", ".join(f"s.{_q(c)}" for c in z.schema.names if c != WEIGHT)
         sql = f"SELECT {cols} FROM {z.ref} s, range(s.{_q(WEIGHT)})"
         return self._sql(sql, kind="VIEW", reads=(z,))
+
+    def prune(self, rows: pa.Table, keep: frozenset[str]) -> pa.Table:
+        """`rows` with only the columns `keep` (and `WEIGHT`): a NULL column
+        would still take its width in DuckDB's tables (#1329)."""
+        return rows.select([c for c in rows.schema.names if c in keep or c == WEIGHT])
+
+    def widen(self, rows: pa.Table | Resident, schema: pa.Schema) -> pa.Table | Resident:
+        """A view of `rows` with every column of `schema`, those it lacks as
+        typed NULLs, so plans read the table's own columns (`Rel.pruneRead`)."""
+        if not isinstance(rows, Resident):
+            return super().widen(rows, schema)
+        with DuckDBStore._lock:
+            if DuckDBStore._db is None:
+                DuckDBStore._db = _duckdb.cursor()
+            types = duckdb_types(DuckDBStore._db, schema)
+        have = set(rows.schema.names)
+        cols = ", ".join(
+            f"s.{_q(f.name)}" if f.name in have else f"CAST(NULL AS {t}) AS {_q(f.name)}"
+            for f, t in zip(schema, types, strict=True)
+        )
+        return self._sql(f"SELECT {cols} FROM {rows.ref} s", kind="VIEW", reads=(rows,))
 
     def copy(self, z: Resident) -> Resident:
         """A new table with the rows of `z`."""

@@ -24,15 +24,6 @@ only: the plan that runs stays the LEFT JOIN.
 
 namespace Substrait
 
-theorem Forall2.mem_left' {α β : Type} {R : α → β → Prop} :
-    ∀ {l : List α} {l' : List β}, Forall2 R l l' → ∀ {a : α}, a ∈ l → ∃ b ∈ l', R a b
-  | _, _, .nil, _, h => by simp at h
-  | _, _, .cons hab t, _, h => by
-    rcases List.mem_cons.mp h with rfl | h
-    · exact ⟨_, List.mem_cons_self .., hab⟩
-    · obtain ⟨b, hb, hr⟩ := Forall2.mem_left' t h
-      exact ⟨b, List.mem_cons_of_mem _ hb, hr⟩
-
 variable [Boxes.Ambient]
 
 /-- `Rel.origin`, for the plans whose every allowed result keeps a column's
@@ -209,7 +200,7 @@ theorem Rel.cover_sound_all {cat : Catalog} (hcat : cat.WF) :
           simp only [hne, Bool.false_eq_true, ↓reduceIte] at hagg
           obtain ⟨ks, hks, hf⟩ := hagg
           obtain ⟨k, hk, hkc⟩ := hks.2.2 (groupKey gs z) (List.mem_map_of_mem hz)
-          obtain ⟨row, hrow, vs, rfl, _⟩ := Forall2.mem_left' hf hk
+          obtain ⟨row, hrow, vs, rfl, _⟩ := Forall2.mem_left hf hk
           have hj : j < (groupKey gs z).length := by
             simp only [groupKey, List.length_map]
             exact (List.getElem?_eq_some_iff.mp hg).1

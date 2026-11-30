@@ -354,7 +354,7 @@ unsafe def evalBoxesImpl (e : Lean.Expr) : TermElabM Boxes.Ambient :=
   Meta.evalExpr Boxes.Ambient (Lean.mkConst ``Boxes.Ambient) e
 
 /-- The black-box catalogue in scope where the search runs (DuckDB's, in
-`scripts/RegenLowering.lean`), as a value the samples evaluate with. -/
+`python/scripts/lean/RegenLowering.lean`), as a value the samples evaluate with. -/
 @[implemented_by evalBoxesImpl]
 opaque evalBoxes (e : Lean.Expr) : TermElabM Boxes.Ambient
 
@@ -600,7 +600,7 @@ def ppSource (e : Lean.Expr) : MetaM String := do
 /-- The generated module a construct's entry goes to: entries of an area
 check in parallel, and a change rebuilds its area only. The doubles' entries
 are two areas, the arithmetic and the powers, so that neither module's peak
-memory nears its ceiling (`scripts/lean-budget.json`). -/
+memory nears its ceiling (`python/scripts/lean/lean-budget.json`). -/
 def areaOf (c : Name) : String :=
   match c.componentsRev.head!.toString with
   | "fmath" | "fround" | "fceil" => "Math"
@@ -856,9 +856,9 @@ def lowerSearch (boxes : Boxes.Ambient) (tbl : Name) (pE : Lean.Expr) (p : Profi
           if let some out := sink then
             let proof := if byHandG then s!"intros; apply {handG}"
               else if unary then s!"guards_un_tac {agreeName}" else s!"guards_bin_tac {agreeName}"
-            out.modify (·.push ("Guards",
-              (if written then "set_option maxHeartbeats 1600000 in\n"
-                else "set_option maxHeartbeats 800000 in\n") ++
+            -- One budget for every guard proof, a hand-written schema's included: the
+            -- largest, `fdiv`'s, fits it (#2809).
+            out.modify (·.push ("Guards", "set_option maxHeartbeats 800000 in\n" ++
               s!"theorem {gName} : {← ppSource guardsTy} := by\n  {proof}\n\n"))
         | none => failed.modify (·.push k.label)
       if let some out := sink then
