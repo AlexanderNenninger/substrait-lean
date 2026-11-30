@@ -1,13 +1,15 @@
 """Spark's SQL through sverify's lift (#866, `sverify_spark.sql`), ruling 288
 and its amendment: each construct the lift reads rests on a Spark fact (H1),
-its values are Lean's `Profile.spark` (H4), Spark has no generated lift yet
-(H5), names resolve by their case (C2), reading imports no pyspark (E1), and
-each construct's lift gives what Spark 4.3 computes under `SPARK_CONF` (H2:
-the queries run on a local Spark session, compared with `Rel.eval`)."""
+its values are Lean's `Profile.spark` (H4), its doubles are read through
+Spark's generated lift (H5), names resolve by their case (C2), reading
+imports no pyspark (E1), and each construct's lift gives what Spark 4.3
+computes under `SPARK_CONF` (H2: the queries run on a local Spark session,
+compared with `Rel.eval`)."""
 
 from __future__ import annotations
 
 import json
+import math
 import subprocess
 import sys
 from pathlib import Path
@@ -33,6 +35,8 @@ TABLES = {
             "c": pa.array([3, None, 3, 4, -2], pa.int32()),
             "b": pa.array(["x", "y", None, "x", ""], pa.string()),
             "p": pa.array([True, False, None, True, False], pa.bool_()),
+            "d": pa.array([1.5, -0.0, math.nan, math.inf, None], pa.float64()),
+            "e": pa.array([0.5, -math.inf, 2.0, math.inf, 4.0], pa.float64()),
         }
     ),
     "u": pa.table({"k": pa.array([1, 2, 2, None], pa.int64()), "v": ["one", "two", "deux", "n"]}),
@@ -86,10 +90,25 @@ QUERIES = {
     "Max": "SELECT max(c) AS r FROM t",
 }
 
+#: A query of each construct Spark reads through its generated lift (H5), by
+#: its node class, with NaN, the infinities and `-0.0` among the doubles. The
+#: reference has no generated lift of Spark's SQL, so `"portable"` refuses
+#: them (`test_portable_refuses_the_generated_constructs`).
+GENERATED = {
+    "Add": "SELECT a, d + e AS r, c + d AS s FROM t",
+    "Sub": "SELECT a, d - e AS r FROM t",
+    "Mul": "SELECT a, d * e AS r, d * 2 AS s FROM t",
+    "Div": "SELECT a, d / e AS r, a / c AS s FROM t WHERE c <> 0",
+    "Mod": "SELECT a, d % e AS r FROM t",
+    "Literal": "SELECT a, 1e0 AS r, d, d * 1e0 AS s FROM t",
+}
+
 #: Queries Spark raises on, with ANSI mode: the reference raises too.
 RAISES = {
     "overflow": "SELECT a * a AS r FROM t",
     "zero divisor": "SELECT a % 0 AS r FROM t",
+    "double zero divisor": "SELECT d / 0e0 AS r FROM t",
+    "integer zero divisor": "SELECT a / 0 AS r FROM t",
 }
 
 
@@ -105,7 +124,7 @@ def test_every_construct_rests_on_a_spark_fact() -> None:
 
 def test_every_construct_has_its_query() -> None:
     """H2 checks each construct the lift reads."""
-    assert set(RULES) <= {k.split()[0] for k in QUERIES}
+    assert set(RULES) <= {k.split()[0] for k in {**QUERIES, **GENERATED}}
 
 
 def test_the_profile_is_lean_profile_spark() -> None:
@@ -139,19 +158,14 @@ def test_the_report_names_every_setting_the_reading_assumes() -> None:
         assert f"{s.name}=" in ASSUMES
 
 
-def test_spark_has_no_generated_lift_yet() -> None:
-    """H5: Spark has no generated Lean table, so every construct DuckDB's lift
-    reads from one is refused under Spark until #866's Lean part (C): its
-    doubles, its `/`, `avg` and the casts between BIGINT and DOUBLE among them."""
-    assert spark_sql().generated == {}
-    for q in (
-        "SELECT a / 2 AS r FROM t",
-        "SELECT CAST(a AS DOUBLE) AS r FROM t",
-        "SELECT avg(a) AS r FROM t",
-        "SELECT 1.5e0 AS r FROM t",
-    ):
-        with pytest.raises(Unsupported, match="866"):
-            lift_spark(q, SCHEMAS)
+@pytest.mark.parametrize("query", [GENERATED[k] for k in ("Add", "Sub", "Mul", "Div", "Mod")])
+def test_portable_refuses_the_generated_constructs(query: str) -> None:
+    """H5: Spark's generated table is proved under Spark's semantics only, so
+    the reference's reading of Spark's SQL refuses its constructs, naming
+    #866."""
+    assert spark_sql().generated == {"spark": "spark"}
+    with pytest.raises(Unsupported, match="866"):
+        lift_spark(query, SCHEMAS, "portable")
 
 
 @pytest.mark.parametrize(
@@ -184,6 +198,30 @@ def test_spark_has_no_generated_lift_yet() -> None:
         "SELECT p IS DISTINCT FROM p = p AS r FROM t",
         "SELECT p <=> p IS NULL AS r FROM t",
         "SELECT a FROM t WHERE p = p IS NULL",
+        # Doubles outside arithmetic: where no Spark fact states NaN and -0.0
+        # yet (spark-nan-equality, spark-zero-order), and the constructs of
+        # #866's next slice.
+        "SELECT d = e AS r FROM t",
+        "SELECT d < e AS r FROM t",
+        "SELECT d IN (1e0) AS r FROM t",
+        "SELECT d, count(*) AS n FROM t GROUP BY d",
+        "SELECT DISTINCT d FROM t",
+        "SELECT d FROM t UNION SELECT e FROM t",
+        "SELECT d FROM t ORDER BY d",
+        "SELECT CASE WHEN p THEN d ELSE e END AS r FROM t",
+        "SELECT -d AS r FROM t",
+        "SELECT abs(d) AS r FROM t",
+        "SELECT min(d) AS r FROM t",
+        "SELECT sum(d) AS r FROM t",
+        "SELECT d IS NULL AS r FROM t",
+        "SELECT if(p, d, e) AS r FROM t",
+        "SELECT coalesce(d, e) AS r FROM t",
+        "SELECT sqrt(d) AS r FROM t",
+        "SELECT power(d, e) AS r FROM t",
+        "SELECT log(10, d) AS r FROM t",
+        "SELECT CAST(a AS DOUBLE) AS r FROM t",
+        "SELECT CAST(d AS BIGINT) AS r FROM t",
+        "SELECT 1.5D AS r FROM t",
     ],
 )
 def test_refused(query: str) -> None:
@@ -192,6 +230,13 @@ def test_refused(query: str) -> None:
     order no fact states, a narrow integer and a unary plus."""
     with pytest.raises(Unsupported):
         lift_spark(query, {**SCHEMAS, "s": ibis.schema({"n": "int8"})})
+
+
+def test_a_comparison_chain_is_refused() -> None:
+    """SG-18: Spark reads `p = p < p` left to right, SQLGlot as `p = (p < p)`."""
+    for query in ("SELECT p = p < p AS r FROM t", "SELECT a <> c >= a AS r FROM t"):
+        with pytest.raises(Unsupported, match="SG-18"):
+            lift_spark(query, SCHEMAS)
 
 
 def test_reading_imports_no_pyspark() -> None:
@@ -230,6 +275,31 @@ def test_the_lift_gives_what_spark_computes(spark, query: str, semantics: str) -
         assert [repr(r) for r in got] == [repr(r) for r in want]
     else:
         assert sorted(canonical(got)) == sorted(canonical(want))
+
+
+def _close(got: object, want: object) -> bool:
+    """Equal, where Lean prints a double with six decimals (`lean_values`):
+    NULL, NaN, the infinities and the sign of a zero exactly, the other
+    doubles to that precision."""
+    if isinstance(got, float) and isinstance(want, float):
+        if not (math.isfinite(got) and math.isfinite(want)):
+            return repr(got) == repr(want)
+        if got == 0 or want == 0:
+            return got == want and math.copysign(1, got) == math.copysign(1, want)
+        return math.isclose(got, want, rel_tol=1e-6, abs_tol=1e-6)
+    return got == want
+
+
+@pytest.mark.parametrize("query", list(GENERATED.values()), ids=list(GENERATED))
+def test_the_generated_lift_gives_what_spark_computes(spark, query: str) -> None:
+    """H2 for the generated constructs, under Spark's semantics: the same
+    doubles, NaN, infinities and the sign of zero included, row by row (by
+    `a`, which no two rows share)."""
+    got = sorted(_lean(query), key=lambda r: repr(r[0]))
+    want = sorted(spark.query(query), key=lambda r: repr(r[0]))
+    assert len(got) == len(want)
+    pairs = [(g, w) for r, q in zip(got, want, strict=True) for g, w in zip(r, q, strict=True)]
+    assert all(_close(g, w) for g, w in pairs), (got, want)
 
 
 @pytest.mark.parametrize("query", list(RAISES.values()), ids=list(RAISES))
