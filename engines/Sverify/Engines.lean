@@ -22,7 +22,6 @@ import Sverify.Engines.AggShims.Kind
 import Sverify.Engines.ApproxBasis
 import Sverify.Engines.ApproxBases
 import Sverify.Engines.ApproxTable
-import Sverify.Engines.LoweredGuards
 import Sverify.Engines.WrittenPlan
 import Sverify.Engines.Rewrite
 import Sverify.Engines.Shims

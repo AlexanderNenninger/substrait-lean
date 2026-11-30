@@ -255,7 +255,7 @@ as the guard. Engines-common and the modules below import it as
 | `Contracts/Sound.lean` | `Rel.aeval_sound`, `contract_sound` |
 | `Contracts/Approx.lean` | The analysis over an engine's approximate choices (`approx := true`): `ProfileTable.Approx`, `Rel.aeval_sound_approx` over `AllowedI` |
 | `ApproxIssues.lean` | The issues on an engine's approximate results: `Rel.HasIssueAllI` (an approximate `SUM`'s `±∞`, `Measure.MakesInfI`), `Rel.mayIssuesA_sound`; `Rel.mayIssuesA_false` |
-| `ApproxGuards.lean` | Guard elimination over an engine's approximate results: `Rel.looseSubI` (no `DISTINCT`), `Rel.AllowedI.evalI`, `Rel.AllowedI.guardFree` |
+| `ApproxGuards.lean` | Guard elimination over an engine's approximate results, through a lowering exact where no unassumed issue (`Expr.MapExact`): `Rel.looseSubI` (no `DISTINCT`), `Rel.AllowedI.mapExprs`, its instance `Rel.AllowedI.evalI`, `Rel.AllowedI.guardFree` |
 | `Safety.lean` | Runtime errors and overflow; `Rel.mayIssues_sound`, and `Rel.mayIssues_sound_all` on every order |
 | `AssumedCheck.lean` | The check of the assumed issues as a plan whose one row is the verdict (`assumedCheck`, #2018): `Expr.assumedFlag` mirrors `Expr.issues`, `Rel.assumedSites` mirrors `Rel.HasIssue`; no theorem yet |
 | `FiniteSum.lean` | A finite double sum has finite addends, for the summation orders with a shape (`SumOrder.isFinCode`: `ANY`, `PAIRWISE`, `SEQUENTIAL`, `EXACT`); the writer's two-stage `SUM` and `AVG` reads it (ruling 212) |
@@ -339,7 +339,6 @@ the guard. The modules below it import it as
 | `ApproxTable.lean` | An engine's approximate table (`ProfileTable.approx u`): the reference with the engine's algorithms at `sum_order`, `stat_algo`, `quantile_interp` and `window_sum_algo`; it is `ProfileTable.Approx` (`ProfileTable.approx_approx`) |
 | `ApproxBases.lean` | The bases over the approximate table's results (issues, no double, non-empty) and the checker's decision toward it (`Rel.allowedI_approx_of_basis`) |
 | `WrittenPlan.lean` | The plan the checker writes for an engine (`Rel.enginePlan`), peeled: aggregate shims then stated sort placements (`Rel.AllowedI.written`); it commutes with a lowering that keeps the shims' guards (`Rel.enginePlan_mapExprs`); the lowered plan an engine runs, back to the plan under its approximate table (`Rel.AllowedP.lowered`, rulings 334 and 338) |
-| `LoweredGuards.lean` | Guard elimination through a lowering: a lowered plan's results with the engine's functions are the plan's with Lean's, where the lowering is exact and every issue is assumed (`Expr.MapExact`, `Rel.AllowedI.mapExprs`) |
 | `RelShims.lean` | Relational shims on the plan (#2539): on an engine that keeps a key's stated placement (`ProfileTable.HonoursNulls`), the plan with its sorts written allows only what the engine's table with the reference's sort choices allows for the plan (`Rel.AllowedI.writeSorts`) |
 | `NoDouble.lean` | A plan without doubles transfers to the reference past `floatOnlyOptions` (`Rel.transfer_of_noDouble`, ruling 154) |
 | `OpenSums.lean` | An engine's double `SUM` and `AVG` at a root aggregate (#1484, #929): `ProfileTable.refSums`, `Rel.SumsNear`, `Rel.floatOpenSafeP_aggregate`; the checker's tolerance covers D35's sum (`SumTolCovers`, decided; `SumOrder.near_tol`, `Measure.sumNear_of_tol`; for an `AVG`, `SumNear` stays a hypothesis, ruling 146) |

@@ -1,7 +1,6 @@
 import Sverify.Engines.RelShims
 import Sverify.Engines.AggShims
 import Sverify.Engines.ApproxBases
-import Sverify.Engines.LoweredGuards
 
 /-!
 # The plan an engine runs, back to the plan (#2539 C2b)
