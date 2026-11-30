@@ -365,13 +365,19 @@ conflicts with other PRs:
   `sverify_dev.decisions --write`;
 - `engines/duckdb/facts/README.md`'s replay totals and table
   (`<!-- slt:start -->` … `<!-- slt:end -->`), from the ledgers, by
-  `sverify_dev.slt --write-summary`.
+  `sverify_dev.slt --write-summary`;
+- `engines/polars/facts/README.md`'s replay totals and table
+  (`<!-- replay:start -->` … `<!-- replay:end -->`), from the ledgers, by
+  `sverify_dev.polars_tests --write-summary`.
 
-Generated Lean modules are different: `engines/duckdb/Sverify/DuckDB/LoweringOn`
-(the DuckDB lowering, for DuckDB's default settings only) and
-`engines/duckdb/Sverify/DuckDB/Lift/Duckdb` and `Reference` (the lift from
-DuckDB SQL), entries with their proofs, are committed, and a build only checks
-them. When a build fails there, or a golden test of theirs changes, regenerate
+`poe regen-tables` runs all of them, for a local look.
+
+Generated Lean modules are different: the lowerings
+(`engines/<engine>/Sverify/<Engine>/LoweringOn` for DuckDB, Polars and Spark,
+each for its engine's default settings only) and the SQL lifts
+(`engines/duckdb/Sverify/DuckDB/Lift/Duckdb` and `Reference`, and
+`engines/spark/Sverify/Spark/Lift/*`), entries with their proofs, are
+committed, and a build only checks them. When a build fails there, or a golden test of theirs changes, regenerate
 them with `poe regen-lowering` or `poe regen-lift` and commit the result. Both
 cap Lean at 8 GB (`-M 8192`; the lowering's search peaks near 7.4 GB), so run
 them on homelab (`homelab-run --detach`).

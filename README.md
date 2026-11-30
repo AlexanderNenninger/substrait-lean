@@ -17,10 +17,13 @@ the engines rests on tests ([what is proved](docs/proved-theorems.md),
 [How this project is built](docs/how-this-is-built.md) says who writes it and
 what you can check yourself.
 
-We aim to make sverify an assistant that makes data engineering more joyful:
-fewer 3 a.m. pages over an unexpected NULL, fewer afternoons spent finding out
-why two engines disagree, and more trust in the tables you hand to the next
-team.
+Sverify fits into the tools a data team already runs: it checks a dbt
+project's tests and contracts ([sverify-dbt](dbt/README.md)), runs as a CI
+check and a pre-commit hook ([the command line](docs/how-to-command-line.md)),
+and verifies Ibis and SQL transforms before they reach DuckDB, Polars or Spark.
+The aim is fewer 3 a.m. pages over an unexpected NULL, fewer afternoons spent
+finding out why two engines disagree, and more trust in the tables you hand to
+the next team.
 
 Sverify is a working prototype of a pipeline tool: it proves contracts and runs the checked plan. Production shouldn't depend on it yet, as the API will change (sometimes drastically) between minor releases. It describes each engine as observed at pinned versions, without certifying or ranking it, and isn't affiliated with any engine's project or vendor.
 
