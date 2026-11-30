@@ -123,7 +123,7 @@ Run the docs tests before handing back, from `python/`, through `local-run`
 (CLAUDE.md, "Check capacity"):
 
 ```bash
-.venv/bin/pytest tests/test_docs_pages.py tests/test_retired_phrases.py -n 0
+../.venv/bin/pytest tests/test_docs_pages.py tests/test_retired_phrases.py -n 0
 ```
 
 `test_docs_pages.py` checks the site's pages, their links and
@@ -133,8 +133,8 @@ checks too:
 
 - a page with Python examples: `tests/test_readme.py`, which runs them and
   checks the page's length;
-- a docstring or a notebook: `.venv/bin/poe fmt` and `.venv/bin/poe lint`;
-- a notebook: `.venv/bin/poe notebooks`, which checks the tour with marimo
+- a docstring or a notebook: `../.venv/bin/poe fmt` and `../.venv/bin/poe lint`;
+- a notebook: `../.venv/bin/poe test-notebooks`, which checks the tour with marimo
   and runs each notebook headless.
 
 ### 10. Checklist and report

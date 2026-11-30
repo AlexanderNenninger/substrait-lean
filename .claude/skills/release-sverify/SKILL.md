@@ -57,19 +57,19 @@ The version bump is a PR into the release branch:
 
 ```bash
 git switch -c release-<version> origin/release/<major>.<minor>
-cd python && python scripts/set_version.py <version> && cd ..
+poe release-set-version <version>
 #   the nine places (the version of python/, dbt/ and each engine package, and
 #   the `==` pins between them); main carries `<next minor>.0.dev0` (#1606)
-# python/README.md (the PyPI page): cd python && python scripts/pin_readme_links.py <version>
+# python/README.md (the PyPI page): poe release-pin-links <version>
 #   points its blob/main and tree/main links at the tag
 # CHANGELOG.md: rename "## Unreleased" to "## <version> (<YYYY-MM-DD>)", append the
 #   changelog.d/*.md fragments (file-name order) under it, then git rm the fragments
 #   (keep changelog.d/README.md)
-cd python && uv lock && uv sync      # updates only sverify's own version in uv.lock
+uv lock && uv sync                   # the root lock: only the members' own versions change
+cd python
 uv run python -m sverify_dev.formats tests/formats/<version>   # the formats this release writes
 uv run pytest tests/test_formats.py && cd ..                     # every earlier release's still read
 git add python/tests/formats/<version>
-cd dbt && uv lock && cd ..           # sverify-dbt's and the sverify it pins
 git diff --stat                      # these files, the removed fragments and the fixtures
 git commit -am "Release <version>"
 git push -u origin release-<version>
@@ -106,10 +106,9 @@ Then merge the release branch back into main, so main gets the folded changelog 
 
 ```bash
 git switch -c reopen-main-<version> origin/release/<major>.<minor>
-cd python
-python scripts/set_version.py <major>.<minor+1>.0.dev0      # e.g. 0.9.0.dev0
-python scripts/pin_readme_links.py <version> --unpin        # the README's links point at main again
-uv lock && cd ../dbt && uv lock && cd ..
+poe release-set-version <major>.<minor+1>.0.dev0   # e.g. 0.9.0.dev0
+poe release-pin-links <version> --unpin           # the README's links point at main again
+uv lock                                           # the root lock, every member
 git commit -am "Reopen main at <major>.<minor+1>.0.dev0"
 gh pr create --base main --title "Merge release <version> into main" --body "…"
 ```

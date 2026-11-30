@@ -3397,7 +3397,7 @@ class Translator:
     def distinct(lf: pl.LazyFrame, dtypes: list[DType]) -> Frame:
         """`dedup`: the first of each set of equal rows, in order. Under
         `rows="multiset"` too: on homelab `keep="any"` without the order was
-        slower (`scripts/bench_ordinal.py`)."""
+        slower (`scripts/bench/bench_ordinal.py`)."""
         n = len(dtypes)
         keys = [f"__sv_key{i}" for i in range(n)]
         return (

@@ -70,7 +70,7 @@ outcome.
 - A closing paragraph about what the reader can now do, leading into the
   next notebook with its link. No humour.
 - Prose cells point to the reference page for the details.
-- Each notebook runs headless from a fresh start (`poe notebooks`).
+- Each notebook runs headless from a fresh start (`poe test-notebooks`).
 
 An opening: "Say you're on the payments team. A customer was charged twice for
 the same coffee, and by the time support hears about it, they've already

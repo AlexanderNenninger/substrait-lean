@@ -1,4 +1,4 @@
-"""`scripts/pin_readme_links.py` pins the PyPI page's links to a release's tag
+"""`scripts/release/pin_readme_links.py` pins the PyPI page's links to a release's tag
 and unpins them for main."""
 
 import importlib.util
@@ -11,7 +11,7 @@ import pytest
 from _repo import needs_repo
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = ROOT / "python" / "scripts" / "pin_readme_links.py"
+SCRIPT = ROOT / "python" / "scripts" / "release" / "pin_readme_links.py"
 
 pytestmark = needs_repo
 

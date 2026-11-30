@@ -7,7 +7,7 @@ import Sverify.DuckDB.Lift.Reference.Table
 
 `generate_lift` builds what each DuckDB function (`DuckFn`) lifts to, with
 DuckDB's semantics and with the reference's. It runs in
-`scripts/RegenLift.lean` (`poe regen-lift`), which writes each entry it found,
+`python/scripts/lean/RegenLift.lean` (`poe regen-lift`), which writes each entry it found,
 with its proof, to `engines/duckdb/Sverify/DuckDB/Lift/Duckdb` and `Reference`, one
 module per area, which a build checks in parallel without searching.
 `liftDuckDB.coverage` and `liftReference.coverage` list how each lifts.
