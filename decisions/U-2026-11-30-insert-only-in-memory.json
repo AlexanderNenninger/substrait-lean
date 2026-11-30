@@ -4,13 +4,14 @@
   "decided_by": "user",
   "scope": "api",
   "status": "in-force",
-  "summary": "Incremental maintenance: deletes stay allowed through StaticSource.apply, since the source checks them against its own table; the pipeline's duplicate copy of a StaticSource goes, so it holds one table, not two. Deletes handed straight to a pipeline on an in-memory table are refused, pointing to StaticSource.apply or a change log. from_files batches are insert-only by construction. from_frame and other whole-snapshot sources keep an in-memory copy, pruned to the columns the views read and consolidated.",
+  "summary": "Incremental maintenance: deletes stay allowed through in-memory sources (StaticSource.apply and every io.Source), since each checks them against its own table, and the pipeline reads those tables in place with no copy of its own. Deletes handed straight to a pipeline on a table a source backs are refused. from_files batches are insert-only by construction. A copy, pruned to the columns the views read and consolidated, stays only for sources that hold no table of their own and for Delta and Iceberg on Spark.",
   "issues": [
     1329
   ],
   "amends": [
     "F327",
-    "F328"
+    "F328",
+    "F333"
   ],
   "source": "fable-ruling-328-staticsource-vouches.md",
   "note": "The maintainer proposed it (\"Can we forbid deletion on sources that require being held in memory?\") and accepted ruling 327 on 2026-11-30 (\"I guess we can keep snapshot sources in memory\"); the same day, on reading StaticSource's code, asked the theory advisor again (\"Take it to fable\"), whose ruling 328 narrowed the delete refusal. A breaking change for deletes handed straight to a pipeline. Brings forward part of #1329's reduction 4; the rest stays after 1.0."
