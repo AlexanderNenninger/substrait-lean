@@ -591,6 +591,28 @@ def stated_plan(plan_json: str) -> str:
     return out
 
 
+def checker_table(flag: str) -> Any:
+    """A table the checker prints (`substrait-check --options`); None when
+    this checker has no such flag."""
+    import subprocess
+
+    try:
+        out = subprocess.run(
+            [str(checker_path()), flag], capture_output=True, text=True, check=True, timeout=60
+        ).stdout
+        return json.loads(out)
+    except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
+        return None
+
+
+@functools.cache
+def options_table() -> dict:
+    """The checker's choices tables (`--options`): the options, each profile's
+    choices rows, the groups and the profiles."""
+    found = checker_table("--options")
+    return found if isinstance(found, dict) else {}
+
+
 @functools.cache
 def _shims_open(engine: str) -> bool:
     """Does `engine`'s table leave the reference's choice at an option the
@@ -599,9 +621,7 @@ def _shims_open(engine: str) -> bool:
     in the checker's choices tables (`--options`), so this reads the tables, not
     a list kept here. Without the tables, or for an engine they don't have, it
     answers yes and `engine_plan` asks the checker."""
-    from sverify.routes import _options_json
-
-    choices = _options_json().get("choices") or {}
+    choices = options_table().get("choices") or {}
     if engine not in choices or "reference" not in choices:
         return True
     shimmed = {
@@ -668,7 +688,7 @@ def writer_plan(plan_json: str, dialect: Any) -> str:
         from sverify.sql import dialect_of
 
         dialect = dialect_of(dialect)
-    if getattr(dialect, "engine_plan", False):
+    if getattr(dialect, "engine_plan", False) and _shims_open(dialect.name):
         return engine_plan(plan_json, dialect.name)
     return stated_plan(plan_json)
 
