@@ -601,7 +601,9 @@ def engine_plan(plan_json: str, engine: str) -> str:
     shims decide (`aggShimOptions`: a `SUM` or `AVG` of no values), the plan
     computes the reference's value itself, so the writer renders the native
     aggregate. A plan without an aggregate or a window function takes no
-    checker call (`stated_plan`).
+    checker call (`stated_plan`). Polars's translation reads every plan through
+    here, and so does every SQL dialect that sets `Dialect.engine_plan`
+    (DuckDB's, Spark's; #2902).
 
     Raises:
         UnsupportedError: The checker cannot read the plan, or knows no
