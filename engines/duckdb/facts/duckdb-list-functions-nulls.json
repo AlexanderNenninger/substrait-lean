@@ -9,8 +9,7 @@
     "agg_nulls"
   ],
   "rows": [
-    {"group": "agg.first", "option": "agg_nulls", "types": ["any"]},
-    {"group": "agg.list", "option": "agg_nulls", "types": ["any"]}
+    {"group": "agg.first", "option": "agg_nulls", "types": ["any"]}
   ],
   "constructs": [
     "list_prepend",
