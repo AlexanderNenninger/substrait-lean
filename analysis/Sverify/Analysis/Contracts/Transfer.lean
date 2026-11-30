@@ -1141,6 +1141,10 @@ macro "canon_tac" : tactic => `(tactic| first
   | exact (FloatCode.canon_ceil_canon _).symm
   | exact (FloatCode.canon_round_canon _).symm
   | exact (FloatCode.canon_roundEven_canon _).symm
+  -- IEEE's zero under rounding changes only a zero's sign (D75).
+  | exact (FloatCode.canon_ieeeZero _ _).trans (FloatCode.canon_ceil_canon _).symm
+  | exact (FloatCode.canon_ieeeZero _ _).trans (FloatCode.canon_round_canon _).symm
+  | exact (FloatCode.canon_ieeeZero _ _).trans (FloatCode.canon_roundEven_canon _).symm
   | exact (FloatCode.canon_negI_canon _).symm
   | exact (FloatCode.fadd_canon _ _).symm
   | exact (FloatCode.fsub_canon _ _).symm

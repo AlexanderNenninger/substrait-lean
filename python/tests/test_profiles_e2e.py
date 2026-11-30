@@ -203,12 +203,11 @@ def test_a5_avg_of_int32_and_rounding_ties(con) -> None:
         assert report.verdict == sv.Verdict.PROVED, str(report)
     assert sorted(run_both(rounded, ties)["polars"].column("r").to_pylist()) == [-2, 1, 3]
     assert sorted(run_both(mean, ties)["polars"].column("a").to_pylist()) == [1.5, 3.0]
-    # DuckDB's `round(-0.4)` is `-0.0` (`round_zero_sign`): the default
-    # observation reads one zero. `round()` of a double gives an integer, a
+    # DuckDB's `round(-0.4)` is `-0.0`, the reference's (D75). `round()` of a
+    # double gives an integer, a
     # cast that DuckDB's writer always writes as `CAST(trunc(x) AS BIGINT)`,
     # the shim of `cast.num`'s `float_to_int` (duckdb-R9, ruling 273), so the
-    # route names it. An observation that reads the signs gets the written
-    # plan's proved template, which gives the reference's `0.0`. Polars shims
+    # route names it, also for an observation that reads the signs. Polars shims
     # the rounding mode either way.
     assert route_of(rounded, "duckdb").cls == "shim"
     assert route_of(rounded, "duckdb").shims == ("cast.num's float_to_int: trunc before the cast",)

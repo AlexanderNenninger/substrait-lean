@@ -2,7 +2,6 @@ import Sverify.Engines.LoweringSearch
 import Sverify.Polars.Profile
 import Sverify.Polars.LoweringLemmas
 import Sverify.Polars.LoweringOn.Native
-import Sverify.Polars.LoweringOn.Math
 import Sverify.Polars.LoweringOn.Other
 import Sverify.Polars.LoweringOn.Integers
 import Sverify.Polars.LoweringOn.Bits
@@ -148,9 +147,9 @@ def Substrait.polarsOn.coverage : List (String × String × Nat) := [
   ("UnFn.itof", "native", 0),
   ("UnFn.fneg", "native", 0),
   ("UnFn.ffloor", "native", 0),
-  ("UnFn.fceil", "hand-written schema: ceil: 0.0 for a negative value that rounds to zero", 0),
-  ("UnFn.fround", "hand-written schema: round: 0.0 for a negative value that rounds to zero", 0),
-  ("UnFn.froundEven", "hand-written schema: round(mode='half_to_even'): 0.0 for a negative value that rounds to zero", 0),
+  ("UnFn.fceil", "native", 0),
+  ("UnFn.fround", "native", 0),
+  ("UnFn.froundEven", "native", 0),
   ("UnFn.froundTo", "hand-built entry: Substrait.Polars.froundToEntry", 0),
   ("UnFn.ftoi", "native", 0),
   ("UnFn.narrow", "native", 0),

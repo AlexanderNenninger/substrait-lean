@@ -117,9 +117,10 @@ def test_the_guards_still_raise_on_a_negative_zero(label: str, expr, want: str) 
         on_duckdb(sql, [(0, 0.0)])
 
 
-def test_round_and_ceil_print_the_proved_template() -> None:
-    """`round(x)` of a negative value that rounds to zero is the reference's
-    `+0.0`, and of `-0.0` itself `-0.0` (`FloatCode.round_negZero`)."""
+def test_round_and_ceil_print_duckdbs_own() -> None:
+    """`round(x)` of a negative value that rounds to zero is IEEE's `-0.0`, the
+    reference's (D75), and of `-0.0` itself `-0.0` (`FloatCode.round_negZero`):
+    the writer prints DuckDB's own `ROUND`, with no template."""
     rows = [(0, -0.4), (1, NEG_ZERO), (2, 0.0), (3, 2.5), (4, -2.5)]
     for expr in (
         T.select(T.k, v=X.round()),
@@ -127,8 +128,10 @@ def test_round_and_ceil_print_the_proved_template() -> None:
         T.select(T.k, v=X.round(2)),
     ):
         assert written(expr, rows) == model(expr, rows)
+    # No zero-sign template (`CASE WHEN x < 0 AND ROUND(x) = 0 THEN 0.0 …`): Ibis's
+    # `round()` is a BIGINT, whose cast keeps its own truncation `CASE` (duckdb-R9).
     sql = to_sql(written_plan(json.dumps(to_substrait(T.select(T.k, v=X.round())))), "duckdb")
-    assert "CASE WHEN" in sql and "ROUND(" in sql and "+ CAST" not in sql
+    assert "ROUND(" in sql and "THEN CAST('0' AS DOUBLE)" not in sql
 
 
 # A stored `-0.0` reaches the model: the plan's literal keeps the sign.

@@ -41,30 +41,6 @@ local macro "guards_bin_tac " a:ident : tactic =>
     [Substrait.Lowering.ref_fit, Substrait.Lowering.apply_fit_int, Substrait.Lowering.apply_fit_null, Substrait.Lowering.apply_fit_bool, Substrait.Lowering.apply_fit_str, Substrait.Lowering.apply_fit_list, Substrait.Lowering.apply_fit_struct, Substrait.Lowering.apply_fit_float, Substrait.Lowering.apply_fit_date, Substrait.Lowering.apply_fit_ts, Substrait.Lowering.apply_fit_tod, Substrait.Lowering.apply_fit_dec, Substrait.IntWidth.fit, Substrait.IntWidth.lo, Substrait.IntWidth.hi, Substrait.IntWidth.half, Substrait.IntWidth.modulus, Substrait.Lowering.tmod_add_tmod, Substrait.Profile.duckdb_imod_pos, Substrait.Lowering.duck_imod_pos, Substrait.Lowering.duck_dadd, Substrait.Lowering.duck_dsub, Substrait.Lowering.shl_apply, Substrait.Lowering.shr_apply, Int.reduceToNat, Nat.reducePow, Substrait.Lowering.apply_ffloor_int, Substrait.Lowering.apply_ffloor_null, Substrait.Lowering.apply_ffloor_bool, Substrait.Lowering.apply_ffloor_str, Substrait.Lowering.apply_ffloor_list, Substrait.Lowering.apply_ffloor_float, Substrait.Lowering.apply_ffloor_date, Substrait.Lowering.apply_ffloor_ts, Substrait.Lowering.apply_ffloor_tod, Substrait.Lowering.apply_ffloor_dec, Substrait.Lowering.apply_ffloor_struct, Substrait.Lowering.pow2Chain_eval, List.mem_range, Substrait.Lowering.duck_bin_nondouble_l, Substrait.Lowering.duck_bin_nondouble_r, Substrait.Lowering.duck_un_nondouble, Substrait.Lowering.ref_bin_nondouble_l, Substrait.Lowering.ref_bin_nondouble_r, Substrait.BinFn.apply_eq_nondouble_l, Substrait.BinFn.apply_eq_nondouble_r, Substrait.BinFn.apply_lt_nondouble_l, Substrait.BinFn.apply_lt_nondouble_r, Substrait.Value.isNum_float_nondouble] agree $a)
 
 set_option maxHeartbeats 1600000 in
-theorem Substrait.duckdbOn.fceil_guards : ∀ (x : Substrait.Value),
-  Substrait.Expr.GuardsAt
-    (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-    (fun _ => Bool.false) (Substrait.UnFn.issue Substrait.UnFn.fceil x) [x]
-    Substrait.Lowering.fceilTemplate := by
-  guards_un_tac Substrait.duckdbOn.fceil_agree
-
-set_option maxHeartbeats 1600000 in
-theorem Substrait.duckdbOn.fround_guards : ∀ (x : Substrait.Value),
-  Substrait.Expr.GuardsAt
-    (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-    (fun _ => Bool.false) (Substrait.UnFn.issue Substrait.UnFn.fround x) [x]
-    Substrait.Lowering.froundTemplate := by
-  guards_un_tac Substrait.duckdbOn.fround_agree
-
-set_option maxHeartbeats 1600000 in
-theorem Substrait.duckdbOn.froundEven_guards : ∀ (x : Substrait.Value),
-  Substrait.Expr.GuardsAt
-    (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-    (fun _ => Bool.false) (Substrait.UnFn.issue Substrait.UnFn.froundEven x) [x]
-    Substrait.Lowering.froundEvenTemplate := by
-  guards_un_tac Substrait.duckdbOn.froundEven_agree
-
-set_option maxHeartbeats 1600000 in
 theorem Substrait.duckdbOn.ftoi_guards : ∀ (x : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -706,9 +682,9 @@ theorem Substrait.duckdbOn.guardsUn : ∀ f : Substrait.UnFn,
     | Substrait.UnFn.itof  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ => trivial⟩
     | Substrait.UnFn.fneg  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ => trivial⟩
     | Substrait.UnFn.ffloor  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ => trivial⟩
-    | Substrait.UnFn.fceil  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, Substrait.duckdbOn.fceil_guards⟩
-    | Substrait.UnFn.fround  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, Substrait.duckdbOn.fround_guards⟩
-    | Substrait.UnFn.froundEven  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, Substrait.duckdbOn.froundEven_guards⟩
+    | Substrait.UnFn.fceil  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ => trivial⟩
+    | Substrait.UnFn.fround  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ => trivial⟩
+    | Substrait.UnFn.froundEven  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ => trivial⟩
     | Substrait.UnFn.froundTo _ => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, Substrait.duckdbOn.froundTo_guards⟩
     | Substrait.UnFn.ftoi  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, Substrait.duckdbOn.ftoi_guards⟩
     | Substrait.UnFn.narrow _ => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ => trivial⟩

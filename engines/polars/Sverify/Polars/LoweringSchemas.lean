@@ -6,8 +6,7 @@ import Sverify.Polars.LoweringLemmas
 
 The constructs the lowering search does not reach on `Profile.polars`, for
 `generate_lowering … hand_written polarsSchemas`
-(`scripts/RegenLoweringPolars.lean`): `round` and `ceil`, which give IEEE's
-`-0.0` on Polars, integer `//` and `%` and decimal `%`, which floor, and a decimal cast to a
+(`scripts/RegenLoweringPolars.lean`): integer `//` and `%` and decimal `%`, which floor, and a decimal cast to a
 smaller scale, which rounds half to even (a hand-built entry, `Polars.droundEntry`,
 whose template's literals depend on the scale), `<<` and `>>`, which Polars
 lacks (polars-int-shift), and `round(x, d)`, Polars's own `round(d, mode=…)` for
@@ -27,14 +26,7 @@ open Lean
 
 /-- **Polars's schemas.** -/
 def polarsSchemas : Schemas where
-  un
-    | .fround => some (.expr Lowering.froundTemplate (mkConst ``Lowering.froundTemplate)
-        "round: 0.0 for a negative value that rounds to zero")
-    | .froundEven => some (.expr Lowering.froundEvenTemplate (mkConst ``Lowering.froundEvenTemplate)
-        "round(mode='half_to_even'): 0.0 for a negative value that rounds to zero")
-    | .fceil => some (.expr Lowering.fceilTemplate (mkConst ``Lowering.fceilTemplate)
-        "ceil: 0.0 for a negative value that rounds to zero")
-    | _ => none
+  un _ := none
   bin
     | .idiv => some (.expr Polars.idivTemplate (mkConst ``Polars.idivTemplate)
         "a // b truncated, from Polars's floored // of operands of one sign")

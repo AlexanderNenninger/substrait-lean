@@ -1787,15 +1787,14 @@ class Exprs:
                 return ascii_only(Val(first_code_point(e), pl.Int64, a.issues), e, "ascii")
         if t == pl.Float64:
             # Exact on doubles; ROUND's halves go away from zero (`roundMag`).
-            # Values stay raw (D31): a zero result keeps its sign. `ceil` and
-            # `round` are the generated table's: `0.0` where Polars's own give
-            # IEEE's `-0.0` (`round_zero_sign`).
+            # Values stay raw (D31): a zero result keeps its sign, IEEE's, the
+            # reference's (D75). `ceil` and `round` are Polars's own, the table's native entries.
             if name == "floor":
                 return Val(e.floor(), t, a.issues)
             if name == "ceil":
-                return Val(lowered("Substrait.UnFn.fceil", e), t, a.issues)
+                return Val(lowering.native("Substrait.UnFn.fceil", e), t, a.issues)
             if name == "round":
-                return Val(lowered("Substrait.UnFn.fround", e), t, a.issues)
+                return Val(lowering.native("Substrait.UnFn.fround", e), t, a.issues)
             # `|x|`, which a split double's partial rows report (#428).
             if name == "abs":
                 # The reference's `if x < 0 then -x else x`: `abs(-0.0)` is `-0.0`, as it is
@@ -2096,11 +2095,11 @@ class Exprs:
     @staticmethod
     def round_even(a: Val) -> Val:
         """`ROUND(x, 0)` with `rounding: TIE_TO_EVEN` (`UnFn.froundEven`, D55):
-        Polars's own `round(0)`, which rounds halves to even (polars-round).
-        NaN and `±∞` stay."""
+        Polars's own `round(0, mode=…)` with the mode `Polars.asks` states, halves to
+        even (polars-round). NaN and `±∞` stay."""
         if a.dtype != pl.Float64:
             raise Unsupported(f"round of {a.dtype}")
-        return Val(a.expr.round(0), pl.Float64, a.issues)
+        return Val(lowering.native("Substrait.UnFn.froundEven", a.expr), pl.Float64, a.issues)
 
     @staticmethod
     def round_to(a: Val, digits: dict) -> Val:

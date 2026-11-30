@@ -36,8 +36,8 @@ def _doubles() -> list[float]:
 
 def _round_to(x: float, d: int) -> float:
     """`FloatCode.roundTo`, transcribed: `round(x · 10^d) / 10^d`, halves away
-    from zero, `x` where that is not finite; a zero stays, and a non-zero value
-    that rounds to zero gives `0.0` (ruling 292)."""
+    from zero, `x` where that is not finite; a zero stays, and a negative value
+    that rounds to zero gives `-0.0` (D75)."""
     if x == 0.0:
         return x
     m = math.pow(10.0, d)
@@ -46,7 +46,7 @@ def _round_to(x: float, d: int) -> float:
         return x
     a = math.floor(abs(y))
     r = math.copysign(a + (1.0 if abs(y) - a >= 0.5 else 0.0), y) / m
-    return (r if r != 0.0 else 0.0) if math.isfinite(r) else x
+    return r if math.isfinite(r) else x
 
 
 def _signed(xs: list[float]) -> list[tuple[float, float]]:

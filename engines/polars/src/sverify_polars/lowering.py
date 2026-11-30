@@ -3,9 +3,8 @@
 For each function Polars does not compute as the reference does, the Lean
 build generates a template and proves it gives the reference's outcome under
 Polars's profile (`engines/polars/Sverify/Polars/Lowering.lean`,
-`Lowering.polars_exact`): `round` and `ceil` without IEEE's `-0.0` for a
-negative value that rounds to zero, and the truncating `//` and `%` from
-Polars's floored ones. `substrait-check --lowering-table` exports them under
+`Lowering.polars_exact`): the truncating `//` and `%` from Polars's floored
+ones, among others. `substrait-check --lowering-table` exports them under
 its `"polars"` key, and this module writes one as a Polars expression: its
 fields are the arguments' expressions, its calls Polars's own operators, its
 conditions `pl.when`, as `sverify.sql.lowering` writes DuckDB's as SQL. The
@@ -83,6 +82,9 @@ _UNARY: dict[str, Callable[[pl.Expr], pl.Expr]] = {
     # In Polars, as in SQL, a value of a column of numbers that is not NULL is one.
     "isNum": lambda a: a.is_not_null(),
     "Substrait.UnFn.fround": lambda a: a.round(0, mode=_asked_mode("Substrait.UnFn.fround")),
+    "Substrait.UnFn.froundEven": lambda a: a.round(
+        0, mode=_asked_mode("Substrait.UnFn.froundEven")
+    ),
     "Substrait.UnFn.fceil": lambda a: a.ceil(),
     "Substrait.UnFn.length": lambda a: a.str.len_chars().cast(pl.Int64),
 }
@@ -108,9 +110,9 @@ def _asked_mode(fn: str) -> RoundMode:
 
 def round_to(a: pl.Expr, d: int) -> pl.Expr | None:
     """`round(x, d)` as `Polars.froundToEntry` writes it (ruling 282, #2586), through
-    `--entry`: Polars's own `round(d, mode=…)` with the mode `Polars.asks` states, `0.0`
-    where a negative value rounds to zero (`Lowering.froundToTemplate`, ruling 292); None
-    where the entry refuses (`d` outside `0 ≤ d ≤ Polars.roundDigitsMax`)."""
+    `--entry`: Polars's own `round(d, mode=…)` with the mode `Polars.asks` states, IEEE's
+    zero the reference's (D75); None where the entry refuses (`d` outside
+    `0 ≤ d ≤ Polars.roundDigitsMax`)."""
     from sverify.sql import lowering as table_export
 
     tmpl = table_export.entry("polars", "Substrait.UnFn.froundTo", d=d)
@@ -131,6 +133,12 @@ Rows = pl.Expr | None
 
 def _both(a: Rows, b: pl.Expr) -> pl.Expr:
     return b if a is None else a & b
+
+
+def native(fn: str, a: pl.Expr) -> pl.Expr:
+    """`fn` of `a` as Polars's own function, for an entry the table has as the native
+    call (`round` and `ceil`, D75)."""
+    return _UNARY[fn](a)
 
 
 def render(

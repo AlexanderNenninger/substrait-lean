@@ -394,7 +394,7 @@ def options : List OptionSpec := [
     core := ["ERROR", "SILENT", "SATURATE"], yaml := ["ERROR", "SILENT", "SATURATE"],
     extra := [] },
   { id := "zero_sign", substrait := none, core := ["IEEE", "ONE_ZERO"], yaml := [],
-    extra := [("IEEE", "polars-zero-sign-streaming")] },
+    extra := [("IEEE", "spark-zero-sign")] },
   … ]
 ```
 
