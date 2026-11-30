@@ -59,7 +59,7 @@ def validate(docs: dict[Path, Bug], root: Path = ROOT) -> list[str]:
     that do not exist."""
     validator = jsonschema.Draft202012Validator(json.loads((root / SCHEMA.name).read_text()))
     repo = root.parent
-    fact_ids = {str(f.get("id")) for f in facts.load(repo / "characterization").values()}
+    fact_ids = {str(f.get("id")) for f in facts.load(repo / "engines").values()}
     problems: list[str] = []
     seen: set[str] = set()
     for path, b in docs.items():

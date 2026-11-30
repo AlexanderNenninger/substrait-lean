@@ -16,7 +16,7 @@ from sverify_dev import bugs, facts  # noqa: E402
 
 pytestmark = pytest.mark.skipif(
     not bugs.SCHEMA.is_file() or not facts.SCHEMA.is_file(),
-    reason="upstream/ and characterization/ of the repository are not here",
+    reason="upstream/ and engines/ of the repository are not here",
 )
 
 
@@ -50,8 +50,8 @@ def _bug(**changes):
 def test_validate_finds_problems(tmp_path):
     root = tmp_path / "upstream"
     (root / "bugs").mkdir(parents=True)
-    (tmp_path / "characterization").mkdir()
-    shutil.copy(facts.SCHEMA, tmp_path / "characterization" / facts.SCHEMA.name)
+    (tmp_path / "engines").mkdir()
+    shutil.copy(facts.SCHEMA, tmp_path / "engines" / facts.SCHEMA.name)
     shutil.copy(bugs.SCHEMA, root / bugs.SCHEMA.name)
     docs = {
         "DD-0": _bug(),

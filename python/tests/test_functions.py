@@ -107,10 +107,10 @@ def test_tools_and_observations() -> None:
 
 @needs_repo
 def test_checklist_options_are_lean() -> None:
-    """The checklist's option items (`characterization/areas.json`) are Lean's
+    """The checklist's option items (`engines/areas.json`) are Lean's
     options, but `fp32` (an item before #417 gives it options) and
     `distribution` (a function's parameter every profile reads)."""
-    areas = json.loads((ROOT / "characterization" / "areas.json").read_text())["areas"]
+    areas = json.loads((ROOT / "engines" / "areas.json").read_text())["areas"]
     items = {i["id"] for a in areas for i in a["items"] if i["kind"] == "option"}
     lean = {o["id"] for o in lean_options()["options"]}
     assert items - {"fp32"} == lean - {"distribution"}
@@ -141,7 +141,7 @@ def test_engine_tables(engine: str) -> None:
 
 @needs_repo
 def test_lean_facts_exist() -> None:
-    """Every fact Lean's options table cites is a document of `characterization/`."""
+    """Every fact Lean's options table cites is an engine fact (`engines/<engine>/facts/`)."""
     facts = {fact for o in lean_options()["options"] for _, fact in o["extra"]}
     assert facts
     for fact in facts:

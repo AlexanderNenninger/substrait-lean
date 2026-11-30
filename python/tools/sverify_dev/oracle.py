@@ -37,7 +37,7 @@ from pathlib import Path
 from sverify_dev import slt
 
 #: The benchmark queries' stages (`lift.STAGES`) when last written.
-BENCHMARKS = slt.REPO / "characterization" / "oracle-a" / "benchmarks.json"
+BENCHMARKS = slt.REPLAY_DIR / "benchmarks.json"
 
 #: The classes of a replayed query that oracle A decided.
 DECIDED = ("agree", "disagree")

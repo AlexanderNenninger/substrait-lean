@@ -13,7 +13,7 @@ files"):
   GitHub.
 - `ledgers/`: the upstream ledger (`upstream/bugs/*.json`, bugs and spec
   gaps), each engine's facts (`engines/<engine>/facts/`),
-  the checklist's coverage per engine (`characterization/areas.json`) and the
+  the checklist's coverage per engine (`engines/areas.json`) and the
   realizability table (`docs/realizability.md`). Each entry is a heading with
   its id as the anchor, so search finds it by id, engine, function, option
   and text; the index page lists every entry with a filter.
@@ -40,7 +40,7 @@ REPO = "https://github.com/AlexanderNenninger/substrait-lean"
 BLOB = f"{REPO}/blob/main"
 ISSUE = f"{REPO}/issues"
 
-# The evidence levels of a fact, weakest first (characterization/fact.schema.json).
+# The evidence levels of a fact, weakest first (engines/fact.schema.json).
 EVIDENCE = ["docs", "source", "engine_test", "probe", "fuzz", "proof"]
 PROJECTS = {
     "duckdb": "DuckDB",
@@ -279,7 +279,7 @@ def _pr(p: Any) -> str:
 def load_facts(root: Path) -> dict[str, dict]:
     from sverify_dev import facts
 
-    docs = [_load(p) for p in sorted(facts.load(root / "characterization"))]
+    docs = [_load(p) for p in sorted(facts.load(root / "engines"))]
     return {d["id"]: d for d in sorted(docs, key=lambda d: (d["engine"], d["area"], d["id"]))}
 
 
@@ -369,8 +369,8 @@ def facts_page(
         front(title, f"{len(facts)} facts: what the engine does, with provenance"),
         "Each fact records what the engine does at a pinned version, what the reference "
         "semantics does, and the checks behind it, from "
-        f"[`characterization/`]({REPO}/tree/main/characterization) "
-        f"([the format]({BLOB}/characterization/fact.schema.json)). "
+        f"[`engines/<engine>/facts/`]({REPO}/tree/main/engines) "
+        f"([the format]({BLOB}/engines/fact.schema.json)). "
         "Evidence runs from `docs` to `source`, `engine_test`, `probe`, `fuzz` and `proof`.",
         "",
     ]
@@ -398,8 +398,8 @@ def coverage_page(areas: list[dict], facts: list[dict]) -> str:
             by_engine[f["engine"]].setdefault(item, []).append(f)
     out = [
         front("Coverage", "The characterization checklist, item by item, per engine"),
-        "The checklist of [`characterization/areas.json`]"
-        f"({BLOB}/characterization/areas.json): for each item, the facts that settle it on "
+        "The checklist of [`engines/areas.json`]"
+        f"({BLOB}/engines/areas.json): for each item, the facts that settle it on "
         "each engine and the strongest evidence among them, or `missing`. "
         "`python -m sverify_dev.facts --coverage <engine>` prints the same.",
         "",
@@ -682,7 +682,7 @@ def relative(names: Mapping[str, tuple[str, str]], section: str) -> dict[str, st
 def write(out: Path, root: Path = ROOT) -> None:
     bugs = load_bugs(root)
     facts = load_facts(root)
-    areas = json.loads((root / "characterization/areas.json").read_text())["areas"]
+    areas = json.loads((root / "engines/areas.json").read_text())["areas"]
     engines = {f["id"]: f["engine"] for f in facts.values()}
 
     ledgers = out / "ledgers"

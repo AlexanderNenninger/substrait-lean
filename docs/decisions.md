@@ -1369,7 +1369,7 @@ versions. A mapping that changes a string's length is outside the table.
 
 The alphabets are per function. `UPPER` raises on a string that holds one of
 the 157 scalar values DuckDB, Polars and Spark map differently
-(`characterization/case-differences.json`); `LOWER` on one of 56, or on every
+(`engines/case-differences.json`); `LOWER` on one of 56, or on every
 `Σ` (U+03A3), 57 in all. Every other scalar has the one scalar the three give,
 1,423 for `UPPER` and 1,431 for `LOWER`, and a scalar none maps stays as it is.
 `LOWER` raises on every `Σ` until the facts on its context (the final sigma

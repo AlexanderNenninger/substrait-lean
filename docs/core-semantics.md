@@ -598,7 +598,7 @@ runs.
 
 ### Where the evidence lives
 
-- The characterization checklist, [characterization/areas.json](../characterization/areas.json):
+- The characterization checklist, [engines/areas.json](../engines/areas.json):
   the areas and items a characterization covers, each item an option of
   the catalogue or a point the options do not reach.
 - The facts, `engines/<engine>/facts/`, each naming the items it
