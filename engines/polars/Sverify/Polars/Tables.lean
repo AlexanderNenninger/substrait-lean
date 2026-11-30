@@ -205,6 +205,10 @@ def Profile.polars.obs : ObsTable := [
   -- Written into the plan by the checker (`Rel.aggShims`, `--write-engine`):
   -- a `SUM` or `AVG` with its `COUNT` beside it, NULL where that is 0.
   (none, "empty_group_aggregates", (ObsRow.shimmed "sum_empty_null" ["polars-sum-int"]).proved "Rel.AllowedI.aggShims"),
+  -- A list of no values is `[]`, as the global `ZERO` says: the checker writes NULL through
+  -- a `COUNT` (`AggShimKind.empty`, ruling 316).
+  (some "agg.list", "empty_group_aggregates", (ObsRow.shimmed "collect_empty_null"
+    ["polars-collect-empty"]).proved "Rel.AllowedI.aggShims"),
   -- Every stated placement is native, by `nulls_last`; where a key leaves it
   -- open, Polars's default (first) is not the reference's (last), which the
   -- choices say (`transferB`), so the translation writes `nulls_last` on every
@@ -303,7 +307,8 @@ the generated lowering's templates (`sverify_polars.lowering`). -/
 def Profile.polars.shimCosts : List (String × ShimCost) :=
   [("null_order", .argument), ("round_half_away", .argument),
    ("int_div_trunc", .expression), ("int_mod_trunc", .expression),
-   ("sum_empty_null", .expression), ("avg_int_declared", .expression),
+   ("sum_empty_null", .expression), ("collect_empty_null", .expression),
+   ("avg_int_declared", .expression),
    ("one_zero", .expression), ("strpos from the split", .expression),
    ("substring from the slice", .expression),
    ("decimal_round_half_away", .expression), ("decimal_div_half_away", .expression),

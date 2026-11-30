@@ -6,8 +6,9 @@ import Sverify.Engines.AggShims.Kind
 `AggShimKind.empty` decides `empty_group_aggregates` (no values): a measure
 whose group reads it, where the table opens it, gets a `COUNT` of the same
 values beside it, and the result is `CASE WHEN COUNT = 0 THEN NULL ELSE native
-END` (Polars's `sum_empty_null`). A window's aggregate gets the same over its
-frame, so a frame without values is NULL too.
+END` (Polars's `sum_empty_null`). The functions are `SUM`, `AVG` and
+`array_agg`, whose engines give `0` or `[]` (ruling 316). A window's aggregate
+gets the same over its frame, so a frame without values is NULL too.
 
 The guard reads only integers (a `COUNT`, `n = 0`), where no option of
 `zero_sign`, `nan_equality` or `nan_order` applies, so it is exact under every
@@ -90,18 +91,19 @@ end Tables
 /-! ## The functions whose group reads `empty_group_aggregates` -/
 
 omit [Boxes.Ambient] in
-/-- Only `SUM` and `AVG` are in a group that lists `empty_group_aggregates`. -/
+/-- Only `SUM`, `AVG` and `array_agg` are in a group that lists `empty_group_aggregates`. -/
 theorem Functions.emptyGroup_rows : (Functions.all ++ Functions.casts).all (fun row =>
     !((groups.lookup row.group).getD []).contains "empty_group_aggregates" ||
       row.ctor == some (.agg .sum) || row.ctor == some (.agg .iavg) ||
-      row.ctor == some (.agg .fsum) || row.ctor == some (.agg .avg)) = true := by
+      row.ctor == some (.agg .fsum) || row.ctor == some (.agg .avg) ||
+      row.ctor == some (.agg .collect)) = true := by
   decide +kernel
 
 omit [Boxes.Ambient] in
 theorem Functions.Ctor.eq_of_key_sums {f₀ : AggFn}
-    (hf₀ : f₀ = .sum ∨ f₀ = .iavg ∨ f₀ = .fsum ∨ f₀ = .avg) {c : Ctor}
+    (hf₀ : f₀ = .sum ∨ f₀ = .iavg ∨ f₀ = .fsum ∨ f₀ = .avg ∨ f₀ = .collect) {c : Ctor}
     (h : Ctor.agg f₀ = c.key) : c = .agg f₀ := by
-  rcases hf₀ with rfl | rfl | rfl | rfl <;>
+  rcases hf₀ with rfl | rfl | rfl | rfl | rfl <;>
   · cases c with
     | agg f =>
       cases f with
@@ -112,9 +114,10 @@ theorem Functions.Ctor.eq_of_key_sums {f₀ : AggFn}
     | _ => simp [Ctor.key] at h
 
 omit [Boxes.Ambient] in
-/-- **An aggregate that reads `empty_group_aggregates` is a `SUM` or an `AVG`.** -/
+/-- **An aggregate that reads `empty_group_aggregates` is a `SUM`, an `AVG` or
+`array_agg`.** -/
 theorem AggFn.sums_of_emptyOpen {t : ProfileTable} {f : AggFn} (h : f.emptyOpen t = true) :
-    f = .sum ∨ f = .iavg ∨ f = .fsum ∨ f = .avg := by
+    f = .sum ∨ f = .iavg ∨ f = .fsum ∨ f = .avg ∨ f = .collect := by
   simp only [AggFn.emptyOpen, ctorReads, List.any_eq_true, Bool.and_eq_true, beq_iff_eq] at h
   split at h
   · rename_i row hrow
@@ -127,11 +130,14 @@ theorem AggFn.sums_of_emptyOpen {t : ProfileTable} {f : AggFn} (h : f.emptyOpen 
     have hl : ((groups.lookup row.group).getD []).contains "empty_group_aggregates" = true := by
       simpa [List.contains_iff_mem, ← ho] using hmem
     simp only [hl, Bool.not_true, Bool.false_or, Bool.or_eq_true, beq_iff_eq] at hf hc
-    rcases hf with ((hf | hf) | hf) | hf <;> rw [hf] at hc <;> simp only [Option.some.injEq] at hc
+    rcases hf with (((hf | hf) | hf) | hf) | hf <;> rw [hf] at hc <;> simp only [Option.some.injEq] at hc
     · exact .inl (Ctor.agg.inj (Ctor.eq_of_key_sums (.inl rfl) hc))
     · exact .inr (.inl (Ctor.agg.inj (Ctor.eq_of_key_sums (.inr (.inl rfl)) hc)))
     · exact .inr (.inr (.inl (Ctor.agg.inj (Ctor.eq_of_key_sums (.inr (.inr (.inl rfl))) hc))))
-    · exact .inr (.inr (.inr (Ctor.agg.inj (Ctor.eq_of_key_sums (.inr (.inr (.inr rfl))) hc))))
+    · exact .inr (.inr (.inr (.inl (Ctor.agg.inj
+        (Ctor.eq_of_key_sums (.inr (.inr (.inr (.inl rfl)))) hc)))))
+    · exact .inr (.inr (.inr (.inr (Ctor.agg.inj
+        (Ctor.eq_of_key_sums (.inr (.inr (.inr (.inr rfl)))) hc)))))
   · simp at h
 
 /-! ## The guard -/
@@ -304,7 +310,7 @@ theorem Measure.shim_allowedP {t : ProfileTable} {I : Impl} {m : Measure} {rows 
     simp only [hn]
     refine ⟨s, hs, Measure.sortsP_refAt hsort, .inl ?_⟩
     rw [hv]
-    rcases AggFn.sums_of_emptyOpen hm with he | he | he | he <;> rw [he] <;>
+    rcases AggFn.sums_of_emptyOpen hm with he | he | he | he | he <;> rw [he] <;>
       simp [AggFn.AllowedChoice, AggFn.Picks, AggFn.apply]
   · have hn : ((m.inputs s' I).length : Int) ≠ 0 := by
       have : 0 < (m.inputs s I).length := by
@@ -322,17 +328,25 @@ theorem Measure.shim_allowedP {t : ProfileTable} {I : Impl} {m : Measure} {rows 
 /-! ## Windows -/
 
 omit [Boxes.Ambient] in
-theorem AggFn.sorts_of_emptyOpen {t : ProfileTable} {f : AggFn} (h : f.emptyOpen t = true) :
-    f.sorts = false ∧ f.orderFree = true := by
-  rcases AggFn.sums_of_emptyOpen h with rfl | rfl | rfl | rfl <;> decide
+/-- An order-free shimmed function is a sum: it takes no sort. `array_agg` is not
+order-free, so a window reads it as the reference does. -/
+theorem AggFn.sorts_of_emptyOpen {t : ProfileTable} {f : AggFn} (h : f.emptyOpen t = true)
+    (ho : f.orderFree = true) : f.sorts = false := by
+  rcases AggFn.sums_of_emptyOpen h with rfl | rfl | rfl | rfl | rfl <;> revert ho <;> decide
 
-/-- A shimmed measure of no values is the reference's NULL. -/
+omit [Boxes.Ambient] in
+/-- A shimmed function that is not order-free is `array_agg`. -/
+theorem AggFn.collect_of_emptyOpen {t : ProfileTable} {f : AggFn} (h : f.emptyOpen t = true)
+    (ho : f.orderFree = false) : f = .collect := by
+  rcases AggFn.sums_of_emptyOpen h with rfl | rfl | rfl | rfl | rfl <;> first | rfl | (revert ho; decide)
+
+/-- A shimmed order-free measure of no values is the reference's NULL. -/
 theorem Measure.allowedP_null {t : ProfileTable} {I : Impl} {m : Measure} {rows s : Relation}
-    (hm : m.fn.emptyOpen t = true) (hs : s.Perm rows) (hv : m.inputs s I = []) :
-    m.AllowedP (t.refAt emptyOptions) I rows .null := by
-  refine ⟨s, hs, fun hso => absurd hso (by simp [(AggFn.sorts_of_emptyOpen hm).1]), .inl ?_⟩
+    (hm : m.fn.emptyOpen t = true) (ho : m.fn.orderFree = true) (hs : s.Perm rows)
+    (hv : m.inputs s I = []) : m.AllowedP (t.refAt emptyOptions) I rows .null := by
+  refine ⟨s, hs, fun hso => absurd hso (by simp [AggFn.sorts_of_emptyOpen hm ho]), .inl ?_⟩
   rw [hv]
-  rcases AggFn.sums_of_emptyOpen hm with he | he | he | he <;> rw [he] <;>
+  rcases AggFn.sums_of_emptyOpen hm with he | he | he | he | he <;> rw [he] <;>
     simp [AggFn.AllowedChoice, AggFn.Picks, AggFn.apply]
 
 
@@ -345,20 +359,37 @@ theorem WinFn.shim_allowedP {t : ProfileTable} {pb : List Row} {x : Row} {pa : L
     (hb : WinFn.AllowedP t pb x pa (.agg m.counted sort fr) b) :
     ∃ k : Int, b = .int k ∧
       WinFn.AllowedP (t.refAt emptyOptions) pb x pa (.agg m sort fr) (if k = 0 then .null else a) := by
-  have hof := (AggFn.sorts_of_emptyOpen (t := t) hf).2
-  simp only [WinFn.AllowedP, Measure.orderFree, hof, ↓reduceIte] at ha hb ⊢
-  have hb : m.counted.AllowedP t Impl.lean (fr.rows sort pb x pa) b := hb.resolve_right
-    (fun ⟨h, _⟩ => by rcases h with h | h <;> simp [Measure.counted] at h)
-  rcases ha with ha | hsl
-  · obtain ⟨k, hk, hv⟩ := Measure.shim_allowedP hf ha hb
-    exact ⟨k, hk, .inl hv⟩
-  · obtain ⟨s', hs', rfl⟩ := Measure.counted_allowedP hb
-    refine ⟨_, rfl, ?_⟩
+  have hb' : m.counted.AllowedP t Impl.lean (fr.rows sort pb x pa) b := by
+    have hc : m.counted.orderFree = true := by simp [Measure.orderFree, Measure.counted]; decide
+    simp only [WinFn.AllowedP, hc, ↓reduceIte] at hb
+    exact hb.resolve_right (fun ⟨h, _⟩ => by rcases h with h | h <;> simp [Measure.counted] at h)
+  obtain ⟨s', hs', rfl⟩ := Measure.counted_allowedP hb'
+  refine ⟨_, rfl, ?_⟩
+  cases hof : m.orderFree with
+  | true =>
+    simp only [WinFn.AllowedP, hof, ↓reduceIte] at ha ⊢
+    rcases ha with ha | hsl
+    · obtain ⟨k, hk, hv⟩ := Measure.shim_allowedP hf ha hb'
+      cases hk
+      exact .inl hv
+    · split
+      · rename_i h0
+        exact .inl (Measure.allowedP_null hf hof hs' (List.eq_nil_of_length_eq_zero (by omega)))
+      · exact .inr ⟨hsl.1, by
+          rw [ProfileTable.refAt_allows_of_not_mem (by simp [emptyOptions])]; exact hsl.2⟩
+  | false =>
+    -- `array_agg` in a window is the reference's (`WinFn.Allowed`) under every table.
+    simp only [WinFn.AllowedP, hof, Bool.false_eq_true, ↓reduceIte] at ha ⊢
     split
     · rename_i h0
-      exact .inl (Measure.allowedP_null hf hs' (List.eq_nil_of_length_eq_zero (by omega)))
-    · exact .inr ⟨hsl.1, by
-        rw [ProfileTable.refAt_allows_of_not_mem (by simp [emptyOptions])]; exact hsl.2⟩
+      have hc := AggFn.collect_of_emptyOpen hf hof
+      have hn : m.inputs ((fr.rows sort pb x pa).mergeSort (sortLe m.sort)) = [] := by
+        have hp := m.inputs_perm' Impl.lean
+          ((List.mergeSort_perm (fr.rows sort pb x pa) (sortLe m.sort)).trans hs'.symm)
+        exact List.eq_nil_of_length_eq_zero (by rw [hp.length_eq]; omega)
+      simp only [WinFn.Allowed, hc, AggFn.classPick, Bool.false_eq_true, ↓reduceIte,
+        Measure.eval, hn, AggFn.apply]
+    · exact ha
 
 /-! ## The kind -/
 

@@ -64,6 +64,8 @@ def Profile.spark.table : ProfileTable where
     (none, "quantile_interp", .oneOf ["LINEAR_DIFF"]),
     (none, "avg_int_result", .oneOf ["FP64"]),
     (none, "empty_group_aggregates", .oneOf ["NULL"]),
+    -- `collect_list` and `array_agg` of no values are `[]` (spark-collect-empty).
+    (some "agg.list", "empty_group_aggregates", .oneOf ["ZERO"]),
     -- First for an ascending key, last for a descending one.
     (none, "null_order", .asked ["NULLS_FIRST", "NULLS_LAST"] ["NULLS_FIRST"]),
     (none, "clustered", .oneOf ["ADJACENT"]),
@@ -174,6 +176,10 @@ def Profile.spark.obs : ObsTable := [
     "Each addition is the JVM's, rounded to nearest, ties to even (spark-double-arith); the sum is plain additions in an order the partitioning sets (spark-sum-double), a FLOAT column summed in DOUBLE, and AVG divides it once by the count (spark-avg-double): StdModel.TreeSum and fl(s / n), which epsilon_sum_cr and epsilon_avg_cr bound for any rounding to nearest."),
   (none, "avg_int_result", (ObsRow.shimmed "int_avg_decimal" ["spark-avg-int"]).proved "Shim.avg_trunc"),
   (none, "empty_group_aggregates", (ObsRow.native ["spark-sum-int", "spark-sum-double"]).tracking 2539),
+  -- `[]` for no values: the checker writes NULL through a `COUNT` (`AggShimKind.empty`,
+  -- ruling 316).
+  (some "agg.list", "empty_group_aggregates", (ObsRow.shimmed "collect_empty_null"
+    ["spark-collect-empty"]).proved "Rel.AllowedI.aggShims"),
   -- Unstated, Spark puts NULLs first in an ascending key; the writer states
   -- each key's placement (`Shim.null_order`).
   (none, "null_order", (ObsRow.shimmed "null_order" ["spark-null-order"]).proved "Shim.null_order"),
@@ -243,7 +249,7 @@ def Profile.spark.reruns : RerunTable := [
 def Profile.spark.shimCosts : List (String × ShimCost) :=
   [("int_sum_decimal", .expression), ("int_avg_decimal", .expression),
    ("null_order", .argument), ("sort on the keys", .sort), ("decimal_negate_sub", .expression),
-   ("decimal_cast", .expression)]
+   ("decimal_cast", .expression), ("collect_empty_null", .expression)]
 
 theorem Profile.spark_leB : Profile.spark.table.leB Profile.core.table = true := by
   decide +kernel

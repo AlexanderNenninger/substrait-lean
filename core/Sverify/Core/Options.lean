@@ -164,7 +164,8 @@ def options : List OptionSpec := [
   -- parameter more than a behaviour, and every profile reads it.
   { id := "distribution", substrait := some "distribution", core := ["SAMPLE", "POPULATION"],
     yaml := ["SAMPLE", "POPULATION"] },
-  -- `SUM` of no values (or NULLs only): NULL (the YAML's `sum`), or 0 (`sum0`).
+  -- An aggregate of no values (or NULLs only): NULL (the YAML's `sum`), or the empty
+  -- fold's value, `ZERO`: 0 for `SUM` (`sum0`), `[]` for `array_agg` (ruling 316).
   { id := "empty_group_aggregates", substrait := none, core := ["NULL", "ZERO"],
     extra := [("ZERO", "polars-sum-int")] },
   -- A finite double operation whose result overflows to `±∞` (#575): the

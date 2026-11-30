@@ -11,7 +11,7 @@ is. Each kind is a module of `AggShims/` with one line here; the rewrite and its
 proof over any list of kinds are `AggShims/Kind.lean`'s.
 
 * `AggShimKind.empty` (`AggShims/Empty.lean`): `empty_group_aggregates`, a
-  `SUM` or `AVG` of no values, through a `COUNT` beside it.
+  `SUM`, `AVG` or `array_agg` of no values, through a `COUNT` beside it.
 
 `Rel.AllowedI.aggShims`: a result `t` allows for the rewritten plan is one
 `t.refAt aggShimOptions` allows for the plan, the engine's table with the
