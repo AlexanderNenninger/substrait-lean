@@ -23,6 +23,14 @@
         "datafusion": "55.0.0"
       },
       "note": "SQL repros; apache/datafusion searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "datafusion": "55.0.0",
+        "datafusion (Rust)": "56.0.0"
+      },
+      "note": "Still sums `1e308, inf, inf, inf` on 55.0.0. apache/datafusion#26222 and its open PR #26784 handle inputs that are already infinite or NaN; this repro has finite inputs only and overflows the running sum, which #26784 says it leaves unresolved. Worth the comment."
     }
   ],
   "project": "datafusion",

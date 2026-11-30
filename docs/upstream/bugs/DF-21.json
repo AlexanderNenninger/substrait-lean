@@ -23,6 +23,14 @@
         "datafusion": "55.0.0"
       },
       "note": "consumer repro; apache/datafusion searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "datafusion": "55.0.0",
+        "datafusion (Rust)": "56.0.0"
+      },
+      "note": "Not re-run; main's `aggregate_function.rs` looks functions up by Substrait name, and DataFusion has no `variance` or `std_dev` name. No duplicate; precedent: #27059, fixed by #27072."
     }
   ],
   "project": "datafusion",

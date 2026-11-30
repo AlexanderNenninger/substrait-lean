@@ -27,6 +27,15 @@
         "openjdk": "21.0.13"
       },
       "note": "https://github.com/apache/spark/blob/v4.3.0/common/unsafe/src/main/java/org/apache/spark/sql/catalyst/util/CollationAwareUTF8String.java#L392-L443 (javadoc at L392, `UCharacter.toUpperCase(target.toValidString())` at L406); probes in engines/spark/probes/case-tables-settings.json (JVM locales tr, az, lt)"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "pyspark": "4.3.0",
+        "openjdk": "21.0.13",
+        "spark master": "3ea97c9ac3"
+      },
+      "note": "Reproduces on 4.3.0 under tr_TR (`ıé`, `İÉ`; the UNICODE collation gives `ié`). `CollationAwareUTF8String.java` unchanged on master. First upstream search: no duplicate in JIRA or GitHub issues; related: SPARK-58697."
     }
   ]
 }

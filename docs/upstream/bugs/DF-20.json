@@ -26,6 +26,14 @@
         "datafusion": "55.0.0"
       },
       "note": "consumer and SQL repros; apache/datafusion searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "datafusion": "55.0.0",
+        "datafusion (Rust)": "56.0.0"
+      },
+      "note": "Not re-run; main's `consumer/expr/field_reference.rs` still handles only `StructField`. No duplicate. The `cardinality([])` half is gone: 55.0.0 returns 0."
     }
   ],
   "project": "datafusion",

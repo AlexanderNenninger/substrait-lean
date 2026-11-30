@@ -2,8 +2,8 @@
   "id": "DL-1",
   "project": "deltalake",
   "version": "1.6.6",
-  "status": "filed",
-  "status_note": "Reproduces on 1.6.6. `history()`: fixed on main by [#4797](https://github.com/delta-io/delta-rs/pull/4797) (merged 2026-10-06), not released (latest python-v1.6.6, 2026-09-24). `set_table_properties()`: [#4978](https://github.com/delta-io/delta-rs/issues/4978) open, fix [#5005](https://github.com/delta-io/delta-rs/pull/5005) open, review required.",
+  "status": "fixed upstream",
+  "status_note": "Fixed in deltalake 1.7.0 (python-v1.7.0, 2026-11-22): `history()` by [#4797](https://github.com/delta-io/delta-rs/pull/4797) and `set_table_properties()` by [#5005](https://github.com/delta-io/delta-rs/pull/5005) (merged 2026-11-09, closing [#4978](https://github.com/delta-io/delta-rs/issues/4978)); both commits are in the tag. On 1.7.0 the repro's calls all return at once against an in-process moto server; 1.6.6 still hangs.",
   "upstream": [
     "https://github.com/delta-io/delta-rs/pull/4797",
     "https://github.com/delta-io/delta-rs/issues/4978",
@@ -36,6 +36,16 @@
         "pyarrow": "26.0.1"
       },
       "note": "latest release; main read at dc415dc0a0, not built"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "deltalake": "1.7.0",
+        "moto": "5.2.5",
+        "pyarrow": "26.0.1"
+      },
+      "note": "`repros/DL-1.py` on 1.7.0: history, set_table_properties, vacuum, create_checkpoint and compact all return within 0.01 s; #4797 and #5005's merge commits are ancestors of python-v1.7.0."
     }
-  ]
+  ],
+  "fixed_in": "1.7.0"
 }

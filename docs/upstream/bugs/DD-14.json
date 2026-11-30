@@ -20,6 +20,14 @@
         "duckdb": "2.0.1"
       },
       "note": "the query above on 2.0.1 and 2.0.0; duckdb/duckdb searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "duckdb": "2.0.1",
+        "duckdb-web main": "940c8fb5"
+      },
+      "note": "Reproduces on 2.0.1 and both nightlies; `text.md` line 42 on duckdb-web main still says `contains` supports no collations. duckdb#29531 (merged 2026-11-28) makes the same note wrong for `suffix`/`ends_with` once released. No issue found."
     }
   ]
 }
