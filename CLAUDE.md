@@ -83,7 +83,7 @@ another worktree's tools. A push that changes Lean also builds with
 On pull requests CI runs what the change can affect; pushes to main, merge
 queue entries and retargets run everything. One job builds `substrait-check`
 and the others download it. The generated proofs are checked only when a
-Lean input changes. Engine jobs, oracle A and the notebooks skip changes in
+Lean input changes. Engine jobs, duckdb-replay and the notebooks skip changes in
 areas they cannot read (the table in the `changes` job), `dbt/` among them. A pull request that
 changes only facts, probes, `upstream/` or `python/tests/lift_backlog.json`
 (and docs) runs `static` and a `ledger` job: the checkers and the tests that
