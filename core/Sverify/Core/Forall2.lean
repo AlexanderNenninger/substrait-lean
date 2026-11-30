@@ -108,6 +108,11 @@ theorem Forall2.mem_right {α β : Type} {R : α → β → Prop} :
     · obtain ⟨a, ha, hr⟩ := Forall2.mem_right t h
       exact ⟨a, List.mem_cons_of_mem _ ha, hr⟩
 
+/-- Each element of the left list is related to one of the right list's. -/
+theorem Forall2.mem_left {α β : Type} {R : α → β → Prop} {l : List α} {l' : List β}
+    (h : Forall2 R l l') {a : α} (ha : a ∈ l) : ∃ b ∈ l', R a b :=
+  Forall2.mem_right (Forall2.flip h) ha
+
 theorem Forall2.getElem? {α β : Type} {R : α → β → Prop} :
     ∀ {l : List α} {l' : List β}, Forall2 R l l' → ∀ i : Nat,
       (∃ a b, l[i]? = some a ∧ l'[i]? = some b ∧ R a b) ∨ (l[i]? = none ∧ l'[i]? = none)

@@ -14,14 +14,6 @@ namespace Substrait
 
 variable [Boxes.Ambient]
 
-omit [Boxes.Ambient] in
-/-- Each related pair's left element is one of the list's. -/
-theorem Forall2.withMem {α β : Type} {R : α → β → Prop} :
-    ∀ {l : List α} {l' : List β}, Forall2 R l l' → Forall2 (fun a b => a ∈ l ∧ R a b) l l'
-  | _, _, .nil => .nil
-  | _, _, .cons h t => .cons ⟨List.mem_cons_self .., h⟩
-      ((Forall2.withMem t).weaken fun _ _ ⟨hm, hr⟩ => ⟨List.mem_cons_of_mem _ hm, hr⟩)
-
 /-! ## The loose plan has the rows -/
 
 /-- `loose` of a plan `Rel.looseExact` admits has, for each result `t` allows, one with
@@ -119,8 +111,7 @@ theorem aggAllowedP_evalI {t : ProfileTable} {I : Impl} {gs : List Expr} {ms : L
   · next hg =>
     obtain ⟨vs, rfl, hv⟩ := ha
     simp only [hg, ite_true]
-    exact ⟨vs, rfl, Forall2.weaken (fun m v ⟨hmm, hmv⟩ => hm m hmm rows (fun _ h => h) v hmv)
-      (Forall2.withMem hv)⟩
+    exact ⟨vs, rfl, Forall2.imp_mem (fun m hmm v hmv => hm m hmm rows (fun _ h => h) v hmv) hv⟩
   · next hg =>
     simp only [hg, Bool.false_eq_true, ite_false]
     obtain ⟨ks, hks, hko⟩ := ha
@@ -130,14 +121,14 @@ theorem aggAllowedP_evalI {t : ProfileTable} {I : Impl} {gs : List Expr} {ms : L
       List.filter_congr fun row hr => by rw [hk row hr]
     refine ⟨ks, hmap ▸ hks, Forall2.weaken (fun k row ⟨vs, he, hv⟩ => ⟨vs, he, ?_⟩) hko⟩
     rw [← hgr k]
-    exact Forall2.weaken (fun m v ⟨hmm, hmv⟩ => hm m hmm _
-      (fun _ hr => (List.mem_filter.mp hr).1) v hmv) (Forall2.withMem hv)
+    exact Forall2.imp_mem (fun m hmm v hmv => hm m hmm _
+      (fun _ hr => (List.mem_filter.mp hr).1) v hmv) hv
 
 /-! ## Guard elimination over the results a table allows -/
 
 /-- `Rel.looseSub` without `DISTINCT`: on a result a table allows, `DISTINCT` may return a
 row's canonical form, which no result of `loose` holds, so the issue analysis does not
-cover an expression above it (`Rel.mem_looseI`). -/
+cover an expression above it (`Rel.sub_looseI`). -/
 def Rel.looseSubI : Rel → Bool
   | .read _ | .values _ _ => true
   | .fetch r _ _ | .window r _ _ _ | .aggregate r _ _ | .filter r _ | .project r _ | .emit r _
@@ -208,7 +199,7 @@ theorem Rel.sub_looseI {t : ProfileTable} {cat : Catalog} :
     · exact .inl ⟨z, (hey z).mpr hz, ht, rfl⟩
     · exact .inr ⟨fun z hz => hn z ((hey z).mp hz), rfl⟩
 
-
+/-- `Rel.sub_looseI`, or the result itself where the input is not loosened (`u = false`). -/
 theorem Rel.sub_looseI_if {t : ProfileTable} {cat : Catalog} {r : Rel} (hs : r.looseSubI = true)
     (u : Bool) {i : Relation} (hi : r.AllowedI t Impl.lean cat i) :
     ∃ i', (if u then r.loose else r).AllowedI t Impl.lean cat i' ∧ ∀ row ∈ i, row ∈ i' := by
@@ -298,7 +289,6 @@ theorem Rel.AllowedI.evalI {t : ProfileTable} {I : Impl} (hI : I.Faithful) {cat 
     obtain ⟨i', hl, hsub⟩ := sub_looseI_if (r := r) hs u hi'
     exact ⟨i, hi', o, hp, aggAllowedP_evalI (fun row hr e he =>
       Expr.evalI_eq_of hI fun p hp => h p (.inr (.inl ⟨i', hl, row, hsub row hr, e, he, hp⟩))) ho⟩
-
 
 /-- **Guard elimination from contracts, on an approximate table** (#2539 C2): where the issue
 analysis over `t`'s results (`Rel.mayIssuesA … true`) reports only assumed issues, on a
