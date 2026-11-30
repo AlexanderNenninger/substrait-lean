@@ -85,7 +85,7 @@ queue entries and retargets run everything. One job builds `substrait-check`
 and the others download it. The generated proofs are checked only when a
 Lean input changes. Engine jobs, oracle A and the notebooks skip changes in
 areas they cannot read (the table in the `changes` job), `dbt/` among them. A pull request that
-changes only facts, probes, `upstream/` or `python/tests/lift_backlog.json`
+changes only facts, probes, `docs/upstream/` or `python/tests/lift_backlog.json`
 (and docs) runs `static` and a `ledger` job: the checkers and the tests that
 read those files. A pull request into a branch other than main or a release branch (a stack)
 runs `static` only and its `qa` fails; retargeting it to main starts the full
@@ -231,12 +231,12 @@ coordinator session that assigns work and merges PRs through batches.
 - **Report, don't wait silently:** message the coordinator when a PR is
   ready, when you're blocked, or when a planned step turns out wrong.
 - **Look up a decision in the ledger** (`docs/ledger.md`, from
-  `decisions/<id>.json`) before asking who decided what. A new D-number, a
+  `docs/decisions/<id>.json`) before asking who decided what. A new D-number, a
   theory advisor's ruling or a maintainer's ruling gets its entry there,
   with `supersedes` and `superseded_by` set on both sides;
   `python -m sverify_dev.decisions` checks them. A maintainer's ruling on
   process or tooling, or one with sensitive details, goes into the ignored
-  `decisions/private/` instead.
+  `docs/decisions/private/` instead.
 - **Shell loops that wait on another process** match by PID. A `pgrep -f`
   pattern also matches the shell running it, and waits forever.
 - **After resolving a merge conflict,** run the tests of every file you
@@ -336,7 +336,8 @@ addition goes into sverify, and `dbt/API-NOTES.md` records it.
 
 ## Notebooks on molab
 
-The README's molab links open `notebooks/` on the `published` branch, not on
+The README's molab links open `notebooks/` on the `published` branch (from
+`docs/notebooks/` on `main`), not on
 `main`: molab reads notebooks straight from GitHub, and `main` runs ahead of
 PyPI. After the PyPI upload of a `v*` tag, the `publish-notebooks` job of
 `.github/workflows/wheels.yml` rewrites each notebook's PEP 723 header with
@@ -359,7 +360,7 @@ conflicts with other PRs:
 - `catalogue/INDEX.md` and `catalogue/FINDINGS.md`'s stats tables, from
   `sverify_dev.catalogue --write-tables`;
 - `docs/realizability.md`, from `sverify_dev.realizability --write`;
-- `upstream/REPORT.md`, the upstream bugs to report and the count of each
+- `docs/upstream/REPORT.md`, the upstream bugs to report and the count of each
   class, from `sverify_dev.bugs --write`;
 - `docs/ledger.md`, the decisions in force by scope, from
   `sverify_dev.decisions --write`;
@@ -411,8 +412,8 @@ any docs change.
 
 ## Changelog
 
-Don't edit `CHANGELOG.md` in a feature PR: parallel PRs all conflict at its top.
-Add one file to `changelog.d/` instead (see its README). The release folds the
-fragments into `CHANGELOG.md`.
+Don't edit `docs/CHANGELOG.md` in a feature PR: parallel PRs all conflict at its top.
+Add one file to `docs/changelog.d/` instead (see its README). The release folds the
+fragments into `docs/CHANGELOG.md`.
 
 

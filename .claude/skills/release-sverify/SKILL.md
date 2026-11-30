@@ -35,7 +35,7 @@ gh api repos/AlexanderNenninger/substrait-lean/environments/github-pages/deploym
 - **Open PRs:** ask which belong in the release. Those must merge first.
 - **`main`'s CI** must be green on the commit that will be tagged.
 - **No mismatch without an explanation** (#747): the latest Nightly fuzz run's `fuzz-report.md` (`gh run download <run> -n fuzz-ledger`) says `unexplained: 0` and `closed-issue rules: 0`, and the `evidence` job of main's latest CI run warned on no gate. Otherwise, file an issue for each unexplained signature or drifted test (repro and milestone) and add its rule or ledger entry, or ask the user whether the release waits.
-- **`CHANGELOG.md`** gets the release's section from the fragments in `changelog.d/` (one file per PR; see its README), plus anything already under `## Unreleased`. Check them against what's merged since the last tag (`git log v<last>..origin/main --merges --oneline`). If the release breaks the public API, the section lists the moves.
+- **`docs/CHANGELOG.md`** gets the release's section from the fragments in `docs/changelog.d/` (one file per PR; see its README), plus anything already under `## Unreleased`. Check them against what's merged since the last tag (`git log v<last>..origin/main --merges --oneline`). If the release breaks the public API, the section lists the moves.
 - **Pages** must be turned on with "GitHub Actions" as the source. If `build_type` isn't `workflow`, ask the user to turn it on. Its `github-pages` environment must also allow `v*` tags to deploy: GitHub's default allows only `main`, and the deploy then fails with "Tag … is not allowed to deploy to github-pages due to environment protection rules". If the `tag v*` policy is missing, ask the user before adding it with `gh api -X POST …/environments/github-pages/deployment-branch-policies -f name='v*' -f type=tag`.
 - **PyPI for sverify-dbt:** its first release needs a trusted publisher for the project `sverify-dbt` on PyPI (this repository, workflow `wheels.yml`, environment `pypi`), as `sverify` has; a pending publisher works before the project exists. Ask the user to add it if `pip index versions sverify-dbt` finds nothing and they haven't.
 - **Engine packages** (`engines/<engine>/`, #1189): each goes out at sverify's version, and sverify's extras pin it (`sverify[polars]` pins `sverify-polars`), so a release whose engine packages are not on PyPI ships extras that cannot install. Refuse to tag until the repository variable `PUBLISH_ENGINES` is `true` (`gh variable get PUBLISH_ENGINES`): it says the user has added a trusted publisher on PyPI for each engine project, each with an environment of its own, since PyPI takes one pending publisher per repository, workflow and environment: `sverify-polars` → `pypi-polars`, `sverify-spark` → `pypi-spark`, `sverify-duckdb` → `pypi-duckdb` (owner `AlexanderNenninger`, repository `substrait-lean`, workflow `wheels.yml`; a pending publisher works before the project exists). `publish` uploads sverify from `pypi`, then `publish-engines` each engine package from its environment. If it is unset, tell the user which projects need a publisher, and set the variable only after they say it's done (`gh variable set PUBLISH_ENGINES --body true`). `publish` checks it too: without it, the tag publishes nothing.
@@ -62,9 +62,9 @@ poe release-set-version <version>
 #   the `==` pins between them); main carries `<next minor>.0.dev0` (#1606)
 # python/README.md (the PyPI page): poe release-pin-links <version>
 #   points its blob/main and tree/main links at the tag
-# CHANGELOG.md: rename "## Unreleased" to "## <version> (<YYYY-MM-DD>)", append the
-#   changelog.d/*.md fragments (file-name order) under it, then git rm the fragments
-#   (keep changelog.d/README.md)
+# docs/CHANGELOG.md: rename "## Unreleased" to "## <version> (<YYYY-MM-DD>)", append the
+#   docs/changelog.d/*.md fragments (file-name order) under it, then git rm the fragments
+#   (keep docs/changelog.d/README.md)
 uv lock && uv sync                   # the root lock: only the members' own versions change
 cd python
 uv run python -m sverify_dev.formats tests/formats/<version>   # the formats this release writes
@@ -95,7 +95,7 @@ git show origin/release/<major>.<minor>:python/pyproject.toml | grep '^version' 
 sha=$(git rev-parse origin/release/<major>.<minor>)
 git tag -a v<version> "$sha" -m "sverify <version>
 
-See CHANGELOG.md."
+See docs/CHANGELOG.md."
 git push origin v<version>
 gh run list --branch v<version>                                # Wheels and Docs started
 ```
@@ -127,7 +127,7 @@ The macOS wheel jobs can wait a long time for runners, so the publish may take a
 ## Compatibility by hand
 
 Before the tag, one refresh and one read of the contract record on each store and catalog the
-template's [compatibility page](../../../templates/pipelines/docs/compatibility.md) lists as
+template's [compatibility page](../../../docs/templates/pipelines/docs/compatibility.md) lists as
 checked by hand: MinIO with the open-source Unity Catalog (the homelab stack), Databricks Unity
 Catalog, AWS Glue, S3 Tables and Snowflake Open Catalog. Update the page's rows for what passed,
 and name what failed in the release notes. A failure does not block the release.

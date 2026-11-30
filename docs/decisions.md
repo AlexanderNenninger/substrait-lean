@@ -46,23 +46,23 @@ refines the core by construction, and the facts say why each extra is there.
 
 Each such gap, where Substrait could state the behaviour (an option, an
 option's value, a default) and does not, is also an entry of the upstream
-ledger with `kind: "spec-gap"` ([upstream/README.md](../upstream/README.md)).
+ledger with `kind: "spec-gap"` ([docs/upstream/README.md](upstream/README.md)).
 This design pass found seven, each checked against Substrait's `main` at
 `a4d8e00`:
 
 | Entry | The gap | Options here |
 |---|---|---|
-| [ST-1](../upstream/bugs/ST-1.json) | a shift by a count outside the width, bits shifted out | `shift_range` |
-| [ST-2](../upstream/bugs/ST-2.json) | whether `atan2(0, 0)` is a domain error | `on_domain_error` |
-| [ST-3](../upstream/bugs/ST-3.json) | `corr`, `variance`, `std_dev` of one pair, a constant side, or non-finite values | `stat_degenerate` |
-| [ST-4](../upstream/bugs/ST-4.json) | NaN and `-0.0` in equality, grouping and sorting | `nan_equality`, `nan_order`, `zero_sign`, `nan_kind` |
-| [ST-5](../upstream/bugs/ST-5.json) | `inf - inf` and `0 * inf` in `add`, `subtract`, `multiply` | `nan_creation` |
-| [ST-6](../upstream/bugs/ST-6.json) | how a cast to an integer rounds; `FAILURE_BEHAVIOR_UNSPECIFIED` | `float_to_int`, `cast_failure` |
-| [ST-7](../upstream/bugs/ST-7.json) | what `SORT_DIRECTION_UNSPECIFIED` means | `null_order` (D6) |
-| [ST-9](../upstream/bugs/ST-9.json) | a result of finite doubles beyond the largest double: `±inf` or an error | double overflow to `±∞` (#575) |
-| [ST-10](../upstream/bugs/ST-10.json) | `upper`, `lower` with `char_set: UTF8`: Unicode's simple or full case mapping | `char_set` |
-| [ST-11](../upstream/bugs/ST-11.json) | integer `power` with a negative exponent | none: the reference raises (`Issue.negExponent`), D2 |
-| [ST-16](../upstream/bugs/ST-16.json) | a logarithm of zero that is NULL (Spark's), which `on_log_zero` cannot state | `on_log_zero` |
+| [ST-1](upstream/bugs/ST-1.json) | a shift by a count outside the width, bits shifted out | `shift_range` |
+| [ST-2](upstream/bugs/ST-2.json) | whether `atan2(0, 0)` is a domain error | `on_domain_error` |
+| [ST-3](upstream/bugs/ST-3.json) | `corr`, `variance`, `std_dev` of one pair, a constant side, or non-finite values | `stat_degenerate` |
+| [ST-4](upstream/bugs/ST-4.json) | NaN and `-0.0` in equality, grouping and sorting | `nan_equality`, `nan_order`, `zero_sign`, `nan_kind` |
+| [ST-5](upstream/bugs/ST-5.json) | `inf - inf` and `0 * inf` in `add`, `subtract`, `multiply` | `nan_creation` |
+| [ST-6](upstream/bugs/ST-6.json) | how a cast to an integer rounds; `FAILURE_BEHAVIOR_UNSPECIFIED` | `float_to_int`, `cast_failure` |
+| [ST-7](upstream/bugs/ST-7.json) | what `SORT_DIRECTION_UNSPECIFIED` means | `null_order` (D6) |
+| [ST-9](upstream/bugs/ST-9.json) | a result of finite doubles beyond the largest double: `±inf` or an error | double overflow to `±∞` (#575) |
+| [ST-10](upstream/bugs/ST-10.json) | `upper`, `lower` with `char_set: UTF8`: Unicode's simple or full case mapping | `char_set` |
+| [ST-11](upstream/bugs/ST-11.json) | integer `power` with a negative exponent | none: the reference raises (`Issue.negExponent`), D2 |
+| [ST-16](upstream/bugs/ST-16.json) | a logarithm of zero that is NULL (Spark's), which `on_log_zero` cannot state | `on_log_zero` |
 
 `CLUSTERED` needs no entry: Substrait's `relations/basics.md` defines it.
 
@@ -233,14 +233,14 @@ a result, so the guarantee to a user is the same.
 
 While sverify is on 0.x, the reference changes where the design needs it. A
 change to the reference ships in a minor version bump, with a
-`changelog.d/` fragment that says what changed. Bumping the minor version
+`docs/changelog.d/` fragment that says what changed. Bumping the minor version
 costs little, and the fragment tells users which proofs may change.
 
 Amended 2026-11-18 (approved by the maintainer): from 1.0 a change to the
 reference is one of two kinds. An opening only makes more plans proved or
 run: a raise becomes a value, an allowed set grows, a refusal is accepted.
 It ships in a minor version. A changed value, a new raise or a narrower
-allowed set ships in a major version. Each has a `changelog.d/` fragment that
+allowed set ships in a major version. Each has a `docs/changelog.d/` fragment that
 names the decision.
 
 Why: a plan proved under one minor version stays proved, with the same
@@ -1177,7 +1177,7 @@ DuckDB's SQL with `semantics="duckdb"` states DuckDB's result exactly.
 
 Why: with no NaN and no `±∞` in the inputs, there is none in the outputs,
 and every floating result has a usable bound. Substrait's YAMLs leave the
-overflow unspecified ([ST-9](../upstream/bugs/ST-9.json)), and the
+overflow unspecified ([ST-9](upstream/bugs/ST-9.json)), and the
 precondition rarely bites real queries (D21).
 
 
@@ -1425,7 +1425,7 @@ replacement at every character boundary
 Both frontends take only constant patterns, so the empty pattern is known when
 the plan is written, and the writers fold it. The core gains no option, and the
 raise set stays the small guardable one. The Substrait YAML leaves the case
-unspecified ([ST-17](../upstream/bugs/ST-17.json)).
+unspecified ([ST-17](upstream/bugs/ST-17.json)).
 
 ### D45. `QUANTILE_DISC` picks a member of a class, as `MIN` and `MAX` do
 
@@ -1862,7 +1862,7 @@ those operands only: `Parse.decimalCall` wraps them in `UnFn.decimal 38 s`, the
 checked rescale that `CASE`, `COALESCE` and `GREATEST` use. DuckDB casts both
 operands to the result type (fact `duckdb-decimal-addsub-operand-cast`). The
 raise is an overflow that a declared range guards: the inferred precondition is
-`|a| < 10^(38 − s)`. Substrait leaves the operand's rescale open ([ST-18](../upstream/bugs/ST-18.json)).
+`|a| < 10^(38 − s)`. Substrait leaves the operand's rescale open ([ST-18](upstream/bugs/ST-18.json)).
 
 `×` has no such cast: its result scale is `s₁ + s₂`.
 
@@ -2234,8 +2234,8 @@ be an input where Ibis on DuckDB raises and the reference gives a value:
 | Operation | Inputs it differs on | Ibis on DuckDB | The frontend | Decision |
 | --- | --- | --- | --- | --- |
 | A cast of a double or decimal to an integer | a fraction of one half or more in magnitude (`1.2` is `1` on both) | rounds half away from zero (`1.5` is `2`, `-0.5` is `-1`) | truncates (`1.5` is `1`, `-0.5` is `0`) | R9 ([#209](https://github.com/AlexanderNenninger/substrait-lean/issues/209)), D54 |
-| Integer `//` | an operand at or past 2⁵³ in magnitude | `CAST(FLOOR(a / b) AS BIGINT)`, a division in doubles: `(10¹⁸ + 1) // 3` is `333333333333333312`, `2⁵³ // (2⁵³ + 1)` is `1` ([IB-5](../upstream/bugs/IB-5.json)) | the exact floor (`int.div`): `333333333333333333` and `0` | ruling 294 |
-| Decimal `+`, `-` and `*` | an exact result with more digits or decimal places than Ibis's type for it, the operands' highest-precedence type (`ibis.expr.rules.highest_precedence_dtype`): `12.34 * 12.34` at `decimal(15,2)`; or a product of operands of at most 18 digits that needs more than 18 | raises: `ArrowInvalid` at Ibis's own result cast, `Decimal value does not fit in precision p` or `Rescaling Decimal value would cause data loss` ([IB-6](../upstream/bugs/IB-6.json)), or DuckDB's `Overflow in multiplication of DECIMAL(18)` ([duckdb-decimal-arith](../engines/duckdb/facts/duckdb-decimal-arith.json)) | the exact result, a product at scale s₁ + s₂ (`152.2756`) | ruling 297 |
+| Integer `//` | an operand at or past 2⁵³ in magnitude | `CAST(FLOOR(a / b) AS BIGINT)`, a division in doubles: `(10¹⁸ + 1) // 3` is `333333333333333312`, `2⁵³ // (2⁵³ + 1)` is `1` ([IB-5](upstream/bugs/IB-5.json)) | the exact floor (`int.div`): `333333333333333333` and `0` | ruling 294 |
+| Decimal `+`, `-` and `*` | an exact result with more digits or decimal places than Ibis's type for it, the operands' highest-precedence type (`ibis.expr.rules.highest_precedence_dtype`): `12.34 * 12.34` at `decimal(15,2)`; or a product of operands of at most 18 digits that needs more than 18 | raises: `ArrowInvalid` at Ibis's own result cast, `Decimal value does not fit in precision p` or `Rescaling Decimal value would cause data loss` ([IB-6](upstream/bugs/IB-6.json)), or DuckDB's `Overflow in multiplication of DECIMAL(18)` ([duckdb-decimal-arith](../engines/duckdb/facts/duckdb-decimal-arith.json)) | the exact result, a product at scale s₁ + s₂ (`152.2756`) | ruling 297 |
 
 Integer `//` agrees with Ibis on DuckDB wherever both operands are below 2⁵³ in magnitude: a
 quotient that is not an integer is at least `1/|b|` from the nearest integer, which is more than

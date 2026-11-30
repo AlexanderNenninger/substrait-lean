@@ -1,5 +1,5 @@
 """The engine behaviour the characterization's facts and upstream bugs record
-(`engines/<engine>/facts/`, `upstream/bugs/`), each pinned by a tiny
+(`engines/<engine>/facts/`, `docs/upstream/bugs/`), each pinned by a tiny
 query at the engine version the fact names: DuckDB 2.0.0, Polars 2.1.0.
 
 These tests pin the engine, not sverify. When DuckDB or Polars is upgraded and

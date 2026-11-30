@@ -175,7 +175,7 @@ class Surface:
         loose: The predicates, by SQLGlot node class, that the dialect binds
             looser than a comparison and SQLGlot tighter: `a = b IS NULL` is
             `(a = b) IS NULL` to DuckDB and `a = (b IS NULL)` to SQLGlot
-            (upstream/bugs/SG-14.json). Written unparenthesised beside a
+            (docs/upstream/bugs/SG-14.json). Written unparenthesised beside a
             comparison, one is refused (`_check_predicate_precedence`).
     """
 
@@ -574,7 +574,7 @@ def expand_table_shorthand(query: str, tokens: Sequence[Any] | None = None) -> s
     """`query` with `TABLE t` (`SELECT * FROM t`) written out where a
     query may stand: at the start, after `(`, or as an operand of `UNION`,
     `EXCEPT` or `INTERSECT`. SQLGlot does not parse the shorthand
-    (upstream/bugs/SG-6.json); DuckDB's tests use it to compare results.
+    (docs/upstream/bugs/SG-6.json); DuckDB's tests use it to compare results.
     `tokens` are the query's, where the caller has them."""
     from sqlglot.tokens import TokenType
 
@@ -3209,7 +3209,7 @@ def _count_star() -> Json:
 def _check_export_state(tree: Any) -> None:
     """DuckDB's `agg(x) EXPORT_STATE` gives the aggregate's state, which
     SQLGlot reads as the alias `EXPORT_STATE` of the aggregate's value
-    (upstream/bugs/SG-9.json): refused."""
+    (docs/upstream/bugs/SG-9.json): refused."""
     for a in tree.find_all(sge.Alias):
         name = a.args.get("alias")
         if (
@@ -3228,7 +3228,7 @@ def _check_set_precedence(tree: Any) -> None:
     """Refuse `a UNION b INTERSECT c` (and with EXCEPT): SQLGlot reads the
     chain left to right, `(a UNION b) INTERSECT c`, where SQL, DuckDB and
     Spark bind INTERSECT first, `a UNION (b INTERSECT c)`
-    (upstream/bugs/SG-11.json). A parenthesised operand is a subquery to
+    (docs/upstream/bugs/SG-11.json). A parenthesised operand is a subquery to
     SQLGlot, and is read as written."""
     for node in tree.find_all(sge.Intersect):
         if isinstance(node.this, sge.Union | sge.Except):
@@ -3299,7 +3299,7 @@ def _check_predicate_precedence(s: Surface, tree: Any, query: str) -> None:
     operand: SQLGlot reads `a = b IS NULL` as `a = (b IS NULL)` and
     `a IS DISTINCT FROM b = c` as `(a IS DISTINCT FROM b) = c`, where DuckDB
     and Spark read `(a = b) IS NULL` and `a IS DISTINCT FROM (b = c)`
-    (upstream/bugs/SG-14.json). Parentheses are `Paren` nodes to SQLGlot, so
+    (docs/upstream/bugs/SG-14.json). Parentheses are `Paren` nodes to SQLGlot, so
     a parenthesised operand reads as written. A left operand that ends the
     text it covers (`a IS NULL = c`) reads the same both ways, and is kept,
     unless a comparison to its left could take its first value

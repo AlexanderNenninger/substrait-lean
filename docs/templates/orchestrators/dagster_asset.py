@@ -3,7 +3,7 @@
 The asset applies `big_orders` to the orders, which checks the
 preconditions on the data. The asset check proves the contract before the
 run, from the schema alone, and fails when it is not proved. CI runs the same
-proof with `sverify check templates/orchestrators/orders.py`.
+proof with `sverify check docs/templates/orchestrators/orders.py`.
 
 Needs `pip install dagster sverify`.
 """

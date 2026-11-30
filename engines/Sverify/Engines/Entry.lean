@@ -25,7 +25,7 @@ catalogue (`Boxes.Ambient`); its tables do not depend on one, and are read at
 
 A package with an engine of its own requires this repository, proves its
 engine sound, and builds a checker over `builtinEntries ++ [its entry]`
-(`SubstraitCheckExamples/DummyEngine.lean` is the file it copies).
+(`docs/templates/engine/SubstraitCheckExamples/DummyEngine.lean` is the file it copies).
 -/
 
 namespace Substrait

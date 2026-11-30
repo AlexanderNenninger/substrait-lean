@@ -161,5 +161,5 @@ quirks = []
 
 [null_at_extreme]
 description = "ARG_MIN / ARG_MAX where the value at the smallest or largest key is NULL, or the key is."
-engines = "DuckDB's arg_min and arg_max (and min_by, max_by) skip rows where either side is NULL; Ibis's DuckDB SQL writes argmin as FIRST(x ORDER BY key), which keeps a NULL x (upstream/bugs/IB-3.json). sverify gives argmin DuckDB's arg_min meaning."
+engines = "DuckDB's arg_min and arg_max (and min_by, max_by) skip rows where either side is NULL; Ibis's DuckDB SQL writes argmin as FIRST(x ORDER BY key), which keeps a NULL x (docs/upstream/bugs/IB-3.json). sverify gives argmin DuckDB's arg_min meaning."
 quirks = []
