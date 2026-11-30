@@ -81,6 +81,9 @@ def test_the_profile_is_the_checkers(tables: dict) -> None:
         "sort on the keys",
         "decimal_negate_sub",
         "decimal_cast",
+        # The writer's `first(v, true)`: not native, tracked until the writer
+        # takes the checker's plan (D78, ruling 331, #2902).
+        "pick without NULLs",
     }
     # A shim Polars writes the same way cites the shared lemma (`Shims.lean`).
     proofs = {
