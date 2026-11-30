@@ -23,6 +23,7 @@ the filter or `except` that named the warning.
 import warnings
 
 import sverify as sv
+import sverify.errors
 
 # 0.9
 with warnings.catch_warnings():
