@@ -128,4 +128,26 @@ def Lowering.polarsAsksJson : Lean.Json :=
       | .un f => LoweringExport.unName f | .bin f => LoweringExport.binName f | _ => "")),
     ("option", Lean.Json.str o), ("behaviour", Lean.Json.str b)])
 
+/-- Polars's named renderings (ruling 314): what `sverify_polars.engine` writes
+for these native entries as a composition of Polars's expressions over the
+call's own arguments, tested against the reference in
+`engines/polars/tests/test_polars_renderings.py` (#2824). -/
+def Lowering.polarsRenderings : List Rendering :=
+  let test := "engines/polars/tests/test_polars_renderings.py"
+  [ { construct := "BinFn.greatest", hook := "pick", facts := ["polars-min-max-nan"], test },
+    { construct := "BinFn.least", hook := "pick", facts := ["polars-min-max-nan"], test },
+    { construct := "BinFn.ipow", hook := "_ipow", facts := ["polars-int-pow-exponent"], test },
+    { construct := "UnFn.regexExtract", hook := "regex_rewrite", facts := ["polars-regex"], test },
+    { construct := "UnFn.regexReplace", hook := "regex_rewrite, rust_replacement",
+      facts := ["polars-regex"], test },
+    { construct := "UnFn.replace", hook := "replace", facts := ["polars-string-natives"], test },
+    { construct := "BinFn.trim", hook := "string", facts := ["polars-trim"], test },
+    { construct := "UnFn.reverse", hook := "reverse_chars", facts := ["polars-reverse"], test },
+    { construct := "UnFn.ascii", hook := "first_code_point",
+      facts := ["polars-string-functions-missing"], test },
+    { construct := "BinFn.strRepeat", hook := "string",
+      facts := ["polars-string-functions-missing"], test } ]
+
+#guard Rendering.onNative Lowering.polarsRenderings polarsOn.coverage
+
 end Substrait

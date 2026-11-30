@@ -22,12 +22,12 @@ UnFn.atUtc	native
 UnFn.upper	native
 UnFn.lower	native
 UnFn.length	native
-UnFn.reverse	native
-UnFn.ascii	native
-UnFn.replace	native
+UnFn.reverse	rendered: reverse_chars (polars-reverse)
+UnFn.ascii	rendered: first_code_point (polars-string-functions-missing)
+UnFn.replace	rendered: replace (polars-string-natives)
 UnFn.regexMatch	native
-UnFn.regexExtract	native
-UnFn.regexReplace	native
+UnFn.regexExtract	rendered: regex_rewrite (polars-regex)
+UnFn.regexReplace	rendered: regex_rewrite, rust_replacement (polars-regex)
 UnFn.md5	native
 UnFn.sha256	native
 UnFn.datePart	native
@@ -73,7 +73,7 @@ BinFn.fdivIeee	native
 BinFn.fmod	refused
 BinFn.idiv	hand-written schema: a // b truncated, from Polars's floored // of operands of one sign
 BinFn.imod	hand-written schema: a % b truncated: Polars's % by -b where the signs differ
-BinFn.ipow	native
+BinFn.ipow	rendered: _ipow (polars-int-pow-exponent)
 BinFn.fpow	native
 BinFn.concat	native
 BinFn.strpos	hand-built entry: Substrait.Polars.strposEntry
@@ -81,8 +81,8 @@ BinFn.startsWith	native
 BinFn.endsWith	native
 BinFn.like	native
 BinFn.substr	hand-built entry: Substrait.Polars.substrEntry
-BinFn.trim	native
-BinFn.strRepeat	native
+BinFn.trim	rendered: string (polars-trim)
+BinFn.strRepeat	rendered: string (polars-string-functions-missing)
 BinFn.ilike	native
 BinFn.levenshtein	native
 BinFn.dateAdd	native
@@ -101,8 +101,8 @@ BinFn.ddiv	native
 BinFn.dmod	hand-written schema: a % b of decimals truncated: Polars's % by -b where the signs differ
 BinFn.splitFirst	hand-written schema: split_first: #0 for an empty #1, else Polars's split
 BinFn.pair	native
-BinFn.greatest	native
-BinFn.least	native
+BinFn.greatest	rendered: pick (polars-min-max-nan)
+BinFn.least	rendered: pick (polars-min-max-nan)
 BinFn.bbox2	native
 BinFn.listFn	native
 [exit 0]

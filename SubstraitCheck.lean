@@ -785,7 +785,7 @@ def commands (entries : List EngineEntry) : List (Flag (Unit → IO UInt32)) :=
      help := "how each construct is lowered to Polars (#271), one per line",
      run := fun _ => do
        for (c, how, _) in polarsOn.coverage do
-         IO.println s!"{c}\t{how}"
+         IO.println s!"{c}\t{Rendering.label Lowering.polarsRenderings c how}"
        return 0 },
    { flag := "--lowering-coverage-spark", group := .tables,
      help := "how each construct is lowered to Spark (#271), one per line",
