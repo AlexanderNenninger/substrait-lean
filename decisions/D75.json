@@ -10,6 +10,9 @@
     2685,
     2712
   ],
+  "amends": [
+    "F292"
+  ],
   "source": "docs/decisions.md",
   "note": "Ruling 298 (2026-11-29), on the user's ruling that +0.0 and -0.0 are one class. Amends the ruling of 2026-11-09 in duckdb-R15-round and ruling 292's member. DuckDB's and Polars's round entries are native; Spark's +0.0 is a row within an open class (Spark.roundOwn)."
 }
