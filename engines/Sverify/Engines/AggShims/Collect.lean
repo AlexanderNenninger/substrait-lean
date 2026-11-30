@@ -72,12 +72,16 @@ theorem Measure.collect_allowedP {t : ProfileTable} {I : Impl} {m : Measure} {ro
       rcases sortReads_opt hp with h | h <;> simp [collectOptions, h] at ho) (hsort hso)
   by_cases hv : m.inputs s I = []
   · have hn : (m.inputs s' I).length = 0 := by rw [← hp.length_eq, hv]; rfl
-    simp only [hn, Nat.cast_zero, ↓reduceIte]
+    have h0 : ((m.inputs s' I).length : Int) = 0 := by simp [hn]
+    simp only [h0, ↓reduceIte]
     refine ⟨s, hs, hsort', .inl (.inl ?_)⟩
     rw [hv, hm]
     simp [AggFn.AllowedChoice, AggFn.Picks, AggFn.apply]
   · have hn : ((m.inputs s' I).length : Int) ≠ 0 := by
-      have : 0 < (m.inputs s I).length := List.length_pos_of_ne_nil hv
+      have : 0 < (m.inputs s I).length := by
+        cases h : m.inputs s I with
+        | nil => exact absurd h hv
+        | cons _ _ => simp
       rw [hp.length_eq] at this
       omega
     simp only [hn, ↓reduceIte]

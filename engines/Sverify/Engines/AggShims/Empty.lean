@@ -445,38 +445,4 @@ def AggShimKind.empty : AggShimKind where
   windows := true
   winSound _ := WinFn.empty_sound
 
-/-- Every measure is covered by the kind alone: its reads of
-`empty_group_aggregates` are its function's. -/
-theorem Measure.covered_empty (t : ProfileTable) (m : Measure) : m.Covered [AggShimKind.empty] t := by
-  intro p hp ho hop
-  simp only [AggShimKind.options, AggShimKind.empty, List.map_cons, List.map_nil,
-    List.mem_singleton] at ho
-  refine ⟨AggShimKind.empty, ?_, ho⟩
-  cases he : m.fn.emptyOpen t
-  · exfalso
-    simp only [ProfileTable.opensAt, ProfileTable.opens, List.any_eq_true] at hop
-    obtain ⟨b, hb, hn⟩ := hop
-    have hm := (Measure.leAt_refAt he p hp).mem (by simp [ho, aggInterpreted]) hb
-    rw [ProfileTable.refAt_allows_of_mem (by simp [emptyOptions, ho])] at hm
-    simp [hm] at hn
-  · simp [AggShimKind.kindOf, AggShimKind.empty, he]
-
-theorem WinFn.covered_empty (t : ProfileTable) (f : WinFn) : f.Covered [AggShimKind.empty] t := by
-  cases f with
-  | agg m sort fr =>
-    intro p hp ho hop
-    simp only [WinFn.reads, List.mem_append] at hp
-    rcases hp with hp | hp
-    · obtain ⟨k, hk, he⟩ := Measure.covered_empty t m p hp ho hop
-      have hk' := AggShimKind.mem_of_kindOf hk
-      simp only [List.mem_singleton] at hk'
-      subst hk'
-      exact ⟨_, hk, rfl, he⟩
-    · split at hp
-      · simp only [List.mem_singleton] at hp
-        subst hp
-        simp [AggShimKind.options, AggShimKind.empty] at ho
-      · simp at hp
-  | _ => intro p hp; simp [WinFn.reads] at hp
-
 end Substrait

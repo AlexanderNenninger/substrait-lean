@@ -33,7 +33,7 @@ variable [Boxes.Ambient]
 def aggShimKinds : List AggShimKind := [AggShimKind.collect, AggShimKind.empty, AggShimKind.nulls]
 
 /-- The options whose behaviours `Rel.aggShims` writes into the plan. -/
-def aggShimOptions : List String := AggShimKind.options aggShimKinds
+def aggShimOptions : List String := AggShimKind.optionsOf aggShimKinds
 
 /-- **The plan with the aggregate shims of `t` written** (ruling 289 R3). The
 catalog gives a window's input arity. -/
@@ -41,7 +41,7 @@ def Rel.aggShims (t : ProfileTable) (cat : Catalog) (r : Rel) : Rel :=
   r.aggShimsWith aggShimKinds t cat
 
 theorem aggShimKinds_sortFree : AggShimKind.SortFree aggShimKinds := by
-  simp [AggShimKind.SortFree, AggShimKind.options, aggShimKinds, AggShimKind.collect,
+  simp [AggShimKind.SortFree, AggShimKind.optionsOf, aggShimKinds, AggShimKind.collect,
     collectOptions, AggShimKind.empty, emptyOptions, AggShimKind.nulls]
 
 /-- Every measure is covered: each option is read only by its function's group,
@@ -51,7 +51,7 @@ collect kind, the sums read `empty_group_aggregates`, and `first` and `last`
 theorem Measure.covered_aggShimKinds (t : ProfileTable) (m : Measure) :
     m.Covered aggShimKinds t := by
   intro p hp ho hop
-  simp only [AggShimKind.options, aggShimKinds, AggShimKind.collect, collectOptions,
+  simp only [AggShimKind.optionsOf, aggShimKinds, AggShimKind.collect, collectOptions,
     AggShimKind.empty, emptyOptions, AggShimKind.nulls, List.flatMap_cons, List.flatMap_nil,
     List.append_nil, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
     or_false] at ho
@@ -61,18 +61,19 @@ theorem Measure.covered_aggShimKinds (t : ProfileTable) (m : Measure) :
     · exact Measure.reads_aggOnly aggOnly_nulls (by simp [aggInterpreted]) (by decide) hp ho
     · exact Measure.reads_aggOnly aggOnly_empty (by simp [aggInterpreted]) (by decide) hp ho
     · exact Measure.reads_aggOnly aggOnly_nulls (by simp [aggInterpreted]) (by decide) hp ho
+  have hor : p.2.1 = "empty_group_aggregates" ∨ p.2.1 = "agg_nulls" := by
+    rcases ho with ho | ho | ho | ho <;> simp [ho]
   have hmem : p.2.1 ∈ collectOptions := by
-    simp only [collectOptions, List.mem_cons, List.not_mem_nil, or_false]; tauto
+    rcases hor with h | h <;> simp [collectOptions, h]
   by_cases hc : m.fn = .collect
   · have hk : m.fn.collectOpen t = true := by
       simp only [AggFn.collectOpen, hc, beq_self_eq_true, Bool.true_and]
-      exact List.any_eq_true.mpr ⟨p, hc ▸ hr, by simp [List.contains_iff_mem, hmem, hop]⟩
+      exact List.any_eq_true.mpr ⟨p, hc ▸ hr, by simp [hmem, hop]⟩
     exact ⟨AggShimKind.collect, by simp [AggShimKind.kindOf, aggShimKinds, AggShimKind.collect, hk],
       by simpa [AggShimKind.collect] using hmem⟩
   · have hk : m.fn.collectOpen t = false := by simp [AggFn.collectOpen, hc]
     have hnc : (m.fn != .collect) = true := by simpa using hc
-    rcases (by simp only [collectOptions, List.mem_cons, List.not_mem_nil, or_false] at hmem; exact hmem :
-        p.2.1 = "empty_group_aggregates" ∨ p.2.1 = "agg_nulls") with ho | ho
+    rcases hor with ho | ho
     · have he : m.fn.emptyOpen t = true := by
         simp only [AggFn.emptyOpen, hnc, Bool.true_and]
         exact List.any_eq_true.mpr ⟨p, hr, by simp [ho, hop]⟩
@@ -111,7 +112,7 @@ theorem WinFn.covered_aggShimKinds (t : ProfileTable) (f : WinFn) : f.Covered ag
     · split at hp
       · simp only [List.mem_singleton] at hp
         subst hp
-        simp [AggShimKind.options, aggShimKinds, AggShimKind.collect, collectOptions,
+        simp [AggShimKind.optionsOf, aggShimKinds, AggShimKind.collect, collectOptions,
           AggShimKind.empty, emptyOptions, AggShimKind.nulls] at ho
       · simp at hp
   | _ => intro p hp; simp [WinFn.reads] at hp
@@ -135,7 +136,7 @@ theorem CallExtra.refAt_aggOnly {t : ProfileTable} {os : List String} (hos : ∀
 theorem Impl.Within.refAt_aggShimOptions {t : ProfileTable} {I : Impl} (h : I.Within t) :
     I.Within (t.refAt aggShimOptions) :=
   have hos : ∀ o ∈ aggShimOptions, AggOnly o := fun o ho => by
-    simp only [aggShimOptions, AggShimKind.options, aggShimKinds, AggShimKind.collect,
+    simp only [aggShimOptions, AggShimKind.optionsOf, aggShimKinds, AggShimKind.collect,
       collectOptions, AggShimKind.empty, emptyOptions, AggShimKind.nulls, List.flatMap_cons,
       List.flatMap_nil, List.append_nil, List.cons_append, List.nil_append, List.mem_cons,
       List.not_mem_nil, or_false] at ho
