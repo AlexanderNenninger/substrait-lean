@@ -1,4 +1,4 @@
-# Engine characterization
+# Engine facts
 
 What each engine does at each of the core's options
 ([core-semantics.md](../docs/core-semantics.md)), recorded as facts and
@@ -7,24 +7,10 @@ judged against sverify's reference. The engines' profiles
 their rows of the realizability table are built from these facts. Snowflake
 behaviour is recorded privately.
 
-## The directory
+## The files
 
-- DuckDB's facts, the replay of its sqllogictests, the fuzz findings and the
-  probes are in its engine package (#1189):
-  [engines/duckdb/facts/](../engines/duckdb/facts/README.md) and
-  [engines/duckdb/replay/](../engines/duckdb/replay/).
-- Polars's facts and probes are in its engine package (#1189):
-  [engines/polars/facts/](../engines/polars/facts/README.md) and
-  [engines/polars/probes/](../engines/polars/probes/), under the in-memory and
-  the streaming engine.
-- Spark's facts, probes and fuzz findings are in its engine package (#1189):
-  [engines/spark/facts/](../engines/spark/facts/README.md) and
-  [engines/spark/probes/](../engines/spark/probes/).
-- [oracle-a/benchmarks.json](oracle-a/benchmarks.json): each benchmark
-  query's stage (`lift.STAGES`) when last written, which oracle A
-  (`sverify_dev.oracle`) reads.
-- `<engine>/facts/`: the facts, one JSON document each; an engine package
-  keeps its own in `engines/<engine>/facts/` (`sverify_dev.facts.facts_dir`).
+- `<engine>/facts/`: each engine package's facts, one JSON document each
+  (`sverify_dev.facts.facts_dir`).
 - [fact.schema.json](fact.schema.json): the facts' format.
   `python -m sverify_dev.facts` checks every document against it, and
   `tests/test_facts.py` does too.
@@ -32,6 +18,12 @@ behaviour is recorded privately.
   Each fact names the items it settles in its `options`, and
   `python -m sverify_dev.facts --coverage <engine>` lists, per item, the
   engine's facts that settle it, or `missing`.
+- [case-differences.json](case-differences.json): the code points whose
+  `UPPER` and `LOWER` differ between the engines, recorded by
+  `sverify_dev.case_tables`, which the case facts cite.
+- [duckdb/replay/benchmarks.json](duckdb/replay/benchmarks.json): each
+  benchmark query's stage (`lift.STAGES`) when last written, which oracle A
+  (`sverify_dev.oracle`) reads.
 
 ## What a fact is
 

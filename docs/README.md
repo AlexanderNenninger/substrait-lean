@@ -127,7 +127,7 @@ the test fails a page of more than 600 lines (a tutorial or how-to page) or
 | Routes and classes, for users | [how-to-engines-and-sql.md, Routes, classes and profiles](how-to-engines-and-sql.md#routes-classes-and-profiles) |
 | What a plan means | [reference-semantics.md](reference-semantics.md) |
 | What an Ibis expression means | [reference-semantics.md, The Ibis frontend](reference-semantics.md#the-ibis-frontend) |
-| How engine facts are judged | [characterization/README.md](../characterization/README.md) |
+| How engine facts are judged | [engines/README.md](../engines/README.md) |
 | Each engine's translation and shims | [engine-profiles.md](engine-profiles.md) |
 | Each option's value | [reference-semantics.md, Options](reference-semantics.md#options) |
 | Profiles, for users | [core-and-profiles.md](core-and-profiles.md) |

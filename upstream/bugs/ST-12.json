@@ -17,7 +17,7 @@
     604
   ],
   "files": [
-    "characterization/areas.json",
+    "engines/areas.json",
     "analysis/Sverify/Analysis/Guards.lean"
   ],
   "facts": [

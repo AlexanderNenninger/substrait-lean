@@ -27,7 +27,10 @@ on:
       - python/hatch_build.py
       - docs/**
       - upstream/**
-      - characterization/**
+      - engines/README.md
+      - engines/areas.json
+      - engines/case-differences.json
+      - engines/fact.schema.json
       - .github/workflows/docs.yml
       - .github/actions/setup-lean/**
   workflow_dispatch:

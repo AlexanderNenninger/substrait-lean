@@ -12,7 +12,7 @@ pytest.importorskip("jsonschema")
 from sverify_dev import facts  # noqa: E402
 
 pytestmark = pytest.mark.skipif(
-    not facts.SCHEMA.is_file(), reason="characterization/ of the repository is not here"
+    not facts.SCHEMA.is_file(), reason="engines/ of the repository is not here"
 )
 
 
@@ -23,7 +23,7 @@ def test_facts_are_well_formed():
 
 
 def test_validate_finds_problems(tmp_path):
-    root = tmp_path / "characterization"
+    root = tmp_path / "engines"
     (root / "duckdb" / "facts").mkdir(parents=True)
     (root / "fact.schema.json").write_text(facts.SCHEMA.read_text())
     (root / "areas.json").write_text(facts.AREAS.read_text())
@@ -84,7 +84,7 @@ def test_checklist_items_are_unique_and_cover_the_core_options():
 
 
 def test_coverage_lists_facts_per_item(tmp_path):
-    root = tmp_path / "characterization"
+    root = tmp_path / "engines"
     (root / "polars" / "facts").mkdir(parents=True)
     (root / "areas.json").write_text(facts.AREAS.read_text())
     docs = {

@@ -16,7 +16,7 @@ reference, is retired: what the reference computes is in
 [docs/reference-semantics.md](../docs/reference-semantics.md) and
 [docs/core-semantics.md](../docs/core-semantics.md), what each engine does
 is in its facts under `engines/<engine>/facts/`
-([how facts are judged](../characterization/README.md)), and the cross-engine pitfalls are in [pitfalls.toml](pitfalls.toml) and
+([how facts are judged](../engines/README.md)), and the cross-engine pitfalls are in [pitfalls.toml](pitfalls.toml) and
 [docs/tasks.md](../docs/tasks.md).
 
 How to read the tables:

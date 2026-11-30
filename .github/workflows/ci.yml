@@ -40,12 +40,14 @@ permissions:
 # everything but `static`, and float-bounds runs only when its own package
 # changes.
 #
-# A pull request that changes only the ledgers (the facts of
-# `characterization/<engine>/facts/`, `characterization/*.json`, the probes'
-# `probes.json`, Markdown, `upstream/`, `python/tests/lift_backlog.json`,
-# plus docs) runs `static` and `ledger`: the checkers of those records and the
-# tests that read them. The replay ledgers `engines/duckdb/replay/<area>.json`
-# and `characterization/oracle-a/` feed oracle A, so they run everything.
+# A pull request that changes only the ledgers (the facts, probes and replay
+# ledgers of `engines/<engine>/`, `engines/areas.json`,
+# `engines/case-differences.json`, `engines/fact.schema.json`,
+# `engines/README.md`, `upstream/`, `python/tests/lift_backlog.json`, plus
+# docs) runs `static` and `ledger`: the checkers of those records and the
+# tests that read them. Oracle A's baseline,
+# `engines/duckdb/replay/benchmarks.json`, is code (`oracle_inputs`), so it
+# runs everything.
 #
 # `polars-replay` replays Polars's own unit tests (#2615) as oracle A replays
 # DuckDB's, with the same paths filter, and fails `qa` on a new unexplained
@@ -199,7 +201,9 @@ jobs:
         run: |
           out() { echo "$1" >> "$GITHUB_OUTPUT"; }
           docs='^(docs/|\.claude/|changelog\.d/|[^/]+\.md$)'
-          ledger='^(upstream/|characterization/([^/]+\.json$|[^/]+/facts/|[^/]+/probes\.json$|.*\.md$)|engines/[^/]+/(facts|probes|replay)/|python/tests/lift_backlog\.json$)'
+          ledger='^(upstream/|engines/((areas|case-differences|fact\.schema)\.json|README\.md)$|engines/[^/]+/(facts|probes|replay)/|python/tests/lift_backlog\.json$)'
+          # Under a ledger folder, but read by oracle A as its baseline.
+          oracle_inputs='^engines/duckdb/replay/benchmarks\.json$'
 
           # The areas: files that only one job, or no job but `test (core)`
           # and `test (duckdb)`, can read.
@@ -298,7 +302,8 @@ jobs:
             done <<< "$files"
             return 1
           }
-          if ! grep -qvE "$docs|$ledger" <<< "$files" && ! runs_examples; then
+          if ! grep -qvE "$docs|$ledger" <<< "$files" && ! runs_examples \
+             && ! grep -qE "$oracle_inputs" <<< "$files"; then
             out code=false
             if grep -qE "$ledger" <<< "$files"; then
               out ledger=true
@@ -311,7 +316,7 @@ jobs:
           fi
           # Whether a job reads any changed file: one outside the docs, the
           # ledgers and the areas it skips.
-          reads() { grep -qvE "$docs|$ledger|^($1)" <<< "$files"; }
+          reads() { grep -qvE "$docs|$ledger|^($1)" <<< "$files" || grep -qE "$oracle_inputs" <<< "$files"; }
           flag() { if reads "$1"; then echo true; else echo false; fi; }
           if grep -qE '\.lean$|^(core/|analysis/|engines/)?(lakefile\.(lean|toml)|lake-manifest\.json|lean-toolchain)$|^python/scripts/lean/(lean_timings\.py|lean-budget\.json|checker_speed\.py)$|^tests/checker-speed/' <<< "$files"; then
             out proofs=true
