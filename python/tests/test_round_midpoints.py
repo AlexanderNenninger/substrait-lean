@@ -87,3 +87,21 @@ def test_duckdbs_semantics_keeps_other_digits(d):
 
 def test_portable_keeps_every_digit():
     sv.verify(T.select(r=T.x.round(2)))
+
+
+def test_a_checker_without_renderings_is_refused(monkeypatch):
+    """`rendered` fails closed: an export with no renderings (an older checker)
+    raises, so the writer never writes DuckDB's own call at 1 to 22 digits and
+    `semantics="duckdb"` never stops refusing them."""
+    from sverify.sql import lowering
+
+    rendered.cache_clear()
+    monkeypatch.setattr(lowering, "_export", lambda: {"on": []})
+    try:
+        with pytest.raises(RuntimeError, match="duckdb_renderings"):
+            rendered("duckdb", "UnFn.froundTo")
+        monkeypatch.setattr(lowering, "_export", lambda: {"duckdb_renderings": []})
+        rendered.cache_clear()
+        assert rendered("duckdb", "UnFn.froundTo") is None
+    finally:
+        rendered.cache_clear()

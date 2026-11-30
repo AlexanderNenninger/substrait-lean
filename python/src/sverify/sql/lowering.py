@@ -227,8 +227,15 @@ def rendered(engine: str, construct: str) -> range | None:
     `--lowering-table`'s `"<engine>_renderings"` (`Lowering.duckdbRenderings`): for
     DuckDB's `round(x, d)` (`"UnFn.froundTo"`), the digits 1 to 22, where DuckDB 2.0.1
     lets the exact product decide a midpoint (duckdb-round-digits-3, #2825). None for a
-    construct no rendering of a family names."""
-    for r in _export().get(f"{engine}_renderings", []):
+    construct no rendering of a family names. A checker whose export has no renderings
+    is older than the list: it raises rather than let the native call through."""
+    renderings = _export().get(f"{engine}_renderings")
+    if renderings is None:
+        raise RuntimeError(
+            f"the checker's --lowering-table has no {engine}_renderings: it predates the "
+            "renderings of a family (#2838); rebuild it"
+        )
+    for r in renderings:
         if r["construct"] == construct and r["params"] is not None:
             lo, hi = r["params"]
             return range(lo, hi + 1)
