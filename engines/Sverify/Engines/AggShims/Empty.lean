@@ -291,8 +291,8 @@ theorem Measure.sortsP_refAt {t : ProfileTable} {m : Measure} {s : Relation}
 
 /-- **One shimmed measure**: its native value `a` and its `COUNT`'s `b`, as
 `t` allows them, give through the guard a value `t.refAt` allows. -/
-theorem Measure.shim_allowedP {t w : ProfileTable} {I : Impl} {m : Measure} {rows : Relation}
-    {a b : Value} (hm : m.fn.emptyOpen w = true) (ha : m.AllowedP t I rows a)
+theorem Measure.shim_allowedP {t : ProfileTable} {I : Impl} {m : Measure} {rows : Relation}
+    {a b : Value} (hm : m.fn.emptyOpen t = true) (ha : m.AllowedP t I rows a)
     (hb : m.counted.AllowedP t I rows b) :
     ∃ k : Int, b = .int k ∧ m.AllowedP (t.refAt emptyOptions) I rows (if k = 0 then .null else a) := by
   obtain ⟨s', hs', rfl⟩ := Measure.counted_allowedP hb
@@ -327,8 +327,8 @@ theorem AggFn.sorts_of_emptyOpen {t : ProfileTable} {f : AggFn} (h : f.emptyOpen
   rcases AggFn.sums_of_emptyOpen h with rfl | rfl | rfl | rfl <;> decide
 
 /-- A shimmed measure of no values is the reference's NULL. -/
-theorem Measure.allowedP_null {t w : ProfileTable} {I : Impl} {m : Measure} {rows s : Relation}
-    (hm : m.fn.emptyOpen w = true) (hs : s.Perm rows) (hv : m.inputs s I = []) :
+theorem Measure.allowedP_null {t : ProfileTable} {I : Impl} {m : Measure} {rows s : Relation}
+    (hm : m.fn.emptyOpen t = true) (hs : s.Perm rows) (hv : m.inputs s I = []) :
     m.AllowedP (t.refAt emptyOptions) I rows .null := by
   refine ⟨s, hs, fun hso => absurd hso (by simp [(AggFn.sorts_of_emptyOpen hm).1]), .inl ?_⟩
   rw [hv]
@@ -339,13 +339,13 @@ theorem Measure.allowedP_null {t w : ProfileTable} {I : Impl} {m : Measure} {row
 /-- **One shimmed window function**: its native value `a` and its `COUNT`'s
 `b` over the frame, as `t` allows them, give through the guard a value
 `t.refAt` allows. A double sum `t` lets the engine keep sliding stays one. -/
-theorem WinFn.shim_allowedP {t w : ProfileTable} {pb : List Row} {x : Row} {pa : List Row}
-    {m : Measure} {sort : List SortKey} {fr : Frame} {a b : Value} (hf : m.fn.emptyOpen w = true)
+theorem WinFn.shim_allowedP {t : ProfileTable} {pb : List Row} {x : Row} {pa : List Row}
+    {m : Measure} {sort : List SortKey} {fr : Frame} {a b : Value} (hf : m.fn.emptyOpen t = true)
     (ha : WinFn.AllowedP t pb x pa (.agg m sort fr) a)
     (hb : WinFn.AllowedP t pb x pa (.agg m.counted sort fr) b) :
     ∃ k : Int, b = .int k ∧
       WinFn.AllowedP (t.refAt emptyOptions) pb x pa (.agg m sort fr) (if k = 0 then .null else a) := by
-  have hof := (AggFn.sorts_of_emptyOpen (t := w) hf).2
+  have hof := (AggFn.sorts_of_emptyOpen (t := t) hf).2
   simp only [WinFn.AllowedP, Measure.orderFree, hof, ↓reduceIte] at ha hb ⊢
   have hb : m.counted.AllowedP t Impl.lean (fr.rows sort pb x pa) b := hb.resolve_right
     (fun ⟨h, _⟩ => by rcases h with h | h <;> simp [Measure.counted] at h)
@@ -362,9 +362,9 @@ theorem WinFn.shim_allowedP {t w : ProfileTable} {pb : List Row} {x : Row} {pa :
 
 /-! ## The kind -/
 
-theorem Measure.empty_sound {t w : ProfileTable} {I : Impl} {m : Measure} {rows : Relation}
+theorem Measure.empty_sound {t : ProfileTable} {I : Impl} {m : Measure} {rows : Relation}
     {a : Value} {hs : List Value} {row : Row} {v h : Nat} (hI : I.Within t)
-    (hm : m.fn.emptyOpen w = true) (ha : m.AllowedP t I rows a)
+    (hm : m.fn.emptyOpen t = true) (ha : m.AllowedP t I rows a)
     (hb : Forall2 (fun n x => n.AllowedP t I rows x) [m.counted] hs) (hv : row.getD v .null = a)
     (hh : ∀ i, i < hs.length → row.getD (h + i) .null = hs.getD i .null) :
     m.AllowedP (t.refAt emptyOptions) I rows ((emptyGuard v h).eval row I) := by
@@ -376,9 +376,9 @@ theorem Measure.empty_sound {t w : ProfileTable} {I : Impl} {m : Measure} {rows 
     rw [emptyGuard_eval hI hn, hv]
     exact hr
 
-theorem WinFn.empty_sound {t w : ProfileTable} {I : Impl} {m : Measure} {sort : List SortKey}
+theorem WinFn.empty_sound {t : ProfileTable} {I : Impl} {m : Measure} {sort : List SortKey}
     {fr : Frame} {pb : List Row} {x : Row} {pa : List Row} {a : Value} {hs : List Value}
-    {row : Row} {v h : Nat} (hI : I.Within t) (hm : m.fn.emptyOpen w = true)
+    {row : Row} {v h : Nat} (hI : I.Within t) (hm : m.fn.emptyOpen t = true)
     (ha : WinFn.AllowedP t pb x pa (.agg m sort fr) a)
     (hb : Forall2 (fun f y => WinFn.AllowedP t pb x pa f y) ([m.counted].map (WinFn.agg · sort fr)) hs)
     (hv : row.getD v .null = a) (hh : ∀ i, i < hs.length → row.getD (h + i) .null = hs.getD i .null) :
