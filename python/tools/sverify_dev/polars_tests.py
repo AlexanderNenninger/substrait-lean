@@ -836,7 +836,7 @@ def replay_collect(plan_text: str, result: Any) -> dict[str, Any]:
 
 # -- the plugin ------------------------------------------------------------------
 
-_current: dict[str, Any] = {"test": None, "replays": [], "skip": None}
+_current: dict[str, Any] = {"test": None, "replays": [], "skip": None, "untranslated": set()}
 _busy = [False]
 
 
@@ -863,6 +863,12 @@ def _wrap(original: Any) -> Any:
             raise
         if _current["skip"] or len(_current["replays"]) >= MAX_COLLECTS:
             return result
+        # The translator reads a plan alike each time, so a plan it skipped
+        # counts once per test. A test that collects one in a loop as long as
+        # Polars's own row order decides (test_agg_empty_sum_after_filter_14734)
+        # then replays the same collects on every run.
+        if plan_text in _current["untranslated"]:
+            return result
         _busy[0] = True
         try:
             if plan_text is None:
@@ -883,6 +889,8 @@ def _wrap(original: Any) -> Any:
             rec = {"outcome": "skipped", "reason": normalize(f"harness: {type(e).__name__}: {e}")}
         finally:
             _busy[0] = False
+        if rec["outcome"] == "skipped" and rec["reason"].startswith("translator:"):
+            _current["untranslated"].add(plan_text)
         _current["replays"].append(rec)
         return result
 
@@ -899,7 +907,7 @@ def pytest_configure(config: Any) -> None:
 
 def pytest_runtest_setup(item: Any) -> None:
     hypothesis = getattr(getattr(item, "obj", None), "is_hypothesis_test", False)
-    _current["test"], _current["replays"] = item.nodeid, []
+    _current["test"], _current["replays"], _current["untranslated"] = item.nodeid, [], set()
     _current["skip"] = "a Hypothesis test: its inputs change each run" if hypothesis else None
 
 

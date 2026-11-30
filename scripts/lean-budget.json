@@ -221,7 +221,7 @@
    "cpu_s": 30,
    "rss_mb": 2620
   },
-  "Sverify.DuckDB.LiftHint": {
+  "Sverify.Engines.LiftHint": {
    "cpu_s": 30,
    "rss_mb": 1536
   },

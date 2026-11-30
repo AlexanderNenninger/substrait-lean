@@ -40,7 +40,7 @@ the tables only. The shim count per engine is D9's measure of few shims.
 | Engine | Version | Sound by | Under | Shims | native | observed | observed (tolerance) | precondition | refused | not characterized | Refused functions |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | DuckDB | 2.0.0 | `Engine.duckdb_sound` | `Engine.NoRaiseSide` | 10 | 28 | 1 | 4 | 6 | 0 | 15 | 0 |
-| Polars | 2.1.0 | `Engine.polars_sound` | `Engine.PolarsSide` | 15 | 17 | 1 | 6 | 10 | 2 | 17 | 7 |
+| Polars | 2.1.0 | `Engine.polars_sound` | `Engine.PolarsSide` | 15 | 17 | 1 | 6 | 10 | 2 | 17 | 5 |
 | Spark | 4.3.0 | `Engine.spark_sound` | `Engine.SparkSide` | 6 | 32 | 1 | 7 | 5 | 5 | 16 | 0 |
 
 Rows per evidence level:
@@ -243,8 +243,6 @@ Refused on Polars, with no expression there:
 - `md5` ([polars-string-functions-missing](../engines/polars/facts/polars-string-functions-missing.json))
 - `sha256` ([polars-string-functions-missing](../engines/polars/facts/polars-string-functions-missing.json))
 - `levenshtein` ([polars-string-functions-missing](../engines/polars/facts/polars-string-functions-missing.json))
-- `repeat` ([polars-string-functions-missing](../engines/polars/facts/polars-string-functions-missing.json))
-- `ascii` ([polars-string-functions-missing](../engines/polars/facts/polars-string-functions-missing.json))
 - `like` ([polars-string-functions-missing](../engines/polars/facts/polars-string-functions-missing.json))
 - `ilike` ([polars-string-functions-missing](../engines/polars/facts/polars-string-functions-missing.json))
 

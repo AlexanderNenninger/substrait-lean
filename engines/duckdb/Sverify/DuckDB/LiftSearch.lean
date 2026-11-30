@@ -5,7 +5,6 @@ import Sverify.DuckDB.SQL
 import Sverify.DuckDB.SumGuard
 import Sverify.DuckDB.Boxes
 import Sverify.Engines.LiftSearch
-import Sverify.DuckDB.LiftHint
 
 /-!
 # The lift generator (#268)
@@ -165,7 +164,7 @@ def evLemmas : Array Name := #[``Substrait.Expr.evalP, ``List.getD_cons_zero, ``
     ``LiftLemmas.apply_lt_int, ``LiftLemmas.apply_eq_float, ``LiftLemmas.apply_lt_float, ``LiftLemmas.apply_eq_null_l, ``LiftLemmas.apply_eq_null_r,
     ``LiftLemmas.apply_lt_null_l, ``LiftLemmas.apply_lt_null_r, ``Lowering.ref_eq, ``Lowering.ref_lt, ``Lowering.ref_greatest, ``Lowering.ref_least,
     ``BinFn.apply, ``Value.numPair, ``Value.pick, ``Value.ltB,
-    ``Lowering.ref_and, ``Lowering.ref_or, ``FloatCode.ofInt_ne_nan, ``DuckDBSQL.ref_fpow_float,
+    ``Lowering.ref_and, ``Lowering.ref_or, ``FloatCode.ofInt_ne_nan, ``LiftLemmas.ref_fpow_float,
     ``LiftLemmas.ref_fpow_null_l, ``LiftLemmas.ref_fpow_null_r, ``LiftLemmas.ref_ffloor_float,
     ``LiftLemmas.ref_ffloor_null, ``LiftLemmas.ref_fadd_float, ``LiftLemmas.ref_fsub_float,
     ``LiftLemmas.ref_fmul_float, ``LiftLemmas.ref_fadd_null_l, ``LiftLemmas.ref_fadd_null_r,
@@ -331,10 +330,6 @@ def spec : LiftGen.Spec DuckFn DuckType DuckAgg Semantics where
 syntax (name := generateLift) "generate_lift " ident " : " term " using " "[" ident,* "]"
   " cache " ident (" writing " str)? : command
 
-unsafe def evalHintsImpl (n : Name) : TermElabM (List LiftHint) := do
-  Meta.evalExpr (List LiftHint) (← mkAppM ``List #[Lean.mkConst ``LiftHint]) (Lean.mkConst n)
-@[implemented_by evalHintsImpl] opaque evalHints (n : Name) : TermElabM (List LiftHint)
-
 /-- `generate_lift L : s using [lemmas] cache c (writing dir)?`: the lift table
 `L : Lift s`, with `L.coverage` and, when every function has an entry,
 `L.total` (`LiftGen.generate`). -/
@@ -344,9 +339,8 @@ def elabGenerateLift : CommandElab := fun stx => do
   let extra ← (stx[6].getSepArgs).mapM fun i => liftCoreM (realizeGlobalConstNoOverloadWithInfo i)
   let cacheName ← liftCoreM (realizeGlobalConstNoOverloadWithInfo stx[9])
   let writeDir : Option String := if stx[10].isNone then none else stx[10][1].isStrLit?
-  let hints ← liftTermElabM (evalHints cacheName)
-  LiftGen.generate spec stx[1].getId ⟨stx[3]⟩ extra
-    (hints.map fun h => (h.semantics, h.construct, h.template, h.source)) writeDir
+  let hints ← liftTermElabM (LiftGen.evalHints cacheName)
+  LiftGen.generate spec stx[1].getId ⟨stx[3]⟩ extra (LiftGen.hintRows hints) writeDir
 
 end LiftSearch
 end Substrait

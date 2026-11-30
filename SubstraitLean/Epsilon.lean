@@ -856,8 +856,8 @@ def perGroupJson (avg : Bool) : Json := Json.mkObj [("abs", Json.null),
 /-- A computed bound as JSON, rounded up (`ExactBound.toJsonUp`). -/
 def epsJson (e : Rat) : Json := toJsonUp e
 
-/-- What `epsilonByEngine`, `rowsExactByEngine`, `marginChecksJson` and
-`epsilon` start from: a request's transformation (`tj`, `plan`), the tables'
+/-- What `epsilonByEngine`, `rowsExactByEngine`, `marginChecksJson`,
+`epsilon` and `depends` start from: a request's transformation (`tj`, `plan`), the tables'
 arities (`cat`), each table's columns and facts under its preconditions (`A`,
 `F`), the row caps, the plan with its reads capped (`root`) and the window
 keys (`T`). -/
@@ -871,23 +871,20 @@ structure Inputs where
   root : Rel
   T : WindowKeys
 
-/-- A request's `Inputs`, or `none` without a transformation. Each table's
-columns and facts are computed once, as data: the analyses read them at every
-read of every engine's pass, and computed there each read would parse the
-table's schema again. -/
-def inputs? (input : Json) : Except String (Option Inputs) := do
-  let some tj := (input.getObjVal? "transform").toOption | return none
-  let plan ← parseJsonPlan tj
-  let requires ← ((input.getObjValAs? (Array Json) "requires").toOption.getD #[]).toList.mapM
-    parseJsonPlan
-  let tables : Tables := (plan :: requires).flatMap (·.tables)
+/-- A request's `Inputs`, from its transformation `plan` and precondition plans `reqs`. Each
+table's columns and facts are computed once, as data: the analyses read them
+at every read of every engine's pass, and computed there each read would parse
+the table's schema again. -/
+def Inputs.of (input : Json) (plan : Plan) (reqs : List Plan) : Inputs :=
+  let tj := (input.getObjVal? "transform").toOption.getD .null
+  let tables : Tables := (plan :: reqs).flatMap (·.tables)
   let cat : Catalog := fun t => match tables.lookup t with
     | some (n, _) => ⟨n, []⟩
     | none => ⟨0, []⟩
   let schemas : String → List AVal := fun t => match tables.lookup t with
     | some (_, s) => schemaEnv s
     | none => []
-  let pre : List (String × List Expr) := requires.filterMap (·.root.colExprs cat)
+  let pre : List (String × List Expr) := reqs.filterMap (·.root.colExprs cat)
   let preOf (t : String) : List Expr := (pre.filter (·.1 == t)).flatMap (·.2)
   let byTable := (tables.map (·.1) |>.eraseDups).map fun t =>
     (t, tableEnv (schemas t) (preOf t), (preOf t).flatMap Expr.factsOf)
@@ -900,7 +897,18 @@ def inputs? (input : Json) : Except String (Option Inputs) := do
   let caps := rowCaps ((input.getObjVal? "max_rows").toOption.getD (.obj {}))
   let root := plan.root.capReads caps
   let T := Rel.keyedWindows cat A F { keys := fun _ => [] }
-  return some ⟨tj, plan, cat, A, F, caps, root, T⟩
+  ⟨tj, plan, cat, A, F, caps, root, T⟩
+
+/-- A `--contract` request as every pass reads it, parsed once (#2821): the
+request (`ContractCheck.parse`) and its `Inputs`, none without a
+transformation. The request's JSON repeats a table's schema at each read, so
+parsing it again in each pass cost as much as most passes' work. -/
+structure Parsed where
+  R : Request
+  I? : Option Inputs
+
+def Parsed.of (R : Request) : Parsed :=
+  ⟨R, R.transform.map fun plan => Inputs.of R.input plan R.requires⟩
 
 /-- `"epsilon_by_engine"` of a `--contract` request: per engine and double
 output column, how far the engine's value may be from one the reference
@@ -908,8 +916,8 @@ allows, `{"abs": …, "rel"?: …, "proved": {"abs": …, "rel"?: …}}` (`null`
 not bounded). `rel` is `abs` over the least magnitude the reference's value
 may have, where its range leaves out zero: a difference of nearly equal
 values loses it, as cancellation loses relative accuracy. -/
-def epsilonByEngine (es : List EngineProfile) (input : Json) : Except String Json := do
-  let some ⟨tj, plan, cat, A, F, _, root, T⟩ ← inputs? input | return Json.mkObj []
+def epsilonByEngine (es : List EngineProfile) (P : Parsed) : Except String Json := do
+  let some ⟨tj, plan, cat, A, F, _, root, T⟩ := P.I? | return Json.mkObj []
   let kinds := (Write.relKinds (Write.planSchemas plan) cat plan.root).map Write.WKind.toKind
   let names := if plan.names.length == kinds.length then plan.names
     else (List.range kinds.length).map (s!"#{·}")
@@ -941,8 +949,8 @@ def epsilonByEngine (es : List EngineProfile) (input : Json) : Except String Jso
 keeps the same rows and groups under each column's `ε` (`rowsExact`), and
 computes the same values where a function jumps (`valuesExact`, ruling 275).
 Where it may not, a route needs a shim or a precondition on the threshold. -/
-def rowsExactByEngine (es : List EngineProfile) (input : Json) : Except String Json := do
-  let some ⟨_, plan, cat, A, F, _, root, T⟩ ← inputs? input | return Json.mkObj []
+def rowsExactByEngine (es : List EngineProfile) (P : Parsed) : Except String Json := do
+  let some ⟨_, plan, cat, A, F, _, root, T⟩ := P.I? | return Json.mkObj []
   let schemas := Write.planSchemas plan
   return Json.mkObj <| es.map fun e => (e.name, toJson
     (rowsExact es e.name cat A F T root && valuesExact es e.name schemas cat A F T root))
@@ -951,8 +959,8 @@ def rowsExactByEngine (es : List EngineProfile) (input : Json) : Except String J
 each threshold filter on a double `SUM` that no static bound decides, as a
 plan of its own (`Rel.marginCheck`), with the column it reads. `Report.run`
 runs each on the engine before the plan and counts the groups it flags. -/
-def marginChecksJson (es : List EngineProfile) (input : Json) : Except String Json := do
-  let some ⟨_, plan, cat, A, F, caps, _, T⟩ ← inputs? input | return Json.arr #[]
+def marginChecksJson (es : List EngineProfile) (P : Parsed) : Except String Json := do
+  let some ⟨_, plan, cat, A, F, caps, _, T⟩ := P.I? | return Json.arr #[]
   -- The filters no static bound decides on some engine, judged on the plan
   -- with its reads capped (`Rel.capReads`); the check reads the data as it is.
   let rec sites : Rel → List (Rel × MarginSite)
@@ -1044,8 +1052,8 @@ conjuncts (a tolerance) and whether it has the shape that keeps one row per
 left row (`left_exact`, `AsofSite.left_exactly_one`). `Report.run` evaluates the count on the engine
 before the plan and refuses the run above the cap `asof_join` states,
 whatever the rows come from. -/
-def asofChecksJson (input : Json) : Except String Json := do
-  let some ⟨_, plan, cat, _, _, _, _, _⟩ ← inputs? input | return Json.arr #[]
+def asofChecksJson (P : Parsed) : Except String Json := do
+  let some ⟨_, plan, cat, _, _, _, _, _⟩ := P.I? | return Json.arr #[]
   let schemaOf := Write.planSchemas plan
   return Json.arr <| (plan.root.asofSites cat).toArray.map fun (path, s) =>
     Json.mkObj [("plan", Write.writePlan schemaOf plan.catalog s.pairs ["pairs"]),
@@ -1162,8 +1170,8 @@ it, and a tolerance that either bound meets is met.
 reads, on every engine, the same values in the same rows and groups as the
 reference (`colEps`), in a plan without single-precision columns, where
 every engine's `sum_order` is a proved order (`ordersProved`). -/
-def epsilonCore (es : List EngineProfile) (input : Json) : Except String Json := do
-  let some ⟨tj, plan, cat, A, F, _, root, T⟩ ← inputs? input | return Json.mkObj []
+def epsilonCore (es : List EngineProfile) (P : Parsed) : Except String Json := do
+  let some ⟨tj, plan, cat, A, F, _, root, T⟩ := P.I? | return Json.mkObj []
   let wins := winSrcs es cat root
   let winNames := if plan.names.length == wins.length then plan.names
     else (List.range wins.length).map (s!"#{·}")
@@ -1248,9 +1256,9 @@ def epsilonCore (es : List EngineProfile) (input : Json) : Except String Json :=
 (#2573, ruling 283 E1): the column's error as `colEps` gives it, the largest over the engines
 (zero where every engine computes it exactly: a maximum, a passed-through input), and no bound
 where an engine's `colEps` gives none. An unhandled shape means no bound, never exact. -/
-def epsilon (es : List EngineProfile) (input : Json) : Except String Json := do
-  let core ← epsilonCore es input
-  let some ⟨_, plan, cat, A, F, _, root, T⟩ ← inputs? input | return core
+def epsilon (es : List EngineProfile) (P : Parsed) : Except String Json := do
+  let core ← epsilonCore es P
+  let some ⟨_, plan, cat, A, F, _, root, T⟩ := P.I? | return core
   let kinds := (Write.relKinds (Write.planSchemas plan) cat plan.root).map Write.WKind.toKind
   let names := if plan.names.length == kinds.length then plan.names
     else (List.range kinds.length).map (s!"#{·}")
@@ -1489,23 +1497,8 @@ def liveReads (cat : Catalog) (A : String → List AVal) (F : String → List Fa
 
 /-- The reads `"depends"` reports for a `--contract` request: those that can
 reach the output, or raise; none without a transformation. -/
-def dependsReads (input : Json) : Except String (Option (List Read)) := do
-  let some tj := (input.getObjVal? "transform").toOption | return none
-  let plan ← parseJsonPlan tj
-  let requires ← ((input.getObjValAs? (Array Json) "requires").toOption.getD #[]).toList.mapM
-    parseJsonPlan
-  let tables : Tables := (plan :: requires).flatMap (·.tables)
-  let cat : Catalog := fun t => match tables.lookup t with
-    | some (n, _) => ⟨n, []⟩
-    | none => ⟨0, []⟩
-  let schemas : String → List AVal := fun t => match tables.lookup t with
-    | some (_, s) => schemaEnv s
-    | none => []
-  let pre : List (String × List Expr) := requires.filterMap (·.root.colExprs cat)
-  let preOf (t : String) : List Expr := (pre.filter (·.1 == t)).flatMap (·.2)
-  let A := fun t => tableEnv (schemas t) (preOf t)
-  let F := fun t => (preOf t).flatMap Expr.factsOf
-  let T := Rel.keyedWindows cat A F { keys := fun _ => [] }
+def dependsReads (P : Parsed) : Except String (Option (List Read)) := do
+  let some ⟨_, plan, cat, A, F, _, _, T⟩ := P.I? | return none
   let ps := Write.planSchemas plan
   let aggs := aggNodes plan.root
   let keys := doubleKeys (ps) cat plan.root
@@ -1533,7 +1526,7 @@ def dependsReads (input : Json) : Except String (Option (List Read)) := do
   return some reads
 
 /-- `"depends"` of a `--contract` request. -/
-def depends (input : Json) : Except String Json :=
-  return ((← dependsReads input).map readsJson).getD .null
+def depends (P : Parsed) : Except String Json :=
+  return ((← dependsReads P).map readsJson).getD .null
 
 end Substrait.Epsilon

@@ -25,7 +25,8 @@
   },
   "description": [
     "`pl.Expr.str` has no `levenshtein`, `md5`, `sha256`, `repeat`, `ascii`, `like` or `ilike`. `LIKE` exists in Polars's SQL interface; through expressions it is a regex (`str.contains`) with the pattern translated. `hash` is Polars's own hash, unrelated to the digests.",
-    "The docs are silent on SQL `LIKE` running as a regex: a docs gap."
+    "The docs are silent on SQL `LIKE` running as a regex: a docs gap.",
+    "Renderings of the missing `ascii` and `repeat` (#2824 P8, ruling 314): `ascii` is the first character's UTF-8 bytes (`str.slice(0, 1)`, `str.encode('hex')`, `str.to_integer(base=16)`) decoded to its code point, 0 for `''` (`first_code_point`); text that is not ASCII raises (`Issue.nonAscii`), as the writers do. `repeat` is `repeat_by` of the count, capped so that the product cannot pass `2³¹ - 1` bytes (a longer result raises), joined (`list.join('')`), `''` for a count below 1 and NULL for a NULL argument. The reference's value for ASCII text, and for `repeat` every probe text at counts NULL, -1, 0, 1 and 3."
   ],
   "reference": "Each is a Substrait function (or sverify's black box) the reference evaluates.",
   "status": "open",
@@ -82,6 +83,19 @@
         {
           "url": "https://github.com/pola-rs/polars/blob/py-2.1.0/py-polars/tests/unit/sql/test_strings.py#L210-L249",
           "note": "test_string_like: LIKE/ILIKE/~~/~~* patterns, regex metacharacters literal"
+        }
+      ]
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "Claude session for #2824 (Polars R3, ruling 314), Polars 2.1.0 against Rel.eval",
+      "evidence": [
+        {
+          "test": "engines/polars/tests/test_polars_renderings.py::test_p8_ascii_repeat"
+        },
+        {
+          "note": "The raise on text that is not ASCII is #2858's: engines/polars/tests/test_polars_text_guards.py (#2857)."
         }
       ]
     }
