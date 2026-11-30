@@ -1,4 +1,134 @@
-# Upgrading from 0.8 to 0.9
+# Upgrading
+
+Each breaking change of a release has a migration note below: what to write in
+its place, with an example. [The changelog](../CHANGELOG.md) lists the changes,
+and [Stability in 1.x](stability.md#the-python-api) states the rule each break
+follows. Each release's last section names the engine fact or upstream record
+behind its soundness fixes.
+
+## From 0.9 to 0.10
+
+0.10.0 keeps no deprecated alias: an old spelling raises, and
+[`tests/test_breaking_0_10.py`](../python/tests/test_breaking_0_10.py) runs
+each one.
+
+### `ProfilePendingWarning` is gone
+
+`verify(semantics="polars")` and `"spark"` no longer warn. The report holds
+`Report.meaning` (`sverify.types.Meaning`): whether the postconditions hold
+under that engine's own profile, and the options that leave them open. Drop
+the filter or `except` that named the warning.
+
+```python
+import warnings
+
+import sverify as sv
+
+# 0.9
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore", sverify.errors.ProfilePendingWarning)
+    report = sv.verify(query, semantics="polars")
+# 0.10
+report = sv.verify(query, semantics="polars")
+report.meaning.proved   # the postconditions hold under Polars's own profile
+report.meaning.open     # the options that leave them unproved there
+```
+
+### `sverify.engines.plan.to_sql` writes every check
+
+`to_sql` no longer takes `guards=` or `unchecked=`: SQL from it checks the
+preconditions on the data it reads. A run that may drop checks where a proof
+allows it is `Report.run`, which decides that from the report.
+
+```python
+from sverify.engines.plan import to_sql
+
+# 0.9
+sql = to_sql(plan, "duckdb", guards=False)
+# 0.10
+sql = to_sql(plan, "duckdb")          # every run-time check written
+table = report.run(con, "duckdb")     # drops the checks the proof allows
+```
+
+### `sverify.contracts` re-exports nothing
+
+0.9.0's changelog said so, and 25 names it imported for its own use still
+imported from it. They are private there now. Import them from `sverify` and
+`sverify.types`.
+
+```python
+# 0.9
+from sverify.contracts import Report, unique
+from sverify.contracts import Issue, Lenses
+# 0.10
+from sverify import Report, unique
+from sverify.types import Issue, Lenses
+```
+
+### A pipeline reads its in-memory sources in place
+
+A pipeline reads a `StaticSource`'s table, or a `sverify.io` source's, in
+place, at the version it consumed. A refresh
+whose change does not start at the version the pipeline holds is refused,
+since a source's deletes hold against that version only. A source of your
+own returns, from `changes(since)`, a batch that starts at `since`.
+
+```python
+# 0.10: a sketch of a source of your own
+def changes(self, since, until=None):
+    batch = ...                     # the changes after version `since`
+    assert batch.start == since     # else the refresh is refused
+    return batch
+```
+
+### Add every view before the first refresh
+
+A pipeline stores only the columns its views and preconditions read. A view
+added after the first refresh that reads a column the store dropped is
+refused, so add every view before the first refresh.
+
+The refusal names the column. To add such a view later, build the
+pipeline again with every view in place.
+
+### A zero comes as the engine gives it
+
+A run gives each zero as the engine computes it, and sverify promises a
+double's zero up to its sign. A rerun compared under `sv.equivalent(zeros="exact")` is refused
+where the engine's zero may change between runs: a `MIN`, `MAX` or key of
+doubles, and on Polars `+` and `-` of doubles. Compare under
+`zeros="canon"`, or fix the member in the plan with a tie-down above the
+pick, which the report suggests (a `MIN`, `MAX` or `QUANTILE_DISC`).
+
+```python
+# 0.9: passed, since a shim fixed the sign
+report.run(con, "polars", reproducible=sv.equivalent(zeros="exact"))
+# 0.10
+report.run(con, "polars", reproducible=sv.equivalent(zeros="canon"))
+# or, in the plan, a tie-down above the pick:
+# CASE WHEN m = 0.0 THEN 0.0 WHEN isnan(m) THEN CAST('NaN' AS DOUBLE) ELSE m END
+```
+
+### Soundness fixes and their evidence
+
+Each soundness fix of 0.10.0 that refuses or changes a proof, with the engine
+fact, upstream record or decision behind it.
+
+| Changelog entry (0.10.0) | Evidence |
+|---|---|
+| `round(x, d)` on DuckDB 2.0.1 gives the reference's value at a midpoint (#2825) | [`duckdb-round-digits-3`](../engines/duckdb/facts/duckdb-round-digits-3.json) |
+| `atan2` of a zero and a non-positive `x` raises (#2787) | [`polars-atan2`](../engines/polars/facts/polars-atan2.json), [D76](decisions.md#d76-the-reference-raises-where-a-zeros-member-decides-the-result) |
+| Each engine states what a rerun gives (#2628) | each statement's facts, for example `duckdb-window-sum-order`, `polars-corr-degenerate-ungrouped`, `spark-zero-sign` |
+| A zero result is the engine's own member of the class (#2510) | `polars-zero-add`, `polars-min-max-zero`, `polars-sum-negative-zero`, `polars-zero-order`, `polars-zero-sign-streaming` |
+| Polars raises on non-ASCII text where engines differ (#2857) | the R3 probes in #2857 |
+
+These rest on sverify's own reading of a plan, so no engine fact applies:
+
+| Changelog entry (0.10.0) | What was wrong |
+|---|---|
+| A rank over a double sum is refused where the sum is inexact (#2573) | the checker's error bound named only some double outputs, and a window's keys were not row decisions; `test_routes.py::test_two_engines_rank_the_same_double_sums_differently` is the counterexample |
+| A decimal quotient runs on DuckDB at every scale it verifies (#2844) | the written quotient's tail overflowed a HUGEINT at a 19-place step |
+
+## From 0.8 to 0.9
 
 Each breaking change of 0.9.0 has a migration note below: what to write in
 its place, with an example. [The changelog](../CHANGELOG.md)'s 0.9.0 section
@@ -14,7 +144,7 @@ Python's own `ImportError`, which names the old name alone, and
 [`tests/test_breaking_0_9.py`](../python/tests/test_breaking_0_9.py) runs
 each old spelling.
 
-## Install
+### Install
 
 Each engine is an extra of its own, and `pip install sverify` installs none.
 
@@ -25,9 +155,9 @@ pip install 'sverify[duckdb]'
 Use `sverify[polars]`, `sverify[spark]` or `sverify[all]` for the others.
 `sv.verify`, the SQL dialects and `report.to_sql` need no engine.
 
-## Python names
+### Python names
 
-### `Report.verdict` replaces `Report.proved`
+#### `Report.verdict` replaces `Report.proved`
 
 `bool(report.verdict)` raises `TypeError`, so compare with the verdict you
 expect.
@@ -41,7 +171,7 @@ assert report.verdict == sv.Verdict.PROVED
 assert report.verdict in (sv.Verdict.PROVED, sv.Verdict.PROVED_WITH_CHECKS)
 ```
 
-### A custom sink sets `keeps_retired`
+#### A custom sink sets `keeps_retired`
 
 0.8's custom sinks set `_keeps_retired`. 0.9 reads the class attribute
 `keeps_retired` alone, and refuses a sink class that sets the old one.
@@ -55,7 +185,7 @@ class ParquetSink(Sink):
     keeps_retired = True
 ```
 
-### `semantics="portable"`
+#### `semantics="portable"`
 
 The semantics every engine reaches is `"portable"`, and `"reference"` is
 refused.
@@ -67,7 +197,7 @@ sv.verify(expr, semantics="reference")
 sv.verify(expr, semantics="portable")  # the default
 ```
 
-### The deprecated aliases
+#### The deprecated aliases
 
 Each row of "Breaking: deprecated aliases are removed" in the changelog,
 old form first:
@@ -93,7 +223,7 @@ were internal and have no replacement. For the environment variable:
 export SVERIFY_PREBUILT_CHECKER=path/to/substrait-check  # was SVERIFY_PREBUILT_CHECK
 ```
 
-### `References` has `cols`, `table` and `others`
+#### `References` has `cols`, `table` and `others`
 
 A foreign key takes several columns, so its fields are tuples.
 
@@ -108,7 +238,7 @@ fk.cols, fk.table, fk.others  # ("customer_id",), "customers", ("id",)
 Export a report again where it was exported before 0.9.0, so that it reads
 back.
 
-### Checks on data run the proved plan
+#### Checks on data run the proved plan
 
 A check of `requires`, of `on_unproved="check"` and of `Report.check_inputs`
 runs the plan the checker wrote, on the engine of the table's connection. A
@@ -126,7 +256,7 @@ SELECT CAST(ordered_at AS DATE) FROM orders
 SELECT CAST(timezone('Europe/Berlin', ordered_at) AS DATE) FROM orders
 ```
 
-### `BatchRefresh` and `SinkChange`
+#### `BatchRefresh` and `SinkChange`
 
 ```python
 # 0.8
@@ -137,7 +267,7 @@ from sverify.types import BatchRefresh
 SinkChange(view=view, contract=contract, schema=schema, change=change)
 ```
 
-### `Report.from_substrait`
+#### `Report.from_substrait`
 
 ```python
 # 0.8
@@ -147,7 +277,7 @@ report = recheck(data)
 report = sv.Report.from_substrait(data)
 ```
 
-### One name for each concept
+#### One name for each concept
 
 Every rename of "One name for each concept in the public API" in the
 changelog, as a job meets it:
@@ -179,7 +309,7 @@ A job that reads the JSON reads the new keys: a route's `taken`, `why`,
 `inserts` and `deletes`. `Report.from_json` and `Contract.from_json` read the
 earlier formats.
 
-### `sverify.contracts`
+#### `sverify.contracts`
 
 Import public names from `sverify` and `sverify.types`.
 
@@ -192,7 +322,7 @@ from sverify.types import Unique
 sv.unique("id"), sv.Report
 ```
 
-### `RefreshReport.diffed` is a dict
+#### `RefreshReport.diffed` is a dict
 
 `BatchRefresh.diffed` maps each view recomputed and diffed to why.
 
@@ -205,7 +335,7 @@ for view, why in batch.diffed.items(): print(view, why)
 next(iter(batch.diffed))
 ```
 
-### `Report.needs`, and keyword-only results
+#### `Report.needs`, and keyword-only results
 
 ```python
 # 0.8
@@ -219,7 +349,7 @@ Batch(table=rows, cursor=n)
 `Report`, `Contract`, `Batch`, `Snapshot`, `SourceBatch` and `SinkWrite` take
 keywords only.
 
-### One verb for proving, and the plan layer
+#### One verb for proving, and the plan layer
 
 ```python
 # 0.8
@@ -235,9 +365,9 @@ from sverify.engines.plan import to_sql
 `sverify.engines.create_table` and `table_rows` are `con.create` and
 `con.rows`.
 
-## Command line
+### Command line
 
-### Exit codes run from the best to the worst
+#### Exit codes run from the best to the worst
 
 A script that tests a code reads `sverify.cli.ExitCode`, whose members keep
 their names.
@@ -263,7 +393,7 @@ if code == ExitCode.QUARANTINED: ...
 worst = max(codes)  # the worst of several runs
 ```
 
-### `check --require-proved`
+#### `check --require-proved`
 
 A node whose postconditions are only checked on the data exits 1 under
 `--require-proved`. Drop the flag where such a node is accepted, or state
@@ -273,7 +403,7 @@ what the proof needs:
 sverify check pipeline.py --require-proved
 ```
 
-### `--format`
+#### `--format`
 
 `--output-format` and `--json` are removed, and the error says what to write.
 
@@ -288,9 +418,9 @@ sverify check pipeline.py --format json
 
 `sverify contract export` writes ODCS alone, so drop its `--format odcs`.
 
-## Defaults that changed
+### Defaults that changed
 
-### The default lenses read one zero and a multiset of elements
+#### The default lenses read one zero and a multiset of elements
 
 Name the lens to keep observing what 0.8 observed.
 
@@ -301,7 +431,7 @@ Name the lens to keep observing what 0.8 observed.
 @sv.transform(ensures=[sv.unique("id"), sv.equivalent(zeros="exact", elements="sequence")])
 ```
 
-### An integer cast of a double in DuckDB SQL
+#### An integer cast of a double in DuckDB SQL
 
 Under `semantics="portable"`, DuckDB SQL's integer cast of a double is
 refused, since DuckDB rounds it. Say which rounding you mean:
@@ -313,7 +443,7 @@ SELECT CAST(price AS BIGINT) FROM orders
 SELECT CAST(round(price) AS BIGINT) FROM orders  -- or floor(price), ceil(price)
 ```
 
-## sverify-dbt
+### sverify-dbt
 
 ```python
 # 0.8
@@ -332,7 +462,7 @@ sverify-dbt check . --output-format json
 sverify-dbt check . --format json
 ```
 
-## Soundness fixes and their evidence
+### Soundness fixes and their evidence
 
 Each soundness fix of 0.9.0 that refuses or changes a proof, with the engine
 fact or upstream record that holds its evidence. Facts are under
