@@ -59,6 +59,9 @@ def Profile.duckdb.table (s : DuckDBSettings) : ProfileTable where
     (none, "float_overflow", .oneOf ["INFINITY"]),
     (none, "zero_sign", .oneOf ["ONE_ZERO"]),
     (none, "round_zero_sign", .oneOf ["IEEE"]),
+    -- `atan2(-0.0, 1)` is `-0.0`, the reference's member, and an underflow keeps its sign
+    -- (duckdb-R15-atan2, rulings 317, 318).
+    (some "fp.atan2", "round_zero_sign", .oneOf ["ANY"]),
     -- C's `pow`: `power(1, ±∞)` is 1 (D40).
     (none, "pow_one_inf", .oneOf ["ONE"]),
     (none, "nan_kind", .oneOf ["IEEE"]),

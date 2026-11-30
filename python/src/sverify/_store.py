@@ -15,7 +15,7 @@ from typing import Any
 import pyarrow as pa
 
 from sverify._keys import canonical_key
-from sverify._scan import Native
+from sverify._scan import Native, Scan
 from sverify._weighted import (
     WEIGHT,
     _indices,
@@ -80,6 +80,13 @@ class Store[S](ABC):
     `keep`: whether merges leave their result where the engine holds it."""
 
     keep = False
+
+    def reads(self, scan: Scan, engine: object) -> bool:
+        """Whether `engine` (a name, or a session the plugin recognises) reads
+        `scan`, a table format's version as its files, itself, so that a
+        pipeline holds such a source as those files and keeps no copy of it
+        (#2907). Default: no."""
+        return False
 
     @abstractmethod
     def merge(self, plan: str, schema: pa.Schema, a: S, b: S, *, keep: bool) -> S | pa.Table:
