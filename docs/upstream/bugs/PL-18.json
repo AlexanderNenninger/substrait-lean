@@ -22,6 +22,14 @@
         "polars": "2.1.0"
       },
       "note": "the repro above"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "polars": "2.2.0",
+        "polars main": "3894d7fa"
+      },
+      "note": "pola-rs/polars#22435 is open (moved to 3.0); #27726 (open) already shows the column-to-column case. A comment adds little unless it leads with equality being true for two different instants."
     }
   ]
 }

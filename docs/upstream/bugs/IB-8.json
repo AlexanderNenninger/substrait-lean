@@ -4,12 +4,12 @@
   "kind": "bug",
   "version": "12.0.0",
   "status": "duplicate",
-  "status_note": "Reproduces on Ibis 12.0.0, the latest release. ibis-project/ibis#10029 (open) proposes characters for `length` across backends; `find` is not mentioned there, so a comment should add it.",
+  "status_note": "Reproduces for `length` on Ibis 12.0.0 and main: the Polars backend compiles `str.len_bytes()`. `find` gives the character offset since Polars 2.2.0. [ibis-project/ibis#10029](https://github.com/ibis-project/ibis/issues/10029) (open) proposes characters for `length`, and its table lists Polars as `str.len_chars()`, which Ibis does not use; worth a comment there about `length`.",
   "upstream": [
     "https://github.com/ibis-project/ibis/issues/10029"
   ],
-  "summary": "Ibis's Polars backend compiles `length` to `str.len_bytes()` and `find` to a byte offset, so both count bytes on non-ASCII text, where DuckDB counts characters.",
-  "repro": "```python\nimport ibis\nt = ibis.memtable({'s': ['héllo']})\nfor be in ['duckdb', 'polars']:\n    print(be, ibis.connect(f'{be}://').execute(t.select(n=t.s.length(), f=t.s.find('l'))).values.tolist())\n# duckdb [[5, 2]]   polars [[6, 3]]\n```",
+  "summary": "Ibis's Polars backend compiles `length` to `str.len_bytes()`, so it counts bytes on non-ASCII text, where DuckDB counts characters. `find` gave a byte offset too, up to Polars 2.1.0.",
+  "repro": "```python\nimport ibis\nt = ibis.memtable({'s': ['héllo']})\nfor be in ['duckdb', 'polars']:\n    print(be, ibis.connect(f'{be}://').execute(t.select(n=t.s.length(), f=t.s.find('l'))).values.tolist())\n# duckdb [[5, 2]]   polars [[6, 2]] (Polars 2.1.0: [[6, 3]])\n```",
   "handling": "Not reached by sverify, which translates to Polars itself; `python/tests/test_backend_semantics.py` pins the behaviour.",
   "found_by": "the upstream-bug sweep of 2026-11-29: issue #1484 (round 8, the Ibis differential) and python/tests/test_backend_semantics.py",
   "issues": [
@@ -27,6 +27,16 @@
         "polars": "2.1.0"
       },
       "note": "the repro above, against Ibis's DuckDB backend"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "ibis-framework": "12.0.0",
+        "ibis main": "6d40f963",
+        "duckdb": "2.0.1",
+        "polars": "2.2.0"
+      },
+      "note": "On 12.0.0 and main: `length` still counts bytes on Polars (6), while `find` now gives 2 with Polars 2.2.0 (3 on 2.1.0), so only `length` is left. #10029 is open; its table lists Polars as `str.len_chars()`, but Ibis compiles `str.len_bytes()` (`polars/compiler.py` L539)."
     }
   ]
 }

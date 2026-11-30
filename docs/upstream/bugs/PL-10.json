@@ -44,6 +44,14 @@
         "polars": "2.2.0"
       },
       "note": "Polars 2.2.0: partly fixed. `nan_min` now names numpy's `nanmin`, but both docstrings still say numpy's `nanmax`/`nanmin` propagate NaN, which they don't."
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "polars": "2.2.0",
+        "polars main": "3894d7fa"
+      },
+      "note": "Unchanged on main: `expr.py` L3755 and L3779, `series.py` L2345 and L2364 still give the wrong reason. No issue found."
     }
   ]
 }

@@ -30,6 +30,14 @@
         "datafusion": "55.0.0"
       },
       "note": "SQL repros; apache/datafusion searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "datafusion": "55.0.0",
+        "datafusion (Rust)": "56.0.0"
+      },
+      "note": "Still wraps on 55.0.0. apache/datafusion#3520 is open; #17539 (open) is the more active thread for overflow errors, and #26648 covers DECIMAL sums. Nothing new to comment."
     }
   ],
   "project": "datafusion",

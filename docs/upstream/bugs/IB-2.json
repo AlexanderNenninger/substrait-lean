@@ -45,6 +45,16 @@
         "duckdb": "2.0.0"
       },
       "note": "triage: repro run on 12.0.0; main read; ibis-project/ibis searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "ibis-framework": "12.0.0",
+        "ibis main": "6d40f963",
+        "duckdb": "2.0.1",
+        "polars": "2.2.0"
+      },
+      "note": "Reproduces on 12.0.0 and main: `DATE_TRUNC` of a `TIME` fails to bind. No duplicate; open PR #12206 does not touch it."
     }
   ]
 }

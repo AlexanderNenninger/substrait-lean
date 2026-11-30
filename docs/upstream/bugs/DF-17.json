@@ -28,6 +28,14 @@
         "datafusion": "55.0.0"
       },
       "note": "SQL repros; apache/datafusion searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "datafusion": "55.0.0",
+        "datafusion (Rust)": "56.0.0"
+      },
+      "note": "Reproduces on 55.0.0 (month, and day). On main, hour and day without a time zone truncate in the input's unit (#25498); week, month, quarter and year still convert to nanoseconds and fail. No duplicate; related: #22262."
     }
   ],
   "project": "datafusion",

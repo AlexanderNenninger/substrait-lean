@@ -1,7 +1,7 @@
 {
   "id": "DF-19",
-  "status": "confirmed",
-  "status_note": "Reproduces on 55.0.0, the latest release. No upstream issue found (searched the Substrait consumer's join handling). Main not checked. sverify's #98 has the first report.",
+  "status": "duplicate",
+  "status_note": "Covered by the open, approved PR [apache/datafusion#27192](https://github.com/apache/datafusion/pull/27192), which keeps same-input join predicates as filters; it has no linked issue. Reproduces on 55.0.0; main still has the bug until that PR merges.",
   "title": "The Substrait consumer takes an equality of two columns of one join input for a join key",
   "summary": "An inner join whose condition has an `=` between two columns of the same input, next to the real key (`a.k = b.k AND a.k = a.x`), fails in the Substrait consumer: it takes every `=` conjunct for an equi-join key pair without checking which side each column comes from. The SQL runs.",
   "repro": "The Substrait plan (Lean's `--write`) of `select count(*) from a join b on a.k = b.k and a.k = a.x` fails with `type_coercion caused by Schema error: No field named a.x. Valid fields are b.k, b.y.` (55.0.0; 51.0.0 `FieldNotFound`).",
@@ -23,10 +23,21 @@
         "datafusion": "55.0.0"
       },
       "note": "consumer repro; apache/datafusion searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "datafusion": "55.0.0",
+        "datafusion (Rust)": "56.0.0"
+      },
+      "note": "Not re-run. Main's `join_rel.rs` still takes the same-input equality for a key; open PR apache/datafusion#27192 (approved, updated 2026-11-30) keeps same-input join predicates as filters."
     }
   ],
   "project": "datafusion",
   "kind": "bug",
   "version": "51",
-  "found_by": "audit of DataFusion's limits on the shared path (2026-11-08)"
+  "found_by": "audit of DataFusion's limits on the shared path (2026-11-08)",
+  "upstream": [
+    "https://github.com/apache/datafusion/pull/27192"
+  ]
 }
