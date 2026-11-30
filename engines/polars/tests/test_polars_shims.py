@@ -372,7 +372,7 @@ def test_polars_rounds_halves_to_even_and_the_shim_away_from_zero():
     want = [(math.copysign(math.floor(abs(v) + 0.5), v) if abs(v) % 1 == 0.5 else round(v),)
             for v in HALVES]  # fmt: skip
     assert native(df, x.round(0)) != want
-    assert native(df, shims.one_zero(shims.round_half_away(x))) == [(w + 0.0,) for (w,) in want]
+    assert native(df, shims.round_half_away(x)) == want
 
 
 def test_round_matches_lean():
@@ -506,7 +506,7 @@ def test_substring_with_a_negative_start_matches_lean(start):
 
 def test_double_group_keys_have_one_zero_and_one_nan():
     """B2: Polars groups `-0.0` with `0.0` but keeps the first zero it sees
-    as the key (polars-zero-sign-streaming); the reference has one zero."""
+    as the key (polars-zero-sign-streaming), a member of the class."""
     df = pl.DataFrame({"x": [-0.0, 0.0, math.nan, -math.nan]})
     keys = df.group_by("x", maintain_order=True).len()["x"].to_list()
     assert math.copysign(1.0, keys[0]) == -1.0
@@ -516,7 +516,6 @@ def test_double_group_keys_have_one_zero_and_one_nan():
     )
     assert _same(lean, polars)
     assert [n for _, n in polars] == [3, 2, 1]
-    assert math.copysign(1.0, polars[0][0]) == 1.0
 
 
 # --- Refused ---------------------------------------------------------------------
@@ -803,15 +802,15 @@ def test_a_subnormal_divisor_is_refused():
     assert math.isinf(out["q"].to_pylist()[0])
 
 
-def test_a_difference_of_zeros_is_the_one_zero():
+def test_a_difference_of_zeros_is_a_zero():
     """polars-zero-sign-streaming: on a morsel of two rows or more, Polars
-    computes `0.0 - x` as `-x`; the sum and difference go through `canon`."""
+    computes `0.0 - x` as `-x`, a member of the class of IEEE's `0.0` (D47 rule 1)."""
     rows = [(0, 0.0), (1, 0.0), (2, 0.0)]
     con = connect()
     con.create("r", FLOATS, rows)
     plan = written_plan(substrait_json(con, "SELECT 0.0 - x AS a, x + 0.0 AS b FROM r", "portable"))
     out = polars_engine.run(plan, {"r": con._arrow["r"]})
-    assert all(math.copysign(1.0, v) == 1.0 for c in ("a", "b") for v in out[c].to_pylist())
+    assert all(v == 0.0 for c in ("a", "b") for v in out[c].to_pylist())
     assert pl.LazyFrame({"x": [0.0] * 3}).select(pl.lit(0.0) - pl.col("x")).collect(
         engine="in-memory"
     ).row(0) == (-0.0,)
@@ -890,7 +889,8 @@ def test_a_fractional_power_of_minus_infinity_is_refused():
     """Polars computes `x ** 0.5` as `sqrt(x)`: NaN for `-inf`, where IEEE's
     `pow` gives `+inf`. The reference refuses a negative base, `-inf`
     included, to a fractional power, so the guard does, on the streaming
-    engine; `(-0.0) ** 0.5` is `-0.0` in Polars, `+0.0` as libm's `pow` (`ieee_zero_power`)."""
+    engine; `(-0.0) ** 0.5` is `-0.0` in Polars, `+0.0` as libm's `pow`, a member of the
+    class (D47 rule 1)."""
     lf = pl.LazyFrame({"x": [-math.inf, -0.0, 4.0]})
     assert math.isnan(lf.select(pl.col("x").pow(0.5)).collect(engine="streaming").item(0, 0))
     con = connect()
@@ -900,7 +900,7 @@ def test_a_fractional_power_of_minus_infinity_is_refused():
         run_plan(con, plan, "polars")
     con.create("r", FLOATS, [(1, -0.0), (2, 4.0)])
     out = run_plan(con, plan, "polars")["p"].to_pylist()
-    assert out == [0.0, 2.0] and math.copysign(1.0, out[0]) == 1.0
+    assert out == [0.0, 2.0]
 
 
 # --- Streaming in a routed run ---------------------------------------------------
@@ -1005,14 +1005,14 @@ def _same(a: list, b: list) -> bool:
     return one_zero(a) == one_zero(b)
 
 
-def test_polars_skips_nan_and_keeps_either_zero_and_the_shims_do_not():
+def test_polars_skips_nan_and_keeps_either_zero_and_the_shim_makes_nan_greatest():
     x = pl.col("x")
 
     def both(values: list, shimmed: bool) -> tuple:
         lf = pl.LazyFrame({"x": values}, schema={"x": pl.Float64})
         lo, hi = x.min(), x.max()
         if shimmed:
-            lo, hi = shims.min_ignore_nan(lo), shims.max_nan_greatest(hi, x.is_nan().any())
+            hi = shims.max_nan_greatest(hi, x.is_nan().any())
         return lf.select(lo.alias("lo"), hi.alias("hi")).collect(engine="streaming").row(0)
 
     assert both([1.0, math.nan, -1.0], False) == (-1.0, 1.0)
@@ -1020,9 +1020,8 @@ def test_polars_skips_nan_and_keeps_either_zero_and_the_shims_do_not():
     assert lo == -1.0 and math.isnan(hi)
     # The zero Polars keeps is the platform's (polars-min-max-zero): `min` is
     # -0.0 on macOS arm64, and `max` too on Linux x86_64; which one `min` gives
-    # on Linux depends on the runner's CPU. The shims read one.
-    assert both([0.0, -0.0], False) == (0.0, 0.0)
-    assert [math.copysign(1.0, z) for z in both([0.0, -0.0], True)] == [1.0, 1.0]
+    # on Linux depends on the runner's CPU, a member of the class either way (D47 rule 1).
+    assert both([0.0, -0.0], False) == both([0.0, -0.0], True) == (0.0, 0.0)
     assert both([None, None], True) == (None, None)
 
 
@@ -1068,5 +1067,6 @@ def test_min_and_max_of_doubles_run_on_polars_by_the_auto_route():
     got = list(zip(*(polars.column(c).to_pylist() for c in ("sensor", "lo", "hi")), strict=True))
     want = list(zip(*(duck.column(c).to_pylist() for c in ("sensor", "lo", "hi")), strict=True))
     assert _same(got, want), (got, want)
-    assert repr(got) == repr([("a", 19.9, math.nan), ("b", 0.0, 0.0), ("c", None, None),
-                              ("d", -3.0, -3.0)])  # fmt: skip
+    # Group `b`'s zeros are either member of the class (D47 rule 1, as amended).
+    assert _same(got, [("a", 19.9, math.nan), ("b", 0.0, 0.0), ("c", None, None),
+                       ("d", -3.0, -3.0)])  # fmt: skip
