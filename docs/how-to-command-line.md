@@ -197,7 +197,7 @@ contract added are not compared: the sink's record does not store them.
 
 ## In GitHub Actions
 
-`actions/check/` in this repository is a composite action that runs one
+`distribution/github-action/` in this repository is a composite action that runs one
 `sverify check --format sarif` on the targets with the default 30 s timeout
 and uploads its SARIF run to code scanning, so the findings appear on the pull
 request's lines. The job's exit code is the greatest of the targets': the
@@ -209,7 +209,7 @@ permissions:
   security-events: write
 steps:
   - uses: actions/checkout@v4
-  - uses: AlexanderNenninger/substrait-lean/actions/check@main
+  - uses: AlexanderNenninger/substrait-lean/distribution/github-action@main
     with:
       targets: pipelines/orders.py pipelines/revenue.py
       require-proved: "true"
@@ -230,7 +230,7 @@ file. `dbt compile` connects with the project's profile, so a warehouse
 adapter needs its credentials in the job.
 
 ```yaml
-  - uses: AlexanderNenninger/substrait-lean/actions/check@main
+  - uses: AlexanderNenninger/substrait-lean/distribution/github-action@main
     with:
       targets: .
       dbt-adapter: dbt-duckdb

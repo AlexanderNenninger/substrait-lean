@@ -1,3 +1,0 @@
-# Wheels the image installs before PyPI (docker/Dockerfile); never committed.
-*
-!.gitignore

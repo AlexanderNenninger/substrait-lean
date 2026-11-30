@@ -4,11 +4,11 @@
 # (templates/pipelines/scripts/cloud-job.sh). The wheel bundles the checker,
 # so the image adds nothing to the release.
 #
-#   docker build --build-arg VERSION=0.9.0 --tag sverify docker
+#   docker build --build-arg VERSION=0.9.0 --tag sverify distribution/docker
 #
-# pip takes wheels in docker/wheels/ before PyPI, and with
-# docker/wheels/constraints.txt (uv.lock's versions, from
-# docker/constraints.sh) installs the dependencies the repository tests. The Wheels workflow's
+# pip takes wheels in distribution/docker/wheels/ before PyPI, and with
+# distribution/docker/wheels/constraints.txt (uv.lock's versions, from
+# distribution/docker/constraints.sh) installs the dependencies the repository tests. The Wheels workflow's
 # `image` job builds the image so from its own wheels and smoke-tests it, and
 # pushes nothing. The registry and the name are the maintainer's (#770).
 #
