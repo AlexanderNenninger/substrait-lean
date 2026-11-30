@@ -10,8 +10,7 @@ Each template calls Polars's `//` or `%` only on operands of one sign, where
 floored and truncated agree, and handles operands of opposite signs with
 exact arithmetic (`dadd`, `dsub`, the 128-bit integers of decimals), so no
 step raises where the reference gives a value, on integers of any width.
-`round` and `ceil` are `Lowering.froundTemplate` and `fceilTemplate`
-(`Polars.fround_agree`, `Polars.fceil_agree`). A decimal cast to a smaller
+`round` and `ceil` are Polars's own, IEEE's zero included (D75). A decimal cast to a smaller
 scale, which rounds half to even on Polars, is `Polars.droundAwayT`, the
 reference's half away from zero from Polars's truncation (`Polars.droundEntry`,
 ruling 278's addendum). `>>` and `<<`, which Polars lacks, are `Polars.shrTemplate`, the floor
@@ -513,17 +512,18 @@ from `d = 23` its multiplier can differ from the reference's `10^d`, which
 moves the rounding. -/
 def roundDigitsMax : Int := 22
 
+/-- Polars's own `round(x, d)` is the reference's, IEEE's zero included (polars-round's
+probes, M1, D75). -/
+theorem froundTo_native (d : Int) (x : Value) :
+    (Profile.polars.un (.froundTo d) x).Agree (Profile.reference.un (.froundTo d) x) := by
+  simp only [Profile.polars, UnFn.polarsTmpl]; exact Outcome.agree_refl _
+
 /-- **Polars's entry for `round(x, d)`**, hand-built and partial (ruling 282,
 #2586): for `0 ≤ d ≤ 22`, Polars's own `round(d, mode=…)`, rendered with the
-mode `Polars.asks` states, whose value `Profile.polars` states is the reference's
-but for IEEE's `-0.0` (polars-round's probes, M1), through `Lowering.zeroTemplate`
-(`Polars.froundTo_agree`, ruling 292); for any other `d`, none, so the lowering
-refuses the plan before it runs. -/
+mode `Polars.asks` states (`Polars.froundTo_native`); for any other `d`, none, so the
+lowering refuses the plan before it runs. -/
 def froundToEntry (d : Int) : Option (UnEntry Profile.polars (.froundTo d)) :=
-  if h : 0 ≤ d ∧ d ≤ roundDigitsMax then
-    some (.ofAgree (Lowering.froundToTemplate d) (Lowering.froundToTemplate_must d)
-      (Polars.froundTo_agree (by omega : -308 ≤ d)))
-  else none
+  if 0 ≤ d ∧ d ≤ roundDigitsMax then some (.native (.froundTo d) (froundTo_native d)) else none
 
 -- The range, at its ends and just past them.
 #guard letI := Boxes.Ambient.none; (froundToEntry 0).isSome && (froundToEntry 22).isSome

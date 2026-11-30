@@ -9,8 +9,7 @@ The table for Polars's profile, `polarsOn`, is generated: the search
 `scripts/RegenLoweringPolars.lean` (`poe regen-lowering`) and writes each entry
 it found, with its proof, to `engines/polars/Sverify/Polars/LoweringOn`, which a
 build checks without searching. Where `Profile.polars` differs from the
-reference, an entry is a template over Polars's functions: `round` and `ceil`
-without IEEE's `-0.0` (`Lowering.froundTemplate`), the truncating `//` and
+reference, an entry is a template over Polars's functions: the truncating `//` and
 `%` from Polars's floored ones (`Polars.idivTemplate`, `Polars.imodTemplate`),
 and a decimal cast to a smaller scale rounded half away from zero from
 Polars's truncation (`Polars.droundEntry`), `<<` and `>>` in Polars's 64-bit
@@ -59,13 +58,13 @@ theorem Lowering.polars_exact_except :
 -- that drops `excluding [BinFn.bit, BinFn.dmul, UnFn.froundTo]`
 -- (`scripts/RegenLoweringPolars.lean`) would make Polars's shifts, which it lacks, its
 -- rounding product of decimals and its `round(x, d)` for every `d` native again, and
--- fails here. `round(x, d)` is `Polars.froundToEntry`: the zero template over Polars's own
--- `round(d, mode=…)` for 0 ≤ d ≤ 22 (ruling 292), none past.
+-- fails here. `round(x, d)` is `Polars.froundToEntry`: Polars's own `round(d, mode=…)` for
+-- 0 ≤ d ≤ 22 (D75), none past.
 #guard letI := Boxes.Ambient.none
   (Lowering.polars.bin (.bit .shl)).any (·.tmpl == Polars.shlTemplate) &&
     (Lowering.polars.bin (.bit .shr)).any (·.tmpl == Polars.shrTemplate) &&
     (Lowering.polars.bin .dmul).any (·.tmpl == Polars.dmulTemplate) &&
-    [0, 2, 22].all (fun d => (Lowering.polars.un (.froundTo d)).any (·.tmpl == Lowering.froundToTemplate d)) &&
+    [0, 2, 22].all (fun d => (Lowering.polars.un (.froundTo d)).any (·.tmpl == .un (.froundTo d) (.field 0))) &&
     [-1, 23].all (fun d => (Lowering.polars.un (.froundTo d)).isNone)
 
 -- `strpos` is the template over the split (ruling 286), not Polars's `str.find`, which
@@ -107,18 +106,26 @@ def Lowering.polarsTableJson : Lean.Json := LoweringExport.tableJson polarsOn
 
 /-- **What Polars's rendering of a function asks for** (ruling 282's C8, M4): the
 option and the behaviour its call states, written once. `round` is rendered
-`round(0, mode="half_away_from_zero")`, Polars's own function with its mode
-argument, which `Profile.polars` states (`Polars.negZeroT .fround`) and
-`sverify_polars.lowering` reads from this list (`--lowering-table`'s
-`"polars_asks"`). -/
+`round(0, mode="half_away_from_zero")`, and `round_even` `round(0,
+mode="half_to_even")`, Polars's own function with its mode argument, whose value
+is the reference's (`Profile.polars`, D75) and `sverify_polars.lowering` reads
+from this list (`--lowering-table`'s `"polars_asks"`). -/
 def Polars.asks : List (Functions.Ctor × String × Behaviour) :=
-  [(.un .fround, "rounding", "TIE_AWAY_FROM_ZERO"), (.un (.froundTo 0), "rounding", "TIE_AWAY_FROM_ZERO")]
+  [(.un .fround, "rounding", "TIE_AWAY_FROM_ZERO"), (.un .froundEven, "rounding", "TIE_TO_EVEN"),
+   (.un (.froundTo 0), "rounding", "TIE_AWAY_FROM_ZERO")]
 
--- Each ask is a behaviour Polars gives when asked, and the reference's (M2): the
--- table and the rendering agree.
+/-- The preference a call of `c` states for option `o` itself: `round_even` is
+`round` with `rounding: TIE_TO_EVEN` (D55); a call of any other function states
+none. -/
+def Polars.stated : Functions.Ctor → String → List Behaviour
+  | .un .froundEven, "rounding" => ["TIE_TO_EVEN"]
+  | _, _ => []
+
+-- Each ask is a behaviour Polars gives when asked, and the reference's for the call,
+-- at what the call states (M2): the table and the rendering agree.
 #guard Polars.asks.all fun (c, o, b) => match Functions.rowOf c with
   | some r => Profile.polars.table.allows r.group o [b] == [b] &&
-      Profile.reference.table.allows r.group o [] == [b]
+      Profile.reference.table.allows r.group o (Polars.stated c o) == [b]
   | none => false
 
 /-- `Polars.asks` for Python: each function's name as the templates write it. -/

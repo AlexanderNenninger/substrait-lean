@@ -36,11 +36,10 @@ def run(exprs: dict[str, pl.Expr], cols: dict[str, pl.Series]) -> dict[str, list
 
 
 def test_the_table_covers_what_polars_computes_its_own_way():
-    """`round`, `round_even`, `ceil`, integer `//` and `%`, decimal `%`, `<<`, `>>`, the
-    product of decimals, `strpos` and the split have templates; `%` of doubles has no entry
-    (refused); everything else is native, and `render` gives None."""
+    """Integer `//` and `%`, decimal `%`, `<<`, `>>`, the product of decimals, `strpos`
+    and the split have templates; `%` of doubles has no entry (refused); everything else,
+    `round`, `round_even` and `ceil` among them (D75), is native, and `render` gives None."""
     assert set(table_export.table("polars")) == {
-        "Substrait.UnFn.fround", "Substrait.UnFn.froundEven", "Substrait.UnFn.fceil",
         "idiv", "imod", "dmod", "bit:bitwise_shift_left", "bit:bitwise_shift_right", "dmul",
         "Substrait.BinFn.strpos", "Substrait.BinFn.splitFirst",
     }  # fmt: skip
@@ -156,25 +155,24 @@ def test_dmul_is_the_product_where_it_fits_and_raises_elsewhere():
 
 
 def _round(x: float) -> float:
-    """`roundMag`: halves away from zero; `+0.0` for a value that rounds to
-    zero (the reference's `eval`)."""
+    """`roundMag`: halves away from zero; IEEE's zero for a value that rounds to
+    zero, the reference's (D75)."""
     if not math.isfinite(x):
         return x
-    r = math.copysign(math.floor(abs(x) + 0.5), x)
-    return r + 0.0
+    return math.copysign(math.floor(abs(x) + 0.5), x)
 
 
 def test_rounding_gives_the_reference_value():
     """`round` and `ceil` on halves, on negative values that round to zero, on
-    the zeros, NaN and the infinities: exactly the reference's values, a zero
-    sign included (`round_zero_sign`)."""
+    the zeros, NaN and the infinities: Polars's own, exactly the reference's values,
+    a zero's sign included (D75)."""
     xs = [-2.5, -1.5, -0.5, -0.4, 0.0, 0.4, 0.5, 1.5, 2.5, 1e300, -1e-300]
     xs += [math.nan, math.inf, -math.inf]
     x = pl.col("x")
     got = run(
         {
-            "round": lowered("Substrait.UnFn.fround", x),
-            "ceil": lowered("Substrait.UnFn.fceil", x),
+            "round": lowering.native("Substrait.UnFn.fround", x),
+            "ceil": lowering.native("Substrait.UnFn.fceil", x),
         },
         {"x": pl.Series([*xs, None], dtype=pl.Float64)},
     )
@@ -187,7 +185,9 @@ def test_rounding_gives_the_reference_value():
         return p == q and math.copysign(1.0, p) == math.copysign(1.0, q)
 
     want_round = [_round(v) for v in xs] + [None]
-    want_ceil = [v if not math.isfinite(v) else math.ceil(v) + 0.0 for v in xs] + [None]
+    want_ceil = [
+        v if not math.isfinite(v) else math.copysign(float(math.ceil(v)), v) for v in xs
+    ] + [None]
     assert all(same(p, q) for p, q in zip(got["round"], want_round, strict=True)), got["round"]
     assert all(same(p, q) for p, q in zip(got["ceil"], want_ceil, strict=True)), got["ceil"]
 
@@ -198,15 +198,22 @@ def test_round_asks_half_away_from_zero_once():
     asked (polars-round)."""
     assert table_export.asks("polars") == {
         ("Substrait.UnFn.fround", "rounding"): "TIE_AWAY_FROM_ZERO",
+        ("Substrait.UnFn.froundEven", "rounding"): "TIE_TO_EVEN",
         ("Substrait.UnFn.froundTo", "rounding"): "TIE_AWAY_FROM_ZERO",
     }
     assert lowering._asked_mode("Substrait.UnFn.fround") == "half_away_from_zero"
+    assert lowering._asked_mode("Substrait.UnFn.froundEven") == "half_to_even"
     # The ties tell the modes apart: half to even would give 0.0, 2.0 and -2.0.
     got = run(
-        {"r": lowered("Substrait.UnFn.fround", pl.col("x"))},
+        {"r": lowering.native("Substrait.UnFn.fround", pl.col("x"))},
         {"x": pl.Series([0.5, 2.5, -2.5] * 400)},
     )
     assert got["r"][:3] == [1.0, 3.0, -3.0]
+    even = run(
+        {"r": lowering.native("Substrait.UnFn.froundEven", pl.col("x"))},
+        {"x": pl.Series([0.5, 2.5, -2.5] * 400)},
+    )
+    assert even["r"][:3] == [0.0, 2.0, -2.0]
 
 
 def test_round_to_digits_is_the_partial_entry():

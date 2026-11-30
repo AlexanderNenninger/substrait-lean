@@ -453,9 +453,10 @@ def UnFn.apply : UnFn → Value → Value
   -- at identity boundaries).
   | .fneg, .float k => .float (FloatCode.negI k)
   | .ffloor, .float c => .float (FloatCode.floor c)
-  | .fceil, .float c => .float (FloatCode.ceil c)
-  | .fround, .float c => .float (FloatCode.round c)
-  | .froundEven, .float c => .float (FloatCode.roundEven c)
+  -- IEEE's zero (D75): a negative value that rounds to zero is `-0.0`.
+  | .fceil, .float c => .float (FloatCode.ieeeZero c (FloatCode.ceil c))
+  | .fround, .float c => .float (FloatCode.ieeeZero c (FloatCode.round c))
+  | .froundEven, .float c => .float (FloatCode.ieeeZero c (FloatCode.roundEven c))
   | .froundTo d, .float c => .float (FloatCode.roundTo d c)
   -- Casts read one zero (D31): `CAST(-0.0 AS BIGINT)` is `0`.
   | .ftoi, .float c => match FloatCode.toInt? (FloatCode.canon c) with

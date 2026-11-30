@@ -53,6 +53,18 @@ def evenQuot (m : Nat) : Nat :=
 def evenMag (m : Nat) : Nat := evenQuot m * K
 def roundEven : Int → Int := onMag evenMag evenMag
 
+/-- IEEE 754's zero for a rounding `r` of the input `c` (D75): `-0.0` where `c` is below
+zero and `r` is the zero (`ROUND(-0.4)`, `CEIL(-0.4)`), else `r`. A zero input keeps its
+sign already (`onMag_of_big`). The two zeros are one class (`round_zero_sign` is `ANY`):
+this picks IEEE's member. -/
+def ieeeZero (c r : Int) : Int := if c < 0 ∧ r = 0 then fp64.negZero else r
+
+/-- The class is the rounding's: `ieeeZero` changes only a zero's sign. -/
+@[simp] theorem canon_ieeeZero (c r : Int) : canon (ieeeZero c r) = canon r := by
+  unfold ieeeZero; split
+  · rename_i h; rw [h.2]; exact (fp64.canon_negZero).trans canon_zero.symm
+  · rfl
+
 /-- `CAST(x AS BIGINT)`: truncation toward zero, or `none` for NaN and ±∞.
 (The 64-bit range is checked separately.) -/
 def toInt? (c : Int) : Option Int :=
