@@ -7,7 +7,7 @@ import functools
 import json
 import math
 import re
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field, fields, is_dataclass, replace
 from datetime import date, datetime, timedelta
@@ -164,10 +164,14 @@ class Dialect:
         name: The engine's name, used in `Unsupported` messages.
     """
 
-    canonical_zero_reps: ClassVar[frozenset[str]] = frozenset()
-    """Where the engine's pick among equal zeros depends on row order, so the
-    writer prints the class's canonical value: `"extreme"` (`MIN`, `MAX`) and
-    `"keys"` (group keys and `DISTINCT` rows)."""
+    quantile_zero_rep: ClassVar[bool] = False
+    """Whether the engine's `QUANTILE_CONT` of equal zeros depends on row order, so the
+    writer prints the class's canonical value (`Dialect.zero_rep`)."""
+
+    smallest_modes: ClassVar[bool] = False
+    """The engine has a `MODE` that keeps the smallest of the tied values
+    (`smallest_mode`): a measure sorted by its own value ascending first needs
+    no row order (spark-first-last)."""
 
     nan_orders: ClassVar[bool] = False
     """The engine compares and sorts doubles as `Value.le` does: NaN equal to
@@ -461,13 +465,14 @@ class Dialect:
         """IEEE negation; NaN stays NaN, and `-0.0` is the reference's too (D31)."""
         return f"(- {a})"
 
-    def zero_rep(self, x: str, where: str) -> str:
-        """`x`, a double the engine picks from a class of equal zeros (a MIN,
-        MAX or group key), as the class's canonical value where the engine's
-        pick depends on row order (D31: `Picks` and `IsReps` allow it, and a
-        rerun then gives the same sign). Identity where the engine's pick is
-        already canonical or fixed (`canonical_zero_reps`)."""
-        return f"({x} + {self.float_lit(0.0)})" if where in self.canonical_zero_reps else x
+    def zero_rep(self, x: str) -> str:
+        """`x`, a `QUANTILE_CONT` of doubles, as the class's canonical value where
+        the engine's interpolation between equal zeros depends on row order
+        (`quantile_zero_rep`): `QUANTILE_CONT` picks no member (`AggFn.classPick`),
+        so the reference's value is exact and a rerun gives the same sign. A
+        `MIN`, `MAX`, `QUANTILE_DISC` or key gives the engine's member (D47 rule 1,
+        as amended; ruling 301)."""
+        return f"({x} + {self.float_lit(0.0)})" if self.quantile_zero_rep else x
 
     def int_to_float(self, a: str) -> str:
         return self.cast(a, "float")
@@ -504,19 +509,20 @@ class Dialect:
         for `d < 0`, `x` where that is not finite; 0 for `d < 0` when `m` is
         `±∞`. `±∞` and NaN stay."""
         m = pow10(abs(digits))
-        odd = f"({self.is_nan(x)} OR {self.is_inf(x)})"
         if math.isinf(m):
             # `x · ∞` and `x / ∞` leave no finite result: `x`, or 0 (NULL stays).
             if digits >= 0:
                 return x
+            odd = f"({self.is_nan(x)} OR {self.is_inf(x)})"
             return self.case_when(f"({x} IS NULL OR {odd})", x, self.float_lit(0.0))
         ml = self.float_lit(m)
         if digits >= 0:
             r = self.float_div(self.float_round(self.float_mul(x, ml)), ml)
         else:
             r = self.float_mul(self.float_round(self.float_div(x, ml)), ml)
-        bad = f"({self.is_nan(r)} OR {self.is_inf(r)})"
-        return self.case_when(f"({odd} OR {bad})", x, r)
+        # A NaN or `±∞` `x` leaves `r` NaN or `±∞` (`m` is finite and positive), so
+        # one test of `r` covers both.
+        return self.case_when(f"({self.is_nan(r)} OR {self.is_inf(r)})", x, r)
 
     def float_pow(self, a: str, b: str) -> str:
         """C's `pow`: IEEE results, no errors."""
@@ -916,7 +922,7 @@ class Dialect:
         sign = f"CASE WHEN ({u} < 0) <> ({n} < 0) THEN -1 ELSE 1 END"
         mag = f"((2 * ABS({u}) * {10 ** (k.s - sa)} + ABS({n})) // (2 * ABS({n})))"
         q = self.cast(f"({sign} * {mag})", Dec(38, 0))
-        scaled = f"{q} * {self.decimal_lit(1, Dec(k.s + 1, k.s))}"
+        scaled = f"{q} * {self.decimal_lit(1, Dec(max(k.s, 1), k.s))}"
         return self.case_when(f"{n} = 0", self.null(k), self.cast(scaled, k))
 
     def decimal_pair(self, what: str, ka: Kind | None, kb: Kind | None) -> None:
@@ -1011,6 +1017,12 @@ class Dialect:
     def mode(self, v: str, order: Sequence[str]) -> str:
         """`AggFn.mode` (#53): the most frequent value of the column `v`, of the
         values that tie the first in the order `order`; NULL without values."""
+        raise self.refused("mode")
+
+    def smallest_mode(self, v: str) -> str:
+        """`AggFn.mode` of the column `v` where the measure is sorted by its own
+        value ascending first: of the values that tie, the smallest
+        (`smallest_modes`)."""
         raise self.refused("mode")
 
     def pair(self, a: str, b: str) -> str:
@@ -1212,8 +1224,10 @@ class Dialect:
         at or before `l.on` (#1447, ruling 162). New on DuckDB only."""
         raise self.not_written("an ASOF JOIN")
 
-    def union_all(self, a: str, b: str) -> str:
-        return f"{a} UNION ALL {b}"
+    def union_all(self, *branches: str) -> str:
+        """The branches, each a plain `SELECT`, in one flat `UNION ALL`: one
+        operator throughout, so no engine reads it nested otherwise."""
+        return " UNION ALL ".join(branches)
 
 
 def _timestamp_text(micros: int) -> str:
@@ -1492,8 +1506,11 @@ class Fetch:
 
 @dataclass(frozen=True)
 class UnionAll:
-    left: Rel
-    right: Rel
+    """`Rel.unionAll`, of two or more inputs: Lean's left fold
+    `((a ∪ b) ∪ c) ∪ ...` kept flat, so a wide union is no deeper than one
+    (#2769)."""
+
+    inputs: tuple[Rel, ...]
 
 
 @dataclass(frozen=True)
@@ -1624,8 +1641,8 @@ def kinds(r: Rel) -> list[Kind | None]:
             return [ks[j] if j < len(ks) else None for j in m]
         case Cross(left=a, right=b) | Join(left=a, right=b):
             return kinds(a) + kinds(b)
-        case UnionAll(left=a):
-            return kinds(a)
+        case UnionAll(inputs=xs):
+            return kinds(xs[0])
         case Unnest(input=i, col=c):
             ks = kinds(i)
             k = ks[c]
@@ -1659,8 +1676,8 @@ def lean_kinds(r: Rel) -> list[LeanKind]:
             return [ks[j] if j < len(ks) else "other" for j in m]
         case Cross(left=a, right=b) | Join(left=a, right=b):
             return lean_kinds(a) + lean_kinds(b)
-        case UnionAll(left=a):
-            return lean_kinds(a)
+        case UnionAll(inputs=xs):
+            return lean_kinds(xs[0])
         case Unnest(input=i, col=c):
             ks = lean_kinds(i)
             k = ks[c]
@@ -1698,8 +1715,18 @@ BIT_AGGS = ("bit_and", "bit_or", "bit_xor")
 #: population (#54).
 VAR_FNS = ("var_samp", "var_pop", "std_samp", "std_pop")
 VAR_AGGS = (*VAR_FNS, "covar_samp", "covar_pop", "corr")
+
+
 #: The exact quantiles, the mode and `arg_min`/`arg_max` by their plan names
 #: (#53): DuckDB runs them, other engines refuse them for now (#271).
+def _by_value(m: Measure) -> bool:
+    """A `MODE` sorted by its own value ascending first: of the tied values the
+    smallest wins, and later keys only order equal values."""
+    first = m.sort[0] if m.sort else None
+    return (m.fn == "mode" and first is not None and not first.desc
+            and isinstance(m.arg, Field) and first.col == m.arg.index)  # fmt: skip
+
+
 EXACT_HOLISTIC = ("median", "quantile_cont", "quantile_disc", "mode", "arg_min", "arg_max")
 
 
@@ -3507,7 +3534,7 @@ class _Parser:
                     case "JOIN_TYPE_OUTER":
                         # The left join, plus the right rows nothing matches, padded.
                         pad = Project(Semi(right, left, True, swapped), (Lit(None, None),) * n)
-                        core = UnionAll(Join(left, right, "left", on), Emit(pad, back))
+                        core = UnionAll((Join(left, right, "left", on), Emit(pad, back)))
                     case _:
                         raise WriterUnsupported(
                             f"unsupported join type: {'unspecified' if t is None else t}",
@@ -3533,15 +3560,14 @@ class _Parser:
             case "aggregate":
                 core = self.aggregate(r)
             case _:
-                inputs = [self.rel(i) for i in _arr(r, "inputs")]
+                _arr(r, "inputs")  # an array, or the writer's own error
+                inputs = [self.rel(i) for i in _plan_read.union_inputs(r)]
                 if not inputs:
                     raise WriterUnsupported(
                         "SetRel without inputs",
                         hint=MALFORMED_PLAN,
                     )
-                core = inputs[0]
-                for i in inputs[1:]:
-                    core = UnionAll(core, i)
+                core = inputs[0] if len(inputs) == 1 else UnionAll(tuple(inputs))
                 op = _field(r, "op")
                 if op == "SET_OP_UNION_DISTINCT":
                     core = Distinct(core)
@@ -4405,8 +4431,10 @@ def order_matters(r: Rel) -> bool:
             return order_matters(i)
         case Semi(left=a) | Unnest(input=a):
             return order_matters(a)
-        case Cross(left=a, right=b) | Join(left=a, right=b) | UnionAll(left=a, right=b):
+        case Cross(left=a, right=b) | Join(left=a, right=b):
             return order_matters(a) or order_matters(b)
+        case UnionAll(inputs=xs):
+            return any(map(order_matters, xs))
 
 
 def chain_orders(r: Rel) -> bool:
@@ -4428,12 +4456,120 @@ def inputs(r: Rel) -> list[Rel]:
     match r:
         case Read() | Values():
             return []
-        case Cross(left=a, right=b) | Join(left=a, right=b) | UnionAll(left=a, right=b):
+        case Cross(left=a, right=b) | Join(left=a, right=b):
             return [a, b]
+        case UnionAll(inputs=xs):
+            return list(xs)
         case Semi(left=a, right=b):
             return [a, b]
         case _:
             return [r.input]
+
+
+PRUNE_COLUMNS: bool = True
+"""Write only the columns of each relation that something above it reads
+(`needed_columns`, #2821). A switch for the test that compares the written SQL
+with and without it; nothing else turns it off."""
+
+
+def expr_refs(e: Expr) -> set[int]:
+    """The input columns the expression `e` reads (its `Field`s)."""
+    found: set[int] = set()
+    todo: list[Any] = [e]
+    while todo:
+        x = todo.pop()
+        match x:
+            case Field(index=i):
+                found.add(i)
+            case Un(arg=a):
+                todo.append(a)
+            case Bin(left=a, right=b):
+                todo += (a, b)
+            case If(cond=c, then=t, orelse=o):
+                todo += (c, t, o)
+            case DecOp(args=args):
+                todo += args
+    return found
+
+
+def _measure_refs(m: Measure) -> set[int]:
+    return (
+        expr_refs(m.arg)
+        | (expr_refs(m.filter) if m.filter is not None else set())
+        | {k.col for k in m.sort}
+    )
+
+
+def needed_columns(root: Rel, native: Mapping[int, Any] = {}) -> dict[int, frozenset[int]]:
+    """For each relation of `root` (by `id`), the output columns that something
+    above it reads: all of the root's; for an input, the columns its parent
+    passes on and the ones the parent's expressions, keys and measures read
+    (#2821). A projection keeps all its expressions, so a guard in one still
+    runs; a `DISTINCT`, a window, an `UNNEST` and a native as-of site read all
+    of their input. A relation that several parents read gets the union. A
+    relation with columns keeps at least one, so its `SELECT` lists some.
+
+    The writer writes only these columns, by their `c{i}` names, so its SQL
+    grows with the columns a plan reads rather than with its tables' widths."""
+    # Parents before children: reverse post-order of a depth-first walk (the
+    # relations form a DAG: a full join reads its sides twice).
+    order: list[Rel] = []
+    seen: set[int] = set()
+    stack: list[tuple[Rel, bool]] = [(root, False)]
+    while stack:
+        r, done = stack.pop()
+        if done:
+            order.append(r)
+            continue
+        if id(r) in seen:
+            continue
+        seen.add(id(r))
+        stack.append((r, True))
+        stack += ((x, False) for x in inputs(r) if id(x) not in seen)
+    need: dict[int, set[int]] = {id(root): set(range(arity(root)))}
+
+    def add(r: Rel, cols: Iterable[int]) -> None:
+        need.setdefault(id(r), set()).update(cols)
+
+    for r in reversed(order):
+        out = need.setdefault(id(r), set())
+        if not out and arity(r):
+            # A SELECT lists at least one column: the first, so the rows stay.
+            out.add(0)
+        if id(r) in native:
+            for x in inputs(r):
+                add(x, range(arity(x)))
+            continue
+        match r:
+            case Filter(input=i, cond=c):
+                add(i, out | expr_refs(c))
+            case Project(input=i, exprs=es):
+                m = arity(i)
+                add(i, {j for j in out if j < m}.union(*(expr_refs(e) for e in es)))
+            case Emit(input=i, mapping=mapping):
+                add(i, {mapping[k] for k in out if k < len(mapping)})
+            case Cross(left=a, right=b) | Join(left=a, right=b):
+                nl = arity(a)
+                on = expr_refs(r.on) if isinstance(r, Join) else set()
+                add(a, {j for j in out | on if j < nl})
+                add(b, {j - nl for j in out | on if j >= nl})
+            case Semi(left=a, right=b, on=on):
+                nl = arity(a)
+                refs = expr_refs(on)
+                add(a, out | {j for j in refs if j < nl})
+                add(b, {j - nl for j in refs if j >= nl})
+            case Fetch(input=i) | OrderBy(input=i):
+                keys = r.keys if isinstance(r, OrderBy) else ()
+                add(i, out | {k.col for k in keys})
+            case UnionAll(inputs=xs):
+                for x in xs:
+                    add(x, out)
+            case Aggregate(input=i, groups=gs, measures=ms):
+                add(i, set().union(*(expr_refs(g) for g in gs), *(_measure_refs(m) for m in ms)))
+            case _:
+                for x in inputs(r):
+                    add(x, range(arity(x)))
+    return {k: frozenset(v) for k, v in need.items()}
 
 
 #: The kinds of group key the two-stage double `SUM` compares with `IS NOT
@@ -4476,19 +4612,32 @@ def unchecked_slots(r: Rel, marks: dict) -> dict[int, frozenset[int]]:
     Raises `Unsupported` when the marks are for another plan."""
     out: dict[int, frozenset[int]] = {}
 
-    def walk(x: Rel, m: Any) -> None:
-        kids = inputs(x)
+    def node(x: Rel, m: Any, arity: int) -> list[Any]:
         if (
             not isinstance(m, dict)
             or m.get("node") != type(x).__name__
-            or len(m.get("inputs", ())) != len(kids)
+            or len(m.get("inputs", ())) != arity
         ):
             raise WriterUnsupported(
                 "the unchecked expressions are for another plan",
                 hint=MALFORMED_PLAN,
             )
-        out[id(x)] = frozenset(m.get("slots", ()))
-        for k, mk in zip(kids, m["inputs"], strict=True):
+        return m["inputs"]
+
+    def walk(x: Rel, m: Any) -> None:
+        kids = inputs(x)
+        out[id(x)] = frozenset(m.get("slots", ()) if isinstance(m, dict) else ())
+        if isinstance(x, UnionAll):
+            # Lean's marks nest the union as its left fold: `((a ∪ b) ∪ c)`.
+            rights: list[Any] = []
+            for _ in kids[2:]:
+                left, right = node(x, m, 2)
+                rights.append(right)
+                m = left
+            marks = [*node(x, m, 2), *reversed(rights)]
+        else:
+            marks = node(x, m, len(kids))
+        for k, mk in zip(kids, marks, strict=True):
             walk(k, mk)
 
     walk(r, marks)
@@ -4559,6 +4708,9 @@ class _Writer:
     n: int = 0
     native: dict[int, NativeAsof] = field(default_factory=dict)
     """The as-of join sites to write natively, by `id` of their node."""
+    need: dict[int, frozenset[int]] = field(default_factory=dict)
+    """The columns of each node (`id`) something above it reads
+    (`needed_columns`); a node not in it writes all of its columns."""
     seq: bool = True
     """Write Lean's row order (`rows="sequence"`): every relation carries its
     ordinal and ties break by it. Off, only the rows an `OrderBy` orders carry
@@ -4615,6 +4767,10 @@ class _Writer:
     def c(self, i: int) -> str:
         return self.d.quote(f"c{i}")
 
+    def keep(self, r: Rel) -> frozenset[int] | None:
+        """The columns of `r` to write (`need`); None: all of them."""
+        return self.need.get(id(r)) if PRUNE_COLUMNS else None
+
     def ref(self, alias: str, col: str) -> str:
         return f"{alias}.{col}"
 
@@ -4645,14 +4801,13 @@ class _Writer:
         return self.without_checks(i in self.unchecked.get(id(r), ()))
 
     def passthrough(
-        self, alias: str, n: int, ordered: bool, keys: Sequence[Kind | None] | None = None
+        self, alias: str, n: int, ordered: bool, keep: frozenset[int] | None = None
     ) -> list[str]:
-        """The input's columns; `keys`: their kinds, when they are key outputs
-        (a double is the class's representative, `Dialect.zero_rep`)."""
-        d = self.d
+        """The input's columns, those in `keep` where it is given (`need`)."""
         items = [
-            f"{d.zero_rep(x, 'keys') if keys and keys[i] == 'float' else x} AS {self.c(i)}"
-            for i, x in enumerate(self.ref(alias, self.c(i)) for i in range(n))
+            f"{x} AS {self.c(i)}"
+            for i, x in ((i, self.ref(alias, self.c(i))) for i in range(n))
+            if keep is None or i in keep
         ]
         if ordered:
             items.append(f"{self.ordinal(alias)} AS {self.d.quote(ORD)}")
@@ -4710,30 +4865,39 @@ class _Writer:
                     raise WriterUnsupported(
                         f"table {'.'.join(name)} needs one name per column in its baseSchema"
                     )
-                items = [f"{d.quote(col)} AS {self.c(i)}" for i, col in enumerate(columns)]
+                keep = self.keep(r)
+                items = [
+                    f"{d.quote(col)} AS {self.c(i)}"
+                    for i, col in enumerate(columns)
+                    if keep is None or i in keep
+                ]
                 if ordered:
                     items.append(f"{d.row_ordinal()} AS {d.quote(ORD)}")
                 return self.select(items, ".".join(d.quote(p) for p in name))
             case Values(rows=rows, kinds=ks):
-                cols = [self.c(i) for i in range(n)] + ([d.quote(ORD)] if ordered else [])
                 for row in rows:
                     if len(row) != n:
                         raise WriterUnsupported(
                             f"a virtual table row has {len(row)} fields, expected {n}",
                             hint=MALFORMED_PLAN,
                         )
+                # The columns read, and any whose value is computed (it may raise).
+                keep = self.keep(r)
+                idx = [
+                    i
+                    for i in range(n)
+                    if keep is None or i in keep or any(not isinstance(row[i], Lit) for row in rows)
+                ]
+                cols = [self.c(i) for i in idx] + ([d.quote(ORD)] if ordered else [])
                 if not rows:
-                    items = [f"{d.null(k)} AS {self.c(i)}" for i, k in enumerate(ks)]
+                    items = [f"{d.null(ks[i])} AS {self.c(i)}" for i in idx]
                     if ordered:
                         items.append(f"{d.null('int')} AS {d.quote(ORD)}")
                     return f"SELECT {', '.join(items)} WHERE FALSE"
                 sql_rows = []
-                for idx, row in enumerate(rows):
-                    vals = [
-                        self.expr(e, lambda i: _no_fields(), [], k)
-                        for e, k in zip(row, ks, strict=True)
-                    ]
-                    sql_rows.append(vals + ([d.int_lit(idx)] if ordered else []))
+                for pos, row in enumerate(rows):
+                    vals = [self.expr(row[i], lambda _: _no_fields(), [], ks[i]) for i in idx]
+                    sql_rows.append(vals + ([d.int_lit(pos)] if ordered else []))
                 a = "v"
                 return self.select(
                     [f"{self.ref(a, c)} AS {c}" for c in cols], d.values(sql_rows, cols)
@@ -4745,7 +4909,7 @@ class _Writer:
                 with self.slot(r, 0):
                     where = d.where(self.expr(cond, lambda j: self.ref(a, self.c(j)), ks, "bool"))
                 return self.select(
-                    self.passthrough(a, n, ordered),
+                    self.passthrough(a, n, ordered, keep=self.keep(r)),
                     d.subquery(self.rel(i, ordered), a),
                     f"WHERE {where}",
                 )
@@ -4753,7 +4917,12 @@ class _Writer:
                 a = self.alias()
                 ks = kinds(i)
                 m = len(ks)
-                items = [f"{self.ref(a, self.c(j))} AS {self.c(j)}" for j in range(m)]
+                keep = self.keep(r)
+                items = [
+                    f"{self.ref(a, self.c(j))} AS {self.c(j)}"
+                    for j in range(m)
+                    if keep is None or j in keep
+                ]
                 self.binds, self.bind_alias = [], a
                 try:
                     for j, e in enumerate(es):
@@ -4778,7 +4947,7 @@ class _Writer:
                         (level[n] for n in level if d.quote(n) in text), default=0
                     )
                 for k in range(1, max(level.values(), default=0) + 1):
-                    inner = self.passthrough(a, m, ordered)
+                    inner = self.passthrough(a, m, ordered, keep=self.keep(i))
                     for name, text in binds:
                         if level[name] < k:
                             inner.append(f"{self.ref(a, d.quote(name))} AS {d.quote(name)}")
@@ -4794,15 +4963,29 @@ class _Writer:
                         f"emit refers to a column beyond the input's {m}",
                         hint=MALFORMED_PLAN,
                     )
-                items = [f"{self.ref(a, self.c(j))} AS {self.c(k)}" for k, j in enumerate(mapping)]
+                keep = self.keep(r)
+                items = [
+                    f"{self.ref(a, self.c(j))} AS {self.c(k)}"
+                    for k, j in enumerate(mapping)
+                    if keep is None or k in keep
+                ]
                 if ordered:
                     items.append(f"{self.ordinal(a)} AS {d.quote(ORD)}")
                 return self.select(items, d.subquery(self.rel(i, ordered), a))
             case Cross(left=left, right=right) | Join(left=left, right=right):
                 la, ra = self.alias(), self.alias()
                 nl = arity(left)
-                items = [f"{self.ref(la, self.c(j))} AS {self.c(j)}" for j in range(nl)]
-                items += [f"{self.ref(ra, self.c(j))} AS {self.c(nl + j)}" for j in range(n - nl)]
+                keep = self.keep(r)
+                items = [
+                    f"{self.ref(la, self.c(j))} AS {self.c(j)}"
+                    for j in range(nl)
+                    if keep is None or j in keep
+                ]
+                items += [
+                    f"{self.ref(ra, self.c(j))} AS {self.c(nl + j)}"
+                    for j in range(n - nl)
+                    if keep is None or nl + j in keep
+                ]
                 if ordered:
                     # Left-major, and a left join's unmatched row (no right ordinal) in place.
                     keys = [
@@ -4825,7 +5008,7 @@ class _Writer:
                 join = "INNER JOIN" if r.type == "inner" else "LEFT JOIN"
                 return self.select(items, f"{lsub} {join} {rsub} ON {on}")
             case Fetch(input=OrderBy(input=src, keys=sort), offset=off, count=cnt) if sort:
-                return self.top_n(src, sort, off, cnt, n, ordered)
+                return self.top_n(src, sort, off, cnt, n, ordered, self.keep(r))
             case Fetch(input=i, offset=off, count=cnt):
                 a = self.alias()
                 # The rows that stay are the first of the input's order, where it has one.
@@ -4835,33 +5018,40 @@ class _Writer:
                 if lo := d.limit_offset(off, cnt):
                     rest = f"{rest} {lo}".strip()
                 return self.select(
-                    self.passthrough(a, n, ordered), d.subquery(self.rel(i, True), a), rest
+                    self.passthrough(a, n, ordered, keep=self.keep(r)),
+                    d.subquery(self.rel(i, True), a),
+                    rest,
                 )
-            case UnionAll(left=left, right=right):
-                if arity(left) != arity(right):
+            case UnionAll(inputs=xs):
+                if len({arity(x) for x in xs}) != 1:
                     raise WriterUnsupported(
                         "UNION ALL inputs have different numbers of columns",
                         hint=MALFORMED_PLAN,
                     )
                 if not ordered:
                     branches = []
-                    for b in (left, right):
+                    for b in xs:
                         a = self.alias()
                         branches.append(
                             self.select(
-                                self.passthrough(a, n, False), d.subquery(self.rel(b, False), a)
+                                self.passthrough(a, n, False, keep=self.keep(r)),
+                                d.subquery(self.rel(b, False), a),
                             )
                         )
                     return d.union_all(*branches)
                 branch = d.quote("b")
                 branches = []
-                for tag, b in enumerate((left, right)):
+                # Each input's rows in its own order, the inputs in turn: the
+                # order of Lean's nested binary unions, flat.
+                for tag, b in enumerate(xs):
                     a = self.alias()
-                    items = self.passthrough(a, n, True) + [f"{d.int_lit(tag)} AS {branch}"]
+                    items = self.passthrough(a, n, True, keep=self.keep(r)) + [
+                        f"{d.int_lit(tag)} AS {branch}"
+                    ]
                     branches.append(self.select(items, d.subquery(self.rel(b, True), a)))
                 u = self.alias()
                 keys = [self.asc(self.ref(u, branch)), self.asc(self.ordinal(u))]
-                items = self.passthrough(u, n, False) + [
+                items = self.passthrough(u, n, False, keep=self.keep(r)) + [
                     f"{d.row_number(self.order_by(keys))} AS {d.quote(ORD)}"
                 ]
                 return self.select(items, d.subquery(d.union_all(*branches), u))
@@ -4895,7 +5085,7 @@ class _Writer:
                 rsub = d.subquery(self.rel(right, False), ra)
                 exists = f"{'NOT ' if anti else ''}EXISTS (SELECT 1 FROM {rsub} WHERE {cond})"
                 return self.select(
-                    self.passthrough(la, n, ordered),
+                    self.passthrough(la, n, ordered, keep=self.keep(r)),
                     d.subquery(self.rel(left, ordered), la),
                     f"WHERE {exists}",
                 )
@@ -4909,7 +5099,7 @@ class _Writer:
                         hint=MALFORMED_PLAN,
                     )
                 keys = self.sort_keys(a, sort, ks)
-                items = self.passthrough(a, n, False)
+                items = self.passthrough(a, n, False, keep=self.keep(r))
                 if ordered:
                     if not keys:
                         items.append(f"{self.ordinal(a)} AS {d.quote(ORD)}")
@@ -5031,7 +5221,11 @@ class _Writer:
         # Under `rows="multiset"` a pick takes its keys alone: each measure has
         # its own arrangement of the group's rows in `Measure.Allowed`. `mode`
         # keeps the ordinal, since its tied values win by the first seen.
-        modes = any(ms.fn == "mode" for ms in measures)
+        smallest = [d.smallest_modes and _by_value(ms) for ms in measures]
+        modes = any(ms.fn == "mode" and not s for ms, s in zip(measures, smallest, strict=True))
+        if modes and d.smallest_modes:
+            # Another sort needs the row order; the dialect's refusal says which.
+            d.mode("", ())
         needs = needs or (picks and (self.seq or modes))
         if needs:
             items.append(f"{self.ordinal(a)} AS {d.quote(ORD)}")
@@ -5060,14 +5254,13 @@ class _Writer:
             keys = [col(c) for c in g_cols]
         if not needs and not firsts and self.two_stage(i, g_kinds, measures, marked):
             return self.two_stage_aggregate(level, g_cols, m_cols, t_cols, measures, ks, marked)
-        out = [
-            f"{d.zero_rep(col(c), 'keys') if g_kinds[i] == 'float' else col(c)} AS {self.c(i)}"
-            for i, c in enumerate(g_cols)
-        ]
+        out = [f"{col(c)} AS {self.c(i)}" for i, c in enumerate(g_cols)]
         for k, ms in enumerate(measures):
             v = col(d_cols[k] if ms.distinct and not native(ms) else m_cols[k])
             if native(ms):
                 sql = f"COUNT(DISTINCT {v})"
+            elif smallest[k]:
+                sql = d.smallest_mode(v)
             elif ms.fn in ("first", "last", "string_agg", "collect", "mode"):
                 # Ties go in Lean's list order, the ordinal's, where it is asked for.
                 order = [d.sort_key(col(c), key.desc, key.nulls_first, kind)
@@ -5222,10 +5415,9 @@ class _Writer:
                 q = f"{digits[: len(digits) - scale]}.{digits[len(digits) - scale :] or '0'}"
                 cont = m.fn == "quantile_cont"
                 sql = d.quantile(cont, v, q)
-                # A double quantile of equal zeros picks one by row order and threads:
-                # the reference allows both (`contAllowed`; D45 for `quantile_disc`), so
-                # the canonical zero stands for it.
-                return d.zero_rep(sql, "extreme") if kind == "float" else sql
+                # A `QUANTILE_CONT` of equal zeros interpolates between them by row
+                # order and threads; `QUANTILE_DISC` picks a member (D45).
+                return d.zero_rep(sql) if kind == "float" and cont else sql
             case "covar_samp" | "covar_pop" | "corr":
                 x, y = d.pair_item(v, 1), d.pair_item(v, 2)
                 n = f"COUNT({v})"
@@ -5296,6 +5488,7 @@ class _Writer:
         cnt: int | None,
         n: int,
         ordered: bool,
+        keep: frozenset[int] | None = None,
     ) -> str:
         """`Fetch` of an `OrderBy`: the sort and the limit in one SELECT, which
         engines run as a top-N, rather than numbering the whole input first.
@@ -5309,7 +5502,9 @@ class _Writer:
                 "a sort key refers to a column beyond its input", hint=MALFORMED_PLAN
             )
         keys = self.sort_keys(a, sort, ks)
-        items = self.passthrough(a, n, False)
+        # The ordered output sorts the rows that stay again, by the same keys.
+        inner = keep if keep is None or not ordered else keep | {k.col for k in sort}
+        items = self.passthrough(a, n, False, keep=inner)
         numbered = not self.tie_free and (self.seq or chain_orders(src))
         if numbered:
             items.append(f"{self.ordinal(a)} AS {d.quote(ORD)}")
@@ -5320,7 +5515,7 @@ class _Writer:
         if not ordered:
             return top
         b = self.alias()
-        items = self.passthrough(b, n, False)
+        items = self.passthrough(b, n, False, keep=keep)
         items.append(
             f"{d.row_number(self.order_by(self.sort_keys(b, sort, ks)))} AS {d.quote(ORD)}"
         )
@@ -5386,7 +5581,7 @@ class _Writer:
         if not ordered:
             # Any row of a group stands for it: they are all the same value.
             return self.select(
-                self.passthrough(a, n, False, ks),
+                self.passthrough(a, n, False),
                 d.subquery(self.rel(i, False), a),
                 "GROUP BY " + ", ".join(keys),
             )
@@ -5395,7 +5590,7 @@ class _Writer:
         items = self.passthrough(a, n, True) + [f"{d.row_number(over)} AS {first}"]
         b = self.alias()
         return self.select(
-            self.passthrough(b, n, True, ks),
+            self.passthrough(b, n, True),
             d.subquery(self.select(items, d.subquery(self.rel(i, True), a)), b),
             f"WHERE {self.ref(b, first)} = {d.int_lit(1)}",
         )
@@ -5838,8 +6033,10 @@ class _Writer:
                 y, x = self.float_operand(a, ref, cols), self.float_operand(b, ref, cols)
                 if (low := d.lowered("fatan2", [y, x], "float")) is not None:
                     return low
+                # A zero `y` with `x <= 0` raises (`atan2?`, D76): there the
+                # result would tell the two zeros apart.
                 zero = d.float_lit(0.0)
-                bad = f"({d.float_eq(y, zero)} AND {d.float_eq(x, zero)})"
+                bad = f"({d.float_eq(y, zero)} AND NOT {d.float_lt(zero, x)} AND NOT {d.is_nan(x)})"
                 return self.domain(y, bad, d.fn("atan2", y, x))
             case Bin(op="flogb", left=a, right=b):
                 x, base = self.float_operand(a, ref, cols), self.float_operand(b, ref, cols)
@@ -6018,7 +6215,14 @@ class _Writer:
             case "cast", [a]:
                 return d.decimal_cast(a, k, expr_kind(e.args[0], cols))
             case "div", [a, b]:
-                ka = expr_kind(e.args[0], cols)
+                ka, kb = expr_kind(e.args[0], cols), expr_kind(e.args[1], cols)
+                if isinstance(kb, Dec) and kb.p > 18:
+                    # The writers' quotient holds the divisor and its remainder in
+                    # 64 bits beside the scale step (#2824).
+                    raise WriterUnsupported(
+                        f"decimal division by a DECIMAL({kb.p}, {kb.s}), which can pass 64 bits",
+                        hint="cast the divisor to BIGINT or to 18 digits",
+                    )
                 return d.decimal_div(a, b, ka.s if isinstance(ka, Dec) else 0, k)
             case "mod", [a, b]:
                 return d.decimal_mod(a, b, k)
@@ -6102,7 +6306,12 @@ class _Writer:
         pieces["%T"] = f"{pieces['%H']} || ':' || {pieces['%M']} || ':' || {pieces['%S']}"
         tokens = parse_format(fmt) or []
         out = [pieces.get(t, d.str_lit("%" if t == "%%" else t)) for t in tokens]
-        return "(" + " || ".join(out or [d.str_lit("")]) + ")"
+        text = "(" + " || ".join(out or [d.str_lit("")]) + ")"
+        if not any(t in pieces for t in tokens):
+            # A format without a field reads no part of `ts`: its text is a constant,
+            # which must still be NULL for a NULL timestamp (#2837).
+            return d.case_when(f"{ts} IS NULL", d.null("str"), text)
+        return text
 
     def date_range(
         self,
@@ -6473,8 +6682,9 @@ def to_sql(
 
     The result has the plan's output names (`RelRoot.names`, else `c0`, …),
     and is ordered as Lean orders it when the plan has a FETCH or a window.
-    Raises `Unsupported` for plans outside the Lean model. This is
-    `sverify.engines.plan.to_sql`.
+    Raises `Unsupported` for plans outside the Lean model.
+    `sverify.engines.plan.to_sql` is its public form, which always writes every
+    check (ruling 322).
 
     `deterministic=True` promises that no two rows tie on any window's
     PARTITION BY and ORDER BY columns (what a contract report's
@@ -6586,6 +6796,8 @@ def to_sql(
         dialect.result_kind(k)
     w = _Writer(dialect, deterministic, seq=rows == "sequence")
     w.native = p.native
+    if PRUNE_COLUMNS:
+        w.need = needed_columns(p.root, p.native)
     if unchecked is not None:
         w.unchecked = unchecked_slots(p.root, unchecked)
     if not w.seq and (sorted_root := w.sorted_root(p.root, names)) is not None:

@@ -15,6 +15,7 @@ import Sverify.Analysis.Contracts.Sound
 import Sverify.Analysis.Contracts.Transfer
 import Sverify.Analysis.Contracts.TransferSound
 import Sverify.Analysis.FiniteSum
+import Sverify.Analysis.FixedMembers
 import Sverify.Analysis.FunctionalDeps
 import Sverify.Analysis.Guards
 import Sverify.Analysis.Implied
@@ -52,6 +53,9 @@ import Sverify.Analysis.TouchedGroups
 import Sverify.Analysis.WSet
 import Sverify.Analysis.Weighted
 import Sverify.Analysis.Zone
+import Sverify.Analysis.Contracts.Approx
+import Sverify.Analysis.ApproxIssues
+import Sverify.Analysis.ApproxGuards
 
 /-! The analysis (#1189, step 3b): what `verify` proves of a plan under the
 core, engine-free. It imports only the core, which the standalone build of

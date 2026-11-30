@@ -1,0 +1,258 @@
+{
+  "polars": "py-2.1.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_scalar.py",
+  "license": "MIT",
+  "module": "operations__test_scalar",
+  "summary": {
+    "agree": 27,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 0,
+    "unproved": 2,
+    "skipped": 31
+  },
+  "results": {
+    "test_append_object_scalars_not_merged": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_arr_dot_over_broadcast_scalar_array[scalar-lhs-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArrayExpr"
+    },
+    "test_arr_dot_over_broadcast_scalar_array[scalar-lhs-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArrayExpr"
+    },
+    "test_arr_dot_over_broadcast_scalar_array[scalar-rhs-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArrayExpr"
+    },
+    "test_arr_dot_over_broadcast_scalar_array[scalar-rhs-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArrayExpr"
+    },
+    "test_arr_dot_over_empty_broadcast_scalar_array[in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArrayExpr"
+    },
+    "test_arr_dot_over_empty_broadcast_scalar_array[streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArrayExpr"
+    },
+    "test_chunked_left_join_scalar_columns[None-False]": {
+      "outcome": "unproved",
+      "reason": "data: table polars_input_1 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 4
+    },
+    "test_chunked_left_join_scalar_columns[None-True]": {
+      "outcome": "unproved",
+      "reason": "data: table polars_input_1 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 4
+    },
+    "test_chunked_left_join_scalar_columns[right-False]": {
+      "outcome": "agree",
+      "collects": 4
+    },
+    "test_chunked_left_join_scalar_columns[right-True]": {
+      "outcome": "agree",
+      "collects": 4
+    },
+    "test_chunked_left_join_scalar_columns[value2-False]": {
+      "outcome": "agree",
+      "collects": 4
+    },
+    "test_chunked_left_join_scalar_columns[value2-True]": {
+      "outcome": "agree",
+      "collects": 4
+    },
+    "test_concat_scalar_run_keeps_sorted_flag": {
+      "outcome": "agree",
+      "collects": 1
+    },
+    "test_elementwise_over_broadcast_scalar[expr0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ListExpr"
+    },
+    "test_elementwise_over_broadcast_scalar[expr1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ListExpr"
+    },
+    "test_elementwise_over_broadcast_scalar[expr2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ListExpr"
+    },
+    "test_elementwise_over_broadcast_scalar[expr3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ListExpr"
+    },
+    "test_elementwise_over_broadcast_scalar[expr4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ListExpr"
+    },
+    "test_elementwise_over_broadcast_scalar[expr5]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsIn"
+    },
+    "test_elementwise_over_broadcast_scalar[expr6]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsIn"
+    },
+    "test_elementwise_over_broadcast_scalar_array[expr0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArrayExpr"
+    },
+    "test_elementwise_over_broadcast_scalar_array[expr1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArrayExpr"
+    },
+    "test_elementwise_over_broadcast_scalar_array[expr2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsIn"
+    },
+    "test_elementwise_over_empty_scalar": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_extend_scalar_columns_stay_scalar[False]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_extend_scalar_columns_stay_scalar[True]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_invalid_broadcast": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_null_literals[Binary]": {
+      "outcome": "skipped",
+      "reason": "translator: Cast to {…: …}"
+    },
+    "test_null_literals[Int32]": {
+      "outcome": "agree",
+      "collects": 1
+    },
+    "test_null_literals[Null]": {
+      "outcome": "skipped",
+      "reason": "translator: Cast to {…: …}"
+    },
+    "test_null_literals[String]": {
+      "outcome": "agree",
+      "collects": 1
+    },
+    "test_null_literals[dtype3]": {
+      "outcome": "skipped",
+      "reason": "translator: Cast to {…: {…: {…: [N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N"
+    },
+    "test_null_literals[dtype5]": {
+      "outcome": "skipped",
+      "reason": "translator: Cast to {…: {…: …}}"
+    },
+    "test_null_literals[dtype6]": {
+      "outcome": "skipped",
+      "reason": "translator: Cast to {…: {…: [{…: …, …: …}]}}"
+    },
+    "test_null_literals[dtype7]": {
+      "outcome": "skipped",
+      "reason": "translator: Cast to {…: {…: […, N]}}"
+    },
+    "test_null_literals[dtype8]": {
+      "outcome": "skipped",
+      "reason": "translator: Cast to {…: {…: {…: …}}}"
+    },
+    "test_scalar_19957": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_scalar_identification_function_expr_in_binary": {
+      "outcome": "skipped",
+      "reason": "translator: Function NullCount"
+    },
+    "test_scalar_len_20046": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_scalar_rechunk_20627": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_split_scalar_21581": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_vstack_scalar[False-lhs0-rhs0-scalar-expected0]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_vstack_scalar[False-lhs1-rhs1-series-expected1]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_vstack_scalar[False-lhs2-rhs2-scalar-expected2]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: {…: …"
+    },
+    "test_vstack_scalar[False-lhs3-rhs3-scalar-expected3]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_vstack_scalar[False-lhs4-rhs4-series-expected4]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_vstack_scalar[True-lhs0-rhs0-scalar-expected0]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_vstack_scalar[True-lhs1-rhs1-series-expected1]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_vstack_scalar[True-lhs2-rhs2-scalar-expected2]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: {…: …"
+    },
+    "test_vstack_scalar[True-lhs3-rhs3-scalar-expected3]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_vstack_scalar[True-lhs4-rhs4-series-expected4]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_vstack_scalar_columns_stay_scalar": {
+      "outcome": "agree",
+      "collects": 1
+    },
+    "test_vstack_scalar_dtype_mismatch_still_raises": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_vstack_scalar_empty_frame": {
+      "outcome": "agree",
+      "collects": 1
+    },
+    "test_vstack_scalar_nan": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_vstack_scalar_signed_zero[lhs0-rhs0]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_vstack_scalar_signed_zero[lhs1-rhs1]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_vstack_scalar_signed_zero[lhs2-rhs2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function AsStruct"
+    },
+    "test_write_materialized_scalar_beside_chunked_column": {
+      "outcome": "agree",
+      "collects": 3
+    }
+  }
+}

@@ -1,0 +1,377 @@
+{
+  "polars": "py-2.1.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_rolling.py",
+  "license": "MIT",
+  "module": "operations__test_rolling",
+  "summary": {
+    "agree": 10,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 9,
+    "unproved": 0,
+    "skipped": 69
+  },
+  "results": {
+    "test_multiple_rolling_in_single_expression": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_negative_zero_offset_16168": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_rolling": {
+      "outcome": "skipped",
+      "reason": "translator: Function Strptime"
+    },
+    "test_rolling_15225": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_rolling_agg_bad_input_types[join]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_rolling_agg_bad_input_types[str]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_rolling_agg_input_types[Int32-input0]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_rolling_agg_input_types[Int32-input1]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_rolling_agg_input_types[Int64-input0]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_rolling_agg_input_types[Int64-input1]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_rolling_agg_input_types[UInt32-input0]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 2
+    },
+    "test_rolling_agg_input_types[UInt32-input1]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 2
+    },
+    "test_rolling_agg_input_types[UInt64-input0]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 2
+    },
+    "test_rolling_agg_input_types[UInt64-input1]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 2
+    },
+    "test_rolling_bool": {
+      "outcome": "skipped",
+      "reason": "translator: Function Strptime"
+    },
+    "test_rolling_by_": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_rolling_by_ordering": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_rolling_by_temporal_null_min_samples_27661": {
+      "outcome": "skipped",
+      "reason": "translator: Function RollingExprBy"
+    },
+    "test_rolling_duplicates": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_rolling_duplicates_11281": {
+      "outcome": "agree",
+      "collects": 4
+    },
+    "test_rolling_dynamic_sortedness_check": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_rolling_empty_groups_9973": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_rolling_group_by_by_argument": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_rolling_group_by_empty_groups_by_take_6330": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_rolling_group_by_overlapping_groups[Int32]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 3
+    },
+    "test_rolling_group_by_overlapping_groups[Int64]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 3
+    },
+    "test_rolling_group_by_overlapping_groups[UInt32]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 3
+    },
+    "test_rolling_group_by_overlapping_groups[UInt64]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 3
+    },
+    "test_rolling_group_by_overlapping_groups_21859_a": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_rolling_group_by_overlapping_groups_21859_b": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 3
+    },
+    "test_rolling_in_group_by": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_rolling_in_over_25280": {
+      "outcome": "skipped",
+      "reason": "translator: Function Strptime"
+    },
+    "test_rolling_max_23066": {
+      "outcome": "skipped",
+      "reason": "translator: Function RollingExpr"
+    },
+    "test_rolling_mean_f32_22936": {
+      "outcome": "skipped",
+      "reason": "translator: Function RollingExpr"
+    },
+    "test_rolling_negative_offset_3914": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_rolling_negative_offset_crossing_dst[America/Chicago]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_rolling_negative_offset_crossing_dst[None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_rolling_non_aggregation_24012": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_rolling_non_negative_offset_9077[0d-both-expected_values2-America/Chicago]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_rolling_non_negative_offset_9077[0d-both-expected_values2-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_rolling_non_negative_offset_9077[0d-left-expected_values0-America/Chicago]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_rolling_non_negative_offset_9077[0d-left-expected_values0-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_rolling_non_negative_offset_9077[0d-none-expected_values3-America/Chicago]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_rolling_non_negative_offset_9077[0d-none-expected_values3-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_rolling_non_negative_offset_9077[0d-right-expected_values1-America/Chicago]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_rolling_non_negative_offset_9077[0d-right-expected_values1-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_rolling_non_negative_offset_9077[1d-both-expected_values6-America/Chicago]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_rolling_non_negative_offset_9077[1d-both-expected_values6-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_rolling_non_negative_offset_9077[1d-left-expected_values4-America/Chicago]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_rolling_non_negative_offset_9077[1d-left-expected_values4-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_rolling_non_negative_offset_9077[1d-none-expected_values7-America/Chicago]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_rolling_non_negative_offset_9077[1d-none-expected_values7-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_rolling_non_negative_offset_9077[1d-right-expected_values5-America/Chicago]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_rolling_non_negative_offset_9077[1d-right-expected_values5-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_rolling_on_expressions": {
+      "outcome": "skipped",
+      "reason": "translator: Rolling"
+    },
+    "test_rolling_positive_offset_window_26717[1--1]": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Rolling"
+    },
+    "test_rolling_positive_offset_window_26717[1--2]": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Rolling"
+    },
+    "test_rolling_positive_offset_window_26717[1--3]": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Rolling"
+    },
+    "test_rolling_positive_offset_window_26717[1-0]": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Rolling"
+    },
+    "test_rolling_positive_offset_window_26717[1-1]": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Rolling"
+    },
+    "test_rolling_positive_offset_window_26717[1-2]": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Rolling"
+    },
+    "test_rolling_positive_offset_window_26717[1-3]": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Rolling"
+    },
+    "test_rolling_positive_offset_window_26717[2--1]": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Rolling"
+    },
+    "test_rolling_positive_offset_window_26717[2--2]": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Rolling"
+    },
+    "test_rolling_positive_offset_window_26717[2--3]": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Rolling"
+    },
+    "test_rolling_positive_offset_window_26717[2-0]": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Rolling"
+    },
+    "test_rolling_positive_offset_window_26717[2-1]": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Rolling"
+    },
+    "test_rolling_positive_offset_window_26717[2-2]": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Rolling"
+    },
+    "test_rolling_positive_offset_window_26717[2-3]": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Rolling"
+    },
+    "test_rolling_positive_offset_window_26717[3--1]": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Rolling"
+    },
+    "test_rolling_positive_offset_window_26717[3--2]": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Rolling"
+    },
+    "test_rolling_positive_offset_window_26717[3--3]": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Rolling"
+    },
+    "test_rolling_positive_offset_window_26717[3-0]": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Rolling"
+    },
+    "test_rolling_positive_offset_window_26717[3-1]": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Rolling"
+    },
+    "test_rolling_positive_offset_window_26717[3-2]": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Rolling"
+    },
+    "test_rolling_positive_offset_window_26717[3-3]": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Rolling"
+    },
+    "test_rolling_sorted_empty_groups_16145": {
+      "outcome": "agree",
+      "collects": 4
+    },
+    "test_rolling_unsupported_22065": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_rolling_var_zero_weight": {
+      "outcome": "skipped",
+      "reason": "translator: Function RollingExpr"
+    },
+    "test_rolling_window_size_zero_23434[rolling_max-expected3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function RollingExpr"
+    },
+    "test_rolling_window_size_zero_23434[rolling_mean-expected1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function RollingExpr"
+    },
+    "test_rolling_window_size_zero_23434[rolling_median-expected6]": {
+      "outcome": "skipped",
+      "reason": "translator: Function RollingExpr"
+    },
+    "test_rolling_window_size_zero_23434[rolling_min-expected2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function RollingExpr"
+    },
+    "test_rolling_window_size_zero_23434[rolling_skew-expected7]": {
+      "outcome": "skipped",
+      "reason": "translator: Function RollingExpr"
+    },
+    "test_rolling_window_size_zero_23434[rolling_std-expected4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function RollingExpr"
+    },
+    "test_rolling_window_size_zero_23434[rolling_sum-expected0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function RollingExpr"
+    },
+    "test_rolling_window_size_zero_23434[rolling_var-expected5]": {
+      "outcome": "skipped",
+      "reason": "translator: Function RollingExpr"
+    },
+    "test_rolling_with_slice": {
+      "outcome": "skipped",
+      "reason": "translator: Slice without a Sort below it"
+    }
+  }
+}

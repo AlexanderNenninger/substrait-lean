@@ -2,6 +2,7 @@ import SubstraitLean.ShardCheck
 import SubstraitLean.EngineTables
 import Sverify.Core.MarginCheck
 import Sverify.Analysis.AsofExact
+import Sverify.Analysis.FixedMembers
 import Sverify.Core.ExactBound
 
 /-!
@@ -16,9 +17,9 @@ give (`Measure.abs`, `floatBound`):
 
 * every order the engine profiles allow (`SEQUENTIAL`, `ANY`, `PAIRWISE`,
   DuckDB's constant run `fl(k · x)` as `SCALED_CONSTANT`, Kahan's
-  compensated sum as `COMPENSATED`) gives a result within
-  `sumTolScaled n B` (`avgTolScaled` for an `AVG`) of the exact one, for at
-  most `n` values in `[-B, B]`;
+  compensated sum, DuckDB 2.0.0's `kahan_sum`, as `COMPENSATED`) gives a result
+  within `sumTolScaled n B` (`avgTolScaled` for an `AVG`) of the exact one, for
+  at most `n` values in `[-B, B]`;
 * the reference's value is within `u = 2⁻⁵³` of the exact one, relatively
   (`FloatCode.ofExact_rel`), so at most `u · n · B` (`u · B` for a mean);
 * so the engine's result is within the sum of the two: `"abs"`, as a
@@ -855,8 +856,8 @@ def perGroupJson (avg : Bool) : Json := Json.mkObj [("abs", Json.null),
 /-- A computed bound as JSON, rounded up (`ExactBound.toJsonUp`). -/
 def epsJson (e : Rat) : Json := toJsonUp e
 
-/-- What `epsilonByEngine`, `rowsExactByEngine`, `marginChecksJson` and
-`epsilon` start from: a request's transformation (`tj`, `plan`), the tables'
+/-- What `epsilonByEngine`, `rowsExactByEngine`, `marginChecksJson`,
+`epsilon` and `depends` start from: a request's transformation (`tj`, `plan`), the tables'
 arities (`cat`), each table's columns and facts under its preconditions (`A`,
 `F`), the row caps, the plan with its reads capped (`root`) and the window
 keys (`T`). -/
@@ -870,23 +871,20 @@ structure Inputs where
   root : Rel
   T : WindowKeys
 
-/-- A request's `Inputs`, or `none` without a transformation. Each table's
-columns and facts are computed once, as data: the analyses read them at every
-read of every engine's pass, and computed there each read would parse the
-table's schema again. -/
-def inputs? (input : Json) : Except String (Option Inputs) := do
-  let some tj := (input.getObjVal? "transform").toOption | return none
-  let plan ← parseJsonPlan tj
-  let requires ← ((input.getObjValAs? (Array Json) "requires").toOption.getD #[]).toList.mapM
-    parseJsonPlan
-  let tables : Tables := (plan :: requires).flatMap (·.tables)
+/-- A request's `Inputs`, from its transformation `plan` and precondition plans `reqs`. Each
+table's columns and facts are computed once, as data: the analyses read them
+at every read of every engine's pass, and computed there each read would parse
+the table's schema again. -/
+def Inputs.of (input : Json) (plan : Plan) (reqs : List Plan) : Inputs :=
+  let tj := (input.getObjVal? "transform").toOption.getD .null
+  let tables : Tables := (plan :: reqs).flatMap (·.tables)
   let cat : Catalog := fun t => match tables.lookup t with
     | some (n, _) => ⟨n, []⟩
     | none => ⟨0, []⟩
   let schemas : String → List AVal := fun t => match tables.lookup t with
     | some (_, s) => schemaEnv s
     | none => []
-  let pre : List (String × List Expr) := requires.filterMap (·.root.colExprs cat)
+  let pre : List (String × List Expr) := reqs.filterMap (·.root.colExprs cat)
   let preOf (t : String) : List Expr := (pre.filter (·.1 == t)).flatMap (·.2)
   let byTable := (tables.map (·.1) |>.eraseDups).map fun t =>
     (t, tableEnv (schemas t) (preOf t), (preOf t).flatMap Expr.factsOf)
@@ -899,7 +897,18 @@ def inputs? (input : Json) : Except String (Option Inputs) := do
   let caps := rowCaps ((input.getObjVal? "max_rows").toOption.getD (.obj {}))
   let root := plan.root.capReads caps
   let T := Rel.keyedWindows cat A F { keys := fun _ => [] }
-  return some ⟨tj, plan, cat, A, F, caps, root, T⟩
+  ⟨tj, plan, cat, A, F, caps, root, T⟩
+
+/-- A `--contract` request as every pass reads it, parsed once (#2821): the
+request (`ContractCheck.parse`) and its `Inputs`, none without a
+transformation. The request's JSON repeats a table's schema at each read, so
+parsing it again in each pass cost as much as most passes' work. -/
+structure Parsed where
+  R : Request
+  I? : Option Inputs
+
+def Parsed.of (R : Request) : Parsed :=
+  ⟨R, R.transform.map fun plan => Inputs.of R.input plan R.requires⟩
 
 /-- `"epsilon_by_engine"` of a `--contract` request: per engine and double
 output column, how far the engine's value may be from one the reference
@@ -907,8 +916,8 @@ allows, `{"abs": …, "rel"?: …, "proved": {"abs": …, "rel"?: …}}` (`null`
 not bounded). `rel` is `abs` over the least magnitude the reference's value
 may have, where its range leaves out zero: a difference of nearly equal
 values loses it, as cancellation loses relative accuracy. -/
-def epsilonByEngine (es : List EngineProfile) (input : Json) : Except String Json := do
-  let some ⟨tj, plan, cat, A, F, _, root, T⟩ ← inputs? input | return Json.mkObj []
+def epsilonByEngine (es : List EngineProfile) (P : Parsed) : Except String Json := do
+  let some ⟨tj, plan, cat, A, F, _, root, T⟩ := P.I? | return Json.mkObj []
   let kinds := (Write.relKinds (Write.planSchemas plan) cat plan.root).map Write.WKind.toKind
   let names := if plan.names.length == kinds.length then plan.names
     else (List.range kinds.length).map (s!"#{·}")
@@ -940,8 +949,8 @@ def epsilonByEngine (es : List EngineProfile) (input : Json) : Except String Jso
 keeps the same rows and groups under each column's `ε` (`rowsExact`), and
 computes the same values where a function jumps (`valuesExact`, ruling 275).
 Where it may not, a route needs a shim or a precondition on the threshold. -/
-def rowsExactByEngine (es : List EngineProfile) (input : Json) : Except String Json := do
-  let some ⟨_, plan, cat, A, F, _, root, T⟩ ← inputs? input | return Json.mkObj []
+def rowsExactByEngine (es : List EngineProfile) (P : Parsed) : Except String Json := do
+  let some ⟨_, plan, cat, A, F, _, root, T⟩ := P.I? | return Json.mkObj []
   let schemas := Write.planSchemas plan
   return Json.mkObj <| es.map fun e => (e.name, toJson
     (rowsExact es e.name cat A F T root && valuesExact es e.name schemas cat A F T root))
@@ -950,8 +959,8 @@ def rowsExactByEngine (es : List EngineProfile) (input : Json) : Except String J
 each threshold filter on a double `SUM` that no static bound decides, as a
 plan of its own (`Rel.marginCheck`), with the column it reads. `Report.run`
 runs each on the engine before the plan and counts the groups it flags. -/
-def marginChecksJson (es : List EngineProfile) (input : Json) : Except String Json := do
-  let some ⟨_, plan, cat, A, F, caps, _, T⟩ ← inputs? input | return Json.arr #[]
+def marginChecksJson (es : List EngineProfile) (P : Parsed) : Except String Json := do
+  let some ⟨_, plan, cat, A, F, caps, _, T⟩ := P.I? | return Json.arr #[]
   -- The filters no static bound decides on some engine, judged on the plan
   -- with its reads capped (`Rel.capReads`); the check reads the data as it is.
   let rec sites : Rel → List (Rel × MarginSite)
@@ -1043,8 +1052,8 @@ conjuncts (a tolerance) and whether it has the shape that keeps one row per
 left row (`left_exact`, `AsofSite.left_exactly_one`). `Report.run` evaluates the count on the engine
 before the plan and refuses the run above the cap `asof_join` states,
 whatever the rows come from. -/
-def asofChecksJson (input : Json) : Except String Json := do
-  let some ⟨_, plan, cat, _, _, _, _, _⟩ ← inputs? input | return Json.arr #[]
+def asofChecksJson (P : Parsed) : Except String Json := do
+  let some ⟨_, plan, cat, _, _, _, _, _⟩ := P.I? | return Json.arr #[]
   let schemaOf := Write.planSchemas plan
   return Json.arr <| (plan.root.asofSites cat).toArray.map fun (path, s) =>
     Json.mkObj [("plan", Write.writePlan schemaOf plan.catalog s.pairs ["pairs"]),
@@ -1161,8 +1170,8 @@ it, and a tolerance that either bound meets is met.
 reads, on every engine, the same values in the same rows and groups as the
 reference (`colEps`), in a plan without single-precision columns, where
 every engine's `sum_order` is a proved order (`ordersProved`). -/
-def epsilonCore (es : List EngineProfile) (input : Json) : Except String Json := do
-  let some ⟨tj, plan, cat, A, F, _, root, T⟩ ← inputs? input | return Json.mkObj []
+def epsilonCore (es : List EngineProfile) (P : Parsed) : Except String Json := do
+  let some ⟨tj, plan, cat, A, F, _, root, T⟩ := P.I? | return Json.mkObj []
   let wins := winSrcs es cat root
   let winNames := if plan.names.length == wins.length then plan.names
     else (List.range wins.length).map (s!"#{·}")
@@ -1247,9 +1256,9 @@ def epsilonCore (es : List EngineProfile) (input : Json) : Except String Json :=
 (#2573, ruling 283 E1): the column's error as `colEps` gives it, the largest over the engines
 (zero where every engine computes it exactly: a maximum, a passed-through input), and no bound
 where an engine's `colEps` gives none. An unhandled shape means no bound, never exact. -/
-def epsilon (es : List EngineProfile) (input : Json) : Except String Json := do
-  let core ← epsilonCore es input
-  let some ⟨_, plan, cat, A, F, _, root, T⟩ ← inputs? input | return core
+def epsilon (es : List EngineProfile) (P : Parsed) : Except String Json := do
+  let core ← epsilonCore es P
+  let some ⟨_, plan, cat, A, F, _, root, T⟩ := P.I? | return core
   let kinds := (Write.relKinds (Write.planSchemas plan) cat plan.root).map Write.WKind.toKind
   let names := if plan.names.length == kinds.length then plan.names
     else (List.range kinds.length).map (s!"#{·}")
@@ -1289,6 +1298,9 @@ knows more, the columns' types and what the preconditions rule out, and its
 * `zero_sign` in `agg.order`, where no `MIN`, `MAX` or other call of the group
   takes an argument that may be a double (`zeroOrders`): a value of another kind
   has no zero sign (ruling 291, by ruling 282's per-function scopes);
+* `zero_sign` in `agg.order` at a `MIN`, `MAX` or `QUANTILE_DISC` whose result
+  reaches the output only up to its class, through a tie-down above it
+  (`liveReads`'s class-only columns, ruling 301);
 * a value-side or open option of an expression whose result reaches neither
   the output nor the rows kept (`liveReads`): a projected column nothing reads.
   An error-side option counts wherever it is met, since an engine may still
@@ -1408,75 +1420,101 @@ def minModPossible (env : List AVal) : Expr → Bool
 /-- The column a expression reads, by `ShardCheck.reads`. -/
 abbrev colRefs (e : Expr) : List Nat := ShardCheck.reads e
 
-/-- The options whose behaviour can reach the plan's output columns `live` or
-decide which rows it keeps: those of the expressions computing live columns,
-filters, join conditions, grouping keys, sort keys and `DISTINCT`; not those
-of a projected column nothing reads. -/
-def liveReads (cat : Catalog) : Rel → List Nat → List Read
-  | .read _, _ | .values _ _, _ => []
-  | .filter r c, live => c.reads ++ liveReads cat r (live ++ colRefs c)
-  | .project r es, live =>
+/-- Does `e` read its columns only up to their class: does its value depend on
+their classes alone? A tie-down `CASE WHEN c = 0.0 THEN 0.0 WHEN isnan(c) THEN NaN
+ELSE c END` does (`Expr.fixedIn` with no column flagged, ruling 301). -/
+def classOnly (env : List AVal) (e : Expr) : Bool := e.fixedIn env (fun _ => false) [] []
+
+/-- The items of `xs` (output columns from `base` on) whose values reach the
+output (`live`), and those that reach it only up to their class (`cls`). -/
+def usedLiveCls {α : Type} (live cls : List Nat) (base : Nat) (xs : List α) : List α × List α :=
+  let ys := xs.zipIdx
+  ((ys.filter fun (_, i) => live.contains (base + i)).map (·.1),
+    (ys.filter fun (_, i) => !live.contains (base + i) && cls.contains (base + i)).map (·.1))
+
+/-- `MIN`, `MAX` and `QUANTILE_DISC`'s `zero_sign` (`agg.order`): which zero a pick
+returns, which a consumer that reads only the class does not see. -/
+def pickZeroSign (r : Read) : Bool := r.1 == "agg.order" && r.2.1 == "zero_sign"
+
+/-- The options whose behaviour can reach the plan's output columns or decide
+which rows it keeps: those of the expressions computing live columns, filters,
+join conditions, grouping keys, sort keys and `DISTINCT`; not those of a
+projected column nothing reads. `live` are the columns whose values reach the
+output; `cls` those that reach it only up to their class, through a tie-down
+(`classOnly`) or a class-congruent expression above it, or a condition that reads
+its input up to the class (`Expr.canonSafe`). A class pick (`MIN`, `MAX`,
+`QUANTILE_DISC`) whose result is only in `cls` does not read `agg.order`'s
+`zero_sign` (ruling 301). -/
+def liveReads (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
+    (T : WindowKeys) : Rel → List Nat → List Nat → List Read
+  | .read _, _, _ | .values _ _, _, _ => []
+  | .filter r c, live, cls =>
+    let (l, k) := if c.canonSafe then ([], colRefs c) else (colRefs c, [])
+    c.reads ++ liveReads cat A F T r (live ++ l) (cls ++ k)
+  | .project r es, live, cls =>
     let n := r.arity cat
-    let used := es.zipIdx.filter fun (_, i) => live.contains (n + i)
-    used.flatMap (·.1.reads) ++
-      liveReads cat r (live.filter (· < n) ++ used.flatMap (colRefs ·.1))
-  | .emit r m, live => liveReads cat r (live.filterMap (m[·]?))
-  | .cross a b, live =>
+    -- The input's abstract values, only where an expression is more than a column.
+    let env : Thunk (List AVal) := Thunk.mk fun _ => r.aeval cat A F T
+    let (usedL, usedC) := usedLiveCls live cls n es
+    let toCls (e : Expr) : Bool := !(e matches .field _) && classOnly env.get e
+    let toClsC (e : Expr) : Bool := e.classCongr || classOnly env.get e
+    (usedL ++ usedC).flatMap Expr.reads ++
+      liveReads cat A F T r
+        (live.filter (· < n) ++ (usedL.filter (!toCls ·)).flatMap colRefs ++
+          (usedC.filter (!toClsC ·)).flatMap colRefs)
+        (cls.filter (· < n) ++ (usedL.filter toCls).flatMap colRefs ++
+          (usedC.filter toClsC).flatMap colRefs)
+  | .emit r m, live, cls => liveReads cat A F T r (live.filterMap (m[·]?)) (cls.filterMap (m[·]?))
+  | .cross a b, live, cls =>
     let na := a.arity cat
-    liveReads cat a (live.filter (· < na)) ++ liveReads cat b ((live.filter (na ≤ ·)).map (· - na))
-  | .unionAll a b, live => liveReads cat a live ++ liveReads cat b live
-  | .join a b _ on, live | .semi a b _ on, live =>
+    liveReads cat A F T a (live.filter (· < na)) (cls.filter (· < na)) ++
+      liveReads cat A F T b ((live.filter (na ≤ ·)).map (· - na)) ((cls.filter (na ≤ ·)).map (· - na))
+  | .unionAll a b, live, cls => liveReads cat A F T a live cls ++ liveReads cat A F T b live cls
+  | .join a b _ on, live, cls | .semi a b _ on, live, cls =>
     let na := a.arity cat
     let refs := live ++ colRefs on
-    on.reads ++ joinReads ++ liveReads cat a (refs.filter (· < na)) ++
-      liveReads cat b ((refs.filter (na ≤ ·)).map (· - na))
-  | .fetch r _ _, live => liveReads cat r live
-  | .window r part sort fns, _ => windowReads part sort fns ++ liveReads cat r (List.range (r.arity cat))
-  | .orderBy r keys, live => sortReads keys ++ liveReads cat r (live ++ keys.map (·.col))
-  | .distinct r, _ => keyReads ++ liveReads cat r (List.range (r.arity cat))
-  | .unnest r c, live => liveReads cat r (live ++ [c])
-  | .aggregate r gs ms, live =>
+    on.reads ++ joinReads ++ liveReads cat A F T a (refs.filter (· < na)) (cls.filter (· < na)) ++
+      liveReads cat A F T b ((refs.filter (na ≤ ·)).map (· - na)) ((cls.filter (na ≤ ·)).map (· - na))
+  | .fetch r _ _, live, cls => liveReads cat A F T r live cls
+  | .window r part sort fns, _, _ =>
+    windowReads part sort fns ++ liveReads cat A F T r (List.range (r.arity cat)) []
+  | .orderBy r keys, live, cls => sortReads keys ++ liveReads cat A F T r (live ++ keys.map (·.col)) cls
+  | .distinct r, _, _ => keyReads ++ liveReads cat A F T r (List.range (r.arity cat)) []
+  | .unnest r c, live, cls => liveReads cat A F T r (live ++ [c]) cls
+  | .aggregate r gs ms, live, cls =>
     let k := gs.length
-    let used := ms.zipIdx.filter fun (_, i) => live.contains (k + i)
+    let (usedL, usedC) := usedLiveCls live cls k ms
+    let picks := usedC.filter (·.fn.classPick)
+    let others := usedC.filter (!·.fn.classPick)
+    let filterRefs (m : Measure) : List Nat := (m.filter.map colRefs).getD []
     gs.flatMap Expr.reads ++ (if gs.isEmpty then [] else keyReads) ++
-      used.flatMap (Measure.reads ·.1) ++
-      liveReads cat r (gs.flatMap colRefs ++
-        used.flatMap fun (m, _) => colRefs m.arg ++ (m.filter.map colRefs).getD [])
+      (usedL ++ others).flatMap Measure.reads ++
+      picks.flatMap (fun m => (Measure.reads m).filter (!pickZeroSign ·)) ++
+      liveReads cat A F T r
+        (gs.flatMap colRefs ++ (usedL ++ others).flatMap (fun m => colRefs m.arg ++ filterRefs m) ++
+          picks.flatMap filterRefs)
+        (picks.flatMap fun m => colRefs m.arg)
 
 /-- The reads `"depends"` reports for a `--contract` request: those that can
 reach the output, or raise; none without a transformation. -/
-def dependsReads (input : Json) : Except String (Option (List Read)) := do
-  let some tj := (input.getObjVal? "transform").toOption | return none
-  let plan ← parseJsonPlan tj
-  let requires ← ((input.getObjValAs? (Array Json) "requires").toOption.getD #[]).toList.mapM
-    parseJsonPlan
-  let tables : Tables := (plan :: requires).flatMap (·.tables)
-  let cat : Catalog := fun t => match tables.lookup t with
-    | some (n, _) => ⟨n, []⟩
-    | none => ⟨0, []⟩
-  let schemas : String → List AVal := fun t => match tables.lookup t with
-    | some (_, s) => schemaEnv s
-    | none => []
-  let pre : List (String × List Expr) := requires.filterMap (·.root.colExprs cat)
-  let preOf (t : String) : List Expr := (pre.filter (·.1 == t)).flatMap (·.2)
-  let A := fun t => tableEnv (schemas t) (preOf t)
-  let F := fun t => (preOf t).flatMap Expr.factsOf
-  let T := Rel.keyedWindows cat A F { keys := fun _ => [] }
+def dependsReads (P : Parsed) : Except String (Option (List Read)) := do
+  let some ⟨_, plan, cat, A, F, _, _, T⟩ := P.I? | return none
+  let ps := Write.planSchemas plan
   let aggs := aggNodes plan.root
-  let keys := doubleKeys (Write.planSchemas plan) cat plan.root
+  let keys := doubleKeys (ps) cat plan.root
   let empty := aggs.any fun (r, gs, ms) => ms.any fun m =>
     (m.fn = .sum || m.fn = .fsum || m.fn = .avg) &&
       (gs.isEmpty || m.filter.isSome || (m.arg.absD (r.aeval cat A F T) []).null)
-  let ctx := exprCtx (Write.planSchemas plan) cat A F T plan.root
+  let ctx := exprCtx (ps) cat A F T plan.root
   let cmp := ctx.any fun (e, cols, _) => (subExprs e).any (cmpDouble cols)
   let minMod := ctx.any fun (e, _, env) => (subExprs e).any (minModPossible env)
-  let lists := listOrders (Write.planSchemas plan) cat (ctx.map fun (e, cols, _) => (e, cols))
+  let lists := listOrders (ps) cat (ctx.map fun (e, cols, _) => (e, cols))
     plan.root
-  let zeros := zeroOrders (Write.planSchemas plan) cat (ctx.map fun (e, cols, _) => (e, cols))
+  let zeros := zeroOrders (ps) cat (ctx.map fun (e, cols, _) => (e, cols))
     plan.root
   -- Error-side options count wherever they are met (an engine may evaluate a
   -- column nothing reads, and raise); the others where they reach the output.
-  let live := liveReads cat plan.root (List.range (plan.root.arity cat))
+  let live := liveReads cat A F T plan.root (List.range (plan.root.arity cat)) []
   let raises (o : String) : Bool :=
     (Profile.reference.tools.find? (·.option == o)).any (·.tool == .raise)
   let reads := (plan.root.reads.filter fun p => raises p.2.1 || live.contains p).filter
@@ -1488,7 +1526,7 @@ def dependsReads (input : Json) : Except String (Option (List Read)) := do
   return some reads
 
 /-- `"depends"` of a `--contract` request. -/
-def depends (input : Json) : Except String Json :=
-  return ((← dependsReads input).map readsJson).getD .null
+def depends (P : Parsed) : Except String Json :=
+  return ((← dependsReads P).map readsJson).getD .null
 
 end Substrait.Epsilon

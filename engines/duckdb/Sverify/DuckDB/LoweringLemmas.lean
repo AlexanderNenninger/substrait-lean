@@ -202,6 +202,12 @@ omit [Boxes.Ambient] in
 theorem Lowering.dtextFullTemplate_must : 0 ∈ Lowering.dtextFullTemplate.must := by
   simp [Expr.must, Lowering.dtextFullTemplate]
 
+/-- DuckDB's `round(x, d)` is the reference's at every `d` (duckdb-round-digits-2, D75):
+IEEE's zero, and `+0.0` for every finite input below `d = -308`. -/
+theorem Lowering.froundTo_native (s : DuckDBSettings) (d : Int) (x : Value) :
+    ((Profile.duckdb s).un (.froundTo d) x).Agree (Profile.reference.un (.froundTo d) x) := by
+  cases x <;> simp [Profile.duckdb, duckUn, Outcome.agree_refl]
+
 /-- `dtextFullTemplate` agrees with the reference on every value: widening keeps the value, and
 DuckDB's `dtext` is the reference's. -/
 theorem Lowering.dtextFull_agree (s : DuckDBSettings) (x : Value) :
@@ -209,66 +215,6 @@ theorem Lowering.dtextFull_agree (s : DuckDBSettings) (x : Value) :
       (Profile.reference.un .dtextFull x) := by
   cases x <;> rfl
 
-/-- `round` on DuckDB, through `zeroTemplate`, agrees with the reference. -/
-theorem Lowering.fround_agree (s : DuckDBSettings) (x : Value) :
-    (Lowering.froundTemplate.evalP (Profile.duckdb s) [x]).Agree
-      (Profile.reference.un .fround x) := by
-  cases x
-  case float c =>
-    exact Lowering.zeroTemplate_float (Lowering.duck_lt s) (Lowering.duck_eq s) (Lowering.duck_and s)
-      (fun _ => rfl) (fun _ => rfl) FloatCode.round_negZero
-      FloatCode.round_negNan (fun _ h => FloatCode.canon_round h) c
-  all_goals rfl
-
-/-- DuckDB's `x + 0.0` of a double is the reference's: no NaN is made (`nanCase`). -/
-theorem Lowering.duck_fadd_zero (s : DuckDBSettings) (v : Int) :
-    (Profile.duckdb s).bin .fadd (.float v) (.float 0) = .ok (.float (FloatCode.fadd v 0)) := by
-  have h1 : (0 : Int) ≠ FloatCode.negInf := by have := FloatCode.negInf_eq; omega
-  have h2 : (0 : Int) ≠ FloatCode.posInf := by have := FloatCode.posInf_eq; omega
-  simp [Profile.duckdb, duckBin, BinFn.onFloats, nanCase, nanIssue, Profile.reference, BinFn.issue,
-    raiseIf, BinFn.apply, h1, h2]
-
-/-- `round(x, d)` on DuckDB, through `addZeroTemplate`, agrees with the reference where
-`10^|d|` is finite (ruling 292): one `round(x, d)` per row. -/
-theorem Lowering.froundTo_agree (s : DuckDBSettings) {d : Int} (hd : -308 ≤ d) (x : Value) :
-    ((Lowering.froundToAddTemplate d).evalP (Profile.duckdb s) [x]).Agree
-      (Profile.reference.un (.froundTo d) x) := by
-  cases x
-  case float c =>
-    exact Lowering.addZeroTemplate_float (Lowering.duck_lt s) (Lowering.duck_fadd_zero s)
-      (fun c => by simp only [Profile.duckdb, duckUn, hd, true_and]; rfl) (fun _ => rfl)
-      (FloatCode.roundTo_negZero hd) (FloatCode.roundTo_negNan d) (FloatCode.dbl_roundTo d)
-      (fun _ h => FloatCode.roundTo_ne_negZero d h) (fun _ h => FloatCode.roundTo_ne_negNan d h) c
-  all_goals rfl
-
-/-- Below `d = -308`, DuckDB's own `round(x, d)` is the reference's: every finite input
-gives `+0.0` (duckdb-round-digits-2, ruling 292's E1). -/
-theorem Lowering.froundTo_native_below (s : DuckDBSettings) {d : Int} (hd : d < -308) (x : Value) :
-    ((Profile.duckdb s).un (.froundTo d) x).Agree (Profile.reference.un (.froundTo d) x) := by
-  have : ¬ -308 ≤ d := by omega
-  cases x <;> simp [Profile.duckdb, duckUn, this, Outcome.agree_refl]
-
-/-- `round_even` on DuckDB, through `zeroTemplate`, agrees with the reference. -/
-theorem Lowering.froundEven_agree (s : DuckDBSettings) (x : Value) :
-    (Lowering.froundEvenTemplate.evalP (Profile.duckdb s) [x]).Agree
-      (Profile.reference.un .froundEven x) := by
-  cases x
-  case float c =>
-    exact Lowering.zeroTemplate_float (Lowering.duck_lt s) (Lowering.duck_eq s) (Lowering.duck_and s)
-      (fun _ => rfl) (fun _ => rfl) FloatCode.roundEven_negZero
-      FloatCode.roundEven_negNan (fun _ h => FloatCode.canon_roundEven h) c
-  all_goals rfl
-
-/-- `ceil` on DuckDB, through `zeroTemplate`, agrees with the reference. -/
-theorem Lowering.fceil_agree (s : DuckDBSettings) (x : Value) :
-    (Lowering.fceilTemplate.evalP (Profile.duckdb s) [x]).Agree
-      (Profile.reference.un .fceil x) := by
-  cases x
-  case float c =>
-    exact Lowering.zeroTemplate_float (Lowering.duck_lt s) (Lowering.duck_eq s) (Lowering.duck_and s)
-      (fun _ => rfl) (fun _ => rfl) FloatCode.ceil_negZero
-      FloatCode.ceil_negNan (fun _ h => FloatCode.canon_ceil h) c
-  all_goals rfl
 
 /-- `power` on DuckDB: raise where the reference does (`negInfPow`, and a
 negative finite base to a finite power that is not an integer, `nanCase`). -/
@@ -428,6 +374,81 @@ theorem Lowering.fpow_agree (e : Bool) (x y : Value) :
     case float b => exact Lowering.fpow_float e a b
     all_goals exact Lowering.fpow_nondouble e (.inr rfl)
   all_goals exact Lowering.fpow_nondouble e (.inl rfl)
+/-- `atan2` on DuckDB: raise where `y` is a zero and `x ≤ 0` (D76), where DuckDB gives `±π`
+or `±0`. `NOT (0 < x)` leaves NaN out, which the reference orders above every number. -/
+def Lowering.fatan2Template : Expr :=
+  .ifThen (.bin .and (.bin .eq (.field 0) (.lit (.float 0)))
+      (.un .not (.bin .lt (.lit (.float 0)) (.field 1))))
+    (.un (.raise "domain error") (.field 1)) (.bin .fatan2 (.field 0) (.field 1))
+
+omit [Boxes.Ambient] in
+/-- The template reads both arguments, for the entry's strictness. -/
+theorem Lowering.fatan2Template_must :
+    0 ∈ Lowering.fatan2Template.must ∧ 1 ∈ Lowering.fatan2Template.must := by
+  simp [Expr.must, Lowering.fatan2Template]
+
+/-- On two doubles: the guard, read through `canon`, is the reference's raise condition
+(`atan2?`), and where it is false DuckDB's `atan2` is the reference's. -/
+theorem Lowering.fatan2_float (s : DuckDBSettings) (a b : Int) :
+    (Lowering.fatan2Template.evalP (Profile.duckdb s) [.float a, .float b]).Agree
+      (Profile.reference.bin .fatan2 (.float a) (.float b)) := by
+  have hlt : BinFn.apply .lt (.float 0) (.float b) =
+      .bool (decide (FloatCode.canon 0 < FloatCode.canon b)) := rfl
+  have heq : BinFn.apply .eq (.float a) (.float 0) =
+      .bool (FloatCode.canon a == FloatCode.canon 0) := rfl
+  simp only [Lowering.fatan2Template, Expr.evalP, List.getD_cons_zero, List.getD_cons_succ,
+    Outcome.ok_bind, Lowering.duck_lt, Lowering.duck_eq, Lowering.duck_and, Lowering.duck_not,
+    Lowering.duck_raise, hlt, heq, FloatCode.canon_zero]
+  by_cases hg : FloatCode.canon a = 0 ∧ FloatCode.canon b ≤ 0
+  · have h2 : ¬ (0 < FloatCode.canon b) := by omega
+    simp [hg.1, h2, and3, Value.isTrue, Profile.reference, BinFn.issue, domainIssue, atan2?,
+      raiseIf, Issue.isError, Outcome.Agree]
+  · have hn : duckBin s .fatan2 a b = none := by
+      simp only [duckBin]
+      split <;> (try split) <;> simp_all [FloatCode.canon_zero]
+    have hd : (Profile.duckdb s).bin .fatan2 (.float a) (.float b) =
+        Profile.reference.bin .fatan2 (.float a) (.float b) := by
+      simp [Profile.duckdb, BinFn.onFloats, hn]
+    rw [hd]
+    by_cases ha : FloatCode.canon a = 0
+    · have hb : 0 < FloatCode.canon b := by omega
+      simp [ha, hb, and3, Value.isTrue, Outcome.agree_refl]
+    · have ha' : (FloatCode.canon a == 0) = false := by simpa using ha
+      simp [ha', and3, Value.isTrue, Outcome.agree_refl]
+
+/-- Where an argument is not a double, the guard is not true and both sides are NULL. -/
+theorem Lowering.fatan2_nondouble (s : DuckDBSettings) {x y : Value}
+    (h : x.isDouble = false ∨ y.isDouble = false) :
+    (Lowering.fatan2Template.evalP (Profile.duckdb s) [x, y]).Agree
+      (Profile.reference.bin .fatan2 x y) := by
+  have hf : BinFn.onFloats .fatan2 = true := rfl
+  have hr : Profile.reference.bin .fatan2 x y = .ok .null := by
+    rcases h with h | h
+    · exact Lowering.ref_bin_nondouble_l hf h y
+    · exact Lowering.ref_bin_nondouble_r hf x h
+  have hd : (Profile.duckdb s).bin .fatan2 x y = .ok .null := by
+    rw [← hr]; rcases h with h | h
+    · exact Lowering.duck_bin_nondouble_l _ hf h y
+    · exact Lowering.duck_bin_nondouble_r _ hf x h
+  simp only [Lowering.fatan2Template, Expr.evalP, List.getD_cons_zero, List.getD_cons_succ,
+    Outcome.ok_bind, Lowering.duck_lt, Lowering.duck_eq, Lowering.duck_and, Lowering.duck_not,
+    hd, hr]
+  rcases h with h | h
+  · simp [Lowering.isTrue_eq_true, Lowering.and3_eq_true, BinFn.apply_eq_nondouble_l h, Outcome.Agree]
+  · simp [Lowering.isTrue_eq_true, Lowering.and3_eq_true, BinFn.apply_lt_nondouble_r h, Outcome.Agree]
+
+/-- **`atan2`'s entry agrees with the reference** (D76), the generator's proof of the
+hand-written schema. -/
+theorem Lowering.fatan2_agree (s : DuckDBSettings) (x y : Value) :
+    (Lowering.fatan2Template.evalP (Profile.duckdb s) [x, y]).Agree
+      (Profile.reference.bin .fatan2 x y) := by
+  cases x
+  case float a =>
+    cases y
+    case float b => exact Lowering.fatan2_float s a b
+    all_goals exact Lowering.fatan2_nondouble s (.inr rfl)
+  all_goals exact Lowering.fatan2_nondouble s (.inl rfl)
+
 theorem Lowering.bit_shl_agree (s : DuckDBSettings) (x y : Value) :
     (Lowering.shlTemplate.evalP (Profile.duckdb s) [x, y]).Agree
       (Profile.reference.bin (.bit .shl) x y) := by
@@ -530,7 +551,9 @@ theorem Lowering.duck_fceil_float (s : DuckDBSettings) (c : Int) :
     (Profile.duckdb s).un .fceil (.float c) =
       if c < 0 ∧ FloatCode.ceil c = 0 then .ok (.float FloatCode.negZero)
       else .ok (.float (FloatCode.ceil c)) := by
-  simp only [Profile.duckdb, duckUn]; split <;> rfl
+  simp only [Profile.duckdb, duckUn, Option.getD_none, Profile.reference, UnFn.issue, UnFn.apply,
+    raiseIf, FloatCode.ieeeZero]
+  split <;> rfl
 
 theorem Lowering.duck_ffloor_float (s : DuckDBSettings) (c : Int) :
     (Profile.duckdb s).un .ffloor (.float c) = .ok (.float (FloatCode.floor c)) := rfl
@@ -690,23 +713,16 @@ theorem duckdbOn.dtrunc_guards {s : DuckDBSettings} {k : Nat} : ∀ (x : Value),
     (Lowering.dtruncTemplate k).GuardsAt (Profile.duckdb s) (fun _ => false) ((UnFn.dtrunc k).issue x)
       [x] := fun _ => trivial
 
-/-- **DuckDB's entry for `round(x, d)`**, hand-built (ruling 292): DuckDB's own call below
-`d = -308`, where it is the reference's, and elsewhere `addZeroTemplate` over it, one call
-per row (ruling 292). -/
+/-- **DuckDB's entry for `round(x, d)`**, hand-built for the family: DuckDB's own call at
+every `d` (D75). -/
 def Lowering.froundToEntry (d : Int) : UnEntry (Profile.duckdb {}) (.froundTo d) :=
-  if hd : d < -308 then .native (.froundTo d) (Lowering.froundTo_native_below {} hd)
-  else .ofAgree (Lowering.froundToAddTemplate d) (Lowering.froundToAddTemplate_must d)
-    (Lowering.froundTo_agree {} (by omega))
+  .native (.froundTo d) (Lowering.froundTo_native {} d)
 
-/-- Neither form raises, so the entry has no guard to keep: the generated `Guards.lean` takes
-this for `UnFn.froundTo`. -/
+/-- The call raises nowhere, so the entry has no guard to keep: the generated `Guards.lean`
+takes this for `UnFn.froundTo`. -/
 theorem duckdbOn.froundTo_guards {s : DuckDBSettings} {d : Int} : ∀ (x : Value),
     (Lowering.froundToEntry d).tmpl.GuardsAt (Profile.duckdb s) (fun _ => false)
-      ((UnFn.froundTo d).issue x) [x] := by
-  intro x; unfold Lowering.froundToEntry; split
-  · trivial
-  · simp [UnEntry.ofAgree, Lowering.froundToAddTemplate, Lowering.addZeroTemplate, Expr.GuardsAt,
-      Expr.raiseMsg?]
+      ((UnFn.froundTo d).issue x) [x] := fun _ => trivial
 
 /-- **DuckDB's entry for a decimal cast to an integer**, hand-built for each scale. -/
 def Lowering.dtruncEntry (k : Nat) : UnEntry (Profile.duckdb {}) (.dtrunc k) :=

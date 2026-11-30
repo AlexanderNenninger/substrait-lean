@@ -1,0 +1,52 @@
+{
+  "polars": "py-2.1.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_cross_join.py",
+  "license": "MIT",
+  "module": "operations__test_cross_join",
+  "summary": {
+    "agree": 5,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 0,
+    "unproved": 0,
+    "skipped": 4
+  },
+  "results": {
+    "test_cross_join_cast_eq_28447": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_cross_join_chunking_panic_22793": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_cross_join_maintain_order_24663[left]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_cross_join_maintain_order_24663[left_right]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_cross_join_maintain_order_24663[right]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_cross_join_maintain_order_24663[right_left]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_cross_join_predicate_pushdown_block_16956": {
+      "outcome": "skipped",
+      "reason": "translator: Join Cross"
+    },
+    "test_cross_join_raise_on_keys": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_nested_loop_join": {
+      "outcome": "skipped",
+      "reason": "translator: Join without an equi condition"
+    }
+  }
+}

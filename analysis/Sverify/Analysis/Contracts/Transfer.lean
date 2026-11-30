@@ -377,7 +377,8 @@ def FMath.safe (f : FMath) (a : AVal) : Bool :=
 /-- Is every pair of arguments the intervals describe in the function's
 domain? -/
 def BinFn.domainSafe : BinFn → Option Bound → Option Bound → Bool
-  | .fatan2, x, y => x.all (!·.has0) || y.all (!·.has0)
+  -- `atan2(y, x)` raises where `y` is a zero and `x ≤ 0` (D76).
+  | .fatan2, x, y => x.all (!·.has0) || y.all (·.lo.any (0 < ·))
   | .flogb, x, y => x.all (·.allGe 1) && y.all fun y =>
       y.allGe 1 && (y.allGe (FloatCode.one + 1) || y.allLe (FloatCode.one - 1))
   | .bit op, _, y => !op.isShift || y.all fun y => y.allGe 0 && y.allLe 63
@@ -1140,6 +1141,10 @@ macro "canon_tac" : tactic => `(tactic| first
   | exact (FloatCode.canon_ceil_canon _).symm
   | exact (FloatCode.canon_round_canon _).symm
   | exact (FloatCode.canon_roundEven_canon _).symm
+  -- IEEE's zero under rounding changes only a zero's sign (D75).
+  | exact (FloatCode.canon_ieeeZero _ _).trans (FloatCode.canon_ceil_canon _).symm
+  | exact (FloatCode.canon_ieeeZero _ _).trans (FloatCode.canon_round_canon _).symm
+  | exact (FloatCode.canon_ieeeZero _ _).trans (FloatCode.canon_roundEven_canon _).symm
   | exact (FloatCode.canon_negI_canon _).symm
   | exact (FloatCode.fadd_canon _ _).symm
   | exact (FloatCode.fsub_canon _ _).symm

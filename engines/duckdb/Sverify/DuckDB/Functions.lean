@@ -104,11 +104,12 @@ def duckBin (s : DuckDBSettings) : BinFn → Int → Int → Option Outcome
     else if s.ieeeOps then (if nanCase .fpow a b then some (.ok (.float FloatCode.nan)) else none)
     -- Without IEEE operations `0 ^ y` raises for a negative `y` (the reference: `∞`).
     else if a = 0 ∧ b < 0 then some (.error .domain) else none
-  -- `atan2` of two zeros: `0` for `(0.0, 0.0)`, else C's `atan2`,
-  -- signed by the zeros' signs.
+  -- `atan2` of two zeros: `0` for `(0.0, 0.0)`, else C's `atan2`, signed by
+  -- the zeros' signs; of a zero and a negative `x`, `±π`, where the reference
+  -- raises (D76).
   | .fatan2, a, b =>
     if a = 0 ∧ b = 0 then some (.ok (.float 0))
-    else if FloatCode.canon a = 0 ∧ FloatCode.canon b = 0 then
+    else if FloatCode.canon a = 0 ∧ FloatCode.canon b ≤ 0 then
       some (.ok (.float (FloatCode.lift₂ Float.atan2 a b)))
     else none
   | .bit .shl, a, b => some (duckShl a b)
@@ -135,18 +136,9 @@ logarithm of zero (R15). -/
 def duckUn (s : DuckDBSettings) : UnFn → Int → Option Outcome
   | .fmath f, x =>
     if s.ieeeOps ∧ f.apply x = none then some (.ok (.float (duckElementary f x))) else none
-  -- A negative value that rounds to zero is IEEE's `-0.0` (`round(-0.4)`,
-  -- `ceil(-0.4)`; duckdb-R15-round), where the reference gives `0.0`: the
-  -- `round_zero_sign` option, which the reference leaves open.
-  | .fround, x => if x < 0 ∧ FloatCode.round x = 0 then some (.ok (.float FloatCode.negZero)) else none
-  | .froundEven, x =>
-    if x < 0 ∧ FloatCode.roundEven x = 0 then some (.ok (.float FloatCode.negZero)) else none
-  | .fceil, x => if x < 0 ∧ FloatCode.ceil x = 0 then some (.ok (.float FloatCode.negZero)) else none
-  -- `round(x, d)` the same, where `10^|d|` is finite; below `d = -308` every finite input is
-  -- `+0.0`, `-0.0` included, as the reference gives it (duckdb-round-digits-2, ruling 292).
-  | .froundTo d, x =>
-    if -308 ≤ d ∧ x < 0 ∧ FloatCode.roundTo d x = 0 then some (.ok (.float FloatCode.negZero))
-    else none
+  -- `round`, `round_even`, `ceil` and `round(x, d)` are the reference's: a negative
+  -- value that rounds to zero is IEEE's `-0.0` on both (duckdb-R15-round,
+  -- duckdb-round-digits-2, D75).
   -- `CAST` of a double to an integer rounds half to even (duckdb-R9, ruling 284
   -- D2), where the reference truncates: the lowering truncates first.
   | .ftoi, x => some (DuckDBSQL.castOut (FloatCode.roundEven x))
@@ -200,11 +192,10 @@ def BinFn.duckdbWritten : BinFn → Bool
   | .imod | .bit .shl => true
   | _ => false
 
-/-- `round`, `round_even` and `ceil`, whose IEEE `-0.0` the SQL printer makes `0.0` through
-the proved template (`Lowering.zeroTemplate`, `round_zero_sign`), and the casts of a
-double to an integer, which it truncates first (`Lowering.ftoiTruncT`, ruling 284). -/
+/-- The casts of a double to an integer, which the SQL printer truncates first
+(`Lowering.ftoiTruncT`, ruling 284). -/
 def UnFn.duckdbWritten : UnFn → Bool
-  | .fround | .froundEven | .fceil | .froundTo _ | .ftoi | .ftoiOrNull => true
+  | .ftoi | .ftoiOrNull => true
   | _ => false
 
 /-- DuckDB's profile with the functions of `BinFn.duckdbWritten` and

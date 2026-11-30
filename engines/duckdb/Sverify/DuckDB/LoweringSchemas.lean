@@ -26,8 +26,6 @@ open Lean
 * An elementary function raises outside its domain (`FMath.inDomain`), where
   DuckDB gives NaN or `-∞`: `CASE WHEN x < lo OR (hi < x AND x <> NaN) THEN
   error ELSE f(x) END`, the bounds written as `FMath.lo?` and `FMath.hi?`.
-* `round` and `ceil` give `0.0` for a negative value that rounds to zero, where
-  DuckDB gives IEEE's `-0.0` (`round_zero_sign`).
 * A cast of a double to an integer truncates first, as DuckDB's cast rounds half
   to even (`float_to_int`, duckdb-R9, ruling 284). -/
 def schema? : UnFn → Option Tm
@@ -40,16 +38,6 @@ def schema? : UnFn → Option Tm
         (.lit (.int m))) (.lit (.int h))) x)
   | .fmath f =>
     (fmathGuard f).map fun g => .ite g (.raise "domain error" (.field 0)) (.self [.field 0])
-  -- A negative value that rounds to zero is `0.0`, where DuckDB gives IEEE's
-  -- `-0.0` (`round_zero_sign`): `Lowering.zeroTemplate`, written and proved by
-  -- hand (`Lowering.fround_agree`), as the tactic's proof is slower.
-  | .fround => some (.expr Lowering.froundTemplate (Lean.mkConst ``Lowering.froundTemplate)
-      "round: 0.0 for a negative value that rounds to zero")
-  | .froundEven => some (.expr Lowering.froundEvenTemplate
-      (Lean.mkConst ``Lowering.froundEvenTemplate)
-      "round_even: 0.0 for a negative value that rounds to zero")
-  | .fceil => some (.expr Lowering.fceilTemplate (Lean.mkConst ``Lowering.fceilTemplate)
-      "ceil: 0.0 for a negative value that rounds to zero")
   -- A `DECIMAL(p, p)` prints without its integer part (`.500`), so `dtextFull` has no native
   -- symbol: its only lowering is the text of the decimal widened by one digit (D72, ruling 245
   -- E2, `Lowering.dtextFull_agree`). The regen excludes it from the native search.
@@ -70,7 +58,8 @@ def schema? : UnFn → Option Tm
   (`zeroGuard`), and the operands of which IEEE 754 makes a NaN (`nanGuard`),
   where DuckDB gives NaN or `±∞`.
 * `%` of integers is `0` by `-1`, where DuckDB raises on `MIN % -1`.
-* `>>` raises on a shift outside `0`–`63`, where DuckDB gives `0`. -/
+* `>>` raises on a shift outside `0`–`63`, where DuckDB gives `0`.
+* `atan2` raises at a zero `y` and `x ≤ 0` (D76), where DuckDB gives `±π` or `±0`. -/
 def schemaBin? (f : BinFn) : Option Tm :=
   let self := Tm.self [.field 0, .field 1]
   let nan (e : Tm) : Option Tm := (nanGuard f).map fun g => .ite g (.raise "domain error" (.field 1)) e
@@ -92,6 +81,10 @@ def schemaBin? (f : BinFn) : Option Tm :=
   -- empty `#1`, where DuckDB splits into code points (duckdb-split-part, ruling 290).
   | .splitFirst => some (.expr Lowering.splitFirstSchemaT (Lean.mkConst ``Lowering.splitFirstSchemaT)
       "split_first: #0 for an empty #1, else split_part(#0, #1, 1)")
+  -- `atan2(y, x)` raises where `y` is a zero and `x ≤ 0` (D76): `Lowering.fatan2Template`,
+  -- written and proved by hand (`Lowering.fatan2_agree`), as the tactic does not reach it.
+  | .fatan2 => some (.expr Lowering.fatan2Template (Lean.mkConst ``Lowering.fatan2Template)
+      "CASE WHEN (#0 = 0 AND NOT (0 < #1)) THEN error('domain error', #1) ELSE fatan2(#0, #1) END")
   | .bit .shr => some (.ite (andFn (isNumFn .int (.field 0))
       (orFn (ltFn (.field 1) (.lit (.int 0))) (notFn (ltFn (.field 1) (.lit (.int 64))))))
       (.raise "domain error" (.field 1)) self)

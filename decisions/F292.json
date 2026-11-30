@@ -8,6 +8,10 @@
   "issues": [
     2586
   ],
+  "amended_by": [
+    "F298",
+    "D75"
+  ],
   "source": "fable-ruling-292-roundto-zero-sign.md",
   "note": "As amended three times. First, after G1's probe: a zero stays (D31). Second (E1-E3): below d = -308, where 10^|d| is infinite, every finite input gives +0.0, -0.0 included, as DuckDB and Spark give it; the split is stated on the integer with a #guard on C's pow. Third (K1-K6): roundTo's fallback where its result is not finite is ofExact (scaled c), which is c on every double, so roundTo is closed on doubles, and DuckDB's entry is the one-call CASE WHEN x < 0 THEN round(x, d) + 0.0 ELSE round(x, d) END, chosen over the zero template for runtime. Polars's entry is the zero template over its own round(d); Spark is unchanged (its zero at the input -0.0 is #2685). The floor note was withdrawn. R3's 2026-11-09 entry is the round_zero_sign ruling in duckdb-R15-round (docs/decisions.md's option table), which has no ledger entry of its own; D34 is the option's scope, which F292 leaves unchanged, so F292 records no amends link."
 }

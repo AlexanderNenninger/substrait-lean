@@ -131,9 +131,13 @@ theorem Profile.spark_withinOk : Profile.spark.WithinOk Profile.spark.table := b
           exact .inr (dom (by simp [BinFn.issue, domainIssue, atan2?, hz.1, hz.2]) (extraAt_of_all Profile.spark_extras (by decide)))
         · split at hs
           · rename_i hz
-            refine .inr (callExtra_of_at (o := "zero_sign") (extraAt_of_all Profile.spark_extras (by decide)) ?_)
-            rcases hz with rfl | rfl <;>
-              simp [optionScope, zeroSignReads, Value.anyZero, Value.hasZero, FloatCode.isZeroCode]
+            rcases hz with hz | hz | hz
+            · refine .inr (callExtra_of_at (o := "zero_sign") (extraAt_of_all Profile.spark_extras (by decide)) ?_)
+              subst hz; simp [optionScope, zeroSignReads, Value.anyZero, Value.hasZero, FloatCode.isZeroCode]
+            · refine .inr (callExtra_of_at (o := "zero_sign") (extraAt_of_all Profile.spark_extras (by decide)) ?_)
+              subst hz; simp [optionScope, zeroSignReads, Value.anyZero, Value.hasZero, FloatCode.isZeroCode]
+            · exact .inr (dom (by simp [BinFn.issue, domainIssue, atan2?, hz.1, Int.le_of_lt hz.2])
+                (extraAt_of_all Profile.spark_extras (by decide)))
           · cases hs
       case h_9 | h_10 =>
         split at hs
@@ -288,8 +292,9 @@ def Spark.trueWhereReached : List (Functions.Ctor × String × Expr) :=
 
 /-! ## Within an open class (ruling 298): the checks
 
-`Spark.roundOwn` is Spark's own `ROUND`, `BROUND` and `ROUND(x, d)`, which give `+0.0` at
-the input `-0.0` where `Profile.spark` keeps the reference's `-0.0`. A row of this class is
+`Spark.roundOwn` is Spark's own `ROUND`, `BROUND`, `CEIL` and `ROUND(x, d)`, which give `+0.0`
+where `Profile.spark` keeps the reference's `-0.0`: a `-0.0` input and a negative value
+that rounds to zero (D75). A row of this class is
 only for an option the reference leaves open, observed up to `canon`, whose scope covers
 the row's inputs (W2). -/
 
@@ -298,7 +303,8 @@ def Spark.roundOwnOption : String := "round_zero_sign"
 
 /-- The functions of the row, with digits at and around its bound (W5). -/
 def Spark.roundOwnFns : List UnFn :=
-  [.fround, .froundEven, .froundTo (-308), .froundTo (-1), .froundTo 0, .froundTo 2, .froundTo 400]
+  [.fround, .froundEven, .fceil, .froundTo (-308), .froundTo (-1), .froundTo 0, .froundTo 2,
+   .froundTo 400]
 
 -- W2: the reference leaves the option open, observed up to `canon`.
 #guard Profile.reference.tools.any fun r =>
@@ -312,8 +318,19 @@ def Spark.roundOwnFns : List UnFn :=
   Spark.roundOwnFns.all fun f =>
   Spark.roundOwnExcepted f (.float FloatCode.negZero) &&
     optionScope Spark.roundOwnOption (.un f) [.float FloatCode.negZero]
+-- A negative value that rounds to zero is an input too (D75), and a negative one that
+-- does not is none.
+#guard letI := Boxes.Ambient.none
+  [.fround, .froundEven, .fceil, .froundTo 0].all fun f =>
+    Spark.roundOwnExcepted f (.float (FloatCode.ofFloat (-0.4)))
+#guard letI := Boxes.Ambient.none
+  Spark.roundOwnExcepted (.froundTo 2) (.float (FloatCode.ofFloat (-0.004))) &&
+    !Spark.roundOwnExcepted .fround (.float (FloatCode.ofFloat (-0.6))) &&
+    !Spark.roundOwnExcepted .ffloor (.float (FloatCode.ofFloat (-0.4)))
 -- Below `d = -308` the row has no input: Spark and the reference both give `+0.0`.
-#guard !Spark.roundOwnExcepted (.froundTo (-309)) (.float FloatCode.negZero)
+#guard letI := Boxes.Ambient.none
+  !Spark.roundOwnExcepted (.froundTo (-309)) (.float FloatCode.negZero) &&
+    !Spark.roundOwnExcepted (.froundTo (-309)) (.float (FloatCode.ofFloat (-0.4)))
 
 /-! ### W4: the reference's functions read a zero up to its sign
 
@@ -363,15 +380,17 @@ def Spark.zeroReaders [Boxes.Ambient] : List (String × Nat) :=
       (Spark.refBin f y (.float FloatCode.negZero))
   un.map (reprStr ·, 0) ++ left.map (reprStr ·, 0) ++ right.map (reprStr ·, 1)
 
--- The readers: `atan2`'s first argument and IEEE division's divisor. `power`'s base is
--- not one: a zero to a negative exponent is `±∞` from finite operands, an issue
--- (`BinFn.infIssue`). Nor is `atan2`'s second: the reference raises at `atan2(0.0, ±0.0)`
--- (`on_domain_error`). A `-0.0` that Spark gives as `+0.0` reaching one of them gives the
+-- The one reader: IEEE division's divisor, until the ruling on IEEE division by a zero
+-- (D76's second part, pending). `atan2` of a zero and `x ≤ 0` raises (D76), and `power`'s
+-- zero base to a negative exponent is `±∞` from finite operands, an issue
+-- (`BinFn.infIssue`). A `-0.0` that Spark gives as `+0.0` reaching the divisor gives the
 -- result for the member picked, within the class (D47 rule 1, as amended).
 #guard letI := Boxes.Ambient.none
-  Spark.zeroReaders == [("Substrait.BinFn.fatan2", 0), ("Substrait.BinFn.fdivIeee", 1)]
+  Spark.zeroReaders == [("Substrait.BinFn.fdivIeee", 1)]
 #guard letI := Boxes.Ambient.none
   (Profile.reference.bin .fatan2 (.float 0) (.float FloatCode.negZero) matches .error .domain) &&
-    (Profile.reference.bin .fatan2 (.float 0) (.float 0) matches .error .domain)
+    (Profile.reference.bin .fatan2 (.float 0) (.float 0) matches .error .domain) &&
+    (Profile.reference.bin .fatan2 (.float FloatCode.negZero) (.float FloatCode.negOne) matches .error .domain) &&
+    (Profile.reference.bin .fatan2 (.float 0) (.float FloatCode.negInf) matches .error .domain)
 
 end Substrait

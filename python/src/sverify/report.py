@@ -31,7 +31,7 @@ from ibis.common.deferred import Deferred
 
 from sverify import _decimals, _duckdb, _engines, _hooks
 from sverify import observation as _observation
-from sverify._checker import decode_double
+from sverify._checker import decode_double, run_checker
 from sverify._dialect import DialectDifference
 from sverify._run_schema import declared_columns, int_range, null_message, range_message
 from sverify._run_schema import problems as schema_problems
@@ -133,6 +133,61 @@ UnprovedReason = Literal[
     "unknown",
 ]
 """`Postcondition.reason`: why a postcondition is not proved."""
+
+
+@dataclass(frozen=True)
+class Meaning:
+    """The verdict on the plan's meaning under an engine's own profile
+    (`verify(semantics="polars")`). The proof under the portable semantics
+    carries over where every option the plan reads is within it on that
+    engine, or is one where the engine's value never matters for this plan
+    (`bases`). The report's other verdicts, and every run, rest on the
+    portable route ([engine profiles](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/engine-profiles.md))."""
+
+    profile: str
+    """The engine whose profile the plan's meaning is under."""
+    proved: bool
+    """Every postcondition holds on every result that profile allows."""
+    bases: dict[str, str]
+    """Each option where the profile allows more than the reference, and why
+    it does not change the verdict: `"unreached: issue"` (the plan raises
+    nowhere there), `"no double"` (only doubles read the option) or
+    `"non-empty"` (no group of the aggregate is empty)."""
+    open: tuple[str, ...]
+    """The options where the profile allows more and no reason applies: each
+    leaves the postconditions unproved under the profile."""
+    _any_value: tuple[str, ...] = field(default=(), repr=False)
+    """The open options whose every call is any value under the profile (ruling 295 W)."""
+    _any_value_label: str = field(default="", repr=False)
+
+    @classmethod
+    def _from_json(cls, j: Mapping[str, Any] | None) -> Meaning | None:
+        if not j:
+            return None
+        opts = j.get("options") or []
+        return cls(
+            profile=j["profile"],
+            proved=bool(j.get("ok"))
+            and all(e.get("proved", False) for e in j.get("ensures") or []),
+            bases={o["option"]: o["basis"] for o in opts if o.get("basis")},
+            open=tuple(dict.fromkeys(o["option"] for o in opts if not o.get("basis"))),
+            _any_value=tuple(dict.fromkeys(o["option"] for o in opts if o.get("open_scope"))),
+            _any_value_label=next((o["open_scope"] for o in opts if o.get("open_scope")), ""),
+        )
+
+    def line(self, portable: bool) -> str:
+        """The verdict in one line, beside the portable route's (`portable`)."""
+        if not self.proved:
+            why = f": {', '.join(self.open)} allow more" if self.open else ""
+            if self._any_value:
+                why += f"; at {', '.join(self._any_value)}, {self._any_value_label}"
+            return f"under {self.profile}'s own profile: not proved{why}"
+        if portable:
+            return f"under {self.profile}'s own profile: proved"
+        return (
+            f"under {self.profile}'s own profile: proved, though not on the portable "
+            "route, which runs rest on"
+        )
 
 
 @dataclass(frozen=True)
@@ -612,6 +667,11 @@ class Report:
     """Each relation of the plan, from the result down in pre-order, with
     the bounds Lean proves on its rows and, for an aggregate, on the rows
     of a group (#219)."""
+    meaning: Meaning | None = None
+    """Under an engine's own profile (`verify(semantics="polars")`), the verdict
+    on the plan's meaning there. None under every other semantics, and in a
+    report read back from its JSON form (`sverify.report_json`), which does not
+    keep it."""
     semantics: Semantics = "portable"
     """The profile the report is under (`verify(semantics=...)`):
     `"portable"`, sverify's portable semantics (the reference profile); `"duckdb"`, what DuckDB
@@ -928,9 +988,11 @@ class Report:
             optimize: Write the plan the checker rewrote with the facts of
                 the preconditions (`docs/optimizations.md`, "The gate"), where
                 it gave one. It gives the plan's rows only on data that meets
-                the preconditions, which nothing checks for this SQL, so pass
-                it only for data you know meets them. Default False: the plan
-                as written. The name is provisional (#1787).
+                the preconditions it reads, which nothing checks for this SQL,
+                so pass it only for data you know meets them. The SQL then
+                starts with a comment naming each of them in the terms of
+                `requires`, and has none where the rewrite reads none. Default
+                False: the plan as written. The name is provisional (#1787).
 
         Returns:
             One SQL query, reading the plan's tables by the names it was
@@ -961,13 +1023,67 @@ class Report:
         d, finite = self._sql_route(dialect)
         # The SQL runs on data nothing here checks, so it is the plan as
         # written: the rewrite rests on the preconditions (ruling 150, C1).
-        return to_sql(
-            self._plan_to_run("translated", checked=optimize, engine="to_sql"),
-            d,
-            deterministic=self._exact,
-            finite=finite,
-            rows=self._rows,
-        )
+        plan = self._plan_to_run("translated", checked=optimize, engine="to_sql")
+        sql = to_sql(plan, d, deterministic=self._exact, finite=finite, rows=self._rows)
+        reads = self._rewrite_reads() if plan != written_plan(self.internal_plan) else []
+        if not reads:
+            return sql
+        # The rewrite is right only on data that meets these, which nothing
+        # checks for this SQL: it says so first (ruling 322).
+        head = ["-- sverify rewrote this query; it gives the plan's rows on data that meets:"]
+        return "\n".join([*head, *(f"--   {r}" for r in reads), sql])
+
+    def _rewrite_reads(self) -> list[str]:
+        """The preconditions the checker's rewrite (`_run_plan`) reads, as
+        `table: label`. Each entry of the request is dropped in turn, and one
+        the checker gives the same plan to run without stays dropped, so the
+        rest suffice for the rewrite (ruling 322). One checker call per entry,
+        each memoized."""
+        req = self._contract or {}
+        labels = req.get("labels")
+        if self._run_plan is None or not labels:
+            return []
+        base = {k: v for k, v in req.items() if k != "labels"}
+        entries: list[tuple[tuple, list[str]]] = [
+            (("requires", i), [lab]) for i, lab in enumerate(labels["requires"])
+        ]
+        for kind in ("keys", "references", "rows_per", "ranges"):
+            for t, es in (base.get(kind) or {}).items():
+                labs = labels[kind].get(t, [])
+                entries += [((kind, t, j), [labs[j]]) for j in range(min(len(es), len(labs)))]
+        for kind in ("max_rows", "text"):
+            for t, v in (base.get(kind) or {}).items():
+                if v and labels[kind].get(t):
+                    entries.append(((kind, t), labels[kind][t]))
+
+        def without(dropped: set[tuple]) -> dict:
+            r = dict(base)
+            r["requires"] = [
+                p for i, p in enumerate(base["requires"]) if ("requires", i) not in dropped
+            ]
+            for kind in ("keys", "references", "rows_per", "ranges"):
+                r[kind] = {
+                    t: [e for j, e in enumerate(es) if (kind, t, j) not in dropped]
+                    for t, es in (base.get(kind) or {}).items()
+                }
+            for kind in ("max_rows", "text"):
+                r[kind] = {
+                    t: v for t, v in (base.get(kind) or {}).items() if (kind, t) not in dropped
+                }
+            return r
+
+        def plan_without(dropped: set[tuple]) -> Any:
+            code, out, _ = run_checker(("--contract",), json.dumps(without(dropped)))
+            return json.loads(out).get("run_plan") if code in (0, 4) else None
+
+        dropped: set[tuple] = set()
+        reads: list[str] = []
+        for key, labs in entries:
+            if plan_without(dropped | {key}) == self._run_plan:
+                dropped.add(key)
+            else:
+                reads += labs
+        return list(dict.fromkeys(reads))
 
     @property
     def _rows(self) -> Literal["sequence", "multiset"]:
@@ -2305,6 +2421,8 @@ class Report:
         lines += [f"hint: {h}" for h in self._all_hints()]
         lines += [f"note: {n}" for n in self.notes]
         lines.append(f"semantics: {self.semantics}")
+        if self.meaning is not None:
+            lines.append(self.meaning.line(self._proved))
         lines += [f"  {_transfer_failure(f)}" for f in self._transfer or ()]
         lines += self._observes_lines()
         lines += self._evidence_lines()

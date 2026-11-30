@@ -27,7 +27,7 @@ from dataclasses import dataclass
 import pyarrow as pa
 import pyarrow.compute as pc
 
-from sverify._plan_read import column_names, type_kind
+from sverify._plan_read import column_names, objects, type_kind
 from sverify._scan import schema_mismatches
 
 _BITS = {"i8": 8, "i16": 16, "i32": 32, "i64": 64}
@@ -77,21 +77,12 @@ def declared_columns(plan: object) -> dict[str, list[list[Declared]]]:
     of its reads declares (top-level columns): a table read twice with two
     declarations is checked against both."""
     found: dict[str, list[list[Declared]]] = {}
-
-    def walk(node: object) -> None:
-        if isinstance(node, dict):
-            if "namedTable" in node and isinstance(node.get("baseSchema"), dict):
-                cols = _columns(node["baseSchema"])
-                seen = found.setdefault(".".join(node["namedTable"]["names"]), [])
-                if cols not in seen:
-                    seen.append(cols)
-            for v in node.values():
-                walk(v)
-        elif isinstance(node, list):
-            for v in node:
-                walk(v)
-
-    walk(plan)
+    for node in objects(plan):
+        if "namedTable" in node and isinstance(node.get("baseSchema"), dict):
+            cols = _columns(node["baseSchema"])
+            seen = found.setdefault(".".join(node["namedTable"]["names"]), [])
+            if cols not in seen:
+                seen.append(cols)
     return found
 
 

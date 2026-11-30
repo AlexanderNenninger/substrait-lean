@@ -30,6 +30,19 @@
         }
       ],
       "notes": "Issue #1719 (D50-d). Probe rows: 3000, every third one the text `bad`, which a strict cast rejects."
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/probes/facts_2_0_1.py",
+          "sql": "40 stacked levels over range(1000), each reading the previous reach twice",
+          "observed": "[(1000, 499500)], 0.004 s, optimized plan 5,310 characters"
+        }
+      ],
+      "notes": "DuckDB 2.0.1 gives what the fact states."
     }
   ],
   "issues": [

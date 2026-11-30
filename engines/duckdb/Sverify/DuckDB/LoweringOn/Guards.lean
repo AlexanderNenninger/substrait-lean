@@ -40,31 +40,7 @@ local macro "guards_bin_tac " a:ident : tactic =>
   `(tactic| lowering_guards [Substrait.Profile.duckdb, Substrait.BinFn.onFloats, Substrait.duckBin, Substrait.duckUn, Substrait.duckZero, Substrait.duckShl, Substrait.nanCase, Substrait.isInfCode, Substrait.FMath.inDomain, Substrait.FMath.lo?, Substrait.FMath.hi?, Substrait.FMath.apply, Substrait.domainIssue, Substrait.nanIssue, Substrait.negInfPow, Substrait.duckNegInfPow, Substrait.atan2?, Substrait.logb?] [Substrait.duckdbOn.not_native, Substrait.duckdbOn.isNull_native, Substrait.duckdbOn.ffloor_native, Substrait.duckdbOn.raise_native, Substrait.duckdbOn.isNum_native, Substrait.duckdbOn.eq_native, Substrait.duckdbOn.lt_native, Substrait.duckdbOn.and_native, Substrait.duckdbOn.or_native, Substrait.duckdbOn.dadd_native, Substrait.duckdbOn.dsub_native, Substrait.duckdbOn.dmul_native]
     [Substrait.Lowering.ref_fit, Substrait.Lowering.apply_fit_int, Substrait.Lowering.apply_fit_null, Substrait.Lowering.apply_fit_bool, Substrait.Lowering.apply_fit_str, Substrait.Lowering.apply_fit_list, Substrait.Lowering.apply_fit_struct, Substrait.Lowering.apply_fit_float, Substrait.Lowering.apply_fit_date, Substrait.Lowering.apply_fit_ts, Substrait.Lowering.apply_fit_tod, Substrait.Lowering.apply_fit_dec, Substrait.IntWidth.fit, Substrait.IntWidth.lo, Substrait.IntWidth.hi, Substrait.IntWidth.half, Substrait.IntWidth.modulus, Substrait.Lowering.tmod_add_tmod, Substrait.Profile.duckdb_imod_pos, Substrait.Lowering.duck_imod_pos, Substrait.Lowering.duck_dadd, Substrait.Lowering.duck_dsub, Substrait.Lowering.shl_apply, Substrait.Lowering.shr_apply, Int.reduceToNat, Nat.reducePow, Substrait.Lowering.apply_ffloor_int, Substrait.Lowering.apply_ffloor_null, Substrait.Lowering.apply_ffloor_bool, Substrait.Lowering.apply_ffloor_str, Substrait.Lowering.apply_ffloor_list, Substrait.Lowering.apply_ffloor_float, Substrait.Lowering.apply_ffloor_date, Substrait.Lowering.apply_ffloor_ts, Substrait.Lowering.apply_ffloor_tod, Substrait.Lowering.apply_ffloor_dec, Substrait.Lowering.apply_ffloor_struct, Substrait.Lowering.pow2Chain_eval, List.mem_range, Substrait.Lowering.duck_bin_nondouble_l, Substrait.Lowering.duck_bin_nondouble_r, Substrait.Lowering.duck_un_nondouble, Substrait.Lowering.ref_bin_nondouble_l, Substrait.Lowering.ref_bin_nondouble_r, Substrait.BinFn.apply_eq_nondouble_l, Substrait.BinFn.apply_eq_nondouble_r, Substrait.BinFn.apply_lt_nondouble_l, Substrait.BinFn.apply_lt_nondouble_r, Substrait.Value.isNum_float_nondouble] agree $a)
 
-set_option maxHeartbeats 1600000 in
-theorem Substrait.duckdbOn.fceil_guards : ∀ (x : Substrait.Value),
-  Substrait.Expr.GuardsAt
-    (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-    (fun _ => Bool.false) (Substrait.UnFn.issue Substrait.UnFn.fceil x) [x]
-    Substrait.Lowering.fceilTemplate := by
-  guards_un_tac Substrait.duckdbOn.fceil_agree
-
-set_option maxHeartbeats 1600000 in
-theorem Substrait.duckdbOn.fround_guards : ∀ (x : Substrait.Value),
-  Substrait.Expr.GuardsAt
-    (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-    (fun _ => Bool.false) (Substrait.UnFn.issue Substrait.UnFn.fround x) [x]
-    Substrait.Lowering.froundTemplate := by
-  guards_un_tac Substrait.duckdbOn.fround_agree
-
-set_option maxHeartbeats 1600000 in
-theorem Substrait.duckdbOn.froundEven_guards : ∀ (x : Substrait.Value),
-  Substrait.Expr.GuardsAt
-    (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-    (fun _ => Bool.false) (Substrait.UnFn.issue Substrait.UnFn.froundEven x) [x]
-    Substrait.Lowering.froundEvenTemplate := by
-  guards_un_tac Substrait.duckdbOn.froundEven_agree
-
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.ftoi_guards : ∀ (x : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -72,7 +48,7 @@ theorem Substrait.duckdbOn.ftoi_guards : ∀ (x : Substrait.Value),
     Substrait.Lowering.ftoiTemplate := by
   guards_un_tac Substrait.duckdbOn.ftoi_agree
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.ftoiOrNull_guards : ∀ (x : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -80,7 +56,7 @@ theorem Substrait.duckdbOn.ftoiOrNull_guards : ∀ (x : Substrait.Value),
     Substrait.Lowering.ftoiOrNullTemplate := by
   guards_un_tac Substrait.duckdbOn.ftoiOrNull_agree
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.dtextFull_guards : ∀ (x : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -88,7 +64,7 @@ theorem Substrait.duckdbOn.dtextFull_guards : ∀ (x : Substrait.Value),
     Substrait.Lowering.dtextFullTemplate := by
   guards_un_tac Substrait.duckdbOn.dtextFull_agree
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.fmath_sqrt_guards : ∀ (x : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -153,7 +129,7 @@ theorem Substrait.duckdbOn.fmath_log2_guards : ∀ (x : Substrait.Value),
       (Substrait.Expr.un (Substrait.UnFn.fmath Substrait.FMath.log2) (Substrait.Expr.field 0))) := by
   guards_un_tac Substrait.duckdbOn.fmath_log2_agree
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.fmath_sin_guards : ∀ (x : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -173,7 +149,7 @@ theorem Substrait.duckdbOn.fmath_sin_guards : ∀ (x : Substrait.Value),
       (Substrait.Expr.un (Substrait.UnFn.fmath Substrait.FMath.sin) (Substrait.Expr.field 0))) := by
   guards_un_tac Substrait.duckdbOn.fmath_sin_agree
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.fmath_cos_guards : ∀ (x : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -193,7 +169,7 @@ theorem Substrait.duckdbOn.fmath_cos_guards : ∀ (x : Substrait.Value),
       (Substrait.Expr.un (Substrait.UnFn.fmath Substrait.FMath.cos) (Substrait.Expr.field 0))) := by
   guards_un_tac Substrait.duckdbOn.fmath_cos_agree
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.fmath_tan_guards : ∀ (x : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -213,7 +189,7 @@ theorem Substrait.duckdbOn.fmath_tan_guards : ∀ (x : Substrait.Value),
       (Substrait.Expr.un (Substrait.UnFn.fmath Substrait.FMath.tan) (Substrait.Expr.field 0))) := by
   guards_un_tac Substrait.duckdbOn.fmath_tan_agree
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.fmath_asin_guards : ∀ (x : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -233,7 +209,7 @@ theorem Substrait.duckdbOn.fmath_asin_guards : ∀ (x : Substrait.Value),
       (Substrait.Expr.un (Substrait.UnFn.fmath Substrait.FMath.asin) (Substrait.Expr.field 0))) := by
   guards_un_tac Substrait.duckdbOn.fmath_asin_agree
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.fmath_acos_guards : ∀ (x : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -261,7 +237,7 @@ theorem Substrait.duckdbOn.fmath_atan_guards : ∀ (x : Substrait.Value),
     (Substrait.Expr.un (Substrait.UnFn.fmath Substrait.FMath.atan) (Substrait.Expr.field 0)) := by
   guards_un_tac Substrait.duckdbOn.fmath_atan_agree
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.fit_silent_i8_guards : ∀ (x : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -284,7 +260,7 @@ theorem Substrait.duckdbOn.fit_silent_i8_guards : ∀ (x : Substrait.Value),
       (Substrait.Expr.field 0)) := by
   guards_un_tac Substrait.duckdbOn.fit_silent_i8_agree
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.fit_silent_i16_guards : ∀ (x : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -307,7 +283,7 @@ theorem Substrait.duckdbOn.fit_silent_i16_guards : ∀ (x : Substrait.Value),
       (Substrait.Expr.field 0)) := by
   guards_un_tac Substrait.duckdbOn.fit_silent_i16_agree
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.fit_silent_i32_guards : ∀ (x : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -330,7 +306,7 @@ theorem Substrait.duckdbOn.fit_silent_i32_guards : ∀ (x : Substrait.Value),
       (Substrait.Expr.field 0)) := by
   guards_un_tac Substrait.duckdbOn.fit_silent_i32_agree
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.fit_silent_i64_guards : ∀ (x : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -425,7 +401,7 @@ theorem Substrait.duckdbOn.fit_saturate_i64_guards : ∀ (x : Substrait.Value),
         (Substrait.Expr.lit (Substrait.Value.int (-9223372036854775808))) (Substrait.Expr.field 0))) := by
   guards_un_tac Substrait.duckdbOn.fit_saturate_i64_agree
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.fadd_guards : ∀ (x y : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -446,7 +422,7 @@ theorem Substrait.duckdbOn.fadd_guards : ∀ (x y : Substrait.Value),
       (Substrait.Expr.bin Substrait.BinFn.fadd (Substrait.Expr.field 0) (Substrait.Expr.field 1))) := by
   guards_bin_tac Substrait.duckdbOn.fadd_agree
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.fsub_guards : ∀ (x y : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -467,7 +443,7 @@ theorem Substrait.duckdbOn.fsub_guards : ∀ (x y : Substrait.Value),
       (Substrait.Expr.bin Substrait.BinFn.fsub (Substrait.Expr.field 0) (Substrait.Expr.field 1))) := by
   guards_bin_tac Substrait.duckdbOn.fsub_agree
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.fmul_guards : ∀ (x y : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -494,7 +470,7 @@ theorem Substrait.duckdbOn.fmul_guards : ∀ (x y : Substrait.Value),
       (Substrait.Expr.bin Substrait.BinFn.fmul (Substrait.Expr.field 0) (Substrait.Expr.field 1))) := by
   guards_bin_tac Substrait.duckdbOn.fmul_agree
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.fdiv_guards : ∀ (x y : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -522,7 +498,7 @@ theorem Substrait.duckdbOn.fdiv_guards : ∀ (x y : Substrait.Value),
           (Substrait.Expr.field 1)))) := by
   guards_bin_tac Substrait.duckdbOn.fdiv_agree
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.fdivIeee_guards : ∀ (x y : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -550,7 +526,7 @@ theorem Substrait.duckdbOn.fdivIeee_guards : ∀ (x y : Substrait.Value),
         (Substrait.Expr.field 1))) := by
   guards_bin_tac Substrait.duckdbOn.fdivIeee_agree
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.fmod_guards : ∀ (x y : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -589,7 +565,7 @@ theorem Substrait.duckdbOn.idiv_guards : ∀ (x y : Substrait.Value),
       (Substrait.Expr.bin Substrait.BinFn.idiv (Substrait.Expr.field 0) (Substrait.Expr.field 1))) := by
   guards_bin_tac Substrait.duckdbOn.idiv_agree
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.imod_guards : ∀ (x y : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -612,7 +588,7 @@ theorem Substrait.duckdbOn.imod_guards : ∀ (x y : Substrait.Value),
           (Substrait.Expr.field 1)))) := by
   guards_bin_tac Substrait.duckdbOn.imod_agree
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.fpow_guards : ∀ (x y : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -625,14 +601,7 @@ theorem Substrait.duckdbOn.fatan2_guards : ∀ (x y : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
     (fun _ => Bool.false) (Substrait.BinFn.issue Substrait.BinFn.fatan2 x y) [x, y]
-    (Substrait.Expr.ifThen
-      (Substrait.Expr.bin Substrait.BinFn.and
-        (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 0)
-          (Substrait.Expr.lit (Substrait.Value.float 0)))
-        (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
-          (Substrait.Expr.lit (Substrait.Value.float 0))))
-      (Substrait.Expr.un (Substrait.UnFn.raise "domain error") (Substrait.Expr.field 1))
-      (Substrait.Expr.bin Substrait.BinFn.fatan2 (Substrait.Expr.field 0) (Substrait.Expr.field 1))) := by
+    Substrait.Lowering.fatan2Template := by
   guards_bin_tac Substrait.duckdbOn.fatan2_agree
 
 set_option maxHeartbeats 800000 in
@@ -665,7 +634,7 @@ theorem Substrait.duckdbOn.bit_xor_guards : ∀ (x y : Substrait.Value),
       (Substrait.Expr.field 1)) := by
   guards_bin_tac Substrait.duckdbOn.bit_xor_agree
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.bit_shl_guards : ∀ (x y : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -673,7 +642,7 @@ theorem Substrait.duckdbOn.bit_shl_guards : ∀ (x y : Substrait.Value),
     [x, y] Substrait.Lowering.shlTemplate := by
   intros; apply Substrait.Lowering.bit_shl_guards
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.bit_shr_guards : ∀ (x y : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -693,7 +662,7 @@ theorem Substrait.duckdbOn.bit_shr_guards : ∀ (x y : Substrait.Value),
         (Substrait.Expr.field 1))) := by
   guards_bin_tac Substrait.duckdbOn.bit_shr_agree
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.splitFirst_guards : ∀ (x y : Substrait.Value),
   Substrait.Expr.GuardsAt
     (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
@@ -713,9 +682,9 @@ theorem Substrait.duckdbOn.guardsUn : ∀ f : Substrait.UnFn,
     | Substrait.UnFn.itof  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ => trivial⟩
     | Substrait.UnFn.fneg  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ => trivial⟩
     | Substrait.UnFn.ffloor  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ => trivial⟩
-    | Substrait.UnFn.fceil  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, Substrait.duckdbOn.fceil_guards⟩
-    | Substrait.UnFn.fround  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, Substrait.duckdbOn.fround_guards⟩
-    | Substrait.UnFn.froundEven  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, Substrait.duckdbOn.froundEven_guards⟩
+    | Substrait.UnFn.fceil  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ => trivial⟩
+    | Substrait.UnFn.fround  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ => trivial⟩
+    | Substrait.UnFn.froundEven  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ => trivial⟩
     | Substrait.UnFn.froundTo _ => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, Substrait.duckdbOn.froundTo_guards⟩
     | Substrait.UnFn.ftoi  => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, Substrait.duckdbOn.ftoi_guards⟩
     | Substrait.UnFn.narrow _ => ⟨fun ⟨_, h⟩ => absurd h Bool.false_ne_true, fun _ => trivial⟩

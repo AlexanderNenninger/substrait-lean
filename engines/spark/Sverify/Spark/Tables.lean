@@ -125,9 +125,12 @@ def Profile.spark.obs : ObsTable := [
   -- Values are raw (D31), and the zeros are one at `=`, `<`, keys and
   -- partitions; MIN and MAX keep whichever zero came first, a member of the class.
   -- Arithmetic is IEEE's per row, and comparisons hold the zeros equal, on every run; MIN
-  -- and MAX get one zero from the writer (`Profile.spark.reruns`, ruling 291).
+  -- and MAX keep either zero (`Profile.spark.reruns`, ruling 291).
   (none, "zero_sign", ({ ObsRow.native ["spark-zero-sign", "spark-zero-order"] with
     rerun := some Obs.exact }).tracking 2544),
+  -- At its keys the zeros are one at inner, left, semi and anti joins, `GROUP BY`, `DISTINCT`
+  -- and `PARTITION BY`, and a group key comes out `0.0` (spark-float-keys, ruling 309 K3).
+  (some "rel.keys", "zero_sign", (ObsRow.native ["spark-float-keys", "spark-zero-order"]).tracking 2544),
   -- A double or decimal to integer cast truncates natively
   -- (spark-cast-double-to-int, ruling 273).
   (some "cast.num", "float_to_int", (ObsRow.native ["spark-cast-double-to-int"]).proved
@@ -220,12 +223,11 @@ def Profile.spark.obs : ObsTable := [
 
 /-- What reruns give at the options a plan may read without an observation row here
 (ruling 291). `MIN` and `MAX` keep the first of two equal zeros in a partition
-(spark-zero-order), and the SQL writer adds `0.0` to every `MIN` and `MAX` of doubles
-(`SparkDialect.canonical_zero_reps`), so two runs give the same zero; that Python writes it is
-trusted (`docs/trusted-base.md`). The others are functions of each row's values, or fixed
-choices, as their facts pin. -/
+(spark-zero-order), and partitions merge by their order, so two runs give the same zero up
+to its sign. The others are functions of each row's values, or fixed choices, as their
+facts pin. -/
 def Profile.spark.reruns : RerunTable := [
-  rerunExactOn (some "agg.order") "zero_sign" ["spark-zero-order"],
+  rerunOneZeroOn (some "agg.order") "zero_sign" ["spark-zero-order"],
   rerunExactOn (some "time.arith") "date_range" ["spark-date-range"],
   rerunExactOn (some "time.arith") "time_interval_months" ["spark-time-type"],
   rerunExactOn (some "agg.var") "distribution" ["spark-var-stddev"],

@@ -20,7 +20,14 @@ import pytest
 import sverify as sv
 from _repo import ROOT, needs_repo
 from _zero import one_zero
-from sverify.engine import connect, run_plan, stated_plan, substrait_json, written_plan
+from sverify.engine import (
+    connect,
+    engine_plan,
+    run_plan,
+    stated_plan,
+    substrait_json,
+    written_plan,
+)
 from sverify.ibis_substrait import to_substrait_json
 from sverify.testing import inline_tables, lean_rows, lean_values
 from sverify_polars import engine as polars_engine
@@ -145,7 +152,8 @@ def test_polars_sums_nothing_to_zero_and_averages_to_a_double():
     df = pl.DataFrame({"a": [None]}, schema={"a": pl.Int64})
     v = pl.col("a")
     assert native(df, v.sum(), v.mean()) == [(0, None)]
-    assert native(df, shims.int_sum(v), shims.avg_int_declared(v)) == [(None, None)]
+    # The exact sum is Polars's 0 too: the plan reads it as NULL (`Rel.aggShims`).
+    assert native(df, shims.int_sum(v), shims.avg_int_declared(v)) == [(0, None)]
     df = pl.DataFrame({"a": [-7, 2, 2]})
     assert native(df, v.mean()) == [(-1.0,)]
     assert native(df, shims.avg_int_declared(v)) == [(-1,)]
@@ -161,6 +169,108 @@ def test_integer_sum_and_avg_match_lean(measure):
     rows = [r for r in GROUPED if r[0] not in (1, 5)] if measure == "SUM(a)" else GROUPED
     lean, polars = lean_and_polars(INTS, rows, f"SELECT g, {measure} AS m FROM r GROUP BY g")
     assert lean == polars
+
+
+def test_the_plan_writes_the_empty_sum_shim_for_polars_only():
+    """`engine_plan` writes Polars's `SUM`s through `Rel.aggShims`: each with
+    its `COUNT` beside it, NULL where that is 0. Polars's writer reads every
+    plan through it (`_translate`), so its entry points, the runners and the
+    store's merge alike, give the reference's NULL; Polars's own `sum` gives
+    0. DuckDB's plan is the plan with its sorts stated."""
+    con = connect()
+    con.create("r", INTS, [(2, None, 0)])
+    plan = written_plan(substrait_json(con, "SELECT g, SUM(a) AS s FROM r GROUP BY g", "portable"))
+    assert '"ifThen"' in engine_plan(plan, "polars")
+    assert engine_plan(plan, "duckdb") == stated_plan(plan)
+    tables = {"r": con._arrow["r"]}
+    assert polars_engine.run(plan, tables)["s"].to_pylist() == [None]
+    assert polars_engine.to_lazy(plan, tables).collect()["s"].to_list() == [None]
+    assert pl.DataFrame({"a": [None]}, schema={"a": pl.Int64}).select(pl.col("a").sum()).item() == 0
+    assert rows_of(run_plan(con, plan, "polars")) == [(2, None)]
+
+
+def _measure_counts(node) -> list[int]:
+    """The number of measures of each aggregate in a plan, then of its window
+    functions, if it has any."""
+    found, windows, stack = [], 0, [node]
+    while stack:
+        n = stack.pop()
+        if isinstance(n, dict):
+            if isinstance(n.get("aggregate"), dict) and "measures" in n["aggregate"]:
+                found.append(len(n["aggregate"]["measures"]))
+            windows += "windowFunction" in n
+            stack.extend(n.values())
+        elif isinstance(n, list):
+            stack.extend(n)
+    return found + ([windows] if windows else [])
+
+
+@pytest.mark.parametrize(
+    ("sql", "counts"),
+    [
+        ("SELECT g, SUM(a) AS s, MIN(a) AS m, COUNT(a) AS c FROM r GROUP BY g", [4]),
+        ("SELECT g, ROW_NUMBER() OVER (ORDER BY g) AS n, "
+         "SUM(a) OVER (ORDER BY g ROWS BETWEEN 1 PRECEDING AND 1 PRECEDING) AS s FROM r", [3]),
+    ],
+)  # fmt: skip
+def test_only_shimmed_measures_get_a_count(sql, counts):
+    """A `SUM` beside measures Polars computes as the reference does gets the
+    one `COUNT` beside it, and they get none (`Rel.aggShims`, one kind per
+    measure); Polars still gives the reference's rows."""
+    rows = [(1, 5, 0), (2, None, 0), (2, None, 0), (3, 7, 0)]
+    lean, polars = lean_and_polars(INTS, rows, sql)
+    assert sorted(lean) == sorted(polars)
+    con = connect()
+    con.create("r", INTS, rows)
+    plan = written_plan(substrait_json(con, sql, "portable"))
+    assert _measure_counts(json.loads(engine_plan(plan, "polars"))) == counts
+
+
+def test_a_window_sum_over_an_empty_frame_is_null_and_proved():
+    """A window `SUM` over a frame that can hold no values: the checker writes
+    its guard into the plan too (`shimWindow`), so the first row's empty frame
+    and the second's frame of a NULL are NULL, as the reference gives, and
+    the route cites `Rel.AllowedI.aggShims` for the windowed plan as well."""
+    from sverify import report_json
+
+    rows = [(1, 5, 0), (2, None, 0), (3, None, 0), (4, 7, 0)]
+    frame = "OVER (ORDER BY g ROWS BETWEEN 1 PRECEDING AND 1 PRECEDING)"
+    sql = f"SELECT g, SUM(a) {frame} AS s, AVG(a) {frame} AS m FROM r"
+    lean, polars = lean_and_polars(INTS, rows, sql, doubles=True)
+    assert sorted(lean) == sorted(polars)
+    assert [r[1:] for r in sorted(polars)] == [(None, None), (5, 5.0), (None, None), (None, None)]
+    con = connect()
+    con.create("r", INTS, rows)
+    plan = written_plan(substrait_json(con, sql, "portable"))
+    assert '"ifThen"' in engine_plan(plan, "polars")
+    route = report_json.route_json(sv.verify(sql, tables={"r": INTS}).route("polars"))
+    assert "Rel.AllowedI.aggShims" in route["theorems"]
+
+
+@pytest.mark.parametrize(
+    "frame",
+    ["ROWS BETWEEN 1 PRECEDING AND 1 PRECEDING", "ROWS BETWEEN 2 PRECEDING AND 1 PRECEDING"],
+)
+def test_an_empty_frame_sums_to_null_on_the_runner(frame):
+    """Through Polars's runner (`run_plan`), whose plan `engine_plan` writes:
+    a row whose frame holds no rows, or only NULLs, sums to NULL, as the
+    reference gives (#2791's review). Polars refuses a `RANGE` frame with
+    offsets over an integer (#2540); `test_time` has the time windows'."""
+    rows = [(1, 5, 0), (2, None, 0), (4, 7, 0), (5, None, 0)]
+    sql = f"SELECT g, SUM(a) OVER (ORDER BY g {frame}) AS s FROM r"
+    lean, polars = lean_and_polars(INTS, rows, sql)
+    assert sorted(lean) == sorted(polars)
+    assert None in [s for _, s in polars]
+
+
+def test_a_plan_without_an_aggregate_takes_no_checker_call(monkeypatch):
+    import sverify.engine as se
+
+    con = connect()
+    con.create("r", INTS, [(1, 2, 3)])
+    plan = written_plan(substrait_json(con, "SELECT a + b AS s FROM r", "portable"))
+    monkeypatch.setattr(se, "run_checker", lambda *a: pytest.fail("checker called"))
+    assert engine_plan(plan, "polars") == plan
 
 
 @pytest.mark.parametrize("where", ["WHERE g > 9", "WHERE g = 2", ""])
@@ -262,7 +372,7 @@ def test_polars_rounds_halves_to_even_and_the_shim_away_from_zero():
     want = [(math.copysign(math.floor(abs(v) + 0.5), v) if abs(v) % 1 == 0.5 else round(v),)
             for v in HALVES]  # fmt: skip
     assert native(df, x.round(0)) != want
-    assert native(df, shims.one_zero(shims.round_half_away(x))) == [(w + 0.0,) for (w,) in want]
+    assert native(df, shims.round_half_away(x)) == want
 
 
 def test_round_matches_lean():
@@ -298,7 +408,8 @@ def test_an_unspecified_direction_is_ascending_with_nulls_last():
     """D6/D8: `SORT_DIRECTION_UNSPECIFIED` (left out of protobuf's JSON) is
     the model's default `SortKey`. `stated_plan` writes it as the reference
     reads it (`Rel.writeSorts`, ruling 289 O1), so the plan with the stated
-    direction is the oracle, and the writer takes stated keys only."""
+    direction is the oracle. The writer reads every plan through
+    `engine_plan`, which states the keys, so an open key runs as stated."""
     con = connect()
     con.create("r", INTS, SORTABLE)
     plan = json.loads(
@@ -318,8 +429,7 @@ def test_an_unspecified_direction_is_ascending_with_nulls_last():
                 k.pop("direction", None)
             else:
                 k["direction"] = unspecified
-        with pytest.raises(AssertionError, match="internal error"):
-            polars_engine.run(plan, {"r": con._arrow["r"]})
+        assert rows_of(polars_engine.run(plan, {"r": con._arrow["r"]})) == stated
         written = stated_plan(json.dumps(plan))
         assert rows_of(polars_engine.run(written, {"r": con._arrow["r"]})) == stated
     assert [a for _, a in stated][-2:] == [None, None]
@@ -396,7 +506,7 @@ def test_substring_with_a_negative_start_matches_lean(start):
 
 def test_double_group_keys_have_one_zero_and_one_nan():
     """B2: Polars groups `-0.0` with `0.0` but keeps the first zero it sees
-    as the key (polars-zero-sign-streaming); the reference has one zero."""
+    as the key (polars-zero-sign-streaming), a member of the class."""
     df = pl.DataFrame({"x": [-0.0, 0.0, math.nan, -math.nan]})
     keys = df.group_by("x", maintain_order=True).len()["x"].to_list()
     assert math.copysign(1.0, keys[0]) == -1.0
@@ -406,7 +516,6 @@ def test_double_group_keys_have_one_zero_and_one_nan():
     )
     assert _same(lean, polars)
     assert [n for _, n in polars] == [3, 2, 1]
-    assert math.copysign(1.0, polars[0][0]) == 1.0
 
 
 # --- Refused ---------------------------------------------------------------------
@@ -693,15 +802,15 @@ def test_a_subnormal_divisor_is_refused():
     assert math.isinf(out["q"].to_pylist()[0])
 
 
-def test_a_difference_of_zeros_is_the_one_zero():
+def test_a_difference_of_zeros_is_a_zero():
     """polars-zero-sign-streaming: on a morsel of two rows or more, Polars
-    computes `0.0 - x` as `-x`; the sum and difference go through `canon`."""
+    computes `0.0 - x` as `-x`, a member of the class of IEEE's `0.0` (D47 rule 1)."""
     rows = [(0, 0.0), (1, 0.0), (2, 0.0)]
     con = connect()
     con.create("r", FLOATS, rows)
     plan = written_plan(substrait_json(con, "SELECT 0.0 - x AS a, x + 0.0 AS b FROM r", "portable"))
     out = polars_engine.run(plan, {"r": con._arrow["r"]})
-    assert all(math.copysign(1.0, v) == 1.0 for c in ("a", "b") for v in out[c].to_pylist())
+    assert all(v == 0.0 for c in ("a", "b") for v in out[c].to_pylist())
     assert pl.LazyFrame({"x": [0.0] * 3}).select(pl.lit(0.0) - pl.col("x")).collect(
         engine="in-memory"
     ).row(0) == (-0.0,)
@@ -780,7 +889,8 @@ def test_a_fractional_power_of_minus_infinity_is_refused():
     """Polars computes `x ** 0.5` as `sqrt(x)`: NaN for `-inf`, where IEEE's
     `pow` gives `+inf`. The reference refuses a negative base, `-inf`
     included, to a fractional power, so the guard does, on the streaming
-    engine; `(-0.0) ** 0.5` is `-0.0` in Polars, `+0.0` as libm's `pow` (`ieee_zero_power`)."""
+    engine; `(-0.0) ** 0.5` is `-0.0` in Polars, `+0.0` as libm's `pow`, a member of the
+    class (D47 rule 1)."""
     lf = pl.LazyFrame({"x": [-math.inf, -0.0, 4.0]})
     assert math.isnan(lf.select(pl.col("x").pow(0.5)).collect(engine="streaming").item(0, 0))
     con = connect()
@@ -790,7 +900,7 @@ def test_a_fractional_power_of_minus_infinity_is_refused():
         run_plan(con, plan, "polars")
     con.create("r", FLOATS, [(1, -0.0), (2, 4.0)])
     out = run_plan(con, plan, "polars")["p"].to_pylist()
-    assert out == [0.0, 2.0] and math.copysign(1.0, out[0]) == 1.0
+    assert out == [0.0, 2.0]
 
 
 # --- Streaming in a routed run ---------------------------------------------------
@@ -895,14 +1005,14 @@ def _same(a: list, b: list) -> bool:
     return one_zero(a) == one_zero(b)
 
 
-def test_polars_skips_nan_and_keeps_either_zero_and_the_shims_do_not():
+def test_polars_skips_nan_and_keeps_either_zero_and_the_shim_makes_nan_greatest():
     x = pl.col("x")
 
     def both(values: list, shimmed: bool) -> tuple:
         lf = pl.LazyFrame({"x": values}, schema={"x": pl.Float64})
         lo, hi = x.min(), x.max()
         if shimmed:
-            lo, hi = shims.min_ignore_nan(lo), shims.max_nan_greatest(hi, x.is_nan().any())
+            hi = shims.max_nan_greatest(hi, x.is_nan().any())
         return lf.select(lo.alias("lo"), hi.alias("hi")).collect(engine="streaming").row(0)
 
     assert both([1.0, math.nan, -1.0], False) == (-1.0, 1.0)
@@ -910,9 +1020,8 @@ def test_polars_skips_nan_and_keeps_either_zero_and_the_shims_do_not():
     assert lo == -1.0 and math.isnan(hi)
     # The zero Polars keeps is the platform's (polars-min-max-zero): `min` is
     # -0.0 on macOS arm64, and `max` too on Linux x86_64; which one `min` gives
-    # on Linux depends on the runner's CPU. The shims read one.
-    assert both([0.0, -0.0], False) == (0.0, 0.0)
-    assert [math.copysign(1.0, z) for z in both([0.0, -0.0], True)] == [1.0, 1.0]
+    # on Linux depends on the runner's CPU, a member of the class either way (D47 rule 1).
+    assert both([0.0, -0.0], False) == both([0.0, -0.0], True) == (0.0, 0.0)
     assert both([None, None], True) == (None, None)
 
 
@@ -958,5 +1067,6 @@ def test_min_and_max_of_doubles_run_on_polars_by_the_auto_route():
     got = list(zip(*(polars.column(c).to_pylist() for c in ("sensor", "lo", "hi")), strict=True))
     want = list(zip(*(duck.column(c).to_pylist() for c in ("sensor", "lo", "hi")), strict=True))
     assert _same(got, want), (got, want)
-    assert repr(got) == repr([("a", 19.9, math.nan), ("b", 0.0, 0.0), ("c", None, None),
-                              ("d", -3.0, -3.0)])  # fmt: skip
+    # Group `b`'s zeros are either member of the class (D47 rule 1, as amended).
+    assert _same(got, [("a", 19.9, math.nan), ("b", 0.0, 0.0), ("c", None, None),
+                       ("d", -3.0, -3.0)])  # fmt: skip

@@ -54,8 +54,8 @@ def _imports(path: Path) -> list[str]:
 
 def _lakefile(layer: str) -> tuple[str, list[list[str]], dict[str, str]]:
     """A layer's package name, its libraries' roots and its requires, from its
-    `lakefile.toml`, or from its `lakefile.lean` (DuckDB's, which reads
-    `check_generated` for its generated lowering)."""
+    `lakefile.toml`, or from its `lakefile.lean` (an engine's with generated
+    modules, which reads `check_generated` for them)."""
     toml = ROOT / layer / "lakefile.toml"
     if toml.is_file():
         conf = tomllib.loads(toml.read_text())

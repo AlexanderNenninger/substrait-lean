@@ -766,22 +766,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },
@@ -794,22 +785,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },
@@ -822,22 +804,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },
@@ -1312,11 +1285,26 @@
    "matching": [],
    "candidates": {
     "(none)": {
-     "differ": 1,
+     "differ": 4,
      "examples": [
       {
        "row": "[0.0, 0.0]",
        "duckdb": "ok 0.0",
+       "lean": "error Substrait.Issue.domain"
+      },
+      {
+       "row": "[0.0, -1.0]",
+       "duckdb": "ok 3.141592653589793",
+       "lean": "error Substrait.Issue.domain"
+      },
+      {
+       "row": "[0.0, -2.5]",
+       "duckdb": "ok 3.141592653589793",
+       "lean": "error Substrait.Issue.domain"
+      },
+      {
+       "row": "[0.0, -inf]",
+       "duckdb": "ok 3.141592653589793",
        "lean": "error Substrait.Issue.domain"
       }
      ]
@@ -2525,22 +2513,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },
@@ -2553,22 +2532,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },
@@ -2581,22 +2551,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },
@@ -2935,11 +2896,26 @@
    "matching": [],
    "candidates": {
     "(none)": {
-     "differ": 1,
+     "differ": 4,
      "examples": [
       {
        "row": "[0.0, 0.0]",
        "duckdb": "ok 0.0",
+       "lean": "error Substrait.Issue.domain"
+      },
+      {
+       "row": "[0.0, -1.0]",
+       "duckdb": "ok 3.141592653589793",
+       "lean": "error Substrait.Issue.domain"
+      },
+      {
+       "row": "[0.0, -2.5]",
+       "duckdb": "ok 3.141592653589793",
+       "lean": "error Substrait.Issue.domain"
+      },
+      {
+       "row": "[0.0, -inf]",
+       "duckdb": "ok 3.141592653589793",
        "lean": "error Substrait.Issue.domain"
       }
      ]
@@ -4148,22 +4124,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },
@@ -4176,22 +4143,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },
@@ -4204,22 +4162,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },
@@ -4694,11 +4643,26 @@
    "matching": [],
    "candidates": {
     "(none)": {
-     "differ": 1,
+     "differ": 4,
      "examples": [
       {
        "row": "[0.0, 0.0]",
        "duckdb": "ok 0.0",
+       "lean": "error Substrait.Issue.domain"
+      },
+      {
+       "row": "[0.0, -1.0]",
+       "duckdb": "ok 3.141592653589793",
+       "lean": "error Substrait.Issue.domain"
+      },
+      {
+       "row": "[0.0, -2.5]",
+       "duckdb": "ok 3.141592653589793",
+       "lean": "error Substrait.Issue.domain"
+      },
+      {
+       "row": "[0.0, -inf]",
+       "duckdb": "ok 3.141592653589793",
        "lean": "error Substrait.Issue.domain"
       }
      ]
@@ -5907,22 +5871,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },
@@ -5935,22 +5890,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },
@@ -5963,22 +5909,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },
@@ -6317,11 +6254,26 @@
    "matching": [],
    "candidates": {
     "(none)": {
-     "differ": 1,
+     "differ": 4,
      "examples": [
       {
        "row": "[0.0, 0.0]",
        "duckdb": "ok 0.0",
+       "lean": "error Substrait.Issue.domain"
+      },
+      {
+       "row": "[0.0, -1.0]",
+       "duckdb": "ok 3.141592653589793",
+       "lean": "error Substrait.Issue.domain"
+      },
+      {
+       "row": "[0.0, -2.5]",
+       "duckdb": "ok 3.141592653589793",
+       "lean": "error Substrait.Issue.domain"
+      },
+      {
+       "row": "[0.0, -inf]",
+       "duckdb": "ok 3.141592653589793",
        "lean": "error Substrait.Issue.domain"
       }
      ]

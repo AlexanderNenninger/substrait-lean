@@ -430,6 +430,36 @@ theorem Lowering.exactOn_bin {p : Profile} {L : Lowering p} {f : BinFn} {a b : E
     en.exact = true ∧ L.exactOn a = true ∧ L.exactOn b = true := by
   simp only [exactOn, hen, Option.all_some, Bool.and_eq_true] at h; exact ⟨h.1.1, h.1.2, h.2⟩
 
+/-- **`exactOn` at one row** (ruling 296): each binary entry the expression uses agrees with
+the reference on the values its arguments take at `row`, which an exact entry does at every
+row (`Lowering.exactRow_of_exactOn`) and a one-sided one where its raise cannot fire. Unary
+entries are exact, and a lambda's body, which reads rows of its own, is exact as it is. -/
+def Lowering.ExactRow {p : Profile} (L : Lowering p) : Expr → Row → Prop
+  | .lit _, _ | .field _, _ => True
+  | .un f a, row => (L.un f).all (·.exact) = true ∧ L.ExactRow a row
+  | .bin f a b, row =>
+    (∀ en, L.bin f = some en → (en.onDbl = true → (a.eval row).dbl = true ∧ (b.eval row).dbl = true) →
+      (en.tmpl.evalP p [a.eval row, b.eval row]).Agree
+        (Profile.reference.bin f (a.eval row) (b.eval row))) ∧
+      L.ExactRow a row ∧ L.ExactRow b row
+  | .ifThen c t e, row => L.ExactRow c row ∧ L.ExactRow t row ∧ L.ExactRow e row
+  | .hof _ l b, row => L.ExactRow l row ∧ L.exactOn b = true
+
+theorem Lowering.exactRow_of_exactOn {p : Profile} {L : Lowering p} :
+    ∀ {e : Expr}, L.exactOn e = true → ∀ row, L.ExactRow e row
+  | .lit _, _, _ | .field _, _, _ => trivial
+  | .un _ _, h, row => by
+    simp only [exactOn, Bool.and_eq_true] at h; exact ⟨h.1, exactRow_of_exactOn h.2 row⟩
+  | .bin _ _ _, h, row => by
+    simp only [exactOn, Bool.and_eq_true] at h
+    exact ⟨fun en hen hd => en.agree_exact (by simpa [hen] using h.1.1) _ _ hd,
+      exactRow_of_exactOn h.1.2 row, exactRow_of_exactOn h.2 row⟩
+  | .ifThen _ _ _, h, row => by
+    simp only [exactOn, Bool.and_eq_true] at h
+    exact ⟨exactRow_of_exactOn h.1.1 row, exactRow_of_exactOn h.1.2 row, exactRow_of_exactOn h.2 row⟩
+  | .hof _ _ _, h, row => by
+    simp only [exactOn, Bool.and_eq_true] at h; exact ⟨exactRow_of_exactOn h.1 row, h.2⟩
+
 /-! ## Guards
 
 A template's **guards** are its outer chain of `CASE WHEN c THEN raise(m) ELSE …`:
@@ -667,7 +697,7 @@ theorem Lowering.lowerWith_correct {p : Profile} (L : Lowering p) {keep : String
     (hG : L.GuardsFor keep) :
     ∀ (e t : Expr), L.lowerWith keep e = some t → ∀ row : Row,
       (∀ q ∈ e.issues row, q.1.assumed = true ∨ keep q.1.name = true) →
-      L.exactOn e = true → L.ArgsOk e row →
+      L.ExactRow e row → L.ArgsOk e row →
       Outcome.Agree (t.evalP p row) (e.evalP Profile.reference row)
   | .lit _, t, h, _, _, _, _ => by
     simp only [lowerWith, Option.some.injEq] at h; subst h; exact Outcome.agree_refl _
@@ -676,7 +706,8 @@ theorem Lowering.lowerWith_correct {p : Profile} (L : Lowering p) {keep : String
   | .un f a, t, h, row, hk, hX, hD => by
     simp only [lowerWith, bind, Option.bind_eq_some_iff, Option.some.injEq] at h
     obtain ⟨en, hen, a', ha, rfl⟩ := h
-    obtain ⟨hex, hXa⟩ := exactOn_un hen hX
+    obtain ⟨hex, hXa⟩ := hX
+    have hex : en.exact = true := by simpa [hen] using hex
     obtain ⟨hDa, hdbl⟩ := argsOk_un hen hD
     have iha := L.lowerWith_correct hG a a' ha row (fun q hq => hk q (by simp [Expr.issues, hq])) hXa hDa
     cases hx : a'.evalP p row with
@@ -707,7 +738,7 @@ theorem Lowering.lowerWith_correct {p : Profile} (L : Lowering p) {keep : String
   | .bin f a b, t, h, row, hk, hX, hD => by
     simp only [lowerWith, bind, Option.bind_eq_some_iff, Option.some.injEq] at h
     obtain ⟨en, hen, a', ha, b', hb, rfl⟩ := h
-    obtain ⟨hex, hXa, hXb⟩ := exactOn_bin hen hX
+    obtain ⟨hXf, hXa, hXb⟩ := hX
     obtain ⟨hDa, hDb, hdbl⟩ := argsOk_bin hen hD
     have iha := L.lowerWith_correct hG a a' ha row (fun q hq => hk q (by simp [Expr.issues, hq])) hXa hDa
     have ihb := L.lowerWith_correct hG b b' hb row (fun q hq => hk q (by simp [Expr.issues, hq])) hXb hDb
@@ -751,7 +782,7 @@ theorem Lowering.lowerWith_correct {p : Profile} (L : Lowering p) {keep : String
             have hxe : x = a.eval row := Expr.evalP_reference_ok h'
             have hye : y = b.eval row := Expr.evalP_reference_ok h''
             refine Expr.keepGuards_agree (fun k hik => ?_) _ ((hG.2 f en hen).2 x y)
-              (en.agree_exact hex x y fun ho => hxe ▸ hye ▸ hdbl ho)
+              (by rw [hxe, hye]; exact hXf en hen hdbl)
             rcases hk (k, .bin f a b) (by simp [Expr.issues, ← hxe, ← hye, BinFn.issueAll, hik])
               with ha | hn
             · rw [Issue.not_assumed_of_bin hik] at ha; exact absurd ha (by decide)
@@ -759,10 +790,10 @@ theorem Lowering.lowerWith_correct {p : Profile} (L : Lowering p) {keep : String
   | .ifThen c t' e, t, h, row, hk, hX, hD => by
     simp only [lowerWith, bind, Option.bind_eq_some_iff, Option.some.injEq] at h
     obtain ⟨c', hc, t'', ht, e', he, rfl⟩ := h
-    simp only [exactOn, Bool.and_eq_true] at hX
+    obtain ⟨hXc, hXt, hXe⟩ := hX
     obtain ⟨hDc, hDt, hDe⟩ := argsOk_ifThen hD
     have ihc := L.lowerWith_correct hG c c' hc row (fun q hq => hk q (by simp [Expr.issues, hq]))
-      hX.1.1 hDc
+      hXc hDc
     simp only [Expr.evalP]
     cases hr : c.evalP Profile.reference row with
     | error k =>
@@ -781,14 +812,13 @@ theorem Lowering.lowerWith_correct {p : Profile} (L : Lowering p) {keep : String
         cases hct : v'.isTrue
         · simp only [Bool.false_eq_true, ↓reduceIte]
           exact L.lowerWith_correct hG e e' he row (fun q hq =>
-            hk q (by simp [Expr.issues, ← hv, hct, hq])) hX.2 hDe
+            hk q (by simp [Expr.issues, ← hv, hct, hq])) hXe hDe
         · simp only [↓reduceIte]
           exact L.lowerWith_correct hG t' t'' ht row (fun q hq =>
-            hk q (by simp [Expr.issues, ← hv, hct, hq])) hX.1.2 hDt
+            hk q (by simp [Expr.issues, ← hv, hct, hq])) hXt hDt
   | .hof f l b, t, h, row, hk, hX, hD => by
     simp only [lowerWith, bind, Option.bind_eq_some_iff, Option.some.injEq] at h
     obtain ⟨l', hl, b', hb, rfl⟩ := h
-    simp only [exactOn, Bool.and_eq_true] at hX
     obtain ⟨hDl, hDb⟩ := argsOk_hof hD
     have ihl := L.lowerWith_correct hG l l' hl row (fun q hq => hk q (by simp [Expr.issues, hq]))
       hX.1 hDl
@@ -810,12 +840,19 @@ theorem Lowering.lowerWith_correct {p : Profile} (L : Lowering p) {keep : String
         exact HoFn.applyP_agree f v' fun x hx => L.lowerWith_correct hG b b' hb (x :: row)
           (fun q hq => hk q (by
             simp only [Expr.issues, List.mem_append, List.mem_flatMap]
-            exact .inr ⟨x, hv ▸ hx, hq⟩)) hX.2 (hDb x (hv ▸ hx))
+            exact .inr ⟨x, hv ▸ hx, hq⟩)) (exactRow_of_exactOn hX.2 _) (hDb x (hv ▸ hx))
 
 /-- **A lowered expression has the reference's outcome** under the engine's
 profile: the same value, or an error, where every entry it uses is exact. -/
 theorem Lowering.lower_correct {p : Profile} (L : Lowering p) (e t : Expr) (h : L.lower e = some t)
     (row : Row) (hX : L.exactOn e = true) (hD : L.ArgsOk e row) :
+    Outcome.Agree (t.evalP p row) (e.evalP Profile.reference row) :=
+  L.lowerWith_correct L.guardsFor_all e t h row (fun _ _ => .inr rfl) (exactRow_of_exactOn hX row) hD
+
+/-- `Lowering.lower_correct` at one row (ruling 296): every entry the expression uses agrees
+with the reference on the values its arguments take there (`Lowering.ExactRow`). -/
+theorem Lowering.lower_correct_row {p : Profile} (L : Lowering p) (e t : Expr)
+    (h : L.lower e = some t) (row : Row) (hX : L.ExactRow e row) (hD : L.ArgsOk e row) :
     Outcome.Agree (t.evalP p row) (e.evalP Profile.reference row) :=
   L.lowerWith_correct L.guardsFor_all e t h row (fun _ _ => .inr rfl) hX hD
 
@@ -1013,7 +1050,7 @@ theorem Lowering.lowerEWith_exactAt {p : Profile} {L : Lowering p} (hL : L.Total
   obtain ⟨t, ht⟩ := Option.isSome_iff_exists.mp (lowerWith_isSome hL keep e)
   simp only [lowerEWith, ht, Option.getD_some]
   intro v hv
-  have hag := L.lowerWith_correct hG e t ht row hk hX hD
+  have hag := L.lowerWith_correct hG e t ht row hk (exactRow_of_exactOn hX row) hD
   rw [hv] at hag
   cases hr : e.evalP Profile.reference row with
   | error k => rw [hr] at hag; simp [Outcome.Agree] at hag
@@ -1295,81 +1332,6 @@ theorem Lowering.lowerRelWith_mayIssues_sound {p : Profile} {L : Lowering p} (hL
     have := List.all_eq_true.mp hm q (Rel.mayIssues_sound hcat hA hF hT hwf hsmall q hq)
     simpa only [Bool.or_eq_true] using this) h
 
-/-! ## `round` and `ceil` without IEEE's `-0.0` (`round_zero_sign`)
-
-DuckDB and Polars give IEEE's `-0.0` for a negative double that rounds to
-zero, where the reference gives `0.0`: one template, proved once for any
-profile whose comparisons and `AND` are the reference's. -/
-
-/-- `CASE WHEN x < 0 AND f(x) = 0 THEN 0.0 ELSE f(x) END`: `round` or `ceil`
-on an engine that gives IEEE's `-0.0` for a negative value that rounds to zero,
-where the reference gives `0.0` (`round_zero_sign`). -/
-def Lowering.zeroTemplate (f : UnFn) : Expr :=
-  .ifThen (.bin .and (.bin .lt (.field 0) (.lit (.float 0)))
-      (.bin .eq (.un f (.field 0)) (.lit (.float 0))))
-    (.lit (.float 0)) (.un f (.field 0))
-
-def Lowering.froundTemplate : Expr := Lowering.zeroTemplate .fround
-def Lowering.fceilTemplate : Expr := Lowering.zeroTemplate .fceil
-def Lowering.froundEvenTemplate : Expr := Lowering.zeroTemplate .froundEven
-/-- `round(x, d)`: `0.0` for a negative value that rounds to zero (ruling 292). -/
-def Lowering.froundToTemplate (d : Int) : Expr := Lowering.zeroTemplate (.froundTo d)
-
-omit [Boxes.Ambient] in
-/-- The templates read their argument, for the entries' strictness. -/
-theorem Lowering.froundTemplate_must : 0 ∈ Lowering.froundTemplate.must := by
-  simp [Expr.must, Lowering.froundTemplate, Lowering.zeroTemplate]
-
-omit [Boxes.Ambient] in
-theorem Lowering.froundEvenTemplate_must : 0 ∈ Lowering.froundEvenTemplate.must := by
-  simp [Expr.must, Lowering.froundEvenTemplate, Lowering.zeroTemplate]
-
-omit [Boxes.Ambient] in
-theorem Lowering.froundToTemplate_must (d : Int) : 0 ∈ (Lowering.froundToTemplate d).must := by
-  simp [Expr.must, Lowering.froundToTemplate, Lowering.zeroTemplate]
-
-omit [Boxes.Ambient] in
-theorem Lowering.fceilTemplate_must : 0 ∈ Lowering.fceilTemplate.must := by
-  simp [Expr.must, Lowering.fceilTemplate, Lowering.zeroTemplate]
-
-/-- `zeroTemplate f` agrees with the reference on a double, under a profile
-whose `<`, `=` and `AND` are the reference's and whose `f` is a rounding `g`
-of the codes, `-0.0` below zero: `-0.0` and the negative NaN stay, and a
-canonical code rounds to a canonical one. -/
-theorem Lowering.zeroTemplate_float {p : Profile} {f : UnFn} {g : Int → Int}
-    (hlt : ∀ x y, p.bin .lt x y = .ok (BinFn.apply .lt x y))
-    (heq : ∀ x y, p.bin .eq x y = .ok (BinFn.apply .eq x y))
-    (hand : ∀ x y, p.bin .and x y = .ok (and3 x y))
-    (hun : ∀ c, p.un f (.float c) =
-      (if c < 0 ∧ g c = 0 then some (Except.ok (.float FloatCode.negZero)) else none).getD
-        (.ok (.float (g c))))
-    (href : ∀ c, Profile.reference.un f (.float c) = .ok (.float (g c)))
-    (hz : g FloatCode.negZero = FloatCode.negZero) (hn : g FloatCode.negNan = FloatCode.negNan)
-    (hcan : ∀ c, FloatCode.canon c = c → FloatCode.canon (g c) = g c) (c : Int) :
-    ((Lowering.zeroTemplate f).evalP p [.float c]).Agree
-      (Profile.reference.un f (.float c)) := by
-  have hlt' : ∀ a b : Int, BinFn.apply .lt (.float a) (.float b) =
-      .bool (decide (FloatCode.canon a < FloatCode.canon b)) := fun _ _ => rfl
-  have heq' : ∀ a b : Int, BinFn.apply .eq (.float a) (.float b) =
-      .bool (FloatCode.canon a == FloatCode.canon b) := fun _ _ => rfl
-  have hZ := FloatCode.negZero_eq'; have hY := FloatCode.negNan_eq'
-  have hq : FloatCode.nan = 2 * (FloatCode.maxMag : Int) + 5 := fp64.nan_eq
-  simp only [Lowering.zeroTemplate, Expr.evalP, List.getD_cons_zero, Outcome.ok_bind,
-    hlt, heq, hand, hun, href, hlt']
-  rcases FloatCode.canon_cases c with ⟨rfl, h0⟩ | ⟨rfl, h0⟩ | h0
-  · have : ¬ (FloatCode.negZero = 0) := by omega
-    simp [Outcome.ok_bind, heq', this, h0, hz, FloatCode.canon_zero, and3, Value.isTrue,
-      Outcome.Agree]
-  · have : ¬ (FloatCode.negNan = 0) := by omega
-    have hn1 : ¬ (FloatCode.nan < 0) := by omega
-    simp [Outcome.ok_bind, heq', this, hn1, h0, hn, FloatCode.canon_zero, and3,
-      Value.isTrue, Outcome.Agree]
-  · have hr := hcan c h0
-    have hb : (g c == 0) = decide (g c = 0) := rfl
-    by_cases hneg : c < 0 <;> by_cases hr0 : g c = 0 <;>
-      simp [Outcome.ok_bind, heq', h0, hr, hneg, hr0, hb, FloatCode.canon_zero,
-        FloatCode.canon_negZero', and3, Value.isTrue, Outcome.Agree]
-
 /-! ## `sverify_split_first`'s entry (ruling 286, ruling 290)
 
 Polars's `str.split(t).list.first()` and DuckDB's `split_part(s, t, 1)` are the
@@ -1472,58 +1434,5 @@ theorem Lowering.splitFirst_agree_of {p : Profile} (hp : Lowering.SplitOps p) (x
   all_goals first
     | rfl
     | (rename_i s t; by_cases ht : t = "" <;> simp [ht, Text.splitFirst])
-
-/-- `CASE WHEN x < 0 THEN f(x) + 0.0 ELSE f(x) END`: `f(x)` once per row, with IEEE's
-`-0.0 + 0.0 = +0.0` making the zero of a negative value that rounds to zero `0.0`, and
-`-0.0` itself, not below zero, kept (ruling 292). -/
-def Lowering.addZeroTemplate (f : UnFn) : Expr :=
-  .ifThen (.bin .lt (.field 0) (.lit (.float 0)))
-    (.bin .fadd (.un f (.field 0)) (.lit (.float 0))) (.un f (.field 0))
-
-/-- `round(x, d)` as `addZeroTemplate` writes it (ruling 292). -/
-def Lowering.froundToAddTemplate (d : Int) : Expr := Lowering.addZeroTemplate (.froundTo d)
-
-omit [Boxes.Ambient] in
-theorem Lowering.froundToAddTemplate_must (d : Int) : 0 ∈ (Lowering.froundToAddTemplate d).must := by
-  simp [Expr.must, Lowering.froundToAddTemplate, Lowering.addZeroTemplate]
-
-/-- `addZeroTemplate f` agrees with the reference on a double, under a profile whose `<`
-and `+ 0.0` are the reference's and whose `f` is a rounding `g` of the codes, `-0.0` below
-zero, as `zeroTemplate_float` asks, with `g` closed on doubles and giving `-0.0` and the
-negative NaN only for themselves. -/
-theorem Lowering.addZeroTemplate_float {p : Profile} {f : UnFn} {g : Int → Int}
-    (hlt : ∀ x y, p.bin .lt x y = .ok (BinFn.apply .lt x y))
-    (hadd : ∀ v, p.bin .fadd (.float v) (.float 0) = .ok (.float (FloatCode.fadd v 0)))
-    (hun : ∀ c, p.un f (.float c) =
-      (if c < 0 ∧ g c = 0 then some (Except.ok (.float FloatCode.negZero)) else none).getD
-        (.ok (.float (g c))))
-    (href : ∀ c, Profile.reference.un f (.float c) = .ok (.float (g c)))
-    (hz : g FloatCode.negZero = FloatCode.negZero) (hn : g FloatCode.negNan = FloatCode.negNan)
-    (hdbl : ∀ c, FloatCode.Dbl (g c)) (hnz : ∀ c, c ≠ FloatCode.negZero → g c ≠ FloatCode.negZero)
-    (hnn : ∀ c, c ≠ FloatCode.negNan → g c ≠ FloatCode.negNan) (c : Int) :
-    ((Lowering.addZeroTemplate f).evalP p [.float c]).Agree (Profile.reference.un f (.float c)) := by
-  have hlt' : ∀ a b : Int, BinFn.apply .lt (.float a) (.float b) =
-      .bool (decide (FloatCode.canon a < FloatCode.canon b)) := fun _ _ => rfl
-  have hZ := FloatCode.negZero_eq'; have hY := FloatCode.negNan_eq'
-  have hq : FloatCode.nan = 2 * (FloatCode.maxMag : Int) + 5 := fp64.nan_eq
-  simp only [Lowering.addZeroTemplate, Expr.evalP, List.getD_cons_zero, Outcome.ok_bind, hlt, hlt',
-    href]
-  have hz0 : FloatCode.negZero ≠ 0 := by omega
-  have hn0 : FloatCode.negNan ≠ 0 := by omega
-  rcases FloatCode.canon_cases c with ⟨rfl, h0⟩ | ⟨rfl, h0⟩ | h0
-  · simp [h0, FloatCode.canon_zero, Value.isTrue, hun, hz, hz0, Outcome.Agree]
-  · have hn1 : ¬ (FloatCode.nan < 0) := by omega
-    simp [h0, hn1, FloatCode.canon_zero, Value.isTrue, hun, hn, hn0, Outcome.Agree]
-  · have hc1 : c ≠ FloatCode.negZero := fun h => by
-      subst h; rw [FloatCode.canon_negZero'] at h0; omega
-    have hc2 : c ≠ FloatCode.negNan := fun h => by
-      subst h; rw [FloatCode.canon_negNan'] at h0; omega
-    by_cases hneg : c < 0
-    · by_cases hr0 : g c = 0
-      · simp [h0, hneg, hr0, FloatCode.canon_zero, Value.isTrue, hun, Outcome.ok_bind, hadd,
-          FloatCode.fadd_negZero_zero, Outcome.Agree]
-      · simp [h0, hneg, hr0, FloatCode.canon_zero, Value.isTrue, hun, Outcome.ok_bind, hadd,
-          FloatCode.fadd_zero_of_dbl (hdbl c) (hnz c hc1) (hnn c hc2), Outcome.Agree]
-    · simp [h0, hneg, FloatCode.canon_zero, Value.isTrue, hun, Outcome.Agree]
 
 end Substrait

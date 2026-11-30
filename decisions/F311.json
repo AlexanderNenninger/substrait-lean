@@ -1,0 +1,16 @@
+{
+  "id": "F311",
+  "date": "2026-11-29",
+  "decided_by": "fable",
+  "scope": "reference-semantics",
+  "status": "in-force",
+  "summary": "The core's overflow scope at a `SUM` follows `Measure.sumOk` (the SUM's type, not 64 bits), with `Measure.sumDigits` and `Measure.sumOk` moved into core, one lemma tying scope to `sumOk`, and a Polars fact for decimal `SUM` recorded or cited; Polars's table stays as it is.",
+  "issues": [
+    2545
+  ],
+  "amends": [
+    "F309"
+  ],
+  "source": "fable-ruling-311-decimal-sum-overflow-scope.md",
+  "note": "Until the PR lands, D1 absorbs integer `SUM` overflow only. If the parser does not wrap a decimal column in its decimal cast, the TPC-H plans are not helped and the matter comes back to the advisor. No D-number."
+}

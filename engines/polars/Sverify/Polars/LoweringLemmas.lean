@@ -10,8 +10,7 @@ Each template calls Polars's `//` or `%` only on operands of one sign, where
 floored and truncated agree, and handles operands of opposite signs with
 exact arithmetic (`dadd`, `dsub`, the 128-bit integers of decimals), so no
 step raises where the reference gives a value, on integers of any width.
-`round` and `ceil` are `Lowering.froundTemplate` and `fceilTemplate`
-(`Polars.fround_agree`, `Polars.fceil_agree`). A decimal cast to a smaller
+`round` and `ceil` are Polars's own, IEEE's zero included (D75). A decimal cast to a smaller
 scale, which rounds half to even on Polars, is `Polars.droundAwayT`, the
 reference's half away from zero from Polars's truncation (`Polars.droundEntry`,
 ruling 278's addendum). `>>` and `<<`, which Polars lacks, are `Polars.shrTemplate`, the floor
@@ -508,22 +507,23 @@ def droundEntry (k : Nat) : UnEntry Profile.polars (.dround k) :=
   .ofAgree (droundAwayT k) (by simp [droundAwayT, Expr.must]) (dround_agree k)
 
 /-- The digits `round(x, d)` is generated for on Polars: from 0 to 22
-(polars-round, polars-round-digits). Polars rounds to no negative digits, and
-from `d = 23` its multiplier can differ from the reference's `10^d`, which
-moves the rounding. -/
+(polars-round, polars-round-digits). Polars rounds to no negative digits. Up to 22,
+`10^d` is an exact double, so Polars's `powi` and the reference's `pow` agree; from
+`d = 23` they can differ, depending on the platform, which moves the rounding. -/
 def roundDigitsMax : Int := 22
+
+/-- Polars's own `round(x, d)` is the reference's, IEEE's zero included (polars-round's
+probes, M1, D75). -/
+theorem froundTo_native (d : Int) (x : Value) :
+    (Profile.polars.un (.froundTo d) x).Agree (Profile.reference.un (.froundTo d) x) := by
+  simp only [Profile.polars, UnFn.polarsTmpl]; exact Outcome.agree_refl _
 
 /-- **Polars's entry for `round(x, d)`**, hand-built and partial (ruling 282,
 #2586): for `0 ≤ d ≤ 22`, Polars's own `round(d, mode=…)`, rendered with the
-mode `Polars.asks` states, whose value `Profile.polars` states is the reference's
-but for IEEE's `-0.0` (polars-round's probes, M1), through `Lowering.zeroTemplate`
-(`Polars.froundTo_agree`, ruling 292); for any other `d`, none, so the lowering
-refuses the plan before it runs. -/
+mode `Polars.asks` states (`Polars.froundTo_native`); for any other `d`, none, so the
+lowering refuses the plan before it runs. -/
 def froundToEntry (d : Int) : Option (UnEntry Profile.polars (.froundTo d)) :=
-  if h : 0 ≤ d ∧ d ≤ roundDigitsMax then
-    some (.ofAgree (Lowering.froundToTemplate d) (Lowering.froundToTemplate_must d)
-      (Polars.froundTo_agree (by omega : -308 ≤ d)))
-  else none
+  if 0 ≤ d ∧ d ≤ roundDigitsMax then some (.native (.froundTo d) (froundTo_native d)) else none
 
 -- The range, at its ends and just past them.
 #guard letI := Boxes.Ambient.none; (froundToEntry 0).isSome && (froundToEntry 22).isSome
@@ -1260,6 +1260,99 @@ theorem dmul_bound {x y v : Value} {i j : Int} (hx : x.unscaled? = some i)
   · simp only [Bool.not_eq_true] at hg
     simp only [hg, Bool.not_false, ↓reduceIte, polars_raise_ok] at h
     cases h
+
+/-! ### Where the guard holds (ruling 296)
+
+The converse of `dmul_bound`: the guard is exactly `|i · j| ≤ 2¹²⁶ - 1`, so the template
+gives the reference's product wherever the product is within it (`dmul_agree_of_bound`). -/
+
+/-- `dmulWide` of a `b` within 64 bits is false. -/
+theorem dmulWide_small {ea eb : Expr} {row : Row} {b : Int}
+    (hb : eb.evalP Profile.polars row = .ok (.int b)) (hs : -2 ^ 63 < b ∧ b < 2 ^ 63) :
+    (dmulWide ea eb).evalP Profile.polars row = .ok (.bool false) := by
+  simp only [dmulWide, Expr.evalP, dmulSmall_eval hb, Outcome.ok_bind, polars_not_ok, isTrue_bool,
+    decide_eq_true hs.1, decide_eq_true hs.2, Bool.and_self, Bool.not_true, Bool.false_eq_true,
+    ↓reduceIte]
+
+omit [Boxes.Ambient] in
+/-- `N / b`, for `2⁶³ ≤ b` and `0 ≤ N < 2¹²⁶`, is within 64 bits. -/
+theorem wide_quot_inI64 {N b : Int} (hN : 0 ≤ N ∧ N < 2 ^ 126) (hb : 2 ^ 63 ≤ b) :
+    inI64 (N / b) = true := by
+  have hq0 : 0 ≤ N / b := Int.ediv_nonneg hN.1 (by omega)
+  have hqb : N / b * b ≤ N := Int.ediv_mul_le N (by omega)
+  have hm : N / b * 2 ^ 63 ≤ N / b * b := Int.mul_le_mul_of_nonneg_left hb hq0
+  rw [inI64_iff]; omega
+
+/-- **`dmulWide a b` holds of a wide `b`** where `|a · b| ≤ 2¹²⁶ - 1`: the quotient
+`(2¹²⁶ - 1) // |b|` is within 64 bits, and `a` within it. -/
+theorem dmulWide_wide {ea eb : Expr} {row : Row} {a b : Int}
+    (ha : ea.evalP Profile.polars row = .ok (.int a)) (hb : eb.evalP Profile.polars row = .ok (.int b))
+    (hw : b ≤ -2 ^ 63 ∨ 2 ^ 63 ≤ b) (hab : -(2 ^ 126 - 1) ≤ a * b ∧ a * b ≤ 2 ^ 126 - 1) :
+    (dmulWide ea eb).evalP Profile.polars row = .ok (.bool true) := by
+  have hs : (decide (-2 ^ 63 < b) && decide (b < 2 ^ 63)) = false := by
+    rcases hw with h | h <;> simp <;> omega
+  simp only [dmulWide, Expr.evalP, dmulSmall_eval hb, hs, Outcome.ok_bind, polars_not_ok,
+    isTrue_bool, Bool.not_false, ↓reduceIte, dmulQuot, ha, hb, polars_lt_ok, apply_lt_int]
+  by_cases hp : 0 < b
+  · have hq := wide_quot_inI64 (N := 2 ^ 126 - 1) (by omega) (by omega : 2 ^ 63 ≤ b)
+    rw [← Int.tdiv_eq_ediv_of_nonneg (by omega)] at hq
+    simp only [decide_eq_true hp, ↓reduceIte]
+    rw [polars_idiv_same (by omega) (by omega), ref_idiv_eq _ _ (by omega), ite_eq_left_iff.mpr (absurd hq)]
+    simp only [Outcome.ok_bind, apply_lt_int, polars_dsub_ok, apply_dsub_int, polars_and_ok,
+      and3_bool, Int.zero_sub, Int.tdiv_eq_ediv_of_nonneg (by omega : (0 : Int) ≤ 2 ^ 126 - 1)]
+    have h1 : a ≤ 85070591730234615865843651857942052863 / b := Int.le_ediv_of_mul_le hp (by omega)
+    have h2 : -a ≤ 85070591730234615865843651857942052863 / b :=
+      Int.le_ediv_of_mul_le hp (by rw [Int.neg_mul]; omega)
+    simp only [Except.ok.injEq, Value.bool.injEq]
+    simp
+    omega
+  · have hn : 0 < -b := by omega
+    have hq := wide_quot_inI64 (N := 2 ^ 126 - 1) (by omega) (by omega : 2 ^ 63 ≤ -b)
+    rw [← Int.tdiv_eq_ediv_of_nonneg (by omega), Int.tdiv_neg, ← Int.neg_tdiv] at hq
+    simp only [decide_eq_false hp, Bool.false_eq_true, ↓reduceIte]
+    rw [polars_idiv_same (by omega) (by omega), ref_idiv_eq _ _ (by omega), ite_eq_left_iff.mpr (absurd hq)]
+    simp only [Outcome.ok_bind, apply_lt_int, polars_dsub_ok, apply_dsub_int, polars_and_ok,
+      and3_bool, Int.zero_sub]
+    rw [Int.neg_tdiv, ← Int.tdiv_neg, Int.tdiv_eq_ediv_of_nonneg (by omega)]
+    have h1 : -a ≤ 85070591730234615865843651857942052863 / -b :=
+      Int.le_ediv_of_mul_le hn (by rw [Int.neg_mul_neg]; omega)
+    have h2 : a ≤ 85070591730234615865843651857942052863 / -b :=
+      Int.le_ediv_of_mul_le hn (by rw [Int.mul_neg]; omega)
+    have hd : (85070591730234615865843651857942052863 : Int) / b =
+        -(85070591730234615865843651857942052863 / -b) := by rw [Int.ediv_neg, Int.neg_neg]
+    simp only [Except.ok.injEq, Value.bool.injEq]
+    simp
+    omega
+
+
+/-- **The template is the reference's product where `|i · j| ≤ 2¹²⁶ - 1`**: the guard holds
+there (`dmulWide_wide`, `small_bound`'s cases), so the template does not raise. -/
+theorem dmul_agree_of_bound {x y : Value} {i j : Int} (hx : x.unscaled? = some i)
+    (hy : y.unscaled? = some j) (hb : -(2 ^ 126 - 1) ≤ i * j ∧ i * j ≤ 2 ^ 126 - 1) :
+    (dmulTemplate.evalP Profile.polars [x, y]).Agree (Profile.reference.bin .dmul x y) := by
+  have h0 : (dmulArg 0).evalP Profile.polars [x, y] = .ok (.int i) := dmulArg_eval (by simpa using hx)
+  have h1 : (dmulArg 1).evalP Profile.polars [x, y] = .ok (.int j) := dmulArg_eval (by simpa using hy)
+  have hfit : dmulFits.evalP Profile.polars [x, y] = .ok (.bool true) := by
+    simp only [dmulFits, Expr.evalP, dmulSmall_eval h0, dmulSmall_eval h1, Outcome.ok_bind,
+      polars_and_ok, and3_bool]
+    by_cases hj : -2 ^ 63 < j ∧ j < 2 ^ 63
+    · rw [dmulWide_small h1 hj]
+      by_cases hi : -2 ^ 63 < i ∧ i < 2 ^ 63
+      · rw [dmulWide_small h0 hi]
+        simp [bind, Except.bind, polars_or_ok, or3_bool]
+        omega
+      · rw [dmulWide_wide h1 h0 (by omega) (by rw [Int.mul_comm]; exact hb)]
+        simp [bind, Except.bind, polars_or_ok, or3_bool]
+    · rw [dmulWide_wide h0 h1 (by omega) hb]
+      rcases dmulWide_eval h1 h0 with ⟨k, e2⟩ | ⟨w2, e2, -⟩
+      · by_cases hi : -2 ^ 63 < i ∧ i < 2 ^ 63
+        · rw [dmulWide_small h0 hi] at e2; cases e2
+        · rw [dmulWide_wide h1 h0 (by omega) (by rw [Int.mul_comm]; exact hb)] at e2; cases e2
+      · simp [e2, bind, Except.bind, polars_or_ok, or3_bool]
+  simp only [dmulTemplate, Expr.evalP, hfit, Outcome.ok_bind, polars_not_ok, isTrue_bool,
+    Bool.not_true, Bool.false_eq_true, ↓reduceIte, List.getD_cons_zero, List.getD_cons_succ,
+    polars_dmul]
+  exact Outcome.agree_refl _
 
 /-- **Polars's entry for `dmul`**, hand-built and one-sided (`exact = false`,
 ruling 282): the product where the guard holds, the reference's, and an

@@ -5,8 +5,8 @@ engine. The optimizations the checker could justify with a proof rank by
 what engines cannot already do, and two of them are implemented and public:
 
 - guard elimination: `analysis/Sverify/Analysis/Guards.lean`, `Report._guard_free`,
-  and `guards=False` in `sverify.engines.plan.to_sql` (and in
-  `sverify_polars.engine.run` and `duckdb_engine.run`);
+  and `Report.run`, which drops the checks on a run that checked the
+  preconditions on the same data first;
 - sharded evaluation: `analysis/Sverify/Analysis/Partition.lean`,
   `substrait-check --shard` and `sverify.engines.run_sharded`
   (`sverify.partition`).
@@ -39,7 +39,7 @@ The checker knows three things:
 
 | Rank | Candidate | Why engines cannot do it | Status |
 |---|---|---|---|
-| 1 | Guard elimination | The checks are ours. An engine cannot know that a `CASE WHEN b = 0 THEN error(…)` never fires. | Public, proved: `to_sql(…, guards=False)`, for a plan whose report's internal `_guard_free` holds |
+| 1 | Guard elimination | The checks are ours. An engine cannot know that a `CASE WHEN b = 0 THEN error(…)` never fires. | Public, proved: `Report.run` drops the checks of a plan whose report's internal `_guard_free` holds, after checking the preconditions on its data |
 | 2 | Constraint-based rewrites | Snowflake, BigQuery and Spark/Databricks keep PK/FK/UNIQUE as unenforced metadata. Snowflake and Databricks use it only when the user asserts `RELY`, BigQuery whenever it is declared, and the result is then silently wrong if the data disagrees. Our contracts are checked or proved. | `analysis/Sverify/Analysis/Semantic.lean`: DISTINCT elimination, implied filters, outer to inner joins, join elimination, GROUP BY through FDs, eager aggregation |
 | 3 | Sharded evaluation with exact semantics | Engines parallelise only inside one engine. Splitting work across engine instances, files or systems needs a proof that the plan commutes with the split, and the 64-bit and float catches below. | Public, proved, including split keys: `sverify.engines.run_sharded` |
 | 4 | Proved partition and file pruning | Engines prune from statistics they trust. We can prune from predicates implied by contracts, which engines do not infer, and prove pruning sound against how statistics are defined (truncated strings, NaN, NULL counts). | Proved, [section 4](#4-partition-and-file-pruning) |
@@ -98,13 +98,15 @@ stated against `HasIssue`, so it does not cover them. Strengthening
 `HasIssue` to cover every evaluated row is open
 ([issue #83](https://github.com/AlexanderNenninger/substrait-lean/issues/83)).
 
-Wiring. `Report._guard_free`. `to_sql(plan, dialect, guards=False)` drops
+Wiring. `Report._guard_free`. The writer's `guards=False`
+(`sverify.sql.core.to_sql`, internal) drops
 the division-by-zero `CASE`s, the `date_trunc` range check, Snowflake's
 row-level `IFF` range checks and its `CAST(double AS BIGINT)` check. It keeps
 `MIN % -1 = 0`, which belongs to the semantics, and every `SUM` check.
-`sverify_polars.engine.run(…, guards=False)` skips the per-operator `guard`. Only pass
-`guards=False` for a `guard_free` plan, on data that meets its preconditions.
-`to_sql(written_plan(report.internal_plan), dialect, unchecked=report._unchecked)`
+`sverify_polars.engine.run(…, guards=False)` skips the per-operator `guard`. Only
+`Report.run` passes them, for a `guard_free` plan, after checking the preconditions
+on the data it runs (ruling 322). The public `sverify.engines.plan.to_sql` takes
+neither, and writes every check. The writer's `unchecked=report._unchecked`
 drops the checks of the
 expressions `unchecked` lists, the check against `±∞` included, and keeps the
 others, and every aggregate's own. A marked expression meets no issue on data

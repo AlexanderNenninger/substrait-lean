@@ -39,17 +39,17 @@ the tables only. The shim count per engine is D9's measure of few shims.
 
 | Engine | Version | Sound by | Under | Shims | native | observed | observed (tolerance) | precondition | refused | not characterized | Refused functions |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| DuckDB | 2.0.0 | `Engine.duckdb_sound` | `Engine.NoRaiseSide` | 10 | 28 | 1 | 4 | 6 | 0 | 15 | 0 |
-| Polars | 2.1.0 | `Engine.polars_sound` | `Engine.PolarsSide` | 15 | 16 | 1 | 6 | 10 | 2 | 17 | 7 |
-| Spark | 4.3.0 | `Engine.spark_sound` | `Engine.SparkSide` | 6 | 31 | 1 | 7 | 5 | 5 | 16 | 0 |
+| DuckDB | 2.0.0 | `Engine.duckdb_sound` | `Engine.NoRaiseSide` | 9 | 29 | 1 | 4 | 6 | 0 | 15 | 0 |
+| Polars | 2.1.0 | `Engine.polars_sound` | `Engine.PolarsSide` | 13 | 21 | 1 | 6 | 10 | 2 | 17 | 5 |
+| Spark | 4.3.0 | `Engine.spark_sound` | `Engine.SparkSide` | 6 | 32 | 1 | 7 | 5 | 5 | 16 | 0 |
 
 Rows per evidence level:
 
 | Engine | proof | fuzz | probe | engine_test | source | docs | missing |
 |---|---|---|---|---|---|---|---|
-| DuckDB | 27 | 1 | 20 | 2 | 0 | 0 | 15 |
-| Polars | 42 | 0 | 12 | 0 | 0 | 0 | 17 |
-| Spark | 38 | 8 | 9 | 0 | 0 | 0 | 16 |
+| DuckDB | 27 | 1 | 22 | 0 | 0 | 0 | 15 |
+| Polars | 40 | 1 | 14 | 0 | 0 | 0 | 17 |
+| Spark | 38 | 9 | 9 | 0 | 0 | 0 | 16 |
 
 ## Shims
 
@@ -58,7 +58,6 @@ Rows per evidence level:
 | DuckDB | `integer power as checked products` | expression | int.pow: `on_domain_error`, int.pow: `overflow` |
 | DuckDB | `MIN % -1 written out` | expression | `min_mod_neg_one` |
 | DuckDB | `log(b, x) domain guard` | expression | fp.log: `on_domain_error` |
-| DuckDB | `round: 0.0 for a negative value that rounds to zero` | expression | `round_zero_sign` |
 | DuckDB | `list_lt` | expression | `list_null_order` |
 | DuckDB | `nan_through` | expression | agg.var: `stat_algo` |
 | DuckDB | `quantile_guard` | expression | `quantile_interp` |
@@ -70,8 +69,6 @@ Rows per evidence level:
 | Polars | `decimal_round_half_away` | expression | `decimal_rescale` |
 | Polars | `decimal_div_half_away` | expression | dec.div: `decimal_rescale` |
 | Polars | `round_half_away` | argument | fp.round: `rounding` |
-| Polars | `one_zero` | expression | `zero_sign`, agg.order: `zero_sign`, fp.arith: `zero_sign` |
-| Polars | `round: 0.0 for a negative value that rounds to zero` | expression | `round_zero_sign` |
 | Polars | `max_nan_greatest` | expression | agg.order: `nan_order` |
 | Polars | `nan_through` | expression | agg.var: `stat_algo` |
 | Polars | `avg_int_declared` | expression | `avg_int_result` |
@@ -89,7 +86,7 @@ Rows per evidence level:
 
 ## DuckDB 2.0.0
 
-10 shims (1 argument, 8 expression, 1 sort). Its run is proved sound by `Engine.duckdb_sound`, under `Engine.NoRaiseSide`.
+9 shims (1 argument, 7 expression, 1 sort). Its run is proved sound by `Engine.duckdb_sound`, under `Engine.NoRaiseSide`.
 
 | Group | Option | Reference's tool | Reference | DuckDB | Case | Level | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -110,7 +107,7 @@ Rows per evidence level:
 | every | `shift_range` | raise | `DROP_BITS` | `ERROR`, `ZERO`, `DROP_BITS` | not characterized | missing |  |
 | every | `decimal_rescale` | choose | `TIE_AWAY_FROM_ZERO` | `TIE_AWAY_FROM_ZERO`, `TIE_TO_EVEN`, `TRUNCATE` | not characterized | missing |  |
 | every | `rounding` | choose | `TIE_TO_EVEN` | `TIE_TO_EVEN` | native | probe | tested: [duckdb-float-ieee](../engines/duckdb/facts/duckdb-float-ieee.json), [duckdb-ieee-arith-macos-arm64](../engines/duckdb/facts/duckdb-ieee-arith-macos-arm64.json), [duckdb-ieee-arith-linux-x86-64](../engines/duckdb/facts/duckdb-ieee-arith-linux-x86-64.json) |
-| fp.round | `rounding` | choose | `TIE_AWAY_FROM_ZERO` | `TIE_AWAY_FROM_ZERO` | native; stated `TIE_TO_EVEN`: not native | proof | proved `Lowering.duckdb_exact`; [duckdb-R15-round](../engines/duckdb/facts/duckdb-R15-round.json) |
+| fp.round | `rounding` | choose | `TIE_AWAY_FROM_ZERO` | `TIE_AWAY_FROM_ZERO` | native; stated `TIE_TO_EVEN`: not native | proof | proved `Lowering.duckdb_exact`; [duckdb-R15-round](../engines/duckdb/facts/duckdb-R15-round.json), [duckdb-round-digits-3](../engines/duckdb/facts/duckdb-round-digits-3.json) |
 | agg.fsum | `rounding` | choose | `TIE_TO_EVEN` | `TIE_TO_EVEN` | observed: within the plan's bound | proof | proved `FloatBounds.StdModel.epsilon_sum_cr`; [duckdb-float-ieee](../engines/duckdb/facts/duckdb-float-ieee.json), [duckdb-sum-double](../engines/duckdb/facts/duckdb-sum-double.json), [duckdb-avg-double](../engines/duckdb/facts/duckdb-avg-double.json) |
 | every | `on_domain_error` | raise | `ERROR` | `NAN` | precondition: every argument is in its function's domain | proof | proved `Lowering.duckdb_exact`; [duckdb-R15-double-arith](../engines/duckdb/facts/duckdb-R15-double-arith.json), [duckdb-int-div-domain](../engines/duckdb/facts/duckdb-int-div-domain.json), [duckdb-R15-math-domain](../engines/duckdb/facts/duckdb-R15-math-domain.json), [duckdb-R15-atan2](../engines/duckdb/facts/duckdb-R15-atan2.json) |
 | int.div | `on_domain_error` | raise | `NAN`, `NULL`, `ERROR` | `NAN`, `NULL`, `ERROR` | native | proof | proved `Lowering.duckdb_exact`; [duckdb-R15-double-arith](../engines/duckdb/facts/duckdb-R15-double-arith.json), [duckdb-int-div-domain](../engines/duckdb/facts/duckdb-int-div-domain.json), [duckdb-R15-math-domain](../engines/duckdb/facts/duckdb-R15-math-domain.json), [duckdb-R15-atan2](../engines/duckdb/facts/duckdb-R15-atan2.json) |
@@ -119,7 +116,7 @@ Rows per evidence level:
 | every | `on_log_zero` | raise | `ERROR` | `NAN`, `ERROR`, `MINUS_INFINITY` | not characterized | missing |  |
 | every | `nan_creation` | raise | `ERROR` | `NAN` | precondition: no operation makes a NaN of non-NaN values (∞ − ∞, 0 · ∞, ∞ / ∞, #257) | proof | proved `Rel.duckdb_shim_sound`; [duckdb-R15-double-arith](../engines/duckdb/facts/duckdb-R15-double-arith.json), [duckdb-R15-double-modulus](../engines/duckdb/facts/duckdb-R15-double-modulus.json), [duckdb-nonfinite-aggregates](../engines/duckdb/facts/duckdb-nonfinite-aggregates.json) |
 | every | `zero_sign` | choose | `ONE_ZERO` | `ONE_ZERO` | native | probe | tested: [duckdb-R14](../engines/duckdb/facts/duckdb-R14.json), [duckdb-float-signs](../engines/duckdb/facts/duckdb-float-signs.json), [duckdb-minmax-zero-sign](../engines/duckdb/facts/duckdb-minmax-zero-sign.json) |
-| every | `round_zero_sign` | open | `ANY` | `IEEE` | shim `round: 0.0 for a negative value that rounds to zero` (expression) | proof | proved `Lowering.duckdb_exact`; [duckdb-R15-round](../engines/duckdb/facts/duckdb-R15-round.json) |
+| every | `round_zero_sign` | open | `ANY` | `IEEE` | native | proof | proved `Lowering.duckdb_exact`; [duckdb-R15-round](../engines/duckdb/facts/duckdb-R15-round.json), [duckdb-round-digits-2](../engines/duckdb/facts/duckdb-round-digits-2.json) |
 | every | `pow_one_inf` | choose | `ONE` | `ONE` | native | proof | proved `Lowering.duckdb_exact`; [duckdb-pow-one-inf](../engines/duckdb/facts/duckdb-pow-one-inf.json) |
 | every | `nan_equality` | choose | `NAN_IS_NAN` | `NAN_IS_NAN` | native | proof | proved `Lowering.duckdb_exact`; [duckdb-nan-equality](../engines/duckdb/facts/duckdb-nan-equality.json) |
 | every | `nan_order` | choose | `GREATEST` | `GREATEST` | native | probe | tested: [duckdb-arg-min-nulls](../engines/duckdb/facts/duckdb-arg-min-nulls.json) |
@@ -134,8 +131,8 @@ Rows per evidence level:
 | str.concat | `null_handling` | choose | `ACCEPT_NULLS` | `ACCEPT_NULLS` | native | proof | proved `Lowering.duckdb_exact`; [duckdb-null-concat](../engines/duckdb/facts/duckdb-null-concat.json) |
 | every | `date_range` | raise | `ERROR` | `ERROR`, `COMPUTE` | not characterized | missing |  |
 | every | `time_interval_months` | raise | none | `DROP_MONTHS`, `ERROR` | not characterized | missing |  |
-| every | `list_null_order` | choose | `NULL` | `GREATEST` | shim `list_lt` (expression) | engine_test | tested: [duckdb-R11](../engines/duckdb/facts/duckdb-R11.json) |
-| agg.order | `list_null_order` | choose | `GREATEST` | `GREATEST` | native | engine_test | tested: [duckdb-R11](../engines/duckdb/facts/duckdb-R11.json) |
+| every | `list_null_order` | choose | `NULL` | `GREATEST` | shim `list_lt` (expression) | probe | tested: [duckdb-R11](../engines/duckdb/facts/duckdb-R11.json) |
+| agg.order | `list_null_order` | choose | `GREATEST` | `GREATEST` | native | probe | tested: [duckdb-R11](../engines/duckdb/facts/duckdb-R11.json) |
 | every | `sum_order` | choose | `EXACT` | `ANY`, `SCALED_CONSTANT` | observed: within the plan's bound | proof | proved `FloatBounds.StdModel.epsilon_sum_cr`; [duckdb-sum-double](../engines/duckdb/facts/duckdb-sum-double.json), [duckdb-avg-double](../engines/duckdb/facts/duckdb-avg-double.json) |
 | every | `stat_algo` | choose | `EXACT` | `WELFORD_CHAN` | observed: within the plan's bound | proof | proved `FloatBounds.StdModel.core_var_chan`; [duckdb-var-stddev](../engines/duckdb/facts/duckdb-var-stddev.json), [duckdb-covar](../engines/duckdb/facts/duckdb-covar.json), [duckdb-corr](../engines/duckdb/facts/duckdb-corr.json) |
 | agg.var | `stat_algo` | choose | `EXACT` | `WELFORD_CHAN` | shim `nan_through` (expression) | proof | proved `Stat.nanGuard_varStat`; [duckdb-var-stddev](../engines/duckdb/facts/duckdb-var-stddev.json), [duckdb-var-pop-one-value](../engines/duckdb/facts/duckdb-var-pop-one-value.json) |
@@ -161,7 +158,7 @@ Rows per evidence level:
 
 ## Polars 2.1.0
 
-15 shims (2 argument, 12 expression, 1 sort). Its run is proved sound by `Engine.polars_sound`, under `Engine.PolarsSide`.
+13 shims (2 argument, 10 expression, 1 sort). Its run is proved sound by `Engine.polars_sound`, under `Engine.PolarsSide`.
 
 | Group | Option | Reference's tool | Reference | Polars | Case | Level | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -191,10 +188,11 @@ Rows per evidence level:
 | int.pow | `on_domain_error` | raise | `NAN`, `NULL`, `ERROR` | `NAN`, `NULL`, `ERROR` | native | proof | proved `Rel.polars_sound`; [polars-double-divide](../engines/polars/facts/polars-double-divide.json) |
 | every | `on_log_zero` | raise | `ERROR` | `NAN`, `ERROR`, `MINUS_INFINITY` | not characterized | missing |  |
 | every | `nan_creation` | raise | `ERROR` | `NAN` | precondition: no operation makes a NaN of non-NaN values (∞ − ∞, 0 · ∞, ∞ / ∞, #257) | proof | proved `Rel.polars_sound`; [polars-double-arith](../engines/polars/facts/polars-double-arith.json), [polars-nonfinite-aggregates](../engines/polars/facts/polars-nonfinite-aggregates.json) |
-| every | `zero_sign` | choose | `ONE_ZERO` | `IEEE` | shim `one_zero` (expression) | proof | proved `Shim.one_zero`; [polars-zero-sign-streaming](../engines/polars/facts/polars-zero-sign-streaming.json), [polars-zero-order](../engines/polars/facts/polars-zero-order.json) |
-| agg.order | `zero_sign` | choose | `ONE_ZERO` | `IEEE` | shim `one_zero` (expression) | proof | proved `Shim.one_zero`; [polars-zero-order](../engines/polars/facts/polars-zero-order.json), [polars-min-max-zero](../engines/polars/facts/polars-min-max-zero.json) |
-| fp.arith | `zero_sign` | choose | `ONE_ZERO` | `IEEE` | shim `one_zero` (expression) | proof | proved `Shim.one_zero`; [polars-zero-sign-streaming](../engines/polars/facts/polars-zero-sign-streaming.json), [polars-zero-add](../engines/polars/facts/polars-zero-add.json) |
-| every | `round_zero_sign` | open | `ANY` | `IEEE` | shim `round: 0.0 for a negative value that rounds to zero` (expression) | proof | proved `Lowering.polars_exact`; [polars-round](../engines/polars/facts/polars-round.json), [polars-round-digits](../engines/polars/facts/polars-round-digits.json) |
+| every | `zero_sign` | choose | `ONE_ZERO` | `ONE_ZERO` | native | probe | tested: [polars-zero-sign-streaming](../engines/polars/facts/polars-zero-sign-streaming.json), [polars-zero-order](../engines/polars/facts/polars-zero-order.json) |
+| rel.keys | `zero_sign` | choose | `ONE_ZERO` | `ONE_ZERO` | native | probe | tested: [polars-join-float-keys](../engines/polars/facts/polars-join-float-keys.json), [polars-zero-order](../engines/polars/facts/polars-zero-order.json) |
+| agg.order | `zero_sign` | choose | `ONE_ZERO` | `ONE_ZERO` | native | proof | proved `Polars.min_ignore_nan`; [polars-zero-order](../engines/polars/facts/polars-zero-order.json), [polars-min-max-zero](../engines/polars/facts/polars-min-max-zero.json) |
+| fp.arith | `zero_sign` | choose | `ONE_ZERO` | `ONE_ZERO` | native | probe | tested: [polars-zero-sign-streaming](../engines/polars/facts/polars-zero-sign-streaming.json), [polars-zero-add](../engines/polars/facts/polars-zero-add.json) |
+| every | `round_zero_sign` | open | `ANY` | `IEEE` | native | proof | proved `Lowering.polars_exact`; [polars-round](../engines/polars/facts/polars-round.json), [polars-round-digits](../engines/polars/facts/polars-round-digits.json) |
 | every | `pow_one_inf` | choose | `ONE` | `ONE` | native | proof | proved `Lowering.polars_exact`; [polars-pow-one-inf](../engines/polars/facts/polars-pow-one-inf.json) |
 | every | `nan_equality` | choose | `NAN_IS_NAN` | `NAN_IS_NAN` | native | probe | tested: [polars-nan-equality](../engines/polars/facts/polars-nan-equality.json) |
 | every | `nan_order` | choose | `GREATEST` | `GREATEST` | native | probe | tested: [polars-nan-order](../engines/polars/facts/polars-nan-order.json) |
@@ -218,7 +216,7 @@ Rows per evidence level:
 | every | `window_sum_algo` | choose | `RECOMPUTE` | `RUNNING_ADD`, `TREE` | observed: within the plan's bound | probe | tested: [polars-window-agg](../engines/polars/facts/polars-window-agg.json), [polars-cum-sum-float](../engines/polars/facts/polars-cum-sum-float.json), [polars-fp-ieee](../engines/polars/facts/polars-fp-ieee.json) |
 | every | `stat_degenerate` | choose | `NULL` | `NULL`, `NAN`, `ERROR` | not characterized | missing |  |
 | every | `avg_int_result` | choose | `DECLARED_TYPE` | `FP64` | shim `avg_int_declared` (expression) | proof | proved `Polars.avg_int_declared`; [polars-avg-int](../engines/polars/facts/polars-avg-int.json) |
-| every | `quantile_interp` | open | `BETWEEN` | `LINEAR_DIFF` | refused | probe | tested: [polars-quantile](../engines/polars/facts/polars-quantile.json) |
+| every | `quantile_interp` | open | `BETWEEN` | `LINEAR_DIFF` | refused | fuzz | tested: [polars-quantile](../engines/polars/facts/polars-quantile.json) |
 | every | `tie_pick` | open | `ANY_ROW` | `FIRST_READ` | native | probe | tested: [polars-first-last](../engines/polars/facts/polars-first-last.json) |
 | every | `tie_order` | open | `ANY` | `ANY` | native | proof | proved `Polars.tie_order`; [polars-sort-stability-streaming](../engines/polars/facts/polars-sort-stability-streaming.json), [polars-first-last](../engines/polars/facts/polars-first-last.json) |
 | every | `null_order` | choose | `NULLS_LAST` | `NULLS_FIRST` | shim `null_order` (argument) | proof | proved `Shim.null_order`; [polars-null-order](../engines/polars/facts/polars-null-order.json) |
@@ -228,7 +226,7 @@ Rows per evidence level:
 | cast.num | `float_to_int` | choose | `TRUNCATE` | `TRUNCATE` | native | proof | proved `Rel.polars_sound`; [polars-cast-double-to-int](../engines/polars/facts/polars-cast-double-to-int.json) |
 | every | `cast_failure` | raise | `THROW_EXCEPTION` | `THROW_EXCEPTION`, `RETURN_NULL` | not characterized | missing |  |
 | every | `distribution` | choose | `SAMPLE` | `SAMPLE`, `POPULATION` | not characterized | missing |  |
-| every | `empty_group_aggregates` | choose | `NULL` | `ZERO` | shim `sum_empty_null` (expression) | proof | proved `Shim.sum_empty_null`; [polars-sum-int](../engines/polars/facts/polars-sum-int.json) |
+| every | `empty_group_aggregates` | choose | `NULL` | `ZERO` | shim `sum_empty_null` (expression) | proof | proved `Rel.AllowedI.aggShims`; [polars-sum-int](../engines/polars/facts/polars-sum-int.json) |
 | every | `float_overflow` | raise | `ERROR` | `INFINITY` | precondition: no finite double operation overflows to ±∞: proved from the bounds, or checked on the data (#575) | proof | proved `Shim.makes_infinite`; [polars-double-arith](../engines/polars/facts/polars-double-arith.json) |
 | agg.var | `float_overflow` | raise | `ERROR` | `INFINITY` | precondition: no finite double operation overflows to ±∞: proved from the bounds, or checked on the data (#575) | proof | proved `Polars.agg_makes_infinite`; [polars-nonfinite-aggregates](../engines/polars/facts/polars-nonfinite-aggregates.json) |
 | agg.stat | `float_overflow` | raise | `ERROR` | `INFINITY` | precondition: no finite double operation overflows to ±∞: proved from the bounds, or checked on the data (#575) | proof | proved `Polars.agg_makes_infinite`; [polars-nonfinite-aggregates](../engines/polars/facts/polars-nonfinite-aggregates.json) |
@@ -242,8 +240,6 @@ Refused on Polars, with no expression there:
 - `md5` ([polars-string-functions-missing](../engines/polars/facts/polars-string-functions-missing.json))
 - `sha256` ([polars-string-functions-missing](../engines/polars/facts/polars-string-functions-missing.json))
 - `levenshtein` ([polars-string-functions-missing](../engines/polars/facts/polars-string-functions-missing.json))
-- `repeat` ([polars-string-functions-missing](../engines/polars/facts/polars-string-functions-missing.json))
-- `ascii` ([polars-string-functions-missing](../engines/polars/facts/polars-string-functions-missing.json))
 - `like` ([polars-string-functions-missing](../engines/polars/facts/polars-string-functions-missing.json))
 - `ilike` ([polars-string-functions-missing](../engines/polars/facts/polars-string-functions-missing.json))
 
@@ -284,6 +280,7 @@ Refused on Polars, with no expression there:
 | every | `nan_creation` | raise | `ERROR` | `NAN` | precondition: no operation makes a NaN of non-NaN values (∞ − ∞, 0 · ∞, ∞ / ∞, #257) | proof | proved `Rel.spark_sound`; [spark-double-arith](../engines/spark/facts/spark-double-arith.json), [spark-nonfinite-aggregates](../engines/spark/facts/spark-nonfinite-aggregates.json) |
 | every | `zero_sign` | choose | `ONE_ZERO` | `ONE_ZERO` | native | fuzz | tested: [spark-zero-sign](../engines/spark/facts/spark-zero-sign.json), [spark-zero-order](../engines/spark/facts/spark-zero-order.json) |
 | fp.atan2 | `zero_sign` | choose | `ONE_ZERO` | `IEEE` | refused | proof | proved `Lowering.spark_refuses`; [spark-zero-sign](../engines/spark/facts/spark-zero-sign.json), [spark-float-power-atan2](../engines/spark/facts/spark-float-power-atan2.json) |
+| rel.keys | `zero_sign` | choose | `ONE_ZERO` | `ONE_ZERO` | native | fuzz | tested: [spark-float-keys](../engines/spark/facts/spark-float-keys.json), [spark-zero-order](../engines/spark/facts/spark-zero-order.json) |
 | fp.elem | `zero_sign` | choose | `ONE_ZERO` | `ONE_ZERO` | native | proof | proved `Rel.spark_sound`; [spark-unary-zero-sign](../engines/spark/facts/spark-unary-zero-sign.json) |
 | every | `round_zero_sign` | open | `ANY` | `POSITIVE` | native | proof | proved `Rel.spark_sound`; [spark-round](../engines/spark/facts/spark-round.json), [spark-floor-ceil-bigint](../engines/spark/facts/spark-floor-ceil-bigint.json) |
 | every | `pow_one_inf` | choose | `ONE` | `NAN` | refused | proof | proved `Lowering.spark_refuses`; [spark-math-domain](../engines/spark/facts/spark-math-domain.json), [spark-elem-rounding](../engines/spark/facts/spark-elem-rounding.json) |

@@ -19,7 +19,7 @@
   "description": "Under the default `BINARY` collation `<`, `BETWEEN`, `GREATEST` and `LEAST` order VARCHAR by its UTF-8 bytes, which is code point order (`'\\uffff'` is below `'\\U0001f600'`, as it is not in UTF-16 order), and BOOLEAN `FALSE < TRUE`. `default_collation` or a column's `COLLATE` changes the order of strings (duckdb-exec-settings, duckdb-string-match-case), so the session stays at the default and a collated column is a different type for the writer.",
   "reference": "Strings in code point order (Lean's `String` order, `Value.ltB`); booleans `false < true`; `GREATEST` and `LEAST` skip NULL and keep the first of equal values (`Value.pick`).",
   "status": "no-finding",
-  "evidence": "engine_test",
+  "evidence": "probe",
   "provenance": [
     {
       "checked_at": "2026-11-17",
@@ -34,6 +34,19 @@
         }
       ],
       "notes": "The plans of `s < t`, `s > t`, `s BETWEEN 'a' AND t`, `greatest`, `least` of strings and of booleans give Lean's rows when DuckDB runs the SQL the writer prints, on random rows with NULLs and on rows that separate code point order from UTF-16 order."
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/probes/facts_2_0_1.py",
+          "sql": "SELECT '￿' < '😀', 'B' < 'a', 'a' < 'b', false < true, greatest('a', 'B'), least('😀', '￿')",
+          "observed": "[(True, True, True, True, 'a', '\\uffff')]"
+        }
+      ],
+      "notes": "DuckDB 2.0.1 gives what the fact states."
     }
   ]
 }

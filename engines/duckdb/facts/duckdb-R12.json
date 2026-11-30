@@ -28,7 +28,7 @@
   ],
   "status": "fixed",
   "ledger_entries": 5,
-  "evidence": "engine_test",
+  "evidence": "probe",
   "provenance": [
     {
       "checked_at": "2026-11-01",
@@ -60,6 +60,24 @@
       "method": "source-reading",
       "checked_by": "commit cc1f880 (#208)",
       "notes": "FLOAT arithmetic is refused until binary32 is modelled."
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/probes/facts_2_0_1.py",
+          "sql": "SELECT typeof(1.5::FLOAT), 'inf'::FLOAT, 3.4028234663852886e38::FLOAT",
+          "observed": "[('FLOAT', inf, 3.4028234663852886e+38)]"
+        },
+        {
+          "file": "engines/duckdb/probes/facts_2_0_1.py",
+          "sql": "SELECT 1e308::FLOAT",
+          "observed": "ConversionException: Conversion Error: Type DOUBLE with value 1e+308 can't be cast because the value is out of range for the destination type FLOAT"
+        }
+      ],
+      "notes": "DuckDB 2.0.1 gives what the fact states."
     }
   ],
   "issues": [

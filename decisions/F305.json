@@ -1,0 +1,13 @@
+{
+  "id": "F305",
+  "date": "2026-11-29",
+  "decided_by": "fable",
+  "scope": "reference-semantics",
+  "status": "in-force",
+  "summary": "No `UnFn.isNan` or `UnFn.isInf`: `zero_sign`'s scope excludes `.bin .eq` and `.bin .lt` at scalar arguments, since neither can show a zero's sign on any tier-1 engine, so `x = NaN` and the infinity tests are exact on Polars.",
+  "issues": [
+    2539
+  ],
+  "source": "fable-ruling-305-nan-test-zero-scope.md",
+  "note": "Conditions N1-N5. The Polars aggregate guards move from the writer into `Rel.aggShims`. If a fact shows an engine's `=` or `<` on scalar doubles telling the zeros apart, the narrowing is wrong for that engine and comes back. No D-number; docs/decisions.md is not touched."
+}

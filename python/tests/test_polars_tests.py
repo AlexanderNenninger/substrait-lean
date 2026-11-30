@@ -85,6 +85,19 @@ def test_the_translator_names_what_it_does_not_read() -> None:
     assert out == {"outcome": "skipped", "reason": "translator: MapFunction RowIndex"}
 
 
+def test_a_skipped_plan_counts_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A plan the translator skipped, collected in a loop, takes one of the
+    test's replays: the collects after the loop are replayed however long the
+    loop ran (test_agg_empty_sum_after_filter_14734 loops on Polars's order)."""
+    state = {"test": "t", "replays": [], "skip": None, "untranslated": set()}
+    monkeypatch.setattr(replay, "_current", state)
+    collect = replay._wrap(pl.LazyFrame.collect)
+    for _ in range(replay.MAX_COLLECTS + 2):
+        collect(FRAME.with_row_index())
+    collect(FRAME.filter(pl.col("a") > 1))
+    assert [r["outcome"] for r in state["replays"]] == ["skipped", "agree"]
+
+
 def test_a_tests_outcome_is_its_worst_collects() -> None:
     rec = {
         "test": "tests/unit/x.py::t",
@@ -132,3 +145,29 @@ def test_no_disagreement_and_no_untriaged_collect_is_stored() -> None:
         for test, r in json.loads(p.read_text())["results"].items():
             assert r["outcome"] != "disagree" or r.get("issue"), f"{p.stem}::{test}"
             assert r["outcome"] != "unattributed" or "triaged" in r, f"{p.stem}::{test}"
+
+
+@needs_repo
+def test_every_triage_names_what_exists_and_is_used() -> None:
+    """Each triaged collect is a translation gap with its reason, a fact that
+    exists or a bug with its issue or upstream record, and belongs to a test a
+    ledger stores: the twin of DuckDB's `test_unexplained` (#2615). A ledger
+    keeps a test's worst collect only, so a triage is checked by its test."""
+    from sverify_dev import bugs, facts
+
+    fact_ids = {f["id"] for f in facts.load().values()}
+    bug_ids = {p.stem for p in bugs.load()}
+    stored = replay.stored_ledgers()
+    for key, t in replay.triage().items():
+        test = key.rsplit("@", 1)[0]
+        results = stored.get(replay._module(test), {}).get("results", {})
+        assert test.split("::", 1)[1] in results, f"{key}: no ledger stores the test"
+        match t["as"]:
+            case "skipped: translation":
+                assert t.get("reason"), key
+            case "fact":
+                assert t.get("fact") in fact_ids, f"{key}: no fact {t.get('fact')}"
+            case "bug":
+                assert isinstance(t.get("issue"), int) or t.get("upstream") in bug_ids, key
+            case other:
+                raise AssertionError(f"{key}: triaged as {other!r}")

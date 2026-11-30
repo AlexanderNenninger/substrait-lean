@@ -1,0 +1,893 @@
+{
+  "polars": "py-2.1.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_join_asof.py",
+  "license": "MIT",
+  "module": "operations__test_join_asof",
+  "summary": {
+    "agree": 17,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 1,
+    "unproved": 0,
+    "skipped": 201
+  },
+  "results": {
+    "test_asof_join_by_logical_types": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_asof_join_by_schema": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_asof_join_inline_cast_6438": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_asof_join_nearest": {
+      "outcome": "agree",
+      "collects": 6
+    },
+    "test_asof_join_nearest_by": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_asof_join_nearest_by_date": {
+      "outcome": "agree",
+      "collects": 4
+    },
+    "test_asof_join_nearest_by_with_tolerance": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_asof_join_nearest_reference[False]": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_asof_join_nearest_reference[True]": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_asof_join_nearest_with_tolerance": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+    },
+    "test_asof_join_projection_resolution_4606": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_asof_join_schema_5211": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_asof_join_schema_5684": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_asof_join_singular_right_11966": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_asof_join_sorted_by_group": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_asof_join_string": {
+      "outcome": "skipped",
+      "reason": "translator: MapFunction Hint"
+    },
+    "test_join_as_of_by_schema": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_23751": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_buffer_ordering_27619": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_by_argument_parsing": {
+      "outcome": "agree",
+      "collects": 6
+    },
+    "test_join_asof_by_null_right_keys_in_group[backward-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_by_null_right_keys_in_group[backward-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_by_null_right_keys_in_group[nearest-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_by_null_right_keys_in_group[nearest-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_by_nulls_27165": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_by_nulls_27165_2": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 3
+    },
+    "test_join_asof_floats": {
+      "outcome": "skipped",
+      "reason": "translator: Function SetSortedFlag"
+    },
+    "test_join_asof_group_matches_nogroup[False-backward]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_join_asof_group_matches_nogroup[False-forward]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_join_asof_group_matches_nogroup[False-nearest]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_join_asof_group_matches_nogroup[True-backward]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_join_asof_group_matches_nogroup[True-forward]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_join_asof_group_matches_nogroup[True-nearest]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_join_asof_int_dtypes_24383[Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_int_dtypes_24383[Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_int_dtypes_24383[Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_int_dtypes_24383[Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_int_dtypes_24383[UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_int_dtypes_24383[UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_int_dtypes_24383[UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_int_dtypes_24383[UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_invalid_args": {
+      "outcome": "skipped",
+      "reason": "translator: MapFunction Hint"
+    },
+    "test_join_asof_key_filter_pushdown[backward-2-FILTER (col(\"t\") >= 2) & (col(\"t\") <= 6)]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown[backward-None-FILTER col(\"t\") <= 6]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown[forward-2-FILTER (col(\"t\") >= 4) & (col(\"t\") <= 8)]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown[forward-None-FILTER col(\"t\") >= 4]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown[nearest--2-FILTER (col(\"t\") >= 2) & (col(\"t\") <= 8)]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown[nearest-2-FILTER (col(\"t\") >= 2) & (col(\"t\") <= 8)]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown[nearest-None-None]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown_128_bit_keys": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown_calendar_range[Date-value0-2147463648-backward]": {
+      "outcome": "agree",
+      "collects": 5
+    },
+    "test_join_asof_key_filter_pushdown_calendar_range[Date-value0-2147463648-forward]": {
+      "outcome": "agree",
+      "collects": 5
+    },
+    "test_join_asof_key_filter_pushdown_calendar_range[dtype1-value1-4611686018427387904-backward]": {
+      "outcome": "skipped",
+      "reason": "translator: Cast to {…: {…: […, None]}}"
+    },
+    "test_join_asof_key_filter_pushdown_calendar_range[dtype1-value1-4611686018427387904-forward]": {
+      "outcome": "skipped",
+      "reason": "translator: Cast to {…: {…: […, None]}}"
+    },
+    "test_join_asof_key_filter_pushdown_calendar_range[dtype2-value2-9000000000000000000-backward]": {
+      "outcome": "skipped",
+      "reason": "translator: Cast to {…: {…: […, {…: …}]}}"
+    },
+    "test_join_asof_key_filter_pushdown_calendar_range[dtype2-value2-9000000000000000000-forward]": {
+      "outcome": "skipped",
+      "reason": "translator: Cast to {…: {…: […, {…: …}]}}"
+    },
+    "test_join_asof_key_filter_pushdown_chained_filters": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown_dtypes[Date-left_t0-right_t0-36h-predicate0-FILTER col(\"t\") >= 2024-01-04]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown_dtypes[Float64-left_t6-right_t6-1.0-predicate6-None]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown_dtypes[Int64-left_t4-right_t4--9223372036854775808-predicate4-None]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown_dtypes[Time-left_t2-right_t2-2h-predicate2-FILTER (col(\"t\") <= 01:00:00) | (col(\"t\") >= 21:00:00)]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown_dtypes[UInt8-left_t3-right_t3-3-predicate3-FILTER (col(\"t\") <= 1) | (col(\"t\") >= 251)]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown_dtypes[dtype1-left_t1-right_t1-tolerance1-predicate1-FILTER col(\"t\") >= 2024-01-01 03:00:00 CET]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_join_asof_key_filter_pushdown_dtypes[dtype5-left_t5-right_t5-2ms-predicate5-FILTER col(\"t\") >= 3ms]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_join_asof_key_filter_pushdown_hive_pruning": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown_names[s-True-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown_names[t-False-True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown_names[t-True-False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown_random": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown_scan": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown_shapes[predicate0-FILTER (col(\"t\") <= 2) | (col(\"t\") >= 10)]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown_shapes[predicate1-FILTER col(\"t\") <= 9]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown_shapes[predicate2-FILTER (col(\"t\") >= 3) & (col(\"t\") <= 9)]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown_shapes[predicate3-FILTER (col(\"t\") >= 3) & (col(\"t\") <= 5)]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown_shapes[predicate4-FILTER (col(\"t\") <= 2) | (col(\"t\") >= 10)]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown_shapes[predicate5-None]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown_shapes[predicate6-None]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown_shapes[predicate7-None]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_key_filter_pushdown_shapes[predicate8-None]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_large_int_21276[backward-False-dtypes0]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[backward-False-dtypes10]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[backward-False-dtypes11]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[backward-False-dtypes1]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[backward-False-dtypes2]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[backward-False-dtypes3]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[backward-False-dtypes4]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[backward-False-dtypes5]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[backward-False-dtypes6]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[backward-False-dtypes7]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[backward-False-dtypes8]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[backward-False-dtypes9]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[backward-True-dtypes0]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[backward-True-dtypes10]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[backward-True-dtypes11]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[backward-True-dtypes1]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[backward-True-dtypes2]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[backward-True-dtypes3]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[backward-True-dtypes4]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[backward-True-dtypes5]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[backward-True-dtypes6]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[backward-True-dtypes7]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[backward-True-dtypes8]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[backward-True-dtypes9]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-False-dtypes0]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-False-dtypes10]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-False-dtypes11]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-False-dtypes1]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-False-dtypes2]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-False-dtypes3]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-False-dtypes4]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-False-dtypes5]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-False-dtypes6]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-False-dtypes7]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-False-dtypes8]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-False-dtypes9]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-True-dtypes0]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-True-dtypes10]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-True-dtypes11]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-True-dtypes1]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-True-dtypes2]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-True-dtypes3]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-True-dtypes4]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-True-dtypes5]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-True-dtypes6]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-True-dtypes7]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-True-dtypes8]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[forward-True-dtypes9]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-False-dtypes0]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-False-dtypes10]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-False-dtypes11]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-False-dtypes1]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-False-dtypes2]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-False-dtypes3]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-False-dtypes4]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-False-dtypes5]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-False-dtypes6]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-False-dtypes7]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-False-dtypes8]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-False-dtypes9]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-True-dtypes0]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-True-dtypes10]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-True-dtypes11]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-True-dtypes1]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-True-dtypes2]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-True-dtypes3]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-True-dtypes4]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-True-dtypes5]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-True-dtypes6]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-True-dtypes7]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-True-dtypes8]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_large_int_21276[nearest-True-dtypes9]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_join_asof_maintain_order_left_27526": {
+      "outcome": "skipped",
+      "reason": "inputs: a plan over 256 KB"
+    },
+    "test_join_asof_mismatched_dtypes": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_join_asof_nans[backward]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_nans[nearest]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_nearest_no_exact_matches_25468[left0-right0-expected_right0]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_nearest_no_exact_matches_25468[left1-right1-expected_right1]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_nearest_no_exact_matches_25468[left2-right2-expected_right2]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_nearest_no_exact_matches_25468[left3-right3-expected_right3]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_nearest_no_exact_matches_25468[left4-right4-expected_right4]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_nearest_no_exact_matches_25468[left5-right5-expected_right5]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_nearest_no_exact_matches_25468[left6-right6-expected_right6]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_no_exact_matches": {
+      "outcome": "skipped",
+      "reason": "translator: Function Strptime"
+    },
+    "test_join_asof_no_exact_matches_parametric[backward]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_join_asof_no_exact_matches_parametric[forward]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_join_asof_no_exact_matches_parametric[nearest]": {
+      "outcome": "skipped",
+      "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_join_asof_nosuffix_dup_col_23834": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_join_asof_not_sorted": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_join_asof_not_sorted_streaming_27457[False]": {
+      "outcome": "agree",
+      "collects": 10
+    },
+    "test_join_asof_not_sorted_streaming_27457[True]": {
+      "outcome": "agree",
+      "collects": 10
+    },
+    "test_join_asof_not_sorted_streaming_grouped_27457[False]": {
+      "outcome": "agree",
+      "collects": 10
+    },
+    "test_join_asof_not_sorted_streaming_grouped_27457[True]": {
+      "outcome": "agree",
+      "collects": 10
+    },
+    "test_join_asof_null_right_keys[backward-None-expected0-False-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_null_right_keys[backward-None-expected0-False-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_null_right_keys[backward-None-expected0-True-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_null_right_keys[backward-None-expected0-True-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_null_right_keys[forward-None-expected1-False-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_null_right_keys[forward-None-expected1-False-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_null_right_keys[forward-None-expected1-True-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_null_right_keys[forward-None-expected1-True-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_null_right_keys[nearest-0-expected3-False-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_null_right_keys[nearest-0-expected3-False-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_null_right_keys[nearest-0-expected3-True-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_null_right_keys[nearest-0-expected3-True-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_null_right_keys[nearest-None-expected2-False-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_null_right_keys[nearest-None-expected2-False-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_null_right_keys[nearest-None-expected2-True-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_null_right_keys[nearest-None-expected2-True-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_on_cast_expr_24999[None]": {
+      "outcome": "agree",
+      "collects": 4
+    },
+    "test_join_asof_on_cast_expr_24999[one]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_join_asof_planner_schema_24000": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_projection": {
+      "outcome": "skipped",
+      "reason": "translator: MapFunction Hint"
+    },
+    "test_join_asof_projection_7481": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_selector": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_selector_cardinality[selector0-left join keys expanded to zero expressions]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_join_asof_selector_cardinality[selector1-expects exactly one join key.*got 2]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_join_asof_slice_23583[None]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_slice_23583[constant]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_asof_streaming_by_set_sorted_28538[False-groups0-expected_v0]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_streaming_by_set_sorted_28538[True-groups1-expected_v1]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_streaming_right_morsel_edges[False-backward]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice without a Sort below it"
+    },
+    "test_join_asof_streaming_right_morsel_edges[False-forward]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice without a Sort below it"
+    },
+    "test_join_asof_streaming_right_morsel_edges[False-nearest]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice without a Sort below it"
+    },
+    "test_join_asof_streaming_right_morsel_edges[True-backward]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice without a Sort below it"
+    },
+    "test_join_asof_streaming_right_morsel_edges[True-forward]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice without a Sort below it"
+    },
+    "test_join_asof_streaming_right_morsel_edges[True-nearest]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice without a Sort below it"
+    },
+    "test_join_asof_tolerance": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_join_asof_tolerance_forward": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_join_asof_tolerance_normalized[Int16--1.7-expected4-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_tolerance_normalized[Int16--1.7-expected4-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_tolerance_normalized[Int64--9223372036854775808-expected1-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_tolerance_normalized[Int64--9223372036854775808-expected1-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_tolerance_normalized[Int8-1099511627776-expected0-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_tolerance_normalized[Int8-1099511627776-expected0-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_tolerance_normalized[UInt32--1-expected3-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_tolerance_normalized[UInt32--1-expected3-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_tolerance_normalized[UInt64-9223372036854775813-expected2-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_tolerance_normalized[UInt64-9223372036854775813-expected2-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_raise_invalid_by_arg_13020": {
+      "outcome": "agree",
+      "collects": 3
+    }
+  }
+}

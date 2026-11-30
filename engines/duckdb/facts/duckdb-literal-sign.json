@@ -1,0 +1,72 @@
+{
+  "id": "duckdb-literal-sign",
+  "engine": "duckdb",
+  "engine_version": "2.0.1",
+  "title": "A double literal keeps its sign, and a CASE returns its branch's bits",
+  "verdict": "no flip: CAST('-0.0' AS DOUBLE), NaN and -NaN come back bit for bit, directly and through a CASE branch",
+  "area": "doubles",
+  "options": [
+    "zero_sign",
+    "nan_kind"
+  ],
+  "rows": [
+    {
+      "option": "nan_kind",
+      "types": [
+        "fp64"
+      ]
+    }
+  ],
+  "constructs": [
+    "CASE",
+    "CAST AS DOUBLE",
+    "literal"
+  ],
+  "settings": {},
+  "description": [
+    "A double literal keeps its sign bit: `CAST('-0.0' AS DOUBLE)` is `0x8000000000000000`, `CAST('NaN' AS DOUBLE)` is `0x7ff8000000000000`, and `-(CAST('NaN' AS DOUBLE))` and `CAST('-NaN' AS DOUBLE)` are `0xfff8000000000000`, selected directly or as the value of a `CASE` branch.",
+    "A `CASE` returns the chosen branch's value unchanged: `CASE WHEN x = 0 THEN CAST('0.0' AS DOUBLE) ELSE x END` is +0.0 for x = 0.0 and x = -0.0, and `... THEN CAST('-0.0' AS DOUBLE) ...` is -0.0 for both, so the branch alone sets the zero's sign. x = 1.0 comes back as itself.",
+    "The bare SQL literal `-0.0` is a DECIMAL(2,1), not a double: a decimal has one zero, so it is 0.0 and converts to +0.0 (`0x0000000000000000`), also as a `CASE` branch beside a DOUBLE column, where the CASE converts it (duckdb-signbit). The double -0.0 is `CAST('-0.0' AS DOUBLE)` (`0x8000000000000000`), the form sverify's DuckDB SQL writes; `-(0.0::DOUBLE)` gives it too. sverify writes NaN as `CAST('NaN' AS DOUBLE)`."
+  ],
+  "reference": "One zero and one NaN (`zero_sign: ONE_ZERO`, `nan_kind: ONE_NAN`); an engine may return any member of a value's equivalence class (D47 amended, ruling 299). Each result here is the literal's own member.",
+  "status": "no-finding",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "Claude session for #2540 (ruling 301, item 2), duckdb 2.0.1 Python on macOS arm64",
+      "evidence": [
+        {
+          "sql": "SELECT CASE WHEN x = 0 THEN CAST('0.0' AS DOUBLE) ELSE x END FROM t  -- x = 0.0, -0.0, 1.0",
+          "observed": "0000000000000000, 0000000000000000, 3ff0000000000000"
+        },
+        {
+          "sql": "SELECT CASE WHEN x = 0 THEN CAST('-0.0' AS DOUBLE) ELSE x END FROM t  -- x = 0.0, -0.0, 1.0",
+          "observed": "8000000000000000, 8000000000000000, 3ff0000000000000"
+        },
+        {
+          "sql": "SELECT CASE WHEN x = 0 THEN -0.0 ELSE x END FROM t  -- x = 0.0, -0.0, 1.0; -0.0 is DECIMAL(2,1)",
+          "observed": "0000000000000000, 0000000000000000, 3ff0000000000000"
+        },
+        {
+          "sql": "SELECT typeof(-0.0), CAST(-0.0 AS DOUBLE), typeof(CAST('-0.0' AS DOUBLE)), CAST('-0.0' AS DOUBLE)",
+          "observed": "DECIMAL(2,1), 0000000000000000, DOUBLE, 8000000000000000"
+        },
+        {
+          "sql": "SELECT CAST('-0.0' AS DOUBLE), -(0.0::DOUBLE), -0.0",
+          "observed": "8000000000000000, 8000000000000000, 0000000000000000"
+        },
+        {
+          "sql": "SELECT CAST('NaN' AS DOUBLE), -(CAST('NaN' AS DOUBLE)), CAST('-NaN' AS DOUBLE)",
+          "observed": "7ff8000000000000, fff8000000000000, fff8000000000000"
+        },
+        {
+          "sql": "SELECT CASE WHEN x = 1 THEN CAST('NaN' AS DOUBLE) ELSE x END, CASE WHEN x = 1 THEN -(CAST('NaN' AS DOUBLE)) ELSE x END FROM t WHERE x = 1",
+          "observed": "7ff8000000000000, fff8000000000000"
+        }
+      ],
+      "notes": "Raw bits from `struct.pack('>d', v).hex()` of the fetched Python floats. The same results through sverify's written plans (`run_plan(..., 'duckdb')` of `ibis.cases((x == 0, literal(-0.0)), else_=x)` and of `literal(nan)`)."
+    }
+  ]
+}

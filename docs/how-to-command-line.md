@@ -197,11 +197,11 @@ contract added are not compared: the sink's record does not store them.
 
 ## In GitHub Actions
 
-`actions/check/` in this repository is a composite action that runs
-`sverify check --format sarif` on each target with the default 30 s timeout,
-merges the logs into one SARIF run and uploads it to code scanning, so the
-findings appear on the pull request's lines. The job's exit code is the greatest
-of the targets': the codes grow with severity.
+`actions/check/` in this repository is a composite action that runs one
+`sverify check --format sarif` on the targets with the default 30 s timeout
+and uploads its SARIF run to code scanning, so the findings appear on the pull
+request's lines. The job's exit code is the greatest of the targets': the
+codes grow with severity.
 
 ```yaml
 permissions:
@@ -215,10 +215,10 @@ steps:
       require-proved: "true"
 ```
 
-The inputs are `targets`, `version` (default the latest release), `extras`
-(`delta,iceberg`), `source`, `timeout`, `require-proved` (it needs sverify
-0.9.0 or later), `python-version`, `upload` and `sarif-file`; the outputs are
-`exit-code` and `sarif-file`.
+The inputs are `targets`, `version` (default the latest release; the action
+needs sverify 0.10.0 or later), `extras` (`delta,iceberg`), `source`,
+`timeout`, `require-proved`, `python-version`, `upload` and `sarif-file`; the
+outputs are `exit-code` and `sarif-file`.
 
 A target that is a dbt project's directory is compiled and checked by
 [sverify-dbt](../dbt/README.md), with `dbt-adapter` (default `dbt-duckdb`),
@@ -281,6 +281,29 @@ say which), a refresh commits nothing, and the command stops with the budget's e
 code (5) and reports what was proved before it
 ([test_memory_limits.py](../python/tests/test_memory_limits.py)).
 `sverify.cli.discover(path)` does what `check` does from Python.
+
+## In pre-commit
+
+The hook `sverify-check` ([.pre-commit-hooks.yaml](../.pre-commit-hooks.yaml))
+runs one `sverify check` on the pipeline files a commit changes and fails with
+the worst exit code of them. It uses the sverify installed where pre-commit
+runs, so install sverify 0.10.0 or later there first (pre-commit 4.4 or
+later). Releases from 0.10.0 on carry the hook:
+
+```yaml
+repos:
+  - repo: https://github.com/AlexanderNenninger/substrait-lean
+    rev: v0.10.0
+    hooks:
+      - id: sverify-check
+```
+
+Its files are `pipelines/*.py` without the `_` helpers, as in the
+[pipelines template](../templates/pipelines/README.md); set `files` for
+another layout, and `args` (such as `[--timeout, "60"]`) for flags each
+check takes. A file that defines no contracted transform is skipped beside
+others, and exits 2 when it is the only one, as `check` does for one target.
+CI's `action` job runs the hook on a copy of the template.
 
 ## Environment variables
 

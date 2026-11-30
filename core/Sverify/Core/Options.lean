@@ -69,7 +69,7 @@ def options : List OptionSpec := [
   { id := "nan_creation", substrait := none, core := ["NAN", "ERROR"],
     extra := [("NAN", "duckdb-R15-double-arith")] },
   { id := "zero_sign", substrait := none, core := ["IEEE", "ONE_ZERO"],
-    extra := [("IEEE", "polars-zero-sign-streaming")] },
+    extra := [("IEEE", "spark-zero-sign")] },
   -- Which zero a negative double that rounds to zero is (`round(-0.4)`,
   -- `ceil(-0.4)`): IEEE's `-0.0`, or `+0.0` (Spark's `round` goes through a
   -- decimal). Another axis than `zero_sign`, which says where the two zeros
@@ -113,8 +113,8 @@ def options : List OptionSpec := [
   -- Aggregates, windows and relations
   -- `EXACT`: the correctly rounded exact sum, the reference's (D25, `floatSumCR`).
   -- `ANY`: a tree of additions in any order (`FloatSums`); `SEQUENTIAL` and
-  -- `PAIRWISE` are such trees. `COMPENSATED` (Kahan's) and `SCALED_CONSTANT`
-  -- (a constant vector added as one `fl(k · x)`) are not known to be (#633):
+  -- `PAIRWISE` are such trees. `COMPENSATED` (Kahan's, DuckDB 2.0.0's `kahan_sum`) and
+  -- `SCALED_CONSTANT` (a constant vector added as one `fl(k · x)`) are not known to be (#633):
   -- they are within #85's bound only.
   { id := "sum_order", substrait := none,
     core := ["ANY", "SEQUENTIAL", "PAIRWISE", "COMPENSATED", "SCALED_CONSTANT", "EXACT"],

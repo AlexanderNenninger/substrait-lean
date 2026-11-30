@@ -72,6 +72,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 from typing import ClassVar
 
 from sverify._plan_read import capture_groups
@@ -287,11 +288,25 @@ class SparkDialect(Dialect):
     decimals: bool = True
     # Strings by code point, `false < true` (spark-string-order).
     orders_text: bool = True
-    # A `MIN` or `MAX` of mixed zeros depends on order and partitioning
-    # (spark-zero-order); its keys are canonical already.
-    canonical_zero_reps: ClassVar[frozenset[str]] = frozenset({"extreme"})
     # NaN equals NaN and sorts above `+inf` (spark-nan-order, spark-nan-equality).
     nan_orders: ClassVar[bool] = True
+    # `mode(v, true)` keeps the smallest of the tied values (spark-first-last).
+    smallest_modes: ClassVar[bool] = True
+
+    # The widest flat `UNION ALL` written for Spark. Spark reads one as a
+    # left-deep chain, and its analyzer (`DeduplicateRelations`) recurses once
+    # per input: a thousand overflow the driver's stack (#2769). A wider union
+    # is a balanced tree of parenthesised unions, as deep as the logarithm of
+    # its inputs, with the same rows in the same order.
+    union_width: ClassVar[int] = 32
+
+    def union_all(self, *branches: str) -> str:
+        if len(branches) <= self.union_width:
+            return super().union_all(*branches)
+        half = (len(branches) + 1) // 2
+        return (
+            f"({self.union_all(*branches[:half])}) UNION ALL ({self.union_all(*branches[half:])})"
+        )
 
     def quote(self, ident: str) -> str:
         return "`" + ident.replace("`", "``") + "`"
@@ -368,6 +383,34 @@ class SparkDialect(Dialect):
         if not order:
             return f"{fn}({v}, true)"
         return f"try_element_at({_sorted(v, order)}, {1 if fn == 'first' else -1}).v"
+
+    def quantile(self, cont: bool, v: str, q: str) -> str:
+        # `percentile_disc` reads its values as doubles (spark-quantile), so
+        # the value at `⌈n·q⌉` (at least the first) comes from the sorted
+        # values themselves, NaN last (spark-nan-order), the index in integers.
+        # `percentile_cont` interpolates as `lo + (hi − lo)·w`, a NaN or +inf
+        # beside an infinity: refused until a guard covers it (#2540).
+        if cont:
+            return super().quantile(cont, v, q)
+        f = Fraction(q)
+        if f.denominator > 10**18:
+            raise Unsupported(
+                f"quantile fraction {q}: Spark's quantile takes at most 18 decimals; "
+                "write the fraction with at most 18 decimals"
+            )
+        n = f"CAST(COUNT({v}) AS DECIMAL(38, 0))"
+        at = f"greatest(({n} * {f.numerator} + {f.denominator - 1}) div {f.denominator}, 1)"
+        return f"try_element_at(array_sort(collect_list({v})), CAST({at} AS INT))"
+
+    def mode(self, v: str, order: Sequence[str]) -> str:
+        raise Unsupported(
+            "mode() sorted by anything but its own value, ascending, is not supported on Spark: "
+            "sort the MODE by its own value ascending, or run it with engine='duckdb'"
+        )
+
+    def smallest_mode(self, v: str) -> str:
+        # `mode(v, true)`: of the most frequent values, the smallest (spark-first-last).
+        return f"mode({v}, true)"
 
     # Literals
 
@@ -467,11 +510,10 @@ class SparkDialect(Dialect):
         return low
 
     def float_to_int_or_null(self, x: str) -> str:
-        # `TRY_CAST` truncates and gives NULL for NaN, ±inf and values past
-        # 64 bits, but the double 2⁶³ itself becomes `MAX` (spark-cast-double-to-int,
-        # spark-try-variants): the range check is `float_to_int`'s.
-        lo, hi = self.float_lit(-(2.0**63)), self.float_lit(2.0**63)
-        return f"(CASE WHEN {x} >= {lo} AND {x} < {hi} THEN CAST({x} AS BIGINT) END)"
+        # `TRY_CAST` turns the double 2⁶³ into `MAX` (spark-cast-double-to-int,
+        # spark-try-variants): the generated, proved template gives NULL there before
+        # the cast (`Spark.ftoiOrNullEntry`).
+        return self._table("Substrait.UnFn.ftoiOrNull", [x], "int")
 
     def is_nan(self, x: str) -> str:
         return f"isnan({x})"
@@ -521,8 +563,9 @@ class SparkDialect(Dialect):
             "week": f"extract(WEEK FROM {ts})",
             "dow": f"(dayofweek({ts}) - 1)",
             "doy": f"dayofyear({ts})",
-            "second": f"CAST(FLOOR({sec}) AS BIGINT)",
-            "millisecond": f"CAST(FLOOR({sec} * 1000) AS BIGINT)",
+            # A second's fraction is never negative, so the cast's truncation floors it.
+            "second": f"second({ts})",
+            "millisecond": f"CAST({sec} * 1000 AS BIGINT)",
             "microsecond": f"CAST({sec} * 1000000 AS BIGINT)",
         }.get(part, f"{part}({ts})")
         return self.cast(value, "int")
@@ -713,8 +756,8 @@ class SparkDialect(Dialect):
         # NaN is the greatest double, and -0.0 equals 0.0, keeping whichever
         # came first (spark-nan-order, spark-zero-order): the codes' order up
         # to the zero. Which zero depends on row order and partitioning
-        # (spark-zero-order), so the class's canonical value stands for it.
-        return self.zero_rep(f"{fn}({v}) {over}" if over else f"{fn}({v})", "extreme")
+        # (spark-zero-order), a member of the class (D47 rule 1, as amended).
+        return f"{fn}({v}) {over}" if over else f"{fn}({v})"
 
     def like_pattern(self, p: str) -> str:
         odd = f"({p} RLIKE {self.str_lit(r'(^|[^\\])(\\\\)*\\$')})"

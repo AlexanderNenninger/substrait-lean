@@ -74,13 +74,8 @@ SHIMS: tuple[Shim, ...] = (
          "undocumented without maintain_order", "polars-sort-stability-streaming", "argument"),
     Shim("round_half_away", "rounding", "TIE_AWAY_FROM_ZERO (fp.round)",
          "TIE_TO_EVEN", "polars-round", "argument"),
-    Shim("sum_empty_null", "empty_group_aggregates", "NULL for no values",
-         "0 (sum0)", "polars-sum-int", "expression"),
     Shim("avg_int_declared", "avg_int_result", "DECLARED_TYPE: the exact mean, truncated",
          "Float64 mean", "polars-avg-int", "expression"),
-    Shim("one_zero", "zero_sign", "ONE_ZERO, also as a group key: on read and after each "
-         "operation that can give -0.0", "IEEE: -0.0 kept; a group's key is its first zero",
-         "polars-zero-sign-streaming", "expression"),
     Shim("decimal_round_half_away", "decimal_rescale",
          "TIE_AWAY_FROM_ZERO: a cast to a smaller scale; a product at scale s1 + s2",
          "TIE_TO_EVEN, and a product at scale max(s1, s2)", "polars-decimal-casts",
@@ -140,42 +135,6 @@ def tie_order() -> dict[str, bool]:
 
 
 # --- Doubles -------------------------------------------------------------------
-
-
-def one_zero(e: pl.Expr) -> pl.Expr:
-    """`-0.0` as `0.0` (`zero_sign = ONE_ZERO`). Not `e + 0.0`: eager Polars
-    skips adding a zero."""
-    return pl.when(e == 0.0).then(pl.lit(0.0, pl.Float64)).otherwise(e)
-
-
-def is_negative_zero(e: pl.Expr) -> pl.Expr:
-    """Is `e` `-0.0` (NULL for NULL)? `1 / e` is `-inf` only there."""
-    return (e == 0.0) & ((pl.lit(1.0, pl.Float64) / e) < 0.0)
-
-
-def ieee_zero_sum(r: pl.Expr, x: pl.Expr, y: pl.Expr, subtract: bool) -> pl.Expr:
-    """`r`, the sum or difference `x ± y`, with IEEE's sign where it is zero:
-    `-0.0` only for `-0.0 + -0.0` and `-0.0 - 0.0`, else `0.0`. Polars's literal
-    kernels return `-0.0 + 0.0` as `-0.0` and `0.0 - 0.0` as `-0.0`, and a
-    one-row morsel of the streaming engine gives `0.0` for two columns
-    (polars-zero-sign-streaming)."""
-    neg = is_negative_zero(x) & (
-        (y == 0.0) & ~is_negative_zero(y) if subtract else is_negative_zero(y)
-    )
-    return (
-        pl.when(r == 0.0)
-        .then(pl.when(neg).then(pl.lit(-0.0, pl.Float64)).otherwise(0.0))
-        .otherwise(r)
-    )
-
-
-def ieee_zero_power(r: pl.Expr, x: pl.Expr, y: pl.Expr) -> pl.Expr:
-    """`r`, `x ** y`, with libm's zero sign: `-0.0` only for a negative base (or
-    `-0.0`) to an odd integer power. Polars computes `x ** 0.5` as `sqrt(x)`, so
-    `(-0.0) ** 0.5` is `-0.0` there, where `pow` gives `+0.0`."""
-    odd = (y.abs() % 2.0) == 1.0
-    keeps = ((x < 0.0) | is_negative_zero(x)) & odd
-    return pl.when(is_negative_zero(r) & ~keeps).then(pl.lit(0.0, pl.Float64)).otherwise(r)
 
 
 def round_half_away(e: pl.Expr) -> pl.Expr:
@@ -268,16 +227,19 @@ def decimal_div_half_away(x: pl.Expr, n: pl.Expr, k: int) -> tuple[pl.Expr, pl.E
 
 
 def sum_empty_null(total: pl.Expr, values: pl.Expr) -> pl.Expr:
-    """`SUM` of no values is NULL; Polars's `sum` is 0 (polars-sum-int,
-    polars-sum-float-streaming). `values` is the aggregated column, NULLs not counted."""
+    """NULL for no values: the bitwise aggregates' guard. A `SUM` or `AVG` of
+    no values is the plan's own shim (`Rel.aggShims`, `engine_plan`), where
+    Polars's `sum` gives 0 (polars-sum-int, polars-sum-float-streaming).
+    `values` is the aggregated column, NULLs not counted."""
     return pl.when(values.count() == 0).then(None).otherwise(total)
 
 
 def int_sum(values: pl.Expr) -> pl.Expr:
-    """The exact `SUM` of integers, on 128 bits, NULL for no values. Its
+    """The exact `SUM` of integers, on 128 bits: 0 for no values, as Polars
+    gives, which the plan's own shim reads as NULL (`Rel.aggShims`). Its
     result fits 64 bits unless `sum_leaves_i64`. (A cast of 128-bit values
     is none: Polars drops it.)"""
-    return sum_empty_null(values.cast(pl.Int128).sum(), values)
+    return values.cast(pl.Int128).sum()
 
 
 def sum_leaves_i64(total: pl.Expr) -> pl.Expr:
@@ -291,25 +253,32 @@ def avg_int_declared(values: pl.Expr) -> pl.Expr:
     exact mean truncated toward zero; Polars's `mean` is a `Float64`
     (polars-avg-int). The sum is exact on 128 bits, and the mean of 64-bit
     values fits 64 bits. NULL for no values."""
-    total = values.cast(pl.Int128).sum()
-    n = values.count().cast(pl.Int128)
-    # The generated table's truncating `//` (`sverify_polars.lowering`).
+    return int_mean(values.cast(pl.Int128).sum(), values.count()).cast(pl.Int64)
+
+
+def int_mean(total: pl.Expr, n: pl.Expr) -> pl.Expr:
+    """The mean of `n` integers from their exact 128-bit `total`, truncated
+    toward zero by the generated table's `//` (`sverify_polars.lowering`), as
+    `AggFn.iavg` gives; NULL for no values. A group's (`avg_int_declared`)
+    and a window frame's."""
+    n = n.cast(pl.Int128)
     q = lowering.render("idiv", [total, pl.when(n == 0).then(1).otherwise(n)])
     assert q is not None
-    return pl.when(n == 0).then(None).otherwise(q).cast(pl.Int64)
+    return pl.when(n == 0).then(None).otherwise(q)
 
 
 def float_sum(values: pl.Expr) -> pl.Expr:
     """`SUM` of doubles: Polars's own order (sequential per group, pairwise
     per morsel, polars-sum-float-streaming), within the plan's bound of the
-    reference's correctly rounded sum (D25); NULL for no values and one zero."""
-    return one_zero(sum_empty_null(values.sum(), values))
+    reference's correctly rounded sum (D25). No values give 0, which the plan's own
+    shim reads as NULL (`Rel.aggShims`)."""
+    return values.sum()
 
 
 def float_avg(values: pl.Expr) -> pl.Expr:
     """`AVG` of doubles: Polars's `mean` (polars-mean-float-streaming), NULL for no
-    values natively; one zero."""
-    return one_zero(values.mean())
+    values natively."""
+    return values.mean()
 
 
 def sum_makes_nan(values: pl.Expr) -> pl.Expr:
@@ -322,15 +291,6 @@ def agg_makes_infinite(result: pl.Expr, values: pl.Expr) -> pl.Expr:
     """Do finite values give a `±∞` `SUM` or `AVG` (`Measure.makesInf`,
     #575)?"""
     return values.is_finite().all() & result.is_infinite()
-
-
-def min_ignore_nan(minimum: pl.Expr) -> pl.Expr:
-    """`MIN` of doubles from Polars's `min`, which skips NaN unless every
-    value is NaN (polars-min-max-nan): that agrees with NaN as the greatest
-    double (`nan_order = GREATEST`). `f64::min` may keep either zero
-    (polars-min-max-zero), so the result is read with one zero
-    (`Polars.min_ignore_nan`)."""
-    return one_zero(minimum)
 
 
 def nan_through(var: pl.Expr, has_nan: pl.Expr) -> pl.Expr:
@@ -347,6 +307,6 @@ def max_nan_greatest(maximum: pl.Expr, has_nan: pl.Expr) -> pl.Expr:
     """`MAX` of doubles from Polars's `max` and whether the group holds a NaN:
     NaN if it does, as NaN is the greatest double (`nan_order = GREATEST`),
     where Polars's `max` skips it (polars-min-max-nan); otherwise the `max`,
-    read with one zero (polars-min-max-zero, `Polars.max_nan_greatest`). NULL
+    either zero of two (polars-min-max-zero, `Polars.max_nan_greatest`). NULL
     without values, as Polars gives."""
-    return pl.when(has_nan).then(pl.lit(float("nan"))).otherwise(one_zero(maximum))
+    return pl.when(has_nan).then(pl.lit(float("nan"))).otherwise(maximum)

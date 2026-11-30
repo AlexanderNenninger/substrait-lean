@@ -32,6 +32,18 @@
           "observed": "(100000, 73772, 100000)"
         }
       ]
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/probes/facts_replay.py",
+          "note": "each recorded SQL query of this fact, run again: python facts_replay.py duckdb-radians-degrees"
+        }
+      ],
+      "notes": "DuckDB 2.0.1 gives what is recorded at 2.0.0 for each of the 2 recorded queries (a multi-statement entry checked statement by statement). The second count reads unseeded `random()`, so its number differs from run to run; the stated equality held on 100,000 of 100,000."
     }
   ]
 }

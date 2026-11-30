@@ -1,5 +1,6 @@
-"""The SQL writers print raw doubles (D31, #1461): `-0.0` reaches `atan2`, IEEE
-division and the results as the reference has it, and a key is canonicalised
+"""The SQL writers print raw doubles (D31, #1461): `-0.0` reaches the results
+as the reference has it, and `atan2` raises where its sign would decide
+(D76), and a key is canonicalised
 only where the engine's own boundary says so.
 
 The model is the checker on the plan with the rows inlined; the written SQL
@@ -21,6 +22,7 @@ from sverify._lean_eval import inline_tables, lean_values
 from sverify.engine import written_plan
 from sverify.ibis_substrait import to_substrait
 from sverify.sql.core._base import to_sql
+from sverify.testing import LeanRaised
 
 SCHEMA = ibis.schema({"k": "int64", "x": "float64"})
 T = ibis.table(SCHEMA, name="t")
@@ -59,8 +61,8 @@ def model(expr, rows) -> list[tuple[int, Any]]:
 COMPUTED = {
     "x * -1.0": T.select(T.k, v=X * -1.0),
     "-x": T.select(T.k, v=-X),
-    "atan2(x * -1.0, -1.0)": T.select(T.k, v=(X * -1.0).atan2(-1.0)),
-    "atan2(-x, -1.0)": T.select(T.k, v=(-X).atan2(-1.0)),
+    "atan2(x * -1.0, 1.0)": T.select(T.k, v=(X * -1.0).atan2(1.0)),
+    "atan2(-x, 1.0)": T.select(T.k, v=(-X).atan2(1.0)),
     "abs(x * -1.0)": T.select(T.k, v=(X * -1.0).abs()),
     "floor(x * -1.0)": T.select(T.k, v=(X * -1.0).floor().cast("float64")),
     "x * -1.0 + 0.0": T.select(T.k, v=X * -1.0 + 0.0),
@@ -73,15 +75,27 @@ def test_a_computed_zero_is_the_models_on_the_written_plan(label: str) -> None:
     assert written(COMPUTED[label], rows) == model(COMPUTED[label], rows), label
 
 
-def test_atan2_of_a_negative_zero_is_minus_pi_in_the_model_and_on_duckdb() -> None:
-    """The soundness witness of #1461: `atan2(x * -1.0, -1.0) < 0` at `x = 0`
-    holds in the model, and on the plan the writer prints (the contract
-    analysis bounds `atan2` by `[-π, π]` only, so `verify` can't prove it)."""
-    expr = T.select(T.k, v=(X * -1.0).atan2(-1.0))
-    rows = [(0, 0.0), (1, 0.0)]
-    want = [(0, -round(math.pi, 6)), (1, -round(math.pi, 6))]
-    assert model(expr, rows) == written(expr, rows) == want
-    assert all(v < 0 for _, v in written(expr, rows))
+@pytest.mark.parametrize("y", ["x * -1.0", "x"])
+def test_atan2_of_a_zero_and_a_negative_raises_in_the_model_and_on_duckdb(y: str) -> None:
+    """`atan2(±0.0, -1.0)` is `±π`, which would tell the two zeros apart: the
+    reference raises there, of either zero (D76), and so does the written plan
+    (#1461's witness was `atan2(x * -1.0, -1.0) < 0` at `x = 0`)."""
+    expr = T.select(T.k, v=(X * -1.0 if y == "x * -1.0" else X).atan2(-1.0))
+    rows = [(0, 0.0)]
+    with pytest.raises(LeanRaised):
+        model(expr, rows)
+    with pytest.raises(duckdb.Error):
+        written(expr, rows)
+
+
+@pytest.mark.parametrize("y", [0.0, NEG_ZERO])
+def test_atan2_of_a_zero_and_nan_is_nan_in_the_model_and_on_duckdb(y: float) -> None:
+    """A NaN `x` is not at most 0 (D36: NaN is above every number), so
+    `atan2(±0.0, NaN)` does not raise: its NaN passes, in the model and in
+    the written plan."""
+    expr = T.select(T.k, v=X.atan2(ibis.literal(math.nan)))
+    rows = [(0, y)]
+    assert model(expr, rows) == written(expr, rows) == [(0, "nan")]
 
 
 @pytest.mark.parametrize(
@@ -90,6 +104,7 @@ def test_atan2_of_a_negative_zero_is_minus_pi_in_the_model_and_on_duckdb() -> No
         ("ln(-0.0)", lambda x: x.ln(), "domain"),
         ("log10(-0.0)", lambda x: x.log10(), "domain"),
         ("atan2(-0.0, 0.0)", lambda x: x.atan2(0.0), "domain"),
+        ("atan2(-0.0, -2.0)", lambda x: x.atan2(-2.0), "domain"),
         ("1.0 / -0.0", lambda x: 1.0 / x, "division"),
         ("1.0 % -0.0", lambda x: 1.0 % x, "division"),
     ],
@@ -102,9 +117,10 @@ def test_the_guards_still_raise_on_a_negative_zero(label: str, expr, want: str) 
         on_duckdb(sql, [(0, 0.0)])
 
 
-def test_round_and_ceil_print_the_proved_template() -> None:
-    """`round(x)` of a negative value that rounds to zero is the reference's
-    `+0.0`, and of `-0.0` itself `-0.0` (`FloatCode.round_negZero`)."""
+def test_round_and_ceil_print_duckdbs_own() -> None:
+    """`round(x)` of a negative value that rounds to zero is IEEE's `-0.0`, the
+    reference's (D75), and of `-0.0` itself `-0.0` (`FloatCode.round_negZero`):
+    the writer prints DuckDB's own `ROUND`, with no template."""
     rows = [(0, -0.4), (1, NEG_ZERO), (2, 0.0), (3, 2.5), (4, -2.5)]
     for expr in (
         T.select(T.k, v=X.round()),
@@ -112,15 +128,17 @@ def test_round_and_ceil_print_the_proved_template() -> None:
         T.select(T.k, v=X.round(2)),
     ):
         assert written(expr, rows) == model(expr, rows)
+    # No zero-sign template (`CASE WHEN x < 0 AND ROUND(x) = 0 THEN 0.0 …`): Ibis's
+    # `round()` is a BIGINT, whose cast keeps its own truncation `CASE` (duckdb-R9).
     sql = to_sql(written_plan(json.dumps(to_substrait(T.select(T.k, v=X.round())))), "duckdb")
-    assert "CASE WHEN" in sql and "ROUND(" in sql and "+ CAST" not in sql
+    assert "ROUND(" in sql and "THEN CAST('0' AS DOUBLE)" not in sql
 
 
 # A stored `-0.0` reaches the model: the plan's literal keeps the sign.
 STORED = {
     "x": T.select(T.k, v=X),
     "-x": T.select(T.k, v=-X),
-    "atan2(x, -1.0)": T.select(T.k, v=X.atan2(-1.0)),
+    "atan2(x, 1.0)": T.select(T.k, v=X.atan2(1.0)),
     "sqrt(x)": T.select(T.k, v=X.sqrt()),
     "x + 0.0": T.select(T.k, v=X + 0.0),
     "x = 0.0": T.select(T.k, v=(X == 0.0)),
@@ -134,9 +152,9 @@ def test_a_stored_zero_is_the_models_on_the_written_plan(label: str) -> None:
     rows = [(0, NEG_ZERO), (1, 0.0), (2, 1.5)]
     expr = STORED[label]
     assert written(expr, rows) == model(expr, rows), label
-    # and the model reads the stored sign: `atan2(-0.0, -1.0)` is `-π`.
-    if label == "atan2(x, -1.0)":
-        assert model(expr, rows)[0] == (0, -round(math.pi, 6))
+    # and the model keeps the stored sign: `atan2(-0.0, 1.0)` is `-0.0`.
+    if label == "atan2(x, 1.0)":
+        assert model(expr, rows)[0] == (0, (0.0, -1.0))
 
 
 def test_the_zeros_are_one_key_at_the_identity_boundaries() -> None:
@@ -150,21 +168,20 @@ def test_the_zeros_are_one_key_at_the_identity_boundaries() -> None:
 
 
 @pytest.mark.parametrize("order", [[0, 1, 2], [2, 1, 0], [1, 2, 0]])
-def test_the_representative_of_a_zero_class_is_canonical_whatever_the_row_order(order) -> None:
-    """D31 leaves the zero of a `MIN`, `MAX`, group key or `DISTINCT` row open
-    (a member of the class, or its canonical value): DuckDB's pick depends on
-    row order, so the writer prints the class's canonical `+0.0` and a rerun
-    gives the same sign (`Dialect.zero_rep`)."""
+def test_the_representative_of_a_zero_class_is_a_member_whatever_the_row_order(order) -> None:
+    """D31 leaves the zero of a `MIN`, `MAX`, group key or `DISTINCT` row open:
+    DuckDB's pick depends on row order, and the written plan gives it, a member of
+    the class (D47 rule 1, as amended; ruling 301)."""
     base = [(0, NEG_ZERO), (1, 0.0), (2, NEG_ZERO)]
     rows = [base[i] for i in order]
     for agg in (X.min(), X.max()):
         expr = T.aggregate(v=agg).mutate(k=ibis.literal(0)).select("k", "v")
-        assert written(expr, rows) == [(0, (0.0, 1.0))]
-        assert model(expr, rows)[0][1][0] == 0.0  # either member of the class
+        assert [(k, v[0]) for k, v in written(expr, rows)] == [(0, 0.0)]
+        assert model(expr, rows)[0][1][0] == 0.0
     keys = T.group_by("x").aggregate(n=T.k.count()).select(k=_.n, v=_.x)
-    assert written(keys, rows) == [(3, (0.0, 1.0))]
+    assert [(k, v[0]) for k, v in written(keys, rows)] == [(3, 0.0)]
     distinct = T.select(T.k * 0, v=X).distinct()
-    assert written(distinct, rows) == [(0, (0.0, 1.0))]
+    assert [(k, v[0]) for k, v in written(distinct, rows)] == [(0, 0.0)]
 
 
 @pytest.mark.parametrize("pair", [(NEG_ZERO, 0.0), (0.0, NEG_ZERO)])
@@ -208,9 +225,9 @@ def test_quantiles_and_median_of_mixed_zeros_are_the_canonical_zero(order, threa
 
 @pytest.mark.parametrize("threads", [1, 4])
 @pytest.mark.parametrize("order", [[0, 1, 2, 3], [1, 0, 3, 2], [3, 2, 1, 0], [2, 0, 3, 1]])
-def test_a_grouped_quantile_disc_of_mixed_zeros_is_the_canonical_zero(order, threads) -> None:
-    """`quantile_disc` of equal zeros picks one by row order and threads (D45); the
-    writer prints the canonical `+0.0`."""
+def test_a_grouped_quantile_disc_of_mixed_zeros_is_a_zero(order, threads) -> None:
+    """`quantile_disc` of equal zeros picks one by row order and threads (D45), a
+    member of the class."""
     from sverify.engine import connect, plan_json
 
     base = [(0, NEG_ZERO), (0, 0.0), (1, NEG_ZERO), (1, 0.0)]
@@ -224,8 +241,8 @@ def test_a_grouped_quantile_disc_of_mixed_zeros_is_the_canonical_zero(order, thr
         db.execute(f"SET threads = {threads}")
         db.execute("CREATE TABLE t(k BIGINT, x DOUBLE)")
         db.executemany("INSERT INTO t VALUES (?, ?)", rows)
-        got = sorted((k, signed(v)) for k, v in db.execute(sql).fetchall())
-        assert got == [(0, (0.0, 1.0)), (1, (0.0, 1.0))], q
+        got = sorted((k, v) for k, v in db.execute(sql).fetchall())
+        assert got == [(0, 0.0), (1, 0.0)], q
         # The model returns one member of the class (D45); the zeros are equal.
         model_rows = lean_values(json.dumps(inline_tables(json.loads(plan), {"t": rows})))
         assert sorted((k, v) for k, v in model_rows) == [(0, 0.0), (1, 0.0)], q
@@ -233,9 +250,8 @@ def test_a_grouped_quantile_disc_of_mixed_zeros_is_the_canonical_zero(order, thr
 
 @pytest.mark.parametrize("threads", [1, 4])
 @pytest.mark.parametrize("order", [[0, 1, 2, 3], [1, 0, 3, 2], [3, 2, 1, 0], [2, 0, 3, 1]])
-def test_a_framed_min_and_max_of_mixed_zeros_print_the_canonical_zero(order, threads) -> None:
-    """DuckDB keeps the zero it read last in a frame; the writer prints `+0.0`. The
-    model's frames are compared after the windows PR of D45; this is the engine's side."""
+def test_a_framed_min_and_max_of_mixed_zeros_are_a_zero(order, threads) -> None:
+    """DuckDB keeps the zero it read last in a frame, a member of the class."""
     base = [(0, NEG_ZERO), (1, 0.0), (2, NEG_ZERO), (3, 0.0)]
     rows = [base[i] for i in order]
     w = ibis.window(order_by=T.k, preceding=1, following=0)
@@ -246,5 +262,5 @@ def test_a_framed_min_and_max_of_mixed_zeros_print_the_canonical_zero(order, thr
         db.execute(f"SET threads = {threads}")
         db.execute("CREATE TABLE t(k BIGINT, x DOUBLE)")
         db.executemany("INSERT INTO t VALUES (?, ?)", rows)
-        got = sorted((k, signed(v)) for k, v in db.execute(sql).fetchall())
-        assert got == [(k, (0.0, 1.0)) for k in range(4)], agg
+        got = sorted(db.execute(sql).fetchall())
+        assert got == [(k, 0.0) for k in range(4)], agg

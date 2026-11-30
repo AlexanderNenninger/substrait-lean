@@ -2,6 +2,7 @@ import Sverify.Polars.Profile
 import Sverify.Polars.Lowering
 import Sverify.Polars.LoweringLemmas
 import Sverify.Engines.LoweringRaises
+import Sverify.Engines.LoweringBounds
 import Sverify.Polars.Tables
 import Sverify.Engines.Sound
 
@@ -26,7 +27,7 @@ def Profile.polarsExtras : List (Functions.Ctor × String) :=
   [(.bin .add, "overflow"), (.bin .sub, "overflow"), (.bin .mul, "overflow"),
    (.bin .idiv, "on_division_by_zero"), (.bin .imod, "on_division_by_zero"),
    (.bin .idiv, "division_type"), (.bin .imod, "division_type"), (.bin .dmod, "division_type"),
-   (.bin .fpow, "on_domain_error"), (.bin .fadd, "nan_creation"), (.bin .fsub, "nan_creation"),
+   (.bin .fpow, "on_domain_error"), (.bin .fatan2, "on_domain_error"), (.bin .fadd, "nan_creation"), (.bin .fsub, "nan_creation"),
    (.bin .fmul, "nan_creation"), (.bin .fdiv, "nan_creation"), (.bin .fmod, "nan_creation")]
 
 theorem Profile.polars_extras :
@@ -41,7 +42,8 @@ namespace Polars
 keeps the reference's raise there): integer `+ - *` wrap around
 (polars-int-arith), integer `//` and `%` by zero are `NULL`
 (polars-int-divide, polars-int-modulus), and double operations are IEEE's, NaN
-for `∞ - ∞`, `0 · ∞`, `∞ / ∞` and `power`'s domain (polars-double-arith).
+for `∞ - ∞`, `0 · ∞`, `∞ / ∞` and `power`'s domain (polars-double-arith),
+and `±π` for `atan2` of a zero and a negative `x` (polars-atan2, D76).
 Elsewhere the reference's function: no call reaches it where the profile
 gives a value. -/
 def errBin : BinFn → Value → Value → Value
@@ -50,6 +52,11 @@ def errBin : BinFn → Value → Value → Value
   | .mul, .int a, .int b => .int (wrap64 (a * b))
   | .idiv, .int a, .int b => if b = 0 then .null else BinFn.apply .idiv (.int a) (.int b)
   | .imod, .int a, .int b => if b = 0 then .null else BinFn.apply .imod (.int a) (.int b)
+  -- `atan2` of a zero and a negative `x` is `±π` (`arctan2`, polars-atan2), where
+  -- the reference raises (D76).
+  | .fatan2, .float a, .float b =>
+    if FloatCode.canon a = 0 ∧ FloatCode.canon b < 0 then .float (FloatCode.lift₂ Float.atan2 a b)
+    else BinFn.apply .fatan2 (.float a) (.float b)
   | f, .float a, .float b =>
     if nanCase f a b then .float FloatCode.nan else f.apply (.float a) (.float b)
   | f, v, w => f.apply v w
@@ -156,6 +163,15 @@ theorem Polars.errBin_within (f : BinFn) (v w : Value) :
     · exact .inl rfl
   · rename_i a b
     split
+    · rename_i hz
+      right
+      refine callExtra_of_at (o := "on_domain_error") (extraAt_of_all Profile.polars_extras (by decide)) ?_
+      have : BinFn.issue .fatan2 (.float a) (.float b) = some .domain := by
+        simp [BinFn.issue, domainIssue, atan2?, hz.1, Int.le_of_lt hz.2]
+      simp [optionScope, Functions.Ctor.issue, BinFn.issueAll, this]
+    · exact .inl rfl
+  · rename_i a b _
+    split
     · rename_i hn
       -- IEEE division's NaN is its own value (D39).
       by_cases hi : f = .fdivIeee
@@ -174,89 +190,17 @@ theorem Polars.errBin_within (f : BinFn) (v w : Value) :
   · exact .inl rfl
 
 /-- **`Profile.polars`'s unary functions are within Polars's table** (S1,
-ruling 235): each is the reference's, but `round` and `ceil`'s IEEE `-0.0`
-for a negative value that rounds to zero, in the scope of `round_zero_sign`,
-which Polars's table allows (`IEEE`, D34), and a double cast to a decimal and
-a decimal cast to a smaller scale, in the scope of `decimal_rescale`
+ruling 235): each is the reference's, its rounding included (D75), but a double cast
+to a decimal and a decimal cast to a smaller scale, in the scope of `decimal_rescale`
 (`TIE_TO_EVEN`, ruling 278 and its addendum). -/
 theorem Profile.polars_un_within (f : UnFn) (v w : Value) (h : Profile.polars.un f v = .ok w) :
     w = f.apply v ∨ CallExtra Profile.polars.table (.un f) [v] := by
-  have hx : ∀ g : UnFn, g = .fround ∨ g = .froundEven ∨ g = .fceil →
-      extraAtB Profile.polars.table (.un g) "round_zero_sign" = true := by
-    rintro g (rfl | rfl | rfl) <;> decide
   cases hf : f.polarsTmpl with
   | none => simp only [Profile.polars, hf] at h; exact .inl (raiseIf_ok h)
   | some t =>
-    have hfc : f = .fround ∨ f = .froundEven ∨ f = .fceil ∨ (∃ d, f = .froundTo d) ∨
-        (∃ s, f = .ftod s) ∨ ∃ k, f = .dround k := by
+    have hfc : (∃ s, f = .ftod s) ∨ ∃ k, f = .dround k := by
       cases f <;> simp only [UnFn.polarsTmpl, reduceCtorEq] at hf <;> simp
-    rcases hfc with rfl | rfl | rfl | ⟨d, rfl⟩ | ⟨s, rfl⟩ | ⟨k, rfl⟩
-    · cases v
-      case float c =>
-        rw [Profile.polars_un_negZero (f := .fround) rfl (fun _ => rfl) FloatCode.round_negZero
-          FloatCode.round_negNan (fun _ h => FloatCode.canon_round h)] at h
-        by_cases hc : c < 0 ∧ FloatCode.round c = 0
-        · simp only [hc, and_self, ↓reduceIte, Option.getD_some, Except.ok.injEq] at h
-          subst h
-          exact .inr (callExtra_of_at (hx _ (.inl rfl)) (by
-            simp [optionScope, Functions.Ctor.result, UnFn.apply, Value.hasZero,
-              FloatCode.isZeroCode, hc.2]))
-        · simp only [hc, ↓reduceIte, Option.getD_none, Except.ok.injEq] at h
-          exact .inl (by rw [← h]; rfl)
-      all_goals exact .inl (raiseIf_ok ((Profile.polars_un_not_float _ _ (fun _ h => by cases h)
-        (fun _ h => by cases h)).symm.trans h))
-    · cases v
-      case float c =>
-        rw [Profile.polars_un_negZero (f := .froundEven) rfl (fun _ => rfl) FloatCode.roundEven_negZero
-          FloatCode.roundEven_negNan (fun _ h => FloatCode.canon_roundEven h)] at h
-        by_cases hc : c < 0 ∧ FloatCode.roundEven c = 0
-        · simp only [hc, and_self, ↓reduceIte, Option.getD_some, Except.ok.injEq] at h
-          subst h
-          exact .inr (callExtra_of_at (hx _ (.inr (.inl rfl))) (by
-            simp [optionScope, Functions.Ctor.result, UnFn.apply, Value.hasZero,
-              FloatCode.isZeroCode, hc.2]))
-        · simp only [hc, ↓reduceIte, Option.getD_none, Except.ok.injEq] at h
-          exact .inl (by rw [← h]; rfl)
-      all_goals exact .inl (raiseIf_ok ((Profile.polars_un_not_float _ _ (fun _ h => by cases h)
-        (fun _ h => by cases h)).symm.trans h))
-    · cases v
-      case float c =>
-        rw [Profile.polars_un_negZero (f := .fceil) rfl (fun _ => rfl) FloatCode.ceil_negZero
-          FloatCode.ceil_negNan (fun _ h => FloatCode.canon_ceil h)] at h
-        by_cases hc : c < 0 ∧ FloatCode.ceil c = 0
-        · simp only [hc, and_self, ↓reduceIte, Option.getD_some, Except.ok.injEq] at h
-          subst h
-          exact .inr (callExtra_of_at (hx _ (.inr (.inr rfl))) (by
-            simp [optionScope, Functions.Ctor.result, UnFn.apply, Value.hasZero,
-              FloatCode.isZeroCode, hc.2]))
-        · simp only [hc, ↓reduceIte, Option.getD_none, Except.ok.injEq] at h
-          exact .inl (by rw [← h]; rfl)
-      all_goals exact .inl (raiseIf_ok ((Profile.polars_un_not_float _ _ (fun _ h => by cases h)
-        (fun _ h => by cases h)).symm.trans h))
-    · -- `round(x, d)` reads the row of `round` (`Ctor.key`), whatever its digits.
-      have hxd : extraAtB Profile.polars.table (.un (.froundTo d)) "round_zero_sign" = true := by
-        show extraAtB Profile.polars.table (.un (.froundTo 0)) "round_zero_sign" = true
-        decide
-      have hd : -308 ≤ d := by
-        rcases Int.lt_or_le d (-308) with hlt | hle
-        · simp [UnFn.polarsTmpl, hlt] at hf
-        · exact hle
-      have hft : (UnFn.froundTo d).polarsTmpl = some (Polars.negZeroT (.froundTo d)) := by
-        simp [UnFn.polarsTmpl]; omega
-      cases v
-      case float c =>
-        rw [Profile.polars_un_negZero (f := .froundTo d) hft (fun _ => rfl) (FloatCode.roundTo_negZero hd)
-          (FloatCode.roundTo_negNan d) (fun _ h => FloatCode.canon_roundTo d h)] at h
-        by_cases hc : c < 0 ∧ FloatCode.roundTo d c = 0
-        · simp only [hc, and_self, ↓reduceIte, Option.getD_some, Except.ok.injEq] at h
-          subst h
-          exact .inr (callExtra_of_at hxd (by
-            simp [optionScope, Functions.Ctor.result, UnFn.apply, Value.hasZero,
-              FloatCode.isZeroCode, hc.2]))
-        · simp only [hc, ↓reduceIte, Option.getD_none, Except.ok.injEq] at h
-          exact .inl (by rw [← h]; rfl)
-      all_goals exact .inl (raiseIf_ok ((Profile.polars_un_not_float _ _ (fun _ h => by cases h)
-        (fun _ h => by cases h)).symm.trans h))
+    rcases hfc with ⟨s, rfl⟩ | ⟨k, rfl⟩
     · -- Every double cast to a decimal is in `decimal_rescale`'s scope.
       have hd : extraAtB Profile.polars.table (.un (.ftod s)) "decimal_rescale" = true :=
         (show extraAtB Profile.polars.table (.un (.ftod 0)) "decimal_rescale" = true by decide)
@@ -460,20 +404,19 @@ theorem Profile.polars_bin_within (f : BinFn) (v w x : Value) (h : Profile.polar
 
 theorem Lowering.polars_un_tmpl (f : UnFn) (en : UnEntry Profile.polars f)
     (h : Lowering.polars.un f = some en) : Functions.Ctor.bin .fmod ∉ en.tmpl.ctors := by
-  -- `round(x, d)`'s entry is partial (`Polars.froundToEntry`): the zero template where it is some.
+  -- `round(x, d)`'s entry is partial (`Polars.froundToEntry`): Polars's own call where it is some.
   cases f
   case froundTo d =>
     simp only [Lowering.polars, polarsOn, Substrait.polarsOn.froundTo, Polars.froundToEntry] at h
     split at h
     · simp only [Option.some.injEq] at h; subst h
-      simp [UnEntry.ofAgree, Expr.ctors, Lowering.froundToTemplate, Lowering.zeroTemplate]
+      show Functions.Ctor.bin .fmod ∉ (Expr.un (.froundTo d) (.field 0)).ctors
+      simp [Expr.ctors]
     · cases h
   all_goals
     simp only [Lowering.polars, polarsOn, Option.some.injEq, reduceCtorEq] at h <;>
       subst h <;>
-      simp [UnEntry.native, UnEntry.ofAgree, Expr.ctors, Lowering.froundTemplate,
-        Lowering.froundEvenTemplate, Lowering.fceilTemplate, Lowering.zeroTemplate, Polars.droundEntry,
-        Polars.droundAwayT]
+      simp [UnEntry.native, UnEntry.ofAgree, Expr.ctors, Polars.droundEntry, Polars.droundAwayT]
 
 theorem Lowering.polars_bin_tmpl (f : BinFn) (en : BinEntry Profile.polars f)
     (h : Lowering.polars.bin f = some en) : Functions.Ctor.bin .fmod ∉ en.tmpl.ctors := by
@@ -574,6 +517,61 @@ theorem Rel.polars_sound_or_raises {cat : Catalog} {r r' : Rel}
     (Lowering.polars_no_fmod hr) h1]
   exact Lowering.lowerRel?_sound Lowering.polars_noneOnDbl hr h1
 
+/-- The bounds of an abstract value of integers and decimals only (an integer's own, a
+decimal's unscaled one), where both are finite. A value that may be NULL is left out: the
+contracts ruling 296 serves read columns declared NOT NULL, and the template's NULL case
+stays on the guarded branch. -/
+def Polars.decBound? (a : AVal) : Option (Int × Int) :=
+  if a.null || a.str || a.tt || a.ff || a.list || a.struct then none
+  else match a.nk, a.int with
+    | some .int, some ⟨some l, some h⟩ | some (.dec _), some ⟨some l, some h⟩ => some (l, h)
+    | _, _ => none
+
+/-- **Where `Polars.dmulEntry` cannot raise** (ruling 296): a decimal product whose operands'
+descriptions bound `|i · j|` by `2¹²⁶ - 1`, where the template's guard holds. -/
+def Polars.dmulSafe : BinFn → AVal → AVal → Bool
+  | .dmul, a, b => match decBound? a, decBound? b with
+    | some (l₁, h₁), some (l₂, h₂) =>
+      decide (max l₁.natAbs h₁.natAbs * max l₂.natAbs h₂.natAbs ≤ 2 ^ 126 - 1)
+    | _, _ => false
+  | _, _, _ => false
+
+omit [Boxes.Ambient] in
+/-- A value `decBound?` describes is an integer or a decimal whose unscaled integer lies within
+the bounds. -/
+theorem Polars.decBound_mem {a : AVal} {l h : Int} (hb : Polars.decBound? a = some (l, h))
+    {x : Value} (hx : a.Mem x) : ∃ i, x.unscaled? = some i ∧ l ≤ i ∧ i ≤ h := by
+  unfold Polars.decBound? at hb
+  split at hb
+  · cases hb
+  rename_i hf
+  simp only [Bool.or_eq_true, not_or, Bool.not_eq_true] at hf
+  obtain ⟨⟨⟨⟨⟨hn, hs⟩, ht⟩, hff⟩, hl⟩, hst⟩ := hf
+  split at hb <;> (try cases hb) <;> rename_i hnk hint <;>
+    cases x <;> simp_all [AVal.Mem, AVal.MemNum, Bound.Mem, NumKind.norm]
+
+/-- **`Polars.dmulSafe` is sound** (ruling 296): where it accepts the operands' descriptions,
+the product of their unscaled integers is within `2¹²⁶ - 1`, where Polars's template is the
+reference's product (`Polars.dmul_agree_of_bound`). -/
+theorem Polars.dmulSafe_agrees : Lowering.polars.SafeAgrees Polars.dmulSafe := by
+  intro f en ea eb x y hen hs hx hy _
+  cases f <;> simp only [Polars.dmulSafe, Bool.false_eq_true] at hs
+  simp only [Lowering.polars, polarsOn, Option.some.injEq] at hen
+  subst hen
+  split at hs
+  · rename_i l₁ h₁ l₂ h₂ hb₁ hb₂
+    obtain ⟨i, hi, hli, hih⟩ := Polars.decBound_mem hb₁ hx
+    obtain ⟨j, hj, hlj, hjh⟩ := Polars.decBound_mem hb₂ hy
+    have hM := of_decide_eq_true hs
+    have hai : i.natAbs ≤ max l₁.natAbs h₁.natAbs := by omega
+    have haj : j.natAbs ≤ max l₂.natAbs h₂.natAbs := by omega
+    have hp : (i * j).natAbs ≤ 2 ^ 126 - 1 := by
+      rw [Int.natAbs_mul]; exact Nat.le_trans (Nat.mul_le_mul hai haj) hM
+    refine Polars.dmul_agree_of_bound hi hj ?_
+    generalize i * j = m at hp
+    omega
+  · cases hs
+
 /-- **A verified plan runs on Polars, guards dropped** (ruling 277's first
 branch, 256 A). When `Rel.mayIssues` reports nothing but assumed issues
 (whose guards the translation keeps), on every catalog that satisfies the
@@ -591,11 +589,15 @@ theorem Rel.polars_sound {cat : Catalog} (hcat : cat.WF) {A : String → List AV
     {r r' : Rel} (hr : Lowering.polars.lowerRel? r = .ok r') (hwf : r.WF cat)
     (hsmall : r.Small cat) (hs : r.looseSub = true)
     (hm : (r.mayIssues cat A F T false).all (·.1.assumed) = true)
-    (hx : r.ExactOnB Lowering.polars = true) :
+    (hx : r.ExactOnB Lowering.polars = true ∨
+      r.ExactOnAB Lowering.polars Polars.dmulSafe cat A F T = true) :
     r'.eval cat Polars.impl = r.eval cat := by
   have h0 := Rel.not_raises_of_assumed hcat hA hF hT hwf hsmall hs hm
-  exact Rel.polars_sound_or_raises hr fun h =>
-    h0 (Lowering.lowerRel?_raises Lowering.polars_noneOnDbl (Rel.exactOn_of_exactOnB hx) hr h)
+  refine Rel.polars_sound_or_raises hr fun h => h0 ?_
+  rcases hx with hx | hx
+  · exact Lowering.lowerRel?_raises Lowering.polars_noneOnDbl (Rel.exactOn_of_exactOnB hx) hr h
+  · exact Lowering.lowerRel?_raises_bounds Lowering.polars_noneOnDbl Polars.dmulSafe_agrees hcat
+      hA hF hT hwf hx hr h
 
 /-- Polars: the plan lowered by `Lowering.polars`, run with `Polars.impl`. -/
 def Engine.polars : Engine where
@@ -612,11 +614,24 @@ theorem Engine.polars_lower {r r' : Rel} (h : Engine.polars.lower r = some r') :
   simp only [Engine.polars] at h
   cases hr : Lowering.polars.lowerRel? r <;> simp_all [Except.toOption]
 
-/-- **Polars's side condition** (ruling 277's form, `Engine.ExactOrNoRaiseSide`):
-the plan is lowered exactly (no decimal multiply) and runs guard-free, or the
-lowered plan, every guard kept, does not raise. -/
+/-- **Polars's side condition** (ruling 277's form, `Engine.ExactOrNoRaiseSide`, widened by
+ruling 296): the run is guard-free and the plan is lowered exactly, by exact entries
+(`Rel.ExactOnB`) or where the decimal products' operands are bounded by the inputs'
+descriptions (`Rel.ExactOnAB` with `Polars.dmulSafe`), or the lowered plan, every guard
+kept, does not raise. -/
 def Engine.PolarsSide (cat : Catalog) (r : Rel) : Prop :=
-  Engine.polars.ExactOrNoRaiseSide Lowering.polars cat r
+  (∃ A F T, Engine.GuardFreeData cat A F T r ∧ Engine.GuardFreePlan cat A F T r ∧
+    (r.ExactOnB Lowering.polars = true ∨
+      r.ExactOnAB Lowering.polars Polars.dmulSafe cat A F T = true)) ∨
+    Engine.polars.NoRaiseSide cat r
+
+/-- `Engine.ExactOrNoRaiseSide` is Polars's side condition: the side only widens
+(ruling 296). -/
+theorem Engine.polarsSide_of {cat : Catalog} {r : Rel}
+    (h : Engine.polars.ExactOrNoRaiseSide Lowering.polars cat r) : Engine.PolarsSide cat r := by
+  rcases h with ⟨hx, A, F, T, hd, hp⟩ | hn
+  · exact .inl ⟨A, F, T, hd, hp, .inl hx⟩
+  · exact .inr hn
 
 /-- **Polars's run is sound** under `Engine.PolarsSide`: `Rel.polars_sound` on
 the first branch, `Rel.polars_sound_or_raises` on the second. -/
@@ -624,7 +639,7 @@ theorem Engine.polars_sound : Engine.polars.Sound Engine.PolarsSide := by
   intro cat r r' hl hb
   have hr := Engine.polars_lower hl
   show r.Allowed cat (r'.eval cat Polars.impl)
-  rcases hb with ⟨hx, _, _, _, ⟨hcat, hA, hF, hT, hsmall⟩, hwf, hs, hm⟩ | hn
+  rcases hb with ⟨_, _, _, ⟨hcat, hA, hF, hT, hsmall⟩, ⟨hwf, hs, hm⟩, hx⟩ | hn
   · rw [Rel.polars_sound hcat hA hF hT hr hwf hsmall hs hm hx]; exact r.eval_allowed cat
   · rw [Rel.polars_sound_or_raises hr (hn r' hl)]; exact r.eval_allowed cat
 
@@ -642,7 +657,7 @@ theorem Engine.polars_contract_example :
         (Engine.examplePlan.eval Engine.exampleCat Engine.polars.impl),
       ∀ v ∈ row, v = .bool true := by
   exact Engine.example_contract Engine.polars_sound (T' := Engine.examplePlan) rfl
-    (.inl ⟨rfl, Engine.guardFreeSide_example⟩)
+    (Engine.polarsSide_of (.inl ⟨rfl, Engine.guardFreeSide_example⟩))
 
 end Example
 
@@ -671,5 +686,32 @@ end Example
   ((LoweringExport.unFns ++ [0, 2, 22].map UnFn.froundTo ++ (List.range 6).map UnFn.dround).all fun f =>
       (Lowering.polars.un f).all fun e => !e.tmpl.ctors.any isSlice) &&
     LoweringExport.binFns.all fun f => (Lowering.polars.bin f).all fun e => !e.tmpl.ctors.any isSlice
+
+/-! ## Within an open class, as a relation (ruling 300)
+
+Polars's zero of a sum, difference or power of doubles is no function of the inputs: its
+literal kernels compute `x + 0.0` as `x` and `0.0 - x` as `-x` in a morsel of two rows or
+more and IEEE's sum in a morsel of one (polars-zero-sign-streaming, polars-zero-add), and
+`x ** 0.5` as `sqrt(x)`. So the row is a relation (ruling 298's W1, as amended by ruling
+300): Polars's result is in the class of `Profile.polars`'s IEEE result, which states IEEE's
+member. The reference's zero is the class (D47 rule 1, as amended), so the rows that say so
+are native, as DuckDB's and Spark's are; `fp.arith`'s, whose member the morsels pick, is
+rerun up to `canon`, and `power`'s is a function of its inputs. -/
+
+/-- **Polars's own `+`, `-` and `power` of doubles**: a result `r` within the class of
+`Profile.polars`'s, which no function of the inputs picks (W1, as amended). Trusted, from the
+facts. -/
+def Polars.arithOwn [Boxes.Ambient] (f : BinFn) (v w r : Value) : Prop :=
+  r.canonV = ((Profile.polars.bin f v w).toOption.getD r).canonV
+
+/-- The groups whose `zero_sign` Polars's member leaves open: `+`, `-` (`fp.arith`) and
+`power` (`fp.pow`, read from the option-wide row). -/
+def Polars.arithOwnGroups : List (Option String) := [some "fp.arith", none]
+
+-- Each row is native with no shim and names its facts; `fp.arith`'s reruns are up to `canon`.
+#guard Polars.arithOwnGroups.all fun g =>
+  Profile.polars.obs.any fun (g', o, r) =>
+    g' == g && o == "zero_sign" && r.cls == .refines && r.evidence != .none &&
+      r.shim.isNone && (g != some "fp.arith" || r.rerun == some { zeros := .canon })
 
 end Substrait

@@ -89,10 +89,11 @@ def sparkBin : BinFn → Value → Value → Option Outcome
     else if nanCase .fdiv a b then some (.ok (.float FloatCode.nan)) else none
   | .fpow, .float a, .float b => sparkPow a b
   -- Spark adds `0.0` to both arguments, so `-0.0` is `0.0` (spark-math-domain):
-  -- `atan2(0, 0)` is `0`, and `atan2(-0.0, -1)` is `π` (`zero_sign`).
+  -- `atan2(0, 0)` is `0`, and `atan2(-0.0, -1)` is `π` (`zero_sign`), as is
+  -- `atan2(0.0, -1)`, where the reference raises (D76).
   | .fatan2, .float a, .float b =>
     if FloatCode.canon a = 0 ∧ FloatCode.canon b = 0 then some (.ok (.float 0))
-    else if a = FloatCode.negZero ∨ b = FloatCode.negZero then
+    else if a = FloatCode.negZero ∨ b = FloatCode.negZero ∨ (FloatCode.canon a = 0 ∧ FloatCode.canon b < 0) then
       some (.ok (.float (FloatCode.lift₂ Float.atan2 (FloatCode.canon a) (FloatCode.canon b))))
     else none
   -- Java's `<<` and `>>` on a `BIGINT` read the count's low six bits.
@@ -194,24 +195,26 @@ is within the class (D47 rule 1, as amended). It is one of the registry's rows "
 open class" (`docs/trusted-base.md`): `Engine.Sound` for Spark speaks of the model, whose
 member is the reference's, and real Spark gives the other member of the class there. -/
 
-/-- **The inputs where Spark's own rounding gives the class's other member** (W5): the input
-`-0.0` of `ROUND`, `BROUND` and `ROUND(x, d)` from `d = -308` up (spark-round, #2685).
-Below `-308` both give `+0.0`. -/
-def Spark.roundOwnExcepted : UnFn → Value → Bool
-  | .fround, .float c | .froundEven, .float c => c == FloatCode.negZero
-  | .froundTo d, .float c => c == FloatCode.negZero && decide (-308 ≤ d)
-  | _, _ => false
+/-- The functions of the row: Spark's `ROUND`, `BROUND`, `CEIL` and `ROUND(x, d)`. -/
+def Spark.roundOwnFn : UnFn → Bool
+  | .fround | .froundEven | .fceil | .froundTo _ => true
+  | _ => false
 
-/-- **Spark's own `ROUND`, `BROUND` and `ROUND(x, d)`** of a double (W1): `+0.0` at the
-input `-0.0` (spark-round), where `Profile.spark` keeps the reference's `-0.0`;
-`Profile.spark`'s value everywhere else. -/
+/-- **The inputs where Spark's own rounding gives the class's other member** (W5): those
+where `Profile.spark`, the reference's there, gives `-0.0`, a `-0.0` input and a negative
+value that rounds to zero (D75). Spark gives `+0.0`: its `ROUND` and `BROUND` round a
+`BigDecimal`, and its `CEIL` is a `BIGINT`, cast back to a double (spark-round,
+spark-floor-ceil-bigint, #2685). Below `d = -308` both give `+0.0`. -/
+def Spark.roundOwnExcepted (f : UnFn) (v : Value) : Bool :=
+  Spark.roundOwnFn f && match Profile.spark.un f v with
+    | .ok (.float c) => c == FloatCode.negZero
+    | _ => false
+
+/-- **Spark's own `ROUND`, `BROUND`, `CEIL` and `ROUND(x, d)`** of a double (W1): `+0.0`
+where `Profile.spark` keeps the reference's `-0.0`; `Profile.spark`'s value everywhere
+else. -/
 def Spark.roundOwn (f : UnFn) (v : Value) : Outcome :=
   if Spark.roundOwnExcepted f v then .ok (.float 0) else Profile.spark.un f v
-
-omit [Boxes.Ambient] in
-theorem Spark.canon_roundTo_negZero {d : Int} (hd : -308 ≤ d) :
-    FloatCode.canon (FloatCode.roundTo d FloatCode.negZero) = 0 := by
-  rw [FloatCode.roundTo_negZero hd]; exact FloatCode.canon_negZero'
 
 /-- **Spark's own rounding is `Profile.spark`'s after `canon`**, on every input (W1): the
 two differ only by a zero's sign, which `round_zero_sign` leaves open. -/
@@ -220,23 +223,15 @@ theorem Spark.roundOwn_canon (f : UnFn) (v : Value) :
   unfold Spark.roundOwn
   split
   · rename_i h
-    cases f <;> cases v <;> simp only [Spark.roundOwnExcepted, beq_iff_eq, Bool.and_eq_true,
-      decide_eq_true_eq, Bool.false_eq_true] at h
-    case fround.float c =>
+    simp only [Spark.roundOwnExcepted, Bool.and_eq_true] at h
+    obtain ⟨-, h⟩ := h
+    split at h
+    · rename_i c hc
+      simp only [beq_iff_eq] at h
       subst h
-      simp only [Profile.spark, sparkUn, Option.getD_none, Profile.reference, UnFn.apply,
-        UnFn.issue, raiseIf, FloatCode.round_negZero, Except.map, Value.canonV,
-        FloatCode.canon_negZero', FloatCode.canon_zero]
-    case froundEven.float c =>
-      subst h
-      simp only [Profile.spark, sparkUn, Option.getD_none, Profile.reference, UnFn.apply,
-        UnFn.issue, raiseIf, FloatCode.roundEven_negZero, Except.map, Value.canonV,
-        FloatCode.canon_negZero', FloatCode.canon_zero]
-    case froundTo.float d c =>
-      obtain ⟨rfl, hd⟩ := h
-      simp only [Profile.spark, sparkUn, Option.getD_none, Profile.reference, UnFn.apply,
-        UnFn.issue, raiseIf, Except.map, Value.canonV, Spark.canon_roundTo_negZero hd,
-        FloatCode.canon_zero]
+      rw [hc]
+      simp only [Except.map, Value.canonV, FloatCode.canon_negZero', FloatCode.canon_zero]
+    · cases h
   · rfl
 
 end Substrait

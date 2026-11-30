@@ -1,0 +1,39 @@
+{
+  "id": "spark-mode",
+  "engine": "spark",
+  "engine_version": "4.3.0",
+  "title": "`mode` returns one of the most frequent values",
+  "verdict": "a most frequent value, NULLs skipped, NaN one value and ±0 one value; of tied values any one, or the lowest with `mode(v, true)` (spark-first-last)",
+  "area": "aggregates",
+  "options": [
+    "tie_pick"
+  ],
+  "constructs": [
+    "mode"
+  ],
+  "settings": {
+    "spark.sql.ansi.enabled": [
+      true
+    ]
+  },
+  "description": [
+    "`mode(v)` gives one of the group's most frequent non-NULL values, and NULL without values. NaN counts as one value and -0.0 and 0.0 as one, as in grouping (spark-nan-equality); the sign of the zero it returns is not checked.",
+    "Of values that tie for most frequent, `mode(v)` returns any one: Spark counts the values in a map per partition and merges the maps, so the pick may depend on the partitioning. `mode(v, true)` returns the lowest of the tied values and `mode() WITHIN GROUP (ORDER BY v DESC)` the highest (spark-first-last, from the source and Spark's own `mode.sql` tests: -10 of -10, 0, 10); sverify writes `mode(v, true)` for a `MODE` sorted by its own value."
+  ],
+  "reference": "`MODE` (#53): the most frequent value, and of the values that tie, the first in the measure's sort order; without a sort every value ties on order, so the pick among tied values is open.",
+  "status": "open",
+  "evidence": "fuzz",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "fuzz",
+      "checked_by": "Claude session for #2540 (S3b/P3), quantile_probe.py on homelab, job 1129-143935-daa15a",
+      "evidence": [
+        {
+          "note": "Spark 4.3.0, local session (SPARK_CONF: ANSI on), the table repartitioned over 3 partitions, `SELECT g, mode(v) FROM t GROUP BY g`: 0 of 400 groups each of doubles, int64 and strings returns a value that is not one of the modes (NULL for a group without values)."
+        }
+      ],
+      "notes": "400 random groups per type (double, int64, string), each of 0, 1, 2, 3, 4, 5, 7, 10, 26 or 50 rows plus one NULL, about 10 % NULLs; the doubles draw from NaN, ±0.0, ±inf, ±1.0, 2.5, ±1e308, 5e-324 and the integers −5 to 5. Twelve fractions q: 0, 0.001, 0.1, 0.25, 0.3, 0.333, 0.5, 0.6, 0.75, 0.9, 0.999, 1. Each result is compared with a Python model of the reference (core/Sverify/Core/Aggregate.lean): `discIndex` (the value at ⌈n·q⌉, at least the first, of the sorted non-NULL values, NaN greatest, one zero), `contAllowed` (the value at the exact position or any double between its neighbours) and the modes (the most frequent values, NaN one value, ±0 one value). "
+    }
+  ]
+}

@@ -41,7 +41,14 @@ def Profile.polars.table : ProfileTable where
     (some "fp.mod", "division_type", .oneOf ["FLOOR"]),
     (none, "nan_creation", .oneOf ["NAN"]),
     (none, "float_overflow", .oneOf ["INFINITY"]),
-    (none, "zero_sign", .oneOf ["IEEE"]),
+    -- A zero result is a member of the zero class (D47 rule 1, as amended): the literal
+    -- kernels of `+` and `-` pick the member by morsel (polars-zero-sign-streaming), and
+    -- comparisons, keys, `min` and `max` hold the zeros as one (polars-join-float-keys,
+    -- polars-zero-order).
+    (none, "zero_sign", .oneOf ["ONE_ZERO"]),
+    -- At its keys (joins of every kind, `group_by`, `unique`, `over`) the zeros are one,
+    -- in memory and streaming (polars-join-float-keys, ruling 309 K1).
+    (some "rel.keys", "zero_sign", .oneOf ["ONE_ZERO"]),
     (none, "round_zero_sign", .oneOf ["IEEE"]),
     -- C's `pow`: `power(1, ±∞)` is 1 (D40).
     (none, "pow_one_inf", .oneOf ["ONE"]),
@@ -98,7 +105,10 @@ def Profile.polars.table : ProfileTable where
     -- `pl.concat_str` without `ignore_nulls` is NULL where an input is
     -- (polars-concat), the form the translation writes for `str_concat` (ruling 282).
     (some "str.concat", "null_handling", .oneOf ["ACCEPT_NULLS"])] ++ uncharacterized prototypeSlice
-  missing := (["md5", "sha256", "levenshtein", "repeat", "ascii", "like", "ilike"].map
+  -- What Polars cannot run: `ascii` and `repeat` are renderings of its
+  -- expressions (`Lowering.polarsRenderings`), and `LIKE`/`ILIKE` of a
+  -- literal pattern a regular expression (`test_trusted_base`).
+  missing := (["md5", "sha256", "levenshtein", "like", "ilike"].map
     (·, ["polars-string-functions-missing"]))
 
 def Profile.polars.obs : ObsTable := [
@@ -123,23 +133,25 @@ def Profile.polars.obs : ObsTable := [
   -- lowering's entries are native (`Lowering.polars_exact`, #271).
   (none, "rounding", (ObsRow.native ["polars-fp-ieee", "polars-ieee-arith-macos-arm64", "polars-ieee-arith-linux-x86-64"]).proved "Lowering.polars_exact"),
   (none, "nan_creation", (ObsRow.native ["polars-double-arith", "polars-nonfinite-aggregates"]).proved "Rel.polars_sound"),
-  -- Up to one zero; the shim `one_zero` makes it exact.
-  -- Two runs give the same zero (ruling 291): division, negation and the elementary
-  -- functions are IEEE's per row, with no morsel effect (polars-zero-sign-streaming), and the
-  -- lowering writes the shims of a literal's shortcut and of `MIN`/`MAX` on every plan,
-  -- whatever the lenses (`shims.ieee_zero_sum`, `ieee_zero_power`, `canon` before `fmin`
-  -- and `fmax`). That Python writes them is trusted (`docs/trusted-base.md`).
-  (none, "zero_sign", ({ ObsRow.upTo { zeros := .canon } ["polars-zero-sign-streaming", "polars-zero-order"]
-    with shim := some "one_zero", rerun := some Obs.exact }).proved "Shim.one_zero"),
-  -- `round` and `ceil` emit IEEE's `-0.0`: the reference's up to one zero, or
-  -- exactly through the generated lowering's template (`Lowering.zeroTemplate`).
-  (none, "round_zero_sign", ({ ObsRow.upTo { zeros := .canon } ["polars-round",
-    "polars-round-digits"] with shim := some "round: 0.0 for a negative value that rounds to zero" }).proved
+  -- A zero result is a member of the reference's class (D47 rule 1, as amended; ruling
+  -- 301), as DuckDB's and Spark's are, which the translation leaves as Polars gives it.
+  -- Division, negation, `power` and the elementary functions give the same zero on every
+  -- run, at every morsel length (polars-zero-sign-streaming's 2026-11-29 probe); `+` and
+  -- `-` (`fp.arith`), `MIN` and `MAX` (`agg.order`) and keys (`Profile.polars.reruns`) don't.
+  (none, "zero_sign", ({ ObsRow.native ["polars-zero-sign-streaming",
+    "polars-zero-order"] with rerun := some Obs.exact }).tracking 2544),
+  -- `round` and `ceil` emit IEEE's `-0.0`, the reference's (D75).
+  (none, "round_zero_sign", (ObsRow.native ["polars-round", "polars-round-digits"]).proved
     "Lowering.polars_exact"),
   (none, "pow_one_inf", (ObsRow.native ["polars-pow-one-inf"]).proved "Lowering.polars_exact"),
   (none, "nan_kind", (ObsRow.upTo { zeros := .canon } ["polars-nan-sign"]).tracking 2544),
   (none, "nan_order", (ObsRow.native ["polars-nan-order"]).tracking 2544),
   (none, "nan_equality", (ObsRow.native ["polars-nan-equality"]).tracking 2544),
+  -- The zeros are one key at inner, left, semi and anti joins, `group_by`, `unique` and
+  -- `over` (polars-join-float-keys). A group or `unique` keeps the zero it sees first, which
+  -- may be `-0.0` (polars-zero-order): a member of the key's class, which the model admits
+  -- (`IsReps`, ruling 309 K2; the example below).
+  (some "rel.keys", "zero_sign", (ObsRow.native ["polars-join-float-keys", "polars-zero-order"]).tracking 2544),
   -- Streaming sums are trees: sequential per group, pairwise per morsel, of
   -- any shape overall, within #85's bound (`StdModel.epsilon_sum_cr`).
   -- Run to run the order varies (morsels, pipelines), within the plan's bound,
@@ -188,12 +200,14 @@ def Profile.polars.obs : ObsTable := [
   (some "agg.order", "nan_order", ({ ObsRow.shimmed "max_nan_greatest" ["polars-min-max-nan"] with
     note := "MIN and MAX; QUANTILE_DISC sorts its values, NaN last (polars-nan-order)." }).proved
     "Polars.max_nan_greatest"),
-  -- `min`/`max` of `-0.0` and `0.0`: up to one zero.
-  (some "agg.order", "zero_sign", ({ ObsRow.upTo { zeros := .canon }
+  -- `min`/`max` of `-0.0` and `0.0`: either zero, up to one zero (`Polars.min_ignore_nan`).
+  (some "agg.order", "zero_sign", ({ ObsRow.native
     ["polars-zero-order", "polars-min-max-zero"] with
-    shim := some "one_zero", rerun := some Obs.exact }).proved "Shim.one_zero"),
+    rerun := some { zeros := .canon } }).proved "Polars.min_ignore_nan"),
   (none, "avg_int_result", (ObsRow.shimmed "avg_int_declared" ["polars-avg-int"]).proved "Polars.avg_int_declared"),
-  (none, "empty_group_aggregates", (ObsRow.shimmed "sum_empty_null" ["polars-sum-int"]).proved "Shim.sum_empty_null"),
+  -- Written into the plan by the checker (`Rel.aggShims`, `--write-engine`):
+  -- a `SUM` or `AVG` with its `COUNT` beside it, NULL where that is 0.
+  (none, "empty_group_aggregates", (ObsRow.shimmed "sum_empty_null" ["polars-sum-int"]).proved "Rel.AllowedI.aggShims"),
   -- Every stated placement is native, by `nulls_last`; where a key leaves it
   -- open, Polars's default (first) is not the reference's (last), which the
   -- choices say (`transferB`), so the translation writes `nulls_last` on every
@@ -231,11 +245,12 @@ def Profile.polars.obs : ObsTable := [
     cls := .refused
     note := "`%` of doubles floors the quotient, so the reference's truncating `fmod` has no exact form on Polars: refused under the reference, and Polars's lowering refuses it (`Lowering.polars_no_fmod`: no lowered plan calls it). Under `semantics=\"polars\"` (`division_type: FLOOR`, D41) it runs as `x - y * floor(x / y)` over the calls of the written plan (`Profile.polars_fmod`), on the translated route." }).tracking 2544),
   -- `x + 0.0`, `x - 0.0` and `0.0 - x` take the literal kernel's shortcut in a morsel of two
-  -- rows or more (polars-zero-sign-streaming); the lowering's `ieee_zero_sum` gives IEEE's
-  -- sign on every run, so reruns agree (ruling 291, trusted: `docs/trusted-base.md`).
-  (some "fp.arith", "zero_sign", ({ ObsRow.upTo { zeros := .canon }
+  -- rows or more (polars-zero-sign-streaming, polars-zero-add): a zero result is a member of
+  -- the class of IEEE's, which morsels pick, so not a function of the inputs (ruling 300),
+  -- and a rerun may give the other.
+  (some "fp.arith", "zero_sign", ({ ObsRow.native
     ["polars-zero-sign-streaming", "polars-zero-add"] with
-    shim := some "one_zero", rerun := some Obs.exact }).proved "Shim.one_zero"),
+    rerun := some { zeros := .canon } }).tracking 2544),
   (none, "float_overflow", (ObsRow.native ["polars-double-arith"]).proved "Shim.makes_infinite"),
   -- A variance or covariance whose correctly rounded value overflows is `+inf`
   -- (polars-nonfinite-aggregates, #1601); the guard flags it (`Polars.agg_makes_infinite`).
@@ -265,7 +280,8 @@ def Profile.polars.obs : ObsTable := [
     ["polars-decimal-arith"]).proved "Polars.decimal_div_half_away")]
 
 /-- What reruns give at the options a plan may read without an observation row here
-(ruling 291). Comparisons hold the zeros equal on every run. A degenerate `CORR`
+(ruling 291). Comparisons hold the zeros equal on every run; a group's key is the zero
+it saw first, which may change from run to run (polars-zero-order). A degenerate `CORR`
 (`agg.stat`), ungrouped, gives NaN, an exact 0 or a number of either sign depending on the
 threads and morsels, so a rerun may give another kind of value; grouped it is stable, but
 the row cannot tell the two apart, so it is `open` for both. The sample variance of one
@@ -273,6 +289,7 @@ value is NULL on every run. The others are functions of each row's values, or fi
 choices, as their facts pin. -/
 def Profile.polars.reruns : RerunTable := [
   rerunExactOn (some "cmp") "zero_sign" ["polars-zero-order"],
+  rerunOneZeroOn (some "rel.keys") "zero_sign" ["polars-zero-order"],
   (some "agg.stat", "stat_degenerate", RerunStmt.«open»,
     .tested ["polars-corr-degenerate-ungrouped"] (some rerunIssue)),
   rerunExactOn (some "agg.var") "stat_degenerate"
@@ -292,9 +309,8 @@ the generated lowering's templates (`sverify_polars.lowering`). -/
 def Profile.polars.shimCosts : List (String × ShimCost) :=
   [("null_order", .argument), ("round_half_away", .argument),
    ("int_div_trunc", .expression), ("int_mod_trunc", .expression),
-   ("round: 0.0 for a negative value that rounds to zero", .expression),
    ("sum_empty_null", .expression), ("avg_int_declared", .expression),
-   ("one_zero", .expression), ("strpos from the split", .expression),
+   ("strpos from the split", .expression),
    ("substring from the slice", .expression),
    ("decimal_round_half_away", .expression), ("decimal_div_half_away", .expression),
    ("max_nan_greatest", .expression), ("nan_through", .expression),
@@ -312,5 +328,23 @@ variable [Boxes.Ambient]
 theorem Rel.allowed_polars_core {cat : Catalog} {r : Rel} {out : Relation}
     (h : r.AllowedP Profile.polars.table cat out) : r.AllowedP Profile.core.table cat out :=
   Rel.AllowedP_mono Profile.polars_le_core h
+
+omit [Boxes.Ambient] in
+/-- **Ruling 309 K2: the model admits the member Polars keeps as a key.**
+Grouping `[-0.0, 0.0]`, either zero is a key `IsReps` allows: `-0.0`, which
+Polars may see first (polars-zero-order), and `0.0`. -/
+theorem Polars.key_zero_member (k : Int) (hk : k = FloatCode.negZero ∨ k = 0) :
+    IsReps Row.canon [[.float FloatCode.negZero], [.float 0]] [[.float k]] := by
+  have hz : FloatCode.canon FloatCode.negZero = 0 := FloatFormat.canon_negZero (F := fp64)
+  have h0 : FloatCode.canon 0 = 0 := FloatCode.canon_zero
+  refine ⟨List.pairwise_singleton _ _, fun x hx => ?_, fun x hx => ⟨_, List.mem_singleton_self _, ?_⟩⟩
+  · simp only [List.mem_singleton] at hx
+    subst hx
+    rcases hk with rfl | rfl
+    · exact ⟨_, List.mem_cons_self .., rfl, .inl rfl⟩
+    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_singleton_self _), rfl, .inl rfl⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hk with rfl | rfl <;> rcases hx with rfl | rfl <;>
+      simp [Row.canon, Value.canonV_float, hz, h0]
 
 end Substrait

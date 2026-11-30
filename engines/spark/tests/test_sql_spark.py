@@ -29,7 +29,7 @@ from sverify.engine import connect, put_table, run_plan, substrait_json, written
 from sverify.sql import Unsupported, to_sql
 from sverify.testing import canonical
 from sverify_duckdb.dialect import DUCKDB
-from sverify_spark.dialect import SPARK
+from sverify_spark.dialect import SPARK, SparkDialect
 from test_sql_snowflake import (
     ALL_PLANS,
     NAMED_ORDERED,
@@ -497,3 +497,21 @@ def test_nested_bound_operations_resolve_on_spark(spark):
     put_tables({"t": pa.table({"x": xs, "y": ys})}, spark)
     got = [r[0] for r in spark.sql(sql).collect()]
     assert got == pytest.approx([(x * x + x) / y for x, y in zip(xs, ys, strict=True)])
+
+
+def test_a_wide_union_all_is_a_balanced_tree_of_narrow_ones():
+    """Spark's analyzer recurses once per input of a flat `UNION ALL`
+    (#2769): a thousand branches are written as parenthesised unions of at
+    most `union_width`, nested about log₂(1000 / width) deep, in order."""
+    d = SPARK
+    branches = [f"SELECT {i} AS k" for i in range(1000)]
+    sql = d.union_all(*branches)
+    assert [int(n) for n in re.findall(r"SELECT (\d+) AS k", sql)] == list(range(1000))
+    depth = deepest = 0
+    for c in sql:
+        depth += {"(": 1, ")": -1}.get(c, 0)
+        deepest = max(deepest, depth)
+    assert deepest <= 6
+    flat = re.split(r"[()]", sql)
+    assert max(part.count("UNION ALL") for part in flat) < SparkDialect.union_width
+    assert d.union_all(*branches[:3]) == " UNION ALL ".join(branches[:3])

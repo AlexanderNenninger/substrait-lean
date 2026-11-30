@@ -50,21 +50,31 @@ def test_a_stored_zero_is_the_models_on_spark(label: str) -> None:
 
 @pytest.mark.parametrize("d", [2, -1, -309, -1000])
 def test_round_to_digits_gives_the_models_zero_on_spark(d: int) -> None:
-    """Ruling 292: a non-zero value that rounds to zero is `0.0`, as the model's
-    `round(x, d)` gives it, and where `10^|d|` is infinite every finite input is `0.0`,
-    `-0.0` included (E3). Elsewhere the input `-0.0` is left out: Spark's `ROUND` gives
-    `0.0` there, where the model keeps `-0.0`, a row within an open class (ruling 298,
-    `Spark.roundOwn`)."""
+    """`round(x, d)` on Spark is the model's up to a zero's sign: where the model gives
+    `-0.0` (a negative value that rounds to zero, D75), Spark's `ROUND` gives `+0.0`, the
+    class's other member, a row within an open class (ruling 298, `Spark.roundOwn`).
+    Where `10^|d|` is infinite every finite input is `+0.0` on both, `-0.0` included (E3),
+    and there the signs agree too."""
     expr = T.select(T.k, v=X.round(d))
-    rows = [(0, -0.004), (1, 0.004), (2, -4.0), (3, 0.0), (4, -0.4), (5, 1.5), (6, -42.0)]
+    rows = [(0, -0.004), (1, 0.004), (2, -4.0), (3, 0.0), (4, -0.4), (5, 1.5), (6, -42.0),
+            (7, NEG_ZERO)]  # fmt: skip
+    got, want = on_spark(expr, rows), model(expr, rows)
     if d < -308:
-        rows.append((7, NEG_ZERO))
-    assert on_spark(expr, rows) == model(expr, rows), d
+        assert got == want, d
+    assert [(k, _one_zero(v)) for k, v in got] == [(k, _one_zero(v)) for k, v in want], d
+    # Spark never gives `-0.0` here: its `ROUND` rounds a `BigDecimal`.
+    assert all(v != (0.0, -1.0) for _, v in got), d
+
+
+def _one_zero(v: Any) -> Any:
+    """A signed double read as one zero (`canon`)."""
+    return (0.0, 1.0) if isinstance(v, tuple) and v[0] == 0 else v
 
 
 def test_atan2_is_refused_where_spark_differs_from_the_reference() -> None:
-    """Spark adds `0.0` to `atan2`'s arguments: `atan2(-0.0, -1)` is `π` where
-    the reference gives `-π` (spark-zero-sign), so the writer refuses it."""
+    """Spark's `atan2` is `StrictMath`'s, and it adds `0.0` to its arguments:
+    `atan2(-0.0, -1)` is `π`, where the reference raises (D76, spark-zero-sign).
+    The writer refuses it."""
     expr = T.select(T.k, v=(X * -1.0).atan2(-1.0))
     with pytest.raises(Unsupported, match="StrictMath"):
         to_sql(written_plan(json.dumps(to_substrait(expr))), SPARK)
@@ -72,14 +82,14 @@ def test_atan2_is_refused_where_spark_differs_from_the_reference() -> None:
 
 @pytest.mark.parametrize("parts", [1, 4])
 @pytest.mark.parametrize("order", [[0, 1, 2, 3], [2, 3, 0, 1], [3, 2, 1, 0]])
-def test_min_and_max_of_mixed_zeros_are_the_canonical_zero(order, parts) -> None:
+def test_min_and_max_of_mixed_zeros_are_a_zero(order, parts) -> None:
     """Spark's `MIN` and `MAX` of equal zeros keep whichever it saw first, by
-    order and partitioning (spark-zero-order): the writer prints `+0.0`."""
+    order and partitioning (spark-zero-order), a member of the class."""
     base = [(0, NEG_ZERO), (1, 0.0), (2, NEG_ZERO), (3, 0.0)]
     rows = [base[i] for i in order]
     for agg in (X.min(), X.max()):
         expr = T.aggregate(v=agg).mutate(k=ibis.literal(0)).select("k", "v")
-        assert on_spark(expr, rows, parts) == [(0, (0.0, 1.0))]
+        assert [(k, v[0]) for k, v in on_spark(expr, rows, parts)] == [(0, 0.0)]
 
 
 @pytest.mark.parametrize("stored_right", [True, False])

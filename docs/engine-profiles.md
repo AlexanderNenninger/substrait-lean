@@ -165,7 +165,8 @@ Lean's reference profile, and DuckDB is the default oracle.
   proof: the template with all its guards has the reference's outcome. DuckDB's
   generated guards are proved exact (`duckdbOn.guardsFor_none`, in
   `engines/duckdb/Sverify/DuckDB/LoweringOn/Guards.lean`), so its SQL without guards
-  (`to_sql(guards=False)`) is `Rel.duckdb_guardFree_sound`. The
+  (the writer's `guards=False`, which only `Report.run` passes) is
+  `Rel.duckdb_guardFree_sound`. The
   search is the same for every engine; an engine's hand-written schemas are an
   argument of `generate_lowering` (DuckDB's in
   `engines/duckdb/Sverify/DuckDB/LoweringSchemas.lean`). Equality saturation (lean-egg) was
@@ -184,7 +185,7 @@ Lean's reference profile, and DuckDB is the default oracle.
   two guards with constants, reads each with the parser itself, tests it on
   samples and proves the first that agrees, for every argument of the
   function's types. `substrait-check --lift-table` prints the table as JSON
-  (golden: `tests/lowering/duckdb-lift.expected`) for `sverify.sql_lift` to
+  (golden: `tests/lowering/lift.expected`) for `sverify.sql_lift` to
   read. A DuckDB function without an entry fails the build, unless the spec
   refuses it with a reason (`DuckFn.refused`). The search keeps a cache,
   `engines/duckdb/Sverify/DuckDB/LiftCache.lean` (`substrait-check --lift-cache`), of the
@@ -311,7 +312,7 @@ part, as `Profile.duckdb` is for DuckDB):
 
 - the value shims: `sum_empty_null` NULL for no values, `avg_int_declared` the
   reference's truncated mean (which its clamp leaves), `round_half_away`
-  `roundMag`, `one_zero` `canon` on the float codes, `null_order` the
+  `roundMag`, `null_order` the
   key order `sortLe`, and `tie_order` `List.mergeSort` (any stable sort of a
   total preorder is it);
 - the guards, each flagging exactly the rows or groups where the reference's
@@ -334,14 +335,65 @@ exact under `Profile.polars` (#271). The Polars rows of `--options` name these
 theorems as their evidence. The
 `clustered` row stays tested, and so do the rows these theorems do not cover.
 
+## The engine's own report
+
+`verify(semantics="polars")` and `semantics="spark"` give the verdict on the
+plan's meaning under the engine's profile as `Report.meaning`
+([#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)). The
+proof under the reference carries over where every option the plan reads is
+one of two kinds:
+
+- transferred: the engine's table allows only what the reference allows
+  there (`transferB`);
+- unreached: the engine's value at the option never matters for this plan.
+  The basis says why: `unreached: issue`, where the issue analysis reports no
+  issue, so no call is in an issue option's scope (`overflow`,
+  `on_domain_error`, `on_log_zero`, `date_range`, `float_overflow`,
+  `nan_creation`); `no double`, where no double occurs, so `zero_sign`,
+  `nan_order` and `nan_equality` never apply; and `non-empty`, where each
+  aggregate's groups are grouped rows with a NOT NULL argument and no
+  `FILTER`, so `empty_group_aggregates` never applies.
+
+`Rel.allowed_of_basis` and `contract_sound_profile`
+([ProfileReportCases.lean](../engines/Sverify/Engines/ProfileReportCases.lean))
+prove it: every result the engine's table allows is one the reference allows.
+An option with no basis leaves the postconditions unproved under the profile,
+and `Report.meaning.open` names it. An option whose scope is every call
+(`sum_order`, `stat_algo`, `decimal_rescale`, `rounding`) has none.
+
+`Report.meaning` (`sverify.types.Meaning`) holds the verdict (`proved`), the
+basis of each option where the engine's table allows more (`bases`) and the
+options with none (`open`). The report's details give it in one line beside
+the portable verdict, such as `under polars's own profile: not proved:
+sum_order, nan_creation, float_overflow allow more` for a double `SUM`. The
+profile's verdict carries over the portable one, so a verdict of not proved
+with no option open repeats a portable failure: `ensures=[_.odd >= 0]` of
+`x % 2` under `semantics="spark"` gives `under spark's own profile: not
+proved`, because the reference's `%` truncates, and the report's
+counterexample, `x = -1`, is the reference's.
+
+Where the engine's table also opens such an option at a function group, the
+engine's model allows any value at every call of the group (the checker's
+`--realizability` lists these pairs per engine as `any_value`). The line then
+adds that the call is proved for the lowered run, which takes the reference's
+translation, and is any value under the engine's own profile: Polars's
+`x / 3.0` at `rounding` is one.
+
+The rest of the report, and every run, rest on the portable route until the
+engine runs its own semantics natively. A plan proved under the engine's
+profile and not on the portable route says so in the report's details.
+
 ### Polars as a profile
 
 `Profile.polars` ([Polars/Profile.lean](../engines/polars/Sverify/Polars/Profile.lean))
 is the profile `--contract` takes with `"profile": "polars"`. It is an
 evaluable `Profile`, as `Profile.duckdb` is, and it takes Polars's choice
-option by option. `verify(semantics="polars")` does not check under it yet:
-the report is the reference's, marked pending (`ProfilePendingWarning`, [#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)),
-and the plan runs on Polars by the translated route until then.
+option by option. `verify(semantics="polars")` reports two verdicts
+([#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)):
+`Report.meaning`, the verdict on the plan's meaning under Polars's profile, and
+the rest of the report, the portable route's, which the plan runs by on Polars
+(the translated route). The verdict under the profile is the reference's proof
+carried over ([the engine's own report](#the-engines-own-report)).
 
 | Option | `Profile.polars` | Polars 2.1.0 | Why |
 |---|---|---|---|
@@ -413,9 +465,9 @@ from its [facts](../engines/spark/facts/). Option by option:
 
 Spark runs the plan its generated lowering writes (`Lowering.spark`), so a
 plan the reference proves runs on Spark (`Engine.spark_sound`). Until the checker reports under
-Spark's profile ([#1288](https://github.com/AlexanderNenninger/substrait-lean/issues/1288)),
-a `"profile": "spark"` request gets the reference's report, labelled
-`"reference"`, with `"pending": "spark"`. `power(±1, ±∞)` is NaN on Spark
+Spark's profile natively, a `"profile": "spark"` request gets the reference's
+report, labelled `"reference"`, with the verdict under Spark's profile as
+`"meaning"` ([the engine's own report](#the-engines-own-report)). `power(±1, ±∞)` is NaN on Spark
 (`pow_one_inf`, [D40](decisions.md#d40-power1--is-cs-pow)) and `floor` and `ceil` of NaN are `0` (`float_to_int`);
 the lowering refuses double `power` and passes NaN through `floor` and `ceil`
 (`Lowering.spark_refuses`, `Spark.ffloorEntry`). `atan2` reads `-0.0` as
@@ -430,7 +482,7 @@ What is proved
   the order of the rows ([sum-int](../engines/spark/facts/spark-sum-int.json));
   the writer sums exact `DECIMAL(38,0)` values, and no partial sum of fewer
   than 10¹⁸ 64-bit values leaves 38 digits, in any order.
-- `Shim.avg_trunc`, `Shim.null_order`, `Shim.one_zero`: the other shims give
+- `Shim.avg_trunc`, `Shim.null_order`: the other shims give
   the reference's value, by the lemmas Polars's shims share
   ([Shims.lean](../engines/Sverify/Engines/Shims.lean)).
 - `Rel.spark_sound` and `Rel.spark_sound_or_raises`: Spark under ANSI, as its
@@ -864,9 +916,9 @@ in aggregates and over windows, on the streaming engine:
 
 | Reference | Polars by itself | Translation |
 |---|---|---|
-| `MIN` is NaN only when every value is NaN | the same | `min_ignore_nan`: Polars's `min`, read with `one_zero` (`Polars.min_ignore_nan`) |
+| `MIN` is NaN only when every value is NaN | the same | native, up to one zero (`Polars.min_ignore_nan`) |
 | `MAX` of a group with a NaN is NaN | skips NaN | `max_nan_greatest`: NaN where the group holds one (`Polars.max_nan_greatest`) |
-| `MIN` and `MAX` of `0.0` and `-0.0` are `0.0` | `-0.0` for `min` on macOS arm64 | `one_zero` on the result |
+| `MIN` and `MAX` of `0.0` and `-0.0` are a zero | `-0.0` for `min` on macOS arm64, a member of the class | native (D47 rule 1, as amended) |
 | no values give NULL | the same | native |
 
 `engines/polars/tests/test_polars_shims.py` runs grouped, global, filtered, `DISTINCT` and

@@ -204,6 +204,39 @@ def _expr_semantics(transform: Transform) -> Semantics:
     return "duckdb" if sems == {"duckdb"} else "portable"
 
 
+def _refuse_round_digits(plan: Any) -> None:
+    """Refuse `round(x, d)` of a double at `1 ≤ d ≤ 22` under DuckDB's semantics:
+    DuckDB 2.0.1 lets the exact product decide a midpoint there, and the profile
+    states 2.0.0's formula (duckdb-round-digits-3, #2825). Any frontend's plan."""
+    from sverify import _plan_read
+    from sverify.sql.lowering import ROUND_MIDPOINT_DIGITS
+
+    fns = _plan_read.function_names(plan, _Unsupported)
+    for node in _plan_read.objects(plan.get("relations", [])):
+        call = node.get("scalarFunction")
+        if not isinstance(call, dict):
+            continue
+        name = fns.get(call.get("functionReference", 0), "")
+        args = call.get("arguments", [])
+        if _plan_read.base_name(name) != "round" or len(args) != 2:
+            continue
+        # A double unless the signature or the output type says otherwise (an Ibis
+        # plan names `round` without a signature).
+        out = call.get("outputType") or {}
+        sig = name.partition(":")[2]
+        if (sig and not sig.startswith("fp64")) or (out and "fp64" not in out):
+            continue
+        lit = (args[1].get("value") or {}).get("literal") or {}
+        d = next((lit[k] for k in ("i8", "i16", "i32", "i64") if k in lit), None)
+        if d is not None and int(d) in ROUND_MIDPOINT_DIGITS:
+            raise _Unsupported(
+                f"round(x, {d}) of a double under semantics='duckdb': DuckDB 2.0.1 rounds "
+                "a midpoint by the exact product at 1 to 22 digits, where the profile states "
+                "2.0.0's round(x * 10^d) / 10^d (duckdb-round-digits-3); verify under "
+                "'portable', or round to 0 or more than 22 digits (#2825)"
+            )
+
+
 def _profile_requests() -> frozenset[str]:
     """The profiles the checker is asked for by name (`"profile"` in a
     `--contract` request): every installed engine's that has one
@@ -308,6 +341,27 @@ def _result_schema(transform: Transform, schemas: Mapping[str, Any], semantics: 
     if isinstance(transform, str):
         return sql_model_schema(transform, schemas, semantics)
     return transform.schema()
+
+
+def _request_labels(
+    requires: Mapping[str, Sequence[Condition]],
+    planned: Sequence[tuple[str, Condition]],
+    names: Callable[[str], Sequence[str]],
+) -> dict[str, Any]:
+    """The labels of a contract request's precondition entries, in the request's
+    order: `"requires"` beside its plans (`planned`), each table entry's beside its
+    list, and each table's `"text"` facts under the conditions that declare them."""
+    out: dict[str, Any] = {"requires": [f"{t}: {label(c)}" for t, c in planned]}
+    for kind in ("keys", "references", "max_rows", "rows_per", "ranges"):
+        out[kind] = {
+            t: [f"{t}: {label(c)}" for c in cs if isinstance(c, TableCondition) and c.entry == kind]
+            for t, cs in requires.items()
+        }
+    out["text"] = {
+        t: [f"{t}: {label(c)}" for c in cs if _declared_text(names(t), [c])]
+        for t, cs in requires.items()
+    }
+    return out
 
 
 def _declared_text(columns: Sequence[str], conds: Sequence[Condition]) -> dict[str, list[str]]:
@@ -539,9 +593,9 @@ def verify(
             inside an Ibis transformation keeps its own `semantics`. Unstated
             (None), it is `"duckdb"` for a transformation whose SQL is all
             `sv.sql(..., semantics="duckdb")`, else `"portable"`.
-            `"polars"` and `"spark"` name the engine's own profile, under
-            which the checker has no report yet (#2545): `verify` warns
-            `ProfilePendingWarning` and returns the reference's report
+            `"polars"` and `"spark"` name the engine's own profile: the
+            report's `meaning` is the verdict under it, and the rest of the
+            report is the portable route's, which runs rest on
             (`Report.semantics` is `"portable"`).
             `"substrait"` checks an Ibis transformation under Substrait's
             own semantics (`Profile.substrait`): the proof under the
@@ -762,12 +816,6 @@ def infer_bounds(
 
 
 OnUnproved = Literal["error", "check", "warn"]
-
-
-class ProfilePendingWarning(_SverifyWarning):
-    """`verify` was asked for an engine's own profile (`semantics="spark"`)
-    that the checker has no report under yet (#1288): the report is the
-    reference's, and says so (`Report.semantics` is `"portable"`)."""
 
 
 class UnprovedWarning(_SverifyWarning):
@@ -1310,7 +1358,10 @@ def _prove_once(
     def plan(query: Transform, where: str = "the query") -> Any:
         text, found = plan_and_differences(sql_schemas, query, lift(query))
         differences.update(dict.fromkeys(replace(d, where=where) for d in found))
-        return json.loads(text)
+        out = json.loads(text)
+        if lift(query) == "duckdb":
+            _refuse_round_digits(out)
+        return out
 
     def table_ref(name: str, cond: Condition) -> Transform:
         if isinstance(transform, str) and isinstance(cond, str):
@@ -1477,20 +1528,19 @@ def _prove_once(
     code, stdout, stderr = run_checker(("--contract",), json.dumps(contract))
     if code not in (0, 4):
         raise checker_failed("--contract", stderr)
+    # Each precondition's entry under the label the user wrote, beside the request
+    # (the checker never reads it): what `Report._rewrite_reads` names (ruling 322).
+    contract["labels"] = _request_labels(requires, req_conds, names)
     # A bound keeps the text it was printed as (`Printed`): its nearest double may
     # lie below it.
     from sverify.routes import Printed
 
     out = json.loads(stdout, parse_float=Printed)
-    if semantics in _profile_requests() and out.get("pending") == semantics:
-        # The engine's profile is its own, with no report under it yet
-        # (#1288): the reference's report, labelled as such.
-        warnings.warn(
-            f'semantics="{semantics}": the checker has no report under {semantics}\'s own '
-            "profile yet (#1288); this report is the reference's",
-            ProfilePendingWarning,
-            stacklevel=3,
-        )
+    meaning = out.get("meaning")
+    if semantics in _profile_requests() and (meaning or {}).get("profile") == semantics:
+        # The verdict under the engine's own profile comes as `meaning` (#2545);
+        # the rest of the report, and every run, is the portable route's until
+        # the engine runs its own semantics natively (ruling 308, V1).
         semantics = "portable"
     elif semantics in _profile_requests() and out.get("profile") != semantics:
         raise ValueError(

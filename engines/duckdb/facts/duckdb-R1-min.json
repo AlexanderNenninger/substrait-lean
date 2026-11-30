@@ -90,6 +90,24 @@
         }
       ],
       "notes": "The abs test runs every signed width, so it pins `int.abs` overflow at i8, i16 and i32 as at i64."
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "#2824's DuckDB 2.0.1 sweep (duckdb 2.0.1, Python 3.12, macOS arm64)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/probes/facts_2_0_1.py",
+          "sql": "SELECT abs((-9223372036854775808)::BIGINT)",
+          "observed": "OutOfRangeException: Out of Range Error: Overflow on abs(-9223372036854775808)"
+        },
+        {
+          "file": "engines/duckdb/probes/facts_2_0_1.py",
+          "sql": "SELECT (-9223372036854775808)::BIGINT // -1",
+          "observed": "OutOfRangeException: Out of Range Error: Overflow in division of -9223372036854775808 / -1"
+        }
+      ],
+      "notes": "DuckDB 2.0.1 gives what the fact states."
     }
   ],
   "issues": [

@@ -371,18 +371,44 @@ theorem LiftLemmas.ite_or {α} {p q : Prop} [Decidable p] [Decidable q] (a b : �
 theorem LiftLemmas.ref_ftoi_null : Profile.reference.un .ftoi .null = .ok .null := rfl
 
 theorem LiftLemmas.ref_fround_float (c : Int) :
-    Profile.reference.un .fround (.float c) = .ok (.float (FloatCode.round c)) := rfl
+    Profile.reference.un .fround (.float c) = .ok (.float (FloatCode.ieeeZero c (FloatCode.round c))) := by
+  simp only [Profile.reference, UnFn.issue, UnFn.apply, raiseIf]
 
 theorem LiftLemmas.ref_fround_null : Profile.reference.un .fround .null = .ok .null := rfl
 
 theorem LiftLemmas.ref_froundEven_float (c : Int) :
-    Profile.reference.un .froundEven (.float c) = .ok (.float (FloatCode.roundEven c)) := rfl
+    Profile.reference.un .froundEven (.float c) = .ok (.float (FloatCode.ieeeZero c (FloatCode.roundEven c))) := by
+  simp only [Profile.reference, UnFn.issue, UnFn.apply, raiseIf]
 
 theorem LiftLemmas.ref_froundEven_null : Profile.reference.un .froundEven .null = .ok .null := rfl
 
 theorem LiftLemmas.ref_fceil_float (c : Int) :
-    Profile.reference.un .fceil (.float c) = .ok (.float (FloatCode.ceil c)) := rfl
+    Profile.reference.un .fceil (.float c) = .ok (.float (FloatCode.ieeeZero c (FloatCode.ceil c))) := by
+  simp only [Profile.reference, UnFn.issue, UnFn.apply, raiseIf]
 
 theorem LiftLemmas.ref_fceil_null : Profile.reference.un .fceil .null = .ok .null := rfl
+
+theorem LiftLemmas.ref_fpow_float (a b : Int) :
+    Profile.reference.bin .fpow (.float a) (.float b) =
+      if negInfPow a b || nanCase .fpow a b then .error .domain
+      else .ok (.float (FloatCode.lift₂ Float.pow a b)) := by
+  by_cases hi : negInfPow a b <;> by_cases hn : nanCase .fpow a b <;>
+    simp [Profile.reference, raiseIf, BinFn.issue, nanIssue, LiftLemmas.apply_fpow_float, hi, hn, Issue.isError]
+
+omit [Boxes.Ambient] in
+/-- `fmod` of an infinite dividend is NaN, whatever the divisor. -/
+theorem LiftLemmas.fmod_of_inf {a : Int} (b : Int) (h : isInfCode a = true) :
+    FloatCode.fmod a b = FloatCode.nan := by
+  have hp := FloatCode.posInf_eq; have hn := FloatCode.negInf_eq
+  have hi : FloatCode.infMag = FloatCode.maxMag + 1 := rfl
+  simp only [isInfCode, Bool.or_eq_true, beq_iff_eq] at h
+  unfold FloatCode.fmod FloatCode.finiteParts
+  have hz := FloatCode.negZero_eq'
+  have ha : a ≠ fp64.negZero := by
+    show a ≠ FloatCode.negZero
+    rcases h with rfl | rfl <;> omega
+  have hm : FloatCode.infMag ≤ (a.natAbs - 1) / 2 := by
+    rcases h with rfl | rfl <;> omega
+  simp [ha, hm]
 
 end Substrait

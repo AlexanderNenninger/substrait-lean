@@ -47,33 +47,17 @@ abbrev Substrait.duckdbOn.fpow : Substrait.BinEntry (Substrait.Profile.duckdb (S
   (Substrait.Lowering.fpowTemplate)
   (by exact Substrait.Lowering.fpowTemplate_must) Substrait.duckdbOn.fpow_agree
 
-set_option maxHeartbeats 800000 in
 theorem Substrait.duckdbOn.fatan2_agree : ∀ (x y : Substrait.Value),
   Substrait.Outcome.Agree
     (Substrait.Expr.evalP
       (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true)) [x, y]
-      (Substrait.Expr.ifThen
-        (Substrait.Expr.bin Substrait.BinFn.and
-          (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 0)
-            (Substrait.Expr.lit (Substrait.Value.float 0)))
-          (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
-            (Substrait.Expr.lit (Substrait.Value.float 0))))
-        (Substrait.Expr.un (Substrait.UnFn.raise "domain error") (Substrait.Expr.field 1))
-        (Substrait.Expr.bin Substrait.BinFn.fatan2 (Substrait.Expr.field 0)
-          (Substrait.Expr.field 1))))
+      Substrait.Lowering.fatan2Template)
     (Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.fatan2 x y) := by
-  bin_tac
+  intros; apply Substrait.Lowering.fatan2_agree
 
 abbrev Substrait.duckdbOn.fatan2 : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
   Substrait.BinFn.fatan2 :=
   Substrait.BinEntry.ofAgree
-  (Substrait.Expr.ifThen
-  (Substrait.Expr.bin Substrait.BinFn.and
-    (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 0)
-      (Substrait.Expr.lit (Substrait.Value.float 0)))
-    (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
-      (Substrait.Expr.lit (Substrait.Value.float 0))))
-  (Substrait.Expr.un (Substrait.UnFn.raise "domain error") (Substrait.Expr.field 1))
-  (Substrait.Expr.bin Substrait.BinFn.fatan2 (Substrait.Expr.field 0) (Substrait.Expr.field 1)))
-  (by simp [Substrait.Expr.must]) Substrait.duckdbOn.fatan2_agree
+  (Substrait.Lowering.fatan2Template)
+  (by exact Substrait.Lowering.fatan2Template_must) Substrait.duckdbOn.fatan2_agree
 

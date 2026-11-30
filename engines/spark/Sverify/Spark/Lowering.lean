@@ -138,6 +138,20 @@ def Spark.checkOutcome (exact : Bool) : Outcome → Outcome → Bool
     let y := Value.float (FloatCode.ofFloat b)
     Spark.checkOutcome true (en.tmpl.evalP Profile.spark [x, y]) (Profile.reference.bin .fdivIeee x y)
 
+/-- Spark's named renderings (ruling 314): what `sverify_spark.dialect` writes
+for these native entries, tested against the reference in
+`engines/spark/tests/test_spark_renderings.py`. -/
+def Lowering.sparkRenderings : List Rendering :=
+  let test := "engines/spark/tests/test_spark_renderings.py"
+  [ { construct := "BinFn.ddiv", hook := "decimal_div", facts := ["spark-decimal-div-rendering"], test },
+    { construct := "UnFn.datePart", hook := "date_part, time_part",
+      facts := ["spark-temporal-renderings"], test },
+    { construct := "UnFn.dateTrunc", hook := "date_trunc", facts := ["spark-temporal-renderings"], test },
+    { construct := "UnFn.addMonths", hook := "add_months", facts := ["spark-temporal-renderings"], test },
+    { construct := "UnFn.timeOfDay", hook := "time_add", facts := ["spark-time-type"], test } ]
+
+#guard Rendering.onNative Lowering.sparkRenderings sparkOn.coverage
+
 /-- The Spark table, exported: its entries that are not the native call. -/
 def Lowering.sparkTableJson : Lean.Json := LoweringExport.tableJson sparkOn
 

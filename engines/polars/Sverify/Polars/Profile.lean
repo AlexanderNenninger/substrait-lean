@@ -82,16 +82,6 @@ def floorDModT : Expr := Expr.floorDModOf (.field 0) (.field 1)
 
 theorem floorDModT_subst (a b : Expr) : floorDModT.subst [a, b] = Expr.floorDModOf a b := rfl
 
-/-- Polars's `round` or `ceil` of the argument as field 0, as the translation
-writes them (`round(mode='half_away_from_zero')`, `ceil`): the reference's,
-but IEEE's `-0.0` for a negative value that rounds to zero (`round(-0.4)`,
-`ceil(-0.4)`; polars-round, polars-round-digits), where the reference gives
-`0.0` (`round_zero_sign`). -/
-def negZeroT (f : UnFn) : Expr :=
-  .ifThen (.bin .and (.bin .lt (.field 0) (.lit (.float 0)))
-      (.bin .eq (.un f (.field 0)) (.lit (.float 0))))
-    (.lit (.float FloatCode.negZero)) (.un f (.field 0))
-
 /-- The product `x · 10ˢ` in doubles, of the argument as field 0: `10ˢ` rounded
 to a double, then the product rounded, as Polars's `f64_to_dec128` and the
 reference's `FloatCode.toDecimal?` compute it. -/
@@ -148,15 +138,10 @@ def sliceExcepted (x y : Value) : Bool := match x, y with
 end Polars
 
 /-- The unary functions where Polars's profile differs from the reference: its
-template, in the reference's operations. `round` and `ceil` give `-0.0`
-(polars-round); a double cast to a decimal and a decimal cast to a smaller
-scale round half to even (polars-decimal-casts). -/
+template, in the reference's operations. A double cast to a decimal and a decimal cast to
+a smaller scale round half to even (polars-decimal-casts). Its rounding is the
+reference's, IEEE's zero included (polars-round, polars-round-digits, D75). -/
 def UnFn.polarsTmpl : UnFn → Option Expr
-  | .fround => some (Polars.negZeroT .fround)
-  | .froundEven => some (Polars.negZeroT .froundEven)
-  | .fceil => some (Polars.negZeroT .fceil)
-  -- IEEE's zero only where `10^|d|` is finite (`FloatCode.roundTo`, ruling 292's E1).
-  | .froundTo d => if d < -308 then none else some (Polars.negZeroT (.froundTo d))
   | .ftod s => some (Polars.ftodEvenT s)
   | .dround k => some (Polars.droundEvenT k)
   | _ => none
@@ -178,8 +163,7 @@ def BinFn.polarsTmpl : BinFn → Option Expr
 
 variable [Boxes.Ambient]
 /-- **Polars's profile**: `//` and `%` floor (`division_type` =
-`FLOOR`), of integers and, for `%`, of doubles and decimals; `round` and `ceil` give `-0.0`
-for a negative value that rounds to zero (`round_zero_sign`); a double cast to a
+`FLOOR`), of integers and, for `%`, of doubles and decimals; a double cast to a
 decimal rounds the product half to even, and a decimal cast to a smaller scale
 rounds half to even (`decimal_rescale`); every other function is the
 reference's. The product of decimals' unscaled integers (`dmul`) is the
@@ -544,7 +528,7 @@ theorem untmpl_subst_eval {f : UnFn} {t : Expr} (h : f.polarsTmpl = some t) (a :
   | error k =>
     cases f <;> simp only [UnFn.polarsTmpl, reduceCtorEq, Option.some.injEq] at h
     all_goals (try split at h) <;> (try simp only [reduceCtorEq, Option.some.injEq] at h)
-    all_goals subst h; simp [negZeroT, ftodEvenT, ftodProduct, droundEvenT, Expr.subst, Expr.evalP,
+    all_goals subst h; simp [ftodEvenT, ftodProduct, droundEvenT, Expr.subst, Expr.evalP,
       ha, bind, Except.bind]
   | ok x =>
     simp only [bind, Except.bind]
@@ -653,38 +637,6 @@ theorem Profile.polars_fmod_zero_divisor (a b : Int) (h : FloatCode.canon b = 0)
     simp [Profile.reference, BinFn.issue, h, raiseIf]; rfl
   simp [this, bind, Except.bind]
 
-/-! ## `round` and `ceil`: IEEE's `-0.0` (`round_zero_sign`) -/
-
-/-- Polars's `round` or `ceil` of a double (`Polars.negZeroT`), for `f` the
-rounding `g` of the codes: `-0.0` for a negative value that rounds to zero,
-else the reference's. -/
-theorem Profile.polars_un_negZero {f : UnFn} {g : Int → Int}
-    (hf : f.polarsTmpl = some (Polars.negZeroT f))
-    (href : ∀ c, Profile.reference.un f (.float c) = .ok (.float (g c)))
-    (hz : g FloatCode.negZero = FloatCode.negZero) (hn : g FloatCode.negNan = FloatCode.negNan)
-    (hcan : ∀ c, FloatCode.canon c = c → FloatCode.canon (g c) = g c) (c : Int) :
-    Profile.polars.un f (.float c) =
-      (if c < 0 ∧ g c = 0 then some (Except.ok (.float FloatCode.negZero)) else none).getD
-        (.ok (.float (g c))) := by
-  have hlt' : ∀ a b : Int, BinFn.apply .lt (.float a) (.float b) =
-      .bool (decide (FloatCode.canon a < FloatCode.canon b)) := fun _ _ => rfl
-  have heq' : ∀ a b : Int, BinFn.apply .eq (.float a) (.float b) =
-      .bool (FloatCode.canon a == FloatCode.canon b) := fun _ _ => rfl
-  have hZ := FloatCode.negZero_eq'; have hY := FloatCode.negNan_eq'
-  have hq : FloatCode.nan = 2 * (FloatCode.maxMag : Int) + 5 := fp64.nan_eq
-  simp only [Profile.polars, hf, Polars.negZeroT, Expr.evalP, List.getD_cons_zero, Outcome.ok_bind,
-    Lowering.ref_lt, Lowering.ref_eq, Lowering.ref_and, href, hlt']
-  rcases FloatCode.canon_cases c with ⟨rfl, h0⟩ | ⟨rfl, h0⟩ | h0
-  · have : ¬ (FloatCode.negZero = 0) := by omega
-    simp [heq', this, h0, hz, FloatCode.canon_zero, and3, Value.isTrue]
-  · have : ¬ (FloatCode.negNan = 0) := by omega
-    have hn1 : ¬ (FloatCode.nan < 0) := by omega
-    simp [heq', this, hn1, h0, hn, FloatCode.canon_zero, and3, Value.isTrue]
-  · have hr := hcan c h0
-    have hb : (g c == 0) = decide (g c = 0) := rfl
-    by_cases hneg : c < 0 <;> by_cases hr0 : g c = 0 <;>
-      simp [heq', h0, hr, hneg, hr0, hb, FloatCode.canon_zero, and3, Value.isTrue]
-
 /-- On a value that is not a double, Polars's unary functions other than the
 decimal rescale are the reference's. -/
 theorem Profile.polars_un_not_float (f : UnFn) (v : Value) (hv : ∀ c, v ≠ .float c)
@@ -694,76 +646,14 @@ theorem Profile.polars_un_not_float (f : UnFn) (v : Value) (hv : ∀ c, v ≠ .f
   cases hf : f.polarsTmpl with
   | none => rfl
   | some t =>
-    have : f = .fround ∨ f = .fceil ∨ f = .froundEven ∨ (∃ d, f = .froundTo d) ∨
-        (∃ s, f = .ftod s) ∨ ∃ k, f = .dround k := by
+    have : (∃ s, f = .ftod s) ∨ ∃ k, f = .dround k := by
       cases f <;> simp_all [UnFn.polarsTmpl]
-    obtain rfl | rfl | rfl | ⟨d, rfl⟩ | ⟨s, rfl⟩ | ⟨k, rfl⟩ := this
+    obtain ⟨s, rfl⟩ | ⟨k, rfl⟩ := this
     all_goals first
       | exact absurd rfl (hd _)
-      | (simp only [UnFn.polarsTmpl] at hf
-         (try split at hf) <;> simp only [reduceCtorEq, Option.some.injEq] at hf <;> subst hf <;>
-           cases v <;> first | rfl | exact absurd rfl (hv _))
-
-/-- `round` on Polars, through `Lowering.zeroTemplate`, agrees with the
-reference: the lowering's entry for `round` (`round_zero_sign`). -/
-theorem Polars.fround_agree (x : Value) :
-    (Lowering.froundTemplate.evalP Profile.polars [x]).Agree (Profile.reference.un .fround x) := by
-  cases x
-  case float c =>
-    exact Lowering.zeroTemplate_float (p := Profile.polars) (fun x y => Lowering.ref_lt x y) (fun x y => Lowering.ref_eq x y)
-      (fun x y => Lowering.ref_and x y)
-      (Profile.polars_un_negZero (f := .fround) rfl (fun _ => rfl) FloatCode.round_negZero FloatCode.round_negNan
-        (fun _ h => FloatCode.canon_round h))
-      (fun _ => rfl) FloatCode.round_negZero FloatCode.round_negNan (fun _ h => FloatCode.canon_round h) c
-  all_goals rfl
-
-/-- `round(mode='half_to_even')` on Polars, through `Lowering.zeroTemplate`, agrees with the
-reference: the lowering's entry for `froundEven` (`round_zero_sign`). -/
-theorem Polars.froundEven_agree (x : Value) :
-    (Lowering.froundEvenTemplate.evalP Profile.polars [x]).Agree
-      (Profile.reference.un .froundEven x) := by
-  cases x
-  case float c =>
-    exact Lowering.zeroTemplate_float (p := Profile.polars) (fun x y => Lowering.ref_lt x y) (fun x y => Lowering.ref_eq x y)
-      (fun x y => Lowering.ref_and x y)
-      (Profile.polars_un_negZero (f := .froundEven) rfl (fun _ => rfl) FloatCode.roundEven_negZero
-        FloatCode.roundEven_negNan (fun _ h => FloatCode.canon_roundEven h))
-      (fun _ => rfl) FloatCode.roundEven_negZero FloatCode.roundEven_negNan
-      (fun _ h => FloatCode.canon_roundEven h) c
-  all_goals rfl
-
-/-- `round(x, d)` on Polars, through `Lowering.zeroTemplate`, agrees with the
-reference: Polars's own `round(d, mode=…)` gives IEEE's `-0.0` for a negative value that
-rounds to zero (polars-round), the reference `0.0` (ruling 292). -/
-theorem Polars.froundTo_agree {d : Int} (hd : -308 ≤ d) (x : Value) :
-    ((Lowering.froundToTemplate d).evalP Profile.polars [x]).Agree
-      (Profile.reference.un (.froundTo d) x) := by
-  cases x
-  case float c =>
-    exact Lowering.zeroTemplate_float (p := Profile.polars) (fun x y => Lowering.ref_lt x y) (fun x y => Lowering.ref_eq x y)
-      (fun x y => Lowering.ref_and x y)
-      (Profile.polars_un_negZero (f := .froundTo d) (by simp [UnFn.polarsTmpl]; omega) (fun _ => rfl)
-        (FloatCode.roundTo_negZero hd) (FloatCode.roundTo_negNan d) (fun _ h => FloatCode.canon_roundTo d h))
-      (fun _ => rfl) (FloatCode.roundTo_negZero hd) (FloatCode.roundTo_negNan d)
-      (fun _ h => FloatCode.canon_roundTo d h) c
-  all_goals
-    have hft : (UnFn.froundTo d).polarsTmpl = some (Polars.negZeroT (.froundTo d)) := by
-      simp [UnFn.polarsTmpl]; omega
-    simp only [Lowering.froundToTemplate, Lowering.zeroTemplate, Expr.evalP, Profile.polars, hft]
-    rfl
-
-/-- `ceil` on Polars, through `Lowering.zeroTemplate`, agrees with the
-reference. -/
-theorem Polars.fceil_agree (x : Value) :
-    (Lowering.fceilTemplate.evalP Profile.polars [x]).Agree (Profile.reference.un .fceil x) := by
-  cases x
-  case float c =>
-    exact Lowering.zeroTemplate_float (p := Profile.polars) (fun x y => Lowering.ref_lt x y) (fun x y => Lowering.ref_eq x y)
-      (fun x y => Lowering.ref_and x y)
-      (Profile.polars_un_negZero (f := .fceil) rfl (fun _ => rfl) FloatCode.ceil_negZero FloatCode.ceil_negNan
-        (fun _ h => FloatCode.canon_ceil h))
-      (fun _ => rfl) FloatCode.ceil_negZero FloatCode.ceil_negNan (fun _ h => FloatCode.canon_ceil h) c
-  all_goals rfl
+      | (simp only [UnFn.polarsTmpl, Option.some.injEq] at hf
+         subst hf
+         cases v <;> first | rfl | exact absurd rfl (hv _))
 
 -- Each case of `Profile.polars` against Polars's probed value (C1, ruling 235):
 -- `round(-0.4)` and `ceil(-0.4)` are `-0.0` (polars-round), `round(-0.5)` is

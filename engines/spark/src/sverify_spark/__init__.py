@@ -256,14 +256,20 @@ PLUGIN = ProfilePlugin(
         )
     },
     guards=(RANGE_GUARD, MIN_MOD_GUARD),
-    # `collect()`, `group_concat` (spark-string-agg), and `first` and `last`
-    # (spark-first-last).
+    # `collect()`, `group_concat` (spark-string-agg), `first` and `last`
+    # (spark-first-last), and `QUANTILE_DISC` and `MODE` sorted by its value
+    # (spark-quantile, spark-first-last).
     functions=frozenset(
         {
             "array_agg",
+            "quantile_disc",
+            "mode",
             "string_agg",
             "first",
             "last",
+            # `arg_min`/`arg_max`, which Lean writes as an ordered `first`.
+            "arg_min",
+            "arg_max",
             "covar_samp",
             "covar_pop",
             "corr",

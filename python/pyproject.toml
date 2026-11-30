@@ -143,11 +143,11 @@ exclude = ["build", "src/sverify/_bin"]
 "../engines/lake-manifest.json" = "lean/engines/lake-manifest.json"
 "../engines/lean-toolchain" = "lean/engines/lean-toolchain"
 "../engines/Sverify" = "lean/engines/Sverify"
-"../engines/polars/lakefile.toml" = "lean/engines/polars/lakefile.toml"
+"../engines/polars/lakefile.lean" = "lean/engines/polars/lakefile.lean"
 "../engines/polars/lake-manifest.json" = "lean/engines/polars/lake-manifest.json"
 "../engines/polars/lean-toolchain" = "lean/engines/polars/lean-toolchain"
 "../engines/polars/Sverify" = "lean/engines/polars/Sverify"
-"../engines/spark/lakefile.toml" = "lean/engines/spark/lakefile.toml"
+"../engines/spark/lakefile.lean" = "lean/engines/spark/lakefile.lean"
 "../engines/spark/lake-manifest.json" = "lean/engines/spark/lake-manifest.json"
 "../engines/spark/lean-toolchain" = "lean/engines/spark/lean-toolchain"
 "../engines/spark/Sverify" = "lean/engines/spark/Sverify"
@@ -266,8 +266,8 @@ lake build Sverify.Engines.LoweringSearch Sverify.DuckDB.LoweringCache Sverify.D
 cwd = "${POE_ROOT}/.."
 
 [tool.poe.tasks.regen-lift]
-help = "Search for the DuckDB SQL lift again and write it to engines/duckdb/Sverify/DuckDB/Lift (a build only checks it); Lean capped at 8 GB, so run it on homelab (homelab-run)"
-shell = "lake build Sverify.DuckDB.LiftSearch Sverify.DuckDB.LiftCache && lake lean scripts/RegenLift.lean -- -M 8192"
+help = "Search for the DuckDB and Spark SQL lifts again and write them to engines/duckdb/Sverify/DuckDB/Lift and engines/spark/Sverify/Spark/Lift (a build only checks them); Lean capped at 8 GB, so run it on homelab (homelab-run)"
+shell = "lake build Sverify.DuckDB.LiftSearch Sverify.DuckDB.LiftCache Sverify.Spark.LiftSearch && lake lean scripts/RegenLift.lean -- -M 8192"
 cwd = "${POE_ROOT}/.."
 
 [tool.poe.tasks.prove-floats]

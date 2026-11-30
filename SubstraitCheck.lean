@@ -1,4 +1,5 @@
 import SubstraitLean
+import Sverify.Engines.ProfileReportCases
 
 /-!
 `substrait-check`: Sverify's Lean checker. `substrait-check plan.json` parses
@@ -328,6 +329,63 @@ def writeSortsMode (plan : Plan) : IO UInt32 := do
     plan.names).compress
   return 0
 
+/-- `--write-engine`: the plan an engine runs, for a request
+`{"engine": E, "plan": P}`: `P` with the aggregate shims of `E`'s table
+written (`Rel.aggShims`, `Rel.AllowedI.aggShims`) and every sort key's NULL
+placement stated (`Rel.writeSorts`). An engine whose table opens none of
+`aggShimOptions` gets `--write-sorts`'s plan. `sverify.engine.engine_plan`
+asks it for a plan that reads an aggregate on an engine's runner. -/
+def writeEngine (es : List EngineProfile) (input : String) : IO UInt32 := do
+  match (do
+      let j ← Lean.Json.parse input
+      let name ← j.getObjValAs? String "engine"
+      let some e := engineNamed? es name | throw s!"no engine {name}"
+      let plan ← parsePlan (← j.getObjVal? "plan").compress
+      return (plan, e) : Except String _) with
+  | .error e => IO.eprintln s!"error: {e}"; return 1
+  | .ok (plan, e) =>
+    IO.println (Write.writePlan (Write.planSchemas plan) plan.catalog
+      (plan.root.aggShims e.table plan.catalog).writeSorts plan.names).compress
+    return 0
+
+open Lean (Json toJson) in
+/-- The report's verdict under an engine's own profile (#2545, rulings 308 to
+310): the reference's postconditions and keys, proved under the engine's table
+`u` where every option the transformation reads that `u` moves off the
+reference has a basis (`Rel.allowed_of_basis`, `contract_sound_profile`). Each
+option says its basis: `unreached: issue` (the issue analysis reports none),
+`no double`, `non-empty`, or `null` where none applies, which unproves them. An
+option `AllowedP` does not model is never absorbed (`ProfileTable.unmodelled`). -/
+def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String)
+    (report : Json) : Json := Id.run do
+  let some p := R.transform | return Json.null
+  let T := p.root
+  let os := T.untransferred u
+  let a := T.absorbers R.cat R.kenv.cols R.kenv.facts (R.kenv.windows R.cat) R.tableKinds os
+  let reads := T.reads.eraseDups.filter fun q => !u.leAtB Profile.reference.table q
+  -- An option `AllowedI` does not read the table at says nothing of the engine, so it
+  -- is never absorbed (ruling 289 N2): it fails closed.
+  let basis (g : String) (o : String) : Option String := a.readBasis u g o
+  let ok := reads.all fun (g, o, _) => (basis g o).isSome
+  -- An option whose scope is every call, which the table opens (ruling 295 W), is any
+  -- value at the group's every call: never absorbed, and labelled (ruling 315 P3).
+  let anyValue := u.anyValueReads
+  let rows := reads.map fun (g, o, ps) => Json.mkObj ([("group", toJson g), ("option", toJson o),
+      ("preferences", toJson ps), (name, toJson (u.allows g o ps)),
+      ("reference", toJson (Profile.reference.table.allows g o ps)),
+      ("basis", match basis g o with | some b => toJson b | none => Json.null)] ++
+      if anyValue.contains (g, o) then [("open_scope", toJson openScopeLabel)] else [])
+  let mark (k : String) (also : Bool) : Json :=
+    match report.getObjValAs? (Array Json) k with
+    | .ok xs => Json.arr (xs.map fun x =>
+        x.setObjVal! "proved"
+          (toJson ((x.getObjValAs? Bool "proved").toOption.getD false && ok && also)))
+    | .error _ => Json.arr #[]
+  -- Postconditions: `contract_sound_profile`; keys: `keys_sound_profile`, which needs
+  -- every allowed result to be one of an order (`Rel.closedB`).
+  return Json.mkObj [("profile", toJson name), ("ok", toJson ok), ("ensures", mark "ensures" true),
+    ("keys", mark "keys" T.closedB), ("options", Json.arr rows.toArray)]
+
 open Lean (Json toJson) in
 /-- A `--contract` report under the profile the request names (`"profile"`).
 Under the reference it is the report as it is. Under Substrait, the
@@ -335,21 +393,20 @@ reference's proof carries over when the transfer check passes on the
 transformation: Substrait allows only behaviours the reference allows at every
 option it meets (`Rel.transfer_of_transferB`). Where it does not, no
 postcondition or key is proved under Substrait, and `"transfer"` names the
-options. An engine of `es` (DuckDB, Polars, Spark, or one from outside)
-has no report under its profile yet (#1288, #271): its
-request gets the reference's report, labelled `"reference"`, with `"pending"`
-naming the profile asked for. Polars's plan is built with `division_type:
-FLOOR`, which the parser reads as the reference's templates
-(`Polars.elaborate_eq`, `engines/polars/Sverify/Polars/Profile.lean`), so the
-plan's meaning is the same; only the label differs. A name the checker does
-not know gets the reference's report alone. -/
-def underProfile (es : List EngineProfile) (j : Json) (report : Json) (proved : Bool) :
+options. Under an engine of `es` (DuckDB, Polars, Spark, or one from outside)
+the report keeps the reference's verdict, which the runs rest on until an
+engine runs its own semantics natively (ruling 308, V1), and adds `"meaning"`:
+the verdict under the engine's own profile (`profileMeaning`). A name the
+checker does not know gets the reference's report alone. -/
+def underProfile (es : List EngineProfile) (j : Json) (report : Json) (proved : Bool)
+    (meaning : EngineProfile → Json → Json := fun _ _ => Json.null) :
     Except String (Json × Bool) := do
   let name := (j.getObjValAs? String "profile").toOption.getD "reference"
   unless name == "substrait" do
     let report := report.setObjVal! "profile" "reference"
-    return (if (engineNamed? es name).isSome then report.setObjVal! "pending" name else report,
-      proved)
+    return (match engineNamed? es name with
+      | some e => report.setObjVal! "meaning" (meaning e report)
+      | none => report, proved)
   let tj ← j.getObjVal? "transform"
   let plan ← ContractCheck.parseJsonPlan tj
   let P := Profile.reference.table
@@ -417,8 +474,8 @@ def lawBreakRow : BlackBox.Scalar where
 
 /-- `--contract`: try to prove a contract request's postconditions from its
 preconditions (`SubstraitLean/ContractCheck.lean` has the input format) and
-print a JSON report; exit 4 when one is not proved. The request is parsed once
-for the report, the plan an engine runs and the black boxes. -/
+print a JSON report; exit 4 when one is not proved. The request is parsed once,
+and every pass reads it parsed (`Epsilon.Parsed`, #2821). -/
 def contract (es : List EngineProfile) (input : String) : IO UInt32 := do
   match (do
       let j ← Lean.Json.parse input
@@ -432,31 +489,32 @@ def contract (es : List EngineProfile) (input : String) : IO UInt32 := do
       return (j, R, ← R.check, ← R.runPlanJson) : Except String _) with
   | .error e => IO.eprintln s!"error: {e}"; return 1
   | .ok (j, R, report, runPlan) =>
+    let P := Epsilon.Parsed.of R
     -- The profile it was checked under (`underProfile`), and the options
     -- the transformation meets (#444).
-    let depends := (Epsilon.depends j).toOption.getD Lean.Json.null
+    let depends := (Epsilon.depends P).toOption.getD Lean.Json.null
     -- Per double SUM or AVG output, the plan's #85 bound (`Epsilon.lean`).
-    let eps := (Epsilon.epsilon es j).toOption.getD (Lean.Json.mkObj [])
+    let eps := (Epsilon.epsilon es P).toOption.getD (Lean.Json.mkObj [])
     -- The same carried through the arithmetic, per engine.
-    let byEngine := (Epsilon.epsilonByEngine es j).toOption.getD
+    let byEngine := (Epsilon.epsilonByEngine es P).toOption.getD
       (Lean.Json.mkObj [])
     -- Per engine, whether filters, keys and sorts keep the same rows under ε.
-    let rowsExact := (Epsilon.rowsExactByEngine es j).toOption.getD
+    let rowsExact := (Epsilon.rowsExactByEngine es P).toOption.getD
       (Lean.Json.mkObj [])
     -- Per postcondition, whether it holds on every engine's doubles (#1045).
-    let robust := (EngineRobust.robust es j).toOption.getD (Lean.Json.arr #[])
+    let robust := (EngineRobust.robust es P).toOption.getD (Lean.Json.arr #[])
     -- The margin checks of threshold filters on double sums (#929).
-    let margins := (Epsilon.marginChecksJson es j).toOption.getD (Lean.Json.arr #[])
+    let margins := (Epsilon.marginChecksJson es P).toOption.getD (Lean.Json.arr #[])
     -- The pair counts of its as-of joins (#1447).
-    let asofs := (Epsilon.asofChecksJson j).toOption.getD (Lean.Json.arr #[])
+    let asofs := (Epsilon.asofChecksJson P).toOption.getD (Lean.Json.arr #[])
     -- Per engine, the plan's class, evidence and what refuses it (#1166).
-    let engines := (Realize.enginesJson es j rowsExact report robust eps).toOption.getD []
+    let engines := (Realize.enginesJson es P rowsExact report robust eps).toOption.getD []
     -- The plan an engine runs, or the gate that keeps the plan as
     -- written (#1787, `SubstraitLean/RunPlan.lean`).
     let runPlan := runPlan ++ [("assumed_check", R.assumedCheckJson R.kenv)]
     let withRun := runPlan.foldl (fun b (k, v) => b.setObjVal! k v) report.json
     -- A decision on a marked value (D52, ruling 104): an error issue.
-    let source := (EngineRobust.sourceIssues es j).toOption.getD []
+    let source := (EngineRobust.sourceIssues es P).toOption.getD []
     let issues := ((withRun.getObjValAs? (Array Lean.Json) "issues").toOption.getD #[]) ++
       source.toArray
     let base := withRun |>.setObjVal! "issues" (Lean.Json.arr issues)
@@ -467,12 +525,13 @@ def contract (es : List EngineProfile) (input : String) : IO UInt32 := do
         |>.setObjVal! "asof_checks" asofs
         -- Whether each generated table lowers the plan exactly (ruling 282 Q2).
         |>.setObjVal! "exact_lowering"
-          ((R.transform.map fun T => T.root.exactLoweringJson).getD Lean.Json.null)
+          ((R.transform.map fun T => T.root.exactLoweringJson R.cat R.kenv.cols R.kenv.facts
+            (R.kenv.windows R.cat)).getD Lean.Json.null)
         -- The black boxes the transformation calls, with their laws (#1484).
         |>.setObjVal! "black_boxes"
           ((R.transform.map fun T => blackBoxesOf T.root).getD (Lean.Json.arr #[]))
     match underProfile es j (engines.foldl (fun r (k, v) => r.setObjVal! k v) base)
-        (report.allProved && source.isEmpty) with
+        (report.allProved && source.isEmpty) (fun e rep => profileMeaning R e.table e.name rep) with
     | .error e => IO.eprintln s!"error: {e}"; return 1
     | .ok (out, proved) =>
       IO.println out.compress
@@ -587,6 +646,9 @@ def modes (es : List EngineProfile) : List (Flag (String → IO UInt32)) := [
   planMode "--write" .check "the plan Rel.eval runs, as Substrait JSON" write,
   planMode "--write-sorts" .check "the plan with every sort key's NULL placement stated"
     writeSortsMode,
+  { flag := "--write-engine", group := .check, arg := "<request.json>",
+    help := "the plan an engine runs: its aggregate shims written, its sorts stated",
+    run := writeEngine es },
   planMode "--delta" .check "the plan an engine runs to maintain this one incrementally" delta,
   planMode "--reads" .check "per table, the columns the output needs (#1329), as JSON" reads,
   { flag := "--contract", group := .check, arg := "<contract.json>",
@@ -722,19 +784,19 @@ def commands (entries : List EngineEntry) : List (Flag (Unit → IO UInt32)) :=
      help := "how each construct is lowered to DuckDB (#241), one per line",
      run := fun _ => do
        for (c, how, _) in duckdbOn.coverage do
-         IO.println s!"error_on_division_by_zero=on\t{c}\t{how}"
+         IO.println s!"error_on_division_by_zero=on\t{c}\t{Rendering.label Lowering.duckdbRenderings c how}"
        return 0 },
    { flag := "--lowering-coverage-polars", group := .tables,
      help := "how each construct is lowered to Polars (#271), one per line",
      run := fun _ => do
        for (c, how, _) in polarsOn.coverage do
-         IO.println s!"{c}\t{how}"
+         IO.println s!"{c}\t{Rendering.label Lowering.polarsRenderings c how}"
        return 0 },
    { flag := "--lowering-coverage-spark", group := .tables,
      help := "how each construct is lowered to Spark (#271), one per line",
      run := fun _ => do
        for (c, how, _) in sparkOn.coverage do
-         IO.println s!"{c}\t{how}"
+         IO.println s!"{c}\t{Rendering.label Lowering.sparkRenderings c how}"
        return 0 },
    prints "--lowering-table" .tables
      "the DuckDB lowering's templates, Polars's under \"polars\" and Spark's under \"spark\", as JSON (#241, #271)" fun _ =>
@@ -743,8 +805,8 @@ def commands (entries : List EngineEntry) : List (Flag (Unit → IO UInt32)) :=
        |>.setObjVal! "polars_round_digits" (Lean.toJson Polars.roundDigitsMax)).compress ++ "\n",
    prints "--lowering-cache" .tables "a new LoweringCache.lean from this build's coverage (#242)"
      fun _ => loweringCacheSource,
-   prints "--lift-table" .tables "what each DuckDB SQL function lifts to, as JSON (#268)" fun _ =>
-     Lift.tableJson.pretty ++ "\n",
+   prints "--lift-table" .tables "what each DuckDB and Spark SQL function lifts to, as JSON (#268, #866)"
+     fun _ => (liftTableJson (Lift.rows ++ SparkLift.rows)).pretty ++ "\n",
    prints "--lift-cache" .tables "a new LiftCache.lean from this build's tables (#268)" fun _ =>
      Lift.cacheSource,
    prints "--black-boxes" .tables "the black boxes and their laws, as JSON (#325)" fun _ =>

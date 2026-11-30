@@ -1,0 +1,54 @@
+{
+  "id": "spark-temporal-renderings",
+  "engine": "spark",
+  "engine_version": "4.3.0",
+  "title": "`date_part`, `date_trunc` and `add_months` on a timestamp: the compositions sverify writes give the reference's values",
+  "verdict": "Each hook gives the reference's value on every edge probed; only the range guard reads the session time zone, which sverify pins to UTC",
+  "area": "temporal",
+  "constructs": [
+    "dayofweek",
+    "dayofyear",
+    "extract",
+    "second",
+    "trunc",
+    "date_sub",
+    "make_dt_interval",
+    "make_ym_interval",
+    "add_months",
+    "CAST AS DATE",
+    "CAST AS TIMESTAMP_NTZ"
+  ],
+  "description": [
+    "What `SparkDialect` writes, on `TIMESTAMP_NTZ`: `date_part` `dow` as `dayofweek(ts) - 1`, `doy` as `dayofyear`, `week` as `extract(WEEK)`, `second` as `second(ts)`, `millisecond` and `microsecond` as `extract(SECOND)` times 1000 or 10⁶ cast to `BIGINT` (the fraction is never negative, so the cast's truncation floors); `time_part` of a `TIME` from its microseconds (`time_diff`), by integer division and remainder.",
+    "`date_trunc` stays in `TIMESTAMP_NTZ` and `DATE` (Spark's own `date_trunc` returns `TIMESTAMP_LTZ`): a day as `CAST(CAST(ts AS DATE) AS TIMESTAMP_NTZ)`, a week from `dayofweek`, a month, quarter or year by `trunc` of the date, and the hour, minute, second and millisecond by subtracting `make_dt_interval` of the parts below.",
+    "`add_months` of a timestamp is `ts + make_ym_interval(0, m)`, which clamps to a shorter month's end and keeps the time of day; of a date, `add_months`.",
+    "The renderings read no session time zone: under `America/Los_Angeles` and `Asia/Kolkata` they give the same values. The guard of the reference's range of timestamps reads the instant through `TIMESTAMP_LTZ`, and so the zone; sverify refuses a session whose zone is not UTC (`check_pinned`, spark-time-zones).",
+    "The probe of #2824 S8 (`temporal_hooks.py`) found the plain builtins agree with the hooks for `second` and `millisecond` without a `FLOOR`, which the writer no longer writes."
+  ],
+  "reference": "`UnFn.datePart`, `UnFn.dateTrunc` and `UnFn.addMonths` (`Time.addMonths`: the same day of the month, clamped to its end), raising outside 0001-01-01 to 9999-12-31 (D32).",
+  "status": "shimmed",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "session templates-opus (#2824, ruling 314)",
+      "evidence": [
+        {
+          "file": "engines/spark/tests/test_spark_renderings.py",
+          "note": "All seven days in the first week of 0001 and the last of 9999, a second's fraction at its ends before and after 1970; the first and last instant of a day and a month (a leap day, the range's ends) at nine units, also under two other session zones; month ends, Feb 29 and the time of day, plus and minus a month and a year, and the DATE of the result; past the range, both raise."
+        },
+        {
+          "file": "engines/spark/probes/temporal_hooks.py",
+          "note": "Each hook against the plain builtin it replaces on edge instants."
+        }
+      ],
+      "notes": [
+        "Spark 4.3.0 (pyspark 4.3.0), Java 21, macOS arm64, local session with sverify's SPARK_CONF."
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}
