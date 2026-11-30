@@ -98,7 +98,7 @@ t.delete("id = 1")
 
 print(stored.refresh(audit=True))  # CDF v1→v3, delta plans, one MERGE commit
 # big:
-#   orders@v1→v3: 1 insert(s), 1 delete(s); Δ trusted as coming from Delta CDF v1→v3; orders read as its v3 files; deletes valid by the change log of orders, v1→v3
+#   orders@v1→v3: 1 insert(s), 1 delete(s); Δ trusted as coming from Delta CDF v1→v3
 # ...
 assert stored.to_arrow().to_pylist() == [{"id": 3, "doubled": 100}]
 ```
