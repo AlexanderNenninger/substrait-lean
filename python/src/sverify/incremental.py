@@ -1905,7 +1905,7 @@ class Pipeline:
                 # every later write is a merge, which consolidates too.
                 state = merge(state, keep=True)
             self.inputs[t] = (state, merge)
-            put_table(self.con, t, store.expanded(state))
+            put_table(self.con, t, self._expanded(t, state))
 
     def _kept_columns(self, t: str, names: Sequence[str]) -> frozenset[str] | None:
         """The columns of source `t` its views and conditions read, where that
@@ -1928,18 +1928,17 @@ class Pipeline:
         return frozenset(keep) if len(keep) < len(names) else None
 
     def _pruned(self, t: str, rows: pa.Table) -> pa.Table:
-        """`rows` of source `t` with the columns it does not keep NULL, as its
-        store holds them (`Rel.pruneRead`: every field index stays)."""
+        """`rows` of source `t` as its store holds them, the columns it does
+        not keep left out (`Store.prune`)."""
         keep = self.kept.get(t)
-        if keep is None:
-            return rows
-        return pa.table(
-            [
-                c if f.name in keep or f.name == WEIGHT else pa.nulls(len(rows), f.type)
-                for f, c in zip(rows.schema, rows.columns, strict=True)
-            ],
-            schema=rows.schema,
-        )
+        return rows if keep is None else self._views[0].store.prune(rows, keep)
+
+    def _expanded(self, t: str, state: State) -> pa.Table | Native:
+        """Source `t`'s rows from its store, with every column of the table
+        (`Store.widen`: a column it does not keep is NULL, `Rel.pruneRead`)."""
+        store = self._views[0].store
+        rows = store.expanded(state)
+        return rows if t not in self.kept else store.widen(rows, self.con.schema(t))
 
     def _covers(self, view: IncrementalView) -> None:
         """Refuse a view that reads a column a sealed source no longer keeps:
@@ -2742,7 +2741,7 @@ class Pipeline:
             new = merge(state, store.kept(rows), keep=True)
             _refuse_missing(store, new, f"cannot delete rows from {t}")
             new_inputs[t] = (new, merge)
-            new_tables[t] = store.expanded(new)
+            new_tables[t] = self._expanded(t, new)
         arrived, latest = self._arrivals(changes)
         found = arrived + self._check_batch(changes, new_tables, facts or {})
         # Views read the *old* tables (and their inputs' changes), so nothing

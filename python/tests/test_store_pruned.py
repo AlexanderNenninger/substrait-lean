@@ -48,7 +48,9 @@ def test_a_join_keeps_only_the_columns_it_reads(engine):
     assert pipe.kept["orders"] == {"id", "customer", "amount"}
     assert pipe.kept["customers"] == {"customer", "city"}
     stored = arrow_of(pipe.inputs["orders"][0])
-    assert stored.column("note").null_count == stored.num_rows
+    # DuckDB's store drops the column; Parquet parts hold it NULL (`Store.prune`).
+    assert "note" not in stored.schema.names or stored.column("note").null_count == len(stored)
+    assert pipe.con.schema("orders").names == ORDERS.schema.names
     new = pa.table(
         {
             "id": pa.array([5], pa.int64()),
