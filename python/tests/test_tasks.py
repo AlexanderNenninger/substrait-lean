@@ -59,7 +59,7 @@ def test_qa_runs_tasks_that_exist(tasks):
 def test_every_script_has_a_task():
     text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     for path in sorted(SCRIPTS.glob("*/*")):
-        if path.suffix == ".json" or path.parent.name == "bench":
+        if not path.is_file() or path.suffix == ".json" or path.parent.name == "bench":
             continue  # lean-budget.json is data; `poe bench NAME` runs bench/
         assert f"{path.parent.name}/{path.name}" in text, f"no task runs {path}"
     assert "scripts/bench/bench_${name}.py" in text
