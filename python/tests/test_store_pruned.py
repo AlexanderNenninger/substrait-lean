@@ -7,7 +7,6 @@ import pytest
 
 import sverify as sv
 from sverify._state import arrow_of
-
 from sverify.io import Changes, StaticSource
 
 ORDERS = pa.table(
