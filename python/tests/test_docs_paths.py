@@ -10,7 +10,9 @@ from _repo import ROOT, needs_repo
 
 pytestmark = needs_repo
 
-DOCS = sorted((ROOT / "docs").glob("*.md"))
+#: The pages of `docs/`. The changelog moved there unedited (#2914): its links
+#: are relative to the root, where each release wrote it.
+DOCS = sorted(p for p in (ROOT / "docs").glob("*.md") if p.name != "CHANGELOG.md")
 
 _LINK = re.compile(r"\]\((?!https?:|mailto:|#)([^)#\s]+)(#[^)\s]*)?\)")
 _FENCE = re.compile(r"^```.*?^```", re.DOTALL | re.MULTILINE)

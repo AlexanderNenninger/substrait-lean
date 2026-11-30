@@ -9,7 +9,7 @@
 # ]
 #
 # [tool.uv.sources]
-# sverify = { path = "../python", editable = true }
+# sverify = { path = "../../python", editable = true }
 # ///
 
 import marimo
@@ -48,7 +48,7 @@ def _(mo):
     Customers move, so the city comes from a type-2 slowly changing
     dimension (dbt snapshots build these), and the join is a point-in-time
     join (`dbt-scd2-point-in-time` in the
-    [query catalogue](../catalogue/INDEX.md)).
+    [query catalogue](../../catalogue/INDEX.md)).
 
     In dbt this model would come with tests: `not_null(city)`,
     `unique(city, day)`, `revenue >= 0`. They run after the model is built,

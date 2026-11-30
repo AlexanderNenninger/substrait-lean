@@ -270,7 +270,7 @@ def test_annotate_ships_the_assumption(case: str) -> None:
 @pytest.mark.parametrize("case", list(GAP_CASES))
 def test_refuse_names_the_gap(case: str) -> None:
     gap = "ST-3" if GAP_CASES[case][2] == "stat_degenerate" else "ST-4"
-    with pytest.raises(ExportError, match=re.escape(f"({gap}, upstream/bugs/{gap}.json)")):
+    with pytest.raises(ExportError, match=re.escape(f"({gap}, docs/upstream/bugs/{gap}.json)")):
         _gap_report(case).to_substrait(shims="refuse")
 
 
@@ -320,7 +320,7 @@ def test_gaps_where_the_reference_raises_need_no_shim() -> None:
 @needs_repo
 def test_gaps_name_existing_entries() -> None:
     for gap in {*se.GAPS.values(), *se.FUNCTION_GAPS.values()}:
-        doc = json.loads((ROOT / "upstream" / "bugs" / f"{gap}.json").read_text())
+        doc = json.loads((ROOT / "docs" / "upstream" / "bugs" / f"{gap}.json").read_text())
         assert doc["kind"] == "spec-gap", gap
 
 
@@ -923,7 +923,7 @@ def test_st6_annotate_ships_the_assumption() -> None:
 
 
 def test_st6_refuse_names_the_gap() -> None:
-    with pytest.raises(ExportError, match=re.escape("(ST-6, upstream/bugs/ST-6.json)")):
+    with pytest.raises(ExportError, match=re.escape("(ST-6, docs/upstream/bugs/ST-6.json)")):
         _cast_report().to_substrait(shims="refuse")
 
 
@@ -1008,7 +1008,7 @@ def _rescale_report() -> sv.Report:
 
 def test_st8_apply_refuses_a_cast_to_a_smaller_scale() -> None:
     """ST-8 rewrites nothing, so `apply` refuses the rounding cast."""
-    with pytest.raises(ExportError, match=r"ST-8, upstream/bugs/ST-8\.json\); no shim writes"):
+    with pytest.raises(ExportError, match=r"ST-8, docs/upstream/bugs/ST-8\.json\); no shim writes"):
         _rescale_report().to_substrait(shims="apply")
 
 
@@ -1020,7 +1020,7 @@ def test_st8_annotate_ships_the_rounding() -> None:
 
 
 def test_st8_refuse_names_the_gap() -> None:
-    with pytest.raises(ExportError, match=re.escape("(ST-8, upstream/bugs/ST-8.json)")):
+    with pytest.raises(ExportError, match=re.escape("(ST-8, docs/upstream/bugs/ST-8.json)")):
         _rescale_report().to_substrait(shims="refuse")
 
 
@@ -1050,7 +1050,7 @@ def _max_report() -> sv.Report:
 def test_st4_apply_refuses_a_double_max() -> None:
     """The export reported the `MAX` as shimmed, though nothing was rewritten, so
     a consumer whose `MAX` skips NaN gave another value."""
-    with pytest.raises(ExportError, match=r"ST-4, upstream/bugs/ST-4\.json\); no shim writes"):
+    with pytest.raises(ExportError, match=r"ST-4, docs/upstream/bugs/ST-4\.json\); no shim writes"):
         _max_report().to_substrait(shims="apply")
 
 
@@ -1062,7 +1062,7 @@ def test_st4_annotate_ships_the_order_of_a_double_max() -> None:
 
 
 def test_st4_refuse_names_the_gap_of_a_double_max() -> None:
-    with pytest.raises(ExportError, match=re.escape("(ST-4, upstream/bugs/ST-4.json)")):
+    with pytest.raises(ExportError, match=re.escape("(ST-4, docs/upstream/bugs/ST-4.json)")):
         _max_report().to_substrait(shims="refuse")
 
 
@@ -1088,7 +1088,7 @@ def test_st4_refuses_a_double_max_without_nan() -> None:
     depends on, and `zero_sign` stays (the `MAX` of -0.0 and 0.0): the `MAX` still
     has no shim."""
     report = _verify(DMAX, {"f": [_.a.notnull(), ~_.a.isnan()]})
-    with pytest.raises(ExportError, match=r"ST-4, upstream/bugs/ST-4\.json\); no shim writes"):
+    with pytest.raises(ExportError, match=r"ST-4, docs/upstream/bugs/ST-4\.json\); no shim writes"):
         report.to_substrait(shims="apply")
     m = read(report.to_substrait(shims="annotate")).manifest
     assert {a["option"] for a in m["assumptions"]} >= {"nan_order"}
@@ -1111,7 +1111,7 @@ def test_st8_apply_refuses_a_double_to_decimal() -> None:
     with pytest.raises(
         ExportError,
         match=r"a cast of a double to a decimal leaves open which value is rounded and how "
-        r"\(ST-8, upstream/bugs/ST-8\.json\); no shim writes",
+        r"\(ST-8, docs/upstream/bugs/ST-8\.json\); no shim writes",
     ):
         _double_to_decimal_report().to_substrait(shims="apply")
 
@@ -1132,5 +1132,5 @@ def test_st8_annotate_ships_the_double_product_assumption() -> None:
 
 
 def test_st8_refuse_names_the_gap_of_a_double_to_decimal() -> None:
-    with pytest.raises(ExportError, match=re.escape("(ST-8, upstream/bugs/ST-8.json)")):
+    with pytest.raises(ExportError, match=re.escape("(ST-8, docs/upstream/bugs/ST-8.json)")):
         _double_to_decimal_report().to_substrait(shims="refuse")

@@ -13,5 +13,5 @@
     "D74"
   ],
   "source": "fable-ruling-297-d74-duckdb-raises.md",
-  "note": "Conditions J1-J6; IB-6 is recorded in upstream/bugs/ with the PR and the maintainer files it. D74.json's note adds ruling 297. No D-number."
+  "note": "Conditions J1-J6; IB-6 is recorded in docs/upstream/bugs/ with the PR and the maintainer files it. D74.json's note adds ruling 297. No D-number."
 }

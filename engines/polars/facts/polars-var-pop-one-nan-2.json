@@ -48,7 +48,7 @@
           "observed": "2.2.0, both engines: nan for var and std at nan, inf and -inf (var ddof=1 None); 2.1.0 gave 0.0 streaming at a one-row frame; the other repros the same on both versions"
         },
         {
-          "sql": "upstream/bugs/PL-14.json's repro",
+          "sql": "docs/upstream/bugs/PL-14.json's repro",
           "observed": "2.2.0 streaming: [(0, None, None)] for a one-row NULL group and [(1, nan)] for a one-row NaN group, as in memory; 2.1.0 streaming: [(0, 0.0, 0.0)] and [(1, 0.0)]"
         }
       ]

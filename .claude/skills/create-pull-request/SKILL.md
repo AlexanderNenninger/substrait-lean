@@ -42,8 +42,8 @@ Never use a plain `uv run`: after a `pyproject.toml` or `uv.lock` change it rebu
 - **What and why:** in plain words. Name the decision (D-number) or ruling a semantic change rests on. User docs carry no D-numbers.
 - **Improvement:** one line for performance and one for code quality, each with a number before and after (CLAUDE.md, "Every PR leaves its area faster and simpler"). A PR with nothing measurable says so.
 - **Not verified:** what you did not run, such as engines, homelab or the full suite.
-- **Changelog:** a change a user notices adds one file to `changelog.d/` (its README). Never edit `CHANGELOG.md`.
-- **Generated files:** generated tables (README coverage, catalogue stats, realizability, `upstream/REPORT.md`) are not committed on a feature branch. Generated Lean modules are committed after `poe regen-*`.
+- **Changelog:** a change a user notices adds one file to `docs/changelog.d/` (its README). Never edit `docs/CHANGELOG.md`.
+- **Generated files:** generated tables (README coverage, catalogue stats, realizability, `docs/upstream/REPORT.md`) are not committed on a feature branch. Generated Lean modules are committed after `poe regen-*`.
 - **Closing line:** end with the attribution line the session's instructions give.
 
 ## 4. Push and open
