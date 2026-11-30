@@ -926,6 +926,14 @@ class Replay:
             # DuckDB's native result are not in conflict (principle L of #1484).
             res.cls, res.reason = "agree", "reference raises: " + _clip(lean_err, 120)
             return res
+        if raised and lean_err is not None and "divByZero" in lean_err:
+            # DuckDB's semantics too requires a nonzero divisor of a double (D76,
+            # D54 as amended): DuckDB's `±inf` there is no value the lift promises.
+            res.cls, res.reason = (
+                "agree",
+                "precondition, a nonzero divisor (D76): " + _clip(lean_err, 120),
+            )
+            return res
         lean_ok = outcome(lean_rows, lean_err, ordered)
         flagged = False  # Lean differs, and `verify` flags the query
         try:

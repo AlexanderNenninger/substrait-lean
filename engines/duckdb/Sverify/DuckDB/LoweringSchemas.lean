@@ -54,7 +54,7 @@ def schema? : UnFn → Option Tm
 
 /-- **DuckDB's binary schemas** (#242), for its IEEE operations:
 
-* `+ - * / % ^` of doubles raise where the reference does: a zero divisor
+* `+ - * / % ^` of doubles, and IEEE division (D76), raise where the reference does: a zero divisor
   (`zeroGuard`), and the operands of which IEEE 754 makes a NaN (`nanGuard`),
   where DuckDB gives NaN or `±∞`.
 * `%` of integers is `0` by `-1`, where DuckDB raises on `MIN % -1`.
@@ -64,7 +64,7 @@ def schemaBin? (f : BinFn) : Option Tm :=
   let self := Tm.self [.field 0, .field 1]
   let nan (e : Tm) : Option Tm := (nanGuard f).map fun g => .ite g (.raise "domain error" (.field 1)) e
   match f with
-  | .fdiv | .fmod => (nan self).map (zeroGuard [.float] .float)
+  | .fdiv | .fdivIeee | .fmod => (nan self).map (zeroGuard [.float] .float)
   -- `(-∞) ^ y` for a finite `y` that is not an integer raises too
   -- (`negInfPow`), where DuckDB gives `+∞` or `0`: `Lowering.fpowTemplate`,
   -- written and proved by hand (`Lowering.fpow_agree`), as the tactic's proof

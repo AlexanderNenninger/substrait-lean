@@ -771,8 +771,6 @@ def nan_case(name: str, x: pl.Expr, y: pl.Expr) -> pl.Expr:
         return ((x == 0.0) & y.is_infinite()) | (x.is_infinite() & (y == 0.0))
     if name == "divide":
         return x.is_infinite() & y.is_infinite()
-    if name == "divide_ieee":
-        return (x.is_infinite() & y.is_infinite()) | ((x == 0.0) & (y == 0.0))
     if name == "modulus":
         return x.is_infinite() & ~y.is_nan()
     # `power`: a negative base, finite or `-inf` (`negInfPow`: IEEE's `+inf`
@@ -1209,12 +1207,14 @@ class Exprs:
             for o in f.get("options", []):
                 # Lean's written plans spell the other modes as a `CASE`
                 # (`Parse.divByZero`), but for IEEE division of doubles
-                # (`BinFn.fdivIeee`, D39), which is Polars's own `/`.
+                # (`BinFn.fdivIeee`, D39), which raises where `/` does (D76).
                 prefs = o.get("preference") or ["ERROR"]
-                if o.get("name") == "on_division_by_zero" and prefs[0] != "ERROR":
-                    if prefs[0] != "IEEE" or name != "divide":
-                        raise Unsupported(f"on_division_by_zero = {prefs}")
-                    name = "divide_ieee"
+                if (
+                    o.get("name") == "on_division_by_zero"
+                    and prefs[0] != "ERROR"
+                    and (prefs[0] != "IEEE" or name != "divide")
+                ):
+                    raise Unsupported(f"on_division_by_zero = {prefs}")
                 # Wrap-around and clamping run on DuckDB only so far (#241).
                 if o.get("name") == "overflow" and prefs[0] != "ERROR":
                     raise Unsupported(f"overflow = {prefs}")
@@ -1861,7 +1861,7 @@ class Exprs:
 
             out = lowered(f"bit:{name}", x, y, raise_=raised).cast(pl.Int64)
             return Val(out, pl.Int64, (*issues(a, b), *errs))
-        floats = ("add", "subtract", "multiply", "divide", "divide_ieee", "modulus", "power")
+        floats = ("add", "subtract", "multiply", "divide", "modulus", "power")
         if name in floats and pl.Float64 in (ta, tb):
             if unify(ta, tb, name) != pl.Float64:
                 raise Unsupported(f"{name} of {ta} and {tb}")
@@ -1880,7 +1880,7 @@ class Exprs:
             # two rows or more (polars-zero-sign-streaming), and `x ** 0.5` as
             # `sqrt(x)`: a zero result is a member of IEEE's class (D47 rule 1).
             ops = {"add": x + y, "subtract": x - y, "multiply": x * y,
-                   "divide": fdiv(x, y), "divide_ieee": fdiv(x, y),
+                   "divide": fdiv(x, y),
                    "power": x.pow(y)}  # fmt: skip
             nan = issue(nan_case(name, x, y), DomainError, f"{name} would make a NaN")
             inf = (
@@ -1890,11 +1890,8 @@ class Exprs:
             tiny = (
                 (issue(x.is_not_null() & subnormal_divisor(y), SubnormalDivisor,
                        "divide by a subnormal double"),)
-                if name in ("divide", "divide_ieee") else ()
+                if name == "divide" else ()
             )  # fmt: skip
-            if name == "divide_ieee":
-                # IEEE division (D39): `±∞` by a zero, NaN for `0 / 0` too.
-                return Val(ops[name], pl.Float64, (*issues(a, b), *tiny, nan, *inf))
             if name != "divide":
                 return Val(ops[name], pl.Float64, (*issues(a, b), nan, *inf))
             # `on_division_by_zero` = ERROR (`BinFn.issue`), for `fdiv`;
