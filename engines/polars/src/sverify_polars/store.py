@@ -19,6 +19,7 @@ import polars as pl
 import pyarrow as pa
 
 from sverify._parts import Backend, Lazy, Part, PartsStore
+from sverify._scan import Scan
 from sverify._store import MERGE_A, MERGE_B
 from sverify._weighted import WEIGHT
 from sverify_polars import engine
@@ -139,3 +140,6 @@ class PolarsStore(PartsStore):
 
     def default_backend(self) -> Backend:
         return BACKEND
+
+    def reads(self, scan: Scan, engine: object) -> bool:
+        return True

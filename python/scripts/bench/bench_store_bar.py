@@ -37,7 +37,15 @@ The pipelines (#1329, "The bar for 1.0"):
 * `windowed`: hourly sums under a watermark of two hours over a stream in
   time order; O(open window), flat in N;
 * `distinct`: the distinct values of a column with 50,000 of them;
-  O(distinct output).
+  O(distinct output);
+* `join_aggregate`: orders joined to their customer, then a double `SUM` and
+  a `COUNT` per city (ruling 324, J3): the join's sides are what the pipeline
+  stores, O(distinct (key, read) tuples), and the state O(cities).
+
+The sized run also prints, per stored input, its rows against the distinct
+tuples of the columns it keeps (ruling 324, J3), and for a view with a state
+per group its groups and rows, the limb rows of exact double moments
+included (reduction 8, #1447).
 """
 
 import contextlib
@@ -58,7 +66,7 @@ import pyarrow.parquet as pq
 from ibis import _
 
 import sverify as sv
-from sverify import _duckdb, _parts
+from sverify import _duckdb, _exact_sum, _parts
 from sverify._state import arrow_of
 from sverify.io import Changes, StaticSource
 
@@ -111,6 +119,12 @@ def join(orders, customers):
     return orders.join(customers, "customer").select("id", "city", "amount")
 
 
+@sv.transform(requires={"customers": [sv.unique("customer")], "orders": BOUNDS})
+def join_aggregate(orders, customers):
+    j = orders.join(customers, "customer")
+    return j.group_by("city").aggregate(s=j.amount.sum(), n=j.count())
+
+
 @sv.transform(requires={"orders": [sv.arrives_within("ts", timedelta(hours=2)), *BOUNDS]})
 def windowed(orders):
     return orders.group_by(orders.ts.truncate("h").name("hour")).aggregate(
@@ -123,7 +137,13 @@ def distinct(orders):
     return orders.select("v").distinct()
 
 
-PIPELINES = {"aggregate": aggregate, "join": join, "windowed": windowed, "distinct": distinct}
+PIPELINES = {
+    "aggregate": aggregate,
+    "join": join,
+    "windowed": windowed,
+    "distinct": distinct,
+    "join_aggregate": join_aggregate,
+}
 
 
 def parquet_bytes(t: pa.Table) -> int:
@@ -155,7 +175,7 @@ def case(name: str, engine: str, n: int, sized: bool, source: str, out: mp.Queue
 
     sources = [src]
     transform = PIPELINES[name]
-    if name == "join":
+    if name in ("join", "join_aggregate"):
         sources.append(StaticSource(customers(), name="customers"))
         node = transform(src, sources[1])
     else:
@@ -180,7 +200,21 @@ def case(name: str, engine: str, n: int, sized: bool, source: str, out: mp.Queue
             state = arrow_of(node._stage.view.state)
             sizes.append((state.num_rows, parquet_bytes(state), data))
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    out.put((times, peak, sizes, memory(sources, base), inputs(node, sources) if sized else {}))
+    kept = (inputs(node, sources), per_group(node)) if sized else ({}, None)
+    out.put((times, peak, sizes, memory(sources, base), *kept))
+
+
+def per_group(node) -> tuple[int, int, int] | None:
+    """A view's state per group (`IncrementalView.groups`): its groups (own
+    rows), its rows, and how many are limb rows of exact double moments
+    (`_exact_sum.CODE` not NULL). None for a view without one."""
+    groups = node._stage.view.groups
+    if groups is None:
+        return None
+    limbs = 0
+    if _exact_sum.CODE in groups.schema.names:
+        limbs = groups.num_rows - groups.column(_exact_sum.CODE).null_count
+    return groups.num_rows - limbs, groups.num_rows, limbs
 
 
 def inputs(node, sources: list) -> dict[str, tuple[int, int]]:
@@ -311,7 +345,7 @@ def main(argv: list[str]) -> None:
                     why = timed if isinstance(timed, str) else sized
                     print(f"| {name} | {engine} | {n:,} | {why} |")
                     continue
-                times, rss, _, mem, _ = timed
+                times, rss, _, mem, _, _ = timed
                 m = {k: ("n/a" if v is None else f"{v / 2**20:.0f}") for k, v in mem.items()}
                 mb = rss / (1024**2 if sys.platform == "darwin" else 1024)  # bytes, or KB
                 ratios = [b / d for _, b, d in sized[2]]
@@ -327,6 +361,12 @@ def main(argv: list[str]) -> None:
                     print(
                         f"|   input {t}: {stored:,} rows stored, "
                         f"{distinct:,} distinct read tuples |"
+                    )
+                if sized[5] is not None:
+                    g, total, limbs = sized[5]
+                    print(
+                        f"|   state per group: {g:,} groups, {total:,} rows "
+                        f"({limbs:,} limb rows), {total / max(g, 1):.1f} per group |"
                     )
 
 

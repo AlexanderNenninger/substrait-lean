@@ -8,6 +8,7 @@ import Sverify.Analysis.ChoicesSound
 import Sverify.Analysis.Compose
 import Sverify.Analysis.Contracts
 import Sverify.Analysis.Contracts.Facts
+import Sverify.Analysis.Contracts.JoinCols
 import Sverify.Analysis.Contracts.Lattice
 import Sverify.Analysis.Contracts.Plan
 import Sverify.Analysis.Contracts.Refine
