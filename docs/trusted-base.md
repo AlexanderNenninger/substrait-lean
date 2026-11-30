@@ -159,7 +159,6 @@ place, and what retires it.
 | Python glue | `Lenses.reads_members`, `routes.reproducibility` | `python/src/sverify/observation.py`, `python/src/sverify/routes.py` | The step from an observation to a level of determinism (D48): an observation that reads one zero and one NaN (`zeros="canon"`, `floats="plan"` or a tolerance) is met by `Report.deterministic`, the class level (`check_class_determined_sound`, and `check_class_determined_determined` for `Rel.DeterminedUpTo` at `Obs.classes`); one that reads the members asks for the exact level (`check_deterministic_sound`, `check_deterministic_determined`). The bridge from `Row.canon` to `Relation.Equiv` is proved (`Relation.Equiv_classes_of_canon_perm`); what stays trusted is that the kinds the Python side passes read every column that may hold a double as a double (`Relation.DoublesKinded`) | `Rel.kinds_sound` (`core/Sverify/Core/Kinds.lean`) gives a result's kinds; the lemma that they meet `DoublesKinded`, and `data.HasKinds` beside `DataMeets`, are P1c (#1285) |
 | Python glue | `Report.check_inputs`, `Report._unchecked_requires` | `python/src/sverify/report.py` | On Polars (and Spark) a guard-free plan runs without its per-row guards, and on DuckDB the expressions the checker marked run without theirs, the check against `±∞` included (`Rel.duckdb_marks`, ruling 223); both rest on `check_inputs` deciding the theorem's `hpre` on the data the run reads: each `requires` is checked on the run's engine, a report read back with `Report.from_substrait` carries its preconditions as plans (`PlannedCondition`), and a run refuses a report with a precondition it holds no check for | A theorem that ties the checks to `hpre` |
 | Python glue | `SparkDialect.quantile` and Polars's `qcont` (`Measure.neighbours`, `Measure.result`) | `engines/spark/src/sverify_spark/dialect.py`, `engines/polars/src/sverify_polars/engine.py` | The `quantile_guard` shim of `quantile_interp` on Spark and Polars, an aggregate compensation written in Python: the writers take the neighbours of the exact position `(n − 1)·q` from the group's sorted values (`contNeighbours`) and write `quantDiffCorrect` of `lo + (hi − lo)·w`. `Shim.quant_diff_guard` proves the corrected value lies between the neighbours (`contAllowedOf`); that the writers compute these neighbours and this correction is trusted | Its `Rel.aggShims` form with an `AllowedI` lemma ([#2824](https://github.com/AlexanderNenninger/substrait-lean/issues/2824), R1) |
-| Python glue | `shims.ieee_zero_sum`, `shims.ieee_zero_power`, `canon` before `fmin` and `fmax` (Polars); `Dialect.zero_rep` with `SparkDialect.canonical_zero_reps` | `engines/polars/src/sverify_polars/`, `python/src/sverify/sql/core/_base.py`, `engines/spark/src/sverify_spark/dialect.py` | The rerun statements that a sign of zero is the same on every run: Polars's `zero_sign` rows (plain, `agg.order`, `fp.arith`) and Spark's `MIN` and `MAX` (`agg.order`). They rest on these shims being written on every plan, whatever the lenses. Polars's division, negation and elementary functions have no morsel effect ([polars-zero-sign-streaming](../engines/polars/facts/polars-zero-sign-streaming.json)). `python/tests/test_zero_sign_reruns.py` runs them on Polars streaming | The aggregate shims in the checker's per-engine plan ([issue #2539](https://github.com/AlexanderNenninger/substrait-lean/issues/2539), B2) |
 | Python glue | `Dialect.float_round_to`, `ROUND_MIDPOINT_DIGITS`, `contracts._refuse_round_digits` | `python/src/sverify/sql/core/_base.py`, `python/src/sverify/sql/lowering.py`, `engines/duckdb/src/sverify_duckdb/dialect.py`, `python/src/sverify/contracts.py` | `round(x, d)` of a double at 1 to 22 digits on DuckDB. The writer writes `round(x · 10^d) / 10^d` through `float_round`, the formula Spark's writer writes at every `d`, in place of the lowering's proved entry, DuckDB's own `round(x, d)`: DuckDB 2.0.1 lets the exact product decide a midpoint there ([duckdb-round-digits-3](../engines/duckdb/facts/duckdb-round-digits-3.json)), where `Profile.duckdb` states 2.0.0's formula. The step from the written formula to `FloatCode.roundTo` is trusted, since `roundTo` is native `Float` arithmetic. `verify` under `semantics="duckdb"` refuses those digits, whatever the frontend | A profile statement of 2.0.1's `round(x, d)` and an entry proved against it ([issue #2825](https://github.com/AlexanderNenninger/substrait-lean/issues/2825)) |
 | frontends | The Ibis producer, the SQLGlot lift, the request builder | `python/src/sverify/ibis_substrait/`, `python/src/sverify/sql_lift/`, `python/src/sverify/contracts.py` | That the plan is the one the user meant | |
 | engine facts | `docs`, `source`, `probe`, `fuzz`, `proof` | `engines/<engine>/facts/` | What an engine computes, by provenance: its documentation, its source, a probe, a fuzzer, a proof (`engine-fact` skill) | Each fact's evidence |
@@ -181,8 +180,13 @@ Sverify's words claim no more than these theorems give
   profiles that evaluate their own relational operators (joins, sorts, an
   empty `SUM`, `NULL` order), with no shared `Rel.eval`, are
   [#2539](https://github.com/AlexanderNenninger/substrait-lean/issues/2539).
-  On Polars, `round(x, d)` with `d < 0` or `d > 22` is refused: the generated
-  entry covers the digits polars-round's probes cover (`Polars.froundToEntry`).
+  On Polars, `round(x, d)` is refused for `d < 0`, which Polars's API rejects,
+  and for `d > 22`. Up to 22, `10^d` is exact, so Polars's multiplier
+  `10.0.powi(d)` and the reference's `pow(10, d)` are the same double. Past it,
+  they can differ and move the rounding, and how depends on the platform: they
+  agree up to 32 on macOS arm64, and at 23 already differ on Linux x86-64
+  ([polars-round-digits](../engines/polars/facts/polars-round-digits.json)). The
+  generated entry covers `0 ≤ d ≤ 22` (`Polars.froundToEntry`).
   On DuckDB, `round(x, d)` with `1 ≤ d ≤ 22` is written as the formula, not by
   the proved entry, and refused under `semantics="duckdb"`: `Profile.duckdb`
   states it at 2.0.0 only (duckdb-round-digits-3).
@@ -455,6 +459,17 @@ Sverify's words claim no more than these theorems give
   | Function | Inputs | The engine's value | Fact | Lemma | Option |
   |---|---|---|---|---|---|
   | Spark's `ROUND`, `BROUND`, `CEIL` and `ROUND(x, d)` (`fround`, `froundEven`, `fceil`, `froundTo d`) | where the reference gives `-0.0`: the input `-0.0` and a negative value that rounds to zero ([D75](decisions.md#d75-the-reference-keeps-ieees-zero-under-rounding)), for `d ≥ -308` (`Spark.roundOwnExcepted`) | `+0.0`, the class's other member (`Spark.roundOwn`) | spark-round, spark-floor-ceil-bigint | `Spark.roundOwn_canon` | `round_zero_sign` |
+
+  Where the engine's member is no function of the inputs, the row is a relation (ruling
+  300): the engine's result is in the class of its profile's. The reference's zero is that
+  class, so the profile's rows for the option are native, with no shim, which a `#guard`
+  checks (`Polars/Engine.lean`). Where the member may change from run to run (`+` and `-`, whose
+  literal kernels depend on the morsel), the row is rerun up to `canon` too, so a rerun
+  compared at `zeros="exact"` is refused there (ruling 301):
+
+  | Function | Inputs | The engine's value | Fact | Relation | Option |
+  |---|---|---|---|---|---|
+  | Polars's `+`, `-` and `power` of doubles | a zero result | either zero: for `+` and `-` with a literal operand the morsel's length picks it; `x ** 0.5` is `sqrt(x)`, `-0.0` at `-0.0` on every run | polars-zero-add, polars-zero-sign-streaming | `Polars.arithOwn` | `zero_sign` |
 - The table formats' change feeds (`ChangeFeed`, `TableFormat.lean`), a
   hypothesis of `Rel.cdf_sound` wherever sverify reads a Delta change data
   feed; it is proved when the change is computed from two snapshots.

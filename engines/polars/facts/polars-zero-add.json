@@ -17,7 +17,7 @@
     "`-0.0 + 0.0` is `-0.0` and `0.0 - 0.0` (as `0.0 - x`) is `-0.0`, where IEEE 754 gives `+0.0` for both under round-to-nearest; `-0.0 - 0.0` is `-0.0`, as IEEE gives. The sign of a zero result of `+` and `-` is therefore Polars's own (polars-zero-sign).",
     "The same finding as polars-zero-sign-streaming (which supersedes polars-zero-sign): the literal shortcuts `x + 0.0 → x` and `0.0 - x → -x` run on both engines once a morsel holds more than one row (PL-15); on streaming frames under about 100 rows (one-row morsels) the IEEE zero comes back (`s-zero-sign-literal`). This fact keeps its id for the engine tables that cite it."
   ],
-  "reference": "One zero (`zero_sign: ONE_ZERO`, #89): `-0.0` is `0.0` everywhere, so the translation canonicalises (`one_zero`) where a result's zeros are observed.",
+  "reference": "Values stay raw (D31), and a zero result is promised up to its class (D47 rule 1, as amended; ruling 301): Polars's member is within it (`Polars.arithOwn`, ruling 300), and the translation leaves it as Polars gives it.",
   "status": "shimmed",
   "evidence": "probe",
   "provenance": [

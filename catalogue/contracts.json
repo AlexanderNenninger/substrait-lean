@@ -351,7 +351,8 @@
       "polars": {
         "causes": [
           "row tested: cmp's nan_equality (#2544)",
-          "row tested: cmp's nan_order (#2544)"
+          "row tested: cmp's nan_order (#2544)",
+          "row tested: cmp's zero_sign (#2544)"
         ],
         "class": "shim",
         "outcome": "tested"
@@ -539,7 +540,8 @@
         "causes": [
           "no bound on the doubles (a SUM or AVG without sv.max_rows)",
           "row tested: cmp's nan_equality (#2544)",
-          "row tested: cmp's nan_order (#2544)"
+          "row tested: cmp's nan_order (#2544)",
+          "row tested: cmp's zero_sign (#2544)"
         ],
         "class": "observed",
         "outcome": "tested"
@@ -576,7 +578,8 @@
       "polars": {
         "causes": [
           "row tested: cmp's nan_equality (#2544)",
-          "row tested: cmp's nan_order (#2544)"
+          "row tested: cmp's nan_order (#2544)",
+          "row tested: cmp's zero_sign (#2544)"
         ],
         "class": "observed",
         "outcome": "tested"
@@ -758,7 +761,8 @@
       },
       "polars": {
         "causes": [
-          "no bound on the doubles (a SUM or AVG without sv.max_rows)"
+          "no bound on the doubles (a SUM or AVG without sv.max_rows)",
+          "row tested: fp.arith's zero_sign (#2544)"
         ],
         "class": "observed",
         "outcome": "tested"

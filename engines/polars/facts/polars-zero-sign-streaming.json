@@ -70,10 +70,11 @@
     "Arithmetic keeps the sign of zero: `1.0 / -0.0` is -inf, `-(0.0)` and `0.0 * -1` are -0.0, `sqrt(-0.0)` is -0.0. Comparison, grouping and sorting are in polars-zero-order.",
     "The streaming engine runs the in-memory kernels on each morsel. With a literal operand, a morsel of two rows or more takes the literal kernels' shortcuts: `x + 0.0` and `x - 0.0` return `x`, so `-0.0 + 0.0` and `-0.0 - (-0.0)` are -0.0, and `0.0 - x` is `-x`, so `0.0 - 0.0` is -0.0 (PL-15). A morsel of one row takes the IEEE operations (0.0 in those three cases).",
     "Which rows land in a one-row morsel depends on the frame's size and the machine's thread count: on 10 cores every row of a frame of up to 10 rows did, so `-0.0 + 0.0` was 0.0 there and -0.0 in memory; from about 100 rows none did. The in-memory engine's behaviour is in polars-zero-sign.",
+    "Only the literal shortcuts of `+` and `-` depend on the morsel. Division, negation, `x * -1`, a sum or difference of two columns and `sqrt` give IEEE's sign on both engines at every length. `x ** 0.5` is `sqrt(x)`, so `(-0.0) ** 0.5` is -0.0 on both engines at every length, where `pow` gives 0.0: a fixed difference, not a morsel effect (the 2026-11-29 probe).",
     "polars-zero-add records the literal-shortcut part of this finding from #590's probe and is the id the engine tables cite.",
     "No upstream test pins this; it may change between versions."
   ],
-  "reference": "One zero (`zero_sign: ONE_ZERO`, #89): `-0.0` is `0.0` everywhere.",
+  "reference": "Values stay raw (D31): a zero result is promised up to its class (D47 rule 1, as amended; ruling 301). Polars's member is in the class of IEEE's, and the translation leaves it as Polars gives it (`Polars.arithOwn`, ruling 300).",
   "status": "open",
   "evidence": "probe",
   "provenance": [
@@ -154,6 +155,26 @@
         }
       ],
       "notes": "Float32 on a two-row frame, one thread: `1 / -0.0` is -inf, `-(0.0)` and `0.0 * -1` are -0.0, `x + 0.0` and `x - 0.0` return `x`, as for Float64."
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "session de-critic-2 (ruling 300, the shim removal), engines/polars/probes/zero_sign_morsels.py",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/zero_sign_morsels.py",
+          "sql": "x + 0.0, x - 0.0, x - (-0.0), 0.0 - x, x + y, x - y, x * -1.0, -x, x / 3.0, x / -3.0, x ** 0.5, x ** 2.0 and sqrt(x) over 1 to 6000 rows of -0.0 and 0.0, in memory and twice on streaming",
+          "observed": "the literal shortcuts give -0.0 in memory from 2 rows and on streaming from 100; x ** 0.5 gives -0.0 at -0.0 everywhere; the others IEEE's sign everywhere; both streaming runs agree"
+        }
+      ],
+      "notes": [
+        "Counts of negative zeros over x alternating -0.0 and 0.0 (and y = 0.0, 0.0, -0.0, -0.0, ...), N = 1, 2, 4, 10, 100 and 6000, in memory and twice on streaming, against IEEE's operation in Python.",
+        "`x + 0.0`, `x - (-0.0)` and `0.0 - x`: in memory the shortcut at every N of 2 or more (N/2); streaming IEEE's 0 up to N = 10 and the shortcut from N = 100; the two streaming runs agreed at every N.",
+        "`x - 0.0`, `x + y`, `x - y`, `x * -1.0`, `-x`, `x / 3.0`, `x / -3.0`, `x ** 2.0` and `sqrt(x)`: IEEE's count on both engines at every N.",
+        "`x ** 0.5`: N/2 negative zeros on both engines at every N (rounded up), where IEEE's `pow` gives none.",
+        "So the morsel effect is the literal kernels' of `fp.arith` alone. The 2628 census's reading of this fact for `fp.div`, `fp.neg` and `fp.pow` (a sign by morsel length) is not borne out: their signs are fixed per row.",
+        "Polars 2.1.0 (Python), macOS arm64, 10 threads."
+      ]
     }
   ],
   "issues": [

@@ -164,10 +164,9 @@ class Dialect:
         name: The engine's name, used in `Unsupported` messages.
     """
 
-    canonical_zero_reps: ClassVar[frozenset[str]] = frozenset()
-    """Where the engine's pick among equal zeros depends on row order, so the
-    writer prints the class's canonical value: `"extreme"` (`MIN`, `MAX`) and
-    `"keys"` (group keys and `DISTINCT` rows)."""
+    quantile_zero_rep: ClassVar[bool] = False
+    """Whether the engine's `QUANTILE_CONT` of equal zeros depends on row order, so the
+    writer prints the class's canonical value (`Dialect.zero_rep`)."""
 
     smallest_modes: ClassVar[bool] = False
     """The engine has a `MODE` that keeps the smallest of the tied values
@@ -466,13 +465,14 @@ class Dialect:
         """IEEE negation; NaN stays NaN, and `-0.0` is the reference's too (D31)."""
         return f"(- {a})"
 
-    def zero_rep(self, x: str, where: str) -> str:
-        """`x`, a double the engine picks from a class of equal zeros (a MIN,
-        MAX or group key), as the class's canonical value where the engine's
-        pick depends on row order (D31: `Picks` and `IsReps` allow it, and a
-        rerun then gives the same sign). Identity where the engine's pick is
-        already canonical or fixed (`canonical_zero_reps`)."""
-        return f"({x} + {self.float_lit(0.0)})" if where in self.canonical_zero_reps else x
+    def zero_rep(self, x: str) -> str:
+        """`x`, a `QUANTILE_CONT` of doubles, as the class's canonical value where
+        the engine's interpolation between equal zeros depends on row order
+        (`quantile_zero_rep`): `QUANTILE_CONT` picks no member (`AggFn.classPick`),
+        so the reference's value is exact and a rerun gives the same sign. A
+        `MIN`, `MAX`, `QUANTILE_DISC` or key gives the engine's member (D47 rule 1,
+        as amended; ruling 301)."""
+        return f"({x} + {self.float_lit(0.0)})" if self.quantile_zero_rep else x
 
     def int_to_float(self, a: str) -> str:
         return self.cast(a, "float")
@@ -4801,19 +4801,11 @@ class _Writer:
         return self.without_checks(i in self.unchecked.get(id(r), ()))
 
     def passthrough(
-        self,
-        alias: str,
-        n: int,
-        ordered: bool,
-        keys: Sequence[Kind | None] | None = None,
-        keep: frozenset[int] | None = None,
+        self, alias: str, n: int, ordered: bool, keep: frozenset[int] | None = None
     ) -> list[str]:
-        """The input's columns, those in `keep` where it is given (`need`);
-        `keys`: their kinds, when they are key outputs (a double is the class's
-        representative, `Dialect.zero_rep`)."""
-        d = self.d
+        """The input's columns, those in `keep` where it is given (`need`)."""
         items = [
-            f"{d.zero_rep(x, 'keys') if keys and keys[i] == 'float' else x} AS {self.c(i)}"
+            f"{x} AS {self.c(i)}"
             for i, x in ((i, self.ref(alias, self.c(i))) for i in range(n))
             if keep is None or i in keep
         ]
@@ -5262,10 +5254,7 @@ class _Writer:
             keys = [col(c) for c in g_cols]
         if not needs and not firsts and self.two_stage(i, g_kinds, measures, marked):
             return self.two_stage_aggregate(level, g_cols, m_cols, t_cols, measures, ks, marked)
-        out = [
-            f"{d.zero_rep(col(c), 'keys') if g_kinds[i] == 'float' else col(c)} AS {self.c(i)}"
-            for i, c in enumerate(g_cols)
-        ]
+        out = [f"{col(c)} AS {self.c(i)}" for i, c in enumerate(g_cols)]
         for k, ms in enumerate(measures):
             v = col(d_cols[k] if ms.distinct and not native(ms) else m_cols[k])
             if native(ms):
@@ -5426,10 +5415,9 @@ class _Writer:
                 q = f"{digits[: len(digits) - scale]}.{digits[len(digits) - scale :] or '0'}"
                 cont = m.fn == "quantile_cont"
                 sql = d.quantile(cont, v, q)
-                # A double quantile of equal zeros picks one by row order and threads:
-                # the reference allows both (`contAllowed`; D45 for `quantile_disc`), so
-                # the canonical zero stands for it.
-                return d.zero_rep(sql, "extreme") if kind == "float" else sql
+                # A `QUANTILE_CONT` of equal zeros interpolates between them by row
+                # order and threads; `QUANTILE_DISC` picks a member (D45).
+                return d.zero_rep(sql) if kind == "float" and cont else sql
             case "covar_samp" | "covar_pop" | "corr":
                 x, y = d.pair_item(v, 1), d.pair_item(v, 2)
                 n = f"COUNT({v})"
@@ -5593,7 +5581,7 @@ class _Writer:
         if not ordered:
             # Any row of a group stands for it: they are all the same value.
             return self.select(
-                self.passthrough(a, n, False, ks),
+                self.passthrough(a, n, False),
                 d.subquery(self.rel(i, False), a),
                 "GROUP BY " + ", ".join(keys),
             )
@@ -5602,7 +5590,7 @@ class _Writer:
         items = self.passthrough(a, n, True) + [f"{d.row_number(over)} AS {first}"]
         b = self.alias()
         return self.select(
-            self.passthrough(b, n, True, ks),
+            self.passthrough(b, n, True),
             d.subquery(self.select(items, d.subquery(self.rel(i, True), a)), b),
             f"WHERE {self.ref(b, first)} = {d.int_lit(1)}",
         )
@@ -6694,8 +6682,9 @@ def to_sql(
 
     The result has the plan's output names (`RelRoot.names`, else `c0`, …),
     and is ordered as Lean orders it when the plan has a FETCH or a window.
-    Raises `Unsupported` for plans outside the Lean model. This is
-    `sverify.engines.plan.to_sql`.
+    Raises `Unsupported` for plans outside the Lean model.
+    `sverify.engines.plan.to_sql` is its public form, which always writes every
+    check (ruling 322).
 
     `deterministic=True` promises that no two rows tie on any window's
     PARTITION BY and ORDER BY columns (what a contract report's
