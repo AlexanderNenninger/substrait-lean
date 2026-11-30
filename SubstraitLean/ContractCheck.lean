@@ -1422,10 +1422,13 @@ theorem Request.deterministicIn_eq (R : Request) (K : KnowledgeEnv) :
         cases T.root.allFixed R.cat K.cols K.facts K.keys <;> simp [h₁]
 
 /-- Is the transformation well-formed and determined up to the class
-(`Rel.detClass`, D48) under the description `K` of the inputs: the report's
-`class_determined` (`check_class_determined_sound`). -/
+(`Rel.detClass`, D48) under the description `K` of the inputs, or determined
+exactly (`Rel.detPlan`, `Rel.allFixed`: a tie-down above each class pick,
+ruling 301), which implies it: the report's `class_determined`
+(`check_class_determined_sound`). -/
 def Request.classDeterminedIn (R : Request) (K : KnowledgeEnv) : Bool := match R.transform with
-  | some T => T.root.checkWF R.cat && T.root.detClass R.cat K.cols K.facts K.keys
+  | some T => T.root.checkWF R.cat && (T.root.detClass R.cat K.cols K.facts K.keys ||
+      (T.root.detPlan R.cat K.cols K.facts K.keys || T.root.allFixed R.cat K.cols K.facts K.keys))
   | none => false
 
 /-- Is the transformation without choices but the order of its rows, and does
@@ -1438,10 +1441,13 @@ def Request.sequenceDeterminedIn (R : Request) (K : KnowledgeEnv) : Bool := matc
   | none => false
 
 /-- Where the transformation is open at the class level (`classPlaces`): the
-report's `class_places`. -/
+report's `class_places`, none where it is determined exactly. -/
 def Request.classPlacesIn (R : Request) (K : KnowledgeEnv) : List (Nat × String × String) :=
   match R.transform with
-  | some T => if T.root.checkWF R.cat then classPlaces R.cat K.cols K.facts K.keys T.root
+  | some T => if T.root.checkWF R.cat then
+      let ps := classPlaces R.cat K.cols K.facts K.keys T.root
+      if !ps.isEmpty && (T.root.detPlan R.cat K.cols K.facts K.keys ||
+          T.root.allFixed R.cat K.cols K.facts K.keys) then [] else ps
     else [(0, opName T.root, "the transformation plan is not well-formed")]
   | none => []
 
@@ -1456,7 +1462,13 @@ theorem Request.classDeterminedIn_eq (R : Request) (K : KnowledgeEnv) :
     cases hw : T.root.checkWF R.cat
     · simp [hw]
     · simp only [hw, Option.isSome_some, Bool.true_and, ↓reduceIte]
-      exact Bool.eq_iff_iff.mpr (by rw [List.isEmpty_iff, classPlaces_eq_nil])
+      have he : (classPlaces R.cat K.cols K.facts K.keys T.root).isEmpty =
+          T.root.detClass R.cat K.cols K.facts K.keys :=
+        Bool.eq_iff_iff.mpr (by rw [List.isEmpty_iff, classPlaces_eq_nil])
+      rw [← he]
+      cases h₁ : (classPlaces R.cat K.cols K.facts K.keys T.root).isEmpty <;>
+        cases T.root.detPlan R.cat K.cols K.facts K.keys <;>
+        cases T.root.allFixed R.cat K.cols K.facts K.keys <;> simp [h₁]
 
 /-- The analyses of a parsed request, given each postcondition's abstract
 values (`ensureEnv`), but for the postconditions' verdicts (`Request.check`). -/
@@ -1925,6 +1937,28 @@ theorem check_proved_conds {input : Json} {R : Request} {rep : Report}
     simp [List.getD_eq_getElem?_getD, List.getElem?_append_right, List.getElem?_eq_getElem hi]
   rwa [hcol] at h
 
+/-- The exact level from either of its checks: without choices (`Rel.detPlan`)
+or with every class pick tied down (`Rel.allFixed`, ruling 301), every allowed
+result is `Rel.eval`'s up to row order. Both `check_deterministic_sound` and
+`check_class_determined_sound` take it. -/
+theorem DataMeets.allowed_perm_of_exact {R : Request} {data : Catalog} (hD : DataMeets R data)
+    {T : Plan} (hwf : T.root.checkWF R.cat = true)
+    (hx : (T.root.detPlan R.cat R.kenv.cols R.kenv.facts R.kenv.keys ||
+      T.root.allFixed R.cat R.kenv.cols R.kenv.facts R.kenv.keys) = true) :
+    ∀ {out : Relation}, T.root.Allowed data out → out.Perm (T.root.eval data) := by
+  intro out ho
+  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
+  have hw : T.root.WF data := Rel.wf_congr hD.arity (Rel.checkWF_iff.mp hwf)
+  rcases Bool.or_eq_true_iff.mp hx with hdp | hfx
+  · have hd : T.root.detPlan data R.kenv.cols R.kenv.facts R.kenv.keys = true := by
+      rw [Rel.detPlan_congr hD.arity]
+      exact hdp
+    exact Knowledge.allowed_perm_eval hD.wf hK hw hd ho
+  · have hd : T.root.allFixed data R.kenv.cols R.kenv.facts R.kenv.keys = true := by
+      rw [Rel.allFixed_congr hD.arity]
+      exact hfx
+    exact Rel.allowed_perm_eval_of_allFixed hD.wf hK.cols hK.facts hK.keys hw hd ho
+
 /-- **The checker's `deterministic` is a theorem** (#1484, finding 9). When
 `check` reports the transformation deterministic, every result the reference
 allows for it (`Rel.Allowed`), is `Rel.eval`'s
@@ -1937,20 +1971,9 @@ theorem check_deterministic_sound {input : Json} {R : Request} {rep : Report}
     {data : Catalog} (hD : DataMeets R data)
     {T : Plan} (hT : R.transform = some T) (hdet : rep.deterministic = true) :
     ∀ {out : Relation}, T.root.Allowed data out → out.Perm (T.root.eval data) := by
-  intro out ho
   rw [check_deterministic hR hc] at hdet
-  simp only [Request.deterministicIn, hT, Bool.and_eq_true, Bool.or_eq_true] at hdet
-  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
-  have hwf : T.root.WF data := Rel.wf_congr hD.arity (Rel.checkWF_iff.mp hdet.1)
-  rcases hdet.2 with hdp | hfx
-  · have hd : T.root.detPlan data R.kenv.cols R.kenv.facts R.kenv.keys = true := by
-      rw [Rel.detPlan_congr hD.arity]
-      exact hdp
-    exact Knowledge.allowed_perm_eval hD.wf hK hwf hd ho
-  · have hd : T.root.allFixed data R.kenv.cols R.kenv.facts R.kenv.keys = true := by
-      rw [Rel.allFixed_congr hD.arity]
-      exact hfx
-    exact Rel.allowed_perm_eval_of_allFixed hD.wf hK.cols hK.facts hK.keys hwf hd ho
+  simp only [Request.deterministicIn, hT, Bool.and_eq_true] at hdet
+  exact hD.allowed_perm_of_exact hdet.1 hdet.2
 
 /-- **A deterministic report means one result up to `Obs.members`** (the instance
 of `Rel.DeterminedUpTo` at the exact level, in every context: a multiset of rows
@@ -2019,7 +2042,8 @@ reports the transformation determined up to the class, every result the
 reference allows for it (`Rel.Allowed`), is
 `Rel.eval`'s up to the order of its rows and the member of each class of D31
 (`Row.canon`), for any data that meets the request (`DataMeets`): through
-`Rel.detClass` and `Rel.allowed_canon_perm_eval`. -/
+`Rel.detClass` and `Rel.allowed_canon_perm_eval`, or from the exact level
+(`Rel.detPlan`, `Rel.allFixed`), whose permutation maps to the classes. -/
 theorem check_class_determined_sound {input : Json} {R : Request} {rep : Report}
     (hR : parse input = .ok R) (hc : check input = .ok rep)
     {data : Catalog} (hD : DataMeets R data)
@@ -2029,12 +2053,15 @@ theorem check_class_determined_sound {input : Json} {R : Request} {rep : Report}
   intro out ho
   rw [check_classDetermined hR hc] at hdet
   simp only [Request.classDeterminedIn, hT, Bool.and_eq_true] at hdet
-  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
-  have hwf : T.root.WF data := Rel.wf_congr hD.arity (Rel.checkWF_iff.mp hdet.1)
-  have hd : T.root.detClass data R.kenv.cols R.kenv.facts R.kenv.keys = true := by
-    rw [Rel.detClass_congr hD.arity]
-    exact hdet.2
-  exact Knowledge.allowed_canon_perm_eval hD.wf hK hwf hd ho
+  rcases Bool.or_eq_true_iff.mp hdet.2 with hdc | hx
+  · have hK : R.kenv.Sound data :=
+      R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
+    have hwf : T.root.WF data := Rel.wf_congr hD.arity (Rel.checkWF_iff.mp hdet.1)
+    have hd : T.root.detClass data R.kenv.cols R.kenv.facts R.kenv.keys = true := by
+      rw [Rel.detClass_congr hD.arity]
+      exact hdc
+    exact Knowledge.allowed_canon_perm_eval hD.wf hK hwf hd ho
+  · exact (hD.allowed_perm_of_exact hdet.1 hx ho).map Row.canon
 
 /-- **A class-determined report means one result up to `Obs.classes`** (the
 instance of `Rel.DeterminedUpTo` at the class level), in a context that reads

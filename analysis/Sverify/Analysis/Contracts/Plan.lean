@@ -417,6 +417,37 @@ def WinFn.abs (sz : Bool) (env : List AVal) : WinFn → AVal
   | .firstValue _ _ _ | .lastValue _ _ _ | .nthValue _ _ _ _ => AVal.top
   | .lag c _ d | .lead c _ d => (env.getD c AVal.top).join (AVal.ofValue d)
 
+/-- A measure under an engine's approximate choices (`approx`, #2539 C1): at the
+options `AggFn.AllowedP` interprets (`aggInterpreted`) the engine may take another
+algorithm than the reference's. A double `SUM` or `AVG` is some double (NULL without
+values): `SumOrder` bounds a compensated or constant-run sum only where `SumBound`'s
+premises hold. A continuous quantile is a double or NULL. A variance, covariance or
+correlation may be any value: `varStat`, `covStat` and `corrStat` leave finite inputs
+that `fits` rejects open. Every other measure is as `Measure.abs` describes it. -/
+def Measure.absA (env : List AVal) (fs : List Fact) (m : Measure) (grouped : Bool := false)
+    (rows : Option Nat := none) (approx : Bool := false) : AVal :=
+  match approx, m.fn with
+  | true, .fsum | true, .avg =>
+    { null := !(grouped && m.filter.isNone && !(m.arg.absD env fs).null), int := some Bound.top,
+      nk := some .float }
+  | true, .quantile true _ _ => AVal.double
+  | true, .var _ _ | true, .cov _ | true, .corr => AVal.top
+  | _, _ => m.abs env fs grouped rows
+
+/-- A window function under an engine's approximate choices: a double `SUM` or `AVG`
+over a frame may be kept as a sliding sum (`SlidingSum`), which the model leaves
+any value; another aggregate over a frame is `Measure.absA`'s. -/
+def WinFn.absA (sz approx : Bool) (env : List AVal) (f : WinFn) : AVal :=
+  match approx, f with
+  | true, .agg m _ _ => if m.fn = .fsum ∨ m.fn = .avg then AVal.top else m.absA env [] false none true
+  | _, _ => f.abs sz env
+
+@[simp] theorem Measure.absA_false (env : List AVal) (fs : List Fact) (m : Measure) (grouped : Bool)
+    (rows : Option Nat) : m.absA env fs grouped rows false = m.abs env fs grouped rows := rfl
+
+@[simp] theorem WinFn.absA_false (sz : Bool) (env : List AVal) :
+    WinFn.absA sz false env = WinFn.abs sz env := rfl
+
 /-- The `ratio` fact of a `SUM` in column `s` and a `COUNT` in column `c` of the
 same values, which a decimal `AVG` divides (#237): the sum is of as many
 integers as the count, each within the bound `env` and `fs` give the values. -/
@@ -451,44 +482,44 @@ mutual
 /-- Abstract evaluation. `A t` describes the columns of table `t`; `F t` holds
 facts about its rows. Computed columns use the facts of their input. -/
 def Rel.aeval (cat : Catalog) (A : String → List AVal) (F : String → List Fact) (T : WindowKeys)
-    (sz : Bool := false) : Rel → List AVal
+    (sz : Bool := false) (approx : Bool := false) : Rel → List AVal
   | .read t => useFacts (F t) (fit (cat t).arity (A t))
   | .values n _ => List.replicate n AVal.top
-  | .filter r c => useFacts (r.facts cat F T ++ c.factsOf) (c.refine (r.aeval cat A F T sz))
+  | .filter r c => useFacts (r.facts cat F T ++ c.factsOf) (c.refine (r.aeval cat A F T sz approx))
   -- The input's description is bound once: inside the lambda it would be
   -- recomputed per expression, exponentially in the depth of projections (#825).
   | .project r es =>
-      let env := r.aeval cat A F T sz
-      let fs := r.facts cat F T ++ r.ratioPart cat A F T sz
+      let env := r.aeval cat A F T sz approx
+      let fs := r.facts cat F T ++ r.ratioPart cat A F T sz approx
       env ++ es.map (·.absF env fs)
-  | .emit r m => m.map ((r.aeval cat A F T sz).getD · AVal.top)
-  | .cross a b => a.aeval cat A F T sz ++ b.aeval cat A F T sz
-  | .join a b .inner on => on.refine (a.aeval cat A F T sz ++ b.aeval cat A F T sz)
-  | .join a b .left _ => a.aeval cat A F T sz ++ (b.aeval cat A F T sz).map AVal.nullable
-  | .fetch r _ _ => r.aeval cat A F T sz
-  | .unionAll a b => List.zipWith AVal.join (a.aeval cat A F T sz) (b.aeval cat A F T sz)
+  | .emit r m => m.map ((r.aeval cat A F T sz approx).getD · AVal.top)
+  | .cross a b => a.aeval cat A F T sz approx ++ b.aeval cat A F T sz approx
+  | .join a b .inner on => on.refine (a.aeval cat A F T sz approx ++ b.aeval cat A F T sz approx)
+  | .join a b .left _ => a.aeval cat A F T sz approx ++ (b.aeval cat A F T sz approx).map AVal.nullable
+  | .fetch r _ _ => r.aeval cat A F T sz approx
+  | .unionAll a b => List.zipWith AVal.join (a.aeval cat A F T sz approx) (b.aeval cat A F T sz approx)
   | .window r _ _ fns =>
-      let env := r.aeval cat A F T sz
-      env ++ fns.map (WinFn.abs sz env)
-  | .semi a _ _ _ => a.aeval cat A F T sz
-  | .orderBy r _ | .distinct r => r.aeval cat A F T sz
+      let env := r.aeval cat A F T sz approx
+      env ++ fns.map (WinFn.absA sz approx env)
+  | .semi a _ _ _ => a.aeval cat A F T sz approx
+  | .orderBy r _ | .distinct r => r.aeval cat A F T sz approx
   -- An element of the column's list in its place (#925).
   | .unnest r c =>
-      let env := r.aeval cat A F T sz
+      let env := r.aeval cat A F T sz approx
       env.set c (env.getD c AVal.top).elemsOf
   | .aggregate r gs ms =>
-      let env := r.aeval cat A F T sz
+      let env := r.aeval cat A F T sz approx
       let fs := r.facts cat F T
       let n := r.maxRows
-      gs.map (·.absD env fs) ++ ms.map fun m => Measure.abs env fs m (!gs.isEmpty) n
+      gs.map (·.absD env fs) ++ ms.map fun m => Measure.absA env fs m (!gs.isEmpty) n approx
 
 /-- Facts about an aggregate's or a window's rows that need its input's
 description: the `ratio` facts of its sums and counts, for the decimal `AVG`s a
 projection divides (#237, #2015). -/
 def Rel.ratioPart (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
-    (T : WindowKeys) (sz : Bool := false) : Rel → List Fact
-  | .aggregate r gs ms => ratioFacts gs.length (r.aeval cat A F T sz) (r.facts cat F T) ms
-  | .window r _ _ fns => winRatioFacts (r.arity cat) (r.aeval cat A F T sz) (r.facts cat F T) fns
+    (T : WindowKeys) (sz : Bool := false) (approx : Bool := false) : Rel → List Fact
+  | .aggregate r gs ms => ratioFacts gs.length (r.aeval cat A F T sz approx) (r.facts cat F T) ms
+  | .window r _ _ fns => winRatioFacts (r.arity cat) (r.aeval cat A F T sz approx) (r.facts cat F T) fns
   | _ => []
 end
 
@@ -514,7 +545,7 @@ structure Rel.Lane where
 
 /-- One node's lane from its inputs' lanes (`l`, `l₂`; unused ones are ignored). -/
 def Rel.laneStep (cat : Catalog) (A : String → List AVal) (F : String → List Fact) (T : WindowKeys)
-    (sz : Bool) : Rel → Rel.Lane → Rel.Lane → Rel.Lane
+    (sz approx : Bool) : Rel → Rel.Lane → Rel.Lane → Rel.Lane
   | .read t, _, _ => ⟨(cat t).arity, F t, useFacts (F t) (fit (cat t).arity (A t)), [], none⟩
   | .values n rows, _, _ => ⟨n, [], List.replicate n AVal.top, [], some rows.length⟩
   | .filter _ c, l, _ =>
@@ -551,7 +582,7 @@ def Rel.laneStep (cat : Catalog) (A : String → List AVal) (F : String → List
   | .window r part sort fns, l, _ =>
       ⟨l.arity + fns.length,
         l.facts.filter (·.inRange l.arity) ++ winFacts part sort (T r part sort) l.arity fns,
-        l.env ++ fns.map (WinFn.abs sz l.env), winRatioFacts l.arity l.env l.facts fns, l.rows⟩
+        l.env ++ fns.map (WinFn.absA sz approx l.env), winRatioFacts l.arity l.env l.facts fns, l.rows⟩
   | .semi _ _ _ _, l, _ =>
       ⟨l.arity, l.facts, l.env, [], l.rows⟩
   | .orderBy _ _, l, _ =>
@@ -560,7 +591,7 @@ def Rel.laneStep (cat : Catalog) (A : String → List AVal) (F : String → List
       ⟨l.arity, l.facts.filter Fact.classSafe, l.env, [], l.rows⟩
   | .aggregate _ gs ms, l, _ =>
       ⟨gs.length + ms.length, aggFacts gs.length ms,
-        gs.map (·.absD l.env l.facts) ++ ms.map fun m => Measure.abs l.env l.facts m (!gs.isEmpty) l.rows,
+        gs.map (·.absD l.env l.facts) ++ ms.map fun m => Measure.absA l.env l.facts m (!gs.isEmpty) l.rows approx,
         ratioFacts gs.length l.env l.facts ms, if gs.isEmpty then some 1 else l.rows⟩
   | .unnest _ c, l, _ =>
       ⟨l.arity, [], l.env.set c (l.env.getD c AVal.top).elemsOf, [], none⟩
@@ -568,19 +599,19 @@ def Rel.laneStep (cat : Catalog) (A : String → List AVal) (F : String → List
 
 /-- The analyses of every subplan in one bottom-up pass. -/
 def Rel.lane (cat : Catalog) (A : String → List AVal) (F : String → List Fact) (T : WindowKeys)
-    (sz : Bool) : Rel → Rel.Lane
+    (sz approx : Bool) : Rel → Rel.Lane
   | r@(.filter a _) | r@(.project a _) | r@(.emit a _) | r@(.fetch a _ _) | r@(.window a _ _ _)
   | r@(.semi a _ _ _) | r@(.orderBy a _) | r@(.distinct a) | r@(.aggregate a _ _) | r@(.unnest a _) =>
-      r.laneStep cat A F T sz (a.lane cat A F T sz) default
+      r.laneStep cat A F T sz approx (a.lane cat A F T sz approx) default
   | r@(.cross a b) | r@(.join a b _ _) | r@(.unionAll a b) =>
-      r.laneStep cat A F T sz (a.lane cat A F T sz) (b.lane cat A F T sz)
-  | r@(.read _) | r@(.values _ _) => r.laneStep cat A F T sz default default
+      r.laneStep cat A F T sz approx (a.lane cat A F T sz approx) (b.lane cat A F T sz approx)
+  | r@(.read _) | r@(.values _ _) => r.laneStep cat A F T sz approx default default
 
 /-- **The lane is the analyses**, field by field. -/
 theorem Rel.lane_eq (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
-    (T : WindowKeys) (sz : Bool) (r : Rel) :
-    r.lane cat A F T sz = ⟨r.arity cat, r.facts cat F T, r.aeval cat A F T sz,
-      r.ratioPart cat A F T sz, r.maxRows⟩ := by
+    (T : WindowKeys) (sz approx : Bool) (r : Rel) :
+    r.lane cat A F T sz approx = ⟨r.arity cat, r.facts cat F T, r.aeval cat A F T sz approx,
+      r.ratioPart cat A F T sz approx, r.maxRows⟩ := by
   induction r with
   | join a b ty on iha ihb =>
     cases ty <;> simp only [Rel.lane, Rel.laneStep, iha, ihb, Rel.arity, Rel.facts, Rel.aeval, Rel.ratioPart,
@@ -592,25 +623,25 @@ theorem Rel.lane_eq (cat : Catalog) (A : String → List AVal) (F : String → L
 
 /-- `Rel.aeval` by the lane. -/
 def Rel.aevalLane (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
-    (T : WindowKeys) (sz : Bool := false) (r : Rel) : List AVal :=
-  (r.lane cat A F T sz).env
+    (T : WindowKeys) (sz : Bool := false) (approx : Bool := false) (r : Rel) : List AVal :=
+  (r.lane cat A F T sz approx).env
 
 /-- `Rel.ratioPart` by the lane. -/
 def Rel.ratioPartLane (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
-    (T : WindowKeys) (sz : Bool := false) (r : Rel) : List Fact :=
-  (r.lane cat A F T sz).ratio
+    (T : WindowKeys) (sz : Bool := false) (approx : Bool := false) (r : Rel) : List Fact :=
+  (r.lane cat A F T sz approx).ratio
 
 omit [Boxes.Ambient] in
 @[csimp] theorem Rel.aeval_csimp : @Rel.aeval = @Rel.aevalLane := by
-  funext _ cat A F T sz r; simp only [Rel.aevalLane, Rel.lane_eq]
+  funext _ cat A F T sz approx r; simp only [Rel.aevalLane, Rel.lane_eq]
 
 omit [Boxes.Ambient] in
 @[csimp] theorem Rel.ratioPart_csimp : @Rel.ratioPart = @Rel.ratioPartLane := by
-  funext _ cat A F T sz r; simp only [Rel.ratioPartLane, Rel.lane_eq]
+  funext _ cat A F T sz approx r; simp only [Rel.ratioPartLane, Rel.lane_eq]
 
 theorem Rel.aeval_length {cat : Catalog} {A : String → List AVal} {F : String → List Fact}
-    {T : WindowKeys} {sz : Bool} :
-    ∀ {r : Rel}, r.WF cat → (r.aeval cat A F T sz).length = r.arity cat
+    {T : WindowKeys} {sz approx : Bool} :
+    ∀ {r : Rel}, r.WF cat → (r.aeval cat A F T sz approx).length = r.arity cat
   | .read _, _ => by simp [aeval, fit, arity, useFacts_length]
   | .values _ _, _ => by simp [aeval, arity]
   | .filter r _, h => by

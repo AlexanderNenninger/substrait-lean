@@ -43,7 +43,7 @@ theorem DuckDBSQL.duck_bin_of_ref {f : BinFn} (hf : f.liftDouble = true) {v w x 
   have h' := h
   cases f <;> simp only [BinFn.liftDouble, Bool.false_eq_true] at hf <;> simp only [duckBin] <;>
     simp only [LiftLemmas.ref_fadd_float, LiftLemmas.ref_fsub_float, LiftLemmas.ref_fmul_float,
-      LiftLemmas.ref_fdiv_float, LiftLemmas.ref_fmod_float, DuckDBSQL.ref_fpow_float] at h' <;>
+      LiftLemmas.ref_fdiv_float, LiftLemmas.ref_fmod_float, LiftLemmas.ref_fpow_float] at h' <;>
     repeat' split
   all_goals first | (simp_all; done) | simpa using h
 

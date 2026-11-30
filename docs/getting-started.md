@@ -406,13 +406,10 @@ one, which Substrait could close with an option, are on the
 
 Polars floors integer `//` and `%`, so `-7 % 2` is `1` there. A plan checked
 under Polars's own profile (the
-[engine profiles](engine-profiles.md) page describes it) proves a
-postcondition that holds only of the floored remainder.
-`semantics="polars"` gives the verdict under that profile as `Report.meaning`,
-and the rest of the report is the portable route's, which the run takes. The
-plan states `division_type: FLOOR`, which the core reads as the floored
-remainder, so the proof holds, and the plan runs on Polars by the translated
-route:
+[engine profiles](engine-profiles.md) page describes it) states the
+floored remainder. `semantics="polars"` writes `division_type: FLOOR` into the
+plan, which the core reads as the floored remainder, so the portable route
+proves it, and the plan runs on Polars by the translated route:
 
 ```python
 con.put("signed", pa.table({"x": [-7, -2, 3, 8]}))
@@ -425,14 +422,21 @@ print(parity.semantics)
 # portable
 print(parity.verdict)
 # proved
+print(parity.meaning.proved, parity.meaning.open)
+# False ('on_division_by_zero', 'division_type')
 print(parity.run(con, "polars", route="auto").column("odd").to_pylist())
 # [1, 0, 1, 0]
 print(parity.routes["polars"].taken)
 # translated
 ```
 
-The floored remainder holds on the run. A zero divisor and integer
-overflow raise under the reference, so `verify` infers the same preconditions.
+The floored remainder holds on the run. The verdict under Polars's own
+profile, `Report.meaning`, stays unproved, and the report's details say
+`under polars's own profile: not proved: on_division_by_zero, division_type
+allow more`: the check can't yet see that the floored remainder reaches its
+inner `%` only where `FLOOR` and `TRUNCATE` agree, or that the divisor 2 is
+never zero. A zero divisor and integer overflow raise under the reference, so
+`verify` infers the same preconditions.
 [engine-profiles.md](engine-profiles.md#polars-as-a-profile) says which choices
 the profile takes from Polars.
 
