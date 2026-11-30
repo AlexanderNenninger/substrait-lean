@@ -152,3 +152,12 @@ def test_rows_and_tables_column_by_column():
     assert arrow_rows(pa.table({"a": [1, 2]}).select([])) == [(), ()]
     with pytest.raises(ValueError, match="2 values"):
         to_arrow([(1, "x"), (2,)], schema)
+
+
+@pytest.mark.parametrize("opt_out", [{"guards": False}, {"unchecked": {}}])
+def test_the_plan_layer_always_writes_the_checks(opt_out):
+    """Ruling 322: guard-free SQL never leaves a run that checks the preconditions,
+    so the public writer takes neither `guards=` nor `unchecked=`."""
+    plan = written_plan(_report().internal_plan)
+    with pytest.raises(TypeError):
+        to_sql(plan, "duckdb", **opt_out)

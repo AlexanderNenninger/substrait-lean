@@ -6694,8 +6694,9 @@ def to_sql(
 
     The result has the plan's output names (`RelRoot.names`, else `c0`, …),
     and is ordered as Lean orders it when the plan has a FETCH or a window.
-    Raises `Unsupported` for plans outside the Lean model. This is
-    `sverify.engines.plan.to_sql`.
+    Raises `Unsupported` for plans outside the Lean model.
+    `sverify.engines.plan.to_sql` is its public form, which always writes every
+    check (ruling 322).
 
     `deterministic=True` promises that no two rows tie on any window's
     PARTITION BY and ORDER BY columns (what a contract report's
