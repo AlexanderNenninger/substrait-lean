@@ -1042,7 +1042,7 @@ class IncrementalView:
         order (`ViewContract.rows`), or the plan has open choices (a `LIMIT` or
         a window over ties) and the report doesn't make them one result: the
         state then holds the choices of earlier runs, which a later run, as the
-        audit's recomputation, reads only through the ordinal (#2792)."""
+        audit's recomputation, reads only through the ordinal (#2795)."""
         self.requires: dict[str, list[Condition]] = contract.requires if contract else {}
         self.guarantees: list[Condition] = contract.guarantees if contract else []
         self.not_null: list[str] = contract.not_null if contract else []
