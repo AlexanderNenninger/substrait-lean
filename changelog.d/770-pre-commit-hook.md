@@ -4,4 +4,4 @@
 
 ### The check action needs sverify 0.10.0
 
-`actions/check` passes its targets to one `sverify check`, so it needs sverify 0.10.0 or later; with an older `version` it fails once, naming the minimum. Releases before 0.10.0 take the action at their own tag.
+`distribution/github-action` passes its targets to one `sverify check`, so it needs sverify 0.10.0 or later; with an older `version` it fails once, naming the minimum. Releases before 0.10.0 take the action at their own tag.

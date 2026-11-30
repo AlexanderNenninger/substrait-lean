@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The image's dependency versions (docker/Dockerfile): uv.lock's, for
-# the extras the image installs, written to docker/wheels/constraints.txt.
+# The image's dependency versions (distribution/docker/Dockerfile): uv.lock's, for
+# the extras the image installs, written to distribution/docker/wheels/constraints.txt.
 # Run from the repository's root. Left out: sverify and its engines (the `-e`
 # lines; they come from wheels or PyPI at VERSION), and every package that
 # `[tool.uv] override-dependencies` overrides. The lock follows an override
@@ -20,4 +20,4 @@ uv export --frozen --no-hashes --no-dev --project python \
   --extra delta --extra iceberg --extra duckdb \
   | grep -v '^-e ' \
   | { if [ -n "$overrides" ]; then grep -Ev "^($overrides)=="; else cat; fi; } \
-  > docker/wheels/constraints.txt
+  > distribution/docker/wheels/constraints.txt
