@@ -189,6 +189,43 @@ def test_the_plan_writes_the_empty_sum_shim_for_polars_only():
     assert rows_of(run_plan(con, plan, "polars")) == [(2, None)]
 
 
+def _measure_counts(node) -> list[int]:
+    """The number of measures of each aggregate in a plan, then of its window
+    functions, if it has any."""
+    found, windows, stack = [], 0, [node]
+    while stack:
+        n = stack.pop()
+        if isinstance(n, dict):
+            if isinstance(n.get("aggregate"), dict) and "measures" in n["aggregate"]:
+                found.append(len(n["aggregate"]["measures"]))
+            windows += "windowFunction" in n
+            stack.extend(n.values())
+        elif isinstance(n, list):
+            stack.extend(n)
+    return found + ([windows] if windows else [])
+
+
+@pytest.mark.parametrize(
+    ("sql", "counts"),
+    [
+        ("SELECT g, SUM(a) AS s, MIN(a) AS m, COUNT(a) AS c FROM r GROUP BY g", [4]),
+        ("SELECT g, ROW_NUMBER() OVER (ORDER BY g) AS n, "
+         "SUM(a) OVER (ORDER BY g ROWS BETWEEN 1 PRECEDING AND 1 PRECEDING) AS s FROM r", [3]),
+    ],
+)  # fmt: skip
+def test_only_shimmed_measures_get_a_count(sql, counts):
+    """A `SUM` beside measures Polars computes as the reference does gets the
+    one `COUNT` beside it, and they get none (`Rel.aggShims`, one kind per
+    measure); Polars still gives the reference's rows."""
+    rows = [(1, 5, 0), (2, None, 0), (2, None, 0), (3, 7, 0)]
+    lean, polars = lean_and_polars(INTS, rows, sql)
+    assert sorted(lean) == sorted(polars)
+    con = connect()
+    con.create("r", INTS, rows)
+    plan = written_plan(substrait_json(con, sql, "portable"))
+    assert _measure_counts(json.loads(engine_plan(plan, "polars"))) == counts
+
+
 def test_a_window_sum_over_an_empty_frame_is_null_and_proved():
     """A window `SUM` over a frame that can hold no values: the checker writes
     its guard into the plan too (`shimWindow`), so the first row's empty frame
