@@ -179,7 +179,7 @@ Lean's reference profile, and DuckDB is the default oracle.
   `"portable"`: `/` of integers divides as doubles, `%` of doubles is C's
   `fmod`, `log` is base 10, and with DuckDB's semantics `±∞`, NaN where
   DuckDB gives them. It is trusted, like a profile, and tested against the
-  engine (oracle A). `generate_lift` (`engines/duckdb/Sverify/DuckDB/LiftSearch.lean`)
+  engine (the DuckDB replay). `generate_lift` (`engines/duckdb/Sverify/DuckDB/LiftSearch.lean`)
   searches Substrait calls (a function, its arguments as they are or cast,
   every assignment of the options the parser accepts) and calls under one or
   two guards with constants, reads each with the parser itself, tests it on

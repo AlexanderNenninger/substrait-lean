@@ -73,7 +73,7 @@ cd python && uv run python -m sverify_dev.polars_tests --write
 
 CI's `polars-replay` job replays six modules on a pull request and every module in a
 merge batch, on main and on release branches, and fails on a new disagreement, an
-untriaged collect or a test that no longer agrees, as oracle A does for DuckDB. The table
+untriaged collect or a test that no longer agrees, as `duckdb-replay` does for DuckDB. The table
 below is rewritten on main from the ledgers (`--write-summary`).
 
 <!-- replay:start -->
