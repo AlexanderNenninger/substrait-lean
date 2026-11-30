@@ -3,8 +3,8 @@
   "project": "sqlglot",
   "kind": "bug",
   "version": "30.22.0",
-  "status": "unverified",
-  "status_note": "Reproduced on SQLGlot 30.22.0, the release uv.lock pins; not run on the latest release (30.35.0), whose Spark parser, read at the tag, still has no override of the base parser's separate EQUALITY and COMPARISON levels. No upstream issue found (#8661 is the same kind of bug for Postgres' IS).",
+  "status": "confirmed",
+  "status_note": "Reproduces on SQLGlot 30.22.0 (the development pin), on 30.35.0, the latest release, and on main (cce8bd3bf7, 2026-11-30). No upstream issue found (searched 2026-11-30). #8661 is the same kind of bug for Postgres' IS.",
   "title": "Spark: `=` and `<>` bind looser than `<` and `>`, so `a = b < c` parses as `a = (b < c)`",
   "summary": "Spark gives `=`, `==`, `<>`, `!=`, `<`, `<=`, `>` and `>=` one precedence level, evaluated left to right (sql-ref-operators.md). SQLGlot's Spark dialect keeps the base parser's two levels, equality below comparison, so `a = b < c` parses as `a = (b < c)` and `a <> b < c` as `a <> (b < c)`, while `a < b = c` is `(a < b) = c`. Spark returns false for `false = true < false`; the tree SQLGlot builds evaluates to true, and it writes the expression back without parentheses, so a transpile to a dialect that follows the tree changes the result.",
   "repro": "```python\nimport sqlglot\nsqlglot.parse_one('SELECT false = true < false', read='spark').expressions[0]\n# EQ(this=Boolean(False), expression=LT(Boolean(True), Boolean(False)))\n```\nSpark 4.3.0: `SELECT false = true < false, (false = true) < false, false = (true < false)` gives `false, false, true`.",
@@ -24,6 +24,15 @@
         "pyspark": "4.3.0"
       },
       "note": "the repro above; Spark's precedence table at https://github.com/apache/spark/blob/v4.3.0/docs/sql-ref-operators.md (level 9, left to right)"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "sqlglot": "30.35.0",
+        "sqlglot main": "cce8bd3bf7",
+        "sqlglot (pinned)": "30.22.0"
+      },
+      "note": "`false = true < false` still parses as `false = (true < false)`. Searched tobymao/sqlglot issues and PRs: none."
     }
   ]
 }

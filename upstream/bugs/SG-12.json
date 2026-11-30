@@ -2,8 +2,9 @@
   "id": "SG-12",
   "project": "sqlglot",
   "version": "30.22.0",
-  "status": "unverified",
-  "status_note": "Seen on 30.22.0, the release uv.lock pins; not yet checked against the latest release or searched upstream.",
+  "status": "confirmed",
+  "status_note": "Reproduces on SQLGlot 30.22.0 (the development pin), on 30.35.0, the latest release, and on main (cce8bd3bf7, 2026-11-30). No upstream issue found (searched 2026-11-30).",
+  "title": "Spark: a unary plus is dropped, so `+ '1'` reads as the string `'1'`",
   "summary": "SQLGlot's parser drops a unary plus: `SELECT + '1'` parses to the bare string literal `'1'`. Spark reads a unary plus over a string as a cast to DOUBLE (`+ '1'` is 1.0), so the tree means another value than Spark gives.",
   "repro": [
     "```python\nimport sqlglot\nsqlglot.parse_one(\"SELECT + '1' FROM t\", read=\"spark\").sql(\"spark\")  # \"SELECT '1' FROM t\"\n```",
@@ -25,6 +26,15 @@
         "sqlglot": "30.22.0",
         "spark": "4.3.0"
       }
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "sqlglot": "30.35.0",
+        "sqlglot main": "cce8bd3bf7",
+        "sqlglot (pinned)": "30.22.0"
+      },
+      "note": "`SELECT + '1'` still writes `SELECT '1'`. Searched tobymao/sqlglot issues and PRs: none."
     }
   ]
 }
