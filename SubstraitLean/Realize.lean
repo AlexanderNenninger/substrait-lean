@@ -795,12 +795,12 @@ variable [Boxes.Ambient]
 `"rows_exact"` (`Epsilon.rowsExactByEngine`), its report and `"robust"`
 (`EngineRobust.robust`). An engine the request names (`"engines"`) without a
 profile here gets `unprofiledJson`. -/
-def enginesJson (es : List EngineProfile) (input : Json) (rowsExact : Json)
+def enginesJson (es : List EngineProfile) (P : Epsilon.Parsed) (rowsExact : Json)
     (rep : ContractCheck.Report) (robust : Json) (eps : Json) :
     Except String (List (String × Json)) := do
-  let some reads ← Epsilon.dependsReads input | return []
-  let some tj := (input.getObjVal? "transform").toOption | return []
-  let plan ← ContractCheck.parseJsonPlan tj
+  let some reads ← Epsilon.dependsReads P | return []
+  let some plan := P.R.transform | return []
+  let input := P.R.input
   let all := plan.root.reads
   let ds := deps reads
   -- Without the threshold analysis's answer, the rows may differ.

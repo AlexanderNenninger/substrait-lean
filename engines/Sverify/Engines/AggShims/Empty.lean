@@ -412,7 +412,7 @@ theorem Measure.covered_empty (t : ProfileTable) (m : Measure) : m.Covered [AggS
   refine ⟨AggShimKind.empty, ?_, ho⟩
   cases he : m.fn.emptyOpen t
   · exfalso
-    simp only [ProfileTable.opensAt, List.any_eq_true] at hop
+    simp only [ProfileTable.opensAt, ProfileTable.opens, List.any_eq_true] at hop
     obtain ⟨b, hb, hn⟩ := hop
     have hm := (Measure.leAt_refAt he p hp).mem (by simp [ho, aggInterpreted]) hb
     rw [ProfileTable.refAt_allows_of_mem (by simp [emptyOptions, ho])] at hm

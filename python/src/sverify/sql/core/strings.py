@@ -30,19 +30,7 @@ from sverify.sql.core._base import (
 SUBSTR_MAX, REPEAT_MAX = _plan_read.SUBSTR_MAX, _plan_read.REPEAT_MAX
 
 
-def unicode_classes(p: str) -> bool:
-    """Does the pattern use `\\d`, `\\w`, `\\s` or `\\b` (or their negations)?
-    Rust's are Unicode classes; RE2's (DuckDB), Java's (Spark) and Snowflake's
-    are ASCII-only, so they agree on ASCII text only (`Text.classesDiffer`)."""
-    i = 0
-    while i < len(p):
-        if p[i] == "\\" and i + 1 < len(p):
-            if p[i + 1] in "dDwWsSbB":
-                return True
-            i += 2
-        else:
-            i += 1
-    return False
+unicode_classes = _plan_read.unicode_classes
 
 
 def regex_groups(p: str) -> int:

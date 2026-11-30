@@ -2,6 +2,7 @@ import Lean
 import Sverify.Frontend.Parse
 import Sverify.Frontend.SubstraitJson
 import Sverify.Engines.LoweringSearch
+import Sverify.Engines.LiftHint
 
 /-!
 # The lift generator, for any SQL surface (#866)
@@ -366,6 +367,15 @@ namespace LiftGen
 open Lean Meta Elab Command Term
 open LoweringSearch (prove simpArgs)
 open SubstraitJson
+
+unsafe def evalHintsImpl (n : Name) : TermElabM (List LiftHint) := do
+  Meta.evalExpr (List LiftHint) (← mkAppM ``List #[Lean.mkConst ``LiftHint]) (Lean.mkConst n)
+/-- The hints of a cache, the constant `n : List LiftHint`. -/
+@[implemented_by evalHintsImpl] opaque evalHints (n : Name) : TermElabM (List LiftHint)
+
+/-- The rows `generate` reads: semantics, construct, template and source. -/
+def hintRows (hints : List LiftHint) : List (String × String × String × String) :=
+  hints.map fun h => (h.semantics, h.construct, h.template, h.source)
 
 /-! ## Turning a template into a Lean term
 
@@ -746,8 +756,11 @@ def generate (short : Name) (sStx : Term) (extra : Array Name)
       | .error _ => `(none)
     let pats ← k.args.mapM fun a => `($(mkIdent a):ident)
     `(Lean.Parser.Term.matchAltExpr| | $(mkIdent k.ctor) $pats* => $rhs)
+  -- A surface with no aggregates (Spark's first slice): `nomatch`.
+  let aggFn ← if aggAlts.isEmpty then `(fun g => nomatch g)
+    else `(fun g => match g with $aggAlts:matchAlt*)
   elabCommand (← `(def $(mkIdent short) : $(mkIdent S.tableName) $sStx :=
-    ⟨fun f => match f with $alts:matchAlt*, fun g => match g with $aggAlts:matchAlt*⟩))
+    ⟨fun f => match f with $alts:matchAlt*, $aggFn⟩))
   let summary : List (String × Except String String × Nat) :=
     results.map (fun ((_, f, r, ms) : LoweringSearch.Construct × Fn × Except String String × Nat) =>
       (S.fnSql f, r, ms)) ++
@@ -808,7 +821,8 @@ def generate (short : Name) (sStx : Term) (extra : Array Name)
   let table :=
     header (base ++ areas.map modOf) s!"{tbl}: the table" ++
     s!"def {tbl} : {S.tableName} ({sSrc}) :=\n  ⟨fun f => match f with\n{alts},\n" ++
-    s!"   fun g => match g with\n{aggAlts}⟩\n\n" ++
+    (if aggResults.isEmpty then "   fun g => nomatch g⟩\n\n"
+      else s!"   fun g => match g with\n{aggAlts}⟩\n\n") ++
     s!"/-- How each function lifts (`--lift-table`, the cache). -/\n" ++
     s!"def {tbl}.coverage : List (String × String × Nat) := [\n{",\n".intercalate covRows}]\n\n" ++
     s!"theorem {tbl}.total :\n    ∀ f, ({S.refusedName} ({sSrc}) f).isNone → (({tbl}).entry f).isSome :=\n" ++
