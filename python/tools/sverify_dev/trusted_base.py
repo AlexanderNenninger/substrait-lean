@@ -80,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
     if new != page:
         print(
             "docs/trusted-base.md's axioms column differs from what Lean prints: "
-            "run `poe trusted-base` after `lake -R -Kcheck_generated=true build`",
+            "run `poe regen-trusted-base` after `lake -R -Kcheck_generated=true build`",
             file=sys.stderr,
         )
         return 1

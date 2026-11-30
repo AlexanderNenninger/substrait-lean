@@ -313,7 +313,7 @@ jobs:
           # ledgers and the areas it skips.
           reads() { grep -qvE "$docs|$ledger|^($1)" <<< "$files"; }
           flag() { if reads "$1"; then echo true; else echo false; fi; }
-          if grep -qE '\.lean$|^(core/|analysis/|engines/)?(lakefile\.(lean|toml)|lake-manifest\.json|lean-toolchain)$|^scripts/lean(_timings\.py|-budget\.json)$|^scripts/checker_speed\.py$|^tests/checker-speed/' <<< "$files"; then
+          if grep -qE '\.lean$|^(core/|analysis/|engines/)?(lakefile\.(lean|toml)|lake-manifest\.json|lean-toolchain)$|^python/scripts/lean/(lean_timings\.py|lean-budget\.json|checker_speed\.py)$|^tests/checker-speed/' <<< "$files"; then
             out proofs=true
           else
             out proofs=false
@@ -330,7 +330,7 @@ jobs:
           # jobs run the same tests from the source. A pull request runs it
           # for what can differ between the two: the packaging, the tests
           # (one may read a repository file) and the data files of the package.
-          if [ "$batch" = true ] || grep -qE '^(python/(pyproject\.toml|uv\.lock|hatch_build\.py|scripts/wheel_tests\.sh|tests/|tools/)|python/src/.*\.(json|proto|md|toml|txt|ya?ml)$|engines/[^/]+/(pyproject\.toml$|tests/|src/)|\.github/workflows/ci\.yml$)' <<< "$files"; then
+          if [ "$batch" = true ] || grep -qE '^(python/(pyproject\.toml|uv\.lock|hatch_build\.py|scripts/release/wheel_tests\.sh|tests/|tools/)|python/src/.*\.(json|proto|md|toml|txt|ya?ml)$|engines/[^/]+/(pyproject\.toml$|tests/|src/)|\.github/workflows/ci\.yml$)' <<< "$files"; then
             out python=true
           else
             out python=false
@@ -455,7 +455,7 @@ jobs:
           cp /tmp/main/.lake/build/bin/substrait-check base-bin/
       - if: steps.base.outputs.found != ''
         name: Checker speed
-        run: python3 scripts/checker_speed.py base-bin/substrait-check checker-bin/substrait-check
+        run: python3 python/scripts/lean/checker_speed.py base-bin/substrait-check checker-bin/substrait-check
 
   # Every proof, the generated entries' included, when a Lean input changed.
   lean:
@@ -472,7 +472,7 @@ jobs:
       # The build budget (docs/build-performance.md): the builds below run
       # `lean` through a sysroot that records each module's CPU time and peak
       # RSS, and `check` warns on a module over its ceiling.
-      - run: python3 scripts/lean_timings.py sysroot "$RUNNER_TEMP/lean-sysroot"
+      - run: python3 python/scripts/lean/lean_timings.py sysroot "$RUNNER_TEMP/lean-sysroot"
       # The layer guards (#1189, #1162): each package builds on the layers
       # below it alone. The core imports no analysis and no engine, the
       # analysis no engine, the frontend neither engines-common nor an engine,
@@ -527,7 +527,7 @@ jobs:
           cache-suffix: pruned
       # Check every proof, the generated entries' included
       # (engines/Sverify/Engines/Generated.lean), warnings failing the build (what
-      # `poe prove` runs, for every default target), before `uv run`'s
+      # `poe check-proofs` runs, for every default target), before `uv run`'s
       # editable install builds substrait-check.
       - run: lake -R -Kcheck_generated=true build --wfail
         env: *lean-timings
@@ -536,8 +536,8 @@ jobs:
       - name: Build budget
         run: |
           touch "$RUNNER_TEMP/lean-timings.jsonl"
-          python3 scripts/lean_timings.py report --top 15 "$RUNNER_TEMP/lean-timings.jsonl" >> "$GITHUB_STEP_SUMMARY"
-          python3 scripts/lean_timings.py check "$RUNNER_TEMP/lean-timings.jsonl"
+          python3 python/scripts/lean/lean_timings.py report --top 15 "$RUNNER_TEMP/lean-timings.jsonl" >> "$GITHUB_STEP_SUMMARY"
+          python3 python/scripts/lean/lean_timings.py check "$RUNNER_TEMP/lean-timings.jsonl"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -545,8 +545,8 @@ jobs:
           path: ${{ runner.temp }}/lean-timings.jsonl
           retention-days: 14
           if-no-files-found: ignore
-      - run: uv run --locked --project python poe -C python build
-      - run: uv run --locked --project python poe -C python golden
+      - run: uv run --locked --project python poe build-checker
+      - run: uv run --locked --project python poe test-golden
       # The kernel-checked theorems' axioms, as docs/trusted-base.md lists them (#1088).
       - run: uv run --locked --project python python -m sverify_dev.trusted_base --check
 
@@ -585,8 +585,8 @@ jobs:
           prune-cache: true
           cache-suffix: pruned
       - run: uv sync --locked --project python --no-install-project
-      - run: uv run --no-sync --project python poe -e simple -C python lint
-      - run: uv run --no-sync --project python poe -e simple -C python typecheck
+      - run: uv run --no-sync --project python poe -e simple lint
+      - run: uv run --no-sync --project python poe -e simple typecheck
 
   # The backends of `tests/conftest.py`; the quick ones share a job, so they
   # pay for the setup once. `changes` leaves out the engines a pull request
@@ -631,7 +631,7 @@ jobs:
         run: |
           status=0
           for b in $BACKENDS; do
-            uv run --locked --project python poe -C python "test-$b" || status=1
+            uv run --locked --project python poe "test-$b" || status=1
           done
           exit $status
       # The live side of the Spark replay (#2615): Spark still gives the
@@ -691,7 +691,7 @@ jobs:
           {
             uvx coverage combine ../cov/*/.coverage.* &&
               uvx coverage json -o coverage.json &&
-              python3 scripts/coverage_summary.py coverage.json >> "$GITHUB_STEP_SUMMARY"
+              python3 scripts/ci/coverage_summary.py coverage.json >> "$GITHUB_STEP_SUMMARY"
           } || echo "::warning::The coverage report failed; see the log."
 
   # A refresh's OpenLineage events against Marquez (#865): the job, its
@@ -716,17 +716,17 @@ jobs:
           cache-dependency-glob: python/uv.lock
           prune-cache: true
           cache-suffix: pruned
-      - run: bash python/scripts/marquez.sh start | tee -a "$GITHUB_ENV"
+      - run: bash python/scripts/ci/marquez.sh start | tee -a "$GITHUB_ENV"
       - working-directory: python
         env:
           SVERIFY_MARQUEZ_REQUIRED: "1"
         run: uv run --locked pytest tests/test_openlineage.py -k marquez -p no:cacheprovider
       - if: always()
-        run: bash python/scripts/marquez.sh stop
+        run: bash python/scripts/ci/marquez.sh stop
 
   # The tests as the Wheels workflow runs them against the installed wheel:
   # from a copy outside the repository, with only the package's extras and
-  # the test dependencies `python/scripts/wheel_tests.sh` lists, the fast
+  # the test dependencies `python/scripts/release/wheel_tests.sh` lists, the fast
   # set. A test that reads repository files without `needs_repo`, or imports
   # a package the wheel test lacks, fails here, on its own pull request,
   # instead of in a release's Wheels run (0.5.0, 0.6.0).
@@ -752,7 +752,7 @@ jobs:
           # 9-12 s for setup and sync against 19-26 s with every wheel cached.
           prune-cache: true
           cache-suffix: pruned
-      - run: bash python/scripts/wheel_tests.sh --editable python --fast -n 4 --dist worksteal
+      - run: bash python/scripts/release/wheel_tests.sh --editable python --fast -n 4 --dist worksteal
 
   # The `sverify check` action (`actions/check/`, #770) on its example pipelines, with the
   # PyPI release and with this checkout (editable, on the run's checker): the release does
@@ -972,7 +972,7 @@ jobs:
         with:
           path: ~/.cache/sverify/duckdb-slt
           key: duckdb-slt-${{ hashFiles('python/uv.lock') }}
-      - run: uv run --locked --project python poe -C python oracle-a --shard ${{ matrix.shard }}
+      - run: uv run --locked --project python poe oracle-a --shard ${{ matrix.shard }}
         env:
           # Name the file each worker starts, so a replay that hangs shows where.
           SVERIFY_SLT_PROGRESS: "1"
@@ -1048,7 +1048,7 @@ jobs:
           # 9-12 s for setup and sync against 19-26 s with every wheel cached.
           prune-cache: true
           cache-suffix: pruned
-      - run: uv run --locked --project python poe -C python notebooks
+      - run: uv run --locked --project python poe test-notebooks
 
   # How long a check takes (#745, #825): every catalogue transform and the
   # tour's notebooks, cold and warm, by stage, in the job's summary and as
@@ -1361,7 +1361,7 @@ jobs:
         run: |
           uv run --no-sync --with coverage coverage run --branch --source=sverify_dbt -m pytest -q
           uv run --no-sync --with coverage coverage json -o coverage.json
-          python3 ../python/scripts/coverage_summary.py coverage.json --package sverify_dbt --target 90 >> "$GITHUB_STEP_SUMMARY"
+          python3 ../python/scripts/ci/coverage_summary.py coverage.json --package sverify_dbt --target 90 >> "$GITHUB_STEP_SUMMARY"
       - env:
           DBT: uv run --no-sync dbt --no-use-colors
           SHOP: --project-dir examples/shop --profiles-dir examples/shop
@@ -1396,7 +1396,7 @@ jobs:
           elif [ "$code" != 0 ]; then
             echo "::warning title=dbt replay gate::the replay check found something (an outcome that differs from dbt/replay/, or an entry on a closed issue); see the step's log and the summary"
           fi
-      # The tour's dbt notebook (`poe notebooks` skips it: the python/
+      # The tour's dbt notebook (`poe test-notebooks` skips it: the python/
       # environment has no dbt).
       - env:
           DO_NOT_TRACK: "1"  # dbt's usage tracking can stall without network

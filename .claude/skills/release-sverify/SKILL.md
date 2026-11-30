@@ -57,10 +57,10 @@ The version bump is a PR into the release branch:
 
 ```bash
 git switch -c release-<version> origin/release/<major>.<minor>
-cd python && python scripts/set_version.py <version> && cd ..
+poe release-set-version <version>
 #   the nine places (the version of python/, dbt/ and each engine package, and
 #   the `==` pins between them); main carries `<next minor>.0.dev0` (#1606)
-# python/README.md (the PyPI page): cd python && python scripts/pin_readme_links.py <version>
+# python/README.md (the PyPI page): poe release-pin-links <version>
 #   points its blob/main and tree/main links at the tag
 # CHANGELOG.md: rename "## Unreleased" to "## <version> (<YYYY-MM-DD>)", append the
 #   changelog.d/*.md fragments (file-name order) under it, then git rm the fragments
@@ -106,10 +106,9 @@ Then merge the release branch back into main, so main gets the folded changelog 
 
 ```bash
 git switch -c reopen-main-<version> origin/release/<major>.<minor>
-cd python
-python scripts/set_version.py <major>.<minor+1>.0.dev0      # e.g. 0.9.0.dev0
-python scripts/pin_readme_links.py <version> --unpin        # the README's links point at main again
-uv lock && cd ../dbt && uv lock && cd ..
+poe release-set-version <major>.<minor+1>.0.dev0   # e.g. 0.9.0.dev0
+poe release-pin-links <version> --unpin           # the README's links point at main again
+(cd python && uv lock) && (cd dbt && uv lock)
 git commit -am "Reopen main at <major>.<minor+1>.0.dev0"
 gh pr create --base main --title "Merge release <version> into main" --body "…"
 ```

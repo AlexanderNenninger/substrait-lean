@@ -533,7 +533,7 @@ def froundToEntry (d : Int) : Option (UnEntry Profile.polars (.froundTo d)) :=
 
 Polars has them (`&`, `|`, `^` of Int64), but not `<<` and `>>`, so the
 regeneration names `BinFn.bit` among the functions Polars lacks
-(`scripts/RegenLoweringPolars.lean`) and these three take the native call as
+(`python/scripts/lean/RegenLoweringPolars.lean`) and these three take the native call as
 a hand-written schema. -/
 
 /-- `#0 & #1`. -/

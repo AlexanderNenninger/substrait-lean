@@ -18,6 +18,8 @@ on:
     paths:
       # Not python/src/** or python/tools/**: the docs' build on main reads
       # them, and a break there shows on main, not on every code pull request.
+      # The root pyproject.toml holds the `docs-build` task.
+      - pyproject.toml
       - python/README.md
       - python/great-docs.yml
       - python/pyproject.toml
@@ -83,7 +85,7 @@ jobs:
           exit 1
       - run: sudo dpkg -i ~/quarto-deb/quarto.deb && quarto --version
       - run: uv sync --locked --project python --group docs
-      - run: uv run --locked --project python poe -C python docs
+      - run: uv run --locked --project python poe docs-build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: docs-html

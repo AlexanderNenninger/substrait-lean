@@ -1,0 +1,348 @@
+# The developer tasks, run from anywhere in the repository: `poe` lists them,
+# `poe <task>` runs one (docs/development.md). This file holds only
+# `[tool.poe]`; the package metadata stays in python/pyproject.toml.
+#
+# Tasks run in python/.venv (`uv sync --project python` makes it) and never
+# through `uv run`: after a pyproject or lock change `uv run` rebuilds the
+# package, and its build hook's full `lake build` would start with no slot
+# (2026-11-20, load 160 on the laptop). Each task names its directory (`cwd`),
+# relative to this one; Lean tasks run here.
+[tool.poe]
+executor = { type = "virtualenv", location = "python/.venv" }
+
+# The directories outside python/ that the Python tasks read, relative to
+# this one. A directory that moves changes here.
+[tool.poe.env]
+NOTEBOOKS = "notebooks"
+CATALOGUE_NOTEBOOK = "catalogue/backend_semantics.py"
+# What lint and fmt check, relative to python/, where ruff runs.
+LINT_PATHS = ". ../${NOTEBOOKS} ../engines/polars ../engines/spark ../engines/duckdb"
+
+[tool.poe.groups.setup]
+heading = "Setup and everything"
+
+[tool.poe.groups.setup.tasks.doctor]
+help = "Check the setup: elan and Lean against lean-toolchain, uv and python/.venv, Java for Spark, and whether the checker is current"
+cmd = "python3 python/scripts/ci/doctor.py"
+# Runs before the venv exists, with the system Python.
+executor = { type = "simple" }
+
+[tool.poe.groups.setup.tasks.qa]
+help = "Run everything: check-proofs, build-checker, lint, typecheck, test-golden, test-all, test-notebooks"
+sequence = ["check-proofs", "build-checker", "lint", "typecheck", "test-golden", "test-all", "test-notebooks"]
+
+[tool.poe.groups.lean]
+heading = "Lean proofs and the checker"
+
+[tool.poe.groups.lean.tasks.check-proofs]
+help = "Check every Lean proof, the generated entries' included; warnings (including `sorry`) fail the build"
+cmd = "lake -R -Kcheck_generated=true build --wfail SubstraitLean"
+
+[tool.poe.groups.lean.tasks.build-checker]
+help = "Build the substrait-check CLI that sverify calls"
+cmd = "lake build substrait-check"
+
+[tool.poe.groups.lean.tasks.check-float-bounds]
+help = "Check the float error bounds (float-bounds/, needs Mathlib; not part of qa)"
+shell = "lake exe cache get && lake build --wfail"
+cwd = "float-bounds"
+
+# `lake lean`, which hands Lean each module's file: under `lake env lean` the
+# search path finds `Sverify.Engines.*` in `core/`'s build, the first one
+# with a `Sverify` directory (#1189).
+[tool.poe.groups.lean.tasks.regen-lowering]
+help = "Search for the DuckDB, Polars and Spark lowerings again and write them to engines/<engine>/Sverify/<Engine>/LoweringOn (a build only checks them); Lean capped at 8 GB, so run it on homelab (homelab-run)"
+shell = """
+lake build Sverify.Engines.LoweringSearch Sverify.DuckDB.LoweringCache Sverify.DuckDB.LoweringLemmas \
+  Sverify.DuckDB.LoweringSchemas Sverify.DuckDB.Boxes Sverify.Polars.LoweringSchemas \
+  Sverify.Spark.LoweringSchemas \
+  && lake lean python/scripts/lean/RegenLowering.lean -- -M 8192 \
+  && lake lean python/scripts/lean/RegenLoweringPolars.lean -- -M 8192 \
+  && lake lean python/scripts/lean/RegenLoweringSpark.lean -- -M 8192
+"""
+
+[tool.poe.groups.lean.tasks.regen-lift]
+help = "Search for the DuckDB and Spark SQL lifts again and write them to engines/duckdb/Sverify/DuckDB/Lift and engines/spark/Sverify/Spark/Lift (a build only checks them); Lean capped at 8 GB, so run it on homelab (homelab-run)"
+shell = "lake build Sverify.DuckDB.LiftSearch Sverify.DuckDB.LiftCache Sverify.Spark.LiftSearch && lake lean python/scripts/lean/RegenLift.lean -- -M 8192"
+
+[tool.poe.groups.lean.tasks.regen-trusted-base]
+help = "docs/trusted-base.md's axioms column from #print axioms; after `lake -R -Kcheck_generated=true build`"
+cmd = "python -m sverify_dev.trusted_base --write"
+cwd = "python"
+
+[tool.poe.groups.lean.tasks.bench-lean]
+help = "Per-module Lean build time and memory against python/scripts/lean/lean-budget.json: `poe bench-lean sysroot|report|check|replay|write-budget ...` (docs/build-performance.md)"
+cmd = "python3 python/scripts/lean/lean_timings.py"
+
+[tool.poe.groups.lean.tasks.bench-checker]
+help = "The checker's speed, a base build against a head build: `poe bench-checker BASE_BIN HEAD_BIN` (docs/build-performance.md)"
+cmd = "python3 python/scripts/lean/checker_speed.py"
+
+[tool.poe.groups.python]
+heading = "Python checks and tests"
+
+[tool.poe.groups.python.tasks.lint]
+help = "Lint and check formatting of the Python code and the notebooks"
+# The second check: text files name their encoding, since Windows reads them as cp1252
+# otherwise (#183). PLW1514 is a preview rule, so it runs alone, with no other preview behaviour.
+sequence = [
+    "ruff check ${LINT_PATHS}",
+    "ruff check --preview --select PLW1514 ${LINT_PATHS}",
+    "ruff format --check ${LINT_PATHS}",
+]
+default_item_type = "cmd"
+cwd = "python"
+
+[tool.poe.groups.python.tasks.fmt]
+help = "Fix lint issues and format the Python code and the notebooks"
+sequence = [
+    "ruff check --fix ${LINT_PATHS}",
+    "ruff check --preview --select PLW1514 --fix --unsafe-fixes ${LINT_PATHS}",
+    "ruff format ${LINT_PATHS}",
+]
+default_item_type = "cmd"
+cwd = "python"
+
+[tool.poe.groups.python.tasks.typecheck]
+help = "Type-check the Python code with pyrefly, sverify's and the engine packages'"
+sequence = [
+    { cmd = "pyrefly check", cwd = "python" },
+    { cmd = "pyrefly check --python-interpreter-path ${POE_ROOT}/python/.venv/bin/python", cwd = "engines/polars" },
+    { cmd = "pyrefly check --python-interpreter-path ${POE_ROOT}/python/.venv/bin/python", cwd = "engines/spark" },
+    { cmd = "pyrefly check --python-interpreter-path ${POE_ROOT}/python/.venv/bin/python", cwd = "engines/duckdb" },
+]
+default_item_type = "cmd"
+
+[tool.poe.groups.python.tasks.test-golden]
+help = "Golden tests: substrait-check output on every plan in tests/fixtures"
+cmd = "tests/run.sh"
+
+[tool.poe.groups.python.tasks.test]
+help = "The fast Python tests (not `slow`, a tenth of the Hypothesis examples) on 2 workers; see python/tests/conftest.py"
+cmd = "pytest -n auto --dist worksteal -m 'not slow'"
+env = { PYTEST_XDIST_AUTO_NUM_WORKERS.default = "2", SVERIFY_PROFILE.default = "dev" }
+cwd = "python"
+
+[tool.poe.groups.python.tasks.test-all]
+help = "Every Python test with full Hypothesis counts, on every core (as CI and qa run them)"
+cmd = "pytest -n auto --dist worksteal"
+env = { SVERIFY_PROFILE.default = "ci" }
+cwd = "python"
+
+[tool.poe.groups.python.tasks.test-cov]
+help = "`test-all` with line and branch coverage of sverify and sverify_dev (#750); the JSON report goes to $COV_JSON"
+cmd = "pytest -n auto --dist worksteal --cov --cov-report=term:skip-covered --cov-report=json:${COV_JSON}"
+env = { SVERIFY_PROFILE.default = "ci", COV_JSON.default = "coverage.json" }
+cwd = "python"
+
+[tool.poe.groups.python.tasks.test-chaos]
+help = "Crash injection into pipeline execution (python/tests/chaos), streamed to a ledger and summarised; not in qa or CI, run it on homelab"
+shell = """
+export SVERIFY_CHAOS_RUN="${SVERIFY_CHAOS_RUN:-$(python -m sverify_dev.chaos run-id)}"
+export SVERIFY_CHAOS_LEDGER="${SVERIFY_CHAOS_LEDGER:-$(python -m sverify_dev.chaos path)}"
+echo "chaos ledger: $SVERIFY_CHAOS_LEDGER"
+pytest -n auto --dist worksteal -m chaos tests/chaos; status=$?
+python -m sverify_dev.chaos summarize "$SVERIFY_CHAOS_LEDGER"
+exit $status
+"""
+env = { SVERIFY_PROFILE.default = "ci", SVERIFY_CHAOS_EXAMPLES.default = "2000" }
+cwd = "python"
+
+[tool.poe.groups.python.tasks.test-core]
+help = "Python tests of Lean, the producers, and DuckDB as the oracle (see python/tests/conftest.py)"
+cmd = "pytest -n auto --dist worksteal -m core"
+cwd = "python"
+
+[tool.poe.groups.python.tasks.test-duckdb]
+help = "Python tests of the DuckDB engine and its SQL"
+cmd = "pytest -n auto --dist worksteal -m duckdb"
+cwd = "python"
+
+[tool.poe.groups.python.tasks.test-polars]
+help = "Python tests of the Polars engine"
+cmd = "pytest -n auto --dist worksteal -m polars"
+cwd = "python"
+
+[tool.poe.groups.python.tasks.test-snowflake]
+help = "Python tests of the Snowflake SQL (on fakesnow)"
+cmd = "pytest -n auto --dist worksteal -m snowflake"
+cwd = "python"
+
+[tool.poe.groups.python.tasks.test-spark]
+help = "Python tests of the Spark SQL (on a local Spark session, which needs a JVM)"
+cmd = "pytest -n auto --dist worksteal -m spark"
+cwd = "python"
+
+[tool.poe.groups.python.tasks.test-notebooks]
+help = "Check the tour notebooks with marimo and run each one headless"
+shell = """
+marimo check --strict [0-9]*.py ${POE_ROOT}/${CATALOGUE_NOTEBOOK} || exit 1
+out=$(mktemp -d)
+for nb in [0-9]*.py ${POE_ROOT}/${CATALOGUE_NOTEBOOK}; do
+  # A notebook that needs sverify-dbt runs in the `dbt` job (this environment has no dbt).
+  if grep -q '"sverify-dbt"' "$nb"; then continue; fi
+  echo "running $nb"
+  marimo export html "$nb" -o "$out/$(basename "${nb%.py}").html" > /dev/null || exit 1
+done
+rm -rf "$out"
+"""
+cwd = "${NOTEBOOKS}"
+
+[tool.poe.groups.python.tasks.test-wheel]
+help = "The tests from a copy outside the repository, as the release's wheel test runs them: `poe test-wheel --editable python --fast`"
+cmd = "bash python/scripts/release/wheel_tests.sh"
+
+[tool.poe.groups.python.tasks.check-facts]
+help = "Check the engine facts (engines/<engine>/facts/) as CI's ledger job does"
+cmd = "python -m sverify_dev.facts --strict"
+cwd = "python"
+
+[tool.poe.groups.python.tasks.check-decisions]
+help = "Check the decision ledger (decisions/*.json): ids, scopes, supersession"
+cmd = "python -m sverify_dev.decisions"
+cwd = "python"
+
+[tool.poe.groups.python.tasks.check-bugs]
+help = "Check the upstream bug records (upstream/bugs/*.json)"
+cmd = "python -m sverify_dev.bugs"
+cwd = "python"
+
+[tool.poe.groups.python.tasks.check-ulp]
+help = "Compare the float functions' ULP errors against a ref: `poe check-ulp --ref origin/main ...`"
+cmd = "python python/scripts/ci/ulp_check.py"
+
+[tool.poe.groups.python.tasks.report-coverage]
+help = "Summarise a coverage JSON report (`test-cov`'s) as CI's coverage job does: `poe report-coverage coverage.json`"
+cmd = "python scripts/ci/coverage_summary.py"
+cwd = "python"
+
+[tool.poe.groups.replay]
+heading = "Replays and fuzzing (CI or homelab)"
+
+[tool.poe.groups.replay.tasks.oracle-a]
+help = "Oracle A: the lift against DuckDB on the benchmarks and the replay's decided files, against the ledgers"
+cmd = "python -m sverify_dev.oracle --jobs 4"
+cwd = "python"
+
+[tool.poe.groups.replay.tasks.replay-spark]
+help = "Spark's own SQL tests against the lift, against their ledger: `poe replay-spark [suites] --check`"
+cmd = "python -m sverify_dev.spark_replay"
+cwd = "python"
+
+[tool.poe.groups.replay.tasks.replay-ibis]
+help = "Ibis's own tests through sverify, against their ledger: `poe replay-ibis --check`"
+cmd = "python -m sverify_dev.ibis_replay"
+cwd = "python"
+
+[tool.poe.groups.replay.tasks.replay-substrait]
+help = "The plans through the Substrait validator, against its ledger: `poe replay-substrait --check`"
+cmd = "python -m sverify_dev.substrait_validator"
+cwd = "python"
+
+[tool.poe.groups.replay.tasks.fuzz-queries]
+help = "Random queries with Lean as the oracle for $BUDGET seconds (default 600); prints new findings"
+cmd = "python -m sverify_dev.fuzz --budget ${BUDGET}"
+env = { BUDGET.default = "600" }
+cwd = "python"
+
+[tool.poe.groups.replay.tasks.fuzz-duckdb]
+help = "DuckDB's own SQL against Rel.eval, each of $FUZZ_TARGETS for $BUDGET seconds; ledgers to $FUZZ_OUT"
+shell = "for t in ${FUZZ_TARGETS}; do python -m sverify_dev.duckdb_fuzz $t --budget ${BUDGET} --out ${FUZZ_OUT} || exit 1; done"
+env = { BUDGET.default = "600", FUZZ_TARGETS.default = "eval_order float_special", FUZZ_OUT.default = "../engines/duckdb/" }
+cwd = "python"
+
+[tool.poe.groups.bench]
+heading = "Benchmarks (homelab, `homelab-run --exclusive`)"
+
+[tool.poe.groups.bench.tasks.bench]
+help = "Run python/scripts/bench/bench_<NAME>.py with its arguments: `poe bench ordinal 1000000`"
+cmd = "python scripts/bench/bench_${name}.py ${args}"
+args = [
+    { name = "name", positional = true, required = true, help = "the benchmark: assumed_check, finite_sum, incremental, incremental_ordinal, io, marks, optimizations, ordinal, prerun, store_bar, touched, two_stage_sums" },
+    { name = "args", positional = true, multiple = true, help = "the benchmark's own arguments" },
+]
+cwd = "python"
+
+[tool.poe.groups.bench.tasks.bench-memory]
+help = "A command's peak memory, its children's included: `poe bench-memory --out m.json -- lake build`"
+cmd = "python python/scripts/ci/peak_memory.py"
+
+[tool.poe.groups.docs]
+heading = "Docs and generated tables"
+
+[tool.poe.groups.docs.tasks.docs-pages]
+help = "Write the site's generated pages (examples/, ledgers/) from docs/ and the ledgers' JSON"
+cmd = "python scripts/ci/docs_pages.py"
+cwd = "python"
+
+[tool.poe.groups.docs.tasks.docs-build]
+help = "Build the API reference site into python/great-docs/_site, with its version badge (needs Quarto and the docs group)"
+sequence = ["docs-pages", { cmd = "great-docs build" }, { cmd = "python scripts/ci/docs_version_label.py" }]
+cwd = "python"
+
+[tool.poe.groups.docs.tasks.docs-preview]
+help = "Build the API reference site and serve it locally"
+sequence = ["docs-pages", { cmd = "great-docs preview" }]
+cwd = "python"
+
+[tool.poe.groups.docs.tasks.regen-tables]
+help = "Rewrite the generated tables the Generated files workflow keeps on main (never commit them on a branch)"
+sequence = [
+    "python -m sverify_dev.catalogue --write-tables",
+    "python -m sverify_dev.coverage --write",
+    "python -m sverify_dev.realizability --write",
+    "python -m sverify_dev.bugs --write",
+    "python -m sverify_dev.decisions --write",
+    "python -m sverify_dev.slt --write-summary",
+    "python -m sverify_dev.polars_tests --write-summary",
+]
+default_item_type = "cmd"
+cwd = "python"
+
+[tool.poe.groups.release]
+heading = "Releases (.claude/skills/release-sverify)"
+
+[tool.poe.groups.release.tasks.release-set-version]
+help = "Set sverify's and sverify-dbt's version everywhere it is written: `poe release-set-version 0.9.0`"
+cmd = "python scripts/release/set_version.py"
+cwd = "python"
+
+[tool.poe.groups.release.tasks.release-pin-links]
+help = "Pin the PyPI page's links to a release's tag, or back to main: `poe release-pin-links 0.9.0 [--unpin]`"
+cmd = "python scripts/release/pin_readme_links.py"
+cwd = "python"
+
+[tool.poe.groups.release.tasks.release-notebooks]
+help = "Rewrite the notebooks' headers for a release: `poe release-notebooks 0.9.0 ../notebooks OUT`"
+cmd = "python scripts/release/publish_notebooks.py"
+cwd = "python"
+
+[tool.poe.groups.release.tasks.release-wheel-notebooks]
+help = "Rewrite the tour notebooks to install local wheels, as the Wheels workflow runs them: `poe release-wheel-notebooks --wheels DIR ... NOTEBOOK ...`"
+cmd = "python scripts/release/notebooks_from_wheels.py"
+cwd = "python"
+
+[tool.poe.groups.release.tasks.release-check-packages]
+help = "The Wheels workflow's install check of one extra: `poe release-check-packages base|duckdb|polars|spark|spark-light|dbt|delta`"
+cmd = "python scripts/release/check_packages.py"
+cwd = "python"
+
+[tool.poe.groups.release.tasks.release-check-wheel]
+help = "The plain wheel's import check, under a budget: `poe release-check-wheel [--import-budget SECONDS]`"
+cmd = "python scripts/release/check_plain_wheel.py"
+cwd = "python"
+
+[tool.poe.groups.services]
+heading = "Services and homelab"
+
+[tool.poe.groups.services.tasks.start-marquez]
+help = "Start a Marquez server for the OpenLineage tests; prints the SVERIFY_MARQUEZ_URL to export"
+cmd = "bash python/scripts/ci/marquez.sh start"
+
+[tool.poe.groups.services.tasks.stop-marquez]
+help = "Stop the Marquez server"
+cmd = "bash python/scripts/ci/marquez.sh stop"
+
+[tool.poe.groups.services.tasks.qa-homelab]
+help = "QA of a pushed branch on homelab: `poe qa-homelab [--wait] [--slots N] BRANCH [TASK ...]` (the homelab-qa driver sends main's copy)"
+cmd = """bash -c 'ssh -o BatchMode=yes homelab "bash -s -- $(printf "%q " "$@")" < python/scripts/ci/homelab_qa.sh' qa-homelab"""

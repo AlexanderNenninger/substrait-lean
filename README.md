@@ -171,41 +171,21 @@ cd python && uv sync             # sverify with every extra, and the dev tools (
 ```
 ```bash
 # skip: builds or tests the repository, which needs elan and takes minutes
-uv run pytest                    # all pass; the Spark tests skip without a JVM
+python/.venv/bin/poe doctor      # checks the setup: elan and Lean, uv and the venv, Java, the checker
 ```
 
-`uv sync` installs `sverify` in editable mode, with every extra (below). Its build hook runs
+`uv sync` installs `sverify` in editable mode, with every extra. Its build hook runs
 `lake build substrait-check` and links `sverify/_bin/substrait-check` to the
 result, so later `lake build`s take effect without reinstalling. To use a
 different binary, set `SVERIFY_CHECKER` to its path.
 
-### Development tasks
+Every development task is a [poe](https://poethepoet.natn.io) task in the root
+`pyproject.toml`: `poe` lists them, and `poe qa` runs the proofs, the build,
+lint, the type check and every test. [docs/development.md](docs/development.md)
+covers the tasks, where each one runs, how CI picks its jobs, the generated
+files, the Lean rules and the wheels.
 
-Tasks are defined with [poe](https://poethepoet.natn.io) in `python/pyproject.toml`:
-
-```bash
-# skip: builds or tests the repository, which needs elan and takes minutes
-cd python && uv run poe qa       # everything below, in order; stops at the first failure
-```
-
-| Task | What it does |
-|---|---|
-| `poe prove` | Checks every Lean proof. Any warning fails, including a `sorry` (an unfinished proof). |
-| `poe build` | Builds the `substrait-check` CLI that `sverify` calls |
-| `poe lint` | `ruff check` and `ruff format --check`, on `python/` and `notebooks/` |
-| `poe fmt` | Fixes lint issues and formats the Python code |
-| `poe typecheck` | Type-checks the Python code with pyrefly |
-| `poe golden` | Golden tests: CLI output on every plan in `tests/fixtures` |
-| `poe test` | The fast Python tests on 2 workers: no `slow` tests, a tenth of the Hypothesis examples (see `python/tests/conftest.py`) |
-| `poe test-all` | Every Python test with the full Hypothesis counts, on every core, as `qa` and CI run them |
-| `poe test-core`, `test-duckdb`, `test-polars`, `test-snowflake`, `test-spark` | The Python tests of one backend (`pytest -m <backend>`). CI runs one job per backend, three for `core`. |
-| `poe notebooks` | Checks the tour notebooks and runs each one headless |
-| `poe docs`, `poe docs_preview` | Builds the API reference site into `python/great-docs/_site` (or serves it locally), with the examples and the ledgers, which `poe docs_pages` writes from `docs/examples.md` and the JSON first. Needs [Quarto](https://quarto.org) and `uv sync --group docs`; not part of `qa` |
-
-From the project root, use `uv run --project python poe -C python qa`. The Lean
-tasks need `lake` on your PATH.
-
-### The tour
+## The tour
 
 The eight notebooks in [`notebooks/`](notebooks) form a guided tour, starting at
 [`01_duplicate_payments.py`](notebooks/01_duplicate_payments.py). Open the whole folder, so the
@@ -240,40 +220,9 @@ environment works too: `uv run --project python marimo edit notebooks`.
 expression asked of every engine. Under-the-hood detail is in
 [docs/how-it-works.md](docs/how-it-works.md).
 
-`poe notebooks` (part of `poe qa`) checks every notebook with `marimo check` and
+`poe test-notebooks` (part of `poe qa`) checks every notebook with `marimo check` and
 runs it headless. The notebooks' tables come from `sverify.display`, which needs
 marimo.
-
-### Wheels
-
-`uv build python --wheel` builds a wheel for the current platform. It bundles a
-stripped `substrait-check`, so installing it needs neither Lean nor elan. The
-[Wheels workflow](.github/workflows/wheels.yml) builds and tests wheels for Linux
-(x86_64, aarch64) and macOS (arm64). A `v*` tag that matches the
-version in `python/pyproject.toml` also publishes them to PyPI. Each night,
-when `main` has changed, it publishes them as the
-[`nightly` pre-release](https://github.com/AlexanderNenninger/substrait-lean/releases/tag/nightly)
-([python/README.md](python/README.md) shows how to install them). Start one by
-hand on `main` with `gh workflow run wheels.yml -f nightly=nightly`.
-
-`uv build python` also builds the sdist. It carries the Lean project under
-`lean/`, and `uv build` makes the wheel from it, so the sdist is checked on
-every build. Installing from the sdist (on a platform without a wheel) needs
-elan; the build hook runs `lake build` there.
-
-To run your own scripts with the package available, from the project root:
-
-```bash
-# skip: runs the reader's pipeline
-uv run --project python python my_pipeline.py
-```
-
-### Troubleshooting
-
-* `lake: command not found`: open a new terminal, or call `~/.elan/bin/lake`.
-* `no configuration file …lakefile`: run `lake` from the project root, where `lakefile.lean` is.
-* `… does not exist` for a notebook or `--project` path: those paths are relative to the
-  project root, and `python/` is not the root.
 
 ## Open work
 

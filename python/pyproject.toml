@@ -188,7 +188,7 @@ dev = [
     "snowflake-connector-python<5",
     "sqlglot>=30.17.0",
 ]
-# The API reference site (`poe docs`): Great Docs, on Quarto (installed separately).
+# The API reference site (`poe docs-build`): Great Docs, on Quarto (installed separately).
 docs = ["great-docs>=0.11.0"]
 
 [tool.uv.sources]
@@ -222,7 +222,7 @@ skip_empty = true
 
 [tool.ruff]
 line-length = 100
-src = ["src", "tools", "tests", "tests/chaos", "scripts", "../engines/polars/src", "../engines/polars/tests", "../engines/spark/src", "../engines/spark/tests", "../engines/duckdb/src", "../engines/duckdb/tests"]
+src = ["src", "tools", "tests", "tests/chaos", "scripts/release", "../engines/polars/src", "../engines/polars/tests", "../engines/spark/src", "../engines/spark/tests", "../engines/duckdb/src", "../engines/duckdb/tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM"]
@@ -230,170 +230,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 [tool.pyrefly]
 project-includes = ["src", "tools", "tests", "scripts"]
 # The engine packages are checked from their own directories (`typecheck`).
-search-path = ["src", "tools", "tests", "tests/chaos", "scripts", "../engines/polars/src", "../engines/spark/src", "../engines/duckdb/src"]
+search-path = ["src", "tools", "tests", "tests/chaos", "scripts/release", "../engines/polars/src", "../engines/spark/src", "../engines/duckdb/src"]
 
-# Tasks: `uv run poe <task>` from python/, or `uv run --project python poe <task>`
-# from the project root. Lean tasks run in the project root and need `lake`.
-# poe runs each task through `uv run --no-sync`: a plain `uv run` would rebuild the package
-# after a pyproject or lock change, and the build hook's full `lake build` would start with no
-# slot (2026-11-20, load 160 on the laptop).
-[tool.poe]
-executor = { type = "uv", no-sync = true }
-
-[tool.poe.tasks.prove]
-help = "Check every Lean proof, the generated entries' included; warnings (including `sorry`) fail the build"
-cmd = "lake -R -Kcheck_generated=true build --wfail SubstraitLean"
-cwd = "${POE_ROOT}/.."
-
-[tool.poe.tasks.build]
-help = "Build the substrait-check CLI that sverify calls"
-cmd = "lake build substrait-check"
-cwd = "${POE_ROOT}/.."
-
-# `lake lean`, which hands Lean each module's file: under `lake env lean` the
-# search path finds `Sverify.Engines.*` in `core/`'s build, the first one
-# with a `Sverify` directory (#1189).
-[tool.poe.tasks.regen-lowering]
-help = "Search for the DuckDB, Polars and Spark lowerings again and write them to engines/duckdb/Sverify/DuckDB/LoweringOn, engines/polars/Sverify/Polars/LoweringOn and engines/spark/Sverify/Spark/LoweringOn (a build only checks them); Lean capped at 8 GB, so run it on homelab (homelab-run)"
-shell = """
-lake build Sverify.Engines.LoweringSearch Sverify.DuckDB.LoweringCache Sverify.DuckDB.LoweringLemmas \
-  Sverify.DuckDB.LoweringSchemas Sverify.DuckDB.Boxes Sverify.Polars.LoweringSchemas \
-  Sverify.Spark.LoweringSchemas \
-  && lake lean scripts/RegenLowering.lean -- -M 8192 \
-  && lake lean scripts/RegenLoweringPolars.lean -- -M 8192 \
-  && lake lean scripts/RegenLoweringSpark.lean -- -M 8192
-"""
-cwd = "${POE_ROOT}/.."
-
-[tool.poe.tasks.regen-lift]
-help = "Search for the DuckDB and Spark SQL lifts again and write them to engines/duckdb/Sverify/DuckDB/Lift and engines/spark/Sverify/Spark/Lift (a build only checks them); Lean capped at 8 GB, so run it on homelab (homelab-run)"
-shell = "lake build Sverify.DuckDB.LiftSearch Sverify.DuckDB.LiftCache Sverify.Spark.LiftSearch && lake lean scripts/RegenLift.lean -- -M 8192"
-cwd = "${POE_ROOT}/.."
-
-[tool.poe.tasks.prove-floats]
-help = "Check the float error bounds (float-bounds/, needs Mathlib; not part of qa)"
-shell = "lake exe cache get && lake build --wfail"
-cwd = "${POE_ROOT}/../float-bounds"
-
-[tool.poe.tasks.lint]
-help = "Lint and check formatting of the Python code and the notebooks"
-# The second check: text files name their encoding, since Windows reads them as cp1252
-# otherwise (#183). PLW1514 is a preview rule, so it runs alone, with no other preview behaviour.
-sequence = ["ruff check . ../notebooks ../engines/polars ../engines/spark ../engines/duckdb", "ruff check --preview --select PLW1514 . ../notebooks ../engines/polars ../engines/spark ../engines/duckdb", "ruff format --check . ../notebooks ../engines/polars ../engines/spark ../engines/duckdb"]
-default_item_type = "cmd"
-
-[tool.poe.tasks.fmt]
-help = "Fix lint issues and format the Python code and the notebooks"
-sequence = ["ruff check --fix . ../notebooks ../engines/polars ../engines/spark ../engines/duckdb", "ruff check --preview --select PLW1514 --fix --unsafe-fixes . ../notebooks ../engines/polars ../engines/spark ../engines/duckdb", "ruff format . ../notebooks ../engines/polars ../engines/spark ../engines/duckdb"]
-default_item_type = "cmd"
-
-[tool.poe.tasks.typecheck]
-help = "Type-check the Python code with pyrefly, sverify's and the engine packages'"
-sequence = [
-    "pyrefly check",
-    { cmd = "pyrefly check --python-interpreter-path ${POE_ROOT}/.venv/bin/python", cwd = "${POE_ROOT}/../engines/polars" },
-    { cmd = "pyrefly check --python-interpreter-path ${POE_ROOT}/.venv/bin/python", cwd = "${POE_ROOT}/../engines/spark" },
-    { cmd = "pyrefly check --python-interpreter-path ${POE_ROOT}/.venv/bin/python", cwd = "${POE_ROOT}/../engines/duckdb" },
-]
-default_item_type = "cmd"
-
-[tool.poe.tasks.golden]
-help = "Golden tests: substrait-check output on every plan in tests/fixtures"
-cmd = "tests/run.sh"
-cwd = "${POE_ROOT}/.."
-
-[tool.poe.tasks.trusted-base]
-help = "docs/trusted-base.md's axioms column from #print axioms; after `lake -R -Kcheck_generated=true build`"
-cmd = "python -m sverify_dev.trusted_base --write"
-
-[tool.poe.tasks.test]
-help = "The fast Python tests (not `slow`, a tenth of the Hypothesis examples) on 2 workers; see tests/conftest.py"
-cmd = "pytest -n auto --dist worksteal -m 'not slow'"
-env = { PYTEST_XDIST_AUTO_NUM_WORKERS.default = "2", SVERIFY_PROFILE.default = "dev" }
-
-[tool.poe.tasks.test-all]
-help = "Every Python test with full Hypothesis counts, on every core (as CI and qa run them)"
-cmd = "pytest -n auto --dist worksteal"
-env = { SVERIFY_PROFILE.default = "ci" }
-
-[tool.poe.tasks.test-cov]
-help = "`test-all` with line and branch coverage of sverify and sverify_dev (#750); the JSON report goes to $COV_JSON"
-cmd = "pytest -n auto --dist worksteal --cov --cov-report=term:skip-covered --cov-report=json:${COV_JSON}"
-env = { SVERIFY_PROFILE.default = "ci", COV_JSON.default = "coverage.json" }
-
-[tool.poe.tasks.test-chaos]
-help = "Crash injection into pipeline execution (tests/chaos), streamed to a ledger and summarised; not in qa or CI, run it on homelab"
-shell = """
-export SVERIFY_CHAOS_RUN="${SVERIFY_CHAOS_RUN:-$(python -m sverify_dev.chaos run-id)}"
-export SVERIFY_CHAOS_LEDGER="${SVERIFY_CHAOS_LEDGER:-$(python -m sverify_dev.chaos path)}"
-echo "chaos ledger: $SVERIFY_CHAOS_LEDGER"
-pytest -n auto --dist worksteal -m chaos tests/chaos; status=$?
-python -m sverify_dev.chaos summarize "$SVERIFY_CHAOS_LEDGER"
-exit $status
-"""
-env = { SVERIFY_PROFILE.default = "ci", SVERIFY_CHAOS_EXAMPLES.default = "2000" }
-
-[tool.poe.tasks.test-core]
-help = "Python tests of Lean, the producers, and DuckDB as the oracle (see tests/conftest.py)"
-cmd = "pytest -n auto --dist worksteal -m core"
-
-[tool.poe.tasks.test-duckdb]
-help = "Python tests of the DuckDB engine and its SQL"
-cmd = "pytest -n auto --dist worksteal -m duckdb"
-
-[tool.poe.tasks.test-polars]
-help = "Python tests of the Polars engine"
-cmd = "pytest -n auto --dist worksteal -m polars"
-
-[tool.poe.tasks.test-snowflake]
-help = "Python tests of the Snowflake SQL (on fakesnow)"
-cmd = "pytest -n auto --dist worksteal -m snowflake"
-
-[tool.poe.tasks.test-spark]
-help = "Python tests of the Spark SQL (on a local Spark session, which needs a JVM)"
-cmd = "pytest -n auto --dist worksteal -m spark"
-
-[tool.poe.tasks.oracle-a]
-help = "Oracle A: the lift against DuckDB on the benchmarks and the replay's decided files, against the ledgers"
-cmd = "python -m sverify_dev.oracle --jobs 4"
-
-[tool.poe.tasks.fuzz]
-help = "Random queries with Lean as the oracle for $BUDGET seconds (default 600); prints new findings"
-cmd = "python -m sverify_dev.fuzz --budget ${BUDGET}"
-env = { BUDGET.default = "600" }
-
-[tool.poe.tasks.fuzz-duckdb]
-help = "DuckDB's own SQL against Rel.eval, each of $FUZZ_TARGETS for $BUDGET seconds; ledgers to $FUZZ_OUT"
-shell = "for t in ${FUZZ_TARGETS}; do python -m sverify_dev.duckdb_fuzz $t --budget ${BUDGET} --out ${FUZZ_OUT} || exit 1; done"
-env = { BUDGET.default = "600", FUZZ_TARGETS.default = "eval_order float_special", FUZZ_OUT.default = "../engines/duckdb/" }
-
-[tool.poe.tasks.notebooks]
-help = "Check the tour notebooks with marimo and run each one headless"
-shell = """
-marimo check --strict [0-9]*.py ../catalogue/backend_semantics.py || exit 1
-out=$(mktemp -d)
-for nb in [0-9]*.py ../catalogue/backend_semantics.py; do
-  # A notebook that needs sverify-dbt runs in the `dbt` job (this environment has no dbt).
-  if grep -q '"sverify-dbt"' "$nb"; then continue; fi
-  echo "running $nb"
-  marimo export html "$nb" -o "$out/$(basename "${nb%.py}").html" > /dev/null || exit 1
-done
-rm -rf "$out"
-"""
-cwd = "${POE_ROOT}/../notebooks"
-
-[tool.poe.tasks.docs_pages]
-help = "Write the site's generated pages (examples/, ledgers/) from docs/ and the ledgers' JSON"
-cmd = "python scripts/docs_pages.py"
-
-[tool.poe.tasks.docs]
-help = "Build the API reference site into great-docs/_site, with its version badge (needs Quarto and the docs group)"
-sequence = ["docs_pages", { cmd = "great-docs build" }, { cmd = "python scripts/docs_version_label.py" }]
-
-[tool.poe.tasks.docs_preview]
-help = "Build the API reference site and serve it locally"
-sequence = ["docs_pages", { cmd = "great-docs preview" }]
-
-[tool.poe.tasks.qa]
-help = "Run everything: prove, build, lint, typecheck, golden, test-all, notebooks"
-sequence = ["prove", "build", "lint", "typecheck", "golden", "test-all", "notebooks"]
+# The developer tasks live in the root pyproject.toml (`poe` from anywhere in
+# the repository; docs/development.md).

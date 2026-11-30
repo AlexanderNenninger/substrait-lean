@@ -5,7 +5,7 @@ Maintainer tooling (`sverify_dev`): not in the wheel.
 Records every checker request a probe of the catalogue makes
 (`sverify_dev.catalogue.probe_all`), times each with the given checker
 (fastest of three), and keeps those that take at least `--min-ms`: the
-requests where a slower checker shows. `scripts/checker_speed.py` replays them
+requests where a slower checker shows. `python/scripts/lean/checker_speed.py` replays them
 against main's checker in CI's `checker` job. Run it again when the catalogue
 or the request format changes.
 

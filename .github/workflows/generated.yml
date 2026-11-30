@@ -41,15 +41,8 @@ jobs:
           # (455 MB against 2.1 GB, which crowded the Lean cache out).
           prune-cache: true
           cache-suffix: pruned
-      - working-directory: python
-        run: |
-          uv run --locked python -m sverify_dev.catalogue --write-tables
-          uv run --locked python -m sverify_dev.coverage --write
-          uv run --locked python -m sverify_dev.realizability --write
-          uv run --locked python -m sverify_dev.bugs --write
-          uv run --locked python -m sverify_dev.decisions --write
-          uv run --locked python -m sverify_dev.slt --write-summary
-          uv run --locked python -m sverify_dev.polars_tests --write-summary
+      # The tables `poe regen-tables` writes (the root pyproject.toml).
+      - run: uv run --locked --project python poe regen-tables
       - name: Push to main if anything changed
         run: |
           # A new generated file is untracked until it is added.

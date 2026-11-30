@@ -6,7 +6,7 @@ name: Engine canary
 # stops in seconds when nothing is new. For a release nobody has probed, one heavy job
 # runs: the upstream-bug ledger's entries fixed in that release, every fact probe compared
 # with its recording, the engine's suite with the full Hypothesis counts, and the
-# `outside-repo` set (python/scripts/wheel_tests.sh), the last two on that release instead
+# `outside-repo` set (python/scripts/release/wheel_tests.sh), the last two on that release instead
 # of the lock's. It files one issue per engine version and edits it in place: each drift
 # is classed error-side or value-side, and value-side drift inside the range is a bug.
 # A version that has its issue is not run again; by hand, `engine` and `version` run one.
@@ -136,14 +136,14 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          python/.venv/bin/poe -C python "test-$ENGINE" 2>&1 | tee suite.log
+          python/.venv/bin/poe "test-$ENGINE" 2>&1 | tee suite.log
           echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
       - name: The outside-repo set
         id: outside
         continue-on-error: true
         run: |
           set +e
-          WHEEL_TESTS_ENGINE="$PKG==$VERSION" bash python/scripts/wheel_tests.sh --editable python --fast -n 4 \
+          WHEEL_TESTS_ENGINE="$PKG==$VERSION" bash python/scripts/release/wheel_tests.sh --editable python --fast -n 4 \
             --dist worksteal 2>&1 | tee outside.log
           echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
       # Whatever happened before, the issue is filed: a release that breaks a probe is the
