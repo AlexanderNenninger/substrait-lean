@@ -1,0 +1,62 @@
+{
+  "id": "polars-exec-predicate-pushdown-2",
+  "engine": "polars",
+  "engine_version": "py-2.2.0",
+  "title": "Strict casts raise on the rows left after predicate pushdown",
+  "verdict": "which rows a raising expression sees depends on the optimizer; sverify turns predicate pushdown off",
+  "area": "execution",
+  "options": [
+    "evaluation_order"
+  ],
+  "constructs": [
+    "filter",
+    "cast",
+    "with_columns"
+  ],
+  "settings": {
+    "engine": [
+      "in-memory",
+      "streaming"
+    ],
+    "predicate_pushdown": false
+  },
+  "description": [
+    "The `cast` docstring says `strict` raises if the cast is invalid on the rows after predicates are pushed down. So the rows a strict cast sees are those the optimized plan reaches, which the optimizer decides: predicate pushdown applies filters as early as possible, at the scan (lazy optimizations guide). Neither page says whether a pushed filter can move above or below a raising expression, or whether the conditions of one `filter` are evaluated in order.",
+    "sverify collects every translated plan with `predicate_pushdown=False` (`sverify_polars.engine.collect`), because pushdown would move its guards and filters below the filters before them, onto rows the plan never evaluates there. The other optimizations (simplify expressions, common subexpressions, slice pushdown) stay on.",
+    "Round 2 (source): with pushdown on, Polars classifies each conjunct (`ExprPushdownGroup`): strict casts of a non-literal, `list.get`/`arr.get` with `null_on_oob=False`, `list.gather`, `replace_strict`, decimal and truncating arithmetic and strict `strptime` are fallible; non-elementwise expressions are barriers. A `filter(a & b)` is split into one filter per infallible conjunct below one filter of the fallible ones, so the fallible ones see fewer rows. A fallible predicate is not pushed past a filter, a join or any node that removes rows (`ir_removes_rows`); it may pass a projection that keeps every row. A fallible projection (`with_columns(x.cast(t))`) does not stop other predicates from moving below it, so the cast then raises on fewer rows; `POLARS_PUSHDOWN_OPT_MAINTAIN_ERRORS=1` keeps them above. The optimizer is shared by both engines; the streaming engine applies the optimized plan's filters per morsel. Gap, as read at py-2.1.0: the list is closed, so raising functions outside it count as pushable and can move below a filter onto rows the plan removes there. sverify's `predicate_pushdown=False` avoids all of this. The source was not read again at py-2.2.0.",
+    "On 2.2.0 `str.to_integer(strict=True)` is treated as fallible too: `filter(s != 'x').filter(s.str.to_integer() == 1)` keeps the two filters apart (`explain()`: `FILTER (col(\"s\").str.to_integer(…) == 1) FROM FILTER col(\"s\") != \"x\"`) and returns `[('1',)]` on both engines with pushdown on, as with pushdown off. On 2.1.0 it became one filter that parsed every row and raised (polars-exec-predicate-pushdown, PL-7). A strict cast in the second filter, and in a `filter(a & b)`, stays above the infallible filter on both versions.",
+    "The docs are silent on a raising expression other than a cast moving onto rows an earlier `filter` removed: a docs gap.",
+    "No upstream test pins a fallible function outside the fallible list; it may change between versions."
+  ],
+  "reference": "The reference evaluates an expression only on the rows its operator sees: a `CASE` branch on the rows that reach it, a filter's condition on the rows below it, a join condition on the pairs it forms. Its issue analysis (`Rel.HasIssue`, `analysis/Sverify/Analysis/Safety.lean`; docs/how-it-works.md) trusts the engine's evaluation order: `CASE` is lazy, `AND`/`OR` are not, and filter and join conditions may run before the filters below them. A plan `verify` reports error-free must run without error, so an engine that evaluates a raising expression on rows outside that model breaks the guarantee.",
+  "status": "open",
+  "evidence": "probe",
+  "supersedes": [
+    "polars-exec-predicate-pushdown"
+  ],
+  "provenance": [
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "sql": "c = pl.col('a').cast(pl.Int8, strict=True); pl.LazyFrame({'a': [1000]}).filter((c > 0) & (c <= 0)).collect(engine=e, optimizations=o) for e in ('in-memory', 'streaming'), o default, predicate_pushdown=False, and predicate_pushdown=False with simplify_expression=False; controls filter(c > 0) and filter(pl.lit(False) & (c > 0)) with pushdown off",
+          "observed": "2.2.0 as 2.1.0: [] and [] with default flags and with pushdown off; InvalidOperationError with simplify_expression off too, and for both controls, on both engines"
+        },
+        {
+          "sql": "pl.LazyFrame({'s': ['1', 'x']}).filter(pl.col('s') != 'x').filter(pl.col('s').str.to_integer() == 1).collect(engine=e, optimizations=pl.QueryOptFlags(predicate_pushdown=pd)) for e in ('in-memory', 'streaming'), pd in (True, False)",
+          "observed": "2.2.0: [('1',)] on both engines with pushdown on and off; explain(): FILTER (col(\"s\").str.to_integer([dyn int: 10]) == 1) FROM FILTER col(\"s\") != \"x\". 2.1.0: ComputeError with pushdown on"
+        },
+        {
+          "sql": "the same with pl.col('s').cast(pl.Int64) in the second filter, and in one filter((s != 'x') & (s.cast(pl.Int64) == 1))",
+          "observed": "[('1',)] on both engines and versions; the cast's filter stays above the other"
+        },
+        {
+          "sql": "upstream/bugs/PL-7.json's repro",
+          "observed": "2.2.0: no error; the query returns [('1',)]"
+        }
+      ]
+    }
+  ]
+}

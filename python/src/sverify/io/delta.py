@@ -436,7 +436,8 @@ class DeltaSource(_TableSource):
         write_deltalake(lake / "orders", pa.table({"id": [3], "amount": [50]}), mode="append")
         print(big.refresh())
         # big_orders:
-        #   orders@v0→v1: 1 insert(s), 0 delete(s); Δ trusted as coming from Delta CDF v0→v1
+        #   orders@v0→v1: 1 insert(s), 0 delete(s); Δ trusted as coming from Delta CDF v0→v1;
+        #     orders read as its v1 files; deletes valid by the change log of orders, v0→v1
         #   view big_orders: orders@v1
         ```
     """
@@ -913,7 +914,8 @@ class DeltaSink(_TableSink[DeltaTable]):
         write_deltalake(lake / "orders", pa.table({"id": [3], "amount": [50]}), mode="append")
         print(big.refresh())  # reads the Change Data Feed, writes one MERGE commit
         # big_orders:
-        #   orders@v0→v1: 1 insert(s), 0 delete(s); Δ trusted as coming from Delta CDF v0→v1
+        #   orders@v0→v1: 1 insert(s), 0 delete(s); Δ trusted as coming from Delta CDF v0→v1;
+        #     orders read as its v1 files; deletes valid by the change log of orders, v0→v1
         #   view big_orders: orders@v1
         #   wrote big_orders from orders@v1: merge v3, 1 row(s) written, 0 deleted
         print(DeltaSource(str(lake / "big_orders")).contract().checks)

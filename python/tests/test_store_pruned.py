@@ -3,13 +3,14 @@ conditions read (`substrait-check --reads`, `Rel.zeval_prune`); the others are
 NULL in the store, and the view is the one over the whole rows."""
 
 import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 from ibis import _
 
 import sverify as sv
 from sverify._state import arrow_of
 from sverify.errors import PreconditionError
-from sverify.io import Changes, StaticSource
+from sverify.io import Batch, Changes, Source, StaticSource, from_files, from_frame
 
 ORDERS = pa.table(
     {
@@ -38,12 +39,21 @@ def _rows(t: pa.Table) -> list[tuple]:
     return sorted(tuple(r.values()) for r in t.select(["id", "city", "amount"]).to_pylist())
 
 
+class _Copied(StaticSource):
+    """A source the pipeline keeps a store copy of (ruling 333, S4): no
+    `_vouches`, as a `VersionedSource` that is not an `sverify.io.Source`."""
+
+    _vouches = None
+
+
 @pytest.mark.parametrize("engine", ["duckdb", "polars"])
 def test_a_join_keeps_only_the_columns_it_reads(engine):
+    """A source the pipeline copies keeps a pruned, consolidated copy (ruling
+    327, P4); the view is the one over the whole rows."""
     if engine != "duckdb":
         pytest.importorskip(f"sverify_{engine}")
-    orders = StaticSource(ORDERS, name="orders")
-    customers = StaticSource(CUSTOMERS, name="customers")
+    orders = _Copied(ORDERS, name="orders")
+    customers = _Copied(CUSTOMERS, name="customers")
     node = orders_by_city(orders, customers)
     node.refresh(engine=engine)
     assert node._stage is not None
@@ -62,7 +72,7 @@ def test_a_join_keeps_only_the_columns_it_reads(engine):
             "note": pa.array(["e"]),
         }
     )
-    orders.apply(Changes(inserts=new, deletes=ORDERS.slice(0, 1)))
+    orders.replace(pa.concat_tables([ORDERS.slice(1), new]), 1)
     node.refresh(engine=engine)
     want = {(2, "x", 6), (3, "y", 7), (4, "z", 8), (5, "y", 9)}
     assert set(_rows(arrow_of(node._stage.view.state))) == want
@@ -76,8 +86,8 @@ def orders_by_city_with_phones(orders, customers):
 def test_a_condition_keeps_the_column_it_reads():
     """A `requires` on a column no view reads keeps that column (`_kept_columns`),
     so a batch that breaks it is caught after the first refresh."""
-    orders = StaticSource(ORDERS, name="orders")
-    customers = StaticSource(CUSTOMERS, name="customers")
+    orders = _Copied(ORDERS, name="orders")
+    customers = _Copied(CUSTOMERS, name="customers")
     node = orders_by_city_with_phones(orders, customers)
     node.refresh()
     assert node._stage is not None
@@ -97,8 +107,8 @@ def test_a_condition_keeps_the_column_it_reads():
 
 def test_a_view_added_later_that_reads_a_dropped_column_is_refused():
     """`Pipeline._covers`: the store keeps only what the views before it read."""
-    orders = StaticSource(ORDERS, name="orders")
-    customers = StaticSource(CUSTOMERS, name="customers")
+    orders = _Copied(ORDERS, name="orders")
+    customers = _Copied(CUSTOMERS, name="customers")
     node = orders_by_city(orders, customers)
     node.refresh()
     assert node._stage is not None
@@ -111,16 +121,160 @@ def test_a_view_added_later_that_reads_a_dropped_column_is_refused():
 
 @pytest.mark.parametrize("engine", ["duckdb", "polars"])
 def test_a_replaced_source_is_diffed_on_its_kept_columns(engine):
-    """`StaticSource.replace` makes the refresh diff the new table against the
-    store, which DuckDB holds without the columns it does not keep: the change
-    has every column of the table, those as NULL (`Pipeline._diff`)."""
+    """A `replace` makes the refresh diff the new table against the store, which
+    DuckDB holds without the columns it does not keep: the change has every
+    column of the table, those as NULL (`Pipeline._diff`)."""
     if engine != "duckdb":
         pytest.importorskip(f"sverify_{engine}")
-    orders = StaticSource(ORDERS, name="orders")
-    node = orders_by_city(orders, StaticSource(CUSTOMERS, name="customers"))
+    orders = _Copied(ORDERS, name="orders")
+    node = orders_by_city(orders, _Copied(CUSTOMERS, name="customers"))
     node.refresh(engine=engine)
     orders.replace(ORDERS.slice(1), 1)
     node.refresh(engine=engine)
     assert node._stage is not None
     want = {(2, "x", 6), (3, "y", 7), (4, "z", 8)}
     assert set(_rows(arrow_of(node._stage.view.state))) == want
+
+
+@pytest.mark.parametrize("engine", ["duckdb", "polars"])
+def test_a_static_source_is_read_in_place(engine):
+    """Ruling 328, P2: the pipeline keeps no copy of a `StaticSource`; it reads the
+    source's table at the version it consumed, which `apply` checked."""
+    if engine != "duckdb":
+        pytest.importorskip(f"sverify_{engine}")
+    orders = StaticSource(ORDERS, name="orders")
+    customers = StaticSource(CUSTOMERS, name="customers")
+    node = orders_by_city(orders, customers)
+    node.refresh(engine=engine)
+    assert node._stage is not None
+    pipe = node._stage.pipe
+    assert not pipe.inputs
+    assert pipe.con.get("orders") is orders.table
+    orders.apply(Changes(deletes=ORDERS.slice(0, 1)))
+    node.refresh(engine=engine)
+    assert pipe.con.get("orders") is orders.table
+    want = {(2, "x", 6), (3, "y", 7), (4, "z", 8)}
+    assert set(_rows(arrow_of(node._stage.view.state))) == want
+
+
+def test_a_replaced_static_source_is_diffed_against_the_version_held():
+    """Ruling 328, P3: after `replace`, the refresh diffs the new table against
+    the version the pipeline read in place, and keeps no copy."""
+    orders = StaticSource(ORDERS, name="orders")
+    customers = StaticSource(CUSTOMERS, name="customers")
+    node = orders_by_city(orders, customers)
+    node.refresh()
+    assert node._stage is not None
+    orders.replace(ORDERS.slice(1), 5)
+    report = str(node.refresh())
+    assert "reads orders in place at v5, diffed against v0 held in place" in report
+    assert not node._stage.pipe.inputs
+    want = {(2, "x", 6), (3, "y", 7), (4, "z", 8)}
+    assert set(_rows(arrow_of(node._stage.view.state))) == want
+
+
+class _Changes(Source):
+    """A source whose reads are change batches: each `read` returns the next."""
+
+    def __init__(self, batches: list[Batch]):
+        super().__init__("orders")
+        self.batches = batches
+
+    def read(self, since):
+        i = 0 if since is None else since
+        return self.batches[i] if i < len(self.batches) else None
+
+
+def _in_place(node, src, t: str = "orders") -> None:
+    """The pipeline holds no copy of `t` and reads the source's table at exactly
+    the version it consumed (ruling 333, S1), even after the source reads on."""
+    assert node._stage is not None
+    pipe = node._stage.pipe
+    assert t not in pipe.inputs
+    held = pipe.con.get(t)
+    assert held is src.snapshot(pipe.versions[t]).table
+    src.latest()  # the source reads on; the pipeline's table stays the one consumed
+    assert pipe.con.get(t) is held
+
+
+def test_a_snapshot_source_is_read_in_place():
+    frames = [ORDERS]
+    orders = from_frame(lambda: frames[-1], name="orders")
+    node = orders_by_city(orders, StaticSource(CUSTOMERS, name="customers"))
+    node.refresh()
+    frames.append(ORDERS.slice(1))
+    report = str(node.refresh())
+    assert "reads orders in place at v2, its deletes found against the table it holds" in report
+    frames.append(ORDERS.slice(2))
+    _in_place(node, orders)
+    want = {(2, "x", 6), (3, "y", 7), (4, "z", 8)}
+    assert set(_rows(arrow_of(node._stage.view.state))) == want
+
+
+def _no_rows() -> pa.Table:
+    return ORDERS.slice(0, 0)
+
+
+def test_a_change_source_is_read_in_place():
+    orders = _Changes(
+        [
+            Batch(table=ORDERS, cursor=1, kind="changes"),
+            Batch(table=_no_rows(), cursor=2, kind="changes", deletes=ORDERS.slice(0, 1)),
+        ]
+    )
+    node = orders_by_city(orders, StaticSource(CUSTOMERS, name="customers"))
+    node.refresh()
+    node.refresh()
+    orders.batches.append(
+        Batch(table=_no_rows(), cursor=3, kind="changes", deletes=ORDERS.slice(1, 1))
+    )
+    _in_place(node, orders)
+    want = {(2, "x", 6), (3, "y", 7), (4, "z", 8)}
+    assert set(_rows(arrow_of(node._stage.view.state))) == want
+
+
+def test_a_delete_the_source_never_held_does_not_reach_the_pipeline():
+    """Ruling 333, S2: the source checks a change's deletes against its table
+    (`Source._changed`), so the refresh fails and the view keeps its rows."""
+    gone = ORDERS.slice(0, 1).set_column(0, "id", pa.array([99], pa.int64()))
+    orders = _Changes([Batch(table=ORDERS, cursor=1, kind="changes")])
+    node = orders_by_city(orders, StaticSource(CUSTOMERS, name="customers"))
+    node.refresh()
+    orders.batches.append(Batch(table=_no_rows(), cursor=2, kind="changes", deletes=gone))
+    with pytest.raises(ValueError, match="99"):
+        node.refresh()
+    assert node._stage is not None
+    assert len(_rows(arrow_of(node._stage.view.state))) == 4
+
+
+def test_an_append_source_is_read_in_place(tmp_path):
+    pq.write_table(ORDERS.slice(0, 2), tmp_path / "a.parquet")
+    orders = from_files(str(tmp_path), name="orders")
+    node = orders_by_city(orders, StaticSource(CUSTOMERS, name="customers"))
+    node.refresh()
+    pq.write_table(ORDERS.slice(2), tmp_path / "b.parquet")
+    report = str(node.refresh())
+    assert "files are only added" in report and "reads orders in place at v2" in report
+    _in_place(node, orders)
+    assert len(_rows(arrow_of(node._stage.view.state))) == 4
+
+
+def test_a_snapshot_fallback_is_read_in_place():
+    """Ruling 333, S1 and ruling 328, P3: once the source's log has dropped the
+    batches since the version the pipeline holds, the refresh diffs the source's
+    table against that version, read in place."""
+    frames = [ORDERS]
+    orders = from_frame(lambda: frames[-1], name="orders")
+    node = orders_by_city(orders, StaticSource(CUSTOMERS, name="customers"))
+    node.refresh()
+    assert orders._state is not None
+    orders._state.log.keep = 1
+    for f in (ORDERS.slice(1), ORDERS.slice(2)):
+        frames.append(f)
+        orders.latest()
+    (stage,) = node.refresh().nodes
+    assert stage.report is not None
+    s = next(s for s in stage.report.sources if s.table == "orders")
+    assert s.mode == "recomputed" and "diffed against v1 held in place" in str(s)
+    _in_place(node, orders)
+    assert set(_rows(arrow_of(node._stage.view.state))) == {(3, "y", 7), (4, "z", 8)}

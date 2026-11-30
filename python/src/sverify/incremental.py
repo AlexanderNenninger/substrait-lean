@@ -706,6 +706,12 @@ class StaticSource(Pipeable):
             `"quarantine"`, `"hold"`, or None (`"error"`).
     """
 
+    _vouches: str | None = "its deletes checked by {name}.apply"
+    """A pipeline reads the table in place, at the version it consumed
+    (ruling 328): `apply` checks each delete against the table it holds, and
+    after `replace` the refresh diffs against the version the pipeline holds.
+    `Pipeline._in_place` reads it; the report names it."""
+
     def __init__(
         self,
         table: pa.Table,
@@ -777,7 +783,8 @@ class StaticSource(Pipeable):
             orders.apply(Changes(inserts=[(3, 50)], deletes=[(1, 30)]))  # version 1
             print(big.refresh())
             # big_orders:
-            #   orders@v0→v1: 1 insert(s), 1 delete(s); Δ as applied to orders v0→v1
+            #   orders@v0→v1: 1 insert(s), 1 delete(s); Δ as applied to orders v0→v1;
+            #     reads orders in place at v1, its deletes checked by orders.apply
             #   view big_orders: orders@v1
             assert big.to_arrow().to_pylist() == [{"id": 3, "amount": 50}]
             ```
@@ -879,6 +886,10 @@ class SourceRefresh:
     """The rows the change deletes."""
     schema: str = ""
     """How the source's schema changed in this batch (`SchemaChange`), or ""."""
+    held: str = ""
+    """How the pipeline holds the source's rows, and what its deletes rest on
+    (rulings 325 V4, 328 P2): read in place at a version, read as a version's
+    files, or a copy kept, with the reason."""
 
     def span(self) -> str:
         """The versions, as "orders@v3→v5" ("orders@v5" if unchanged)."""
@@ -891,9 +902,10 @@ class SourceRefresh:
             return f"{self.table}@v{self.start}: no new version"
         span = f"{self.table}@v{self.start}→v{self.end}"
         counts = f"{self.inserts} insert(s), {self.deletes} delete(s)"
+        held = f"; {self.held}" if self.held else ""
         if self.mode == "recomputed":
-            return f"{span}: recomputed from scratch ({self.detail}); {counts}"
-        return f"{span}: {counts}; {self.detail}"
+            return f"{span}: recomputed from scratch ({self.detail}); {counts}{held}"
+        return f"{span}: {counts}; {self.detail}{held}"
 
 
 @dataclass
@@ -1889,9 +1901,10 @@ class Pipeline:
         if not self._views:
             return
         store = self._views[0].store
-        for t in self.sources:
+        for t, src in self.sources.items():
             table = self.con.get(t)
-            if t in self.inputs or not isinstance(table, pa.Table):
+            if t in self.inputs or not isinstance(table, pa.Table) or _in_place(src):
+                # Read in place, at the version consumed (rulings 328, 333).
                 continue
             table = arrow_of(table)  # instants in UTC, as the store reads them
             if (keep := self._kept_columns(t, table.schema.names)) is not None:
@@ -1906,6 +1919,25 @@ class Pipeline:
                 state = merge(state, keep=True)
             self.inputs[t] = (state, merge)
             put_table(self.con, t, self._expanded(t, state))
+
+    def _holding(self, t: str, src: object, new: object, start: int, end: int, mode: str) -> str:
+        """How the pipeline holds source `t`'s rows after a refresh to `end`,
+        and what its deletes rest on (`SourceRefresh.held`)."""
+        if (vouch := _in_place(src)) and t not in self.inputs:
+            if mode == "recomputed":
+                return f"reads {t} in place at v{end}, diffed against v{start} held in place"
+            return f"reads {t} in place at v{end}, " + vouch.format(name=t)
+        if isinstance(new, Scan):
+            basis = f"; deletes valid by the change log of {t}, v{start}→v{end}"
+            return f"{t} read as its v{end} files" + (basis if mode == "change_feed" else "")
+        if t in self.inputs:
+            why = (
+                "no native read of it on this engine (#2907)"
+                if getattr(src, "_native", None) is not None
+                else "the source holds no version the pipeline can read in place"
+            )
+            return f"input copy kept: {why}"
+        return ""
 
     def _kept_columns(self, t: str, names: Sequence[str]) -> frozenset[str] | None:
         """The columns of source `t` its views and conditions read, where that
@@ -2358,6 +2390,13 @@ class Pipeline:
             start = self.versions[t]
             pin = (until or {}).get(t)
             batch = src.changes(start) if pin is None else src.changes(start, pin)
+            if batch.start != start:
+                # Ruling 325 V1: a change must start at the version the pipeline holds;
+                # a source's deletes are valid against that version only.
+                raise ValueError(
+                    f"{t}: the source's change starts at version {batch.start}, and the "
+                    f"pipeline holds version {start}"
+                )
             if batch.end == start:
                 if audit and hasattr(src, "_reread"):
                     # A source that reads its table itself may have missed
@@ -2439,6 +2478,15 @@ class Pipeline:
                 if evolved:
                     want = _conform(want, schema)
                 _audit_source(t, self._diff(t, want, applying=ch), start, batch.end)
+            if (
+                _in_place(src)
+                and t not in self.inputs
+                and not evolved
+                and not self._quarantining(t)
+            ):
+                # Read in place at the version consumed (rulings 328 P2, 333 S1): the
+                # source's own table at `end`, never its table read later; no copy here.
+                whole[t] = src.snapshot(batch.end).table
             counts = inserted_count(ch), deleted_count(ch)
             if self._quarantining(t):
                 moves = self._split_batch(t, ch, batch.end)
@@ -2456,6 +2504,7 @@ class Pipeline:
                     detail + note,
                     *counts,
                     schema_note,
+                    self._holding(t, src, whole.get(t), start, batch.end, mode),
                 )
             )
         replan = self._reading(set(rebuild))
@@ -2938,6 +2987,14 @@ class _Commit:
     """Each sealed source DuckDB updates in place: its state, the change, the
     state rows the change touches merged with it, and those rows as they are
     before the commit."""
+
+
+def _in_place(src: object) -> str | None:
+    """How source `src` vouches for its deletes, where the pipeline reads its
+    table in place and keeps no copy (rulings 328, 333): `StaticSource` and
+    every `sverify.io.Source`, which hold their table and check a change
+    against it. None for the rest, which keep a store copy (S4)."""
+    return getattr(src, "_vouches", None)
 
 
 def _refuse_missing(store: Store, merged: State, what: str) -> None:

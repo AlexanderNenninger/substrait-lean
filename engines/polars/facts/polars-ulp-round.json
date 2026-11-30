@@ -84,6 +84,17 @@
           "note": "'nearest rounded value' wording contradicted by the x * 10^d pick (PL-D2)."
         }
       ]
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "manual-repro",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "note": "the repros of this fact's earlier provenance, rerun on 2.1.0 and on 2.2.0 by one script, in memory and streaming where the fact says so"
+        }
+      ],
+      "notes": "500 decimals per digit count in {0, 1, 2, 3, 5, 8, 12}, Float64 and Float32, on both versions (own inputs): Float64 picks the wrong neighbour 0 to 25 times in 500, with a final error within 0.4996 ulp; Float32 never; `round(39.55, 1)` is 39.6 and `round(1835.665, 2)` 1835.66, as recorded. The same on both versions."
     }
   ]
 }
