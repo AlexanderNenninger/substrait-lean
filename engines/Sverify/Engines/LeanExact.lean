@@ -1,0 +1,207 @@
+import Sverify.Engines.Lowering
+import Sverify.Analysis.ApproxGuards
+
+/-!
+# Lean-exact lowering entries (#2539 C3, ruling 342 B1)
+
+D77's branch (i) strips a lowering under Lean's functions (`Rel.AllowedP.lowered`), which
+asks `Expr.MapExact f Impl.lean` of the lowered plan. An entry is **Lean-exact**
+(`UnEntry.LeanExact`) where its template, evaluated with Lean's functions, gives the
+function's own value on every argument it raises no error issue for. Native entries,
+guards and clamps are; a template that corrects an engine difference (a slice from 0, a
+truncation before a cast that rounds) need not be.
+
+Each engine's flags (`Lowering.LeanFlags`) mark the entries proved Lean-exact: the native
+ones by `Lowering.LeanFlags.native`, others by a lemma each. A plan whose lowered
+expressions reach only flagged entries (`Rel.leanB`) is lowered exactly
+(`Lowering.mapExact_of_leanB`); one that reaches another stays on the engine's earlier
+statement (ruling 342 B2, branch (ii)).
+-/
+
+namespace Substrait
+
+variable [Boxes.Ambient]
+
+/-! ## The flag on an entry -/
+
+/-- **A Lean-exact unary entry**: its template, with Lean's functions, gives `f`'s value
+on every argument `f` raises no error issue for. -/
+def UnEntry.LeanExact {p : Profile} {f : UnFn} (e : UnEntry p f) : Prop :=
+  ∀ x, (∀ k, f.issueAll x = some k → k.assumed = true) →
+    e.tmpl.eval [x] = (Expr.un f (.field 0)).eval [x]
+
+/-- **A Lean-exact binary entry**, as `UnEntry.LeanExact`. -/
+def BinEntry.LeanExact {p : Profile} {f : BinFn} (e : BinEntry p f) : Prop :=
+  ∀ x y, (∀ k, f.issueAll x y = some k → k.assumed = true) →
+    e.tmpl.eval [x, y] = (Expr.bin f (.field 0) (.field 1)).eval [x, y]
+
+theorem UnEntry.leanExact_of_native {p : Profile} {f : UnFn} {e : UnEntry p f}
+    (h : e.tmpl = .un f (.field 0)) : e.LeanExact :=
+  fun _ _ => by rw [h]
+
+theorem BinEntry.leanExact_of_native {p : Profile} {f : BinFn} {e : BinEntry p f}
+    (h : e.tmpl = .bin f (.field 0) (.field 1)) : e.LeanExact :=
+  fun _ _ _ => by rw [h]
+
+/-- **An engine's flags**: the functions whose entries are proved Lean-exact. -/
+structure Lowering.LeanFlags {p : Profile} (L : Lowering p) where
+  un : UnFn → Bool
+  bin : BinFn → Bool
+  un_exact : ∀ f, un f = true → ∀ e, L.un f = some e → e.LeanExact
+  bin_exact : ∀ f, bin f = true → ∀ e, L.bin f = some e → e.LeanExact
+
+/-- The native entries, Lean-exact by construction. -/
+def Lowering.LeanFlags.native {p : Profile} (L : Lowering p) : L.LeanFlags where
+  un := L.nativeUn
+  bin := L.nativeBin
+  un_exact f hf e he := by
+    simp only [Lowering.nativeUn, he, Option.any_some, beq_iff_eq] at hf
+    exact UnEntry.leanExact_of_native hf
+  bin_exact f hf e he := by
+    simp only [Lowering.nativeBin, he, Option.any_some, beq_iff_eq] at hf
+    exact BinEntry.leanExact_of_native hf
+
+/-- Flags with more functions marked, each with its entry's lemma. -/
+def Lowering.LeanFlags.extend {p : Profile} {L : Lowering p} (F : L.LeanFlags) (us : List UnFn)
+    (bs : List BinFn) (hus : ∀ f ∈ us, ∀ e, L.un f = some e → e.LeanExact)
+    (hbs : ∀ f ∈ bs, ∀ e, L.bin f = some e → e.LeanExact) : L.LeanFlags where
+  un f := F.un f || us.contains f
+  bin f := F.bin f || bs.contains f
+  un_exact f hf e he := by
+    rcases Bool.or_eq_true_iff.mp hf with h | h
+    · exact F.un_exact f h e he
+    · exact hus f (List.contains_iff_mem.mp h) e he
+  bin_exact f hf e he := by
+    rcases Bool.or_eq_true_iff.mp hf with h | h
+    · exact F.bin_exact f h e he
+    · exact hbs f (List.contains_iff_mem.mp h) e he
+
+/-! ## Expressions and plans that reach only flagged entries -/
+
+/-- Every call of `e` is of a flagged function. -/
+def Expr.leanB {p : Profile} {L : Lowering p} (F : L.LeanFlags) : Expr → Bool
+  | .lit _ | .field _ => true
+  | .un f a => F.un f && a.leanB F
+  | .bin f a b => F.bin f && a.leanB F && b.leanB F
+  | .ifThen c t e => c.leanB F && t.leanB F && e.leanB F
+  | .hof _ l b => l.leanB F && b.leanB F
+
+/-- Every expression the plan's lowering maps is lowered and reaches only flagged
+entries: branch (i)'s entry condition (ruling 342 B2). -/
+def Rel.leanB {p : Profile} {L : Lowering p} (F : L.LeanFlags) (r : Rel) : Bool :=
+  r.mappedExprs.all fun e => (L.lower e).isSome && e.leanB F
+
+/-! ## Flagged entries lower exactly under Lean's functions -/
+
+theorem Lowering.lower_un_inv {p : Profile} {L : Lowering p} {f : UnFn} {a t : Expr}
+    (h : L.lower (.un f a) = some t) :
+    ∃ e a', L.un f = some e ∧ L.lower a = some a' ∧ t = e.tmpl.subst [a'] := by
+  simp only [Lowering.lower, Lowering.lowerWith, Option.bind_eq_bind] at h
+  cases he : L.un f with
+  | none => simp [he] at h
+  | some e =>
+    cases ha : L.lowerWith (fun _ => true) a with
+    | none => simp [he, ha] at h
+    | some a' =>
+      simp only [he, ha, Option.bind_some, Option.some.injEq] at h
+      exact ⟨e, a', rfl, ha, by rw [← h, Expr.keepGuards_all]⟩
+
+theorem Lowering.lower_bin_inv {p : Profile} {L : Lowering p} {f : BinFn} {a b t : Expr}
+    (h : L.lower (.bin f a b) = some t) :
+    ∃ e a' b', L.bin f = some e ∧ L.lower a = some a' ∧ L.lower b = some b' ∧
+      t = e.tmpl.subst [a', b'] := by
+  simp only [Lowering.lower, Lowering.lowerWith, Option.bind_eq_bind] at h
+  cases he : L.bin f with
+  | none => simp [he] at h
+  | some e =>
+    cases ha : L.lowerWith (fun _ => true) a with
+    | none => simp [he, ha] at h
+    | some a' =>
+      cases hb : L.lowerWith (fun _ => true) b with
+      | none => simp [he, ha, hb] at h
+      | some b' =>
+        simp only [he, ha, hb, Option.bind_some, Option.some.injEq] at h
+        exact ⟨e, a', b', rfl, ha, hb, by rw [← h, Expr.keepGuards_all]⟩
+
+theorem Lowering.lower_ifThen_inv {p : Profile} {L : Lowering p} {c u v t : Expr}
+    (h : L.lower (.ifThen c u v) = some t) :
+    ∃ c' u' v', L.lower c = some c' ∧ L.lower u = some u' ∧ L.lower v = some v' ∧
+      t = .ifThen c' u' v' := by
+  simp only [Lowering.lower, Lowering.lowerWith, Option.bind_eq_bind] at h
+  cases hc : L.lowerWith (fun _ => true) c with
+  | none => simp [hc] at h
+  | some c' =>
+    cases hu : L.lowerWith (fun _ => true) u with
+    | none => simp [hc, hu] at h
+    | some u' =>
+      cases hv : L.lowerWith (fun _ => true) v with
+      | none => simp [hc, hu, hv] at h
+      | some v' =>
+        simp only [hc, hu, hv, Option.bind_some, Option.some.injEq] at h
+        exact ⟨c', u', v', hc, hu, hv, h.symm⟩
+
+theorem Lowering.lower_hof_inv {p : Profile} {L : Lowering p} {f : HoFn} {l b t : Expr}
+    (h : L.lower (.hof f l b) = some t) :
+    ∃ l' b', L.lower l = some l' ∧ L.lower b = some b' ∧ t = .hof f l' b' := by
+  simp only [Lowering.lower, Lowering.lowerWith, Option.bind_eq_bind] at h
+  cases hl : L.lowerWith (fun _ => true) l with
+  | none => simp [hl] at h
+  | some l' =>
+    cases hb : L.lowerWith (fun _ => true) b with
+    | none => simp [hl, hb] at h
+    | some b' =>
+      simp only [hl, hb, Option.bind_some, Option.some.injEq] at h
+      exact ⟨l', b', hl, hb, h.symm⟩
+
+/-- **A lowered expression of flagged entries is exact under Lean's functions** where
+every issue it raises is assumed. -/
+theorem Lowering.lower_eval_lean {p : Profile} {L : Lowering p} (F : L.LeanFlags) :
+    ∀ {e t : Expr} {row : Row}, L.lower e = some t → e.leanB F = true →
+      (∀ q ∈ e.issues row, q.1.assumed = true) → t.eval row = e.eval row
+  | .lit _, _, _, h, _, _ => by simp [Lowering.lower, Lowering.lowerWith] at h; subst h; rfl
+  | .field _, _, _, h, _, _ => by simp [Lowering.lower, Lowering.lowerWith] at h; subst h; rfl
+  | .un f a, t, row, h, hb, hi => by
+    obtain ⟨e, a', he, ha, rfl⟩ := Lowering.lower_un_inv h
+    simp only [Expr.leanB, Bool.and_eq_true] at hb
+    have ih := Lowering.lower_eval_lean F (row := row) ha hb.2 fun q hq => hi q (by simp [Expr.issues, hq])
+    rw [Expr.eval_subst, List.map_cons, List.map_nil, ih]
+    refine (F.un_exact f hb.1 e he (a.eval row) fun k hk => ?_).trans rfl
+    exact hi (k, .un f a) (by simp [Expr.issues, hk])
+  | .bin f a b, t, row, h, hb, hi => by
+    obtain ⟨e, a', b', he, ha, hb', rfl⟩ := Lowering.lower_bin_inv h
+    simp only [Expr.leanB, Bool.and_eq_true] at hb
+    have iha := Lowering.lower_eval_lean F (row := row) ha hb.1.2 fun q hq => hi q (by simp [Expr.issues, hq])
+    have ihb := Lowering.lower_eval_lean F (row := row) hb' hb.2 fun q hq => hi q (by simp [Expr.issues, hq])
+    rw [Expr.eval_subst, List.map_cons, List.map_cons, List.map_nil, iha, ihb]
+    refine (F.bin_exact f hb.1.1 e he (a.eval row) (b.eval row) fun k hk => ?_).trans rfl
+    exact hi (k, .bin f a b) (by simp [Expr.issues, hk])
+  | .ifThen c u v, t, row, h, hb, hi => by
+    obtain ⟨c', u', v', hc, hu, hv, rfl⟩ := Lowering.lower_ifThen_inv h
+    simp only [Expr.leanB, Bool.and_eq_true] at hb
+    have ihc := Lowering.lower_eval_lean F (row := row) hc hb.1.1 fun q hq => hi q (by simp [Expr.issues, hq])
+    simp only [Expr.eval, ihc]
+    split
+    · rename_i hct
+      exact Lowering.lower_eval_lean F (row := row) hu hb.1.2 fun q hq => hi q (by simp [Expr.issues, hct, hq])
+    · rename_i hct
+      exact Lowering.lower_eval_lean F (row := row) hv hb.2 fun q hq => hi q (by simp [Expr.issues, hct, hq])
+  | .hof f l b, t, row, h, hb, hi => by
+    obtain ⟨l', b', hl, hb', rfl⟩ := Lowering.lower_hof_inv h
+    simp only [Expr.leanB, Bool.and_eq_true] at hb
+    have ihl := Lowering.lower_eval_lean F (row := row) hl hb.1 fun q hq => hi q (by simp [Expr.issues, hq])
+    simp only [Expr.eval, ihl]
+    exact HoFn.apply_congr f _ fun x hx => Lowering.lower_eval_lean F (row := x :: row) hb' hb.2 fun q hq =>
+      hi q (by simp only [Expr.issues, List.mem_append, List.mem_flatMap]; exact .inr ⟨x, hx, hq⟩)
+
+/-- **A plan reaching only flagged entries is lowered exactly under Lean's functions**
+(`Expr.MapExact`), the lowering hypothesis of `Rel.AllowedP.lowered`. -/
+theorem Lowering.mapExact_of_leanB {p : Profile} {L : Lowering p} (F : L.LeanFlags) {r : Rel}
+    (h : r.leanB F = true) : Expr.MapExact L.lowerE Impl.lean r.mappedExprs := by
+  intro e he row hi
+  have h' := List.all_eq_true.mp h e he
+  simp only [Bool.and_eq_true] at h'
+  obtain ⟨t, ht⟩ := Option.isSome_iff_exists.mp h'.1
+  simp only [Lowering.lowerE, ht, Option.getD_some]
+  exact Lowering.lower_eval_lean F ht h'.2 hi
+
+end Substrait
