@@ -331,15 +331,17 @@ every sink.
 [characterization](https://alexandernenninger.github.io/substrait-lean/ledgers/duckdb-facts.html). A route to Polars then takes the proof
 across only where Polars's choices are within DuckDB's on every option the
 plan reads (the checker's transfer check, proved in [proved-theorems.md](proved-theorems.md)), and
-names the options and facts where they are not. A comparison reads `zero_sign`,
-where DuckDB gives one zero and Polars IEEE's two, so a filter on a double
-fails the transfer check:
+names the options and facts where they are not. `ROUND(x)` of a double reads
+`rounding`, where DuckDB rounds halves away from zero
+([duckdb-R15-round](../engines/duckdb/facts/duckdb-R15-round.json)) and Polars to even
+([polars-round](../engines/polars/facts/polars-round.json)), so a rounded column fails
+the transfer check:
 
 ```python
 t = con.table("orders")
-filtered = sv.verify(t.filter(t.total > 50).select("id", "total"), semantics="duckdb")
+rounded = sv.verify(t.select("id", r=(t.total / 3).round()), semantics="duckdb")
 try:
-    filtered.run(con, "polars", route="auto")
+    rounded.run(con, "polars", route="auto")
 except RouteError as e:
     print(e)
 # refused on polars: verify with semantics='portable' to run on polars...
@@ -353,7 +355,7 @@ try:
     divided.run(con, "polars", route="transfer")
 except RouteError as e:
     print(e)
-# refused on polars: the transfer check fails on cmp's zero_sign: duckdb gives ONE_ZERO, polars gives IEEE ...
+# refused on polars: the transfer check fails on int.arith's overflow: duckdb gives ERROR, polars gives SILENT ...
 try:
     divided.run(con, "polars", route="auto")
 except RouteError as e:
@@ -404,13 +406,10 @@ one, which Substrait could close with an option, are on the
 
 Polars floors integer `//` and `%`, so `-7 % 2` is `1` there. A plan checked
 under Polars's own profile (the
-[engine profiles](engine-profiles.md) page describes it) proves a
-postcondition that holds only of the floored remainder.
-`semantics="polars"` gives the verdict under that profile as `Report.meaning`,
-and the rest of the report is the portable route's, which the run takes. The
-plan states `division_type: FLOOR`, which the core reads as the floored
-remainder, so the proof holds, and the plan runs on Polars by the translated
-route:
+[engine profiles](engine-profiles.md) page describes it) states the
+floored remainder. `semantics="polars"` writes `division_type: FLOOR` into the
+plan, which the core reads as the floored remainder, so the portable route
+proves it, and the plan runs on Polars by the translated route:
 
 ```python
 con.put("signed", pa.table({"x": [-7, -2, 3, 8]}))
@@ -423,14 +422,21 @@ print(parity.semantics)
 # portable
 print(parity.verdict)
 # proved
+print(parity.meaning.proved, parity.meaning.open)
+# False ('on_division_by_zero', 'division_type')
 print(parity.run(con, "polars", route="auto").column("odd").to_pylist())
 # [1, 0, 1, 0]
 print(parity.routes["polars"].taken)
 # translated
 ```
 
-The floored remainder holds on the run. A zero divisor and integer
-overflow raise under the reference, so `verify` infers the same preconditions.
+The floored remainder holds on the run. The verdict under Polars's own
+profile, `Report.meaning`, stays unproved, and the report's details say
+`under polars's own profile: not proved: on_division_by_zero, division_type
+allow more`: the check can't yet see that the floored remainder reaches its
+inner `%` only where `FLOOR` and `TRUNCATE` agree, or that the divisor 2 is
+never zero. A zero divisor and integer overflow raise under the reference, so
+`verify` infers the same preconditions.
 [engine-profiles.md](engine-profiles.md#polars-as-a-profile) says which choices
 the profile takes from Polars.
 

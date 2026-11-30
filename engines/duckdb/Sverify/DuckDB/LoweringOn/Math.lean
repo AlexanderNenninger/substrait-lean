@@ -33,34 +33,6 @@ local macro "bin_tac" : tactic =>
   `(tactic| lowering_template [Substrait.Profile.duckdb, Substrait.BinFn.onFloats, Substrait.duckBin, Substrait.duckUn, Substrait.duckZero, Substrait.duckShl, Substrait.nanCase, Substrait.isInfCode, Substrait.FMath.inDomain, Substrait.FMath.lo?, Substrait.FMath.hi?, Substrait.FMath.apply, Substrait.domainIssue, Substrait.nanIssue, Substrait.negInfPow, Substrait.duckNegInfPow, Substrait.atan2?, Substrait.logb?] [Substrait.duckdbOn.not_native, Substrait.duckdbOn.isNull_native, Substrait.duckdbOn.ffloor_native, Substrait.duckdbOn.raise_native, Substrait.duckdbOn.isNum_native, Substrait.duckdbOn.eq_native, Substrait.duckdbOn.lt_native, Substrait.duckdbOn.and_native, Substrait.duckdbOn.or_native, Substrait.duckdbOn.dadd_native, Substrait.duckdbOn.dsub_native, Substrait.duckdbOn.dmul_native]
     [Substrait.Lowering.ref_fit, Substrait.Lowering.apply_fit_int, Substrait.Lowering.apply_fit_null, Substrait.Lowering.apply_fit_bool, Substrait.Lowering.apply_fit_str, Substrait.Lowering.apply_fit_list, Substrait.Lowering.apply_fit_struct, Substrait.Lowering.apply_fit_float, Substrait.Lowering.apply_fit_date, Substrait.Lowering.apply_fit_ts, Substrait.Lowering.apply_fit_tod, Substrait.Lowering.apply_fit_dec, Substrait.IntWidth.fit, Substrait.IntWidth.lo, Substrait.IntWidth.hi, Substrait.IntWidth.half, Substrait.IntWidth.modulus, Substrait.Lowering.tmod_add_tmod, Substrait.Profile.duckdb_imod_pos, Substrait.Lowering.duck_imod_pos, Substrait.Lowering.duck_dadd, Substrait.Lowering.duck_dsub, Substrait.Lowering.shl_apply, Substrait.Lowering.shr_apply, Int.reduceToNat, Nat.reducePow, Substrait.Lowering.apply_ffloor_int, Substrait.Lowering.apply_ffloor_null, Substrait.Lowering.apply_ffloor_bool, Substrait.Lowering.apply_ffloor_str, Substrait.Lowering.apply_ffloor_list, Substrait.Lowering.apply_ffloor_float, Substrait.Lowering.apply_ffloor_date, Substrait.Lowering.apply_ffloor_ts, Substrait.Lowering.apply_ffloor_tod, Substrait.Lowering.apply_ffloor_dec, Substrait.Lowering.apply_ffloor_struct, Substrait.Lowering.pow2Chain_eval, List.mem_range, Substrait.Lowering.duck_bin_nondouble_l, Substrait.Lowering.duck_bin_nondouble_r, Substrait.Lowering.duck_un_nondouble, Substrait.Lowering.ref_bin_nondouble_l, Substrait.Lowering.ref_bin_nondouble_r, Substrait.BinFn.apply_eq_nondouble_l, Substrait.BinFn.apply_eq_nondouble_r, Substrait.BinFn.apply_lt_nondouble_l, Substrait.BinFn.apply_lt_nondouble_r, Substrait.Value.isNum_float_nondouble])
 
-theorem Substrait.duckdbOn.fceil_agree : ∀ (x : Substrait.Value),
-  Substrait.Outcome.Agree
-    (Substrait.Expr.evalP
-      (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true)) [x]
-      Substrait.Lowering.fceilTemplate)
-    (Substrait.Profile.un Substrait.Profile.reference Substrait.UnFn.fceil x) := by
-  intros; apply Substrait.Lowering.fceil_agree
-
-abbrev Substrait.duckdbOn.fceil : Substrait.UnEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.UnFn.fceil :=
-  Substrait.UnEntry.ofAgree
-  (Substrait.Lowering.fceilTemplate)
-  (by exact Substrait.Lowering.fceilTemplate_must) Substrait.duckdbOn.fceil_agree
-
-theorem Substrait.duckdbOn.fround_agree : ∀ (x : Substrait.Value),
-  Substrait.Outcome.Agree
-    (Substrait.Expr.evalP
-      (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true)) [x]
-      Substrait.Lowering.froundTemplate)
-    (Substrait.Profile.un Substrait.Profile.reference Substrait.UnFn.fround x) := by
-  intros; apply Substrait.Lowering.fround_agree
-
-abbrev Substrait.duckdbOn.fround : Substrait.UnEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.UnFn.fround :=
-  Substrait.UnEntry.ofAgree
-  (Substrait.Lowering.froundTemplate)
-  (by exact Substrait.Lowering.froundTemplate_must) Substrait.duckdbOn.fround_agree
-
 set_option maxHeartbeats 3200000 in
 theorem Substrait.duckdbOn.fmath_sqrt_agree : ∀ (x : Substrait.Value),
   Substrait.Outcome.Agree

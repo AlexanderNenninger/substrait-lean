@@ -227,17 +227,6 @@ def render_dtrunc(x: str, width: str = "HUGEINT") -> str:
 ROUND_MIDPOINT_DIGITS = range(1, 23)
 
 
-def render_round_to(x: str, d: int, float_lit: Callable[[float], str]) -> str:
-    """DuckDB's `round(x, d)` as its entry writes it (`Lowering.froundToEntry`, through
-    `--entry`, ruling 292): DuckDB's own `round(x, d)` below −308, where it is the
-    reference's, and from there `addZeroTemplate`, `round(x, d) + 0.0` where `x` is
-    negative, which makes the zero of a value that rounds to it `0.0` and calls `round`
-    once per row."""
-    tmpl = entry("duckdb", "Substrait.UnFn.froundTo", d=d)
-    assert tmpl is not None, "DuckDB's table has a froundTo entry at every d"
-    return render_template(tmpl, [x], _no_raise, float_lit, str)
-
-
 def _no_raise(message: str, dep: str) -> str:
     raise ValueError(f"lowering table: an entry raises where none should ({message})")
 
@@ -259,7 +248,7 @@ def render_template(
     date_lit: Callable[[int], str] | None = None,
 ) -> str:
     """A template of the export's form as SQL (`render`'s walk), for an entry the table
-    does not list by name (`entry`: `render_dtrunc`, `render_round_to`)."""
+    does not list by name (`entry`: `render_dtrunc`)."""
 
     def go(t: Json) -> str:
         if "field" in t:

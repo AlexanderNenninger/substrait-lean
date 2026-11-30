@@ -248,13 +248,6 @@ variable [Boxes.Ambient]
 /-! The reference's `+`, `-` and `*` of doubles: a domain error for `∞ - ∞`
 and `0 · ∞`. -/
 
-theorem DuckDBSQL.ref_fpow_float (a b : Int) :
-    Profile.reference.bin .fpow (.float a) (.float b) =
-      if negInfPow a b || nanCase .fpow a b then .error .domain
-      else .ok (.float (FloatCode.lift₂ Float.pow a b)) := by
-  by_cases hi : negInfPow a b <;> by_cases hn : nanCase .fpow a b <;>
-    simp [Profile.reference, raiseIf, BinFn.issue, nanIssue, LiftLemmas.apply_fpow_float, hi, hn, Issue.isError]
-
 omit [Boxes.Ambient] in
 /-- A `SUM` of integers is an integer (`sumOf`). -/
 theorem DuckDBSQL.sumOf_int_vals {vs : List Value} (h : ∀ v ∈ vs, ∃ i, v = .int i) :
@@ -301,22 +294,6 @@ theorem DuckDBSQL.duck_fdiv_float (a b : Int) :
     simp [Profile.duckdb, BinFn.onFloats, duckBin, Profile.reference, raiseIf, BinFn.issue, nanIssue,
       LiftLemmas.apply_fdiv_float, hb, hn, Issue.isError]
 
-omit [Boxes.Ambient] in
-/-- `fmod` of an infinite dividend is NaN, whatever the divisor. -/
-theorem DuckDBSQL.fmod_of_inf {a : Int} (b : Int) (h : isInfCode a = true) :
-    FloatCode.fmod a b = FloatCode.nan := by
-  have hp := FloatCode.posInf_eq; have hn := FloatCode.negInf_eq
-  have hi : FloatCode.infMag = FloatCode.maxMag + 1 := rfl
-  simp only [isInfCode, Bool.or_eq_true, beq_iff_eq] at h
-  unfold FloatCode.fmod FloatCode.finiteParts
-  have hz := FloatCode.negZero_eq'
-  have ha : a ≠ fp64.negZero := by
-    show a ≠ FloatCode.negZero
-    rcases h with rfl | rfl <;> omega
-  have hm : FloatCode.infMag ≤ (a.natAbs - 1) / 2 := by
-    rcases h with rfl | rfl <;> omega
-  simp [ha, hm]
-
 theorem DuckDBSQL.duck_fmod_float (a b : Int) :
     (Profile.duckdb {}).bin .fmod (.float a) (.float b) =
       .ok (.float (if FloatCode.canon b = 0 ∨ isInfCode a then FloatCode.nan
@@ -327,7 +304,7 @@ theorem DuckDBSQL.duck_fmod_float (a b : Int) :
     · by_cases hn : nanCase .fmod a b
       · simp [Profile.duckdb, BinFn.onFloats, duckBin, hb, hn, hi]
       · simp [Profile.duckdb, BinFn.onFloats, duckBin, Profile.reference, raiseIf, BinFn.issue,
-          nanIssue, LiftLemmas.apply_fmod_float, hb, hn, hi, DuckDBSQL.fmod_of_inf b hi]
+          nanIssue, LiftLemmas.apply_fmod_float, hb, hn, hi, LiftLemmas.fmod_of_inf b hi]
     · have hn : nanCase .fmod a b = false := by simp [nanCase, hi]
       simp [Profile.duckdb, BinFn.onFloats, duckBin, Profile.reference, raiseIf, BinFn.issue,
         nanIssue, LiftLemmas.apply_fmod_float, hb, hn, hi]
@@ -404,33 +381,36 @@ theorem DuckDBSQL.duckCast_eq_castOut_roundEven (c : Int) :
 omit [Boxes.Ambient] in
 theorem DuckDBSQL.duckCast_null : duckCastBigint .null = .ok .null := rfl
 
+omit [Boxes.Ambient] in
+/-- The cast reads one zero (D31), so IEEE's zero under rounding (D75) is no matter. -/
+theorem DuckDBSQL.castOut_ieeeZero (c x : Int) :
+    DuckDBSQL.castOut (FloatCode.ieeeZero c x) = DuckDBSQL.castOut x := by
+  simp only [DuckDBSQL.castOut, FloatCode.canon_ieeeZero]
+
 theorem DuckDBSQL.ref_rounded_float (r : IntRound) (c : Int) :
     Profile.reference.un r.fn (.float c) >>= Profile.reference.un .ftoi = DuckDBSQL.castOut (r.code c) := by
-  cases r <;> exact DuckDBSQL.ref_ftoi_float _
+  cases r
+  · simp only [IntRound.fn, IntRound.code, LiftLemmas.ref_fround_float, Outcome.ok_bind,
+      DuckDBSQL.ref_ftoi_float, DuckDBSQL.castOut_ieeeZero]
+  · exact DuckDBSQL.ref_ftoi_float _
+  · simp only [IntRound.fn, IntRound.code, LiftLemmas.ref_fceil_float, Outcome.ok_bind,
+      DuckDBSQL.ref_ftoi_float, DuckDBSQL.castOut_ieeeZero]
 theorem DuckDBSQL.ref_rounded_null (r : IntRound) :
     Profile.reference.un r.fn .null >>= Profile.reference.un .ftoi = .ok .null := by
   cases r <;> rfl
 
-/-- DuckDB's rounding is the reference's up to the zero's sign (R15), which
-the cast reads as one zero. -/
+/-- DuckDB's rounding is the reference's (D75), whose zero the cast reads as one zero. -/
 theorem DuckDBSQL.canon_duck_rounded (r : IntRound) (c : Int) :
     ∃ d, (Profile.duckdb {}).un r.fn (.float c) = .ok (.float d) ∧
       FloatCode.canon d = FloatCode.canon (r.code c) := by
-  have ref : ∀ f : UnFn, f = .fround ∨ f = .ffloor ∨ f = .fceil →
-      Profile.reference.un f (.float c) = .ok (UnFn.apply f (.float c)) := by
-    rintro f (rfl | rfl | rfl) <;> rfl
   cases r
-  · by_cases h : c < 0 ∧ FloatCode.round c = 0
-    · refine ⟨FloatCode.negZero, by simp [IntRound.fn, Profile.duckdb, duckUn, h], ?_⟩
-      simp only [IntRound.code]; rw [h.2, LiftLemmas.canon_negZero, FloatCode.canon_zero]
-    · refine ⟨FloatCode.round c, ?_, rfl⟩
-      simp [IntRound.fn, Profile.duckdb, duckUn, h, ref .fround (.inl rfl), UnFn.apply]
+  · refine ⟨FloatCode.ieeeZero c (FloatCode.round c), ?_, FloatCode.canon_ieeeZero _ _⟩
+    simp only [IntRound.fn, Profile.duckdb, duckUn, Option.getD_none]
+    exact LiftLemmas.ref_fround_float c
   · exact ⟨FloatCode.floor c, rfl, rfl⟩
-  · by_cases h : c < 0 ∧ FloatCode.ceil c = 0
-    · refine ⟨FloatCode.negZero, by simp [IntRound.fn, Profile.duckdb, duckUn, h], ?_⟩
-      simp only [IntRound.code]; rw [h.2, LiftLemmas.canon_negZero, FloatCode.canon_zero]
-    · refine ⟨FloatCode.ceil c, ?_, rfl⟩
-      simp [IntRound.fn, Profile.duckdb, duckUn, h, ref .fceil (.inr (.inr rfl)), UnFn.apply]
+  · refine ⟨FloatCode.ieeeZero c (FloatCode.ceil c), ?_, FloatCode.canon_ieeeZero _ _⟩
+    simp only [IntRound.fn, Profile.duckdb, duckUn, Option.getD_none]
+    exact LiftLemmas.ref_fceil_float c
 
 omit [Boxes.Ambient] in
 theorem IntRound.integral (r : IntRound) (c : Int) :

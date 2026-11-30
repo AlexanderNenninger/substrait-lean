@@ -60,6 +60,23 @@ theorem builtinEntries_honoursNulls :
   [AggFn.sum, .iavg, .fsum, .avg].all (·.emptyOpen e.engine.table == (e.engine.name == "polars"))
 #guard letI := Boxes.Ambient.none; builtinEntries.any fun e => e.engine.name == "polars"
 
+-- Ruling 295 W (#2697): where an engine's model allows any value at every call of a group
+-- (`ProfileTable.anyValueReads`). The list only shrinks: each entry goes when a proof needs
+-- its option's scope narrowed.
+#guard letI := Boxes.Ambient.none; builtinEntries.map (fun e => (e.engine.name, e.engine.table.anyValueReads)) ==
+  [("duckdb", [("int.shift", "shift_range"), ("dec.arith", "decimal_rescale"),
+      ("fp.round", "float_to_int"), ("fp.floor", "float_to_int"), ("cast.num", "float_to_int"),
+      ("cast.dec", "decimal_rescale"), ("str.case", "char_set"), ("agg.var", "distribution"),
+      ("agg.pick", "tie_pick")]),
+   ("polars", [("int.shift", "shift_range"), ("dec.arith", "decimal_rescale"),
+      ("fp.div", "rounding"), ("fp.round", "rounding"), ("fp.round", "float_to_int"),
+      ("fp.floor", "float_to_int"), ("cast.dec", "decimal_rescale"), ("str.case", "char_set"),
+      ("agg.var", "distribution"), ("agg.pick", "tie_pick")]),
+   ("spark", [("int.shift", "shift_range"), ("fp.round", "float_to_int"),
+      ("fp.floor", "float_to_int"), ("cast.dec", "decimal_rescale"), ("str.case", "char_set"),
+      ("agg.var", "distribution")])]
+
+
 #check_engine_profiles builtinEntries
 
 -- No engine's certificate is empty: each but the reference has rows that

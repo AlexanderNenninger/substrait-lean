@@ -1,0 +1,47 @@
+{
+  "id": "polars-nested-float-compare",
+  "engine": "polars",
+  "engine_version": "py-2.1.0",
+  "title": "`==` of lists and structs: one zero and one NaN in their elements; `<` refused",
+  "verdict": "the zeros, and NaNs of either sign or payload, are equal element by element; Polars has no `<` of lists or structs",
+  "area": "doubles",
+  "options": [
+    "zero_sign",
+    "nan_equality",
+    "nan_order"
+  ],
+  "constructs": [
+    "==",
+    "<",
+    "list",
+    "struct"
+  ],
+  "settings": {
+    "engine": [
+      "in-memory",
+      "streaming"
+    ]
+  },
+  "description": [
+    "Each pair of elements, `0.0` against `-0.0` (both ways), NaN against `-NaN`, NaN against a NaN with a payload, and the controls `0.0` and NaN against themselves, was put in a one-element list, a two-element list `[1.0, x]`, a list of lists `[[x]]`, a struct `{f: x}` and a struct holding a list `{f: [x]}`, and `a == b`, `a < b` and `b < a` were evaluated in memory and on the streaming engine. `a == b` is true in every shape: element-wise, `==` holds the zeros equal and every NaN equal, as on doubles (polars-zero-order, polars-nan-equality). The containers were built from Arrow with exact bits.",
+    "Polars has no `<` of lists or structs: `InvalidOperationError: cannot perform '<' comparison` for every shape. sverify's translation refuses `list_lt` on Polars (`unsupported function list_lt/2`) and its SQL front end refuses ordering comparisons of structs, so no `<` of a list or struct reaches Polars.",
+    "This is the fact ruling 305 asked for before narrowing `zero_sign`'s scope at `=` and `<` of lists and structs."
+  ],
+  "reference": "`BinFn.apply .eq` of lists and structs compares their elements' canonical codes, and `.lt` orders them element by element by `Value.le`, one zero and one NaN (D31): the pairs are equal, and neither is less.",
+  "status": "no-finding",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "sverify_dev.probe_float_keys --compare (session parity-2539)",
+      "evidence": [
+        {
+          "file": "python/tools/sverify_dev/probe_float_keys.py",
+          "note": "python -m sverify_dev.probe_float_keys --compare [--spark]"
+        }
+      ],
+      "notes": "Polars 2.1.0 (Python) on macOS arm64, `collect()` and `collect(engine='streaming')`; sverify's translation probed through `run_plan`."
+    }
+  ]
+}

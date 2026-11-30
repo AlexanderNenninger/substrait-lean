@@ -1,0 +1,16 @@
+{
+  "id": "F315",
+  "date": "2026-11-29",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "Four observation rows proved for the lowered run inside ruling 295 W's any-value scopes (DuckDB cast.num float_to_int; Polars dec.arith and cast.dec decimal_rescale; Polars fp.round rounding) keep \"proved\", labelled by route with one shared label generated from W's list. Under semantics=E and in #2545's report those calls are unproved and name the open scope (P1-P5).",
+  "issues": [
+    2697
+  ],
+  "amends": [
+    "F295"
+  ],
+  "source": "fable-ruling-315-proved-rows-in-open-scopes.md",
+  "note": "C3/D77 must carry these theorems over AllowedI E.table E.impl; a row it cannot carry drops to unproved. Narrowing stays #2697's work."
+}

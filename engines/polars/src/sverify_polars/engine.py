@@ -25,7 +25,9 @@ Semantics are pinned to `Rel.eval` rather than left to Polars:
   sort keys use a key with that order (`_float_key`: the one zero and the
   one positive NaN, which Polars orders and compares that way). Values stay
   raw (D31, #1461): a read and a scalar result keep `-0.0`, so `cot(-0.0)` is
-  `-inf`; only a sum or difference gets IEEE's zero sign (`shims.ieee_zero_sum`).
+  `-inf`. A sum, difference or power of zeros gives Polars's zero, a member of
+  the class (D47 rule 1, as amended): Polars's literal kernels and morsels pick
+  it (polars-zero-add, polars-zero-sign-streaming).
 * Integers are unbounded in Lean. Columns are widened to `Int64` on read.
   `+`, `-` and `*` of `Int64` run natively, and a guard on 128 bits raises
   `IntegerOverflow` where Polars would wrap. Division and remainder truncate
@@ -72,8 +74,8 @@ from typing import Any, Literal
 
 import pyarrow as pa
 
-from sverify import _decimals, _plan_read, _support
-from sverify._plan_read import REPEAT_MAX, US_PER_DAY
+from sverify import _case_tables, _decimals, _plan_read, _support
+from sverify._plan_read import REPEAT_MAX, US_PER_DAY, unicode_classes
 from sverify._support import DUCKDB_ONLY
 from sverify._unsupported import DECIMAL_MOD_38
 from sverify._unsupported import Unsupported as _Unsupported
@@ -174,6 +176,21 @@ class BadRegex(RuntimeIssue):
     issue = "invalid regular expression"
 
 
+class NonAscii(RuntimeIssue):
+    """A function the engines compute alike on ASCII text only, of text that is
+    not (`Issue.nonAscii`, #70): `ascii`, `reverse`, a regular expression with
+    a class, `ILIKE`. Polars gives a value where the reference raises."""
+
+    issue = "non-ASCII text"
+
+
+class CaseDiffers(RuntimeIssue):
+    """`UPPER` or `LOWER` of a scalar the engines map differently
+    (`Issue.caseDiffers`, D51)."""
+
+    issue = "text the engines' case mapping treats differently"
+
+
 class DomainError(RuntimeIssue):
     """An argument outside a function's domain (`sqrt` of a negative, a
     shift count outside 0–63, …): Substrait's `on_domain_error` = ERROR."""
@@ -229,7 +246,8 @@ ALL_GUARDS = frozenset(
     {"overflow", "SUM overflow", "division by zero", "negative exponent", "cast out of range",
      "invalid regular expression", "domain error", "raised by a guard", "overflow to infinity",
      "aggregate overflow to infinity",
-     "subnormal divisor", "variance computed as NaN"}
+     "subnormal divisor", "variance computed as NaN",
+     "non-ASCII text", "text the engines' case mapping treats differently"}
 )  # fmt: skip
 #: `guards=False`: the checks of the preconditions a `guard_free` report
 #: assumes (`Issue.assumed`): integer `SUM`s fit, and no operation on finite
@@ -251,9 +269,6 @@ def col(i: int) -> str:
 
 
 # --- Doubles: one zero, one NaN ---------------------------------------------
-
-
-canon = shims.one_zero
 
 
 def _float_key(e: pl.Expr) -> pl.Expr:
@@ -789,6 +804,33 @@ def like_regex(p: str, fold: bool = False) -> str:
             out.append(".*" if c == "%" else "." if c == "_" else f"\\x{{{ord(c):X}}}")
         k += 1
     return ("(?is)^" if fold else "(?s)^") + "".join(out) + "$"
+
+
+def non_ascii(x: pl.Expr, classes: bool = False) -> pl.Expr:
+    """`x` is not ASCII (`ascii_text`'s predicate), or with `classes` (a regular
+    expression with `\\w`, `\\d`, `\\s` or `\\b`) holds a vertical tab, where
+    Rust's `\\s` and RE2's differ (`Text.classesDiffer`)."""
+    out = x.str.len_bytes() != x.str.len_chars()
+    return out | x.str.contains("\x0b", literal=True) if classes else out
+
+
+def ascii_only(v: Val, x: pl.Expr, what: str, classes: bool = False) -> Val:
+    """`v`, with the issue `Issue.nonAscii` where `x` is not ASCII (the
+    writers' `ascii_only`)."""
+    flag = issue(
+        non_ascii(x, classes), NonAscii, f"{what} of non-ASCII text differs between engines"
+    )
+    return Val(v.expr, v.dtype, (*v.issues, flag))
+
+
+def case_only(v: Val, x: pl.Expr, which: str) -> Val:
+    """`v`, with the issue `Issue.caseDiffers` where `x` holds a scalar of
+    `which`'s raise set (`Text.upperRaises`, `lowerRaises`; the writers'
+    `case_only`)."""
+    chars = [chr(c) for c in _case_tables.raise_set(which)]  # type: ignore[arg-type]
+    hit = non_ascii(x) & x.str.contains_any(chars)
+    msg = f"{which.upper()} of a scalar the engines map differently"
+    return Val(v.expr, v.dtype, (*v.issues, issue(hit, CaseDiffers, msg)))
 
 
 def reverse_chars(s: pl.Expr) -> pl.Expr:
@@ -1374,7 +1416,12 @@ class Exprs:
         if bad is not None:
             return bad
         found = s.expr.str.contains(p)
-        return Val(pl.when(found).then(pl.lit(groups, pl.Int64)), pl.Int64, s.issues)
+        out = Val(pl.when(found).then(pl.lit(groups, pl.Int64)), pl.Int64, s.issues)
+        return (
+            ascii_only(out, s.expr, f"regular expression {p!r}", True)
+            if unicode_classes(p)
+            else out
+        )
 
     def regex_args(
         self, name: str, args: list[dict], dtype: DType
@@ -1417,7 +1464,8 @@ class Exprs:
                 out = s.expr.str.replace_all(p, rust_replacement(r))
             else:
                 out = s.expr.str.replace(p, rust_replacement(r), n=1)
-        return Val(pl.when(s.expr.is_null()).then(None).otherwise(out), pl.String, s.issues)
+        v = Val(pl.when(s.expr.is_null()).then(None).otherwise(out), pl.String, s.issues)
+        return ascii_only(v, s.expr, f"regular expression {p!r}", True) if unicode_classes(p) else v
 
     def substring(self, s: Val, a: Val, n: int | None, wrap: bool = True) -> Val:
         if s.dtype not in (pl.String, pl.Null) or a.dtype not in (pl.Int64, pl.Null):
@@ -1728,26 +1776,25 @@ class Exprs:
                 )
         if t in (pl.String, pl.Null):
             if name == "upper":
-                return Val(e.str.to_uppercase(), pl.String, a.issues)
+                return case_only(Val(e.str.to_uppercase(), pl.String, a.issues), e, "upper")
             if name == "lower":
-                return Val(e.str.to_lowercase(), pl.String, a.issues)
+                return case_only(Val(e.str.to_lowercase(), pl.String, a.issues), e, "lower")
             if name == "character_length":
                 return Val(e.str.len_chars().cast(pl.Int64), pl.Int64, a.issues)
             if name == "reverse":
-                return Val(reverse_chars(e), pl.String, a.issues)
+                return ascii_only(Val(reverse_chars(e), pl.String, a.issues), e, "reverse")
             if name == "ascii":
-                return Val(first_code_point(e), pl.Int64, a.issues)
+                return ascii_only(Val(first_code_point(e), pl.Int64, a.issues), e, "ascii")
         if t == pl.Float64:
             # Exact on doubles; ROUND's halves go away from zero (`roundMag`).
-            # Values stay raw (D31): a zero result keeps its sign. `ceil` and
-            # `round` are the generated table's: `0.0` where Polars's own give
-            # IEEE's `-0.0` (`round_zero_sign`).
+            # Values stay raw (D31): a zero result keeps its sign, IEEE's, the
+            # reference's (D75). `ceil` and `round` are Polars's own, the table's native entries.
             if name == "floor":
                 return Val(e.floor(), t, a.issues)
             if name == "ceil":
-                return Val(lowered("Substrait.UnFn.fceil", e), t, a.issues)
+                return Val(lowering.native("Substrait.UnFn.fceil", e), t, a.issues)
             if name == "round":
-                return Val(lowered("Substrait.UnFn.fround", e), t, a.issues)
+                return Val(lowering.native("Substrait.UnFn.fround", e), t, a.issues)
             # `|x|`, which a split double's partial rows report (#428).
             if name == "abs":
                 # The reference's `if x < 0 then -x else x`: `abs(-0.0)` is `-0.0`, as it is
@@ -1829,13 +1876,12 @@ class Exprs:
                     "% of doubles on Polars: Polars's % floors (polars-double-modulus), "
                     "where the reference's truncates as C's fmod; run it on DuckDB or Spark"
                 )
-            # Polars rewrites `0.0 - x` as `-x` and `x + 0.0` as `x` on a morsel
-            # of two rows or more (polars-zero-sign-streaming): a sum or difference gets
-            # IEEE's zero sign by a shim.
-            ops = {"add": shims.ieee_zero_sum(x + y, x, y, False),
-                   "subtract": shims.ieee_zero_sum(x - y, x, y, True), "multiply": x * y,
+            # Polars rewrites `0.0 - x` as `-x` and `x + 0.0` as `x` on a morsel of
+            # two rows or more (polars-zero-sign-streaming), and `x ** 0.5` as
+            # `sqrt(x)`: a zero result is a member of IEEE's class (D47 rule 1).
+            ops = {"add": x + y, "subtract": x - y, "multiply": x * y,
                    "divide": fdiv(x, y), "divide_ieee": fdiv(x, y),
-                   "power": shims.ieee_zero_power(x.pow(y), x, y)}  # fmt: skip
+                   "power": x.pow(y)}  # fmt: skip
             nan = issue(nan_case(name, x, y), DomainError, f"{name} would make a NaN")
             inf = (
                 issue(shims.makes_infinite(ops[name], x, y) & y.ne(0.0), InfiniteResult,
@@ -2038,16 +2084,22 @@ class Exprs:
         if p is None:
             return Val(pl.lit(None, pl.Boolean), pl.Boolean, a.issues)
         regex = like_regex(p, fold=name == "ilike")
-        return Val(a.expr.str.contains(regex), pl.Boolean, a.issues)
+        out = Val(a.expr.str.contains(regex), pl.Boolean, a.issues)
+        if name == "like":
+            return out
+        # Unicode case folding, which engines do with their own tables: ASCII text
+        # and pattern only (the writers' `ascii_only` of the text and the pattern).
+        x = a.expr if p.isascii() else a.expr + pl.lit(p)
+        return ascii_only(out, x, "ILIKE")
 
     @staticmethod
     def round_even(a: Val) -> Val:
         """`ROUND(x, 0)` with `rounding: TIE_TO_EVEN` (`UnFn.froundEven`, D55):
-        Polars's own `round(0)`, which rounds halves to even (polars-round).
-        NaN and `±∞` stay."""
+        Polars's own `round(0, mode=…)` with the mode `Polars.asks` states, halves to
+        even (polars-round). NaN and `±∞` stay."""
         if a.dtype != pl.Float64:
             raise Unsupported(f"round of {a.dtype}")
-        return Val(a.expr.round(0), pl.Float64, a.issues)
+        return Val(lowering.native("Substrait.UnFn.froundEven", a.expr), pl.Float64, a.issues)
 
     @staticmethod
     def round_to(a: Val, digits: dict) -> Val:
@@ -2412,11 +2464,10 @@ class Measure:
                    "bit_xor": v.bitwise_xor()}[self.fn]  # fmt: skip
             return NativeAgg({name: shims.sum_empty_null(agg, v)}, r)
         if self.fn == "fmin":
-            # NaN is the greatest double and there is one zero; Polars's
-            # `min` skips NaN and keeps either zero (polars-min-max-nan,
-            # polars-min-max-zero). The shims read the aggregated columns, so
-            # `unique` stays the last step before the reduction.
-            return NativeAgg({name: v.min()}, shims.min_ignore_nan(r))
+            # NaN is the greatest double; Polars's `min` skips NaN and keeps
+            # either zero, a member of the class (polars-min-max-nan,
+            # polars-min-max-zero, `Polars.min_ignore_nan`).
+            return NativeAgg({name: v.min()}, r)
         if self.fn == "fmax":
             # Whether the group holds a NaN does not depend on `DISTINCT`.
             nan = f"{name}_nan"
@@ -2460,6 +2511,8 @@ class Measure:
 #: which Polars runs on the in-memory engine.
 #: The measures read from the group's list of values (`Measure.result`).
 _LISTED = frozenset({"collect", "concat", "first", "last", "qdisc", "mode"})
+#: The variances `Windows.framewise` computes.
+_WINDOW_VARS = frozenset({"var_samp", "var_pop", "std_samp", "std_pop"})
 _STREAMED_ONLY = frozenset({"fsum", "avg", "var_samp", "var_pop", "std_samp", "std_pop"})
 
 
@@ -2485,6 +2538,8 @@ class WindowSpec:
     col: int | None = None
     agg: str = ""
     frame: tuple = (False, ("unbounded", 0), ("unbounded", 0))
+    #: `STRING_AGG`'s separator.
+    sep: str = ""
 
 
 def window_frame(w: dict) -> tuple:
@@ -2543,7 +2598,9 @@ class Windows:
       the frame's blocks of 2ᵏ rows, each folded as a balanced tree, folded
       in order. Both add the frame's own values, in an order the reference
       allows (`window_sum_algo` `RUNNING_ADD` and `TREE`, polars-window-agg);
-    - `FIRST_VALUE`, `LAST_VALUE`, `NTH_VALUE`: the value at a position.
+    - `FIRST_VALUE`, `LAST_VALUE`, `NTH_VALUE`: the value at a position;
+    - variances and `STRING_AGG`: each distinct frame's own values, grouped
+      (`framewise`).
     """
 
     def __init__(
@@ -2698,6 +2755,48 @@ class Windows:
             acc, pos = self.put(add(acc, block), pos + pl.when(take).then(1 << k).otherwise(0))
         return pl.when(nonempty).then(acc)
 
+    def linear(self, fr: tuple) -> bool:
+        """Do the frames' widths add up to the rows' count, at most a constant
+        times it: every row's frame its whole partition, or a `ROWS` frame
+        with an offset at both ends?"""
+        rng, lo, hi = fr
+        whole = lo[0] == hi[0] == "unbounded" or (rng and not self.sort)
+        return whole or (not rng and "unbounded" not in (lo[0], hi[0]))
+
+    def framewise(self, v: pl.Expr, fr: tuple, m: Measure) -> pl.Expr:
+        """`m` of each row's frame, from the frame's own values: each distinct
+        frame `lo..hi` becomes its positions, which read the values, grouped
+        by frame. A variance is `Measure.native`'s grouped `var` of them, the
+        algorithm `stat_algo` states and polars-var-bound bounds (Polars's
+        `rolling_var` and `var().over` are others: polars-rolling-var,
+        polars-var-over); `STRING_AGG` joins them in the frame's order. The
+        result joins back by frame, NULL for a frame without values."""
+        lo, hi, _ = self.frame(fr)
+        name = f"__wf{next(_WINDOW_IDS)}"
+        at, flo, fhi = f"{name}_at", f"{name}_lo", f"{name}_hi"
+        frames = self.lf.select(lo.alias(flo), hi.alias(fhi)).unique()
+        rows = (
+            frames.with_columns(pl.int_ranges(pl.col(flo), pl.col(fhi) + 1).alias(at))
+            .explode(at)
+            .join(self.lf.select(self.g.alias(at), v.alias(name)), on=at)
+        )
+        if m.fn == "concat":
+            # The frame's list in its order, as `Measure.result` reads a group's.
+            lst = pl.col(name)
+            nat = NativeAgg({name: pl.col(name).sort_by(at).drop_nulls()},
+                            pl.when(lst.list.len() > 0).then(lst.list.join(m.sep)))  # fmt: skip
+        else:
+            nat = m.native(name)
+            assert nat is not None, m.fn
+        grouped = rows.group_by(flo, fhi).agg([e.alias(k) for k, e in nat.aggs.items()])
+        self.lf = self.lf.join(
+            grouped, left_on=[lo, hi], right_on=[flo, fhi], how="left", maintain_order="left"
+        )
+        self.temps += list(nat.aggs)
+        self.issues += [issue(c, kind, msg) for c, kind, msg in nat.flags]
+        (r,) = self.put(nat.result)
+        return r
+
     def dtype_of(self, x: pl.Expr) -> DType:
         return self.lf.select(x).collect_schema().dtypes()[0]
 
@@ -2763,14 +2862,28 @@ class Windows:
             odd = self.total((x.is_infinite() | x.is_nan()).fill_null(False).cast(pl.Int64), fr)
             self.issues.append(issue(some & (odd == 0) & s.is_infinite(), InfiniteAggregate,
                                      f"{f.agg} overflows to infinity"))  # fmt: skip
-            # Polars returns a one-row frame's `-0.0` as its sum, where the reference's
-            # correctly rounded sum of an exact zero is `0.0` (ruling 285, #2587): one
-            # zero, as the grouped `float_sum` (`Shim.one_zero`).
-            return pl.when(some).then(shims.one_zero(s if f.agg == "fsum" else s / n))
+            # A one-row frame's `-0.0` is its sum, a member of the class of the
+            # reference's `0.0` (polars-sum-negative-zero, D47 rule 1).
+            return pl.when(some).then(s if f.agg == "fsum" else s / n)
+        if f.agg in _WINDOW_VARS or f.agg == "concat":
+            # A frame that grows with its partition holds quadratically many
+            # values: for a variance, against one value per row; for
+            # `STRING_AGG`, 14 times its output at 10⁴ rows (DuckDB's peak is 6).
+            if not self.linear(fr):
+                name = "string_agg" if f.agg == "concat" else f.agg
+                raise Unsupported(
+                    f"{name} over a frame that grows with its partition (an unbounded end, "
+                    "or RANGE offsets) is not supported on Polars: write a ROWS frame with "
+                    "an offset at both ends, or one over the whole partition"
+                )
+            x = v if f.agg == "concat" else v.cast(pl.Float64)
+            m = Measure(f.agg, Val(x, pl.String if f.agg == "concat" else pl.Float64), False,
+                        None, sep=f.sep)  # fmt: skip
+            return self.framewise(x, fr, m)
         if f.agg in ("fmin", "fmax"):
-            # By the codes' order: NaN above every double, and one zero.
+            # By the codes' order: NaN above every double; of two zeros, either.
             nan = self.total(v.is_nan().fill_null(False).cast(pl.Int64), fr)
-            r = self.fold(canon(v).fill_nan(None), fr, f.agg[1:])
+            r = self.fold(v.fill_nan(None), fr, f.agg[1:])
             if f.agg == "fmin":
                 return pl.when(some).then(pl.when(r.is_null()).then(math.nan).otherwise(r))
             return pl.when(some).then(pl.when(nan > 0).then(math.nan).otherwise(r))
@@ -3089,6 +3202,33 @@ class Translator:
             n = int_arg(args[1], "NTH_VALUE's n") if name == "nth_value" else 0
             idx = ex.field(args[0]["selection"])
             return WindowSpec(name, materialize(c.dtype), col=idx, n=n, frame=frame)
+        if name in ("variance", "std_dev") and len(args) == 1:
+            # `varOf` over the frame (#54, D30), integers converted to double.
+            a = args[0]
+            sel = a["cast"]["input"] if "cast" in a else a
+            if "selection" not in sel or dtypes[ex.field(sel["selection"])] not in (
+                pl.Float64,
+                pl.Int64,
+            ):
+                raise Unsupported(f"{name} over a window takes a double or integer column")
+            pop = any(
+                o.get("name") == "distribution" and o.get("preference", [None])[0] == "POPULATION"
+                for o in w.get("options", [])
+            )
+            fn = ("var" if name == "variance" else "std") + ("_pop" if pop else "_samp")
+            return WindowSpec(
+                "agg", pl.Float64, agg=fn, col=ex.field(sel["selection"]), frame=frame
+            )
+        if name == "string_agg" and len(args) == 2:
+            # A constant separator (`Parse.parseMeasure`, #55), the frame in the
+            # window's order.
+            sep = args[1].get("literal", {}).get("string")
+            if sep is None or "selection" not in args[0]:
+                raise Unsupported(
+                    "string_agg over a window takes a column and a constant separator"
+                )
+            idx = ex.field(args[0]["selection"])
+            return WindowSpec("agg", pl.String, agg="concat", col=idx, frame=frame, sep=sep)
         if name in ("count", "sum", "avg", "min", "max") and len(args) <= 1:
             if not args:
                 return WindowSpec("agg", pl.Int64, agg="count", col=None, frame=frame)
@@ -3183,14 +3323,7 @@ class Translator:
         multiset = not self.sequence
         lf = lf.with_columns(
             [ordered(g.expr, g.dtype).alias(k) for g, k in zip(groups, keys, strict=True)]
-            + (
-                []
-                if multiset
-                else [
-                    (canon(g.expr) if g.dtype == pl.Float64 else g.expr).alias(f"__sv_v{k}")
-                    for k, g in enumerate(groups)
-                ]
-            )
+            + ([] if multiset else [g.expr.alias(f"__sv_v{k}") for k, g in enumerate(groups)])
             + [m.values.alias(f"__sv_m{j}") for j, m in enumerate(ms)]
             + [
                 ordered(key.expr, key.dtype).alias(f"__sv_m{j}_k{i}")

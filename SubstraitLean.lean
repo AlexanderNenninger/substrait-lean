@@ -65,7 +65,6 @@ import Sverify.Analysis.Knowledge
 import Sverify.Analysis.Choices
 import Sverify.Analysis.ChoicesSound
 import Sverify.DuckDB.SQL
-import Sverify.DuckDB.LiftHint
 import Sverify.DuckDB.LiftCache
 import Sverify.DuckDB.LiftSearch
 import Sverify.DuckDB.Lift
@@ -103,6 +102,7 @@ import Sverify.Spark.Shims
 import Sverify.Spark.Profile
 import Sverify.Spark.Tables
 import Sverify.Spark.Engine
+import Sverify.Spark.Lift
 import Sverify.Substrait.Profile
 import Sverify.Engines.Transfer
 import SubstraitLean.Obligations

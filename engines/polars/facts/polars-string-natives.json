@@ -22,7 +22,10 @@
       "streaming"
     ]
   },
-  "description": "Polars has no `ascii` or `repeat` and reverses grapheme clusters (polars-string-functions-missing, polars-reverse), but these expressions give the reference's values. `str.replace_all(p, r, literal=True)` with a literal `p` replaces every occurrence as Python's `str.replace` does: the empty pattern matches at every character boundary (`-a-b-c-`), and `r` is taken literally (`\\1` stays). `str.split(\"\")` splits into code points (`split_chars`), so `list.reverse` and `list.join(\"\")` reverse by code point. `str.slice(0, 1).str.encode(\"hex\").str.to_integer(base=16)` is the first character's UTF-8 bytes as an integer, NULL for `''`, which decodes exactly to its code point. `repeat_by(n).list.join(\"\")` is `s` repeated `n` times, `''` for `n` = 0, but `''` (not NULL) for a NULL `s`. A pattern per row is refused: `replace_all` with a column pattern raises `ComputeError: dynamic pattern length in 'str.replace' expressions is not supported yet` (a six-row frame once did not raise; 20,000 rows did, on both engines).",
+  "description": [
+    "Polars has no `ascii` or `repeat` and reverses grapheme clusters (polars-string-functions-missing, polars-reverse), but these expressions give the reference's values. `str.replace_all(p, r, literal=True)` with a literal `p` replaces every occurrence as Python's `str.replace` does: the empty pattern matches at every character boundary (`-a-b-c-`), and `r` is taken literally (`\\1` stays). `str.split(\"\")` splits into code points (`split_chars`), so `list.reverse` and `list.join(\"\")` reverse by code point. `str.slice(0, 1).str.encode(\"hex\").str.to_integer(base=16)` is the first character's UTF-8 bytes as an integer, NULL for `''`, which decodes exactly to its code point. `repeat_by(n).list.join(\"\")` is `s` repeated `n` times, `''` for `n` = 0, but `''` (not NULL) for a NULL `s`. A pattern per row is refused: `replace_all` with a column pattern raises `ComputeError: dynamic pattern length in 'str.replace' expressions is not supported yet` (a six-row frame once did not raise; 20,000 rows did, on both engines).",
+    "Rendering of `replace` (#2824 P6, ruling 314): `str.replace_all(p, r, literal=True)` with the constant pattern; the empty pattern, which Polars matches at every character boundary, is folded to the string (D44); NULL text gives NULL. The reference's value for the empty, one-letter, two-letter, absent and multibyte patterns and the empty, one-letter and `$1` replacements."
+  ],
   "reference": "`Text.replace` is `str.replace` for a non-empty pattern (an empty one matches nowhere, D44: the plan folds it to `s`, a constant fold and not a shim, so this fact's empty-pattern row is not used), `Text.reverse` reverses the code points, `Text.ascii` is the first code point (0 for `''`), `Text.repeatStr` repeats `n` times (`''` for `n` ≤ 0); NULL in, NULL out.",
   "status": "no-finding",
   "evidence": "probe",
@@ -74,6 +77,16 @@
         }
       ],
       "notes": "Read at tag py-2.1.0 (commit 7f902bd3)."
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "Claude session for #2824 (Polars R3, ruling 314), Polars 2.1.0 against Rel.eval",
+      "evidence": [
+        {
+          "test": "engines/polars/tests/test_polars_renderings.py::test_p6_replace"
+        }
+      ]
     }
   ]
 }

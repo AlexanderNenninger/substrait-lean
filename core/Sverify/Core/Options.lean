@@ -69,7 +69,7 @@ def options : List OptionSpec := [
   { id := "nan_creation", substrait := none, core := ["NAN", "ERROR"],
     extra := [("NAN", "duckdb-R15-double-arith")] },
   { id := "zero_sign", substrait := none, core := ["IEEE", "ONE_ZERO"],
-    extra := [("IEEE", "polars-zero-sign-streaming")] },
+    extra := [("IEEE", "spark-zero-sign")] },
   -- Which zero a zero result is: IEEE's `-0.0`, or `POSITIVE`'s `+0.0`. At `round`
   -- and `ceil`, a negative value that rounds to zero (`round(-0.4)`; Spark's `round`
   -- goes through a decimal); at `atan2`, a zero `y` (`atan2(-0.0, 1)`; Spark adds

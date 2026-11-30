@@ -8,10 +8,12 @@
   "title": "Spark: `=` and `<>` bind looser than `<` and `>`, so `a = b < c` parses as `a = (b < c)`",
   "summary": "Spark gives `=`, `==`, `<>`, `!=`, `<`, `<=`, `>` and `>=` one precedence level, evaluated left to right (sql-ref-operators.md). SQLGlot's Spark dialect keeps the base parser's two levels, equality below comparison, so `a = b < c` parses as `a = (b < c)` and `a <> b < c` as `a <> (b < c)`, while `a < b = c` is `(a < b) = c`. Spark returns false for `false = true < false`; the tree SQLGlot builds evaluates to true, and it writes the expression back without parentheses, so a transpile to a dialect that follows the tree changes the result.",
   "repro": "```python\nimport sqlglot\nsqlglot.parse_one('SELECT false = true < false', read='spark').expressions[0]\n# EQ(this=Boolean(False), expression=LT(Boolean(True), Boolean(False)))\n```\nSpark 4.3.0: `SELECT false = true < false, (false = true) < false, false = (true < false)` gives `false, false, true`.",
-  "handling": "None. sverify reads Spark SQL through SQLGlot only in the replay of Spark's own tests (`sverify_dev.spark_replay`); a replayed query that chains the two levels would be read with this tree.",
+  "handling": "Spark's lift refuses `a = b < c` and `a <> b < c`, an equality whose right operand is an unparenthesised order comparison (`_comparison_chain` in `sverify_spark.sql`), naming SG-18; `a < b = c` and parenthesised chains read alike in both. The replay of Spark's own tests (`sverify_dev.spark_replay`) reads through the same lift.",
   "found_by": "the upstream-bug sweep of 2026-11-29: a Spark probe of comparison chains",
   "issues": [],
   "files": [
+    "engines/spark/tests/test_sql_lift_spark.py",
+    "engines/spark/src/sverify_spark/sql.py",
     "python/tools/sverify_dev/spark_replay.py"
   ],
   "checked": [

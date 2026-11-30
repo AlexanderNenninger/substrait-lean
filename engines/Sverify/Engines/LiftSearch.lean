@@ -2,6 +2,7 @@ import Lean
 import Sverify.Frontend.Parse
 import Sverify.Frontend.SubstraitJson
 import Sverify.Engines.LoweringSearch
+import Sverify.Engines.LiftHint
 
 /-!
 # The lift generator, for any SQL surface (#866)
@@ -361,11 +362,61 @@ def parseAgg (g : Agg) (ms : List Json) (fin : Json) (kinds : List Kind) :
 
 end LiftSurface
 
+/-! ## The exported tables (`substrait-check --lift-table`) -/
+
+section
+open Lean (Json toJson)
+
+variable {Fn Ty Agg Sem : Type} {L : LiftSurface Fn Ty Agg Sem} {boxes : Boxes.Ambient} {s : Sem}
+
+/-- A table's rows of `substrait-check --lift-table`, under the semantics
+named `sem`. For each function in `fns`, the row has its argument and result
+types and the Substrait expression it lifts to (`template`), over its
+arguments as field references `0`, `1`, … whose `functionReference`s are
+`functionsJson`'s anchors, or why the lift refuses it (`refused`). For each
+aggregate in `aggs`, the row has its entry (`aggregate`, or null). -/
+def LiftSurface.Table.rows (T : L.Table (boxes := boxes) s) (sem : String)
+    (fns : List Fn) (sql : Fn → String) (refused : Fn → Option String)
+    (aggs : List Agg) (aggSql : Agg → String) : List Json × List Json :=
+  let parse (j : String) : Json := (Json.parse j).toOption.getD .null
+  let scalar f :=
+    let how : List (String × Json) := match T.entry f, refused f with
+      | some e, _ => [("template", parse e.json)]
+      | none, some why => [("refused", toJson why)]
+      | none, none => [("template", .null)]
+    Json.mkObj ([("semantics", toJson sem), ("construct", toJson (sql f)),
+      ("args", toJson ((L.args f).map L.substrait)),
+      ("result", toJson (L.substrait (L.result f)))] ++ how)
+  let agg g :=
+    Json.mkObj [("semantics", toJson sem), ("construct", toJson (aggSql g)),
+      ("args", toJson [L.substrait (L.aggArg g)]),
+      ("result", toJson (L.substrait (L.aggResult g))),
+      ("aggregate", match T.agg g with | some e => parse e.json | none => .null)]
+  (fns.map scalar, aggs.map agg)
+
+end
+
+/-- `substrait-check --lift-table`: every surface's rows (`Table.rows`), with
+the function anchors the templates name. -/
+def liftTableJson (rows : List (List Lean.Json × List Lean.Json)) : Lean.Json :=
+  Lean.Json.mkObj [("functions", SubstraitJson.functionsJson),
+    ("lift", Lean.Json.arr (rows.flatMap (·.1)).toArray),
+    ("aggregates", Lean.Json.arr (rows.flatMap (·.2)).toArray)]
+
 namespace LiftGen
 
 open Lean Meta Elab Command Term
 open LoweringSearch (prove simpArgs)
 open SubstraitJson
+
+unsafe def evalHintsImpl (n : Name) : TermElabM (List LiftHint) := do
+  Meta.evalExpr (List LiftHint) (← mkAppM ``List #[Lean.mkConst ``LiftHint]) (Lean.mkConst n)
+/-- The hints of a cache, the constant `n : List LiftHint`. -/
+@[implemented_by evalHintsImpl] opaque evalHints (n : Name) : TermElabM (List LiftHint)
+
+/-- The rows `generate` reads: semantics, construct, template and source. -/
+def hintRows (hints : List LiftHint) : List (String × String × String × String) :=
+  hints.map fun h => (h.semantics, h.construct, h.template, h.source)
 
 /-! ## Turning a template into a Lean term
 
@@ -746,8 +797,11 @@ def generate (short : Name) (sStx : Term) (extra : Array Name)
       | .error _ => `(none)
     let pats ← k.args.mapM fun a => `($(mkIdent a):ident)
     `(Lean.Parser.Term.matchAltExpr| | $(mkIdent k.ctor) $pats* => $rhs)
+  -- A surface with no aggregates (Spark's first slice): `nomatch`.
+  let aggFn ← if aggAlts.isEmpty then `(fun g => nomatch g)
+    else `(fun g => match g with $aggAlts:matchAlt*)
   elabCommand (← `(def $(mkIdent short) : $(mkIdent S.tableName) $sStx :=
-    ⟨fun f => match f with $alts:matchAlt*, fun g => match g with $aggAlts:matchAlt*⟩))
+    ⟨fun f => match f with $alts:matchAlt*, $aggFn⟩))
   let summary : List (String × Except String String × Nat) :=
     results.map (fun ((_, f, r, ms) : LoweringSearch.Construct × Fn × Except String String × Nat) =>
       (S.fnSql f, r, ms)) ++
@@ -808,7 +862,8 @@ def generate (short : Name) (sStx : Term) (extra : Array Name)
   let table :=
     header (base ++ areas.map modOf) s!"{tbl}: the table" ++
     s!"def {tbl} : {S.tableName} ({sSrc}) :=\n  ⟨fun f => match f with\n{alts},\n" ++
-    s!"   fun g => match g with\n{aggAlts}⟩\n\n" ++
+    (if aggResults.isEmpty then "   fun g => nomatch g⟩\n\n"
+      else s!"   fun g => match g with\n{aggAlts}⟩\n\n") ++
     s!"/-- How each function lifts (`--lift-table`, the cache). -/\n" ++
     s!"def {tbl}.coverage : List (String × String × Nat) := [\n{",\n".intercalate covRows}]\n\n" ++
     s!"theorem {tbl}.total :\n    ∀ f, ({S.refusedName} ({sSrc}) f).isNone → (({tbl}).entry f).isSome :=\n" ++

@@ -117,9 +117,10 @@ def test_the_guards_still_raise_on_a_negative_zero(label: str, expr, want: str) 
         on_duckdb(sql, [(0, 0.0)])
 
 
-def test_round_and_ceil_print_the_proved_template() -> None:
-    """`round(x)` of a negative value that rounds to zero is the reference's
-    `+0.0`, and of `-0.0` itself `-0.0` (`FloatCode.round_negZero`)."""
+def test_round_and_ceil_print_duckdbs_own() -> None:
+    """`round(x)` of a negative value that rounds to zero is IEEE's `-0.0`, the
+    reference's (D75), and of `-0.0` itself `-0.0` (`FloatCode.round_negZero`):
+    the writer prints DuckDB's own `ROUND`, with no template."""
     rows = [(0, -0.4), (1, NEG_ZERO), (2, 0.0), (3, 2.5), (4, -2.5)]
     for expr in (
         T.select(T.k, v=X.round()),
@@ -127,8 +128,10 @@ def test_round_and_ceil_print_the_proved_template() -> None:
         T.select(T.k, v=X.round(2)),
     ):
         assert written(expr, rows) == model(expr, rows)
+    # No zero-sign template (`CASE WHEN x < 0 AND ROUND(x) = 0 THEN 0.0 …`): Ibis's
+    # `round()` is a BIGINT, whose cast keeps its own truncation `CASE` (duckdb-R9).
     sql = to_sql(written_plan(json.dumps(to_substrait(T.select(T.k, v=X.round())))), "duckdb")
-    assert "CASE WHEN" in sql and "ROUND(" in sql and "+ CAST" not in sql
+    assert "ROUND(" in sql and "THEN CAST('0' AS DOUBLE)" not in sql
 
 
 # A stored `-0.0` reaches the model: the plan's literal keeps the sign.
@@ -165,21 +168,20 @@ def test_the_zeros_are_one_key_at_the_identity_boundaries() -> None:
 
 
 @pytest.mark.parametrize("order", [[0, 1, 2], [2, 1, 0], [1, 2, 0]])
-def test_the_representative_of_a_zero_class_is_canonical_whatever_the_row_order(order) -> None:
-    """D31 leaves the zero of a `MIN`, `MAX`, group key or `DISTINCT` row open
-    (a member of the class, or its canonical value): DuckDB's pick depends on
-    row order, so the writer prints the class's canonical `+0.0` and a rerun
-    gives the same sign (`Dialect.zero_rep`)."""
+def test_the_representative_of_a_zero_class_is_a_member_whatever_the_row_order(order) -> None:
+    """D31 leaves the zero of a `MIN`, `MAX`, group key or `DISTINCT` row open:
+    DuckDB's pick depends on row order, and the written plan gives it, a member of
+    the class (D47 rule 1, as amended; ruling 301)."""
     base = [(0, NEG_ZERO), (1, 0.0), (2, NEG_ZERO)]
     rows = [base[i] for i in order]
     for agg in (X.min(), X.max()):
         expr = T.aggregate(v=agg).mutate(k=ibis.literal(0)).select("k", "v")
-        assert written(expr, rows) == [(0, (0.0, 1.0))]
-        assert model(expr, rows)[0][1][0] == 0.0  # either member of the class
+        assert [(k, v[0]) for k, v in written(expr, rows)] == [(0, 0.0)]
+        assert model(expr, rows)[0][1][0] == 0.0
     keys = T.group_by("x").aggregate(n=T.k.count()).select(k=_.n, v=_.x)
-    assert written(keys, rows) == [(3, (0.0, 1.0))]
+    assert [(k, v[0]) for k, v in written(keys, rows)] == [(3, 0.0)]
     distinct = T.select(T.k * 0, v=X).distinct()
-    assert written(distinct, rows) == [(0, (0.0, 1.0))]
+    assert [(k, v[0]) for k, v in written(distinct, rows)] == [(0, 0.0)]
 
 
 @pytest.mark.parametrize("pair", [(NEG_ZERO, 0.0), (0.0, NEG_ZERO)])
@@ -223,9 +225,9 @@ def test_quantiles_and_median_of_mixed_zeros_are_the_canonical_zero(order, threa
 
 @pytest.mark.parametrize("threads", [1, 4])
 @pytest.mark.parametrize("order", [[0, 1, 2, 3], [1, 0, 3, 2], [3, 2, 1, 0], [2, 0, 3, 1]])
-def test_a_grouped_quantile_disc_of_mixed_zeros_is_the_canonical_zero(order, threads) -> None:
-    """`quantile_disc` of equal zeros picks one by row order and threads (D45); the
-    writer prints the canonical `+0.0`."""
+def test_a_grouped_quantile_disc_of_mixed_zeros_is_a_zero(order, threads) -> None:
+    """`quantile_disc` of equal zeros picks one by row order and threads (D45), a
+    member of the class."""
     from sverify.engine import connect, plan_json
 
     base = [(0, NEG_ZERO), (0, 0.0), (1, NEG_ZERO), (1, 0.0)]
@@ -239,8 +241,8 @@ def test_a_grouped_quantile_disc_of_mixed_zeros_is_the_canonical_zero(order, thr
         db.execute(f"SET threads = {threads}")
         db.execute("CREATE TABLE t(k BIGINT, x DOUBLE)")
         db.executemany("INSERT INTO t VALUES (?, ?)", rows)
-        got = sorted((k, signed(v)) for k, v in db.execute(sql).fetchall())
-        assert got == [(0, (0.0, 1.0)), (1, (0.0, 1.0))], q
+        got = sorted((k, v) for k, v in db.execute(sql).fetchall())
+        assert got == [(0, 0.0), (1, 0.0)], q
         # The model returns one member of the class (D45); the zeros are equal.
         model_rows = lean_values(json.dumps(inline_tables(json.loads(plan), {"t": rows})))
         assert sorted((k, v) for k, v in model_rows) == [(0, 0.0), (1, 0.0)], q
@@ -248,9 +250,8 @@ def test_a_grouped_quantile_disc_of_mixed_zeros_is_the_canonical_zero(order, thr
 
 @pytest.mark.parametrize("threads", [1, 4])
 @pytest.mark.parametrize("order", [[0, 1, 2, 3], [1, 0, 3, 2], [3, 2, 1, 0], [2, 0, 3, 1]])
-def test_a_framed_min_and_max_of_mixed_zeros_print_the_canonical_zero(order, threads) -> None:
-    """DuckDB keeps the zero it read last in a frame; the writer prints `+0.0`. The
-    model's frames are compared after the windows PR of D45; this is the engine's side."""
+def test_a_framed_min_and_max_of_mixed_zeros_are_a_zero(order, threads) -> None:
+    """DuckDB keeps the zero it read last in a frame, a member of the class."""
     base = [(0, NEG_ZERO), (1, 0.0), (2, NEG_ZERO), (3, 0.0)]
     rows = [base[i] for i in order]
     w = ibis.window(order_by=T.k, preceding=1, following=0)
@@ -261,5 +262,5 @@ def test_a_framed_min_and_max_of_mixed_zeros_print_the_canonical_zero(order, thr
         db.execute(f"SET threads = {threads}")
         db.execute("CREATE TABLE t(k BIGINT, x DOUBLE)")
         db.executemany("INSERT INTO t VALUES (?, ?)", rows)
-        got = sorted((k, signed(v)) for k, v in db.execute(sql).fetchall())
-        assert got == [(k, (0.0, 1.0)) for k in range(4)], agg
+        got = sorted(db.execute(sql).fetchall())
+        assert got == [(k, 0.0) for k in range(4)], agg
