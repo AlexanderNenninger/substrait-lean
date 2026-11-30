@@ -540,7 +540,7 @@ def print_static(
             "  none: the checklist may miss this (python -m sverify_dev.facts --coverage <engine>)"
         )
 
-    print("\n== upstream ledger (upstream/bugs; ST-* with kind spec-gap)")
+    print("\n== upstream ledger (docs/upstream/bugs; ST-* with kind spec-gap)")
     ids = {d["id"] for _, d in hits}
     for d in ledger_entries(ids, {f.lower() for f in fns}, words):
         kind = d.get("kind", "bug")

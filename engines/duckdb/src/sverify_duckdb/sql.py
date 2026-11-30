@@ -40,7 +40,7 @@ def _check_numbers(query: str, tokens: Sequence[Any]) -> None:
 def _check_regex_operators(query: str, tokens: Sequence[Any]) -> None:
     """Refuse `s ~ p` and `s !~ p`: DuckDB's `~` matches anywhere in `s`
     (`regexp_matches`), but SQLGlot reads it as `regexp_full_match`, so the
-    tree cannot tell them apart (upstream/bugs/SG-10.json). A `~` before an
+    tree cannot tell them apart (docs/upstream/bugs/SG-10.json). A `~` before an
     operand is the bitwise not."""
     from sqlglot.tokens import TokenType
 
