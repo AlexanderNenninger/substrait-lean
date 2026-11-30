@@ -1,0 +1,14 @@
+{
+  "id": "F319",
+  "date": "2026-11-30",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "The continuous quantile's correction on Spark and Polars (#2863) takes R2 for 1.0, a named exception under D77's renderings clause: trusted that the writer's neighbours are the non-NULL values at 0-based ranks floor((n-1)q) and ceil((n-1)q) in the reference's order; proved that, given those, the written value is reference-allowed (Shim.quant_diff_guard). Its rows stop claiming a proof, a differential test runs per engine, and a core aggregate for the neighbours' ranks waits until after 1.0.",
+  "issues": [
+    2824,
+    2540
+  ],
+  "source": "fable-ruling-319-quantile-cont-r2.md",
+  "note": "Amends ruling 312's R1 list for this one item; F3, S5, S6 and P9 stay R1. No D-number."
+}
