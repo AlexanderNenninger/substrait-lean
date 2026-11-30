@@ -219,7 +219,7 @@ class Source(Pipeable, ABC):
     _declared: pa.Schema | None = None
     _state: _State | None = None
     _base: int = 0
-    _vouches = "its deletes found against the table it holds"
+    _vouches: str | None = "its deletes found against the table it holds"
     """A pipeline reads the source's table in place, at the version it
     consumed (ruling 333): `_take` diffs a snapshot against the table it
     holds, and checks a change batch's deletes against it (`_changed`)."""

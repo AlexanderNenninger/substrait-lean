@@ -706,7 +706,7 @@ class StaticSource(Pipeable):
             `"quarantine"`, `"hold"`, or None (`"error"`).
     """
 
-    _vouches = "its deletes checked by {name}.apply"
+    _vouches: str | None = "its deletes checked by {name}.apply"
     """A pipeline reads the table in place, at the version it consumed
     (ruling 328): `apply` checks each delete against the table it holds, and
     after `replace` the refresh diffs against the version the pipeline holds.

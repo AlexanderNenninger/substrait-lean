@@ -199,7 +199,7 @@ class FlightSource(Source):
             return self._st().table.schema.empty_table()
         return self._fit(pa.Table.from_batches(list(self._held.values())))
 
-    _vouches = "its deletes the batches it held and the log dropped"
+    _vouches: str | None = "its deletes the batches it held and the log dropped"
 
     def _changed(self, table: pa.Table, inserts: pa.Table, deletes: pa.Table) -> pa.Table:
         """The batches held. Nothing needs matching: `read`'s deletes are

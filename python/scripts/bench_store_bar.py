@@ -144,8 +144,15 @@ def case(name: str, engine: str, n: int, sized: bool, source: str, out: mp.Queue
         cdf = {"delta.enableChangeDataFeed": "true"}
         write_deltalake(lake, orders(k, 0), configuration=cdf)
         src = DeltaSource(lake, name="orders")
+
+        def insert(batch: pa.Table) -> None:
+            write_deltalake(lake, batch, mode="append")
     else:
-        src = StaticSource(orders(k, 0), name="orders")
+        static = src = StaticSource(orders(k, 0), name="orders")
+
+        def insert(batch: pa.Table) -> None:
+            static.apply(Changes(inserts=batch))
+
     sources = [src]
     transform = PIPELINES[name]
     if name == "join":
@@ -163,10 +170,7 @@ def case(name: str, engine: str, n: int, sized: bool, source: str, out: mp.Queue
             batch = orders(k, i * k)
             if sized:
                 data += parquet_bytes(batch)
-            if source == "delta":
-                write_deltalake(lake, batch, mode="append")
-            else:
-                src.apply(Changes(inserts=batch))
+            insert(batch)
             del batch
         t = time.perf_counter()
         node.refresh(engine=engine)
