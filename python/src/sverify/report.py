@@ -31,7 +31,7 @@ from ibis.common.deferred import Deferred
 
 from sverify import _decimals, _duckdb, _engines, _hooks
 from sverify import observation as _observation
-from sverify._checker import decode_double
+from sverify._checker import decode_double, run_checker
 from sverify._dialect import DialectDifference
 from sverify._run_schema import declared_columns, int_range, null_message, range_message
 from sverify._run_schema import problems as schema_problems
@@ -52,6 +52,7 @@ from sverify.observation import Lenses
 from sverify.routes import RouteError
 
 if TYPE_CHECKING:
+    from sverify._margin_input import Shared
     from sverify.profiles import Finite
     from sverify.routes import Route, RouteKind
 from sverify.conditions import (
@@ -155,6 +156,9 @@ class Meaning:
     open: tuple[str, ...]
     """The options where the profile allows more and no reason applies: each
     leaves the postconditions unproved under the profile."""
+    _any_value: tuple[str, ...] = field(default=(), repr=False)
+    """The open options whose every call is any value under the profile (ruling 295 W)."""
+    _any_value_label: str = field(default="", repr=False)
 
     @classmethod
     def _from_json(cls, j: Mapping[str, Any] | None) -> Meaning | None:
@@ -167,12 +171,16 @@ class Meaning:
             and all(e.get("proved", False) for e in j.get("ensures") or []),
             bases={o["option"]: o["basis"] for o in opts if o.get("basis")},
             open=tuple(dict.fromkeys(o["option"] for o in opts if not o.get("basis"))),
+            _any_value=tuple(dict.fromkeys(o["option"] for o in opts if o.get("open_scope"))),
+            _any_value_label=next((o["open_scope"] for o in opts if o.get("open_scope")), ""),
         )
 
     def line(self, portable: bool) -> str:
         """The verdict in one line, beside the portable route's (`portable`)."""
         if not self.proved:
             why = f": {', '.join(self.open)} allow more" if self.open else ""
+            if self._any_value:
+                why += f"; at {', '.join(self._any_value)}, {self._any_value_label}"
             return f"under {self.profile}'s own profile: not proved{why}"
         if portable:
             return f"under {self.profile}'s own profile: proved"
@@ -980,9 +988,11 @@ class Report:
             optimize: Write the plan the checker rewrote with the facts of
                 the preconditions (`docs/optimizations.md`, "The gate"), where
                 it gave one. It gives the plan's rows only on data that meets
-                the preconditions, which nothing checks for this SQL, so pass
-                it only for data you know meets them. Default False: the plan
-                as written. The name is provisional (#1787).
+                the preconditions it reads, which nothing checks for this SQL,
+                so pass it only for data you know meets them. The SQL then
+                starts with a comment naming each of them in the terms of
+                `requires`, and has none where the rewrite reads none. Default
+                False: the plan as written. The name is provisional (#1787).
 
         Returns:
             One SQL query, reading the plan's tables by the names it was
@@ -1006,6 +1016,7 @@ class Report:
             print(report.to_sql("snowflake"))
             ```
         """
+        from sverify.engine import writer_plan
         from sverify.sql import to_sql
 
         if self.internal_plan is None:
@@ -1013,13 +1024,70 @@ class Report:
         d, finite = self._sql_route(dialect)
         # The SQL runs on data nothing here checks, so it is the plan as
         # written: the rewrite rests on the preconditions (ruling 150, C1).
-        return to_sql(
-            self._plan_to_run("translated", checked=optimize, engine="to_sql"),
-            d,
-            deterministic=self._exact,
-            finite=finite,
-            rows=self._rows,
-        )
+        plan = self._plan_to_run("translated", checked=optimize, engine="to_sql")
+        # The checker wrote the plan with its sorts stated; a dialect that takes the
+        # engine plan gets the shims where its table opens one (#2902).
+        written = writer_plan(plan, d, stated=True)
+        sql = to_sql(written, d, deterministic=self._exact, finite=finite, rows=self._rows)
+        reads = self._rewrite_reads() if plan != written_plan(self.internal_plan) else []
+        if not reads:
+            return sql
+        # The rewrite is right only on data that meets these, which nothing
+        # checks for this SQL: it says so first (ruling 322).
+        head = ["-- sverify rewrote this query; it gives the plan's rows on data that meets:"]
+        return "\n".join([*head, *(f"--   {r}" for r in reads), sql])
+
+    def _rewrite_reads(self) -> list[str]:
+        """The preconditions the checker's rewrite (`_run_plan`) reads, as
+        `table: label`. Each entry of the request is dropped in turn, and one
+        the checker gives the same plan to run without stays dropped, so the
+        rest suffice for the rewrite (ruling 322). One checker call per entry,
+        each memoized."""
+        req = self._contract or {}
+        labels = req.get("labels")
+        if self._run_plan is None or not labels:
+            return []
+        base = {k: v for k, v in req.items() if k != "labels"}
+        entries: list[tuple[tuple, list[str]]] = [
+            (("requires", i), [lab]) for i, lab in enumerate(labels["requires"])
+        ]
+        for kind in ("keys", "references", "rows_per", "ranges"):
+            for t, es in (base.get(kind) or {}).items():
+                labs = labels[kind].get(t, [])
+                entries += [((kind, t, j), [labs[j]]) for j in range(min(len(es), len(labs)))]
+        for kind in ("max_rows", "text"):
+            for t, v in (base.get(kind) or {}).items():
+                if v and labels[kind].get(t):
+                    entries.append(((kind, t), labels[kind][t]))
+
+        def without(dropped: set[tuple]) -> dict:
+            r = dict(base)
+            r["requires"] = [
+                p for i, p in enumerate(base["requires"]) if ("requires", i) not in dropped
+            ]
+            for kind in ("keys", "references", "rows_per", "ranges"):
+                r[kind] = {
+                    t: [e for j, e in enumerate(es) if (kind, t, j) not in dropped]
+                    for t, es in (base.get(kind) or {}).items()
+                }
+            for kind in ("max_rows", "text"):
+                r[kind] = {
+                    t: v for t, v in (base.get(kind) or {}).items() if (kind, t) not in dropped
+                }
+            return r
+
+        def plan_without(dropped: set[tuple]) -> Any:
+            code, out, _ = run_checker(("--contract",), json.dumps(without(dropped)))
+            return json.loads(out).get("run_plan") if code in (0, 4) else None
+
+        dropped: set[tuple] = set()
+        reads: list[str] = []
+        for key, labs in entries:
+            if plan_without(dropped | {key}) == self._run_plan:
+                dropped.add(key)
+            else:
+                reads += labs
+        return list(dict.fromkeys(reads))
 
     @property
     def _rows(self) -> Literal["sequence", "multiset"]:
@@ -1028,7 +1096,12 @@ class Report:
         return "sequence" if self.lenses.rows == "sequence" else "multiset"
 
     def _run_rows(
-        self, target: str, *, checked: bool, reproducible: Lenses | None
+        self,
+        target: str,
+        *,
+        checked: bool,
+        reproducible: Lenses | None,
+        shared: Shared | None = None,
     ) -> tuple[Literal["multiset"] | None, str | None]:
         """What a run on `target` hands a runner that numbers the rows to keep
         Lean's order (`ProfilePlugin.rows`), and why it keeps the numbering
@@ -1045,7 +1118,9 @@ class Report:
         - A margin check that reads open choices (`_margin_choices`) is a
           statement of its own over the rows below the sum, so it can't read the
           run's choices: the numbering stays for that run, and the second value
-          says why for the route's warnings.
+          says why for the route's warnings. Where the check and the run read
+          that input from one table (`shared`, `_share_margins`), they read one
+          choice, and the numbering goes.
 
         Returns:
             `"multiset"` to leave the numbering out, None for the runner's own
@@ -1055,31 +1130,97 @@ class Report:
         )
         if sequence:
             return ("multiset" if checked and self._sequence_determined else None), None
-        if choices := self._margin_choices(target):
+        if choices := self._margin_choices(target, shared):
             return None, (
                 f"the rows keep Lean's order: the margin check evaluates {choices} "
                 "in a statement of its own, which reads the run's choices only so"
             )
         return "multiset", None
 
-    def _margin_choices(self, target: str) -> str:
+    def _margin_choices(self, target: str, shared: Shared | None = None) -> str:
         """The open choices (`open_choices`: a `LIMIT` or a window over ties)
         below the sums of the margin checks that run on `target`, in words, or
-        `""`. A deterministic report has none: its choices give one result."""
+        `""`; not those of a check that reads its input from the run's table
+        (`shared`). A deterministic report has none: its choices give one result."""
+        found = {
+            c
+            for chk, choices in self._open_margin_checks(target)
+            if shared is None or shared.check(chk) is None
+            for c in choices
+        }
+        return " and ".join(sorted(found))
+
+    def _open_margin_checks(self, target: str) -> list[tuple[dict[str, Any], list[str]]]:
+        """The margin checks that run on `target` with open choices below their
+        sums (`open_choices`), each with them; none for a deterministic report."""
         from sverify.sql import parse_plan
         from sverify.sql.core import open_choices
 
         if self.deterministic:
-            return ""
-        found = {
-            c
-            for chk in self._margin_checks
-            if (chk.get("engines") or {}).get(target) is not None
-            for c in open_choices(
-                parse_plan(json.loads(written_plan(json.dumps(chk["plan"])))).root
+            return []
+        out = []
+        for chk in self._margin_checks:
+            if (chk.get("engines") or {}).get(target) is None:
+                continue
+            root = parse_plan(json.loads(written_plan(json.dumps(chk["plan"])))).root
+            if choices := open_choices(root):
+                out.append((chk, choices))
+        return out
+
+    def _share_margins(
+        self,
+        con: Connection,
+        engine: Any,
+        target: str,
+        plan: str,
+        reproducible: Lenses | None,
+        streaming: str,
+        finite: Finite,
+    ) -> Shared | None:
+        """The inputs of the margin checks over open choices (`_open_margin_checks`)
+        run once into tables, which the checks and the run read (#2792,
+        `sverify._margin_input`), so the run needs no ordinal for them
+        (`_run_rows`). None where the run keeps the ordinal for its own sake: a
+        `rows="sequence"` lens or `reproducible=`, a runner that numbers no rows,
+        the checker's rewrite or an as-of join's native form (the run's plan is
+        not the plan as written), `streaming="require"` (the run would be two
+        Polars plans), or a check without such an input (a window's, ruling 307)."""
+        from sverify import profiles
+        from sverify._margin_input import share
+        from sverify.sql.core import Unsupported
+
+        plugin = profiles.find(target)
+        if (
+            self._rows == "sequence"
+            or reproducible is not None
+            or streaming == "require"
+            or self._asof_checks
+            or plugin is None
+            or plugin.rows != "sequence"
+            or self.internal_plan is None
+            or plan != written_plan(self.internal_plan)
+        ):
+            return None
+        checks = [chk for chk, _ in self._open_margin_checks(target)]
+        if not checks or (shared := share(plan, checks)) is None:
+            return None
+        try:
+            # An aggregate reads the input, in any order (`Rel.allowed_substRead`).
+            filled = shared.fill(
+                con,
+                lambda p: _run_plan(
+                    con, p, engine, finite=finite, tie_free=self._exact, rows="multiset"
+                ),
             )
-        }
-        return " and ".join(sorted(found))
+        except Unsupported:
+            filled = False
+        except BaseException:
+            shared.drop(con)
+            raise
+        if not filled:
+            shared.drop(con)
+            return None
+        return shared
 
     def _plan_to_run(self, kind: str | None, *, checked: bool, engine: str) -> str:
         """The plan `engine` runs on the route `kind`, as JSON text: the
@@ -1495,8 +1636,6 @@ class Report:
             # `check_requires` says.
             self._check_schema(con, target)
         self._check_asof_pairs(con, engine, skip=self._native_asof(plan, run_engine))
-        if kind != "unverified":
-            self._check_margins(con, engine, target, reproducible is not None)
         plugin = profiles.find(target)
         fallbacks = plugin.fallbacks if plugin is not None else None
         if (
@@ -1526,15 +1665,10 @@ class Report:
         marked = (
             checked and ((self._engines or {}).get(name) or {}).get("marks_theorem") is not None
         )
-        # A runner that numbers the rows to keep Lean's order (`ProfilePlugin.rows`)
-        # leaves the numbering out where the observation doesn't read the order
-        # (`_run_rows`, ruling 300 Q4).
         rows: Literal["multiset"] | None = None
-        if plugin is not None and plugin.rows == "sequence":
-            rows, kept = self._run_rows(str(target), checked=checked, reproducible=reproducible)
-            if kept is not None and chosen is not None:
-                chosen = dataclasses.replace(chosen, warnings=(*chosen.warnings, kept))
-                self.routes[chosen.engine] = chosen
+        # The margin checks' inputs over open choices, each run once into a table
+        # the checks and the run read (`_share_margins`, #2792).
+        shared: Shared | None = None
 
         def recheck(written: str) -> None:
             """The run's checks of the plan it runs, again for the plan as
@@ -1552,6 +1686,12 @@ class Report:
         )
 
         def run_one(plan: str) -> pa.Table:
+            if shared is not None:
+                # Every check kept: the theorems that let a run drop them speak
+                # of the plan as written over its checked tables.
+                return _run_plan(
+                    con, shared.plan, engine, finite=finite, tie_free=self._exact, rows=rows
+                )
             # A plan the table lowers with a one-sided entry (Polars's decimal
             # multiply) keeps its guards (`Engine.PolarsSide`, ruling 282).
             if guard_free and theorem is not None and self._lowered_exactly(plan, name):
@@ -1570,11 +1710,29 @@ class Report:
             )
 
         try:
+            if kind != "unverified":
+                shared = self._share_margins(
+                    con, engine, str(target), plan, reproducible, streaming, finite
+                )
+                self._check_margins(con, engine, target, reproducible is not None, shared)
+            # A runner that numbers the rows to keep Lean's order (`ProfilePlugin.rows`)
+            # leaves the numbering out where the observation doesn't read the order
+            # (`_run_rows`, ruling 300 Q4).
+            if plugin is not None and plugin.rows == "sequence":
+                rows, kept = self._run_rows(
+                    str(target), checked=checked, reproducible=reproducible, shared=shared
+                )
+                if kept is not None and chosen is not None:
+                    chosen = dataclasses.replace(chosen, warnings=(*chosen.warnings, kept))
+                    self.routes[chosen.engine] = chosen
             out = self._with_plan(plan, run_engine, run_one, recheck)
         except Exception as e:
             if (oom := _duckdb.memory_limit_error(e, "run")) is not None:
                 raise oom from e
             raise
+        finally:
+            if shared is not None:
+                shared.drop(con)
         out = self._declared_widths(out)
         if kind == "unverified":
             meta = {**(out.schema.metadata or {}), b"sverify.verified": b"false"}
@@ -1643,7 +1801,12 @@ class Report:
                 raise UnsupportedError(too_many(n, cap))
 
     def _check_margins(
-        self, con: Connection, engine: Any, target: str, deterministic: bool = False
+        self,
+        con: Connection,
+        engine: Any,
+        target: str,
+        deterministic: bool = False,
+        shared: Shared | None = None,
     ) -> int:
         """Run the margin checks of the plan's threshold filters on double
         sums (`Rel.marginCheck`) on `engine`, on the tables of `con`
@@ -1659,7 +1822,8 @@ class Report:
         reads is an Arrow table, a `Resident` table or a `Scan` pinned to a
         version (`_pinned`). Another input warns (`InferredWarning`), and
         refuses the run with `deterministic` (a rerun that must reproduce
-        the result, `reproducible=`).
+        the result, `reproducible=`). A check whose input the run reads from one
+        table with it (`shared`, `_share_margins`) reads that table.
 
         Raises:
             PreconditionError: A check flags a group, and the report was not
@@ -1675,7 +1839,12 @@ class Report:
             if on is None:
                 # Not covered on this engine: its threshold rule refused the route.
                 continue
-            loose = [t for t in read_tables(chk["plan"]) if con.has(t) and not _pinned(con.get(t))]
+            plan = (shared.check(chk) if shared is not None else None) or written_plan(
+                json.dumps(chk["plan"])
+            )
+            loose = [
+                t for t in read_tables(json.loads(plan)) if con.has(t) and not _pinned(con.get(t))
+            ]
             if loose:
                 msg = (
                     f"the margin check and the plan read {', '.join(loose)} twice, and "
@@ -1685,7 +1854,6 @@ class Report:
                 if deterministic:
                     raise PreconditionError(msg)
                 warnings.warn(InferredWarning(msg, self), stacklevel=3)
-            plan = written_plan(json.dumps(chk["plan"]))
             # Where the runner leaves ties and a LIMIT's rows open (`ProfilePlugin.rows`),
             # the check and the run each pick their own: its count says nothing
             # about the run's sums. The ordinal of `rows="sequence"` makes them one,
@@ -1694,7 +1862,7 @@ class Report:
             if (
                 runner is not None
                 and runner.rows == "multiset"
-                and (what := self._margin_choices(target))
+                and (what := self._margin_choices(target, shared))
             ):
                 if self._on_inferred != "warn":
                     raise PreconditionError(

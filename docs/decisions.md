@@ -991,7 +991,7 @@ never narrower; one not pinned down yet is every call.
 
 | Option | Scope |
 |---|---|
-| `overflow` | the exact result is outside the type's range (an integer `SUM` outside 64 bits) |
+| `overflow` | the exact result is outside the type's range: a `SUM` outside its own type (`Measure.sumOk`: 64 bits for integers, its digits for decimals), the other aggregates outside 64 bits |
 | `on_division_by_zero` | the divisor is zero |
 | `division_type` | the operands have opposite signs and the remainder is not zero |
 | `min_mod_neg_one` | `MIN % -1` |
@@ -2226,7 +2226,7 @@ Decided 2026-11-28 and 2026-11-29 (theory advisor, rulings 293, 294 and 297, on 
 for a dialect's SQL text.
 
 An Ibis expression lifts to a plan with this property: wherever the reference gives a value,
-Ibis's DuckDB backend, at the Ibis and DuckDB versions `python/uv.lock` pins, running the same
+Ibis's DuckDB backend, at the Ibis and DuckDB versions `uv.lock` pins, running the same
 expression gives that value, up to the classes D47 leaves open. Where the reference raises, Ibis on DuckDB may give a value. An operation that cannot meet
 this is refused, or is a listed exception that names its decision. A listed exception may also
 be an input where Ibis on DuckDB raises and the reference gives a value:

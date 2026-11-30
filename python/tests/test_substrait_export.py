@@ -709,12 +709,15 @@ SHIMMED = {
 
 
 def _same_rows(got: pa.Table, want: pa.Table) -> bool:
-    """The same rows in any order, NaN equal to NaN, and doubles equal within a
-    relative 1e-12: the class is `observed`, so a consumer's variance may differ
-    in its last bits (D30)."""
+    """The same rows in any order, NaN equal to NaN, the two zeros one, and doubles
+    equal within a relative 1e-12: the class is `observed`, so a consumer's variance
+    may differ in its last bits (D30), and a key's zero is either member (ruling 301):
+    the export's shim writes `+ 0.0`, the verified plan the engine's own."""
 
     def key(r: dict) -> str:
-        return json.dumps({k: round(v, 6) if isinstance(v, float) else v for k, v in r.items()})
+        return json.dumps(
+            {k: round(v, 6) + 0.0 if isinstance(v, float) else v for k, v in r.items()}
+        )
 
     def same(a: object, b: object) -> bool:
         if isinstance(a, float) and isinstance(b, float):

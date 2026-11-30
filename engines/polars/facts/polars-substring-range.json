@@ -97,6 +97,30 @@
           "note": "LazyFrame({'s':['abc']}).select(str.slice(0, -1)) raises InvalidOperationError (conversion from i32 to u64 failed) on in-memory and streaming"
         }
       ]
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "slice"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "slice"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "substring-huge"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "substring-huge"
+        }
+      ],
+      "notes": "Each probe and observation the fact cites gives on 2.2.0 what it gives on 2.1.0 (`engines/polars/probes/py-2.2.0/`, against Lean's outcomes; streaming against in-memory), but for the runs that vary from run to run on both versions."
     }
   ],
   "issues": [

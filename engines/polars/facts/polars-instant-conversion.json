@@ -26,6 +26,17 @@
           "observed": "(Datetime(time_unit='us', time_zone='UTC'), [1711852200000000, -62135596800000000, None], [datetime.datetime(2024, 3, 31, 2, 30), datetime.datetime(1, 1, 1, 0, 0), None], [1711852200000000, -62135596800000000, None])"
         }
       ]
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "manual-repro",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "note": "the repros of this fact's earlier provenance, rerun on 2.1.0 and on 2.2.0 by one script, in memory and streaming where the fact says so"
+        }
+      ],
+      "notes": "The same output on 2.2.0 as on 2.1.0."
     }
   ]
 }

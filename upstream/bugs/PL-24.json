@@ -27,6 +27,13 @@
         "polars": "2.1.0"
       },
       "note": "the repro above with POLARS_MAX_THREADS=2 on macOS arm64; the fuzz plan 200 times per thread count on homelab (Linux x86_64): 2 and 4 threads raise every time, 1 and 12 never; https://github.com/pola-rs/polars/blob/py-2.2.0/crates/polars-plan/src/plans/conversion/type_coercion/binary.rs#L1005-L1030"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "polars": "2.2.0"
+      },
+      "note": "Polars 2.2.0: the same as on 2.1.0; the plan still rewrites `x == NULL` to `repeat(NULL, count(x))`."
     }
   ]
 }

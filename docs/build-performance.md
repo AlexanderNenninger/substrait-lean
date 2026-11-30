@@ -8,7 +8,7 @@ its body.
 ## The method
 
 Lake runs `lean` from the sysroot it finds through `LEAN_SYSROOT` (with
-`LAKE_OVERRIDE_LEAN=true`). [`scripts/lean_timings.py`](../scripts/lean_timings.py)
+`LAKE_OVERRIDE_LEAN=true`). [`python/scripts/lean/lean_timings.py`](../python/scripts/lean/lean_timings.py)
 `sysroot` makes a copy of the toolchain's sysroot, symbolic links, whose
 `bin/lean` runs the real `lean` under `os.wait4`: each module's CPU time
 (user and system), wall time and peak RSS, exact, one JSON line each in
@@ -17,11 +17,11 @@ outputs.
 
 ```bash
 # skip: builds or tests the repository, which needs elan and takes minutes
-python3 scripts/lean_timings.py sysroot /tmp/lean-sysroot
+python3 python/scripts/lean/lean_timings.py sysroot /tmp/lean-sysroot
 LAKE_OVERRIDE_LEAN=true LEAN_SYSROOT=/tmp/lean-sysroot LEAN_TIMINGS=t.jsonl lake build
-python3 scripts/lean_timings.py report t.jsonl          # by time, by RSS, the critical path
-python3 scripts/lean_timings.py check t.jsonl           # against the budget
-python3 scripts/lean_timings.py replay t.jsonl --out isolated.jsonl
+python3 python/scripts/lean/lean_timings.py report t.jsonl          # by time, by RSS, the critical path
+python3 python/scripts/lean/lean_timings.py check t.jsonl           # against the budget
+python3 python/scripts/lean/lean_timings.py replay t.jsonl --out isolated.jsonl
 ```
 
 - Cold: a build from an empty `.lake`, Lake's parallelism on. Its numbers
@@ -49,7 +49,7 @@ only where a profile differs, is [#2529](https://github.com/AlexanderNenninger/s
 
 ## The budget
 
-[`scripts/lean-budget.json`](../scripts/lean-budget.json) holds a ceiling per
+[`python/scripts/lean/lean-budget.json`](../python/scripts/lean/lean-budget.json) holds a ceiling per
 module, 1.5 times its measured CPU time and peak RSS, at least 30 s and
 1.5 GB, and a default for modules it doesn't list. The measurements are the
 slowest of several runners, since CI's CPUs differ: the same module's CPU time
@@ -107,7 +107,7 @@ holds the catalogue's checker requests that take at least 5 ms (66, mostly
 job replays them against main's `substrait-check` and the one it just built,
 through `--serve`, interleaved request by request, five rounds, each request
 at its fastest round
-([`scripts/checker_speed.py`](../scripts/checker_speed.py)). A request that
+([`python/scripts/lean/checker_speed.py`](../python/scripts/lean/checker_speed.py)). A request that
 takes 1.3 times as long, or the whole set 1.1 times, is a warning on the job
 with its ratio, and the job's summary has the table of the slowest ratios.
 The job passes either way; a PR over these targets says why in its body.
@@ -117,7 +117,7 @@ which.
 
 ```bash
 # skip: builds or tests the repository, which needs elan and takes minutes
-python3 scripts/checker_speed.py BASE_CHECKER HEAD_CHECKER
+python3 python/scripts/lean/checker_speed.py BASE_CHECKER HEAD_CHECKER
 uv run python -m sverify_dev.checker_requests --checker .lake/build/bin/substrait-check
 ```
 

@@ -7,7 +7,7 @@ import Sverify.DuckDB.Lift.Reference.Table
 
 `generate_lift` builds what each DuckDB function (`DuckFn`) lifts to, with
 DuckDB's semantics and with the reference's. It runs in
-`scripts/RegenLift.lean` (`poe regen-lift`), which writes each entry it found,
+`python/scripts/lean/RegenLift.lean` (`poe regen-lift`), which writes each entry it found,
 with its proof, to `engines/duckdb/Sverify/DuckDB/Lift/Duckdb` and `Reference`, one
 module per area, which a build checks in parallel without searching.
 `liftDuckDB.coverage` and `liftReference.coverage` list how each lifts.
@@ -32,29 +32,12 @@ theorem Lift.duckdb_marked (s : Semantics) (g : DuckAgg) {k : Nat} (hk : DuckAgg
   subst he
   exact ⟨_, rfl⟩
 
-/-- The lift tables as JSON (`substrait-check --lift-table`): for each
-semantics and DuckDB function, its argument and result types and the
-Substrait expression it lifts to (`template`), over its arguments as field
-references `0`, `1`, … whose `functionReference`s are `functions`' anchors, or
-why the lift refuses it (`refused`). -/
-def Lift.tableJson : Lean.Json :=
-  let entries := [Semantics.duckdb, .reference].flatMap fun s => DuckFn.all.map fun f =>
-    let how : List (String × Lean.Json) := match (Lift.duckdb s).entry f, f.refused s with
-      | some e, _ => [("template", (Lean.Json.parse e.json).toOption.getD .null)]
-      | none, some why => [("refused", Lean.toJson why)]
-      | none, none => [("template", .null)]
-    Lean.Json.mkObj ([("semantics", Lean.toJson s.name), ("construct", Lean.toJson f.sql),
-      ("args", Lean.toJson (f.args.map DuckType.substrait)),
-      ("result", Lean.toJson f.result.substrait)] ++ how)
-  let aggs := [Semantics.duckdb, .reference].flatMap fun s => DuckAgg.all.map fun g =>
-    let tmpl : Lean.Json := match (Lift.duckdb s).agg g with
-      | some e => (Lean.Json.parse e.json).toOption.getD .null
-      | none => .null
-    Lean.Json.mkObj [("semantics", Lean.toJson s.name), ("construct", Lean.toJson g.sql),
-      ("args", Lean.toJson [g.arg.substrait]), ("result", Lean.toJson g.result.substrait),
-      ("aggregate", tmpl)]
-  Lean.Json.mkObj [("functions", SubstraitJson.functionsJson), ("lift", Lean.Json.arr entries.toArray),
-    ("aggregates", Lean.Json.arr aggs.toArray)]
+/-- The lift tables' rows of `substrait-check --lift-table`
+(`LiftSurface.Table.rows`), DuckDB's semantics first, then the reference's. -/
+def Lift.rows : List (List Lean.Json × List Lean.Json) :=
+  [Semantics.duckdb, .reference].map fun s =>
+    LiftSurface.Table.rows (Lift.duckdb s) s.name DuckFn.all DuckFn.sql (DuckFn.refused s)
+      DuckAgg.all DuckAgg.sql
 
 /-- A new cache (`engines/duckdb/Sverify/DuckDB/LiftCache.lean`) from the tables this build
 found (`substrait-check --lift-cache`): each function's template, where it

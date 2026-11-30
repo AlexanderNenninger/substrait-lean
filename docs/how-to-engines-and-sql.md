@@ -148,7 +148,9 @@ list every fact). What to do about one:
 - Verify under the reference (the default, `semantics="portable"`), whose translation shims most
   differences, in place of an engine's profile.
 - State the lenses that hide the difference: `rows="multiset"` for row
-  order, `zeros="canon"` for the sign of a zero. A sum in another order is
+  order, `zeros="canon"` for the sign of a zero.
+- [Fix the member](#fixing-a-zeros-or-a-nans-member) of a zero or a NaN in
+  the plan. A sum in another order is
   within the plan's bound, which a run accepts by default.
 - Add the precondition the reference raises on, such as a bound on a
   column, so the plan never meets the difference.
@@ -204,6 +206,8 @@ no engine meets it, the plan is not proved, and the report's `lenses:`
 line gives the plan's bound, the reason per engine and a tolerance that
 would do ([step 5 of Getting started](getting-started.md#5-doubles-within-the-plans-bound)).
 
+`zeros="exact"` reads `-0.0` apart from `0.0` and each NaN by its bits;
+a plan meets it only where it [fixes the member](#fixing-a-zeros-or-a-nans-member).
 `sv.equivalent` also takes `elements="multiset"`, `zeros="canon"`,
 `timestamps="ms"`, `strings="nfc"` (or `"casefold"`, `"ascii"`), `decimals="value"` and
 `errors="kind"`; `Lenses.refines` orders lenses component by
@@ -227,6 +231,51 @@ The bound grows with the row cap and the values: for a `SUM` of `n` values
 of at most `M` in absolute value, about `2.2e-16 · n² · M`, and for an
 `AVG` that divided by `n` (`2.2e-4` above, with `n = M = 10⁶`). Tighter
 `requires` give a tighter bound ([float bounds](float-bounds.md)).
+
+## Fixing a zero's or a NaN's member
+
+An engine may return `-0.0` or `0.0` for a zero, and any NaN for a NaN
+([equivalence classes](reference-semantics.md#equivalence-classes)). The
+default lenses read one zero and one NaN, so this matters only where a
+consumer asks for the bits: `zeros="exact"` in `sv.equivalent`, as
+`reproducible=` of `run` or of a sink. There a plan whose result is one of
+its input doubles (`MIN`, `MAX`, `QUANTILE_DISC`, or a `GROUP BY` or
+`DISTINCT` key of doubles) is refused, and the reason gives the projection
+that fixes the member:
+
+```python
+from sverify.errors import RouteError
+
+picked = "(SELECT k, MIN(x) AS m FROM t GROUP BY k) AS s"
+schema = {"t": {"k": "int64", "x": "float64"}}
+db = sv.connect()
+db.put("t", pa.table({"k": [1, 1, 2], "x": [-0.0, 0.0, 1.5]}))
+untied = sv.verify(f"SELECT k, m FROM {picked}", tables=schema)
+try:
+    untied.run(db, "duckdb", reproducible=sv.equivalent(zeros="exact"))
+except RouteError as err:
+    print(err)
+# refused on duckdb: a rerun must give the same result: equivalent() reads the members of a class of doubles, and the plan picks one at the aggregate at relation 0: MIN($1) keeps any member of a class of doubles (0.0 and -0.0, the NaNs); a projection above it fixes the member: CASE WHEN c = 0.0 THEN 0.0 WHEN isnan(c) THEN CAST('NaN' AS DOUBLE) ELSE c END, with c the column of MIN($1)
+```
+
+Write that projection over the picked column, and the plan gives one value
+for each class: every zero becomes `0.0` and every NaN the one NaN literal,
+which keeps its bits on each engine
+([equivalence classes](reference-semantics.md#equivalence-classes)).
+
+```python
+tie = "CASE WHEN m = 0.0 THEN 0.0 WHEN isnan(m) THEN CAST('NaN' AS DOUBLE) ELSE m END"
+tied = sv.verify(f"SELECT k, {tie} AS m FROM {picked}", tables=schema)
+print(tied.deterministic)  # True
+tied.run(db, "duckdb", reproducible=sv.equivalent(zeros="exact"))
+```
+
+The `CASE` needs both its tests: without the NaN test the NaN stays open, and the
+plan is still refused. The check doesn't yet recognise a tie-down over a
+computed value, such as `round(m)`, or one below a join or an aggregate
+([#2785](https://github.com/AlexanderNenninger/substrait-lean/issues/2785)).
+Where the member doesn't matter to the consumer, `zeros="canon"` reads the
+class and needs no projection.
 
 ## SQL models
 

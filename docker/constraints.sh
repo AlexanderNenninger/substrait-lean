@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The image's dependency versions (docker/Dockerfile): python/uv.lock's, for
+# The image's dependency versions (docker/Dockerfile): uv.lock's, for
 # the extras the image installs, written to docker/wheels/constraints.txt.
 # Run from the repository's root. Left out: sverify and its engines (the `-e`
 # lines; they come from wheels or PyPI at VERSION), and every package that
@@ -11,7 +11,7 @@ overrides=$(uv run --no-project --python 3.12 python - <<'PY'
 import re
 import tomllib
 
-with open("python/pyproject.toml", "rb") as f:
+with open("pyproject.toml", "rb") as f:
     names = tomllib.load(f)["tool"]["uv"].get("override-dependencies", [])
 print("|".join(re.escape(re.split(r"[\s\[~=<>!;]", n)[0]) for n in names))
 PY

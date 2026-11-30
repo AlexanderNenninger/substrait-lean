@@ -87,6 +87,24 @@ def test_to_sql_writes_the_plan_as_written(rules):
     assert "to_sql" not in report._run_gates
 
 
+def test_optimized_sql_names_the_preconditions_its_rewrite_reads(rules):
+    """Ruling 322: the rewritten SQL starts with a comment naming the preconditions
+    the rewrite reads, in `requires`' terms: DISTINCT on a key reads the key, not
+    `a`'s range. Those alone give the checker the same rewrite."""
+    rules(DISTINCT)
+    report = sv.verify(T.distinct(), requires=KEY)
+    lines = report.to_sql(optimize=True).splitlines()
+    assert lines[0].startswith("-- sverify rewrote this query")
+    named = [x.removeprefix("--   ") for x in lines[1:] if x.startswith("--   ")]
+    assert named == ["t: unique(id)"]
+    alone = sv.verify(T.distinct(), requires={"t": [sv.unique("id")]})
+    assert alone._run_plan == report._run_plan
+    # The plan as written, and a rewrite that reads nothing, carry no comment.
+    assert not report.to_sql().startswith("--")
+    rules()
+    assert not sv.verify(T.distinct(), requires=KEY).to_sql(optimize=True).startswith("--")
+
+
 def test_optimize_false_runs_the_plan_as_written(rules):
     rules(DISTINCT)
     report = sv.verify(T.distinct(), requires=KEY)

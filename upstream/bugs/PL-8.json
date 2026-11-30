@@ -50,6 +50,13 @@
         "polars": "2.1.0"
       },
       "note": "triage: pola-rs/polars searched; #30594's state read"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "polars": "2.2.0"
+      },
+      "note": "Polars 2.2.0: the `truediv` and `__truediv__` docstrings are the same as at 2.1.0."
     }
   ]
 }

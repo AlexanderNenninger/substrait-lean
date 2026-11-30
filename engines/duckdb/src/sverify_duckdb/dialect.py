@@ -63,8 +63,9 @@ class DuckDBDialect(Dialect):
     # DuckDB computes decimals exactly (#27): `+`, `-` and `×` at the types the
     # reference gives them, casts rounding half away from zero.
     decimals: bool = True
-    # DuckDB keeps the zero it read last (duckdb-minmax-zero-sign), also in a key.
-    canonical_zero_reps: ClassVar[frozenset[str]] = frozenset({"extreme", "keys"})
+    # DuckDB keeps the zero it read last (duckdb-minmax-zero-sign), also between a
+    # `QUANTILE_CONT`'s neighbours.
+    quantile_zero_rep: ClassVar[bool] = True
     # NaN equals NaN and sorts above `+inf` (duckdb-nan-order).
     nan_orders: ClassVar[bool] = True
     orders_text: bool = True
@@ -87,6 +88,8 @@ class DuckDBDialect(Dialect):
         return f"epoch_us({iv})"
 
     native_asof: ClassVar[bool] = True
+    # The checker's engine plan, its aggregate shims written (#2902).
+    engine_plan: ClassVar[bool] = True
 
     def asof_join(
         self,
@@ -297,9 +300,9 @@ class DuckDBDialect(Dialect):
 
     def float_extreme(self, fn: str, v: str, over: str) -> str:
         # DuckDB orders doubles as the codes do: NaN above `+∞` (#371). Of equal
-        # zeros it keeps the one it read last (duckdb-minmax-zero-sign): the
-        # class's canonical value stands for it.
-        return self.zero_rep(f"{fn}({v}) {over}" if over else f"{fn}({v})", "extreme")
+        # zeros it keeps the one it read last (duckdb-minmax-zero-sign), a member of
+        # the class (D47 rule 1, as amended).
+        return f"{fn}({v}) {over}" if over else f"{fn}({v})"
 
     def pick(self, fn: str, v: str, order: Sequence[str]) -> str:
         # DuckDB's own `first`/`last` of the non-NULL values: the group's

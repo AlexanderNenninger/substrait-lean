@@ -265,8 +265,10 @@ uv sync
 uv run pytest
 ```
 
-`uv sync` installs the sverify of this checkout (`../python`), with the
-checker its build hook links or builds.
+`dbt/` is a member of the repository's uv workspace (the root
+`pyproject.toml`): `uv sync` here installs sverify-dbt and its dev tools into
+the root `.venv`, from the root `uv.lock`, with the sverify of this checkout
+(`../python`) and the checker its build hook links or builds.
 
 The tests compile the sample project and a few small ones with dbt's own
 runner. CI runs them, then the check of `examples/shop`, and `dbt build`

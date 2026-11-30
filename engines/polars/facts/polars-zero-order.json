@@ -41,7 +41,7 @@
   },
   "description": [
     "`0.0 == -0.0` is true, `sort` treats them as equal (with `maintain_order` the input order stays), and `group_by`, `unique` and joins put them together. Without `maintain_order`, the group's key and the surviving row of `unique` carry the zero seen first, which can be `-0.0`; with `group_by(maintain_order=True)` the key was `0.0` in a probe where `-0.0` came first. Polars promises neither. Arithmetic still tells the zeros apart (polars-zero-sign).",
-    "On the streaming engine, which zero a group key or `unique` keeps varies from run to run: over 300 runs of `[-0.0] + [0.0] * 99_999`, `group_by('x')` kept `0.0` 5 times and `-0.0` 295 times, `unique()` kept `0.0` 13 times; `group_by('x', maintain_order=True)` kept `0.0` every time. sverify does not see it: its written plan reads doubles as the one zero (`polars_engine.conform`), gives `canon` to every operation that can make `-0.0`, and groups on the canonical key (`aggregate`, `distinct`), so every zero it groups is `0.0` (`test_double_group_keys_have_one_zero_and_one_nan`).",
+    "On the streaming engine, which zero a group key or `unique` keeps varies from run to run: over 300 runs of `[-0.0] + [0.0] * 99_999`, `group_by('x')` kept `0.0` 5 times and `-0.0` 295 times, `unique()` kept `0.0` 13 times; `group_by('x', maintain_order=True)` kept `0.0` every time. sverify does not see it: its written plan reads doubles as the one zero (`polars_engine.conform`), and groups on the canonical key (`aggregate`, `distinct`), so a group holds both zeros, and the key it gives is a member of the class (ruling 301) (`test_double_group_keys_have_one_zero_and_one_nan`).",
     "No upstream test pins which zero a group key or `unique` keeps, or zero grouping on the streaming engine; it may change between versions."
   ],
   "reference": "`ONE_ZERO` (#89): `-0.0` is `0.0` everywhere, so a group key is never `-0.0`.",
@@ -239,6 +239,62 @@
         }
       ],
       "notes": "Polars 2.1.0 (Python) on macOS arm64, 10 cores, default thread pool. The written plan uses `group_by(..., maintain_order=True)` and `unique(..., maintain_order=True)` on `_float_key` columns, so the varying zero never reaches a result."
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "group-nan-zero"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "group-nan-zero"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "join-nan-zero-null"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "join-nan-zero-null"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "nan-compare"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "nan-compare"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "s-zero-key-first"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "sort-zero-sign"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "sort-zero-sign"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "unique-nan-zero"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "unique-nan-zero"
+        },
+        {
+          "test": "engines/polars/tests",
+          "note": "sverify's Polars tests on 2.2.0, sverify's version gate lifted for the run: 568 of 570 pass, the 2 others being test_probe_polars's checks that probes.json and probes-streaming.json are 2.1.0's; all 570 pass on 2.1.0"
+        }
+      ],
+      "notes": "The cited probes give the same on 2.2.0; `join-nan-zero-null`'s streaming rows come in another order (`-0.0` before `0.0`), the same bag."
     }
   ],
   "issues": [

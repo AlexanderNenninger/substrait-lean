@@ -45,6 +45,17 @@
         }
       ],
       "notes": "Polars 2.1.0 (Python) on macOS arm64, frames built from Arrow with exact bits, collected with `collect()` and `collect(engine='streaming')`."
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "manual-repro",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "note": "the repros of this fact's earlier provenance, rerun on 2.1.0 and on 2.2.0 by one script, in memory and streaming where the fact says so"
+        }
+      ],
+      "notes": "`sverify_dev.probe_float_keys`, three runs per version: both zeros are one key, all NaNs one key, and no value is unequal to itself, at every boundary, on both engines and versions. Which NaN payload the in-memory `group_by` keeps varies: the second member of `[-nan, snan]` in 1 of 3 runs on 2.1.0, `0xFFF8…` in 3 of 3 on 2.2.0."
     }
   ]
 }

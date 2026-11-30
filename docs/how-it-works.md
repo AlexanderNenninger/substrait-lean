@@ -252,18 +252,17 @@ pins pyspark 4.3, and on Maven Central (2026-11-21) the newest delta-spark,
 The core has IEEE's doubles, both zeros and signed NaNs, and each profile
 chooses how to read them
 ([core, profiles and engines](core-and-profiles.md)).
-The reference profile reads them as users expect from SQL (PostgreSQL,
-DuckDB, Spark, Snowflake): −0.0 is 0.0, and every NaN is one NaN, equal to
-itself and above `inf` (`ONE_ZERO`, `ONE_NAN`, `NAN_IS_NAN`, NaN
-`GREATEST`). `-1 * 0.0` is `0.0`, `-0.0 >= 0` is TRUE, and `GROUP BY`,
-`DISTINCT`, joins, partitions and sorts put the two zeros (and all NaNs) together. Each
-engine is made to agree:
+The reference profile compares them as users expect from SQL (PostgreSQL,
+DuckDB, Spark, Snowflake): −0.0 equals 0.0, and every NaN is one NaN, equal
+to itself and above `inf` (`ONE_ZERO`, `ONE_NAN`, `NAN_IS_NAN`, NaN
+`GREATEST`). `-0.0 >= 0` is TRUE, and `GROUP BY`, `DISTINCT`, joins,
+partitions and sorts put the two zeros (and all NaNs) together. Elsewhere a
+zero and a NaN are each one [class](reference-semantics.md#equivalence-classes):
+an engine may return either zero and any NaN, and every proof covers each
+member. Each engine is made to agree:
 
-- DuckDB, Polars, Snowflake and Spark already compare this way. Their SQL (or
-  Polars expressions) makes a table's −0.0 zero on read, and adds `0.0` after
-  every operation that IEEE lets produce −0.0 (negation, `*`, `/`, `POWER`,
-  rounding, `AVG`): `-0.0 + 0.0` is `0.0`, and other values stay. Ibis
-  queries on a connection run on DuckDB, so they agree too.
+- DuckDB, Polars, Snowflake and Spark already compare this way. Ibis queries
+  on a connection run on DuckDB, so they agree too.
 - `Report.to_substrait` writes each double operation `x` for other consumers
   as `if is_nan(x + 0.0) then NaN else x + 0.0` (ST-4), which gives every NaN
   the same sign and payload.

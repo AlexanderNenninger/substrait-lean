@@ -115,7 +115,7 @@ def test_a_tests_outcome_is_its_worst_collects() -> None:
 
 @needs_repo
 def test_polars_is_the_release_the_lock_pins() -> None:
-    lock = (replay.ROOT / "python" / "uv.lock").read_text()
+    lock = (replay.ROOT / "uv.lock").read_text()
     m = re.search(r'name = "polars"\nversion = "([^"]+)"', lock)
     assert m and f"py-{m[1]}" == replay.TAG
 

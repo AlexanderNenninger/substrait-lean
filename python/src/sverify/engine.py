@@ -543,7 +543,7 @@ def checker_failed(mode: str, err: str) -> Exception:
 def read_tables(plan: dict) -> list[str]:
     """Named tables a Substrait plan reads, each once, in the plan's order."""
     found: dict[str, None] = {}
-    for o in objects(plan):
+    for o in objects(plan, ordered=True):
         if "namedTable" in o:
             found[".".join(o["namedTable"]["names"])] = None
     return list(found)
@@ -591,6 +591,56 @@ def stated_plan(plan_json: str) -> str:
     return out
 
 
+def checker_table(flag: str) -> Any:
+    """A table the checker prints (`substrait-check --options`); None when
+    this checker has no such flag."""
+    import subprocess
+
+    try:
+        out = subprocess.run(
+            [str(checker_path()), flag], capture_output=True, text=True, check=True, timeout=60
+        ).stdout
+        return json.loads(out)
+    except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
+        return None
+
+
+@functools.cache
+def options_table() -> dict:
+    """The checker's choices tables (`--options`): the options, each profile's
+    choices rows, the groups and the profiles."""
+    found = checker_table("--options")
+    return found if isinstance(found, dict) else {}
+
+
+@functools.cache
+def _shims_open(engine: str) -> bool:
+    """Does `engine`'s table leave the reference's choice at an option the
+    aggregate shims decide, so that `Rel.aggShims` may write something into its
+    plans? The options are those a profile's row proves by `Rel.AllowedI.aggShims`
+    in the checker's choices tables (`--options`), so this reads the tables, not
+    a list kept here. Without the tables, or for an engine they don't have, it
+    answers yes and `engine_plan` asks the checker."""
+    choices = options_table().get("choices") or {}
+    if engine not in choices or "reference" not in choices:
+        return True
+    shimmed = {
+        r.get("option")
+        for rows in choices.values()
+        for r in rows
+        if r.get("theorem") == "Rel.AllowedI.aggShims"
+    }
+
+    def at(profile: str) -> dict:
+        return {
+            (r.get("group"), r.get("option")): r.get("choice")
+            for r in choices[profile]
+            if r.get("option") in shimmed
+        }
+
+    return at(engine) != at("reference")
+
+
 @functools.lru_cache(maxsize=256)
 def engine_plan(plan_json: str, engine: str) -> str:
     """The plan `engine`'s runner runs: `plan_json` with the aggregate shims
@@ -600,20 +650,50 @@ def engine_plan(plan_json: str, engine: str) -> str:
     allows an aggregate a behaviour the reference does not, at an option the
     shims decide (`aggShimOptions`: a `SUM` or `AVG` of no values), the plan
     computes the reference's value itself, so the writer renders the native
-    aggregate. A plan without an aggregate or a window function takes no
-    checker call (`stated_plan`).
+    aggregate. A plan without an aggregate or a window function, or on an
+    engine whose table opens none of those options (`_shims_open`), takes no
+    checker call (`stated_plan`). Polars's translation reads every plan through
+    here, and so does every SQL writer whose dialect sets `Dialect.engine_plan`
+    (DuckDB's, Spark's; `writer_plan`, #2902).
 
     Raises:
         UnsupportedError: The checker cannot read the plan, or knows no
             engine `engine`.
     """
-    if '"aggregate"' not in plan_json and '"windowFunction"' not in plan_json:
+    if ('"aggregate"' not in plan_json and '"windowFunction"' not in plan_json) or not _shims_open(
+        engine
+    ):
         return stated_plan(plan_json)
     request = json.dumps({"engine": engine, "plan": json.loads(plan_json)})
     code, out, err = run_checker(("--write-engine",), request)
     if code != 0:
         raise checker_failed("--write-engine", err or out)
     return out
+
+
+def writer_plan(plan_json: str, dialect: Any, *, stated: bool = False) -> str:
+    """The plan a SQL writer for `dialect` (a `Dialect`, or an engine's name)
+    takes (#2902): the checker's engine plan (`engine_plan`) where the dialect
+    sets `Dialect.engine_plan` (DuckDB's, Spark's), so the shims its proofs
+    cover reach the SQL; else the plan as stated (`stated_plan`). Each entry
+    point to a writer (`run_plan`, `run_guard_free`,
+    `sverify.engines.plan.to_sql`, `Node.to_sql`, `Report.to_sql`) goes
+    through this.
+
+    `stated`: the plan already states every sort key (the checker wrote it), so
+    where no shim applies it is returned as it is, without a parse.
+
+    Raises:
+        UnsupportedError: The checker cannot read the plan.
+        ValueError: `dialect` names no dialect.
+    """
+    if isinstance(dialect, str):
+        from sverify.sql import dialect_of
+
+        dialect = dialect_of(dialect)
+    if getattr(dialect, "engine_plan", False) and _shims_open(dialect.name):
+        return engine_plan(plan_json, dialect.name)
+    return plan_json if stated else stated_plan(plan_json)
 
 
 def written_plan(plan_json: str) -> str:
@@ -802,13 +882,13 @@ def _run_plan(
     (`IncrementalView.lens_rows`)."""
     from sverify import profiles
 
-    plan_json = stated_plan(plan_json)
     engine = engine or con.engine
     plugin = profiles.find(engine)
     if plugin is None or plugin.runner is None:
         raise _engines.not_installed(engine) or ValueError(
             f"unknown engine {engine!r}; expected one of {ENGINES}"
         )
+    plan_json = writer_plan(plan_json, plugin.dialect() if plugin.dialect is not None else None)
     # A session of the caller's (Spark's) runs the plan there; a name, on the
     # engine's own.
     session = None if isinstance(engine, str) else engine
@@ -874,7 +954,9 @@ def run_guard_free(
             f"no theorem covers {engine}'s writer without its guards"
             + (f" ({theorem} is not its writer's)" if theorem and covers else "")
         )
-    plan_json = stated_plan(plan_json)
+    plan_json = writer_plan(
+        plan_json, plugin.dialect() if plugin is not None and plugin.dialect is not None else None
+    )
     tables = {t: con._arrow[t] for t in read_tables(json.loads(plan_json))}
     extra = {"rows": rows} if rows is not None else {}
     return run(plan_json, tables, guard_free=True, finite=finite, **extra)

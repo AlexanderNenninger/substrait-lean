@@ -11,7 +11,7 @@ profile](../../../docs/engine-profiles.md#spark-as-a-profile), #739) and its row
 of the realizability table are built from. Databricks and Photon are out of scope.
 
 Spark here is 4.3.0: the Python package `pyspark` 4.3.0, the version
-`python/uv.lock` pins, and its sources at tag
+`uv.lock` pins, and its sources at tag
 [`v4.3.0`](https://github.com/apache/spark/tree/v4.3.0) (commit `98bc0212`).
 The facts' `engine_version` is `4.3.0`. What is probed is Spark SQL, which
 `sverify_spark.engine` writes plans to (`sverify_spark.dialect`), on a local

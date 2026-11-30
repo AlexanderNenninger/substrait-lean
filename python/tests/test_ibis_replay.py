@@ -32,7 +32,7 @@ def test_one_ledger_per_module(ledgers) -> None:
 
 
 def test_ibis_is_the_release_the_lock_pins() -> None:
-    lock = (replay.ROOT / "python" / "uv.lock").read_text()
+    lock = (replay.ROOT / "uv.lock").read_text()
     m = re.search(r'name = "ibis-framework"\nversion = "([^"]+)"', lock)
     assert m and m[1] == replay.IBIS_TAG
 

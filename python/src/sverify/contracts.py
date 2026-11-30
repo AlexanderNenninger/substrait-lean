@@ -212,7 +212,8 @@ def _refuse_round_digits(plan: Any) -> None:
     from sverify.sql.lowering import rendered
 
     fns = _plan_read.function_names(plan, _Unsupported)
-    for node in _plan_read.objects(plan.get("relations", [])):
+    # The first `round` in plan order names the refusal.
+    for node in _plan_read.objects(plan.get("relations", []), ordered=True):
         call = node.get("scalarFunction")
         if not isinstance(call, dict):
             continue
@@ -341,6 +342,27 @@ def _result_schema(transform: Transform, schemas: Mapping[str, Any], semantics: 
     if isinstance(transform, str):
         return sql_model_schema(transform, schemas, semantics)
     return transform.schema()
+
+
+def _request_labels(
+    requires: Mapping[str, Sequence[Condition]],
+    planned: Sequence[tuple[str, Condition]],
+    names: Callable[[str], Sequence[str]],
+) -> dict[str, Any]:
+    """The labels of a contract request's precondition entries, in the request's
+    order: `"requires"` beside its plans (`planned`), each table entry's beside its
+    list, and each table's `"text"` facts under the conditions that declare them."""
+    out: dict[str, Any] = {"requires": [f"{t}: {label(c)}" for t, c in planned]}
+    for kind in ("keys", "references", "max_rows", "rows_per", "ranges"):
+        out[kind] = {
+            t: [f"{t}: {label(c)}" for c in cs if isinstance(c, TableCondition) and c.entry == kind]
+            for t, cs in requires.items()
+        }
+    out["text"] = {
+        t: [f"{t}: {label(c)}" for c in cs if _declared_text(names(t), [c])]
+        for t, cs in requires.items()
+    }
+    return out
 
 
 def _declared_text(columns: Sequence[str], conds: Sequence[Condition]) -> dict[str, list[str]]:
@@ -1280,7 +1302,12 @@ def _mentioned_names(
     if own is None:
         return {EVERYTHING}
     conditions = [*(c for cs in requires.values() for c in cs), *ensures]
-    return {*own, *(w for c in conditions for w in re.findall(r"\w+", label(c)))}
+    return {*own, *(w for c in conditions for w in _label_names(c))}
+
+
+def _label_names(c: Condition) -> list[str]:
+    """The names a condition's label mentions: a superset of the columns it reads."""
+    return re.findall(r"\w+", label(c))
 
 
 def _verify_once(
@@ -1507,6 +1534,9 @@ def _prove_once(
     code, stdout, stderr = run_checker(("--contract",), json.dumps(contract))
     if code not in (0, 4):
         raise checker_failed("--contract", stderr)
+    # Each precondition's entry under the label the user wrote, beside the request
+    # (the checker never reads it): what `Report._rewrite_reads` names (ruling 322).
+    contract["labels"] = _request_labels(requires, req_conds, names)
     # A bound keeps the text it was printed as (`Printed`): its nearest double may
     # lie below it.
     from sverify.routes import Printed

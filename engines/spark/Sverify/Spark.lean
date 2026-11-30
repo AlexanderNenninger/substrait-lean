@@ -1,4 +1,5 @@
 import Sverify.Spark.Engine
+import Sverify.Spark.Lift
 import Sverify.Spark.Lift.Arith
 import Sverify.Spark.Lift.Casts
 import Sverify.Spark.Lift.Math

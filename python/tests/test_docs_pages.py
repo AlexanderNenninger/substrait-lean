@@ -1,4 +1,4 @@
-"""The docs site's generated pages (`scripts/docs_pages.py`, run by `poe docs`):
+"""The docs site's generated pages (`scripts/ci/docs_pages.py`, run by `poe docs-build`):
 every ledger entry has its anchor, and every link between entries resolves."""
 
 import importlib.util
@@ -19,7 +19,7 @@ def _facts():
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = ROOT / "python" / "scripts" / "docs_pages.py"
+SCRIPT = ROOT / "python" / "scripts" / "ci" / "docs_pages.py"
 
 #: The Wheels workflow runs these tests against the installed wheel, with only
 #: `python/tests` copied out: there the ledgers and the script are not here.

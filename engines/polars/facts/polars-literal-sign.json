@@ -58,6 +58,17 @@
         }
       ],
       "notes": "Raw bits from `struct.pack('>d', v).hex()`. Both engines give the same bits on every row. The same results through sverify's written plans (`run_plan(..., 'polars')`)."
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "manual-repro",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "note": "the repros of this fact's earlier provenance, rerun on 2.1.0 and on 2.2.0 by one script, in memory and streaming where the fact says so"
+        }
+      ],
+      "notes": "The same output on 2.2.0 as on 2.1.0."
     }
   ]
 }
