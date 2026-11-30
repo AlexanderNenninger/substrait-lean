@@ -1898,8 +1898,13 @@ class Pipeline:
                 self.kept[t] = keep
                 table = self._pruned(t, table)
             schema = pa.schema([*table.schema, pa.field(WEIGHT, pa.int64())])
+            merge = Merger(self.con, schema, store)
             state = store.kept(weighted(table, 1))
-            self.inputs[t] = (state, Merger(self.con, schema, store))
+            if t in self.kept:
+                # Rows equal on the kept columns are one row, on the engine (ruling 324, J1);
+                # every later write is a merge, which consolidates too.
+                state = merge(state, keep=True)
+            self.inputs[t] = (state, merge)
             put_table(self.con, t, store.expanded(state))
 
     def _kept_columns(self, t: str, names: Sequence[str]) -> frozenset[str] | None:
