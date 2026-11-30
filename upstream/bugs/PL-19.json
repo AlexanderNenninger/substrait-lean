@@ -21,6 +21,13 @@
         "pyarrow": "26.0.1"
       },
       "note": "both forms of the repro"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "polars": "2.2.0"
+      },
+      "note": "Polars 2.2.0: partly fixed. Casting `datetime[ms]` 2**62 to `datetime[us]` now raises `InvalidOperationError` (conversion failed) instead of panicking; the scan from Arrow `timestamp('s')` widened to `us` still gives 0 (wraps)."
     }
   ]
 }

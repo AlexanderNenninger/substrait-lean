@@ -20,6 +20,13 @@
         "polars": "2.1.0"
       },
       "note": "ungrouped and grouped; DuckDB 2.0.1's var_pop gives 0.0"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "polars": "2.2.0"
+      },
+      "note": "Polars 2.2.0: the same as on 2.1.0; `var` of [1e308, 1e308] is still NaN."
     }
   ]
 }
