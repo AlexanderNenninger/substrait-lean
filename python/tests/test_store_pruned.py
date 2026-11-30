@@ -1,0 +1,64 @@
+"""#1329, reduction 2: a sealed source keeps only the columns its views and
+conditions read (`substrait-check --reads`, `Rel.zeval_prune`); the others are
+NULL in the store, and the view is the one over the whole rows."""
+
+import pyarrow as pa
+import pytest
+
+import sverify as sv
+from sverify._state import arrow_of
+
+from sverify.io import Changes, StaticSource
+
+ORDERS = pa.table(
+    {
+        "id": pa.array([1, 2, 3, 4], pa.int64()),
+        "customer": pa.array([10, 10, 20, 30], pa.int64()),
+        "amount": pa.array([5, 6, 7, 8], pa.int64()),
+        "note": pa.array(["a", "b", "c", "d"]),
+    }
+)
+CUSTOMERS = pa.table(
+    {
+        "customer": pa.array([10, 20, 30], pa.int64()),
+        "city": pa.array(["x", "y", "z"]),
+        "phone": pa.array(["1", "2", "3"]),
+    }
+)
+
+
+@sv.transform(requires={"customers": [sv.unique("customer")]})
+def orders_by_city(orders, customers):
+    return orders.join(customers, "customer").select("id", "city", "amount")
+
+
+def _rows(t: pa.Table) -> list[tuple]:
+    return sorted(tuple(r.values()) for r in t.select(["id", "city", "amount"]).to_pylist())
+
+
+@pytest.mark.parametrize("engine", ["duckdb", "polars"])
+def test_a_join_keeps_only_the_columns_it_reads(engine):
+    if engine != "duckdb":
+        pytest.importorskip(f"sverify_{engine}")
+    orders = StaticSource(ORDERS, name="orders")
+    customers = StaticSource(CUSTOMERS, name="customers")
+    node = orders_by_city(orders, customers)
+    node.refresh(engine=engine)
+    assert node._stage is not None
+    pipe = node._stage.pipe
+    assert pipe.kept["orders"] == {"id", "customer", "amount"}
+    assert pipe.kept["customers"] == {"customer", "city"}
+    stored = arrow_of(pipe.inputs["orders"][0])
+    assert stored.column("note").null_count == stored.num_rows
+    new = pa.table(
+        {
+            "id": pa.array([5], pa.int64()),
+            "customer": pa.array([20], pa.int64()),
+            "amount": pa.array([9], pa.int64()),
+            "note": pa.array(["e"]),
+        }
+    )
+    orders.apply(Changes(inserts=new, deletes=ORDERS.slice(0, 1)))
+    node.refresh(engine=engine)
+    want = {(2, "x", 6), (3, "y", 7), (4, "z", 8), (5, "y", 9)}
+    assert set(_rows(arrow_of(node._stage.view.state))) == want
