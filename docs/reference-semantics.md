@@ -49,9 +49,8 @@ to the engine:
   [Statistical aggregates](#statistical-aggregates));
 - the value `QUANTILE_CONT` interpolates between neighbours;
 - which zero `round` and `ceil` give a negative value that rounds to zero;
-- which member of a class of doubles (`-0.0` and `0.0`, NaNs of both signs) a
-  `GROUP BY` key, a `DISTINCT` row, a `MIN` or a `MAX` returns, and the sign of a
-  NaN an operation produces.
+- which member of an [equivalence class](#equivalence-classes) a value takes
+  (`-0.0` or `0.0`, which NaN), wherever the value occurs.
 
 [Open choices](#open-choices) lists each with what the reference allows.
 
@@ -106,7 +105,7 @@ result, so a proved postcondition holds whichever value the engine picks.
 | `tie_pick` | the row `FIRST`, `LAST`, `ARG_MIN`, `ARG_MAX`, `any_value` and `MODE` take among ties | any row of the tie |
 | `quantile_interp` | the value `QUANTILE_CONT` interpolates between neighbours | any double between them; Polars and Spark (`LINEAR_DIFF`, `lo + (hi − lo)·w`) also give NaN with a `-∞` lower neighbour and `+∞` where `hi − lo` overflows (`[-1e308, 1e308]`), and take the neighbours of their double position `(n − 1)·q` (`contNeighboursD`) |
 | `round_zero_sign` | which zero `round` and `ceil` give a negative value that rounds to zero | either |
-| one zero, one NaN | which member a `GROUP BY` key, a `DISTINCT` row, a `MIN` or a `MAX` returns when its class holds `-0.0` and `0.0`, or NaNs of both signs | any member present, or the canonical value |
+| one zero, one NaN | which member of its class a value takes: `-0.0` or `0.0`, and which NaN; `round_zero_sign` and the sign of a NaN are two places an operation picks one | any member of the class ([equivalence classes](#equivalence-classes)) |
 | the sign of a NaN | the sign of a NaN an operation produces (under a profile that lets one be created) | either |
 
 Every other option has one value in the reference, listed in
@@ -132,6 +131,39 @@ A consumer that needs a rerun to give the same rows asks for it with
 tables in an order of their own, so the plan's order must be total, by a
 tie-break key or a uniqueness precondition, and a plan without one is refused
 for that requirement.
+
+### Equivalence classes
+
+Some values are one value to the reference, and an engine may return any of
+them. Each such set is a class:
+
+- a zero: `0.0` and `-0.0`;
+- a NaN: every NaN, of either sign and any payload;
+- a list, struct or row whose parts are members of their parts' classes;
+- the rows a `LIMIT` or `FETCH` takes where the order ties: any rows the
+  order allows ([tie order](#tie-order-and-determinism)).
+
+At every place a value occurs, a scalar function's result included, an
+engine may return any member of the value's class, and sverify proves each
+postcondition for every member (`check_class_determined_sound`,
+[D48](decisions.md#d48-a-result-is-determined-up-to-the-classes-its-observation-reads)).
+Where a zero's sign would decide a result's class, the reference raises:
+`atan2` of a zero and a zero or negative `x` ([Floating point](#floating-point)).
+`signbit`, which reads the sign, runs on DuckDB only. Doubles within a tolerance, a decimal at
+two scales and strings equal up to case are not classes; lenses read those
+([lenses](how-to-engines-and-sql.md#routes-classes-and-profiles)).
+
+`Rel.eval` computes one member, IEEE's, as the model's witness; the promise
+is the class
+([D47](decisions.md#d47-raise-value-or-open-where-engines-differ)). An
+engine's rerun may return another member of the class. A plan gives the same bits
+on every run where it fixes the member: a double literal keeps its member,
+and a `CASE` returns its branch's value unchanged on DuckDB, Polars and
+Spark ([duckdb-literal-sign](../engines/duckdb/facts/duckdb-literal-sign.json),
+[polars-literal-sign](../engines/polars/facts/polars-literal-sign.json),
+[spark-literal-sign](../engines/spark/facts/spark-literal-sign.json)).
+[Fixing a member](how-to-engines-and-sql.md#fixing-a-zeros-or-a-nans-member)
+shows the projection.
 
 ## Principles
 
@@ -234,7 +266,7 @@ fires, `Rel.eval`'s value is not the answer.
 |---|---|---|
 | `fp64` | IEEE 754 binary64. `+ − × ÷` are the exact result rounded once, to nearest, ties to even (`FloatArith.lean`), with IEEE 754's rules for infinities, NaN and the sign of zero; `pow`, `log` and the other libm functions use Lean's native `Float`. | ✓ |
 | `fp32` | IEEE binary32. | Not yet. `fp32` arithmetic is refused (fact [duckdb-R12](../engines/duckdb/facts/duckdb-R12.json)); modelling it is tracked in [issue #417](https://github.com/AlexanderNenninger/substrait-lean/issues/417). |
-| Zero | Values keep their sign: a read gives the stored double, and every scalar function gives IEEE's result, so `0.0 * -1.0` is `-0.0` and `atan2(-0.0, 1.0)` is `-0.0`. At the identity boundaries (`=`, `<`, `ORDER BY` and the keys of `GROUP BY`, `DISTINCT`, joins and partitions) `-0.0` equals `0.0`. A `GROUP BY` key, a `DISTINCT` row, a `MIN` or a `MAX` over both zeros may be either zero, as the engines differ there: DuckDB and Spark give `0.0`, Polars the one present. Where the engines disagree on a value, the reference raises: `x / -0.0` and `x % -0.0` raise as `x / 0.0` does. Domains read one zero: `ln(-0.0)` raises as `ln(0.0)` does. `CAST(-0.0 AS BIGINT)` is `0`. | ✓ |
+| Zero | `0.0` and `-0.0` are one [class](#equivalence-classes): an engine may return either wherever a zero occurs. The model computes IEEE's member: a read gives the stored double, and a scalar function IEEE's result, so `0.0 * -1.0` is `-0.0` and `atan2(-0.0, 1.0)` is `-0.0`. At the identity boundaries (`=`, `<`, `ORDER BY` and the keys of `GROUP BY`, `DISTINCT`, joins and partitions) `-0.0` equals `0.0`. Over both zeros, DuckDB and Spark give `0.0` for a `GROUP BY` key, a `DISTINCT` row, a `MIN` or a `MAX`, and Polars the one present. Where the engines disagree on a value, the reference raises: `x / -0.0` and `x % -0.0` raise as `x / 0.0` does. Domains read one zero: `ln(-0.0)` raises as `ln(0.0)` does. `CAST(-0.0 AS BIGINT)` is `0`. | ✓ |
 | Rounding to zero | `round` and `ceil` of a negative value that rounds to zero may give either zero: DuckDB and Polars give `-0.0`, Spark `0.0` ([spark-round](../engines/spark/facts/spark-round.json)). The option is `round_zero_sign`, open in the reference. The model computes IEEE's `-0.0`, as DuckDB and Polars do ([D75](decisions.md#d75-the-reference-keeps-ieees-zero-under-rounding)). | ✓ |
 | NaN | One NaN, equal to itself, greater than every number, `+∞` included. `GROUP BY`, `DISTINCT` and sorting treat all NaNs alike. A NaN's sign is no value of the reference: the sign of a NaN an operation creates depends on the platform, negative on Linux x86_64 and positive on macOS arm64, in DuckDB and Polars alike ([duckdb-exec-platform](../engines/duckdb/facts/duckdb-exec-platform.json)). | ✓ |
 | No operation creates a NaN | A NaN from the data passes through. An operation on non-NaN inputs whose IEEE result is NaN raises instead: `0/0`, `inf - inf`, `inf + (-inf)`, `0 * inf`, `inf / inf`, domain errors (`sqrt(-1)`, `sin(±inf)`, a negative base to a fractional power), `fmod(±inf, y)`, and a double `SUM` or `AVG` of `+∞` and `-∞`. With no NaN in the inputs (`~_.v.isnan()` in `requires`, or `(~_.v.isnan()).fill_null(True)` on a column that may be NULL, since `isnan()` of NULL is NULL), there is none in the outputs. | ✓: `Issue.domain` (`nanCase` in `Safety.lean`), and the parser accepts only `on_domain_error: ERROR` for `divide` and `power`. A window `SUM`/`AVG` whose frame may hold `+∞` and `-∞` is a domain error too, as the grouped one is. With `on_division_by_zero: IEEE`, `0.0 / 0.0` raises too; only a profile that lets a NaN be created, DuckDB's, gives the NaN ([no operation creates a NaN](decisions.md#d37-no-operation-creates-a-nan)). |

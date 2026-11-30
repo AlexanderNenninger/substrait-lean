@@ -28,7 +28,11 @@ of an output's two lenses, as the double sum below shows: `sv.equivalent()`
 asks for exact bits, and `sv.equivalent(floats=sv.within(...))` accepts doubles within a
 tolerance. A refresh whose engine may give another result on a rerun is
 refused with a `RouteError`; so is a plan whose ties stay open, since the
-sink then needs a determined result, and the error names the place.
+sink then needs a determined result, and the error names the place. Under
+`sv.equivalent()` zeros and NaNs are read by their bits too, so a plan that
+picks a double (such as a `MIN`, a `MAX` or a key of doubles) is refused until it
+[fixes the member](how-to-engines-and-sql.md#fixing-a-zeros-or-a-nans-member),
+or the sink states `zeros="canon"`.
 
 Polars's streaming `SUM` of doubles may add in
 another order each run, so a double sum on Polars states both: the transform's
