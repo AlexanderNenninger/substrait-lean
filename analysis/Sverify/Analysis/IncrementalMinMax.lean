@@ -25,6 +25,9 @@ values and the values a batch inserts is the `MIN` of the two `MIN`s
   from, and the merged state of the others are an aggregate the reference
   allows (one key of each class of keys, D31). This is what
   `sverify._linear` computes.
+* `Rel.zdelta_inserts`: where the aggregate's input is in the incremental
+  fragment (`Rel.isIncremental`) and the batch only inserts, its input gets
+  only inserts, so no group is recomputed (ruling 327, E3).
 
 ## Exact `AVG`
 
@@ -247,3 +250,89 @@ theorem finish_iavg {gs : List Expr} {m : Measure} (hm : m.fn = .iavg) (hd : m.d
   rw [← hsum, ← hcnt, hv, hs, hv, hs]
   simp only [finish, finishAvg, BinFn.apply]
   split <;> simp_all
+
+end ExtremeAgg
+
+/-! ## Insert-only inputs (#1329, ruling 327 E3)
+
+`MIN` and `MAX` recompute only the groups a batch deletes from. A batch of
+inserts can still delete from an aggregate's input when an operator below it
+turns an insert into a delete: an anti join, `EXCEPT`, another aggregate, a
+window or a fetch. On the incremental fragment none can: read, values,
+filter, project, emit, sort, cross, inner join and union all keep every
+weight non-negative (`Rel.evalK_nonneg`), the delta plan of such a plan is
+one too (`Rel.delta_incremental`), and so a change of inserts to tables
+of rows (weights not negative) is a change of inserts at the plan's output
+(`Rel.zdelta_inserts`). `Rel.isIncremental` decides the fragment
+(`Rel.isIncremental_iff`). An aggregate over such an input gets no deletes,
+so `ExtremeAgg.extreme_maintained` applies with no group recomputed. -/
+
+section InsertOnly
+
+variable [Boxes.Ambient]
+
+/-- **Weights stay non-negative** on the incremental fragment: from tables
+whose weights are all non-negative, every row of the result has a
+non-negative weight. -/
+theorem Rel.evalK_nonneg {I : Impl} {cat : WCatalog Int} {S : Seam Int}
+    (hc : ∀ t, ∀ x ∈ cat t, 0 ≤ x.2) :
+    ∀ {r : Rel}, r.Incremental → ∀ x ∈ r.evalK I cat S, 0 ≤ x.2
+  | .read t, _, x, hx => hc t x hx
+  | .values _ _, _, x, hx => by
+      simp only [evalK, WSet.lift, List.mem_map] at hx
+      obtain ⟨_, _, rfl⟩ := hx
+      exact Int.le_of_lt Int.one_pos
+  | .filter r _, h, x, hx => by
+      simp only [evalK, WSet.filter, List.mem_filter] at hx
+      exact evalK_nonneg hc (r := r) h x hx.1
+  | .project r _, h, x, hx | .emit r _, h, x, hx => by
+      simp only [evalK, WSet.map, List.mem_map] at hx
+      obtain ⟨y, hy, rfl⟩ := hx
+      exact evalK_nonneg hc (r := r) h y hy
+  | .orderBy r _, h, x, hx => by
+      simp only [evalK, List.mem_mergeSort] at hx
+      exact evalK_nonneg hc (r := r) h x hx
+  | .cross a b, ⟨ha, hb⟩, x, hx => by
+      simp only [evalK, WSet.cross, List.mem_flatMap, List.mem_map] at hx
+      obtain ⟨y, hy, z, hz, rfl⟩ := hx
+      exact Int.mul_nonneg (evalK_nonneg hc ha y hy) (evalK_nonneg hc hb z hz)
+  | .join a b .inner _, ⟨ha, hb⟩, x, hx => by
+      simp only [evalK, WSet.filter, WSet.cross, List.mem_filter, List.mem_flatMap,
+        List.mem_map] at hx
+      obtain ⟨⟨y, hy, z, hz, rfl⟩, -⟩ := hx
+      exact Int.mul_nonneg (evalK_nonneg hc ha y hy) (evalK_nonneg hc hb z hz)
+  | .unionAll a b, ⟨ha, hb⟩, x, hx => by
+      simp only [evalK, List.mem_append] at hx
+      exact hx.elim (evalK_nonneg hc ha x) (evalK_nonneg hc hb x)
+  | .join _ _ .left _, h, _, _ | .fetch _ _ _, h, _, _ | .window _ _ _ _, h, _, _
+  | .semi _ _ _ _, h, _, _ | .distinct _, h, _, _ | .aggregate _ _ _, h, _, _
+  | .unnest _ _, h, _, _ => h.elim
+
+omit [Boxes.Ambient] in
+/-- The delta plan of a plan in the incremental fragment is in it too. -/
+theorem Rel.delta_incremental {δ : String → String} :
+    ∀ {r : Rel}, r.Incremental → (r.delta δ).Incremental
+  | .read _, _ | .values _ _, _ => trivial
+  | .filter r _, h | .project r _, h | .emit r _, h | .orderBy r _, h =>
+      delta_incremental (r := r) h
+  | .cross _ _, ⟨ha, hb⟩ | .join _ _ .inner _, ⟨ha, hb⟩ =>
+      ⟨⟨delta_incremental ha, hb, delta_incremental hb⟩, ha, delta_incremental hb⟩
+  | .unionAll _ _, ⟨ha, hb⟩ => ⟨delta_incremental ha, delta_incremental hb⟩
+  | .join _ _ .left _, h | .fetch _ _ _, h | .window _ _ _ _, h | .semi _ _ _ _, h
+  | .distinct _, h | .aggregate _ _ _, h | .unnest _ _, h => h.elim
+
+/-- **Inserts stay inserts** (ruling 327, E3): for a plan the decidable check
+`Rel.isIncremental` passes, a change of inserts (no negative weight) to
+tables with no negative weight changes the output by inserts only. So an
+aggregate over it is never handed a delete, and `MIN` and `MAX` recompute
+no group (`ExtremeAgg.extreme_maintained` with no deletes). -/
+theorem Rel.zdelta_inserts {cat Δ : ZCatalog} {r : Rel} (h : r.isIncremental = true)
+    (hc : ∀ t, ∀ x ∈ cat t, 0 ≤ x.2) (hΔ : ∀ t, ∀ x ∈ Δ t, 0 ≤ x.2) :
+    ∀ x ∈ r.zdelta cat Δ, 0 ≤ x.2 :=
+  Rel.evalK_nonneg (fun s x hx => by
+    unfold Rel.deltaCatalog at hx
+    split at hx
+    · exact hΔ _ x hx
+    · exact hc _ x hx) (Rel.delta_incremental (Rel.isIncremental_iff.mp h))
+
+end InsertOnly
