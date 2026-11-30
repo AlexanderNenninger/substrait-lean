@@ -6,8 +6,8 @@ Run: python round_digits_zero_sign.py
 At ruling 292's inputs (-0.0, 2), (-0.004, 2), (-4.0, -1) and (0.0, 2), and at the
 edges: a negative value with an infinite `10^|d|` (d = -1000), -0.0 there, values past
 the double range at d = -308, NaN and ±inf. The sign is read with `math.copysign`, and
-the native value is compared with a zero template over it, `0.0` where a negative value
-rounds to zero (`Lowering.froundToTemplate`), and with `FloatCode.roundTo` as ruled."""
+the native value is compared with ruling 292's zero template over it, `0.0` where a
+negative value rounds to zero (gone with D75), and with what sverify writes."""
 
 import math
 

@@ -137,10 +137,8 @@ def Profile.polars.obs : ObsTable := [
   -- and `fmax`). That Python writes them is trusted (`docs/trusted-base.md`).
   (none, "zero_sign", ({ ObsRow.upTo { zeros := .canon } ["polars-zero-sign-streaming", "polars-zero-order"]
     with shim := some "one_zero", rerun := some Obs.exact }).proved "Shim.one_zero"),
-  -- `round` and `ceil` emit IEEE's `-0.0`: the reference's up to one zero, or
-  -- exactly through the generated lowering's template (`Lowering.zeroTemplate`).
-  (none, "round_zero_sign", ({ ObsRow.upTo { zeros := .canon } ["polars-round",
-    "polars-round-digits"] with shim := some "round: 0.0 for a negative value that rounds to zero" }).proved
+  -- `round` and `ceil` emit IEEE's `-0.0`, the reference's (D75).
+  (none, "round_zero_sign", (ObsRow.native ["polars-round", "polars-round-digits"]).proved
     "Lowering.polars_exact"),
   (none, "pow_one_inf", (ObsRow.native ["polars-pow-one-inf"]).proved "Lowering.polars_exact"),
   (none, "nan_kind", (ObsRow.upTo { zeros := .canon } ["polars-nan-sign"]).tracking 2544),
@@ -305,7 +303,6 @@ the generated lowering's templates (`sverify_polars.lowering`). -/
 def Profile.polars.shimCosts : List (String × ShimCost) :=
   [("null_order", .argument), ("round_half_away", .argument),
    ("int_div_trunc", .expression), ("int_mod_trunc", .expression),
-   ("round: 0.0 for a negative value that rounds to zero", .expression),
    ("sum_empty_null", .expression), ("avg_int_declared", .expression),
    ("one_zero", .expression), ("strpos from the split", .expression),
    ("substring from the slice", .expression),

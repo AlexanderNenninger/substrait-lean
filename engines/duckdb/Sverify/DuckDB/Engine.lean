@@ -20,8 +20,7 @@ namespace Substrait
 /-- The options at which `Profile.duckdb_withinOk` uses DuckDB's table. -/
 def Profile.duckdbExtras : List (Functions.Ctor × String) :=
   FMath.all.map (fun g => (.un (.fmath g), "on_domain_error")) ++
-    [(.un .fround, "round_zero_sign"), (.un .froundEven, "round_zero_sign"),
-     (.un .fceil, "round_zero_sign"), (.un .ftoi, "float_to_int"), (.un .ftoiOrNull, "float_to_int"),
+    [(.un .ftoi, "float_to_int"), (.un .ftoiOrNull, "float_to_int"),
      (.bin .fadd, "nan_creation"), (.bin .fsub, "nan_creation"), (.bin .fmul, "nan_creation"),
      (.bin .fdiv, "on_division_by_zero"), (.bin .fdiv, "nan_creation"),
      (.bin .fmod, "nan_creation"), (.bin .fpow, "on_domain_error"),
@@ -58,24 +57,6 @@ theorem Profile.duckdb_withinOk {s : DuckDBSettings} (hs : s.ieeeOps = true) :
           · rename_i hc
             refine callExtra_of_at (o := "on_domain_error") (by cases g <;> exact extraAt_of_all (Profile.duckdb_extras _) (by decide)) ?_
             simp [optionScope, Functions.Ctor.issue, UnFn.issueAll, UnFn.issue, domainIssue, hc.2]
-          · cases hd
-        -- IEEE's `-0.0` where the reference's result is a zero (`round_zero_sign`).
-        case fround | froundEven | fceil =>
-          split at hd
-          · rename_i hc
-            refine callExtra_of_at (o := "round_zero_sign") (extraAt_of_all (Profile.duckdb_extras _) (by decide)) ?_
-            simp [optionScope, Functions.Ctor.result, UnFn.apply, Value.hasZero, FloatCode.isZeroCode, hc.2]
-          · cases hd
-        -- `round(x, d)` the same, reading the row of `round` (`Ctor.key`), whatever its digits.
-        case froundTo d =>
-          split at hd
-          · rename_i hc
-            have hx : extraAtB (Profile.duckdb.table ⟨e, true⟩) (.un (.froundTo d)) "round_zero_sign" =
-                true := by
-              show extraAtB (Profile.duckdb.table ⟨e, true⟩) (.un (.froundTo 0)) "round_zero_sign" = true
-              cases e <;> decide
-            refine callExtra_of_at (o := "round_zero_sign") hx ?_
-            simp [optionScope, Functions.Ctor.result, UnFn.apply, Value.hasZero, FloatCode.isZeroCode, hc.2.2]
           · cases hd
         -- The cast rounds half to even (`float_to_int`, duckdb-R9).
         case ftoi | ftoiOrNull =>

@@ -454,7 +454,7 @@ Sverify's words claim no more than these theorems give
 
   | Function | Inputs | The engine's value | Fact | Lemma | Option |
   |---|---|---|---|---|---|
-  | Spark's `ROUND`, `BROUND` and `ROUND(x, d)` (`fround`, `froundEven`, `froundTo d`) | the input `-0.0`, for `d ≥ -308` (`Spark.roundOwnExcepted`) | `+0.0`, the class's other member, where the reference keeps `-0.0` (`Spark.roundOwn`) | spark-round | `Spark.roundOwn_canon` | `round_zero_sign` |
+  | Spark's `ROUND`, `BROUND`, `CEIL` and `ROUND(x, d)` (`fround`, `froundEven`, `fceil`, `froundTo d`) | where the reference gives `-0.0`: the input `-0.0` and a negative value that rounds to zero ([D75](decisions.md#d75-the-reference-keeps-ieees-zero-under-rounding)), for `d ≥ -308` (`Spark.roundOwnExcepted`) | `+0.0`, the class's other member (`Spark.roundOwn`) | spark-round, spark-floor-ceil-bigint | `Spark.roundOwn_canon` | `round_zero_sign` |
 - The table formats' change feeds (`ChangeFeed`, `TableFormat.lean`), a
   hypothesis of `Rel.cdf_sound` wherever sverify reads a Delta change data
   feed; it is proved when the change is computed from two snapshots.

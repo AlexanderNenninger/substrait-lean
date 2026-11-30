@@ -401,6 +401,12 @@ theorem dbl_roundEven {c : Int} (hc : Dbl c) : Dbl (roundEven c) := by
     (fun _ => magDbl_roundK (fun _ h => evenMag_fix h) evenMag_form)
     (fun _ => magDbl_roundK (fun _ h => evenMag_fix h) evenMag_form) hc
 
+/-- IEEE's zero under rounding (D75) is a double: `-0.0`, or the rounding. -/
+theorem dbl_ieeeZero (c : Int) {r : Int} (hr : Dbl r) : Dbl (ieeeZero c r) := by
+  unfold ieeeZero; split
+  · exact dbl_negZero
+  · exact hr
+
 /-! ## The other operations on doubles -/
 
 /-- A magnitude of a double is `k · 2ˢ` with `k < 2⁵³`. -/

@@ -25,17 +25,6 @@ local macro "bin_tac" : tactic =>
   `(tactic| lowering_template [Substrait.Profile.polars, Substrait.UnFn.polarsTmpl, Substrait.BinFn.polarsTmpl] [Substrait.polarsOn.not_native, Substrait.polarsOn.isNull_native, Substrait.polarsOn.ffloor_native, Substrait.polarsOn.raise_native, Substrait.polarsOn.isNum_native, Substrait.polarsOn.eq_native, Substrait.polarsOn.lt_native, Substrait.polarsOn.and_native, Substrait.polarsOn.or_native, Substrait.polarsOn.dadd_native, Substrait.polarsOn.dsub_native]
     [])
 
-theorem Substrait.polarsOn.froundEven_agree : ∀ (x : Substrait.Value),
-  Substrait.Outcome.Agree
-    (Substrait.Expr.evalP Substrait.Profile.polars [x] Substrait.Lowering.froundEvenTemplate)
-    (Substrait.Profile.un Substrait.Profile.reference Substrait.UnFn.froundEven x) := by
-  intros; apply Substrait.Polars.froundEven_agree
-
-abbrev Substrait.polarsOn.froundEven : Substrait.UnEntry Substrait.Profile.polars Substrait.UnFn.froundEven :=
-  Substrait.UnEntry.ofAgree
-  (Substrait.Lowering.froundEvenTemplate)
-  (by exact Substrait.Lowering.froundEvenTemplate_must) Substrait.polarsOn.froundEven_agree
-
 abbrev Substrait.polarsOn.froundTo : (d : Int) → Option (Substrait.UnEntry Substrait.Profile.polars (Substrait.UnFn.froundTo d)) :=
   Substrait.Polars.froundToEntry
 

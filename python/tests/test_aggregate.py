@@ -1285,3 +1285,57 @@ def test_quantile_of_a_decimal_cast_to_float64_verifies_and_runs():
     )
     got = run_plan(con, written_plan(to_substrait_json(expr)), "duckdb").to_pylist()
     assert got == [{"k": 1, "q": 2.5}]
+
+
+@pytest.mark.parametrize("engine", ["polars", "spark"])
+def test_argmin_and_argmax_route_to_polars_and_spark(engine):
+    """A proved `argmin`/`argmax` routes to Polars and Spark (#2540): Lean writes
+    it as `first` ordered by the key, which both run."""
+    report = sv.verify(Q.group_by("k").aggregate(a=Q.i.argmin(Q.x), b=Q.s.argmax(Q.i)))
+    assert report.verdict == sv.Verdict.PROVED, report.details()
+    assert report.route(engine).cls != "refused", report.route(engine).why
+
+
+def _calls(plan: str) -> set[str]:
+    return {
+        e["extensionFunction"]["name"].split(":")[0]
+        for e in json.loads(plan).get("extensions", [])
+        if "extensionFunction" in e
+    }
+
+
+@pytest.mark.parametrize(
+    ("make", "semantics"),
+    [
+        (lambda t: t.group_by("k").aggregate(a=t.i.argmin(t.x), b=t.s.argmax(t.i)), "portable"),
+        (lambda t: t.group_by("k").aggregate(a=t.i.argmin(t.x, where=t.i > 1)), "portable"),
+        ("SELECT k, arg_min(i, x) AS a FROM t GROUP BY k", "portable"),
+        ("SELECT k, arg_max(i, x) FILTER (WHERE i > 1) AS a FROM t GROUP BY k", "portable"),
+        ("SELECT k, arg_max(i, x) AS a FROM t GROUP BY k", "duckdb"),
+        (lambda t: t.group_by("k").aggregate(a=t.i.argmin(t.x)), "polars"),
+        (lambda t: t.group_by("k").aggregate(a=t.i.argmax(t.x)), "spark"),
+    ],
+    ids=["grouped", "where=", "SQL", "SQL FILTER", "semantics=duckdb", "semantics=polars",
+         "semantics=spark"],
+)  # fmt: skip
+def test_no_writer_receives_a_raw_argmin(make, semantics):
+    """Polars and Spark list `arg_min`/`arg_max` (#2540) because Lean writes
+    them as `first` ordered by the key on every path to a writer: grouped,
+    with a FILTER, from SQL, and under each engine's semantics."""
+    con = connect()
+    con.create("t", Q.schema(), [(1, 2, 1.0, "a"), (1, 3, 0.5, "b")])
+    if isinstance(make, str):
+        plan = substrait_json(con, make, semantics)
+    else:
+        plan = to_substrait_json(make(Q), semantics=semantics)
+    written = written_plan(plan)
+    assert {"arg_min", "arg_max"} & _calls(plan)
+    assert not {"arg_min", "arg_max"} & _calls(written)
+    assert "first" in _calls(written)
+
+
+def test_argmin_over_a_window_reaches_no_writer():
+    """Over a window, Lean has no `arg_min`: the plan is refused before any
+    writer, so the gate's list cannot let one through."""
+    with pytest.raises(Exception, match="unsupported window function: arg_min"):
+        written_plan(to_substrait_json(Q.mutate(a=Q.i.argmin(Q.x).over(group_by="k"))))
