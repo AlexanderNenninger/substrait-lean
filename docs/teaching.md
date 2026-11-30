@@ -112,7 +112,8 @@ on 2026-11-07.
 | `EngineSettingsError` | Engine settings | `SET ...` as named |
 | `RouteError`, "N node(s) of the streaming plan run on the in-memory engine" | Polars | `streaming=` other than `"require"` |
 | "X runs on duckdb only (see #2540)" | Engines | `engine="duckdb"`; lifted by [#2540] |
-| Spark, Polars and Snowflake date guards | Engines | `engine="duckdb"`; lifted by [#2849] |
+| "Polars's evaluation of the date guards outgrows memory", "Spark's SQL of the date guards exhausts its JVM's heap", "Snowflake's SQL of the date guards grows past what it runs": a date built from columns (`ibis.date(y, m, d)`, `make_date`), a date plus a column of months, or a `RANGE` frame with offsets over an integer | Engines | `engine="duckdb"`; lifted by [#2849] |
+| "string_agg over a frame that grows with its partition (an unbounded end, or RANGE offsets) is not supported on Polars", and the same for a window variance | Polars | A `ROWS` frame with an offset at both ends, or one over the whole partition; or `engine="duckdb"` |
 | "run on polars only; E truncates" | Profiles | `semantics="portable"` |
 | A DuckDB-only construct on another writer (TRY_CAST, lists, black boxes, ...) | SQL for an engine | `engine="duckdb"`; lifted by [#2540] |
 | "the E writer does not write integer division yet" and other writer hooks | SQL for an engine | `engine="duckdb"`; lifted by [#2540] |
