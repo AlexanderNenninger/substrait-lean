@@ -76,7 +76,7 @@ SQL string ─► SQLGlot lift ────────────────�
 |---|---|
 | `core/` | The Lean core, `Sverify.Core`: values, expressions, `Rel.eval` and the options; it imports only Lean |
 | `analysis/` | `Sverify.Analysis`: what the checker proves of a plan under the core, with no engine in it |
-| `engines/` | `Sverify.Engines`, what every engine shares in Lean; and one directory per engine package (`duckdb/`, `polars/`, `spark/`, released as `sverify-duckdb`, `sverify-polars` and `sverify-spark`), each a Python distribution with its plugin, facts and probes |
+| `engines/` | `Sverify.Engines`, what every engine shares in Lean; and one directory per engine package (`duckdb/`, `polars/`, `spark/`, released as `sverify-duckdb`, `sverify-polars` and `sverify-spark`), each a Python distribution with its plugin, facts and probes; [how engine facts are judged](engines/README.md), with the fact schema and the checklist of areas |
 | `SubstraitLean/`, `Main.lean` | The profiles, lowerings and lifts, the checker's modes and the `substrait-check` CLI ([the files](#the-lean-project)) |
 | `python/src/sverify/` | The package: `contracts`, `nodes`, `incremental`, `io/`, `sql/` (SQL per dialect), `sql_lift`, `ibis_substrait/` (vendored producer), `profiles` (the engine plugins), `duckdb_engine.py`, `testing`, `pytest_plugin`; Delta and Iceberg IO, sharding, the DuckDB runner and the Snowflake SQL ([the engines](docs/stability.md#engines)) |
 | `python/tools/sverify_dev/` | Development tools: the Ibis coverage harness, the catalogue runner, fuzzers, the sqllogictest replay |
@@ -84,7 +84,6 @@ SQL string ─► SQLGlot lift ────────────────�
 | `tests/` | Golden tests of the CLI (`tests/run.sh`, plans in `tests/fixtures`) and lowering expectations |
 | `notebooks/` | The tour, in [marimo](https://marimo.io) ([below](#the-tour)) |
 | `catalogue/` | 139 real analytical queries (TPC-H, TPC-DS, SSB, ClickBench, JOB, H2O, practitioner, IoT and finance idioms), probed against the checker and the engines; [findings](catalogue/FINDINGS.md) |
-| `characterization/` | How engine facts are judged: the areas, the fact schema and the oracle-A baseline. The facts are in `engines/<engine>/facts/`: one JSON document per fact, a diff against the reference profile, with provenance ([DuckDB's facts](engines/duckdb/facts/)) |
 | `dbt/` | `sverify-dbt`, which checks a dbt project's tests and contracts ([dbt/README.md](dbt/README.md)) |
 | `templates/` | A template repository for pipelines ([templates/pipelines/README.md](templates/pipelines/README.md)) |
 | `docs/` | The documents below |
@@ -115,7 +114,7 @@ is proved and what is next. [docs/coverage.md](docs/coverage.md) has the
 table of the Ibis operations that reach the checker and the engines that run
 their plans; the `Generated files` workflow rewrites it on `main` after every
 merge. How engine facts
-are judged is in [characterization/README.md](characterization/README.md), and
+are judged is in [engines/README.md](engines/README.md), and
 the refresh protocol, specified and proved in Lean, in [docs/refresh-findings.md](docs/refresh-findings.md).
 
 ## The Lean project

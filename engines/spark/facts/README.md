@@ -3,7 +3,7 @@
 What open-source Spark does at each of the core's options
 ([core-semantics.md](../../../docs/core-semantics.md)), recorded as facts, one
 JSON document each in [facts/](./), in the format of
-[fact.schema.json](../../../characterization/fact.schema.json) (`python -m sverify_dev.facts` checks
+[fact.schema.json](../../fact.schema.json) (`python -m sverify_dev.facts` checks
 them). They are the evidence `Profile.spark`
 (`engines/spark/Sverify/Spark/Profile.lean`, the profile `verify(semantics="spark")`
 checks under; [Spark as a
@@ -18,14 +18,14 @@ The facts' `engine_version` is `4.3.0`. What is probed is Spark SQL, which
 session.
 
 Each fact names the items of the characterization checklist
-([areas.json](../../../characterization/areas.json)) it settles; `python -m sverify_dev.facts
+([areas.json](../../areas.json)) it settles; `python -m sverify_dev.facts
 --coverage spark` lists them, and the rows of the engine choice tables each
 fact settles. Every row and item is settled.
 
 ## How the facts are judged
 
 The facts are judged as every engine's are
-([../README.md](../../../characterization/README.md#how-the-facts-are-judged)). A fact's `status` is `open` where Spark differs from the reference and
+([../README.md](../../README.md#how-the-facts-are-judged)). A fact's `status` is `open` where Spark differs from the reference and
 the profile has not decided how to bridge it, and `no-finding` where Spark
 gives the reference natively under the settings it records.
 

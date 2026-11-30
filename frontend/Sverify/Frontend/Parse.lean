@@ -1265,7 +1265,7 @@ differences: `variance` and `std_dev` of integers now accept `rounding`
 `avg` of integers would accept `overflow` (`ERROR`) as `sum` does, which
 no plan reaches: `parseMeasure` reads `avg`'s options as of doubles; and
 `divide` and `modulus` of integers accept `division_type: FLOOR` (Polars's), and `divide` `TRUNCATE`, how it rounds the
-quotient (`characterization/areas.json`). -/
+quotient (`engines/areas.json`). -/
 
 private def optionAcceptsBefore (base : String) (float : Bool) : String → Option (Option (List String))
   -- Integer overflow raises at the declared width (#202). `+`, `-`, `×` and

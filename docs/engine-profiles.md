@@ -58,7 +58,7 @@ DuckDB is the first engine characterized this way:
 [`engines/duckdb/facts/`](../engines/duckdb/facts/)
 judges DuckDB's own sqllogictests and the fuzzer's findings against
 Substrait's definitions and options, and takes neither ISO SQL nor DuckDB as the standard
-([how facts are judged](../characterization/README.md)). Polars and Spark
+([how facts are judged](../engines/README.md)). Polars and Spark
 followed, each with its profile and shims in Lean
 ([Polars as a profile](#polars-as-a-profile),
 [Spark as a profile](#spark-as-a-profile)). That a profile

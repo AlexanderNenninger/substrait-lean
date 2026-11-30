@@ -10,7 +10,7 @@ is recorded as facts, one JSON document per finding:
 `engines/<engine>/facts/<id>.json` (`duckdb`, `polars`, `spark`; their probes in
 `engines/duckdb/replay/`, `engines/polars/probes/` and `engines/spark/probes/`);
 `sverify_dev.facts.facts_dir(engine)` says where. The format is
-`characterization/fact.schema.json`'s. Every engine's research goes there,
+`engines/fact.schema.json`'s. Every engine's research goes there,
 whoever does it.
 
 - The id is the engine and a number or slug (`duckdb-R5`,

@@ -3,7 +3,7 @@
 What Polars does at each of the core's options
 ([core-semantics.md](../../../docs/core-semantics.md)), recorded as facts, one
 JSON document each in [facts/](./), in the format of
-[fact.schema.json](../../../characterization/fact.schema.json) (`python -m sverify_dev.facts` checks
+[fact.schema.json](../../fact.schema.json) (`python -m sverify_dev.facts` checks
 them). They are the evidence `Profile.polars`
 (`engines/polars/Sverify/Polars/Profile.lean`, the profile
 `verify(semantics="polars")` will check under, #2545; [Polars as a
@@ -19,13 +19,13 @@ Polars's expression API (`pl.col(...)`, `DataFrame.select`, `group_by`,
 SQL interface (`pl.SQLContext`) is out of scope.
 
 Each fact names the items of the characterization checklist
-([areas.json](../../../characterization/areas.json)) it settles; `python -m sverify_dev.facts
+([areas.json](../../areas.json)) it settles; `python -m sverify_dev.facts
 --coverage polars` lists them, and the items no fact settles yet.
 
 ## How the facts are judged
 
 The facts are judged as every engine's are
-([../README.md](../../../characterization/README.md#how-the-facts-are-judged)). A fact's `status` is `open` where Polars differs from the reference
+([../README.md](../../README.md#how-the-facts-are-judged)). A fact's `status` is `open` where Polars differs from the reference
 and the profile has not decided how to bridge it, and `no-finding` where
 Polars gives the reference natively.
 

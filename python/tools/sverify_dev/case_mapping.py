@@ -38,7 +38,7 @@ def tables(engines: list[str]) -> dict[str, dict[str, dict[str, str]]]:
 def generate() -> dict[str, dict]:
     """Per direction: `map`, the agreed mapping `{scalar: scalar}` of the scalars an
     engine maps, and `raise`, the sorted raise set."""
-    recorded = json.loads((ROOT / "characterization" / "case-differences.json").read_text())
+    recorded = json.loads((ROOT / "engines" / "case-differences.json").read_text())
     t = tables(recorded["engines"])
     out: dict[str, dict] = {}
     for d in ("upper", "lower"):

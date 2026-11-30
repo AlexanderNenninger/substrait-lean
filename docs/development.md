@@ -128,7 +128,7 @@ has the workflow.
 
 - A function, a coverage case or a lift rule: [the add-function skill](../.claude/skills/add-function/SKILL.md).
 - An engine's behaviour, probed or read: [the engine-fact skill](../.claude/skills/engine-fact/SKILL.md),
-  and [characterization/README.md](../characterization/README.md) for how facts are judged.
+  and [engines/README.md](../engines/README.md) for how facts are judged.
 - A workaround for another project's bug: [the upstream-bug skill](../.claude/skills/upstream-bug/SKILL.md).
 - An engine: a package in `engines/<engine>/` with its profile, facts and
   lowering ([engine-profiles.md](engine-profiles.md)), and its tests as a

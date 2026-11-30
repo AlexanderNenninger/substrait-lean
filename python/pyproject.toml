@@ -165,7 +165,7 @@ dev = [
     "sverify[all]",
     "fakesnow>=0.12.1",
     "hypothesis>=6.170.14",
-    # Checks the engine facts against characterization/fact.schema.json,
+    # Checks the engine facts against engines/fact.schema.json,
     # and the upstream bugs against upstream/bug.schema.json.
     "jsonschema>=4.26.0",
     "marimo>=0.25.2",

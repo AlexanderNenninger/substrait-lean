@@ -432,7 +432,7 @@ Sverify's words claim no more than these theorems give
   `Profile.spark` and `Spark.*` (`Spark/Profile.lean`, `Spark/Shims.lean`), and
   the shared shims' models `Shim.*` for each engine that writes them (`Shims.lean`),
   each from the engine's characterization facts
-  (`engines/<engine>/facts/`, [how they are judged](../characterization/README.md)).
+  (`engines/<engine>/facts/`, [how they are judged](../engines/README.md)).
   DuckDB's own tests are replayed and fuzzed against the model; the profiles
   are tested on the engines and trusted.
 - Where a profile keeps the reference's value though the engine computes
