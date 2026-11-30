@@ -266,8 +266,8 @@ lake build Sverify.Engines.LoweringSearch Sverify.DuckDB.LoweringCache Sverify.D
 cwd = "${POE_ROOT}/.."
 
 [tool.poe.tasks.regen-lift]
-help = "Search for the DuckDB SQL lift again and write it to engines/duckdb/Sverify/DuckDB/Lift (a build only checks it); Lean capped at 8 GB, so run it on homelab (homelab-run)"
-shell = "lake build Sverify.DuckDB.LiftSearch Sverify.DuckDB.LiftCache && lake lean scripts/RegenLift.lean -- -M 8192"
+help = "Search for the DuckDB and Spark SQL lifts again and write them to engines/duckdb/Sverify/DuckDB/Lift and engines/spark/Sverify/Spark/Lift (a build only checks them); Lean capped at 8 GB, so run it on homelab (homelab-run)"
+shell = "lake build Sverify.DuckDB.LiftSearch Sverify.DuckDB.LiftCache Sverify.Spark.LiftSearch && lake lean scripts/RegenLift.lean -- -M 8192"
 cwd = "${POE_ROOT}/.."
 
 [tool.poe.tasks.prove-floats]

@@ -173,6 +173,9 @@ PLUGIN = ProfilePlugin(
     run_tables=_run_tables,
     guard_free_theorem="Rel.polars_sound",
     fallbacks=_fallbacks,
+    # The variances over a frame, the grouped `var` of each frame's values, and
+    # `string_agg` in the window's order (`Windows.framewise`).
+    window_functions=frozenset({"variance", "std_dev", "string_agg"}),
     functions=frozenset(
         {
             "array_agg",
@@ -190,8 +193,18 @@ PLUGIN = ProfilePlugin(
     ),
     # Polars has no digests, and engine paths compute nothing in Python.
     refuses={
-        fn: (f"Polars has no {fn} (polars-string-functions-missing)", ISSUE_2540)
-        for fn in ("md5", "sha256")
+        **{
+            fn: (f"Polars has no {fn} (polars-string-functions-missing)", ISSUE_2540)
+            for fn in ("md5", "sha256")
+        },
+        # As on Spark: the date guard is the plan's expanded arithmetic, 27-30 KB of
+        # nested CASEs, and Polars computes every copy of a nested operand (#2210):
+        # 25 s and +1.3 GB at 2 000 rows, past 4 GB at 10^5 (#2849).
+        "sverify_raise": (
+            "Polars's evaluation of the date guards outgrows memory (the guard is 30 KB "
+            "of nested CASEs, every copy computed: #2210)",
+            "see #2849, https://github.com/AlexanderNenninger/substrait-lean/issues/2849",
+        ),
     },
     # Only the integer `%` guard (#2058); the date and RANGE guards stay refused.
     guards=(MIN_MOD_GUARD,),

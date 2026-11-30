@@ -7,7 +7,6 @@ import math
 import ibis
 
 from sverify_dev.coverage_cases._common import (
-    NOT_ON_POLARS,
     Case,
     V,
     case,
@@ -152,10 +151,14 @@ CASES: list[Case] = [
     ),
 ]
 
+#: Snowflake's profile is out of tree.
+OUT_OF_TREE = {"snowflake": "Snowflake is out of tree"}
 REFUSED: dict[str, dict[str, str]] = {
-    "group_concat over a window": NOT_ON_POLARS,
-    "stddev over group": NOT_ON_POLARS,
-    "rolling variance (rows)": NOT_ON_POLARS,
+    # From the row to the partition's end: quadratically many values, 14
+    # times the output at 10⁴ rows on Polars (`Windows.framewise`).
+    "group_concat over a window": {**OUT_OF_TREE, "polars": "grows with its partition"},
+    "stddev over group": OUT_OF_TREE,
+    "rolling variance (rows)": OUT_OF_TREE,
 }
 
 

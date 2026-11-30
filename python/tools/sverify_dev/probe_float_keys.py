@@ -189,10 +189,124 @@ def polars_keys(streaming: bool) -> dict[str, Any]:
     return summary(one, kept, seen)
 
 
+# --- `=` and `<` of lists and structs (ruling 305's condition) ---------------------------
+
+#: Pairs of elements that the reference compares equal: both zeros, and NaNs of either sign or
+#: with a payload; the controls compare an element with itself.
+ELEMENT_PAIRS = [("0.0", "-0.0"), ("-0.0", "0.0"), ("nan", "-nan"), ("nan", "nan_payload"),
+                 ("0.0", "0.0"), ("nan", "nan")]  # fmt: skip
+#: The containers each element is put in.
+SHAPES = ("list", "list2", "nested", "struct", "struct_list")
+
+
+def contain(shape: str, x: float) -> Any:
+    """`x` in `shape`, as a Python value Arrow reads."""
+    return {"list": [x], "list2": [1.0, x], "nested": [[x]], "struct": {"f": x},
+            "struct_list": {"f": [x]}}[shape]  # fmt: skip
+
+
+def shape_table(shape: str) -> Any:
+    """One row per element pair: `a` and `b` the two containers, with exact bits."""
+    import pyarrow as pa
+
+    f = pa.float64()
+    t = {"list": pa.list_(f), "list2": pa.list_(f), "nested": pa.list_(pa.list_(f)),
+         "struct": pa.struct([("f", f)]),
+         "struct_list": pa.struct([("f", pa.list_(f))])}[shape]  # fmt: skip
+    a = [contain(shape, as_float(KEYS[x])) for x, _ in ELEMENT_PAIRS]
+    b = [contain(shape, as_float(KEYS[y])) for _, y in ELEMENT_PAIRS]
+    return pa.table({"a": pa.array(a, t), "b": pa.array(b, t)})
+
+
+def cases(shape: str) -> list[str]:
+    return [f"{shape}: {x} vs {y}" for x, y in ELEMENT_PAIRS]
+
+
+def outcomes(shape: str, eq: list[Any], lt: list[Any], gt: list[Any]) -> dict[str, Any]:
+    """The pairs whose `a = b` is not true, or whose `a < b` or `b < a` is not false: where
+    the engine tells the elements apart (the reference: equal, and neither is less)."""
+    cs = cases(shape)
+    return {
+        "not_equal": [c for c, v in zip(cs, eq, strict=True) if v is not True],
+        "less": [c for c, v, w in zip(cs, lt, gt, strict=True) if v is not False or w is not False],
+        "rows": len(cs),
+    }
+
+
+def duckdb_compare() -> dict[str, Any]:
+    import duckdb
+
+    con = duckdb.connect()
+    out: dict[str, Any] = {}
+    for shape in SHAPES:
+        con.register("t", shape_table(shape))
+        got = con.sql("SELECT a = b, a < b, b < a FROM t").fetchall()
+        out[shape] = outcomes(shape, [r[0] for r in got], [r[1] for r in got], [r[2] for r in got])
+    return out
+
+
+def polars_compare(streaming: bool) -> dict[str, Any]:
+    import polars as pl
+
+    out: dict[str, Any] = {}
+    for shape in SHAPES:
+        lf = pl.DataFrame(shape_table(shape)).lazy()
+        row: dict[str, Any] = {}
+        tests = {"eq": pl.col("a") == pl.col("b"), "lt": pl.col("a") < pl.col("b"),
+                 "gt": pl.col("b") < pl.col("a")}  # fmt: skip
+        for name, e in tests.items():
+            q = lf.select(r=e)
+            try:
+                row[name] = (q.collect(engine="streaming") if streaming else q.collect())[
+                    "r"
+                ].to_list()
+            except Exception as err:  # noqa: BLE001 - a refusal is an outcome
+                row[name] = f"error: {type(err).__name__}: {str(err).splitlines()[0][:120]}"
+        if any(isinstance(v, str) for v in row.values()):
+            out[shape] = {k: v for k, v in row.items() if isinstance(v, str)}
+            if not isinstance(row["eq"], str):
+                eq = zip(cases(shape), row["eq"], strict=True)
+                out[shape]["not_equal"] = [c for c, v in eq if v is not True]
+        else:
+            out[shape] = outcomes(shape, row["eq"], row["lt"], row["gt"])
+    return out
+
+
+def spark_compare() -> dict[str, Any]:
+    from pyspark.sql import SparkSession
+    from pyspark.sql.types import ArrayType, DoubleType, StructField, StructType
+
+    spark = SparkSession.builder.master("local[1]").getOrCreate()
+    f = DoubleType()
+    types = {"list": ArrayType(f), "list2": ArrayType(f), "nested": ArrayType(ArrayType(f)),
+             "struct": StructType([StructField("f", f)]),
+             "struct_list": StructType([StructField("f", ArrayType(f))])}  # fmt: skip
+    out: dict[str, Any] = {}
+    for shape in SHAPES:
+        schema = StructType([StructField("a", types[shape]), StructField("b", types[shape])])
+        rows = shape_table(shape).to_pylist()
+        if shape.startswith("struct"):
+            rows = [{"a": (r["a"]["f"],), "b": (r["b"]["f"],)} for r in rows]
+        spark.createDataFrame([(r["a"], r["b"]) for r in rows], schema).createOrReplaceTempView("t")
+        got = spark.sql("SELECT a = b AS e, a < b AS l, b < a AS g FROM t").collect()
+        out[shape] = outcomes(
+            shape, [r["e"] for r in got], [r["l"] for r in got], [r["g"] for r in got]
+        )
+        if shape == "list":
+            raw = "reflect('java.lang.Double', 'doubleToRawLongBits', element_at({}, 1))"
+            cols = ", ".join(f"CAST({raw.format(c)} AS STRING)" for c in "ab")
+            q = f"SELECT {cols} FROM t"
+            out["input_bits"] = [list(r) for r in spark.sql(q).collect()]
+    spark.stop()
+    return out
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--spark", action="store_true", help="also probe a local Spark session")
     parser.add_argument("--only-spark", action="store_true", help="probe Spark alone")
+    parser.add_argument("--compare", action="store_true",
+                        help="probe `=` and `<` of lists and structs instead of keys")  # fmt: skip
     args = parser.parse_args(argv)
     found: dict[str, Any] = {"keys": {n: f"0x{b:016X}" for n, b in KEYS.items()}}
     if not args.only_spark:
@@ -202,14 +316,19 @@ def main(argv: list[str] | None = None) -> None:
         versions = found.setdefault("versions", {})
         for module in (duckdb, polars):
             versions[module.__name__] = module.__version__
-        found["duckdb"] = duckdb_keys()
-        found["polars"] = polars_keys(streaming=False)
-        found["polars_streaming"] = polars_keys(streaming=True)
+        if args.compare:
+            found["duckdb"] = duckdb_compare()
+            found["polars"] = polars_compare(streaming=False)
+            found["polars_streaming"] = polars_compare(streaming=True)
+        else:
+            found["duckdb"] = duckdb_keys()
+            found["polars"] = polars_keys(streaming=False)
+            found["polars_streaming"] = polars_keys(streaming=True)
     if args.spark or args.only_spark:
         import pyspark
 
         found.setdefault("versions", {})["spark"] = pyspark.__version__
-        found["spark"] = spark_keys()
+        found["spark"] = spark_compare() if args.compare else spark_keys()
     json.dump(found, sys.stdout, indent=2)
     sys.stdout.write("\n")
 

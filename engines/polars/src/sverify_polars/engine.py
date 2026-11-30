@@ -72,8 +72,8 @@ from typing import Any, Literal
 
 import pyarrow as pa
 
-from sverify import _decimals, _plan_read, _support
-from sverify._plan_read import REPEAT_MAX, US_PER_DAY
+from sverify import _case_tables, _decimals, _plan_read, _support
+from sverify._plan_read import REPEAT_MAX, US_PER_DAY, unicode_classes
 from sverify._support import DUCKDB_ONLY
 from sverify._unsupported import DECIMAL_MOD_38
 from sverify._unsupported import Unsupported as _Unsupported
@@ -174,6 +174,21 @@ class BadRegex(RuntimeIssue):
     issue = "invalid regular expression"
 
 
+class NonAscii(RuntimeIssue):
+    """A function the engines compute alike on ASCII text only, of text that is
+    not (`Issue.nonAscii`, #70): `ascii`, `reverse`, a regular expression with
+    a class, `ILIKE`. Polars gives a value where the reference raises."""
+
+    issue = "non-ASCII text"
+
+
+class CaseDiffers(RuntimeIssue):
+    """`UPPER` or `LOWER` of a scalar the engines map differently
+    (`Issue.caseDiffers`, D51)."""
+
+    issue = "text the engines' case mapping treats differently"
+
+
 class DomainError(RuntimeIssue):
     """An argument outside a function's domain (`sqrt` of a negative, a
     shift count outside 0–63, …): Substrait's `on_domain_error` = ERROR."""
@@ -229,7 +244,8 @@ ALL_GUARDS = frozenset(
     {"overflow", "SUM overflow", "division by zero", "negative exponent", "cast out of range",
      "invalid regular expression", "domain error", "raised by a guard", "overflow to infinity",
      "aggregate overflow to infinity",
-     "subnormal divisor", "variance computed as NaN"}
+     "subnormal divisor", "variance computed as NaN",
+     "non-ASCII text", "text the engines' case mapping treats differently"}
 )  # fmt: skip
 #: `guards=False`: the checks of the preconditions a `guard_free` report
 #: assumes (`Issue.assumed`): integer `SUM`s fit, and no operation on finite
@@ -789,6 +805,33 @@ def like_regex(p: str, fold: bool = False) -> str:
             out.append(".*" if c == "%" else "." if c == "_" else f"\\x{{{ord(c):X}}}")
         k += 1
     return ("(?is)^" if fold else "(?s)^") + "".join(out) + "$"
+
+
+def non_ascii(x: pl.Expr, classes: bool = False) -> pl.Expr:
+    """`x` is not ASCII (`ascii_text`'s predicate), or with `classes` (a regular
+    expression with `\\w`, `\\d`, `\\s` or `\\b`) holds a vertical tab, where
+    Rust's `\\s` and RE2's differ (`Text.classesDiffer`)."""
+    out = x.str.len_bytes() != x.str.len_chars()
+    return out | x.str.contains("\x0b", literal=True) if classes else out
+
+
+def ascii_only(v: Val, x: pl.Expr, what: str, classes: bool = False) -> Val:
+    """`v`, with the issue `Issue.nonAscii` where `x` is not ASCII (the
+    writers' `ascii_only`)."""
+    flag = issue(
+        non_ascii(x, classes), NonAscii, f"{what} of non-ASCII text differs between engines"
+    )
+    return Val(v.expr, v.dtype, (*v.issues, flag))
+
+
+def case_only(v: Val, x: pl.Expr, which: str) -> Val:
+    """`v`, with the issue `Issue.caseDiffers` where `x` holds a scalar of
+    `which`'s raise set (`Text.upperRaises`, `lowerRaises`; the writers'
+    `case_only`)."""
+    chars = [chr(c) for c in _case_tables.raise_set(which)]  # type: ignore[arg-type]
+    hit = non_ascii(x) & x.str.contains_any(chars)
+    msg = f"{which.upper()} of a scalar the engines map differently"
+    return Val(v.expr, v.dtype, (*v.issues, issue(hit, CaseDiffers, msg)))
 
 
 def reverse_chars(s: pl.Expr) -> pl.Expr:
@@ -1374,7 +1417,12 @@ class Exprs:
         if bad is not None:
             return bad
         found = s.expr.str.contains(p)
-        return Val(pl.when(found).then(pl.lit(groups, pl.Int64)), pl.Int64, s.issues)
+        out = Val(pl.when(found).then(pl.lit(groups, pl.Int64)), pl.Int64, s.issues)
+        return (
+            ascii_only(out, s.expr, f"regular expression {p!r}", True)
+            if unicode_classes(p)
+            else out
+        )
 
     def regex_args(
         self, name: str, args: list[dict], dtype: DType
@@ -1417,7 +1465,8 @@ class Exprs:
                 out = s.expr.str.replace_all(p, rust_replacement(r))
             else:
                 out = s.expr.str.replace(p, rust_replacement(r), n=1)
-        return Val(pl.when(s.expr.is_null()).then(None).otherwise(out), pl.String, s.issues)
+        v = Val(pl.when(s.expr.is_null()).then(None).otherwise(out), pl.String, s.issues)
+        return ascii_only(v, s.expr, f"regular expression {p!r}", True) if unicode_classes(p) else v
 
     def substring(self, s: Val, a: Val, n: int | None, wrap: bool = True) -> Val:
         if s.dtype not in (pl.String, pl.Null) or a.dtype not in (pl.Int64, pl.Null):
@@ -1728,15 +1777,15 @@ class Exprs:
                 )
         if t in (pl.String, pl.Null):
             if name == "upper":
-                return Val(e.str.to_uppercase(), pl.String, a.issues)
+                return case_only(Val(e.str.to_uppercase(), pl.String, a.issues), e, "upper")
             if name == "lower":
-                return Val(e.str.to_lowercase(), pl.String, a.issues)
+                return case_only(Val(e.str.to_lowercase(), pl.String, a.issues), e, "lower")
             if name == "character_length":
                 return Val(e.str.len_chars().cast(pl.Int64), pl.Int64, a.issues)
             if name == "reverse":
-                return Val(reverse_chars(e), pl.String, a.issues)
+                return ascii_only(Val(reverse_chars(e), pl.String, a.issues), e, "reverse")
             if name == "ascii":
-                return Val(first_code_point(e), pl.Int64, a.issues)
+                return ascii_only(Val(first_code_point(e), pl.Int64, a.issues), e, "ascii")
         if t == pl.Float64:
             # Exact on doubles; ROUND's halves go away from zero (`roundMag`).
             # Values stay raw (D31): a zero result keeps its sign. `ceil` and
@@ -2038,7 +2087,13 @@ class Exprs:
         if p is None:
             return Val(pl.lit(None, pl.Boolean), pl.Boolean, a.issues)
         regex = like_regex(p, fold=name == "ilike")
-        return Val(a.expr.str.contains(regex), pl.Boolean, a.issues)
+        out = Val(a.expr.str.contains(regex), pl.Boolean, a.issues)
+        if name == "like":
+            return out
+        # Unicode case folding, which engines do with their own tables: ASCII text
+        # and pattern only (the writers' `ascii_only` of the text and the pattern).
+        x = a.expr if p.isascii() else a.expr + pl.lit(p)
+        return ascii_only(out, x, "ILIKE")
 
     @staticmethod
     def round_even(a: Val) -> Val:
@@ -2460,6 +2515,8 @@ class Measure:
 #: which Polars runs on the in-memory engine.
 #: The measures read from the group's list of values (`Measure.result`).
 _LISTED = frozenset({"collect", "concat", "first", "last", "qdisc", "mode"})
+#: The variances `Windows.framewise` computes.
+_WINDOW_VARS = frozenset({"var_samp", "var_pop", "std_samp", "std_pop"})
 _STREAMED_ONLY = frozenset({"fsum", "avg", "var_samp", "var_pop", "std_samp", "std_pop"})
 
 
@@ -2485,6 +2542,8 @@ class WindowSpec:
     col: int | None = None
     agg: str = ""
     frame: tuple = (False, ("unbounded", 0), ("unbounded", 0))
+    #: `STRING_AGG`'s separator.
+    sep: str = ""
 
 
 def window_frame(w: dict) -> tuple:
@@ -2543,7 +2602,9 @@ class Windows:
       the frame's blocks of 2ᵏ rows, each folded as a balanced tree, folded
       in order. Both add the frame's own values, in an order the reference
       allows (`window_sum_algo` `RUNNING_ADD` and `TREE`, polars-window-agg);
-    - `FIRST_VALUE`, `LAST_VALUE`, `NTH_VALUE`: the value at a position.
+    - `FIRST_VALUE`, `LAST_VALUE`, `NTH_VALUE`: the value at a position;
+    - variances and `STRING_AGG`: each distinct frame's own values, grouped
+      (`framewise`).
     """
 
     def __init__(
@@ -2698,6 +2759,48 @@ class Windows:
             acc, pos = self.put(add(acc, block), pos + pl.when(take).then(1 << k).otherwise(0))
         return pl.when(nonempty).then(acc)
 
+    def linear(self, fr: tuple) -> bool:
+        """Do the frames' widths add up to the rows' count, at most a constant
+        times it: every row's frame its whole partition, or a `ROWS` frame
+        with an offset at both ends?"""
+        rng, lo, hi = fr
+        whole = lo[0] == hi[0] == "unbounded" or (rng and not self.sort)
+        return whole or (not rng and "unbounded" not in (lo[0], hi[0]))
+
+    def framewise(self, v: pl.Expr, fr: tuple, m: Measure) -> pl.Expr:
+        """`m` of each row's frame, from the frame's own values: each distinct
+        frame `lo..hi` becomes its positions, which read the values, grouped
+        by frame. A variance is `Measure.native`'s grouped `var` of them, the
+        algorithm `stat_algo` states and polars-var-bound bounds (Polars's
+        `rolling_var` and `var().over` are others: polars-rolling-var,
+        polars-var-over); `STRING_AGG` joins them in the frame's order. The
+        result joins back by frame, NULL for a frame without values."""
+        lo, hi, _ = self.frame(fr)
+        name = f"__wf{next(_WINDOW_IDS)}"
+        at, flo, fhi = f"{name}_at", f"{name}_lo", f"{name}_hi"
+        frames = self.lf.select(lo.alias(flo), hi.alias(fhi)).unique()
+        rows = (
+            frames.with_columns(pl.int_ranges(pl.col(flo), pl.col(fhi) + 1).alias(at))
+            .explode(at)
+            .join(self.lf.select(self.g.alias(at), v.alias(name)), on=at)
+        )
+        if m.fn == "concat":
+            # The frame's list in its order, as `Measure.result` reads a group's.
+            lst = pl.col(name)
+            nat = NativeAgg({name: pl.col(name).sort_by(at).drop_nulls()},
+                            pl.when(lst.list.len() > 0).then(lst.list.join(m.sep)))  # fmt: skip
+        else:
+            nat = m.native(name)
+            assert nat is not None, m.fn
+        grouped = rows.group_by(flo, fhi).agg([e.alias(k) for k, e in nat.aggs.items()])
+        self.lf = self.lf.join(
+            grouped, left_on=[lo, hi], right_on=[flo, fhi], how="left", maintain_order="left"
+        )
+        self.temps += list(nat.aggs)
+        self.issues += [issue(c, kind, msg) for c, kind, msg in nat.flags]
+        (r,) = self.put(nat.result)
+        return r
+
     def dtype_of(self, x: pl.Expr) -> DType:
         return self.lf.select(x).collect_schema().dtypes()[0]
 
@@ -2767,6 +2870,21 @@ class Windows:
             # correctly rounded sum of an exact zero is `0.0` (ruling 285, #2587): one
             # zero, as the grouped `float_sum` (`Shim.one_zero`).
             return pl.when(some).then(shims.one_zero(s if f.agg == "fsum" else s / n))
+        if f.agg in _WINDOW_VARS or f.agg == "concat":
+            # A frame that grows with its partition holds quadratically many
+            # values: for a variance, against one value per row; for
+            # `STRING_AGG`, 14 times its output at 10⁴ rows (DuckDB's peak is 6).
+            if not self.linear(fr):
+                name = "string_agg" if f.agg == "concat" else f.agg
+                raise Unsupported(
+                    f"{name} over a frame that grows with its partition (an unbounded end, "
+                    "or RANGE offsets) is not supported on Polars: write a ROWS frame with "
+                    "an offset at both ends, or one over the whole partition"
+                )
+            x = v if f.agg == "concat" else v.cast(pl.Float64)
+            m = Measure(f.agg, Val(x, pl.String if f.agg == "concat" else pl.Float64), False,
+                        None, sep=f.sep)  # fmt: skip
+            return self.framewise(x, fr, m)
         if f.agg in ("fmin", "fmax"):
             # By the codes' order: NaN above every double, and one zero.
             nan = self.total(v.is_nan().fill_null(False).cast(pl.Int64), fr)
@@ -3089,6 +3207,33 @@ class Translator:
             n = int_arg(args[1], "NTH_VALUE's n") if name == "nth_value" else 0
             idx = ex.field(args[0]["selection"])
             return WindowSpec(name, materialize(c.dtype), col=idx, n=n, frame=frame)
+        if name in ("variance", "std_dev") and len(args) == 1:
+            # `varOf` over the frame (#54, D30), integers converted to double.
+            a = args[0]
+            sel = a["cast"]["input"] if "cast" in a else a
+            if "selection" not in sel or dtypes[ex.field(sel["selection"])] not in (
+                pl.Float64,
+                pl.Int64,
+            ):
+                raise Unsupported(f"{name} over a window takes a double or integer column")
+            pop = any(
+                o.get("name") == "distribution" and o.get("preference", [None])[0] == "POPULATION"
+                for o in w.get("options", [])
+            )
+            fn = ("var" if name == "variance" else "std") + ("_pop" if pop else "_samp")
+            return WindowSpec(
+                "agg", pl.Float64, agg=fn, col=ex.field(sel["selection"]), frame=frame
+            )
+        if name == "string_agg" and len(args) == 2:
+            # A constant separator (`Parse.parseMeasure`, #55), the frame in the
+            # window's order.
+            sep = args[1].get("literal", {}).get("string")
+            if sep is None or "selection" not in args[0]:
+                raise Unsupported(
+                    "string_agg over a window takes a column and a constant separator"
+                )
+            idx = ex.field(args[0]["selection"])
+            return WindowSpec("agg", pl.String, agg="concat", col=idx, frame=frame, sep=sep)
         if name in ("count", "sum", "avg", "min", "max") and len(args) <= 1:
             if not args:
                 return WindowSpec("agg", pl.Int64, agg="count", col=None, frame=frame)

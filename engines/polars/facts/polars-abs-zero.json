@@ -1,0 +1,45 @@
+{
+  "id": "polars-abs-zero",
+  "engine": "polars",
+  "engine_version": "py-2.1.0",
+  "title": "`abs` of a double gives +0.0 for -0.0 and clears a NaN's sign",
+  "verdict": "IEEE `fabs`: the sign bit cleared, where the reference's `abs` keeps `-0.0`",
+  "area": "doubles",
+  "options": [
+    "zero_sign",
+    "nan_kind"
+  ],
+  "constructs": [
+    "abs"
+  ],
+  "settings": {
+    "engine": [
+      "in-memory",
+      "streaming"
+    ]
+  },
+  "description": [
+    "`pl.col('x').abs()` clears the sign bit: `-0.0` becomes `0x0000000000000000` and a NaN with its sign set `0x7ff8000000000000`, on both engines. The reference's `abs` of a double is `if x < 0 then -x else x`, which keeps `-0.0` and a NaN as they are.",
+    "Rendering of `abs` of a double (#2824 P12, ruling 314): `pl.when(x < 0.0).then(-x).otherwise(x)`, the reference's definition, so `-0.0` stays `-0.0`, as in the written SQL. The reference's value, bit for bit, at NULL, ±NaN, ±0.0, ±inf, ±1.0 and 2.5."
+  ],
+  "reference": "`abs` of a double: `if x < 0 then -x else x` (one zero and one NaN in the reference's classes, D47; the rendering keeps the member).",
+  "status": "no-finding",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "Claude session for #2824 (Polars R3, ruling 314), Polars 2.1.0",
+      "evidence": [
+        {
+          "sql": "pl.DataFrame({'x': [-0.0, 0.0, nan, -nan, -1.5, None]}).select(pl.col('x').abs())  # in-memory and streaming",
+          "observed": "0000000000000000, 0000000000000000, 7ff8000000000000, 7ff8000000000000, 3ff8000000000000, NULL"
+        },
+        {
+          "test": "engines/polars/tests/test_polars_renderings.py::test_p12_abs_of_a_double"
+        }
+      ],
+      "notes": "Each test runs the plan through `Rel.eval` (`lean_values`) and Polars's streaming engine and compares column by column; doubles by value and sign."
+    }
+  ]
+}

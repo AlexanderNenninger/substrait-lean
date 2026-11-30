@@ -162,11 +162,14 @@ def test_engines_agree(con, case, data):
         try:
             results[engine] = rows(run_plan(con, plan, engine))
         except duckdb.Error as e:
-            if "non-ASCII text differs between engines" in str(e):
-                # UPPER, LOWER, regex classes: DuckDB raises where its
-                # Unicode tables could differ from Rust's (#70).
+            if "differs between engines" in str(e) or "engines map differently" in str(e):
+                # UPPER, LOWER, regex classes: the reference raises where the
+                # engines' Unicode tables could differ (#70, D51); both raise.
                 continue
             failed.add(engine)
+        except (polars_engine.NonAscii, polars_engine.CaseDiffers):
+            # The same raise on Polars (#2857).
+            continue
         except polars_engine.RuntimeIssue:
             # A runtime error of `analysis/Sverify/Analysis/Safety.lean` (the data has
             # NaN and ±inf to cast): both engines raise it.

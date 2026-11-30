@@ -40,18 +40,18 @@ How to read the tables:
 | suite | queries | verified | as DOUBLE only | rejected | upstream | DuckDB runs the SQL | Polars | DuckDB | Snowflake SQL |
 |---|---|---|---|---|---|---|---|---|---|
 | clickbench | 7 | 7 | 0 | 0 | 0 | 7 | 7 | 7 | 6 |
-| finance | 18 | 18 | 0 | 0 | 0 | 16 | 17 | 18 | 6 |
+| finance | 18 | 18 | 0 | 0 | 0 | 16 | 18 | 18 | 6 |
 | h2o | 10 | 10 | 0 | 0 | 0 | 10 | 8 | 10 | 8 |
 | iot | 12 | 12 | 0 | 0 | 0 | 12 | 11 | 12 | 10 |
 | job | 3 | 3 | 0 | 0 | 0 | 3 | 3 | 3 | 3 |
 | modelling | 14 | 13 | 0 | 1 | 0 | 14 | 12 | 13 | 12 |
-| product | 13 | 13 | 0 | 0 | 0 | 13 | 11 | 13 | 10 |
+| product | 13 | 13 | 0 | 0 | 0 | 13 | 12 | 13 | 10 |
 | ssb | 4 | 4 | 0 | 0 | 0 | 4 | 4 | 4 | 4 |
 | timeseries | 15 | 14 | 0 | 1 | 0 | 15 | 14 | 14 | 14 |
 | tpcds | 8 | 8 | 0 | 0 | 0 | 8 | 8 | 8 | 0 |
 | tpch | 22 | 22 | 0 | 0 | 0 | 22 | 22 | 22 | 6 |
 | windows | 13 | 13 | 0 | 0 | 0 | 13 | 13 | 13 | 10 |
-| **all** | 139 | 137 | 0 | 2 | 0 | 137 | 130 | 137 | 89 |
+| **all** | 139 | 137 | 0 | 2 | 0 | 137 | 132 | 137 | 89 |
 
 ### Feature frequency
 
@@ -162,8 +162,7 @@ Over the 137 queries that verify (some only as DOUBLE):
 |---|---|
 | snowflake: refused: snowflake does not compute decimals as the reference does yet (#27) | 31 |
 | snowflake: refused: first() (SQL first) runs on duckdb, polars and spark only: run it with engine='duckdb' (snowflake doe | 3 |
-| polars: refused: std() over a window (SQL stddev_samp, stddev_pop OVER) runs on duckdb and spark only: run it with eng | 2 |
-| snowflake: refused: std() over a window (SQL stddev_samp, stddev_pop OVER) runs on duckdb and spark only: run it with eng | 2 |
+| snowflake: refused: std() over a window (SQL stddev_samp, stddev_pop OVER) runs on duckdb, polars and spark only: run it  | 2 |
 | snowflake: refused: MAX of doubles is not yet supported on snowflake: run it with engine='duckdb' (Snowflake is out of tr | 2 |
 | snowflake: refused: Snowflake's LN is not documented to be C's libm, which the Lean model uses; rewrite this step | 2 |
 | polars: refused: median() or quantile() (SQL median, quantile_cont) runs on duckdb only: run it with engine='duckdb' ( | 2 |
