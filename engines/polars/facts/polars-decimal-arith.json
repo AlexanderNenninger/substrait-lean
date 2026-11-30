@@ -203,6 +203,19 @@
         }
       ],
       "notes": "The cancelling sum of an operand that DuckDB cannot cast to the result type (`duckdb-decimal-addsub-operand-cast`): Polars gives the exact value, as the reference does today. A value where the reference raises is sound."
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "session de-critic-2 (#2545, ruling 311), engines/polars/probes/decimal_sum_past_i64.py",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/decimal_sum_past_i64.py",
+          "sql": "pl.LazyFrame(d: Decimal(15, 2), 40,000 × 9999999999999.99 and -0.01).select(d.sum()) and .group_by(i % 2).agg(d.sum()), collect(engine='in-memory') and collect(engine='streaming')",
+          "observed": "on both engines: Decimal(precision=38, scale=2), the exact sum 399999999999999599.99 (39999999999999959999 unscaled, past 2^63) ungrouped, and the exact sums 199999999999999799.99 and 199999999999999800.00 per group (each past 2^63 unscaled); no raise"
+        }
+      ],
+      "notes": "Polars 2.1.0 Python wheel, macOS arm64, Python 3.12. A decimal `SUM` is exact past 64 bits up to 38 digits, so `agg.isum`'s `overflow` row holds for decimals within the reference's sum type (`Measure.sumDigits`, at most 38 digits): there Polars gives the exact sum, and past it the reference raises."
     }
   ],
   "issues": [

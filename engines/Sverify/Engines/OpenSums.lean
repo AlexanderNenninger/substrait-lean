@@ -116,19 +116,12 @@ theorem Functions.group_fsum {c : Ctor} {row : Functions.FnRow} (h : Functions.r
   · exact .inr (Ctor.eq_of_key_fsum (.inr rfl) hc)
 
 theorem CallExtra.refSums {t : ProfileTable} {c : Functions.Ctor} {args : List Value}
-    (hc : c ≠ .agg .fsum ∧ c ≠ .agg .avg) (h : CallExtra t c args) : CallExtra t.refSums c args :=
+    {q : Option Nat} (hc : c ≠ .agg .fsum ∧ c ≠ .agg .avg) (h : CallExtra t c args q) :
+    CallExtra t.refSums c args q :=
   let ⟨r, hr, os, hos, o, ho, hi, ⟨b, hb, hn⟩, hs⟩ := h
   ⟨r, hr, os, hos, o, ho, hi, ⟨b, by
     rwa [ProfileTable.refSums_allows_of_ne fun he => (Functions.group_fsum hr he).elim hc.1 hc.2],
     hn⟩, hs⟩
-
-theorem AggExtra.refSums {t : ProfileTable} {f : AggFn} {vs : List Value}
-    (hf : f ≠ .fsum ∧ f ≠ .avg) (h : AggExtra t f vs) : AggExtra t.refSums f vs :=
-  let ⟨r, hr, os, hos, o, ho, hi, ⟨b, hb, hn⟩, hs⟩ := h
-  ⟨r, hr, os, hos, o, ho, hi, ⟨b, by
-    rw [ProfileTable.refSums_allows_of_ne fun he => (Functions.group_fsum hr he).elim
-      (fun e => hf.1 (by injection e)) (fun e => hf.2 (by injection e))]
-    exact hb, hn⟩, hs⟩
 
 theorem Impl.Within.refSums {t : ProfileTable} {I : Impl} (h : I.Within t) :
     I.Within t.refSums :=
@@ -179,7 +172,7 @@ of `floatSumCR`, every mean of `floatAvgCR`. -/
 def Measure.SumNear (q : Obs) (ctx : ObsCtx) (t : ProfileTable) (cat : Catalog) (r : Rel)
     (gs : List Expr) (col : Nat) (m : Measure) : Prop :=
   ∀ vs, r.GroupInputs t cat gs m vs → (m.fn = .fsum ∨ m.fn = .avg) →
-    ¬AggExtra t m.fn vs ∧ (vs ≠ [] → ∀ b ∈ t.allows "agg.fsum" "sum_order" [], ∀ c,
+    ¬AggExtra t m.fn m.sumDigits vs ∧ (vs ≠ [] → ∀ b ∈ t.allows "agg.fsum" "sum_order" [], ∀ c,
       (m.fn = .fsum → SumOrder b vs c →
         Value.Equiv q ctx col (.float (floatSumCR vs)) (.float c)) ∧
       (m.fn = .avg → AvgOrder b vs c →
@@ -237,7 +230,8 @@ theorem Measure.AllowedP.refSums (hc : ctx.ReflAt q) (hI : I.Within t) (hi : r.A
       · exact ⟨v, ⟨s, hs, hsort, .inl (AggFn.AllowedChoice.refSums ⟨hs1, hs2⟩ hv)⟩, .refl hc v⟩
   · by_cases hfa : m.fn = .fsum ∨ m.fn = .avg
     · exact ((hn _ hgi hfa).1 hx).elim
-    · exact ⟨v, ⟨s, hs, hsort, .inr (hx.refSums ⟨fun e => hfa (.inl e), fun e => hfa (.inr e)⟩)⟩,
+    · exact ⟨v, ⟨s, hs, hsort, .inr (CallExtra.refSums ⟨fun e => hfa (.inl (Functions.Ctor.agg.inj e)),
+        fun e => hfa (.inr (Functions.Ctor.agg.inj e))⟩ hx)⟩,
         .refl hc v⟩
 
 /-- The measures of a group, each with its twin. -/
@@ -457,7 +451,7 @@ theorem Measure.sumNear_of_tol {q : Obs} {ctx : ObsCtx} {t : ProfileTable} {cat 
     (hctx : ∀ a b, FloatCode.IsFin a → FloatCode.IsFin b →
       (FloatCode.scaled a - FloatCode.scaled b).natAbs ≤
         FloatCode.sumTolScaled N bs + FloatCode.ceilDiv (N * bs) (2 ^ 53) → ctx.near nm col a b)
-    (hfn : m.fn = .fsum) (hX : ∀ vs, r.GroupInputs t cat gs m vs → ¬AggExtra t m.fn vs)
+    (hfn : m.fn = .fsum) (hX : ∀ vs, r.GroupInputs t cat gs m vs → ¬AggExtra t m.fn m.sumDigits vs)
     (hvals : ∀ vs, r.GroupInputs t cat gs m vs → vs.length ≤ N ∧
       ∀ x ∈ vs, ∃ c, x = .float c ∧ FloatCode.IsFin c ∧ (FloatCode.scaled c).natAbs ≤ bs)
     (hN : N ≤ 2 ^ 32) (hov : 2 * (N * bs + N * 2 ^ 52) ≤ FloatCode.maxMag)
