@@ -16,7 +16,7 @@
   },
   "description": [
     "A grouped `sum`/`mean` (in memory and streaming) and an in-memory `.over` window of a group whose only value is `-0.0` return `-0.0`: a one-row group's sum is its value. Ungrouped `sum`/`mean`, `cum_sum`, a streaming `.over`, and every group of two `-0.0` give `+0.0`, as the accumulator starts at `+0.0`.",
-    "sverify's translation reads both through `one_zero` (`shims.one_zero`, `Shim.one_zero`): the grouped `float_sum`/`float_avg` already did; the window SUM and AVG do since #2587."
+    "sverify's translation gives both as Polars does: `-0.0` is a member of the class of the reference's `0.0` (D47 rule 1, as amended; ruling 301). Until ruling 301 the translation read them through `one_zero`."
   ],
   "reference": "The reference's SUM is D25's exact sum rounded once (`floatSumCR`), so a sum of only -0.0 is the exact zero, +0.0; AVG divides it, +0.0 (ruling 285, F285). `agg.fsum` reads no `zero_sign`.",
   "status": "shimmed",

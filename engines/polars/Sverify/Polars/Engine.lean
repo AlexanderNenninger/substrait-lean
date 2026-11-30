@@ -687,4 +687,31 @@ end Example
       (Lowering.polars.un f).all fun e => !e.tmpl.ctors.any isSlice) &&
     LoweringExport.binFns.all fun f => (Lowering.polars.bin f).all fun e => !e.tmpl.ctors.any isSlice
 
+/-! ## Within an open class, as a relation (ruling 300)
+
+Polars's zero of a sum, difference or power of doubles is no function of the inputs: its
+literal kernels compute `x + 0.0` as `x` and `0.0 - x` as `-x` in a morsel of two rows or
+more and IEEE's sum in a morsel of one (polars-zero-sign-streaming, polars-zero-add), and
+`x ** 0.5` as `sqrt(x)`. So the row is a relation (ruling 298's W1, as amended by ruling
+300): Polars's result is in the class of `Profile.polars`'s IEEE result, which states IEEE's
+member. The reference's zero is the class (D47 rule 1, as amended), so the rows that say so
+are native, as DuckDB's and Spark's are; `fp.arith`'s, whose member the morsels pick, is
+rerun up to `canon`, and `power`'s is a function of its inputs. -/
+
+/-- **Polars's own `+`, `-` and `power` of doubles**: a result `r` within the class of
+`Profile.polars`'s, which no function of the inputs picks (W1, as amended). Trusted, from the
+facts. -/
+def Polars.arithOwn [Boxes.Ambient] (f : BinFn) (v w r : Value) : Prop :=
+  r.canonV = ((Profile.polars.bin f v w).toOption.getD r).canonV
+
+/-- The groups whose `zero_sign` Polars's member leaves open: `+`, `-` (`fp.arith`) and
+`power` (`fp.pow`, read from the option-wide row). -/
+def Polars.arithOwnGroups : List (Option String) := [some "fp.arith", none]
+
+-- Each row is native with no shim and names its facts; `fp.arith`'s reruns are up to `canon`.
+#guard Polars.arithOwnGroups.all fun g =>
+  Profile.polars.obs.any fun (g', o, r) =>
+    g' == g && o == "zero_sign" && r.cls == .refines && r.evidence != .none &&
+      r.shim.isNone && (g != some "fp.arith" || r.rerun == some { zeros := .canon })
+
 end Substrait

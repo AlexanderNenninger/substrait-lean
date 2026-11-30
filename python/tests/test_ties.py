@@ -390,10 +390,13 @@ def test_a_report_read_back_keeps_both_levels():
 def test_a_class_pick_reruns_under_the_default_and_not_under_exact_zeros(expr):
     """D48: the default observation reads one zero and one NaN, so a rerun
     that picks another member reproduces the result; an observation that
-    reads the members refuses the pick, names it and gives the two ways out."""
+    reads the members refuses the pick, names it and gives the two ways out. A
+    rerun at `zeros="exact"` is refused there too: the engines' picks among equal
+    zeros vary from run to run (ruling 301)."""
     report = sv.verify(expr)
-    for q in (sv.equivalent(floats="plan"), sv.equivalent(zeros="canon")):
+    for q in (sv.equivalent(floats="plan", zeros="canon"), sv.equivalent(zeros="canon")):
         assert not routes.choose(report, "duckdb", reproducible=q).refused
+    assert routes.choose(report, "duckdb", reproducible=sv.equivalent(floats="plan")).refused
     # The engines' rerun rows are compared component by component, and the
     # default keeps `zeros` as one: no row may refuse the default on its zeros
     # (Fable's ruling on #1642, item 3).

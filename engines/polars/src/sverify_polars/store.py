@@ -21,7 +21,7 @@ import pyarrow as pa
 from sverify._parts import Backend, Lazy, Part, PartsStore
 from sverify._store import MERGE_A, MERGE_B
 from sverify._weighted import WEIGHT
-from sverify_polars import engine, shims
+from sverify_polars import engine
 
 _OVERFLOW = "a row's weight sum leaves 64 bits"
 
@@ -33,7 +33,9 @@ def _dtype(f: pa.Field) -> pl.DataType:
 def _key(e: pl.Expr, t: pa.DataType) -> pl.Expr:
     """A key column as the model compares it: `-0.0` as `0.0` (Polars's joins
     already make every NaN one value, polars-nan-equality)."""
-    return shims.one_zero(e) if pa.types.is_floating(t) else e
+    if not pa.types.is_floating(t):
+        return e
+    return pl.when(e == 0.0).then(pl.lit(0.0, pl.Float64)).otherwise(e)
 
 
 def _files(path: str) -> list[str]:
