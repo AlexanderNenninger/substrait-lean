@@ -204,6 +204,9 @@ def Profile.polars.obs : ObsTable := [
   -- Written into the plan by the checker (`Rel.aggShims`, `--write-engine`):
   -- a `SUM` or `AVG` with its `COUNT` beside it, NULL where that is 0.
   (none, "empty_group_aggregates", (ObsRow.shimmed "sum_empty_null" ["polars-sum-int"]).proved "Rel.AllowedI.aggShims"),
+  -- A list of no values is `[]`, as the global `ZERO` says; the translation writes NULL
+  -- where the list is empty (`sverify_polars.engine`, `Measure.result`).
+  (some "agg.list", "empty_group_aggregates", (ObsRow.native ["polars-collect-empty"]).tracking 2824),
   -- Every stated placement is native, by `nulls_last`; where a key leaves it
   -- open, Polars's default (first) is not the reference's (last), which the
   -- choices say (`transferB`), so the translation writes `nulls_last` on every

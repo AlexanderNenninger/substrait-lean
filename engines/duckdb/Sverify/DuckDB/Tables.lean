@@ -176,6 +176,8 @@ def Profile.duckdb.obs : ObsTable := [
     "Each addition rounds to nearest, ties to even (duckdb-float-ieee); the sum is sequential runs merged in any tree, with a constant run as one fl(k · x) (duckdb-sum-double), and AVG divides it once by the count (duckdb-avg-double): StdModel.TreeSum (its const case) and fl(s / n), which epsilon_sum_cr and epsilon_avg_cr bound for any rounding to nearest."),
   (none, "avg_int_result", (ObsRow.native ["duckdb-R6"]).tracking 1985),
   (none, "empty_group_aggregates", (ObsRow.native ["duckdb-sum-double", "duckdb-avg-int"]).tracking 1985),
+  -- `list` of no values is NULL, as the global row says.
+  (some "agg.list", "empty_group_aggregates", (ObsRow.native ["duckdb-collect-empty"]).tracking 1985),
   -- The printer writes every key's placement (`NULLS FIRST`/`LAST`).
   (none, "null_order", (ObsRow.shimmed "null_order" ["duckdb-F2"]).proved "Shim.null_order"),
   -- The written `ORDER BY` is the model's sort, which `SortAllowed` allows for
