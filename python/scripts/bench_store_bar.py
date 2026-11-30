@@ -296,7 +296,8 @@ def main(argv: list[str]) -> None:
                 )
                 for t, (stored, distinct) in sized[4].items():
                     print(
-                        f"|   input {t}: {stored:,} rows stored, {distinct:,} distinct read tuples |"
+                        f"|   input {t}: {stored:,} rows stored, "
+                        f"{distinct:,} distinct read tuples |"
                     )
 
 
