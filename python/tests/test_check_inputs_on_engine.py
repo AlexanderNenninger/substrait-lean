@@ -261,7 +261,7 @@ def test_a_price_just_outside_q01s_range_is_refused_never_wrapped(engine, monkey
     one alike; it is never computed past the range."""
     if engine != "duckdb":
         pytest.importorskip(f"sverify_{engine}")
-    expr = LI.aggregate(charge=(_.p * (1 - _.d) * (1 + _.x)).sum(), n=_.count())
+    expr = LI.aggregate(charge=(LI.p * (1 - LI.d) * (1 + LI.x)).sum(), n=LI.count())
     report = sv.verify(expr, requires=Q01_REQUIRES)
     assert report.verdict == sv.Verdict.PROVED and report._guard_free, str(report)
     routes: list[str] = []
