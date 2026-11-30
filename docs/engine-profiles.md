@@ -165,7 +165,8 @@ Lean's reference profile, and DuckDB is the default oracle.
   proof: the template with all its guards has the reference's outcome. DuckDB's
   generated guards are proved exact (`duckdbOn.guardsFor_none`, in
   `engines/duckdb/Sverify/DuckDB/LoweringOn/Guards.lean`), so its SQL without guards
-  (`to_sql(guards=False)`) is `Rel.duckdb_guardFree_sound`. The
+  (the writer's `guards=False`, which only `Report.run` passes) is
+  `Rel.duckdb_guardFree_sound`. The
   search is the same for every engine; an engine's hand-written schemas are an
   argument of `generate_lowering` (DuckDB's in
   `engines/duckdb/Sverify/DuckDB/LoweringSchemas.lean`). Equality saturation (lean-egg) was
@@ -184,7 +185,7 @@ Lean's reference profile, and DuckDB is the default oracle.
   two guards with constants, reads each with the parser itself, tests it on
   samples and proves the first that agrees, for every argument of the
   function's types. `substrait-check --lift-table` prints the table as JSON
-  (golden: `tests/lowering/duckdb-lift.expected`) for `sverify.sql_lift` to
+  (golden: `tests/lowering/lift.expected`) for `sverify.sql_lift` to
   read. A DuckDB function without an entry fails the build, unless the spec
   refuses it with a reason (`DuckFn.refused`). The search keeps a cache,
   `engines/duckdb/Sverify/DuckDB/LiftCache.lean` (`substrait-check --lift-cache`), of the

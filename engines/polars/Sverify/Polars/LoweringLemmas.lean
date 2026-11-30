@@ -507,9 +507,9 @@ def droundEntry (k : Nat) : UnEntry Profile.polars (.dround k) :=
   .ofAgree (droundAwayT k) (by simp [droundAwayT, Expr.must]) (dround_agree k)
 
 /-- The digits `round(x, d)` is generated for on Polars: from 0 to 22
-(polars-round, polars-round-digits). Polars rounds to no negative digits, and
-from `d = 23` its multiplier can differ from the reference's `10^d`, which
-moves the rounding. -/
+(polars-round, polars-round-digits). Polars rounds to no negative digits. Up to 22,
+`10^d` is an exact double, so Polars's `powi` and the reference's `pow` agree; from
+`d = 23` they can differ, depending on the platform, which moves the rounding. -/
 def roundDigitsMax : Int := 22
 
 /-- Polars's own `round(x, d)` is the reference's, IEEE's zero included (polars-round's

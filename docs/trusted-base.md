@@ -180,8 +180,13 @@ Sverify's words claim no more than these theorems give
   profiles that evaluate their own relational operators (joins, sorts, an
   empty `SUM`, `NULL` order), with no shared `Rel.eval`, are
   [#2539](https://github.com/AlexanderNenninger/substrait-lean/issues/2539).
-  On Polars, `round(x, d)` with `d < 0` or `d > 22` is refused: the generated
-  entry covers the digits polars-round's probes cover (`Polars.froundToEntry`).
+  On Polars, `round(x, d)` is refused for `d < 0`, which Polars's API rejects,
+  and for `d > 22`. Up to 22, `10^d` is exact, so Polars's multiplier
+  `10.0.powi(d)` and the reference's `pow(10, d)` are the same double. Past it,
+  they can differ and move the rounding, and how depends on the platform: they
+  agree up to 32 on macOS arm64, and at 23 already differ on Linux x86-64
+  ([polars-round-digits](../engines/polars/facts/polars-round-digits.json)). The
+  generated entry covers `0 ≤ d ≤ 22` (`Polars.froundToEntry`).
   On DuckDB, `round(x, d)` with `1 ≤ d ≤ 22` is written as the formula, not by
   the proved entry, and refused under `semantics="duckdb"`: `Profile.duckdb`
   states it at 2.0.0 only (duckdb-round-digits-3).

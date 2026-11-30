@@ -317,7 +317,7 @@ the guard. The modules below it import it as
 | `LoweringSearch.lean` | `generate_lowering`, the lowering search |
 | `LiftHint.lean` | `LiftHint`: a hint that tells a surface's lift search which template to try first |
 | `LiftLemmas.lean` | What the reference gives for the functions a SQL lift reads, and the double codes' cases: the lemmas every surface's lift proofs rewrite with (#866) |
-| `LiftSearch.lean` | The lift search for any SQL surface (#866): `LiftSurface`, its entries and table, the proof tactic, and the generated modules' writer (`LiftGen`) |
+| `LiftSearch.lean` | The lift search for any SQL surface (#866): `LiftSurface`, its entries and table, their `--lift-table` rows (`Table.rows`, `liftTableJson`), the proof tactic, and the generated modules' writer (`LiftGen`) |
 | `LoweringExport.lean` | A generated lowering's table as JSON (`substrait-check --lowering-table`), for every engine's table interpreter |
 | `LoweringRaises.lean` | A lowered plan raises only where the reference may (`Lowering.lowerRel_raises`, and `Lowering.lowerRel?_raises` for a partial table) |
 | `LoweringBounds.lean` | A one-sided entry is exact where the inputs' descriptions bound its operands (`Rel.ExactOnAB`, `Lowering.lowerRel?_raises_bounds`, ruling 296) |
@@ -407,6 +407,7 @@ and CI runs that build as the guard. The modules below import it as
 | `Spark/SQL.lean` | What Spark's SQL functions mean (`SparkFn.meaning` under `Profile.spark`), each citing its fact, for the lift (#866) |
 | `Spark/LiftCache.lean` | Spark's lift hints, seeded where the search does not reach |
 | `Spark/LiftSearch.lean` | `generate_spark_lift`: Spark's surface for the lift search (`sparkSurface`), its proofs' simp sets and tactics |
+| `Spark/Lift.lean` | The Spark lift's table export |
 | `Spark/Lift/*.lean` | The Spark lift's entries, one module per area, and its table (generated) |
 | `Spark/Engine.lean` | `Engine.spark`, which lowers through Spark's table, its functions within Spark's table, `Rel.spark_sound`, `Rel.spark_sound_or_raises` and `Engine.spark_sound` under `Engine.SparkSide` |
 
