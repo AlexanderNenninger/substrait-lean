@@ -63,8 +63,9 @@ class DuckDBDialect(Dialect):
     # DuckDB computes decimals exactly (#27): `+`, `-` and `×` at the types the
     # reference gives them, casts rounding half away from zero.
     decimals: bool = True
-    # DuckDB keeps the zero it read last (duckdb-minmax-zero-sign), also in a key.
-    canonical_zero_reps: ClassVar[frozenset[str]] = frozenset({"extreme", "keys"})
+    # DuckDB keeps the zero it read last (duckdb-minmax-zero-sign), also between a
+    # `QUANTILE_CONT`'s neighbours.
+    quantile_zero_rep: ClassVar[bool] = True
     # NaN equals NaN and sorts above `+inf` (duckdb-nan-order).
     nan_orders: ClassVar[bool] = True
     orders_text: bool = True
@@ -172,31 +173,22 @@ class DuckDBDialect(Dialect):
         # Wrap-arounds compute in HUGEINT: the result is a BIGINT again.
         return self.cast(sql, "int") if sql is not None and kind == "int" else sql
 
-    def float_round(self, x: str) -> str:
-        # DuckDB's `ROUND` of a negative value that rounds to zero is `-0.0`, the
-        # reference's `0.0`: the proved template (`round_zero_sign`).
-        return self.lowered("Substrait.UnFn.fround", [x], "float") or super().float_round(x)
+    # `ROUND`, `ROUND_EVEN`, `CEIL` and `ROUND(x, d)` are DuckDB's own: IEEE's zero, the
+    # reference's (duckdb-R15-round, duckdb-round-digits-2, D75).
 
     def float_round_to(self, x: str, digits: int) -> str:
         # At 1 to 22 digits DuckDB 2.0.1's own `round(x, d)` lets the exact product
         # decide a midpoint (duckdb-round-digits-3, #2825): the reference's formula,
         # `round(x * 10^d) / 10^d` through `float_round`, as Spark's writer has it, and
-        # 2.0.0's value. Elsewhere the proved entry (`Lowering.froundToEntry`, ruling
-        # 292): DuckDB's own `round(x, d)` once per row, `+ 0.0` where `x` is negative so
-        # a zero result is `0.0` (duckdb-round-digits-2).
+        # 2.0.0's value. Elsewhere DuckDB's own call (D75).
         from sverify.sql import lowering
 
         if digits in lowering.ROUND_MIDPOINT_DIGITS:
             return super().float_round_to(x, digits)
-        return lowering.render_round_to(x, digits, self.float_lit)
+        return f"ROUND({x}, {digits})"
 
     def float_round_even(self, x: str) -> str:
-        # `round_even(x, 0)`, with the same zero-sign template (`round_zero_sign`, D55).
-        low = self.lowered("Substrait.UnFn.froundEven", [x], "float")
-        return low or super().float_round_even(x)
-
-    def float_ceil(self, x: str) -> str:
-        return self.lowered("Substrait.UnFn.fceil", [x], "float") or super().float_ceil(x)
+        return f"ROUND_EVEN({x}, 0)"
 
     def row_ordinal(self) -> str:
         return "rowid"
@@ -306,9 +298,9 @@ class DuckDBDialect(Dialect):
 
     def float_extreme(self, fn: str, v: str, over: str) -> str:
         # DuckDB orders doubles as the codes do: NaN above `+∞` (#371). Of equal
-        # zeros it keeps the one it read last (duckdb-minmax-zero-sign): the
-        # class's canonical value stands for it.
-        return self.zero_rep(f"{fn}({v}) {over}" if over else f"{fn}({v})", "extreme")
+        # zeros it keeps the one it read last (duckdb-minmax-zero-sign), a member of
+        # the class (D47 rule 1, as amended).
+        return f"{fn}({v}) {over}" if over else f"{fn}({v})"
 
     def pick(self, fn: str, v: str, order: Sequence[str]) -> str:
         # DuckDB's own `first`/`last` of the non-NULL values: the group's

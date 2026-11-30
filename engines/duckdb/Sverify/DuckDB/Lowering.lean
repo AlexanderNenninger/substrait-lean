@@ -85,7 +85,7 @@ theorem Lowering.duckdb_allExact : Lowering.duckdb.AllExact :=
     cases f
     case froundTo d =>
       show (Lowering.froundToEntry d).exact = true
-      unfold Lowering.froundToEntry; split <;> rfl
+      rfl
     all_goals repeat (first | rfl | (rename_i a; cases a)),
    fun f => by cases f <;> repeat (first | rfl | (rename_i a; cases a))⟩
 
@@ -95,7 +95,7 @@ theorem Lowering.duckdb_noneOnDbl : Lowering.duckdb.NoneOnDbl :=
     cases f
     case froundTo d =>
       show (!(Lowering.froundToEntry d).onDbl) = true
-      unfold Lowering.froundToEntry; split <;> rfl
+      rfl
     all_goals repeat (first | rfl | (rename_i a; cases a)),
    fun f => by cases f <;> repeat (first | rfl | (rename_i a; cases a))⟩
 
@@ -150,13 +150,10 @@ theorem Rel.duckdb_guardFree_sound {cat : Catalog} (hcat : cat.WF) {A : String �
   [0, 1, 2, 18, 19, 37, 38].all fun k =>
     (Lowering.duckdb.un (.dtrunc k)).any (·.tmpl == Lowering.dtruncTemplate k)
 
--- `round(x, d)` is `Lowering.froundToEntry` (ruling 292): DuckDB's own call below
--- `d = -308`, `addZeroTemplate` from there, which the export renders. A regeneration that drops
--- `excluding [.., UnFn.froundTo]` fails here.
+-- `round(x, d)` is `Lowering.froundToEntry`: DuckDB's own call at every `d` (D75). A
+-- regeneration that drops `excluding [.., UnFn.froundTo]` fails here.
 #guard letI := Boxes.Ambient.none
-  [-1000, -309].all (fun d =>
-    (Lowering.duckdb.un (.froundTo d)).any (·.tmpl == .un (.froundTo d) (.field 0))) &&
-  [-308, -1, 0, 2, 22, 400].all fun d =>
-    (Lowering.duckdb.un (.froundTo d)).any (·.tmpl == Lowering.froundToAddTemplate d)
+  [-1000, -309, -308, -1, 0, 2, 22, 400].all fun d =>
+    (Lowering.duckdb.un (.froundTo d)).any (·.tmpl == .un (.froundTo d) (.field 0))
 
 end Substrait

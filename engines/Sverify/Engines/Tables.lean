@@ -157,6 +157,13 @@ def rerunExactOn (g : Option String) (o : String) (ids : List String) :
     Option String × String × RerunStmt × Evidence :=
   (g, o, .upTo Obs.exact, .tested ids (some rerunIssue))
 
+/-- Two runs give the same zero up to its sign at `(g, o)`: the engine picks a member of the
+class of equal zeros by row order or partitioning, as the facts `ids` show (D47 rule 1, as
+amended; ruling 301). -/
+def rerunOneZeroOn (g : Option String) (o : String) (ids : List String) :
+    Option String × String × RerunStmt × Evidence :=
+  (g, o, .upTo { zeros := .canon }, .tested ids (some rerunIssue))
+
 /-- What a shim costs at run time. -/
 inductive ShimCost
   /-- A written argument or keyword (`NULLS LAST`, `nulls_last=True`): free. -/
@@ -242,6 +249,57 @@ where
 /-- `e`'s choices refine the core's (`ProfileTable.le_of_leB`). -/
 def EngineProfile.leCore (e : EngineProfile) : Bool := e.table.leB Profile.core.table
 
+/-! ## Options whose scope is every call (ruling 295 W, #2697) -/
+
+/-- Does `t` allow a behaviour the reference does not at option `o` of group
+`g`, for the plan's preferences `ps`? -/
+def ProfileTable.opens (t : ProfileTable) (g o : String) (ps : List Behaviour := []) : Bool :=
+  (t.allows g o ps).any fun b => !(Profile.reference.table.allows g o ps).contains b
+
+/-- The options whose scope is every call (D34: "one not pinned down yet is
+every call"): `optionScope` is `true` there whatever the call
+(`optionScope_everyCall`), and every other option of the function groups is
+narrower (the `#guard` below). -/
+def everyCallOptions : List String :=
+  ["shift_range", "decimal_rescale", "rounding", "case_sensitivity", "char_set",
+   "sum_order", "stat_algo", "window_sum_algo",
+   "quantile_interp", "tie_pick", "tie_order", "null_order", "clustered", "ntile_spread",
+   "float_to_int", "distribution", "null_join_keys"]
+
+theorem optionScope_everyCall [Boxes.Ambient] {o : String} (h : o ∈ everyCallOptions)
+    (c : Functions.Ctor) (args : List Value) : optionScope o c args = true := by
+  simp only [everyCallOptions, List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl <;>
+    simp [optionScope]
+
+-- Every other option of a function group has a call outside its scope: a small
+-- integer sum, `starts_with` (no position), a sample variance of two values.
+#guard letI := Boxes.Ambient.none;
+  (Functions.groups.flatMap (·.2)).all fun o => everyCallOptions.contains o ||
+    [((Functions.Ctor.bin .add), [Value.int 1, .int 2]),
+     (.bin .startsWith, [.str "a", .str "b"]),
+     (.agg (.var true false), [.float (FloatCode.ofInt 1), .float (FloatCode.ofInt 2)])].any
+      fun (c, args) => !optionScope o c args
+
+/-- Ruling 315 P2: the label of a row whose option the model leaves open at every call. -/
+def openScopeLabel : String :=
+  "proved for the lowered run (the reference's translation); under the engine's own profile \
+  this call is any value (ruling 295 W)"
+
+/-- **Where an engine's model allows any value at every call of a group** (ruling 295
+W): the group reads an option whose scope is every call, the option is not
+interpreted (`aggInterpreted`, `relInterpreted`), and the table `t` opens it. A row there
+keeps a proof of the lowered run, labelled `openScopeLabel` (ruling 315), and under the
+engine's own profile the call is unproved. The list only shrinks: each entry goes when a
+proof needs its option's scope narrowed, as ruling 295 narrowed
+`stat_degenerate`'s (no longer in the list). -/
+def ProfileTable.anyValueReads (t : ProfileTable) : List (String × String) :=
+  Functions.groups.flatMap fun (g, os) =>
+    (os.filter fun o => everyCallOptions.contains o && !aggInterpreted.contains o &&
+      !relInterpreted.any (·.2 == o) && t.opens g o).map (g, ·)
+
+
 /-- How many of an engine's rows at `option` need a shim. -/
 def shimCount (obs : ObsTable) (option : String) : Nat :=
   (obs.filter fun (_, o, r) => o == option && r.shim.isSome).length
@@ -283,7 +341,12 @@ def profileRowsJson (t : ProfileTable) (obs : ObsTable) (reference : Bool) : Jso
           x.1.isNone && x.2.1 == o).map fun (x : Option String × String × ObsRow) => x.2.2
     let base : List (String × Json) := [("group", toJson g), ("option", toJson o),
       ("choice", match choice with | some c => c.json | none => Json.null)]
-    let obsFields : List (String × Json) := match row with
+    -- Ruling 315 P2: where the model allows any value at every call (W's list), one label,
+    -- generated here, with the groups it holds for.
+    let openGroups := (t.anyValueReads.filter fun (g', o') => o' == o && (g.isNone || g == some g')).map (·.1)
+    let openFields : List (String × Json) := if openGroups.isEmpty then [] else
+      [("open_scope", Json.mkObj [("groups", toJson openGroups), ("label", toJson openScopeLabel)])]
+    let obsFields : List (String × Json) := openFields ++ match row with
       | none => []
       | some r =>
         -- A refinement only after a shim is the class `shim` (#568's fourth).

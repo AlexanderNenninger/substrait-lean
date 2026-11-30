@@ -14,8 +14,7 @@ its `SHIMS`), and checks the preconditions it cannot drop on the data (its
 its facts record it (`engines/polars/facts/`), and proves once, per
 shim, that the shimmed expression gives the reference's value. The lemmas are
 named as the Python shims: `Polars.<name>`, or `Shim.<name>` for one another
-engine writes the same way (`one_zero`, `null_order`, `sum_empty_null`,
-`makes_infinite`).
+engine writes the same way (`null_order`, `sum_empty_null`, `makes_infinite`).
 
 **Trusted**: the model of Polars's own functions below (`Polars.floorDiv`,
 `Polars.floorMod`, `Polars.round`, `Polars.find`, …), each from its fact,
@@ -24,10 +23,10 @@ and of the shims it shares with other engines (`Shim.sortWith`, … in
 DuckDB.
 
 * Value side (`SHIMS`): `round_half_away`,
-  `sum_empty_null`, `avg_int_declared`, `one_zero`, `strpos_chars`,
+  `sum_empty_null`, `avg_int_declared`, `strpos_chars`,
   `null_order`, `tie_order`, `decimal_round_half_away`,
   `decimal_div_half_away`, `max_nan_greatest` (and `min_ignore_nan`, which
-  needs only `one_zero`).
+  needs no shim: Polars's `min` is the reference's up to one zero).
 * Guards (`GUARDS`): each flag holds exactly where the reference's issue
   does, so a guard refuses exactly the batches the precondition rules out
   (A3: `sum_leaves_i64`; A4: `makes_infinite`, `agg_makes_infinite`; B1:
@@ -100,7 +99,10 @@ theorem avg_int_declared (vs : List Int) : avgIntDeclared vs = AggFn.iavg.apply 
   unfold avgIntDeclared Shim.avgTrunc
   split <;> rfl
 
-/-! ## `MIN` and `MAX` of doubles: `nan_order` = `GREATEST`, `zero_sign` = `ONE_ZERO` -/
+/-! ## `MIN` and `MAX` of doubles: `nan_order` = `GREATEST`, up to one zero
+
+Of two zeros Polars keeps either (polars-min-max-zero), a member of the class (D47 rule 1,
+as amended): the lemmas state the result after `canon`. -/
 
 section MinMax
 open FloatCode
@@ -113,7 +115,7 @@ omit [Boxes.Ambient] in
 theorem canon_le_nan {c : Int} (h : DoubleCode c) : canon c ≤ nan :=
   (fp64.isRef_canon_of_isRef_or h).2
 
-/-- A double read with one zero (`one_zero`, up to the NaN's sign). -/
+/-- A double up to its zero's sign and its NaN's (`canon`). -/
 def canonV : Value → Value
   | .float c => .float (canon c)
   | v => v
@@ -134,10 +136,9 @@ def MaxIgnoreNan (vs : List Int) (r : Value) : Prop :=
   | [] => r = .null
   | _ :: _ => ∃ c ∈ vs, r = .float c ∧ ∀ x ∈ vs, canon x ≠ nan → canon x ≤ canon c
 
-/-- `max_nan_greatest`: NaN where the group holds one, else Polars's `max`
-read with one zero. -/
+/-- `max_nan_greatest`: NaN where the group holds one, else Polars's `max`. -/
 def maxNanGreatest (vs : List Int) (r : Value) : Value :=
-  if vs.any (fun x => decide (canon x = nan)) then .float nan else canonV r
+  if vs.any (fun x => decide (canon x = nan)) then .float nan else r
 
 omit [Boxes.Ambient] in
 /-- `Value.le` of two canonical doubles compares their codes. -/
@@ -150,9 +151,8 @@ theorem map_canon_cons (v : Int) (vs : List Int) :
     (Value.float (canon v) :: vs.map fun c => Value.float (canon c)) =
       (v :: vs).map fun c => Value.float (canon c) := rfl
 
-/-- **`Polars.min_ignore_nan`**: Polars's `min`, read with one zero, is the
-reference's `MIN` (`AggFn.min`): NaN is the greatest double there, so a `min`
-that skips NaN agrees, and the zeros are one. -/
+/-- **`Polars.min_ignore_nan`**: Polars's `min` is the reference's `MIN` (`AggFn.min`) up to
+one zero: NaN is the greatest double there, so a `min` that skips NaN agrees. -/
 theorem min_ignore_nan {vs : List Int} {r : Value} (hv : ∀ x ∈ vs, DoubleCode x)
     (h : MinIgnoreNan vs r) : canonV r = AggFn.min.apply (vs.map fun c => .float (canon c)) := by
   cases vs with
@@ -175,11 +175,11 @@ theorem min_ignore_nan {vs : List Int} {r : Value} (hv : ∀ x ∈ vs, DoubleCod
     rw [Int.le_antisymm h2 h1]
 
 /-- **`Polars.max_nan_greatest`**: the shimmed `max` is the reference's `MAX`
-(`AggFn.max`): NaN where the group holds one, as NaN is the greatest double,
-else Polars's `max` with one zero. -/
+(`AggFn.max`) up to one zero: NaN where the group holds one, as NaN is the
+greatest double, else Polars's `max`. -/
 theorem max_nan_greatest {vs : List Int} {r : Value} (hv : ∀ x ∈ vs, DoubleCode x)
     (h : MaxIgnoreNan vs r) :
-    maxNanGreatest vs r = AggFn.max.apply (vs.map fun c => .float (canon c)) := by
+    canonV (maxNanGreatest vs r) = AggFn.max.apply (vs.map fun c => .float (canon c)) := by
   cases vs with
   | nil => simp only [MaxIgnoreNan] at h; subst h; rfl
   | cons v vs =>
@@ -198,8 +198,8 @@ theorem max_nan_greatest {vs : List Int} {r : Value} (hv : ∀ x ∈ vs, DoubleC
       have h1 : canon z ≤ canon y := le_canon_float (hhi _ (List.mem_map.mpr ⟨z, hz, rfl⟩))
       have h2 := canon_le_nan (hv y hy)
       have hzn : canon z = nan := of_decide_eq_true hzn
-      show Value.float nan = Value.float (canon y)
-      congr 1; omega
+      show Value.float (canon nan) = Value.float (canon y)
+      rw [canon_nan]; congr 1; omega
     · rename_i hnone
       have hy' : canon y ≠ nan := fun e =>
         hnone (List.any_eq_true.mpr ⟨y, hy, decide_eq_true e⟩)

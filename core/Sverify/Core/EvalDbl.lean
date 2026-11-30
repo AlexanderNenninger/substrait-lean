@@ -107,9 +107,9 @@ theorem UnFn.apply_dbl (f : UnFn) {v : Value} (h : v.dbl = true) :
        first
          | with_reducible exact FloatCode.dbl_negI h
          | with_reducible exact FloatCode.dbl_floor h
-         | with_reducible exact FloatCode.dbl_ceil h
-         | with_reducible exact FloatCode.dbl_round h
-         | with_reducible exact FloatCode.dbl_roundEven h
+         | with_reducible exact FloatCode.dbl_ieeeZero _ (FloatCode.dbl_ceil h)
+         | with_reducible exact FloatCode.dbl_ieeeZero _ (FloatCode.dbl_round h)
+         | with_reducible exact FloatCode.dbl_ieeeZero _ (FloatCode.dbl_roundEven h)
          | with_reducible exact FloatCode.dbl_roundTo _ _
          | with_reducible exact FloatCode.dbl_ofInt _)
     | (simp only [Value.dbl_struct, Value.dbl_list] at h

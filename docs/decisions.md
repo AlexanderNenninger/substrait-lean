@@ -1276,7 +1276,7 @@ each is:
 | `overflow` | `ERROR` at the declared width; `SILENT` or `SATURATE` on `int.arith` (`+`, `-`, `×`, negation) where the plan asks; refused on decimals | #202, #241 |
 | `shift_range` | `DROP_BITS`; DuckDB's raise at `<<` is its own | D3 names the option; D2 admits DuckDB's raise |
 | `decimal_rescale` | `TIE_AWAY_FROM_ZERO` when a result scale is smaller than the exact one | this decision |
-| `round_zero_sign` | `ANY`: either zero, observed up to `canon`; `eval` gives `+0.0` | D34 (scope); the ruling of 2026-11-09 in duckdb-R15-round |
+| `round_zero_sign` | `ANY`: either zero, observed up to `canon`; `eval` gives IEEE's zero | D34 (scope); the ruling of 2026-11-09 in duckdb-R15-round, amended by [D75](#d75-the-reference-keeps-ieees-zero-under-rounding) |
 | `negative_start` | `LEFT_OF_BEGINNING` where the plan asks (`Text.substr`), `WRAP_FROM_END` otherwise (`Text.substrWrap`); `ERROR` is not modelled | #209 |
 | `char_set` | `UTF8`; `ASCII_ONLY` is refused | this decision |
 | `float_to_int` | `TRUNCATE` | D40 gives only its scope; the value is this decision |
@@ -2265,6 +2265,39 @@ Recomputes sinks: yes, every stored sink once (as D71); results change only for 
 Why: the frontend's meaning was Ibis's DataFusion SQL, and DataFusion left on 2026-11-09 with no
 anchor named in its place. `Rel.eval`, `Rel.Allowed` and `Profile.reference` do not change.
 
+### D75. The reference keeps IEEE's zero under rounding
+
+Decided 2026-11-29 (theory advisor, ruling 298, on
+[#2685](https://github.com/AlexanderNenninger/substrait-lean/issues/2685) and
+[#2712](https://github.com/AlexanderNenninger/substrait-lean/issues/2712);
+[#2796](https://github.com/AlexanderNenninger/substrait-lean/issues/2796)), on the user's words "The
+reference only promises one value of an equivalence class. +0.0, -0.0 are one equivalence class."
+Related: [D47](#d47-raise-value-or-open-where-engines-differ)'s rule 1 and rule 3, and
+[D36](#d36-doubles-have-one-zero-and-one-nan).
+
+`Rel.eval`'s member of the zero class under rounding is IEEE 754's. `round`, `round_even`, `ceil`
+and `round(x, d)` keep the sign: a negative value that rounds to zero gives `-0.0`
+(`round(-0.4)`, `ceil(-0.4)`, `round(-0.004, 2)`, `round(-4.0, -1)`), and a zero stays as it is.
+Below `d = -308`, where `10^|d|` is infinite, every finite input still gives `+0.0`.
+`FloatCode.ieeeZero` states it for `round`, `round_even` and `ceil`, and `FloatCode.roundTo` keeps
+the zero its division gives.
+
+The promise does not change. `round_zero_sign` stays `ANY`, observed up to `canon`: an engine may
+give either zero. It amends the ruling of 2026-11-09 (`eval` gave `+0.0`) and ruling 292's member.
+Ruling 292's other parts stand: NaN, `±∞`, the value at the `d < -308` edge, and the fallback to
+`x`.
+
+Why this member: it is the one the most engines give natively, DuckDB and Polars (D47's rule 3),
+and IEEE 754's. With it the round family runs on DuckDB and Polars as the engines' own calls,
+exact under the lowering's `Outcome.Agree`; the templates that only set a zero's sign go.
+DuckDB's `round(x, d)` at 1 to 22 digits stays the written formula, which DuckDB 2.0.1's own
+call is not ([#2825](https://github.com/AlexanderNenninger/substrait-lean/issues/2825)). Spark gives `+0.0` where the reference now gives
+`-0.0`, `CEIL` included, whose `BIGINT` casts back to `+0.0`. `Profile.spark` keeps the reference's
+member there, and Spark's own function is a row within an open class (`Spark.roundOwn`,
+`docs/trusted-base.md`).
+
+Recomputes sinks: no. A stored result holds one member of the class, which the promise allows.
+
 ### D76. The reference raises where a zero's member decides the result
 
 Decided 2026-11-29 by the maintainer (ruling 302;
@@ -2293,3 +2326,4 @@ indeterminate zeros, where the reference allows the result for each member; that
 
 Recomputes sinks: no. A plan that reached these inputs raises now, and a stored result computed
 before is not read again.
+

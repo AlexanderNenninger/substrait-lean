@@ -8,6 +8,7 @@ import Sverify.Engines.LoweringExport
 import Sverify.Engines.LoweringGuards
 import Sverify.Engines.LoweringHint
 import Sverify.Engines.LoweringSearch
+import Sverify.Engines.LiftHint
 import Sverify.Engines.LiftLemmas
 import Sverify.Engines.LiftSearch
 import Sverify.Engines.NoDouble
@@ -16,6 +17,8 @@ import Sverify.Engines.ProfileReport
 import Sverify.Engines.ProfileReportCases
 import Sverify.Engines.RelShims
 import Sverify.Engines.AggShims
+import Sverify.Engines.AggShims.Empty
+import Sverify.Engines.AggShims.Kind
 import Sverify.Engines.Rewrite
 import Sverify.Engines.Shims
 import Sverify.Engines.Sound

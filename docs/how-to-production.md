@@ -41,7 +41,17 @@ or its relative tolerance at least the plan's relative bound. With `x` within
 ±1000 and `max_rows(1000)` that bound is about `2.2e-7`, so `abs=1e-6` passes
 both. Exact doubles on a rerun need doubles that are exact on the engine, so
 `sv.equivalent()` over a double `SUM` or `AVG` is refused; the default
-(`floats="plan"`) or a tolerance with a row cap is met:
+(`floats="plan"`) or a tolerance with a row cap is met.
+
+`sv.equivalent()` also reads the sign of each zero (`zeros="exact"`). An engine may
+give either zero where the reference leaves the class open
+([D47](decisions.md#d47-raise-value-or-open-where-engines-differ)), and where its zero can
+change from run to run, a rerun under `zeros="exact"` is refused. That covers `MIN`, `MAX`
+and keys of doubles on every engine, and on Polars also `+` and `-` of doubles, whose
+literal kernels pick the zero by morsel. `zeros="canon"` meets them. A
+tie-down in the plan, such as `CASE WHEN x = 0 THEN 0.0 ELSE x END`, fixes the sign on
+the engine, but the check recognises it only once
+[#2785](https://github.com/AlexanderNenninger/substrait-lean/issues/2785) lands:
 
 ```python
 from sverify.io import DeltaSink

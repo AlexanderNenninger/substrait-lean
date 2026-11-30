@@ -139,19 +139,16 @@ def Profile.duckdb.obs : ObsTable := [
   (none, "nan_creation", (ObsRow.native ["duckdb-R15-double-arith", "duckdb-R15-double-modulus",
     "duckdb-nonfinite-aggregates"]).proved "Rel.duckdb_shim_sound"),
   -- Values are raw (D31), and the zeros are one at `=`, `<`, keys and
-  -- partitions, as the reference has them. A group's MIN, MAX and QUANTILE_DISC
-  -- return a member of the class (D31, D45); quantiles print canonical too.
-  -- DuckDB's pick among equal zeros depends on row order (duckdb-minmax-zero-sign),
-  -- so the writer prints the class's canonical value for them and for keys
-  -- (`Dialect.zero_rep`): a rerun gives the same sign. A frame's value prints
-  -- canonical, and the reference pins it until D45's window amendment.
+  -- partitions, as the reference has them. MIN, MAX and QUANTILE_DISC return a
+  -- member of the class (D31, D45), and so do keys (`IsReps`): DuckDB's pick among
+  -- equal zeros depends on row order (duckdb-minmax-zero-sign), so a rerun gives the
+  -- same zero up to its sign there (`Profile.duckdb.reruns`). Arithmetic is IEEE's per
+  -- row, on every run.
   (none, "zero_sign", ({ ObsRow.native ["duckdb-R14", "duckdb-float-signs", "duckdb-minmax-zero-sign"] with
     rerun := some Obs.exact,
     rerunEvidence := .probed ["duckdb-minmax-zero-sign", "duckdb-R14", "duckdb-float-signs"] }).tracking 1985),
-  -- `round` and `ceil` emit IEEE's `-0.0`: the reference's up to one zero, or
-  -- exactly through the proved template (`Lowering.zeroTemplate`).
-  (none, "round_zero_sign", ({ ObsRow.upTo { zeros := .canon } ["duckdb-R15-round"]
-    with shim := some "round: 0.0 for a negative value that rounds to zero" }).proved
+  -- `round` and `ceil` emit IEEE's `-0.0`, the reference's (D75).
+  (none, "round_zero_sign", (ObsRow.native ["duckdb-R15-round", "duckdb-round-digits-2"]).proved
     "Lowering.duckdb_exact"),
   (none, "pow_one_inf", (ObsRow.native ["duckdb-pow-one-inf"]).proved "Lowering.duckdb_exact"),
   (none, "nan_kind", (ObsRow.upTo { zeros := .canon } ["duckdb-signbit"]).tracking 1985),
@@ -245,6 +242,8 @@ def Profile.duckdb.obs : ObsTable := [
 /-- What reruns give at the options a plan may read without an observation row here
 (ruling 291): each a function of each row's values, or a fixed choice, as its fact pins. -/
 def Profile.duckdb.reruns : RerunTable := [
+  rerunOneZeroOn (some "agg.order") "zero_sign" ["duckdb-minmax-zero-sign"],
+  rerunOneZeroOn (some "rel.keys") "zero_sign" ["duckdb-minmax-zero-sign"],
   rerunExactOn (some "time.arith") "date_range" ["duckdb-date-range"],
   rerunExactOn (some "time.arith") "time_interval_months" ["duckdb-time-plus-interval"],
   rerunExactOn (some "dec.arith") "decimal_rescale" ["duckdb-decimal-arith"],
@@ -273,7 +272,7 @@ def Profile.duckdb.reruns : RerunTable := [
 
 /-- What each shim DuckDB's rows name costs at run time. -/
 def Profile.duckdb.shimCosts : List (String × ShimCost) :=
-  [("MIN % -1 written out", .expression), ("round: 0.0 for a negative value that rounds to zero", .expression),
+  [("MIN % -1 written out", .expression),
    ("ORDER BY the keys", .sort), ("nan_through", .expression), ("quantile_guard", .expression),
    ("null_order", .argument), ("list_lt", .expression), ("log(b, x) domain guard", .expression),
    ("integer power as checked products", .expression), ("trunc before the cast", .expression)]

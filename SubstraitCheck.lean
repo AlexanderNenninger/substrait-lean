@@ -367,10 +367,14 @@ def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String
   -- is never absorbed (ruling 289 N2): it fails closed.
   let basis (g : String) (o : String) : Option String := a.readBasis u g o
   let ok := reads.all fun (g, o, _) => (basis g o).isSome
-  let rows := reads.map fun (g, o, ps) => Json.mkObj [("group", toJson g), ("option", toJson o),
+  -- An option whose scope is every call, which the table opens (ruling 295 W), is any
+  -- value at the group's every call: never absorbed, and labelled (ruling 315 P3).
+  let anyValue := u.anyValueReads
+  let rows := reads.map fun (g, o, ps) => Json.mkObj ([("group", toJson g), ("option", toJson o),
       ("preferences", toJson ps), (name, toJson (u.allows g o ps)),
       ("reference", toJson (Profile.reference.table.allows g o ps)),
-      ("basis", match basis g o with | some b => toJson b | none => Json.null)]
+      ("basis", match basis g o with | some b => toJson b | none => Json.null)] ++
+      if anyValue.contains (g, o) then [("open_scope", toJson openScopeLabel)] else [])
   let mark (k : String) (also : Bool) : Json :=
     match report.getObjValAs? (Array Json) k with
     | .ok xs => Json.arr (xs.map fun x =>
@@ -470,8 +474,8 @@ def lawBreakRow : BlackBox.Scalar where
 
 /-- `--contract`: try to prove a contract request's postconditions from its
 preconditions (`SubstraitLean/ContractCheck.lean` has the input format) and
-print a JSON report; exit 4 when one is not proved. The request is parsed once
-for the report, the plan an engine runs and the black boxes. -/
+print a JSON report; exit 4 when one is not proved. The request is parsed once,
+and every pass reads it parsed (`Epsilon.Parsed`, #2821). -/
 def contract (es : List EngineProfile) (input : String) : IO UInt32 := do
   match (do
       let j ← Lean.Json.parse input
@@ -485,31 +489,32 @@ def contract (es : List EngineProfile) (input : String) : IO UInt32 := do
       return (j, R, ← R.check, ← R.runPlanJson) : Except String _) with
   | .error e => IO.eprintln s!"error: {e}"; return 1
   | .ok (j, R, report, runPlan) =>
+    let P := Epsilon.Parsed.of R
     -- The profile it was checked under (`underProfile`), and the options
     -- the transformation meets (#444).
-    let depends := (Epsilon.depends j).toOption.getD Lean.Json.null
+    let depends := (Epsilon.depends P).toOption.getD Lean.Json.null
     -- Per double SUM or AVG output, the plan's #85 bound (`Epsilon.lean`).
-    let eps := (Epsilon.epsilon es j).toOption.getD (Lean.Json.mkObj [])
+    let eps := (Epsilon.epsilon es P).toOption.getD (Lean.Json.mkObj [])
     -- The same carried through the arithmetic, per engine.
-    let byEngine := (Epsilon.epsilonByEngine es j).toOption.getD
+    let byEngine := (Epsilon.epsilonByEngine es P).toOption.getD
       (Lean.Json.mkObj [])
     -- Per engine, whether filters, keys and sorts keep the same rows under ε.
-    let rowsExact := (Epsilon.rowsExactByEngine es j).toOption.getD
+    let rowsExact := (Epsilon.rowsExactByEngine es P).toOption.getD
       (Lean.Json.mkObj [])
     -- Per postcondition, whether it holds on every engine's doubles (#1045).
-    let robust := (EngineRobust.robust es j).toOption.getD (Lean.Json.arr #[])
+    let robust := (EngineRobust.robust es P).toOption.getD (Lean.Json.arr #[])
     -- The margin checks of threshold filters on double sums (#929).
-    let margins := (Epsilon.marginChecksJson es j).toOption.getD (Lean.Json.arr #[])
+    let margins := (Epsilon.marginChecksJson es P).toOption.getD (Lean.Json.arr #[])
     -- The pair counts of its as-of joins (#1447).
-    let asofs := (Epsilon.asofChecksJson j).toOption.getD (Lean.Json.arr #[])
+    let asofs := (Epsilon.asofChecksJson P).toOption.getD (Lean.Json.arr #[])
     -- Per engine, the plan's class, evidence and what refuses it (#1166).
-    let engines := (Realize.enginesJson es j rowsExact report robust eps).toOption.getD []
+    let engines := (Realize.enginesJson es P rowsExact report robust eps).toOption.getD []
     -- The plan an engine runs, or the gate that keeps the plan as
     -- written (#1787, `SubstraitLean/RunPlan.lean`).
     let runPlan := runPlan ++ [("assumed_check", R.assumedCheckJson R.kenv)]
     let withRun := runPlan.foldl (fun b (k, v) => b.setObjVal! k v) report.json
     -- A decision on a marked value (D52, ruling 104): an error issue.
-    let source := (EngineRobust.sourceIssues es j).toOption.getD []
+    let source := (EngineRobust.sourceIssues es P).toOption.getD []
     let issues := ((withRun.getObjValAs? (Array Lean.Json) "issues").toOption.getD #[]) ++
       source.toArray
     let base := withRun |>.setObjVal! "issues" (Lean.Json.arr issues)
@@ -785,7 +790,7 @@ def commands (entries : List EngineEntry) : List (Flag (Unit → IO UInt32)) :=
      help := "how each construct is lowered to Polars (#271), one per line",
      run := fun _ => do
        for (c, how, _) in polarsOn.coverage do
-         IO.println s!"{c}\t{how}"
+         IO.println s!"{c}\t{Rendering.label Lowering.polarsRenderings c how}"
        return 0 },
    { flag := "--lowering-coverage-spark", group := .tables,
      help := "how each construct is lowered to Spark (#271), one per line",
@@ -800,8 +805,8 @@ def commands (entries : List EngineEntry) : List (Flag (Unit → IO UInt32)) :=
        |>.setObjVal! "polars_round_digits" (Lean.toJson Polars.roundDigitsMax)).compress ++ "\n",
    prints "--lowering-cache" .tables "a new LoweringCache.lean from this build's coverage (#242)"
      fun _ => loweringCacheSource,
-   prints "--lift-table" .tables "what each DuckDB SQL function lifts to, as JSON (#268)" fun _ =>
-     Lift.tableJson.pretty ++ "\n",
+   prints "--lift-table" .tables "what each DuckDB and Spark SQL function lifts to, as JSON (#268, #866)"
+     fun _ => (liftTableJson (Lift.rows ++ SparkLift.rows)).pretty ++ "\n",
    prints "--lift-cache" .tables "a new LiftCache.lean from this build's tables (#268)" fun _ =>
      Lift.cacheSource,
    prints "--black-boxes" .tables "the black boxes and their laws, as JSON (#325)" fun _ =>

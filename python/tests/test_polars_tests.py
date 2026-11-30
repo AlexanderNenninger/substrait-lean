@@ -85,6 +85,19 @@ def test_the_translator_names_what_it_does_not_read() -> None:
     assert out == {"outcome": "skipped", "reason": "translator: MapFunction RowIndex"}
 
 
+def test_a_skipped_plan_counts_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A plan the translator skipped, collected in a loop, takes one of the
+    test's replays: the collects after the loop are replayed however long the
+    loop ran (test_agg_empty_sum_after_filter_14734 loops on Polars's order)."""
+    state = {"test": "t", "replays": [], "skip": None, "untranslated": set()}
+    monkeypatch.setattr(replay, "_current", state)
+    collect = replay._wrap(pl.LazyFrame.collect)
+    for _ in range(replay.MAX_COLLECTS + 2):
+        collect(FRAME.with_row_index())
+    collect(FRAME.filter(pl.col("a") > 1))
+    assert [r["outcome"] for r in state["replays"]] == ["skipped", "agree"]
+
+
 def test_a_tests_outcome_is_its_worst_collects() -> None:
     rec = {
         "test": "tests/unit/x.py::t",
