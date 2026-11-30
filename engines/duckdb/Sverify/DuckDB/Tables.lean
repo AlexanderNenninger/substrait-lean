@@ -175,7 +175,9 @@ def Profile.duckdb.obs : ObsTable := [
   -- The writer's `int_avg`, `SUM // COUNT` over a HUGEINT sum (ruling 329, R3'):
   -- DuckDB's own `avg` of integers is a `DOUBLE` (duckdb-avg-int).
   (none, "avg_int_result",
-    (ObsRow.shimmed "int_avg" ["duckdb-avg-int-rendering"]).proved "Shim.avg_trunc"),
+    (ObsRow.shimmed "int_avg" ["duckdb-avg-int",
+      "../engines/duckdb/tests/test_duckdb_int_avg.py::test_the_integer_mean_is_the_references"]).proved
+      "Shim.avg_trunc"),
   (none, "empty_group_aggregates", (ObsRow.native ["duckdb-sum-double", "duckdb-avg-int"]).tracking 1985),
   -- The printer writes every key's placement (`NULLS FIRST`/`LAST`).
   (none, "null_order", (ObsRow.shimmed "null_order" ["duckdb-F2"]).proved "Shim.null_order"),
