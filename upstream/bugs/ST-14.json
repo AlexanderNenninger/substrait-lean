@@ -32,6 +32,13 @@
         "substrait main": "ecb826b53abd"
       },
       "note": "triage: main compared; substrait-io/substrait searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "substrait main": "9e7fe5683e9e"
+      },
+      "note": "`logb.test` lines 5-10 unchanged on main; no duplicate or open PR."
     }
   ]
 }

@@ -22,6 +22,14 @@
         "duckdb": "2.0.0"
       },
       "note": "from the fact's probe; not rerun here (no catalog server)"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "duckdb": "2.0.1",
+        "unity_catalog main": "read"
+      },
+      "note": "Reproduces on 2.0.1: ATTACH without `SECRET` succeeds, then `SHOW ALL TABLES` and DETACH fail on an HTTP GET with no host; `SECRET <name>` works around it. duckdb/unity_catalog#48 is open with no comments, so the comment is still worth posting."
     }
   ]
 }

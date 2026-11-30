@@ -4,10 +4,11 @@
   "kind": "bug",
   "version": "2.0.0–2.0.1",
   "status": "confirmed",
-  "status_note": "Reproduces on DuckDB 2.0.1, the latest release, and on 2.0.0. No upstream issue reports it: duckdb#24314 (closed) fixed the DECIMAL(38,0) case, and the open PR duckdb#24883 changes temporal interpolation only.",
+  "status_note": "Reproduces on DuckDB 2.0.1, the latest release, and on the 2.0.2 and 2.1.0 nightlies. duckdb#24314 (closed) fixed the DECIMAL(38,0) case. The open PR [duckdb#24883](https://github.com/duckdb/duckdb/pull/24883) gives integer and DECIMAL widths exact interpolation, which would fix the first case; it and #29343 treat truncation of the second case as intended. Report the first case, citing #24883, or comment there.",
   "title": "`quantile_cont` and `median` of a DECIMAL interpolate in doubles: the result can lie outside both inputs",
   "upstream": [
-    "https://github.com/duckdb/duckdb/issues/24314"
+    "https://github.com/duckdb/duckdb/issues/24314",
+    "https://github.com/duckdb/duckdb/pull/24883"
   ],
   "summary": [
     "`QUANTILE_CONT` and `MEDIAN` of a `DECIMAL(18,0)` interpolate through `double`, so where the inputs are past 2^53 the result is a value neither input brackets: the median of 900719925474099301 and 900719925474099303 is 900719925474099328, also at q = 0.3.",
@@ -26,6 +27,15 @@
         "duckdb": "2.0.1"
       },
       "note": "both queries on 2.0.1 and 2.0.0; duckdb/duckdb searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "duckdb": "2.0.1",
+        "duckdb nightly": "2.0.2.dev2611230823",
+        "duckdb main": "06afe9150a"
+      },
+      "note": "Reproduces on 2.0.1 and both nightlies. Open PR duckdb#24883 is not temporal-only: it gives every integer and DECIMAL width exact interpolation, so it would fix the first case. It and open PR #29343 describe DECIMAL interpolation as flooring or truncating, so the second case looks intended upstream."
     }
   ]
 }

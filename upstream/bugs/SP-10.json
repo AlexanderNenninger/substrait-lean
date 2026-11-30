@@ -30,6 +30,15 @@
         "openjdk": "21"
       },
       "note": "the repro above on homelab, ANSI on and off, a literal and a VALUES column; https://github.com/apache/spark/blob/v4.3.0/sql/catalyst/src/main/scala/org/apache/spark/sql/types/numerics.scala#L168-L174"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "pyspark": "4.3.0",
+        "openjdk": "21.0.13",
+        "spark master": "3ea97c9ac3"
+      },
+      "note": "Reproduces on 4.3.0 with ANSI on, literal and column. `DoubleExactNumeric.toLong` on master still uses `<=`; `MathUtils.doubleToLong` has the right bound. No duplicate; related: SPARK-60943."
     }
   ]
 }

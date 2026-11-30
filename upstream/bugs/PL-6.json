@@ -3,8 +3,8 @@
   "project": "polars",
   "kind": "bug",
   "version": "2.1.0",
-  "status": "confirmed",
-  "status_note": "Reproduces on Polars 2.1.0, the latest release, on both engines with CSE on; `csee.rs` was unchanged on main on 2026-11-04 (35a2cb73). No upstream issue found (searched again 2026-11-07).",
+  "status": "duplicate",
+  "status_note": "Covered by [pola-rs/polars#30746](https://github.com/pola-rs/polars/issues/30746) (open, filed 2026-11-12): CSE hoists fallible expressions out of a guarded `when/then`; no fix PR yet. Reproduces on Polars 2.2.0, both engines, with CSE on.",
   "title": "CSE hoists a strict cast that two `when/then` branches share onto every row",
   "summary": "Common-subexpression elimination hoists a fallible expression that two `when/then` branches share (a strict cast) into a `WITH_COLUMNS` evaluated on every row, so the cast raises on the rows the branches' conditions exclude. Without CSE, `when/then` masks the branch and the query succeeds; an eager `DataFrame.select` (no CSE) succeeds too. The same query raises or not depending on an optimization.",
   "repro": "import polars as pl\nlf = pl.LazyFrame({\"x\": [\"1\", \"a\"]})\nq = lf.select(\n    pl.when(pl.col(\"x\") == \"1\").then(pl.col(\"x\").cast(pl.Int64) + 1).alias(\"a\"),\n    pl.when(pl.col(\"x\") == \"1\").then(pl.col(\"x\").cast(pl.Int64) + 2).alias(\"b\"),\n)\nq.collect()  # InvalidOperationError: conversion from `str` to `i64` failed in column 'x' for 1 out of 2 values: [\"a\"]\nq.collect(engine=\"streaming\")  # the same error\nq.collect(optimizations=pl.QueryOptFlags(comm_subexpr_elim=False)).rows()  # [(2, 3), (None, None)]\nprint(q.explain())\n# SELECT [when(col(\"__POLARS_CSER_…3\")).then(col(\"__POLARS_CSER_…4\") + 1)…]\n#   WITH_COLUMNS: [(col(\"x\") == \"1\").alias(\"__POLARS_CSER_…3\"), col(\"x\").strict_cast(Int64).alias(\"__POLARS_CSER_…4\")]",
@@ -52,6 +52,17 @@
         "polars": "2.2.0"
       },
       "note": "Polars 2.2.0: the same as on 2.1.0; CSE still hoists the strict cast and the query raises on both engines."
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "polars": "2.2.0",
+        "polars main": "3894d7fa"
+      },
+      "note": "Reproduces on 2.2.0, both engines. Covered by pola-rs/polars#30746 (open, filed 2026-11-12): CSE hoists fallible expressions (a strict cast, `list.get`) out of `when/then`; no fix PR. #31178 (SQL `CASE` with a constant cast) is related."
     }
+  ],
+  "upstream": [
+    "https://github.com/pola-rs/polars/issues/30746"
   ]
 }

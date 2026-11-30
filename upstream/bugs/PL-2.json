@@ -40,6 +40,14 @@
         "polars": "2.1.0"
       },
       "note": "triage: pola-rs/polars searched; #25742 open"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "polars": "2.2.0",
+        "polars main": "3894d7fa"
+      },
+      "note": "Still panics with out-of-range date on 2.2.0. pola-rs/polars#25742 is open and discusses Datetime only, so the Date case is worth the comment; fix PRs #27809 and #28843 were closed unmerged."
     }
   ],
   "upstream": [

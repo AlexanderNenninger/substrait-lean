@@ -35,6 +35,15 @@
         "pyspark": "4.3.0"
       },
       "note": "triage: repro run on 4.3.0; ASF JIRA searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "pyspark": "4.3.0",
+        "openjdk": "21.0.13",
+        "spark master": "3ea97c9ac3"
+      },
+      "note": "Reproduces on 4.3.0 with ANSI on: `floor`/`ceil` of NaN give 0. SPARK-58052 and SPARK-58040 (4.3.0) made them raise for inf; master's `MathUtils.doubleToLong` leaves NaN at 0 deliberately. No issue about NaN."
     }
   ]
 }

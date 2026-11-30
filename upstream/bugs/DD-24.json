@@ -24,6 +24,15 @@
         "duckdb": "2.0.1"
       },
       "note": "the repro above"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "duckdb": "2.0.1",
+        "duckdb nightly": "2.0.2.dev2611230823",
+        "duckdb main": "06afe9150a"
+      },
+      "note": "Reproduces on 2.0.1 and both nightlies. No duplicate; the same class was fixed for aggregates (#28568, by #28573). Not run on a build of main after the pushdown PRs #29578 and #29520."
     }
   ]
 }
