@@ -154,8 +154,8 @@ CASES: list[Case] = [
 ]
 
 #: A date from columns or by months of a column: the writers' guards are too
-#: big for Snowflake and Spark, and Polars has no lowering yet.
-DATE_GUARDS = {"polars": "see #2540", "snowflake": "208 MB", "spark": "heap"}
+#: big for Snowflake, Spark and Polars (#2849).
+DATE_GUARDS = {"polars": "outgrows memory", "snowflake": "208 MB", "spark": "heap"}
 REFUSED: dict[str, dict[str, str]] = {
     "timestamp delta": {"snowflake": "Snowflake is out of tree"},
     "timestamp + column interval": {"snowflake": "Snowflake is out of tree"},

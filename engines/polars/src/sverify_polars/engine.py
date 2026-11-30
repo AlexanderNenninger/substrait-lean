@@ -2460,6 +2460,8 @@ class Measure:
 #: which Polars runs on the in-memory engine.
 #: The measures read from the group's list of values (`Measure.result`).
 _LISTED = frozenset({"collect", "concat", "first", "last", "qdisc", "mode"})
+#: The variances `Windows.framewise` computes.
+_WINDOW_VARS = frozenset({"var_samp", "var_pop", "std_samp", "std_pop"})
 _STREAMED_ONLY = frozenset({"fsum", "avg", "var_samp", "var_pop", "std_samp", "std_pop"})
 
 
@@ -2485,6 +2487,8 @@ class WindowSpec:
     col: int | None = None
     agg: str = ""
     frame: tuple = (False, ("unbounded", 0), ("unbounded", 0))
+    #: `STRING_AGG`'s separator.
+    sep: str = ""
 
 
 def window_frame(w: dict) -> tuple:
@@ -2543,7 +2547,9 @@ class Windows:
       the frame's blocks of 2ᵏ rows, each folded as a balanced tree, folded
       in order. Both add the frame's own values, in an order the reference
       allows (`window_sum_algo` `RUNNING_ADD` and `TREE`, polars-window-agg);
-    - `FIRST_VALUE`, `LAST_VALUE`, `NTH_VALUE`: the value at a position.
+    - `FIRST_VALUE`, `LAST_VALUE`, `NTH_VALUE`: the value at a position;
+    - variances and `STRING_AGG`: each distinct frame's own values, grouped
+      (`framewise`).
     """
 
     def __init__(
@@ -2698,6 +2704,48 @@ class Windows:
             acc, pos = self.put(add(acc, block), pos + pl.when(take).then(1 << k).otherwise(0))
         return pl.when(nonempty).then(acc)
 
+    def linear(self, fr: tuple) -> bool:
+        """Do the frames' widths add up to the rows' count, at most a constant
+        times it: every row's frame its whole partition, or a `ROWS` frame
+        with an offset at both ends?"""
+        rng, lo, hi = fr
+        whole = lo[0] == hi[0] == "unbounded" or (rng and not self.sort)
+        return whole or (not rng and "unbounded" not in (lo[0], hi[0]))
+
+    def framewise(self, v: pl.Expr, fr: tuple, m: Measure) -> pl.Expr:
+        """`m` of each row's frame, from the frame's own values: each distinct
+        frame `lo..hi` becomes its positions, which read the values, grouped
+        by frame. A variance is `Measure.native`'s grouped `var` of them, the
+        algorithm `stat_algo` states and polars-var-bound bounds (Polars's
+        `rolling_var` and `var().over` are others: polars-rolling-var,
+        polars-var-over); `STRING_AGG` joins them in the frame's order. The
+        result joins back by frame, NULL for a frame without values."""
+        lo, hi, _ = self.frame(fr)
+        name = f"__wf{next(_WINDOW_IDS)}"
+        at, flo, fhi = f"{name}_at", f"{name}_lo", f"{name}_hi"
+        frames = self.lf.select(lo.alias(flo), hi.alias(fhi)).unique()
+        rows = (
+            frames.with_columns(pl.int_ranges(pl.col(flo), pl.col(fhi) + 1).alias(at))
+            .explode(at)
+            .join(self.lf.select(self.g.alias(at), v.alias(name)), on=at)
+        )
+        if m.fn == "concat":
+            # The frame's list in its order, as `Measure.result` reads a group's.
+            lst = pl.col(name)
+            nat = NativeAgg({name: pl.col(name).sort_by(at).drop_nulls()},
+                            pl.when(lst.list.len() > 0).then(lst.list.join(m.sep)))  # fmt: skip
+        else:
+            nat = m.native(name)
+            assert nat is not None, m.fn
+        grouped = rows.group_by(flo, fhi).agg([e.alias(k) for k, e in nat.aggs.items()])
+        self.lf = self.lf.join(
+            grouped, left_on=[lo, hi], right_on=[flo, fhi], how="left", maintain_order="left"
+        )
+        self.temps += list(nat.aggs)
+        self.issues += [issue(c, kind, msg) for c, kind, msg in nat.flags]
+        (r,) = self.put(nat.result)
+        return r
+
     def dtype_of(self, x: pl.Expr) -> DType:
         return self.lf.select(x).collect_schema().dtypes()[0]
 
@@ -2767,6 +2815,21 @@ class Windows:
             # correctly rounded sum of an exact zero is `0.0` (ruling 285, #2587): one
             # zero, as the grouped `float_sum` (`Shim.one_zero`).
             return pl.when(some).then(shims.one_zero(s if f.agg == "fsum" else s / n))
+        if f.agg in _WINDOW_VARS or f.agg == "concat":
+            # A frame that grows with its partition holds quadratically many
+            # values: for a variance, against one value per row; for
+            # `STRING_AGG`, 14 times its output at 10⁴ rows (DuckDB's peak is 6).
+            if not self.linear(fr):
+                name = "string_agg" if f.agg == "concat" else f.agg
+                raise Unsupported(
+                    f"{name} over a frame that grows with its partition (an unbounded end, "
+                    "or RANGE offsets) is not supported on Polars: write a ROWS frame with "
+                    "an offset at both ends, or one over the whole partition"
+                )
+            x = v if f.agg == "concat" else v.cast(pl.Float64)
+            m = Measure(f.agg, Val(x, pl.String if f.agg == "concat" else pl.Float64), False,
+                        None, sep=f.sep)  # fmt: skip
+            return self.framewise(x, fr, m)
         if f.agg in ("fmin", "fmax"):
             # By the codes' order: NaN above every double, and one zero.
             nan = self.total(v.is_nan().fill_null(False).cast(pl.Int64), fr)
@@ -3089,6 +3152,33 @@ class Translator:
             n = int_arg(args[1], "NTH_VALUE's n") if name == "nth_value" else 0
             idx = ex.field(args[0]["selection"])
             return WindowSpec(name, materialize(c.dtype), col=idx, n=n, frame=frame)
+        if name in ("variance", "std_dev") and len(args) == 1:
+            # `varOf` over the frame (#54, D30), integers converted to double.
+            a = args[0]
+            sel = a["cast"]["input"] if "cast" in a else a
+            if "selection" not in sel or dtypes[ex.field(sel["selection"])] not in (
+                pl.Float64,
+                pl.Int64,
+            ):
+                raise Unsupported(f"{name} over a window takes a double or integer column")
+            pop = any(
+                o.get("name") == "distribution" and o.get("preference", [None])[0] == "POPULATION"
+                for o in w.get("options", [])
+            )
+            fn = ("var" if name == "variance" else "std") + ("_pop" if pop else "_samp")
+            return WindowSpec(
+                "agg", pl.Float64, agg=fn, col=ex.field(sel["selection"]), frame=frame
+            )
+        if name == "string_agg" and len(args) == 2:
+            # A constant separator (`Parse.parseMeasure`, #55), the frame in the
+            # window's order.
+            sep = args[1].get("literal", {}).get("string")
+            if sep is None or "selection" not in args[0]:
+                raise Unsupported(
+                    "string_agg over a window takes a column and a constant separator"
+                )
+            idx = ex.field(args[0]["selection"])
+            return WindowSpec("agg", pl.String, agg="concat", col=idx, frame=frame, sep=sep)
         if name in ("count", "sum", "avg", "min", "max") and len(args) <= 1:
             if not args:
                 return WindowSpec("agg", pl.Int64, agg="count", col=None, frame=frame)
