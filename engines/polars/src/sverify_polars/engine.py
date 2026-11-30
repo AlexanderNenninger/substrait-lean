@@ -2849,9 +2849,8 @@ class Windows:
         if f.agg in ("sum", "iavg"):
             s = self.total(v.cast(pl.Int128).fill_null(0), fr)
             if f.agg == "iavg":
-                # `AggFn.iavg`: the exact mean, truncated toward zero (#209).
-                q = s.abs() // n
-                return pl.when(some).then(pl.when(s >= 0).then(q).otherwise(i128(0) - q))
+                # `AggFn.iavg`: the exact mean, truncated toward zero (#209), as a group's.
+                return shims.int_mean(s, n)
             leaves = some & ((s < I64_MIN) | (s > I64_MAX))
             self.issues.append(issue(leaves, SumOverflow, "SUM leaves 64 bits"))
             return pl.when(some & ~leaves).then(s)
@@ -2885,12 +2884,14 @@ class Windows:
                         None, sep=f.sep)  # fmt: skip
             return self.framewise(x, fr, m)
         if f.agg in ("fmin", "fmax"):
-            # By the codes' order: NaN above every double, and one zero.
-            nan = self.total(v.is_nan().fill_null(False).cast(pl.Int64), fr)
+            # By the codes' order: NaN above every double, and one zero. The
+            # fold skips NaN, as Polars's `min` and `max` do, and the group's
+            # shims read it: `MIN` is NaN only where every value is.
             r = self.fold(canon(v).fill_nan(None), fr, f.agg[1:])
             if f.agg == "fmin":
-                return pl.when(some).then(pl.when(r.is_null()).then(math.nan).otherwise(r))
-            return pl.when(some).then(pl.when(nan > 0).then(math.nan).otherwise(r))
+                return pl.when(some).then(shims.min_ignore_nan(r.fill_null(math.nan)))
+            nan = self.total(v.is_nan().fill_null(False).cast(pl.Int64), fr)
+            return pl.when(some).then(shims.max_nan_greatest(r, nan > 0))
         # `MIN`, `MAX` (`pickFold`): equal values are the same value here.
         return self.fold(v, fr, f.agg)
 

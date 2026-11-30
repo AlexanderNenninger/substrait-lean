@@ -292,12 +292,18 @@ def avg_int_declared(values: pl.Expr) -> pl.Expr:
     exact mean truncated toward zero; Polars's `mean` is a `Float64`
     (polars-avg-int). The sum is exact on 128 bits, and the mean of 64-bit
     values fits 64 bits. NULL for no values."""
-    total = values.cast(pl.Int128).sum()
-    n = values.count().cast(pl.Int128)
-    # The generated table's truncating `//` (`sverify_polars.lowering`).
+    return int_mean(values.cast(pl.Int128).sum(), values.count()).cast(pl.Int64)
+
+
+def int_mean(total: pl.Expr, n: pl.Expr) -> pl.Expr:
+    """The mean of `n` integers from their exact 128-bit `total`, truncated
+    toward zero by the generated table's `//` (`sverify_polars.lowering`), as
+    `AggFn.iavg` gives; NULL for no values. A group's (`avg_int_declared`)
+    and a window frame's."""
+    n = n.cast(pl.Int128)
     q = lowering.render("idiv", [total, pl.when(n == 0).then(1).otherwise(n)])
     assert q is not None
-    return pl.when(n == 0).then(None).otherwise(q).cast(pl.Int64)
+    return pl.when(n == 0).then(None).otherwise(q)
 
 
 def float_sum(values: pl.Expr) -> pl.Expr:
