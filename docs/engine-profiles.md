@@ -371,6 +371,13 @@ with no option open repeats a portable failure: `ensures=[_.odd >= 0]` of
 proved`, because the reference's `%` truncates, and the report's
 counterexample, `x = -1`, is the reference's.
 
+Where the engine's table also opens such an option at a function group, the
+engine's model allows any value at every call of the group (the checker's
+`--realizability` lists these pairs per engine as `any_value`). The line then
+adds that the call is proved for the lowered run, which takes the reference's
+translation, and is any value under the engine's own profile: Polars's
+`x / 3.0` at `rounding` is one.
+
 The rest of the report, and every run, rest on the portable route until the
 engine runs its own semantics natively. A plan proved under the engine's
 profile and not on the portable route says so in the report's details.

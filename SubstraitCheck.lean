@@ -367,10 +367,14 @@ def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String
   -- is never absorbed (ruling 289 N2): it fails closed.
   let basis (g : String) (o : String) : Option String := a.readBasis u g o
   let ok := reads.all fun (g, o, _) => (basis g o).isSome
-  let rows := reads.map fun (g, o, ps) => Json.mkObj [("group", toJson g), ("option", toJson o),
+  -- An option whose scope is every call, which the table opens (ruling 295 W), is any
+  -- value at the group's every call: never absorbed, and labelled (ruling 315 P3).
+  let anyValue := u.anyValueReads
+  let rows := reads.map fun (g, o, ps) => Json.mkObj ([("group", toJson g), ("option", toJson o),
       ("preferences", toJson ps), (name, toJson (u.allows g o ps)),
       ("reference", toJson (Profile.reference.table.allows g o ps)),
-      ("basis", match basis g o with | some b => toJson b | none => Json.null)]
+      ("basis", match basis g o with | some b => toJson b | none => Json.null)] ++
+      if anyValue.contains (g, o) then [("open_scope", toJson openScopeLabel)] else [])
   let mark (k : String) (also : Bool) : Json :=
     match report.getObjValAs? (Array Json) k with
     | .ok xs => Json.arr (xs.map fun x =>

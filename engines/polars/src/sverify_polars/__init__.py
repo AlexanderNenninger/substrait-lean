@@ -182,6 +182,9 @@ PLUGIN = ProfilePlugin(
             "string_agg",
             "first",
             "last",
+            # `arg_min`/`arg_max`, which Lean writes as an ordered `first`.
+            "arg_min",
+            "arg_max",
             "quantile_disc",
             "mode",
             "regexp_extract",
