@@ -40,7 +40,7 @@ the tables only. The shim count per engine is D9's measure of few shims.
 | Engine | Version | Sound by | Under | Shims | native | observed | observed (tolerance) | precondition | refused | not characterized | Refused functions |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | DuckDB | 2.0.0 | `Engine.duckdb_sound` | `Engine.NoRaiseSide` | 9 | 29 | 1 | 4 | 6 | 0 | 15 | 0 |
-| Polars | 2.1.0 | `Engine.polars_sound` | `Engine.PolarsSide` | 14 | 18 | 1 | 6 | 10 | 2 | 17 | 5 |
+| Polars | 2.1.0 | `Engine.polars_sound` | `Engine.PolarsSide` | 13 | 21 | 1 | 6 | 10 | 2 | 17 | 5 |
 | Spark | 4.3.0 | `Engine.spark_sound` | `Engine.SparkSide` | 6 | 32 | 1 | 7 | 5 | 5 | 16 | 0 |
 
 Rows per evidence level:
@@ -48,7 +48,7 @@ Rows per evidence level:
 | Engine | proof | fuzz | probe | engine_test | source | docs | missing |
 |---|---|---|---|---|---|---|---|
 | DuckDB | 27 | 1 | 22 | 0 | 0 | 0 | 15 |
-| Polars | 42 | 1 | 12 | 0 | 0 | 0 | 17 |
+| Polars | 40 | 1 | 14 | 0 | 0 | 0 | 17 |
 | Spark | 38 | 9 | 9 | 0 | 0 | 0 | 16 |
 
 ## Shims
@@ -69,7 +69,6 @@ Rows per evidence level:
 | Polars | `decimal_round_half_away` | expression | `decimal_rescale` |
 | Polars | `decimal_div_half_away` | expression | dec.div: `decimal_rescale` |
 | Polars | `round_half_away` | argument | fp.round: `rounding` |
-| Polars | `one_zero` | expression | `zero_sign`, agg.order: `zero_sign`, fp.arith: `zero_sign` |
 | Polars | `max_nan_greatest` | expression | agg.order: `nan_order` |
 | Polars | `nan_through` | expression | agg.var: `stat_algo` |
 | Polars | `avg_int_declared` | expression | `avg_int_result` |
@@ -159,7 +158,7 @@ Rows per evidence level:
 
 ## Polars 2.1.0
 
-14 shims (2 argument, 11 expression, 1 sort). Its run is proved sound by `Engine.polars_sound`, under `Engine.PolarsSide`.
+13 shims (2 argument, 10 expression, 1 sort). Its run is proved sound by `Engine.polars_sound`, under `Engine.PolarsSide`.
 
 | Group | Option | Reference's tool | Reference | Polars | Case | Level | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -189,10 +188,10 @@ Rows per evidence level:
 | int.pow | `on_domain_error` | raise | `NAN`, `NULL`, `ERROR` | `NAN`, `NULL`, `ERROR` | native | proof | proved `Rel.polars_sound`; [polars-double-divide](../engines/polars/facts/polars-double-divide.json) |
 | every | `on_log_zero` | raise | `ERROR` | `NAN`, `ERROR`, `MINUS_INFINITY` | not characterized | missing |  |
 | every | `nan_creation` | raise | `ERROR` | `NAN` | precondition: no operation makes a NaN of non-NaN values (∞ − ∞, 0 · ∞, ∞ / ∞, #257) | proof | proved `Rel.polars_sound`; [polars-double-arith](../engines/polars/facts/polars-double-arith.json), [polars-nonfinite-aggregates](../engines/polars/facts/polars-nonfinite-aggregates.json) |
-| every | `zero_sign` | choose | `ONE_ZERO` | `IEEE` | shim `one_zero` (expression) | proof | proved `Shim.one_zero`; [polars-zero-sign-streaming](../engines/polars/facts/polars-zero-sign-streaming.json), [polars-zero-order](../engines/polars/facts/polars-zero-order.json) |
+| every | `zero_sign` | choose | `ONE_ZERO` | `ONE_ZERO` | native | probe | tested: [polars-zero-sign-streaming](../engines/polars/facts/polars-zero-sign-streaming.json), [polars-zero-order](../engines/polars/facts/polars-zero-order.json) |
 | rel.keys | `zero_sign` | choose | `ONE_ZERO` | `ONE_ZERO` | native | probe | tested: [polars-join-float-keys](../engines/polars/facts/polars-join-float-keys.json), [polars-zero-order](../engines/polars/facts/polars-zero-order.json) |
-| agg.order | `zero_sign` | choose | `ONE_ZERO` | `IEEE` | shim `one_zero` (expression) | proof | proved `Shim.one_zero`; [polars-zero-order](../engines/polars/facts/polars-zero-order.json), [polars-min-max-zero](../engines/polars/facts/polars-min-max-zero.json) |
-| fp.arith | `zero_sign` | choose | `ONE_ZERO` | `IEEE` | shim `one_zero` (expression) | proof | proved `Shim.one_zero`; [polars-zero-sign-streaming](../engines/polars/facts/polars-zero-sign-streaming.json), [polars-zero-add](../engines/polars/facts/polars-zero-add.json) |
+| agg.order | `zero_sign` | choose | `ONE_ZERO` | `ONE_ZERO` | native | proof | proved `Polars.min_ignore_nan`; [polars-zero-order](../engines/polars/facts/polars-zero-order.json), [polars-min-max-zero](../engines/polars/facts/polars-min-max-zero.json) |
+| fp.arith | `zero_sign` | choose | `ONE_ZERO` | `ONE_ZERO` | native | probe | tested: [polars-zero-sign-streaming](../engines/polars/facts/polars-zero-sign-streaming.json), [polars-zero-add](../engines/polars/facts/polars-zero-add.json) |
 | every | `round_zero_sign` | open | `ANY` | `IEEE` | native | proof | proved `Lowering.polars_exact`; [polars-round](../engines/polars/facts/polars-round.json), [polars-round-digits](../engines/polars/facts/polars-round-digits.json) |
 | every | `pow_one_inf` | choose | `ONE` | `ONE` | native | proof | proved `Lowering.polars_exact`; [polars-pow-one-inf](../engines/polars/facts/polars-pow-one-inf.json) |
 | every | `nan_equality` | choose | `NAN_IS_NAN` | `NAN_IS_NAN` | native | probe | tested: [polars-nan-equality](../engines/polars/facts/polars-nan-equality.json) |
