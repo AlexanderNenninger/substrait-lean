@@ -1,16 +1,16 @@
-"""Engine facts (`characterization/<engine>/facts/*.json`): what each engine
+"""Engine facts (`engines/<engine>/facts/*.json`): what each engine
 does, one finding per document, with the checks that support it.
 
 Maintainer tooling (`sverify_dev`): not in the wheel, and not part of sverify's
 API.
 
-Each document follows `characterization/fact.schema.json`: the engine and its
+Each document follows `engines/fact.schema.json`: the engine and its
 exact version, what the engine does, what the reference semantics does, a
 status, and its provenance (when it was checked, how, by what, and the
 evidence: links at a tag or commit, ledgers, probes, SQL repros).
 
 A fact's `options` names the items of the characterization checklist
-(`characterization/areas.json`) it settles, and its `rows` the rows of the
+(`engines/areas.json`) it settles, and its `rows` the rows of the
 engine choice tables it settles: a function group of `core/Sverify/Core/Functions.lean`
 (`groups`), one of the group's options and the types it was checked at. Its
 `evidence` is the strongest kind of check in its provenance: `docs` <
@@ -42,7 +42,7 @@ from typing import Any
 import jsonschema
 
 REPO = Path(__file__).resolve().parents[3]
-ROOT = REPO / "characterization"
+ROOT = REPO / "engines"
 SCHEMA = ROOT / "fact.schema.json"
 AREAS = ROOT / "areas.json"
 FUNCTIONS = REPO / "core" / "Sverify" / "Core" / "Functions.lean"
@@ -110,19 +110,13 @@ Fact = dict[str, Any]
 
 
 def _facts_dirs(root: Path = ROOT) -> dict[str, Path]:
-    """Each engine's `facts/` folder, by engine: in its engine package
-    (`engines/<engine>/facts/`, #1189), else under `root`
-    (`characterization/<engine>/facts/`). The engine packages are beside
-    `root`, so a `root` elsewhere (a test's) has none."""
-    found = {p.parent.name: p for p in root.glob("*/facts") if p.is_dir()}
-    found |= {p.parent.name: p for p in (root.parent / "engines").glob("*/facts") if p.is_dir()}
-    return dict(sorted(found.items()))
+    """Each engine's `facts/` folder, by engine (`engines/<engine>/facts/`)."""
+    return {p.parent.name: p for p in sorted(root.glob("*/facts")) if p.is_dir()}
 
 
 def facts_dir(engine: str, root: Path = ROOT) -> Path:
-    """Where `engine`'s facts are: its engine package's `facts/` folder, or
-    `characterization/<engine>/facts/` until the engine is a package."""
-    return _facts_dirs(root).get(engine, root / engine / "facts")
+    """Where `engine`'s facts are: its engine package's `facts/` folder."""
+    return root / engine / "facts"
 
 
 def engines(root: Path = ROOT) -> list[str]:

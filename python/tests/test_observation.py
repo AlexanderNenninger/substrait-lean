@@ -388,7 +388,7 @@ def test_the_ascii_level_hides_every_case_mapping_difference() -> None:
     sys.path.insert(0, str(ROOT / "python" / "tools"))
     from sverify_dev.case_mapping import SIGMA, tables
 
-    recorded = json.loads((ROOT / "characterization" / "case-differences.json").read_text())
+    recorded = json.loads((ROOT / "engines" / "case-differences.json").read_text())
     probed = tables(recorded["engines"])
     for d in ("upper", "lower"):
         scalars = {int(h, 16) for h in recorded[d]["differ"]} | ({SIGMA} if d == "lower" else set())

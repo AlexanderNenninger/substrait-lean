@@ -54,6 +54,7 @@ contract's preconditions.
 | … and every result an engine's approximate table allows, with `approx := true` (#2539 C1) | `AllowedI` | `Rel.aeval_sound_approx`, `Rel.facts_sound_allI`, `Rel.maxRows_sound_allI` | `Contracts/Approx.lean` |
 | The relational facts derived through a plan hold of its rows | `eval`, `OrderAllowed` | `Rel.facts_sound`, `Rel.facts_sound_all` | `Contracts/Facts.lean` |
 | A plan's row bound holds | `eval`, `OrderAllowed` | `Rel.maxRows_sound`, `Rel.maxRows_sound_all` | `Contracts/Plan.lean` |
+| A join whose condition determines a key of its right side has at most its left side's rows, and the abstract interpreter bounds an aggregate's input so (#2643, ruling 344) | `OrderAllowed` | `Rel.maxRowsK_sound_all`, `partners_le_one` | `Contracts/Plan.lean`, `Contracts/JoinCols.lean` |
 | A foreign-key match the optimizer relies on holds: every row of the child has a parent row the join condition accepts (a rewrite's side condition; `references` as a precondition has no theorem of its own) | `eval` | `Rel.fkMatch_sound` | `Semantic.lean` |
 | A derived key holds on the output | `eval`, `OrderAllowed` | [`Rel.keys_sound`](theorems/keys_sound.md), `Rel.keys_sound_all` | `Keys.lean` |
 | A derived functional dependency holds on the output, and a key it leads to is a key: a key a join or a `GROUP BY` loses survives as a dependency, so grouping by a key and its attributes keeps the key (#1993, rulings 194 and 196) | `eval`, `OrderAllowed` | `Rel.keysFds_sound_all`, `Rel.fds_sound`, `KeyOn.of_fd`, `closeKeys_sound` | `Keys.lean`, `FunctionalDeps.lean` |
@@ -251,7 +252,8 @@ as the guard. Engines-common and the modules below import it as
 | `Contracts/TransferSound.lean` | Its soundness, `Expr.abs_sound` |
 | `Contracts/Refine.lean` | Refinement by filter conditions; `Expr.refine_sound` |
 | `Contracts/Facts.lean` | Relational facts through a plan; `Rel.facts_sound` |
-| `Contracts/Plan.lean` | Abstract plan evaluation: `Rel.maxRows`, `Rel.aeval` and its one pass, `Rel.lane` |
+| `Contracts/JoinCols.lean` | Join conditions that determine columns: `Expr.eqCols`, `determinedCol`, `partners_le_one` |
+| `Contracts/Plan.lean` | Abstract plan evaluation: `Rel.maxRows`, `Rel.maxRowsK`, `Rel.aeval` and its one pass, `Rel.lane` |
 | `Contracts/Sound.lean` | `Rel.aeval_sound`, `contract_sound` |
 | `Contracts/Approx.lean` | The analysis over an engine's approximate choices (`approx := true`): `ProfileTable.Approx`, `Rel.aeval_sound_approx` over `AllowedI` |
 | `ApproxIssues.lean` | The issues on an engine's approximate results: `Rel.HasIssueAllI` (an approximate `SUM`'s `±∞`, `Measure.MakesInfI`), `Rel.mayIssuesA_sound`; `Rel.mayIssuesA_false` |
@@ -485,7 +487,7 @@ build as the guard.
 | `Examples.lean` | Concrete plans checked with `#guard`, and `#print axioms` |
 | `Main.lean` | The `substrait-check` CLI: `checkerMain` over `builtinEngines` |
 | `SubstraitCheck.lean` | `Checker.checkerMain`, the CLI over a list of engine profiles, which a package with a profile of its own builds on ([engine profiles from outside](engine-profiles.md#engine-profiles-from-outside)) |
-| `SubstraitCheckExamples/DummyEngine.lean` | The template a package with an engine of its own copies, and its test: `Engine.dummy`, proved sound, its entry by `engine_entry%`, checked with `#check_engine_profiles` |
+| `docs/templates/engine/SubstraitCheckExamples/DummyEngine.lean` | The template a package with an engine of its own copies, and its test: `Engine.dummy`, proved sound, its entry by `engine_entry%`, checked with `#check_engine_profiles` |
 | `python/scripts/lean/RegenLowering.lean`, `python/scripts/lean/RegenLift.lean` | The drivers of `poe regen-lowering` and `poe regen-lift` |
 
 ### `float-bounds/`

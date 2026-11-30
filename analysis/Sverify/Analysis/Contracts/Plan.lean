@@ -1,4 +1,4 @@
-import Sverify.Analysis.Contracts.Facts
+import Sverify.Analysis.Contracts.JoinCols
 
 /-!
 # Contracts: Plan
@@ -161,6 +161,136 @@ theorem Rel.maxRows_sound_all {cat : Catalog} :
 theorem Rel.maxRows_sound {cat : Catalog} {r : Rel} {n : Nat} (h : r.maxRows = some n) :
     (r.eval cat).length ≤ n :=
   Rel.maxRows_sound_all h (r.eval_orderAllowed cat)
+
+/-- The right side's columns that an inner join's condition determines from
+its left side: where they hold a key of the right side (`T`), each left row
+has at most one partner (`partners_le_one`). -/
+def Rel.joinCols (cat : Catalog) (a b : Rel) (on : Expr) : List Nat :=
+  (List.range (b.arity cat)).filter (determinedCol on (a.arity cat))
+
+/-- `Rel.maxRows`, where an inner join whose condition determines a key of
+its right side (a key `T` knows) has at most its left side's rows, not the
+product: a `GROUP BY` over a star join keeps the fact table's bound. -/
+def Rel.maxRowsK (cat : Catalog) (T : WindowKeys) : Rel → Option Nat
+  | .read _ => none
+  | .values _ rows => some rows.length
+  | .filter r _ | .project r _ | .emit r _ | .orderBy r _ | .distinct r | .semi r _ _ _
+  | .window r _ _ _ => r.maxRowsK cat T
+  | .fetch r _ cnt => match cnt, r.maxRowsK cat T with
+    | some k, some n => some (min k n)
+    | some k, none => some k
+    | none, n => n
+  | .cross a b => (a.maxRowsK cat T).bind fun n => (b.maxRowsK cat T).map (n * ·)
+  | .join a b .inner on =>
+    if T b (Rel.joinCols cat a b on) [] then a.maxRowsK cat T
+    else (a.maxRowsK cat T).bind fun n => (b.maxRowsK cat T).map (n * ·)
+  | .join _ _ .left _ => none
+  | .unionAll a b => (a.maxRowsK cat T).bind fun n => (b.maxRowsK cat T).map (n + ·)
+  | .aggregate r gs _ => if gs.isEmpty then some 1 else r.maxRowsK cat T
+  | .unnest _ _ => none
+
+omit [Boxes.Ambient] in
+/-- With no keys known, `Rel.maxRowsK` is `Rel.maxRows`. -/
+theorem Rel.maxRowsK_none (cat : Catalog) : ∀ r : Rel, r.maxRowsK cat .none = r.maxRows
+  | .read _ | .values _ _ | .unnest _ _ => rfl
+  | .filter r _ | .project r _ | .emit r _ | .orderBy r _ | .distinct r | .semi r _ _ _
+  | .window r _ _ _ => by simp only [maxRowsK, maxRows, maxRowsK_none cat r]
+  | .fetch r _ cnt => by simp only [maxRowsK, maxRows, maxRowsK_none cat r]
+  | .cross a b | .unionAll a b => by simp only [maxRowsK, maxRows, maxRowsK_none cat a, maxRowsK_none cat b]
+  | .join a b ty _ => by
+    cases ty <;> simp [maxRowsK, maxRows, WindowKeys.none, maxRowsK_none cat a, maxRowsK_none cat b]
+  | .aggregate r _ _ => by simp only [maxRowsK, maxRows, maxRowsK_none cat r]
+
+/-- **Keyed row bounds hold on every order**, given a sound key oracle. -/
+theorem Rel.maxRowsK_sound_all {cat : Catalog} (hcat : cat.WF) {T : WindowKeys}
+    (hT : T.SoundAll cat) :
+    ∀ {r : Rel} {n : Nat}, r.WF cat → r.maxRowsK cat T = some n →
+      ∀ {out : Relation}, r.OrderAllowed cat out → out.length ≤ n
+  | .read _, _, _, h, _, _ => by simp [maxRowsK] at h
+  | .values _ _, _, _, h, _, ho => by
+    simp only [maxRowsK, Option.some.injEq] at h; rw [ho.length_eq, h]; exact Nat.le_refl _
+  | .filter r _, _, hw, h, _, ⟨i, hi, rfl⟩ => by
+    simp only [maxRowsK] at h
+    exact Nat.le_trans (List.length_filter_le _ _) (maxRowsK_sound_all hcat hT (r := r) hw.1 h hi)
+  | .project r _, _, hw, h, _, ⟨i, hi, rfl⟩ | .emit r _, _, hw, h, _, ⟨i, hi, rfl⟩ => by
+    simp only [maxRowsK] at h; simp only [List.length_map]
+    exact maxRowsK_sound_all hcat hT (r := r) hw.1 h hi
+  | .orderBy r _, _, hw, h, _, ⟨i, hi, hp, _⟩ => by
+    simp only [maxRowsK] at h; rw [hp.length_eq]; exact maxRowsK_sound_all hcat hT (r := r) hw.1 h hi
+  | .distinct r, _, hw, h, _, ⟨i, hi, _, hd, hp⟩ => by
+    simp only [maxRowsK] at h; rw [hp.length_eq]
+    exact Nat.le_trans hd.length_le (maxRowsK_sound_all hcat hT (r := r) hw h hi)
+  | .semi r _ _ _, _, hw, h, _, ⟨i, _, hi, _, hp⟩ => by
+    simp only [maxRowsK] at h; rw [hp.length_eq]
+    exact Nat.le_trans (List.length_filter_le _ _) (maxRowsK_sound_all hcat hT (r := r) hw.1 h hi)
+  | .window r _ _ _, _, hw, h, _, ⟨i, hi, s, hs, _, o, hp, ho⟩ => by
+    simp only [maxRowsK] at h
+    rw [hp.length_eq, windowRowsA_length ho, hs.length_eq]
+    exact maxRowsK_sound_all hcat hT (r := r) hw.1 h hi
+  | .fetch r _ cnt, n, hw, h, _, ⟨i, hi, rfl⟩ => by
+    cases cnt with
+    | none =>
+      simp only [maxRowsK] at h
+      have := maxRowsK_sound_all hcat hT (r := r) hw h hi
+      simp only [List.length_drop]; omega
+    | some k =>
+      cases hr : r.maxRowsK cat T with
+      | none =>
+        simp only [maxRowsK, hr, Option.some.injEq] at h
+        subst h; simp only [List.length_take]; exact Nat.min_le_left _ _
+      | some m =>
+        simp only [maxRowsK, hr, Option.some.injEq] at h
+        subst h
+        have := maxRowsK_sound_all hcat hT (r := r) hw hr hi
+        simp only [List.length_take, List.length_drop]; omega
+  | .cross a b, n, hw, h, _, ⟨x, y, hx, hy, hp⟩ => by
+    simp only [maxRowsK, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨na, ha, nb, hb, rfl⟩ := h
+    rw [hp.length_eq, length_crossRows]
+    exact Nat.mul_le_mul (maxRowsK_sound_all hcat hT hw.1 ha hx)
+      (maxRowsK_sound_all hcat hT hw.2 hb hy)
+  | .join a b .inner on, n, hw, h, _, ⟨x, y, hx, hy, hp⟩ => by
+    simp only [maxRowsK] at h
+    rw [hp.length_eq]
+    split at h
+    · -- Each left row has at most one partner.
+      rename_i hk
+      have hkey : KeyOn (Rel.joinCols cat a b on) y := by
+        simpa using hT b _ [] hk hw.2.1 hy
+      have hd : determines on (a.arity cat) (Rel.joinCols cat a b on) = true := by
+        simp [determines, Rel.joinCols, List.all_filter]
+      simp only [crossRows, List.filter_flatMap]
+      refine Nat.le_trans (length_flatMap_le (k := 1) fun r hr =>
+        partners_le_one (Rel.orderAllowed_arity hcat hw.1 hx r hr) hkey hd) ?_
+      rw [Nat.mul_one]; exact maxRowsK_sound_all hcat hT hw.1 h hx
+    · simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+      obtain ⟨na, ha, nb, hb, rfl⟩ := h
+      exact Nat.le_trans (List.length_filter_le _ _)
+        (by rw [length_crossRows]
+            exact Nat.mul_le_mul (maxRowsK_sound_all hcat hT hw.1 ha hx)
+              (maxRowsK_sound_all hcat hT hw.2.1 hb hy))
+  | .join _ _ .left _, _, _, h, _, _ => by simp [maxRowsK] at h
+  | .unionAll a b, n, hw, h, _, ⟨x, y, hx, hy, hp⟩ => by
+    simp only [maxRowsK, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨na, ha, nb, hb, rfl⟩ := h
+    rw [hp.length_eq, List.length_append]
+    exact Nat.add_le_add (maxRowsK_sound_all hcat hT hw.1 ha hx)
+      (maxRowsK_sound_all hcat hT hw.2.1 hb hy)
+  | .aggregate r gs _, n, hw, h, _, ⟨i, hi, o, hp, ho⟩ => by
+    simp only [maxRowsK] at h
+    rw [hp.length_eq]
+    unfold aggOrderAllowed at ho
+    split at h
+    · rename_i hg
+      simp only [Option.some.injEq] at h; subst h
+      simp only [hg, ite_true] at ho
+      obtain ⟨_, rfl, _⟩ := ho; exact Nat.le_refl _
+    · rename_i hg
+      simp only [hg, Bool.false_eq_true, ite_false] at ho
+      obtain ⟨ks, hks, ho⟩ := ho
+      rw [← ho.length_eq]
+      exact Nat.le_trans hks.length_le (by simpa using maxRowsK_sound_all hcat hT (r := r) hw.1 h hi)
+  | .unnest _ _, _, _, h, _, _ => by simp [maxRowsK] at h
 
 /-- Each read of a table with a row cap, as a `FETCH` of at most that many
 rows. On tables within their caps it changes nothing (`Rel.capReads_eval`),
@@ -510,7 +640,9 @@ def Rel.aeval (cat : Catalog) (A : String → List AVal) (F : String → List Fa
   | .aggregate r gs ms =>
       let env := r.aeval cat A F T sz approx
       let fs := r.facts cat F T
-      let n := r.maxRows
+      -- The keyed bound reads `T`'s keys, which hold on `Rel.eval`'s rows, not on
+      -- an approximate run's (`Rel.AllowedI`): there the product bound stays.
+      let n := if approx then r.maxRows else r.maxRowsK cat T
       gs.map (·.absD env fs) ++ ms.map fun m => Measure.absA env fs m (!gs.isEmpty) n approx
 
 /-- Facts about an aggregate's or a window's rows that need its input's
@@ -561,10 +693,12 @@ def Rel.laneStep (cat : Catalog) (A : String → List AVal) (F : String → List
   | .cross _ _, la, lb =>
       ⟨la.arity + lb.arity, la.facts.filter (·.inRange la.arity) ++ lb.facts.map (·.shift la.arity),
         la.env ++ lb.env, [], la.rows.bind fun n => lb.rows.map (n * ·)⟩
-  | .join _ _ .inner on, la, lb =>
+  | .join _ b .inner on, la, lb =>
       ⟨la.arity + lb.arity,
         la.facts.filter (·.inRange la.arity) ++ lb.facts.map (·.shift la.arity) ++ on.factsOf,
-        on.refine (la.env ++ lb.env), [], la.rows.bind fun n => lb.rows.map (n * ·)⟩
+        on.refine (la.env ++ lb.env), [],
+        if !approx && T b ((List.range lb.arity).filter (determinedCol on la.arity)) [] then la.rows
+        else la.rows.bind fun n => lb.rows.map (n * ·)⟩
   | .join _ _ .left on, la, lb =>
       ⟨la.arity + lb.arity,
         la.facts.filter (·.inRange la.arity) ++
@@ -611,15 +745,17 @@ def Rel.lane (cat : Catalog) (A : String → List AVal) (F : String → List Fac
 theorem Rel.lane_eq (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
     (T : WindowKeys) (sz approx : Bool) (r : Rel) :
     r.lane cat A F T sz approx = ⟨r.arity cat, r.facts cat F T, r.aeval cat A F T sz approx,
-      r.ratioPart cat A F T sz approx, r.maxRows⟩ := by
-  induction r with
+      r.ratioPart cat A F T sz approx, if approx then r.maxRows else r.maxRowsK cat T⟩ := by
+  cases approx <;> induction r with
   | join a b ty on iha ihb =>
     cases ty <;> simp only [Rel.lane, Rel.laneStep, iha, ihb, Rel.arity, Rel.facts, Rel.aeval, Rel.ratioPart,
-      Rel.maxRows]
+      Rel.maxRows, Rel.maxRowsK, Rel.joinCols, Bool.not_true, Bool.not_false, Bool.false_and,
+      Bool.true_and, Bool.false_eq_true, ite_false, ite_true] <;> rfl
   | fetch r _ cnt ih =>
     cases cnt <;> simp only [Rel.lane, Rel.laneStep, ih, Rel.arity, Rel.facts, Rel.aeval, Rel.ratioPart,
-      Rel.maxRows]
-  | _ => simp_all only [Rel.lane, Rel.laneStep, Rel.arity, Rel.facts, Rel.aeval, Rel.ratioPart, Rel.maxRows]
+      Rel.maxRows, Rel.maxRowsK, Bool.false_eq_true, ite_false, ite_true]
+  | _ => simp_all only [Rel.lane, Rel.laneStep, Rel.arity, Rel.facts, Rel.aeval, Rel.ratioPart,
+      Rel.maxRows, Rel.maxRowsK, Bool.false_eq_true, ite_false, ite_true]
 
 /-- `Rel.aeval` by the lane. -/
 def Rel.aevalLane (cat : Catalog) (A : String → List AVal) (F : String → List Fact)

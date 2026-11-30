@@ -1,6 +1,6 @@
 # Voice
 
-The READMEs, `docs/`, the tour's markdown cells (`notebooks/`) and the
+The READMEs, `docs/`, the tour's markdown cells (`docs/notebooks/`) and the
 docstrings share one voice: light, direct and concise. This file is the one
 copy of the rules; CLAUDE.md's Voice section summarizes them and points here.
 
@@ -58,7 +58,7 @@ Docstrings are the API reference (Great Docs builds it from them,
 
 ## Notebooks
 
-The tour (`notebooks/0*.py`) speaks to the data engineer with a stake in the
+The tour (`docs/notebooks/0*.py`) speaks to the data engineer with a stake in the
 outcome.
 
 - An opening of two or three sentences in the second person that sets the

@@ -34,7 +34,7 @@
     "array_agg is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instead": 4,
     "the plan has a extensionSingle relation, which to_substrait does not write for other consumers yet; report.to_sql(dialect) writes the proved plan for an engine ": 4,
     "no impl of substring in Substrait's YAMLs takes (string, i64); cast the arguments to the types of one of its impls": 4,
-    "refused for Substrait: cmp'…'annotate'…'s nan_order: Substrait allows UNORDERED where the proof uses GREATEST (ST-N, upstream/bugs/ST-N.json); no shim writes it": 3,
+    "refused for Substrait: cmp'…'annotate'…'s nan_order: Substrait allows UNORDERED where the proof uses GREATEST (ST-N, docs/upstream/bugs/ST-N.json); no shim writes it": 3,
     "refused for Substrait: str.concat'…'annotate' to ship it as an assumption; change what the reasons name, or report.to_sql(dialect) writes the proved plan for an": 3,
     "no impl of lag in Substrait's YAMLs takes (string, i64); cast the arguments to the types of one of its impls": 2,
     "no impl of lag in Substrait's YAMLs takes (boolean, i64); cast the arguments to the types of one of its impls": 2,
@@ -50,7 +50,7 @@
     "levenshtein is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instead": 2,
     "regexp_extract is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine inst": 2,
     "regexp_match is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instea": 2,
-    "upper maps non-ASCII text by a rule Substrait leaves open (ST-N, upstream/bugs/ST-N.json); report.to_sql(dialect) writes the proved plan for an engine instead": 2,
+    "upper maps non-ASCII text by a rule Substrait leaves open (ST-N, docs/upstream/bugs/ST-N.json); report.to_sql(dialect) writes the proved plan for an engine instead": 2,
     "sverify_raise is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine inste": 2,
     "no impl of add in Substrait's YAMLs takes (precision_time<N>, interval_day<N>); cast the arguments to the types of one of its impls": 2,
     "no impl of add in Substrait's YAMLs takes (precision_timestamp<N>, i64); cast the arguments to the types of one of its impls": 2,
@@ -970,7 +970,7 @@
     },
     "catalogue/win-above-group-average [apply]": {
       "outcome": "refused",
-      "reason": "refused for Substrait: cmp'…'annotate'…'s nan_order: Substrait allows UNORDERED where the proof uses GREATEST (ST-N, upstream/bugs/ST-N.json); no shim writes it"
+      "reason": "refused for Substrait: cmp'…'annotate'…'s nan_order: Substrait allows UNORDERED where the proof uses GREATEST (ST-N, docs/upstream/bugs/ST-N.json); no shim writes it"
     },
     "catalogue/win-dedup-latest [annotate]": {
       "outcome": "agree"
@@ -1223,7 +1223,7 @@
     },
     "coverage/aggregation/scalar subquery [apply]": {
       "outcome": "refused",
-      "reason": "refused for Substrait: cmp'…'annotate'…'s nan_order: Substrait allows UNORDERED where the proof uses GREATEST (ST-N, upstream/bugs/ST-N.json); no shim writes it"
+      "reason": "refused for Substrait: cmp'…'annotate'…'s nan_order: Substrait allows UNORDERED where the proof uses GREATEST (ST-N, docs/upstream/bugs/ST-N.json); no shim writes it"
     },
     "coverage/aggregation/std [annotate]": {
       "outcome": "skipped",
@@ -1540,7 +1540,7 @@
     },
     "coverage/math/sign [apply]": {
       "outcome": "refused",
-      "reason": "refused for Substrait: cmp'…'annotate'…'s nan_order: Substrait allows UNORDERED where the proof uses GREATEST (ST-N, upstream/bugs/ST-N.json); no shim writes it"
+      "reason": "refused for Substrait: cmp'…'annotate'…'s nan_order: Substrait allows UNORDERED where the proof uses GREATEST (ST-N, docs/upstream/bugs/ST-N.json); no shim writes it"
     },
     "coverage/math/sqrt [annotate]": {
       "outcome": "skipped",
@@ -2011,11 +2011,11 @@
     },
     "coverage/strings/upper [annotate]": {
       "outcome": "refused",
-      "reason": "upper maps non-ASCII text by a rule Substrait leaves open (ST-N, upstream/bugs/ST-N.json); report.to_sql(dialect) writes the proved plan for an engine instead"
+      "reason": "upper maps non-ASCII text by a rule Substrait leaves open (ST-N, docs/upstream/bugs/ST-N.json); report.to_sql(dialect) writes the proved plan for an engine instead"
     },
     "coverage/strings/upper [apply]": {
       "outcome": "refused",
-      "reason": "upper maps non-ASCII text by a rule Substrait leaves open (ST-N, upstream/bugs/ST-N.json); report.to_sql(dialect) writes the proved plan for an engine instead"
+      "reason": "upper maps non-ASCII text by a rule Substrait leaves open (ST-N, docs/upstream/bugs/ST-N.json); report.to_sql(dialect) writes the proved plan for an engine instead"
     },
     "coverage/time/between_time": {
       "outcome": "skipped",

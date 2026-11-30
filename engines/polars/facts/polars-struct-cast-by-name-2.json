@@ -40,7 +40,7 @@
           "observed": "2.2.0, both engines: every reorder, rename and nested reorder raises 'structs field name mismatch'; a field more or less raises 'structs do not have the same number of fields'; the narrowing cast in order raises the i32 to i16 conversion error; the same-order cast gives [{'a': 1, 'b': 1}]. 2.1.0 paired by name: [{'b': 1, 'a': 100000}], [{'x': None, 'y': None}], [{'a': 100000, 'b': 1, 'c': None}], [{'a': 100000}]"
         },
         {
-          "sql": "upstream/bugs/PL-21.json's repro",
+          "sql": "docs/upstream/bugs/PL-21.json's repro",
           "observed": "2.2.0: the Int64 reorder raises 'structs field name mismatch: a vs b' as the narrowing reorder does; the Int32 cast in the source's order gives {1,2}. 2.1.0: the Int64 reorder gave {2,1}"
         }
       ]

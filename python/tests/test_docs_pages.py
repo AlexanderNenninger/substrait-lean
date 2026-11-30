@@ -50,7 +50,7 @@ def _page(name: str) -> str:
 def test_every_entry_has_an_anchor(pages):
     text = "\n".join(pages.values())
     anchors = set(re.findall(r"\{#([A-Za-z0-9_.-]+)\}", text))
-    assert _ids("upstream/bugs/*.json") <= anchors
+    assert _ids("docs/upstream/bugs/*.json") <= anchors
     assert {f["id"] for f in _facts().load().values()} <= anchors
 
 
@@ -99,12 +99,11 @@ def test_the_map_lists_every_page_once():
     kind, once (#751)."""
     text = (ROOT / "docs" / "README.md").read_text()
     targets = re.findall(r"\]\(([^)#\s]+)", text)
-    pages = sorted(ROOT.glob("docs/*.md")) + sorted(ROOT.glob("notebooks/0*.py"))
+    pages = sorted(ROOT.glob("docs/*.md")) + sorted(ROOT.glob("docs/notebooks/0*.py"))
     for page in pages:
         if page.name == "README.md":
             continue
-        rel = page.relative_to(ROOT / "docs") if page.parent.name == "docs" else None
-        link = rel.as_posix() if rel else f"../{page.relative_to(ROOT).as_posix()}"
+        link = page.relative_to(ROOT / "docs").as_posix()
         rows = [
             line for line in text.splitlines() if line.startswith("| [") and f"]({link})" in line
         ]
@@ -125,7 +124,7 @@ def test_the_index_has_one_short_row_per_entry(pages):
     no entry's Markdown (an unbalanced backtick, a `|`) can break it."""
     index = pages["ledgers/index.qmd"]
     rows = re.findall(r"^<tr><td><a href=\"[^\"]+#([^\"]+)\">", index, re.M)
-    ids = _ids("upstream/bugs/*.json") | {f["id"] for f in _facts().load().values()}
+    ids = _ids("docs/upstream/bugs/*.json") | {f["id"] for f in _facts().load().values()}
     assert sorted(rows) == sorted(ids)
     for cell in re.findall(r"<td>([^<]*)</td>", index):
         assert len(cell) <= 200, cell

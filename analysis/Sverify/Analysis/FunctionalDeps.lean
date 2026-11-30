@@ -152,16 +152,6 @@ theorem keyFds_sound {ks : List (List Nat)} {n : Nat} {rows : Relation}
   obtain ⟨k, hk, c, _, rfl⟩ := hfd
   exact FDOn.of_key _ (h k hk)
 
-/-- Column pairs `(i, j)` such that, on rows where `e` is TRUE, `i` determines
-`j` and `j` determines `i` (`$i + c₁ = $j + c₂`). -/
-def Expr.eqCols : Expr → List (Nat × Nat)
-  | .bin .and p q => p.eqCols ++ q.eqCols
-  | .bin .eq t₁ t₂ =>
-      match t₁.linTerm, t₂.linTerm with
-      | some (i, _), some (j, _) => [(i, j)]
-      | _, _ => []
-  | _ => []
-
 /-- Columns a condition equates determine each other. -/
 def eqFds (ps : List (Nat × Nat)) : List (List Nat × Nat) :=
   ps.flatMap fun p => [([p.1], p.2), ([p.2], p.1)]

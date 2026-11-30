@@ -53,7 +53,7 @@
           "observed": "[('1',)] on both engines and versions; the cast's filter stays above the other"
         },
         {
-          "sql": "upstream/bugs/PL-7.json's repro",
+          "sql": "docs/upstream/bugs/PL-7.json's repro",
           "observed": "2.2.0: no error; the query returns [('1',)]"
         }
       ]
