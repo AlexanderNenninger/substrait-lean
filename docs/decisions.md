@@ -2315,6 +2315,10 @@ should rule out a zero for now at these functions for 1.0 and should think of re
 indeterminate zeros later." Related: [D47](#d47-raise-value-or-open-where-engines-differ)'s rule 1,
 as amended (ruling 299), and [D36](#d36-doubles-have-one-zero-and-one-nan).
 
+Amended 2026-11-30 (ruling 335): IEEE division by a zero raises with issue kind `divByZero`,
+under `on_division_by_zero`; `atan2` with `domain`. Ruling 302's "the issue kind is `domain` for
+both" is withdrawn for division.
+
 Under the reference, a function raises where its result differs between the two zeros of an
 argument by more than a class. `atan2(y, x)` raises where `y` is a zero and `x` is a zero or
 negative, `-∞` included: `atan2(±0.0, -1.0)` is `±π` and `atan2(±0.0, ±0.0)` is `±0` or `±π` in IEEE
