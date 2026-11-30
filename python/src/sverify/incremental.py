@@ -109,6 +109,7 @@ from sverify.conditions import (
 )
 from sverify.contracts import (
     Fact,
+    _label_names,
     _mentioned_names,
     discharge,
     register_facts,
@@ -1028,6 +1029,8 @@ class IncrementalView:
         names = _mentioned_names(query, contract.requires if contract else {}, conditions)
         with mentioning(names):
             self._plan(query, standalone=pipeline is None)
+        if pipeline is not None:
+            pipeline._covers(self)
         self.lens_rows: SqlRows = (
             "multiset"
             if (contract is None or contract.rows == "multiset")
@@ -1039,7 +1042,7 @@ class IncrementalView:
         order (`ViewContract.rows`), or the plan has open choices (a `LIMIT` or
         a window over ties) and the report doesn't make them one result: the
         state then holds the choices of earlier runs, which a later run, as the
-        audit's recomputation, reads only through the ordinal (#2792)."""
+        audit's recomputation, reads only through the ordinal (#2795)."""
         self.requires: dict[str, list[Condition]] = contract.requires if contract else {}
         self.guarantees: list[Condition] = contract.guarantees if contract else []
         self.not_null: list[str] = contract.not_null if contract else []
@@ -1828,6 +1831,9 @@ class Pipeline:
         """Each sealed Arrow-fed source's rows as the store of the pipeline's
         engine holds them (a weighted state, and what adds to it): the
         connection holds a view of it, and no Arrow table (`seal`)."""
+        self.kept: dict[str, frozenset[str]] = {}
+        """The columns each sealed source keeps where its views and conditions
+        read fewer than all (`_kept_columns`); the others are NULL in its store."""
         self.policies: dict[str, dict[str, Policy]] = {}
         """What a batch that breaks each precondition does, by table and
         label: the strictest of the views' and the source's settings."""
@@ -1888,10 +1894,63 @@ class Pipeline:
             if t in self.inputs or not isinstance(table, pa.Table):
                 continue
             table = arrow_of(table)  # instants in UTC, as the store reads them
+            if (keep := self._kept_columns(t, table.schema.names)) is not None:
+                self.kept[t] = keep
+                table = self._pruned(t, table)
             schema = pa.schema([*table.schema, pa.field(WEIGHT, pa.int64())])
+            merge = Merger(self.con, schema, store)
             state = store.kept(weighted(table, 1))
-            self.inputs[t] = (state, Merger(self.con, schema, store))
-            put_table(self.con, t, store.expanded(state))
+            if t in self.kept:
+                # Rows equal on the kept columns are one row, on the engine (ruling 324, J1);
+                # every later write is a merge, which consolidates too.
+                state = merge(state, keep=True)
+            self.inputs[t] = (state, merge)
+            put_table(self.con, t, self._expanded(t, state))
+
+    def _kept_columns(self, t: str, names: Sequence[str]) -> frozenset[str] | None:
+        """The columns of source `t` its views and conditions read, where that
+        is fewer than all (#1329, reduction 2): each view's by the checker
+        (`substrait-check --reads`, `Rel.zeval_prune`), and each condition's
+        by the names its label mentions, as `contracts._mentioned_names` reads
+        them. None where some view reads every column (a plan outside the
+        incremental fragment), or nothing is left out."""
+        keep: set[str] = set()
+        for v in self._views:
+            if t not in v.tables:
+                continue
+            if (cols := _reads(v, t, names)) is None:
+                return None
+            keep.update(cols)
+        for c in self.requires.get(t, []):
+            keep.update(w for w in _label_names(c) if w in names)
+        return frozenset(keep) if len(keep) < len(names) else None
+
+    def _pruned(self, t: str, rows: pa.Table) -> pa.Table:
+        """`rows` of source `t` as its store holds them, the columns it does
+        not keep left out (`Store.prune`)."""
+        keep = self.kept.get(t)
+        return rows if keep is None else self._views[0].store.prune(rows, keep)
+
+    def _expanded(self, t: str, state: State) -> pa.Table | Native:
+        """Source `t`'s rows from its store, with every column of the table
+        (`Store.widen`: a column it does not keep is NULL, `Rel.pruneRead`)."""
+        store = self._views[0].store
+        rows = store.expanded(state)
+        return rows if t not in self.kept else store.widen(rows, self.con.schema(t))
+
+    def _covers(self, view: IncrementalView) -> None:
+        """Refuse a view that reads a column a sealed source no longer keeps:
+        its store holds only what the views before it read (`seal`)."""
+        for t, keep in self.kept.items():
+            if t not in view.tables:
+                continue
+            names = self.con.schema(t).names
+            need = _reads(view, t, names)
+            if missing := sorted(set(names if need is None else need) - keep):
+                raise ValueError(
+                    f"view {view.name!r} reads {', '.join(missing)} of {t!r}, which the "
+                    "pipeline's store no longer keeps: add every view before the first refresh"
+                )
 
     def _native(self, source: VersionedSource, version: int | None) -> ScanSnapshot | None:
         """The snapshot of `source` as files the engine reads itself, where
@@ -2017,6 +2076,7 @@ class Pipeline:
         self._judge(t, list(q.entries.values()))
         put_table(self.con, t, kept)
         self.inputs.pop(t, None)  # sealed again at the next refresh
+        self.kept.pop(t, None)
         # Statistics of the files describe the source's rows, not the kept ones.
         register_facts(self.con, t, None)
         self.quarantined[t] = q
@@ -2447,6 +2507,7 @@ class Pipeline:
                 for t, (snap, _) in rebuild.items():
                     put_table(self.con, t, snap)
                     self.inputs.pop(t, None)
+                    self.kept.pop(t, None)
                 changed = set(rebuild)
                 for v in replan:
                     v._replan(changed)
@@ -2490,17 +2551,29 @@ class Pipeline:
         state, merge = self.inputs[t]
         store = self._views[0].store
         if applying is not None:
-            state = merge(state, store.kept(applying.cast(merge.schema)), keep=True)
+            state = merge(
+                state, store.kept(self._pruned(t, applying).cast(merge.schema)), keep=True
+            )
         q = self.quarantined.get(t)
         aside = q is not None and bool(q.entries)
         diff = merge(
-            store.kept(weighted(arrow_of(new), 1).cast(merge.schema)),
+            store.kept(weighted(self._pruned(t, arrow_of(new)), 1).cast(merge.schema)),
             store.negated(state),
             keep=aside,
         )
         if q is not None and aside:
-            diff = merge(diff, store.kept(negated(q.weighted()).cast(merge.schema)))
-        return diff
+            aside_rows = self._pruned(t, negated(q.weighted()))
+            diff = merge(diff, store.kept(aside_rows.cast(merge.schema)))
+        if t not in self.kept:
+            return diff
+        # Every column of the table, those the store does not keep as NULL
+        # (`Rel.pruneRead`), as the batch checks and the views read a change.
+        rows, schema = arrow_of(diff), self.con.schema(t)
+        have = set(rows.schema.names)
+        cols = [
+            rows.column(f.name) if f.name in have else pa.nulls(len(rows), f.type) for f in schema
+        ]
+        return pa.table([*cols, rows.column(WEIGHT)], names=[*schema.names, WEIGHT])
 
     def _with_quarantined(self, t: str, current: pa.Table | Native) -> pa.Table:
         """The source's rows as the pipeline holds them: the base table's,
@@ -2657,7 +2730,7 @@ class Pipeline:
                 continue
             state, merge = self.inputs[t]
             store = self._views[0].store
-            rows = ch.cast(merge.schema)
+            rows = self._pruned(t, ch).cast(merge.schema)
             if (
                 isinstance(state, Resident)
                 and not audit
@@ -2673,7 +2746,7 @@ class Pipeline:
             new = merge(state, store.kept(rows), keep=True)
             _refuse_missing(store, new, f"cannot delete rows from {t}")
             new_inputs[t] = (new, merge)
-            new_tables[t] = store.expanded(new)
+            new_tables[t] = self._expanded(t, new)
         arrived, latest = self._arrivals(changes)
         found = arrived + self._check_batch(changes, new_tables, facts or {})
         # Views read the *old* tables (and their inputs' changes), so nothing
@@ -2809,6 +2882,15 @@ class Pipeline:
                 v = views[n]
                 v.state, v.serial, v._log, v.groups = state, serial, log, groups
             raise
+
+
+def _reads(view: IncrementalView, t: str, names: Sequence[str]) -> list[str] | None:
+    """The columns of table `t` (named `names`) the view reads, by the checker
+    (`substrait-check --reads`, `Rel.colsOf`); None where it reads them all (a
+    plan outside the incremental fragment)."""
+    code, out, _ = run_checker(("--reads",), view.plan)
+    cols = json.loads(out).get(t) if code == 0 else "all"
+    return [names[i] for i in cols] if isinstance(cols, list) else None
 
 
 def _consumed(source: object, reader: object, version: int) -> None:

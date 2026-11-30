@@ -1,0 +1,18 @@
+{
+  "id": "F325",
+  "date": "2026-11-30",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "#1329: an aggregate's input copy may be dropped for Delta and Iceberg change-log sources, with version continuity enforced per batch (V1), only true change logs read by sverify (V2), a trusted-base row (V3) and the basis named in the report (V4); checking deletes against per-group counts is rejected.",
+  "issues": [
+    1329
+  ],
+  "amends": [
+    "F324"
+  ],
+  "source": "fable-ruling-325-aggregate-input-copy.md",
+  "amended_by": [
+    "F327"
+  ]
+}

@@ -9,9 +9,33 @@
     "overflow"
   ],
   "rows": [
-    {"group": "int.arith", "option": "overflow", "types": ["i8", "i16", "i32", "i64"]},
-    {"group": "int.pow", "option": "overflow", "types": ["i64"]},
-    {"group": "int.pow", "option": "overflow", "types": ["i8", "i16", "i32"], "evidence": "probe"}
+    {
+      "group": "int.arith",
+      "option": "overflow",
+      "types": [
+        "i8",
+        "i16",
+        "i32",
+        "i64"
+      ]
+    },
+    {
+      "group": "int.pow",
+      "option": "overflow",
+      "types": [
+        "i64"
+      ]
+    },
+    {
+      "group": "int.pow",
+      "option": "overflow",
+      "types": [
+        "i8",
+        "i16",
+        "i32"
+      ],
+      "evidence": "probe"
+    }
   ],
   "constructs": [
     "+",
@@ -221,6 +245,18 @@
           "observed": "[-2**127, -2**126]: 2**127 wraps to -2**127, -2**126 is exact"
         }
       ]
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "Claude session for #2641 (ruling 290, dmul's P6), Polars 2.1.0 on macOS arm64",
+      "evidence": [
+        {
+          "sql": "pl.DataFrame({'a': [2**64, 2**126 - 1, -(2**63), 2**63], 'b': [2**63, 1, 2**64, 2**63]}, schema={'a': pl.Int128, 'b': pl.Int128}).select(pl.col('a') * pl.col('b'))  # in-memory and streaming",
+          "observed": "-170141183460469231731687303715884105728 (2^127 wrapped to -2^127, no error), 85070591730234615865843651857942052863, -170141183460469231731687303715884105728 (exact), 85070591730234615865843651857942052864 (exact)"
+        }
+      ],
+      "notes": "The Int128 product returns a value past 2^127 (it wraps, as Rust's wrapping_mul), with no raise or panic: ruling 290's P6 for `Polars.dmulExcepted`."
     }
   ],
   "issues": [

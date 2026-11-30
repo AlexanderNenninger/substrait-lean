@@ -275,7 +275,7 @@ heading = "Benchmarks (homelab, `homelab-run --exclusive`)"
 help = "Run python/scripts/bench/bench_<NAME>.py with its arguments: `poe bench ordinal 1000000`"
 cmd = "python scripts/bench/bench_${name}.py ${args}"
 args = [
-    { name = "name", positional = true, required = true, help = "the benchmark: assumed_check, finite_sum, incremental, incremental_ordinal, io, marks, optimizations, ordinal, prerun, store_bar, touched, two_stage_sums" },
+    { name = "name", positional = true, required = true, help = "the benchmark: assumed_check, finite_sum, incremental, incremental_ordinal, io, margin_input, marks, optimizations, ordinal, prerun, store_bar, touched, two_stage_sums" },
     { name = "args", positional = true, multiple = true, help = "the benchmark's own arguments" },
 ]
 cwd = "python"

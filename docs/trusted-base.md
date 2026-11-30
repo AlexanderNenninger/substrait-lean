@@ -128,6 +128,19 @@ rendered rows once the table has one (#2824).
 | Polars | `HoFn.anyMatch`, `HoFn.allMatch` | `higher_order` | [polars-list-any-null](../engines/polars/facts/polars-list-any-null.json) | `engines/polars/tests/test_polars_renderings.py` |
 | Polars | `UnFn.fabs` | `abs` of a double | [polars-abs-zero](../engines/polars/facts/polars-abs-zero.json) | the same |
 
+### Aggregates written as other aggregates
+
+An aggregate can also be rendered as a fixed composition of other aggregates
+over the same measure's values: the same argument, `FILTER` and group, with no
+rank or order read (ruling 329). The integer `AVG` is the exact sum truncated
+toward zero by the count, as `AggFn.iavg` defines it, so each engine writes that
+sum and count. Each is tested like the renderings above, with sums past 2⁶³.
+
+| Engine | Model function | Writer hook | Fact | Test |
+|---|---|---|---|---|
+| DuckDB | `AggFn.iavg` | `int_avg` | [duckdb-avg-int-rendering](../engines/duckdb/facts/duckdb-avg-int-rendering.json) | `engines/duckdb/tests/test_duckdb_int_avg.py` |
+| Polars | `AggFn.iavg` | `avg_int_declared` | [polars-avg-int-rendering](../engines/polars/facts/polars-avg-int-rendering.json) | `engines/polars/tests/test_polars_shims.py` |
+
 ## Trusted
 
 What neither a proof nor a test covers. Each row names what stands in its
@@ -431,9 +444,10 @@ Sverify's words claim no more than these theorems give
   |---|---|---|---|---|---|
   | Polars's `str.split(t).list.first()` (`sverify_split_first`) | a string and an empty `t` (`Lowering.splitExcepted`) | the first code point, NULL for `''`, where the reference gives `s` | polars-split-first | `Lowering.split_native_not_excepted` | — |
   | DuckDB's `split_part(s, t, 1)` (`sverify_split_first`) | a string and an empty `t` (`Lowering.splitExcepted`) | the first code point, where the reference gives `s` | duckdb-split-part | `Lowering.split_native_not_excepted` | — |
-  | Polars's `str.find` (`strpos`) | every input | a 0-based byte offset, NULL when absent | polars-strpos | no entry calls it (`Polars/Engine.lean`'s `#guard`) | — |
+  | Polars's `str.find` (`strpos`) | every input | a 0-based byte offset, NULL when absent | polars-strpos | `Lowering.polars_no_strpos` (no entry calls it) | — |
   | Polars's `str.slice` (`substring`) | a string and an offset outside `Text.substrInRange` (`Polars.sliceExcepted`) | clips the window, where the reference raises | polars-substring-range | `Polars.substr_native_not_excepted` | — |
   | Polars's `%` of doubles (`fmod`) | doubles where Polars's `x - y * floor(x / y)` differs from `fmod` (`Polars.fmodExcepted`) | floors, rounds each operation, and gives `0.0` for a zero remainder, where the reference's `fmod` truncates exactly and keeps the dividend's sign | polars-double-modulus | `Lowering.polars_no_fmod` (no entry calls it) | none: no `fp.mod` option covers the rounding; one is after 1.0 (ruling 259, B) |
+  | Polars's `Int128` `*` of decimals' unscaled values (`dmul`) | a product at or past `2¹²⁷` in size (`Polars.dmulExcepted`) | wraps around, where the reference's product is exact | polars-int-arith | `Polars.dmul_native_not_excepted` (the template raises first) | none: `dec.arith`'s `overflow` is the result's 38 digits, not the 128 bits |
   | Spark's `CAST(x AS BIGINT)` (`ftoi`) | the double 2⁶³ (`Spark.ftoiExcepted`) | 2⁶³ − 1, where the reference raises | spark-cast-double-to-int | `Spark.ftoi_native_not_excepted` | — |
   | Spark's `TRY_CAST(x AS BIGINT)` (`ftoiOrNull`) | the double 2⁶³ | 2⁶³ − 1, where the reference gives NULL | spark-cast-double-to-int | `Spark.ftoi_native_not_excepted` | — |
   | DuckDB's `CAST` of a decimal to an integer (`dtrunc k`) | a decimal that is not an integer at scale `k` (`DuckDB.dtruncExcepted`) | rounds half away from zero, where the reference truncates | duckdb-R9, duckdb-decimal-trunc | `Lowering.dtrunc_native_not_excepted` | covered by `cast.num`'s `float_to_int`; the profile statement deferred for proof cost |
@@ -441,7 +455,6 @@ Sverify's words claim no more than these theorems give
   The `dtrunc` entry's `x − x % 10ᵏ` is written `trunc(x)`, which duckdb-decimal-trunc
   shows is that value at every one of the 779 decimal types.
 
-  Polars's Int128 product joins the table in the next change to it (#2641).
 - Where a profile keeps the reference's member of a class the reference leaves open,
   though the engine gives another member ("within an open class", ruling 298). The
   engine's own function is written as data beside the profile and proved equal to the
