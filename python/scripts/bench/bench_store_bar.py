@@ -30,8 +30,9 @@ process of its own, twice:
 
 Spark's local session runs its executor in the driver's JVM, with the heap
 `SVERIFY_MEMORY_LIMIT` gives it, else Spark's 1 GB default, in which the 4M join
-runs out of memory. The bench sets it to `SPARK_HEAP` (3 GB) where it is unset,
-and prints the heap it runs with (#2906).
+runs out of memory. The bench gives the Spark cases' processes `SPARK_HEAP` (3 GB)
+where it is unset, and prints it; the other engines' cases keep the caller's
+value, since DuckDB reads it as its `memory_limit` (#2906).
 
 The pipelines (#1329, "The bar for 1.0"):
 
@@ -67,7 +68,8 @@ from sverify import _duckdb, _parts
 from sverify._state import arrow_of
 from sverify.io import Changes, StaticSource
 
-#: Spark's driver heap where `SVERIFY_MEMORY_LIMIT` is unset (#2906). The local session
+#: Spark's driver heap where `SVERIFY_MEMORY_LIMIT` is unset (#2906), for the Spark
+#: cases' processes only (DuckDB reads it as its `memory_limit`). The local session
 #: runs the executor in the driver's JVM, whose heap is otherwise Spark's 1 GB default:
 #: the 4M join runs out of it, and passes at 2 GB and 3 GB.
 SPARK_HEAP = "3GB"
@@ -273,11 +275,27 @@ def memory(sources: list, base: int) -> dict[str, int | None]:
     }
 
 
+def spark_heap() -> str:
+    """The Spark cases' heap: the caller's `SVERIFY_MEMORY_LIMIT`, else `SPARK_HEAP`."""
+    return os.environ.get("SVERIFY_MEMORY_LIMIT", "").strip() or SPARK_HEAP
+
+
 def run(name: str, engine: str, n: int, sized: bool, source: str) -> tuple | str:
     ctx = mp.get_context("spawn")
     q = ctx.Queue()
     p = ctx.Process(target=case, args=(name, engine, n, sized, source, q))
-    p.start()
+    # The spawned process copies the environment as it starts: the heap for a Spark
+    # case only, and the caller's value back before any other case starts.
+    saved = os.environ.get("SVERIFY_MEMORY_LIMIT")
+    if engine == "spark":
+        os.environ["SVERIFY_MEMORY_LIMIT"] = spark_heap()
+    try:
+        p.start()
+    finally:
+        if saved is None:
+            os.environ.pop("SVERIFY_MEMORY_LIMIT", None)
+        else:
+            os.environ["SVERIFY_MEMORY_LIMIT"] = saved
     p.join(3600)
     if p.is_alive():
         p.kill()
@@ -306,10 +324,7 @@ def main(argv: list[str]) -> None:
         argv = argv[:i] + argv[i + 2 :]
     sizes = [int(float(a)) for a in argv] or [10**6, 4 * 10**6]
     if "spark" in engines:
-        # Each case's process inherits it, and the session reads it when its JVM starts.
-        if not os.environ.get("SVERIFY_MEMORY_LIMIT", "").strip():
-            os.environ["SVERIFY_MEMORY_LIMIT"] = SPARK_HEAP
-        print(f"Spark's driver heap: SVERIFY_MEMORY_LIMIT={os.environ['SVERIFY_MEMORY_LIMIT']}")
+        print(f"Spark's driver heap: {spark_heap()} (the Spark cases only)")
     print(
         "| pipeline | engine | N | state rows (last) | state / data: worst, last "
         "| refresh s (each of 4) | driver peak MB | source MB | Arrow pool MB "
