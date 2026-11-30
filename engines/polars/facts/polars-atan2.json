@@ -12,7 +12,7 @@
   "rows": [
     {"group": "fp.atan2", "option": "on_domain_error", "types": ["fp64"]},
     {"group": "fp.atan2", "option": "on_domain_error", "types": ["fp32"], "evidence": "probe"},
-    {"group": "fp.atan2", "option": "round_zero_sign", "types": ["fp64"], "evidence": "probe"}
+    {"group": "fp.atan2", "option": "round_zero_sign", "types": ["fp64", "fp32"], "evidence": "probe"}
   ],
   "constructs": [
     "arctan2"
@@ -122,7 +122,7 @@
           "file": "engines/polars/probes/atan2_zero.py"
         }
       ],
-      "notes": "Observed on the streaming engine: atan2(-0.0, 1.0) -0.0 (-), atan2(0.0, 1.0) 0.0 (+), atan2(-1e-300, 1e300) -0.0 (-), atan2(1.0, -0.0) 1.5707963267948966. `round_zero_sign` at `atan2`: IEEE's member, the reference's (ruling 317). Polars 2.1.0, macOS arm64."
+      "notes": "Observed on the streaming engine, Float64: atan2(-0.0, 1.0) -0.0 (-), atan2(0.0, 1.0) 0.0 (+), atan2(-1e-300, 1e300) -0.0 (-), atan2(1.0, -0.0) 1.5707963267948966; Float32, staying Float32: atan2(-0.0, 1.0) -0.0 (-), atan2(0.0, 1.0) 0.0 (+), atan2(-1e-30, 1e30) -0.0 (-). `round_zero_sign` at `atan2`: IEEE's member, the reference's (ruling 317). Polars 2.1.0, macOS arm64."
     }
   ]
 }

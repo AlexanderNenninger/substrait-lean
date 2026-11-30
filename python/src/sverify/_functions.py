@@ -69,6 +69,12 @@ OPTIONS: Mapping[str, Option] = MappingProxyType(
             Option(
                 "zero_sign", None, ("IEEE", "ONE_ZERO"), (("IEEE", "polars-zero-sign-streaming"),)
             ),
+            Option(
+                "round_zero_sign",
+                None,
+                ("ANY", "IEEE", "POSITIVE"),
+                (("IEEE", "duckdb-R15-round"), ("POSITIVE", "spark-round")),
+            ),
             Option("shift_range", None, ("ERROR", "ZERO", "DROP_BITS"),
                    (("ERROR", "duckdb-R15-shift-left"), ("ZERO", "duckdb-R15-shift-right"))),
             Option("negative_start", "negative_start",
@@ -118,6 +124,7 @@ CHOICES: Mapping[str, Mapping[tuple[str | None, str], Choice]] = MappingProxyTyp
                 (None, "on_log_zero"): _asked("ERROR"),
                 (None, "pow_one_inf"): Choice(("ONE",)),  # D40
                 (None, "zero_sign"): Choice(("ONE_ZERO",)),  # #89
+                (None, "round_zero_sign"): Choice(("ANY",)),  # either zero
                 (None, "shift_range"): Choice(("DROP_BITS",)),
                 (None, "negative_start"): _asked("WRAP_FROM_END", "LEFT_OF_BEGINNING"),  # #209
                 (None, "substring_range"): Choice(("ERROR",)),  # #336
@@ -136,6 +143,8 @@ CHOICES: Mapping[str, Mapping[tuple[str | None, str], Choice]] = MappingProxyTyp
                 (None, "on_log_zero"): Choice(("MINUS_INFINITY",)),
                 (None, "pow_one_inf"): Choice(("ONE",)),  # duckdb-pow-one-inf
                 (None, "zero_sign"): Choice(("ONE_ZERO",)),  # duckdb-R14
+                (None, "round_zero_sign"): Choice(("IEEE",)),  # duckdb-R15-round
+                ("fp.atan2", "round_zero_sign"): Choice(("ANY",)),  # duckdb-R15-atan2, ruling 317
                 (None, "shift_range"): Choice(("ERROR", "ZERO")),  # R15-shift-*
                 (None, "negative_start"): Choice(("WRAP_FROM_END",)),  # duckdb-R13
                 (None, "substring_range"): Choice(("ERROR",)),  # duckdb-substring-range
