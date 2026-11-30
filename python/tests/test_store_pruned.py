@@ -107,3 +107,20 @@ def test_a_view_added_later_that_reads_a_dropped_column_is_refused():
     late = pipe.con.table("orders").select("id", "note")
     with pytest.raises(ValueError, match="note"):
         pipe.view("late", late)
+
+
+@pytest.mark.parametrize("engine", ["duckdb", "polars"])
+def test_a_replaced_source_is_diffed_on_its_kept_columns(engine):
+    """`StaticSource.replace` makes the refresh diff the new table against the
+    store, which DuckDB holds without the columns it does not keep: the change
+    has every column of the table, those as NULL (`Pipeline._diff`)."""
+    if engine != "duckdb":
+        pytest.importorskip(f"sverify_{engine}")
+    orders = StaticSource(ORDERS, name="orders")
+    node = orders_by_city(orders, StaticSource(CUSTOMERS, name="customers"))
+    node.refresh(engine=engine)
+    orders.replace(ORDERS.slice(1), 1)
+    node.refresh(engine=engine)
+    assert node._stage is not None
+    want = {(2, "x", 6), (3, "y", 7), (4, "z", 8)}
+    assert set(_rows(arrow_of(node._stage.view.state))) == want

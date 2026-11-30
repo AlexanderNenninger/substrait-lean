@@ -2564,7 +2564,16 @@ class Pipeline:
         if q is not None and aside:
             aside_rows = self._pruned(t, negated(q.weighted()))
             diff = merge(diff, store.kept(aside_rows.cast(merge.schema)))
-        return diff
+        if t not in self.kept:
+            return diff
+        # Every column of the table, those the store does not keep as NULL
+        # (`Rel.pruneRead`), as the batch checks and the views read a change.
+        rows, schema = arrow_of(diff), self.con.schema(t)
+        have = set(rows.schema.names)
+        cols = [
+            rows.column(f.name) if f.name in have else pa.nulls(len(rows), f.type) for f in schema
+        ]
+        return pa.table([*cols, rows.column(WEIGHT)], names=[*schema.names, WEIGHT])
 
     def _with_quarantined(self, t: str, current: pa.Table | Native) -> pa.Table:
         """The source's rows as the pipeline holds them: the base table's,
