@@ -185,7 +185,7 @@ Lean's reference profile, and DuckDB is the default oracle.
   two guards with constants, reads each with the parser itself, tests it on
   samples and proves the first that agrees, for every argument of the
   function's types. `substrait-check --lift-table` prints the table as JSON
-  (golden: `tests/lowering/duckdb-lift.expected`) for `sverify.sql_lift` to
+  (golden: `tests/lowering/lift.expected`) for `sverify.sql_lift` to
   read. A DuckDB function without an entry fails the build, unless the spec
   refuses it with a reason (`DuckFn.refused`). The search keeps a cache,
   `engines/duckdb/Sverify/DuckDB/LiftCache.lean` (`substrait-check --lift-cache`), of the
