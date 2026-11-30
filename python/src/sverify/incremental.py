@@ -64,7 +64,6 @@ import pyarrow as pa
 import sqlglot as sg
 
 from sverify import _exact_sum, _linear, _quarantine, _retention, _semi, _touched, profiles
-from sverify._engines import LOCAL
 from sverify._pipe import Pipeable
 from sverify._plan_read import function_names
 from sverify._quarantine import Held, Policy, Quarantined, QuarantineReport
@@ -1903,6 +1902,9 @@ class Pipeline:
         store = self._views[0].store
         for t, src in self.sources.items():
             table = self.con.get(t)
+            if isinstance(table, Scan) and t not in self.inputs and not self._engines_read(table):
+                # Held as files the views' engine cannot read (#2907): sealed as rows.
+                table = table.to_arrow()
             if t in self.inputs or not isinstance(table, pa.Table) or _in_place(src):
                 # Read in place, at the version consumed (rulings 328, 333).
                 continue
@@ -1932,7 +1934,7 @@ class Pipeline:
             return f"{t} read as its v{end} files" + (basis if mode == "change_feed" else "")
         if t in self.inputs:
             why = (
-                "no native read of it on this engine (#2907)"
+                "the views' engine does not read the source's files"
                 if getattr(src, "_native", None) is not None
                 else "the source holds no version the pipeline can read in place"
             )
@@ -1985,12 +1987,21 @@ class Pipeline:
                 )
 
     def _native(self, source: VersionedSource, version: int | None) -> ScanSnapshot | None:
-        """The snapshot of `source` as files the engine reads itself, where
-        the plans run on a local engine and the source can give one; else None."""
+        """The snapshot of `source` as files the engines read themselves,
+        where the source can give one and every engine the views run on reads
+        it (`_engines_read`); else None."""
         native = getattr(source, "_native", None)
-        if native is None or (self.engine or self.con.engine) not in LOCAL:
+        if native is None:
             return None
-        return native(version)
+        snap = native(version)
+        return snap if snap is not None and self._engines_read(snap.scan) else None
+
+    def _engines_read(self, scan: Scan) -> bool:
+        """Whether each engine the views run on (the pipeline's, before there
+        are views) reads `scan` itself (`Store.reads`): a Spark session that
+        does not share the driver's filesystem does not (#2907)."""
+        engines = {v.engine for v in self._views} or {self.engine or self.con.engine}
+        return all(store_for(e).reads(scan) for e in engines)
 
     def view(
         self,

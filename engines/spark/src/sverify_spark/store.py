@@ -19,6 +19,7 @@ from typing import Any
 import pyarrow as pa
 
 from sverify._parts import Backend, Lazy, Part, PartsStore
+from sverify._scan import Scan, local_path
 from sverify._store import MERGE_A, MERGE_B
 from sverify._weighted import WEIGHT
 
@@ -165,3 +166,14 @@ class SparkStore(PartsStore):
         from sverify_spark import engine
 
         return SparkBackend(engine.session())
+
+    def reads(self, scan: Scan) -> bool:
+        """The session reads a `Scan` of local files itself
+        (`sverify_spark.scan`) when it shares the driver's filesystem: a
+        classic session with a local master. Elsewhere, and for files in an
+        object store, the pipeline keeps its store copy."""
+        from sverify_spark import engine
+        from sverify_spark.scan import shares_filesystem
+
+        local = scan.storage is None and all(local_path(f) is not None for f in scan.files)
+        return local and shares_filesystem(engine.session())
