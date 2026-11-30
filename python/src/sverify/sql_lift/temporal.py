@@ -239,11 +239,26 @@ def _add_months(d: dt_.date, months: int) -> dt_.date:
     return dt_.date(y, m + 1, min(d.day, last))
 
 
+def _microseconds(*xs: E) -> None:
+    """Refuse a timestamp at another precision than microseconds: DuckDB's
+    difference of `TIMESTAMP_NS` truncates to microseconds, and the model holds
+    the result as microseconds (#323)."""
+    for x in xs:
+        if x.type.is_timestamp() and x.type.scale not in (None, 6):
+            raise SqlUnsupported(
+                f"an interval from a {x.type} column: only microsecond timestamps are "
+                "supported yet",
+                issue=323,
+                construct="INTERVAL",
+            )
+
+
 def _timestamp_diff(a: E, b: E) -> E:
     """`TIMESTAMP - TIMESTAMP`, an interval (#342): the plan holds it as
     microseconds, as the Ibis producer's timestamp delta does. DuckDB's is days
     and microseconds, which compare and add to a timestamp as that many
     microseconds; the value is not an output column (#338)."""
+    _microseconds(a, b)
     # No output type, as the Ibis producer writes it: Substrait's interval types
     # are not the model's microseconds.
     return E(call("subtract", [a.json, b.json]), dt.Interval(unit=IntervalUnit.MICROSECOND))
@@ -269,6 +284,7 @@ def _temporal_plus(name: str, a: E, b: E) -> E:
                 issue=342,
                 construct="INTERVAL",
             )
+        _microseconds(a)
         ts = dt.timestamp(scale=6)
         return E(_fn(name, [a.json, b.json], ts), ts)
     months, micros = b.value

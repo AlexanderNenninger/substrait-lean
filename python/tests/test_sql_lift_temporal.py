@@ -4,6 +4,7 @@
 import datetime as dt_
 import json
 
+import ibis
 import pyarrow as pa
 import pytest
 from hypothesis import given, settings
@@ -343,3 +344,24 @@ def test_date_part_of_a_date_cast_to_a_timestamp(part):
         f"SELECT id, date_part('{part}', CAST(day AS TIMESTAMP)) AS r FROM orders", TABLES
     )
     assert result.ok, f"{result.stage}: {result.detail}"
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "SELECT a - b > INTERVAL 1 MINUTE AS g FROM t",
+        "SELECT c + (a - b) AS x FROM t",
+        "SELECT a + (c - c) AS x FROM t",
+        "SELECT m - m > INTERVAL 1 SECOND AS g FROM t",
+    ],
+)
+def test_an_interval_from_columns_needs_microsecond_timestamps(query):
+    """DuckDB's difference of `TIMESTAMP_NS` truncates to microseconds, and the model
+    holds it as microseconds: other precisions are refused (#323)."""
+    schemas = {
+        "t": ibis.schema(
+            {"a": "timestamp(9)", "b": "timestamp(9)", "c": "timestamp(6)", "m": "timestamp(3)"}
+        )
+    }
+    with pytest.raises(Refused, match="only microsecond timestamps"):
+        lift(query, schemas)
