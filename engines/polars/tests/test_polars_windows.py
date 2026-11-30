@@ -372,13 +372,13 @@ def test_a_moving_sum_of_doubles_sums_each_frames_own_values():
 
 
 @pytest.mark.parametrize("agg", ["fsum", "avg"])
-def test_a_frame_of_only_negative_zero_sums_to_positive_zero(agg, monkeypatch):
-    """A frame whose only value is `-0.0` sums to `0.0`, the reference's
-    correctly rounded exact zero (ruling 285, #2587). Polars gives such a
-    frame's sum as `-0.0` on some builds and paths (the Wheels run's falsifying
-    example: a partition on two columns, a frame from the current row to the
-    end), so the fold is made to give `-0.0` here, and the window's SUM and AVG
-    read it through `one_zero`."""
+def test_a_frame_of_only_negative_zero_sums_to_a_zero(agg, monkeypatch):
+    """A frame whose only value is `-0.0` sums to the reference's correctly
+    rounded exact zero, `0.0` (ruling 285, #2587), or another member of its
+    class (D47 rule 1, as amended). Polars gives such a frame's sum as `-0.0`
+    on some builds and paths (the Wheels run's falsifying example: a partition
+    on two columns, a frame from the current row to the end), so the fold is
+    made to give `-0.0` here."""
     from sverify_polars import engine
 
     fold = engine.Windows.fold
@@ -398,7 +398,7 @@ def test_a_frame_of_only_negative_zero_sums_to_positive_zero(agg, monkeypatch):
     fn = {"fn": "agg", "name": "sum" if agg == "fsum" else "avg", "agg": agg, "col": 3,
           "frame": (False, ("preceding", 0), ("unbounded", 0))}  # fmt: skip
     out = run(["int", "int", "int", "float"], rows, [0, 2], [], fn)
-    assert out[6] == 0.0 and math.copysign(1.0, out[6]) == 1.0, out
+    assert out[6] == 0.0, out
 
 
 @pytest.mark.parametrize("width", [1, 2, 3, 7, 8, 9, 40])

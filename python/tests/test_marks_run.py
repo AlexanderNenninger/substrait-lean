@@ -14,8 +14,8 @@ import pytest
 import sverify as sv
 from _repo import needs_repo
 from sverify.engine import connect, put_table
-from sverify.engines.plan import to_sql
 from sverify.errors import PreconditionError
+from sverify.sql.core import to_sql
 from sverify_duckdb import engine as duckdb_engine
 
 T = ibis.table({"k": "int64", "x": "float64", "y": "float64"}, name="t")

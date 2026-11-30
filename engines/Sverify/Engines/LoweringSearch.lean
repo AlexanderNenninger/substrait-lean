@@ -856,9 +856,9 @@ def lowerSearch (boxes : Boxes.Ambient) (tbl : Name) (pE : Lean.Expr) (p : Profi
           if let some out := sink then
             let proof := if byHandG then s!"intros; apply {handG}"
               else if unary then s!"guards_un_tac {agreeName}" else s!"guards_bin_tac {agreeName}"
-            out.modify (·.push ("Guards",
-              (if written then "set_option maxHeartbeats 1600000 in\n"
-                else "set_option maxHeartbeats 800000 in\n") ++
+            -- One budget for every guard proof, a hand-written schema's included: the
+            -- largest, `fdiv`'s, fits it (#2809).
+            out.modify (·.push ("Guards", "set_option maxHeartbeats 800000 in\n" ++
               s!"theorem {gName} : {← ppSource guardsTy} := by\n  {proof}\n\n"))
         | none => failed.modify (·.push k.label)
       if let some out := sink then

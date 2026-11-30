@@ -254,6 +254,7 @@ as the guard. Engines-common and the modules below import it as
 | `Contracts/Sound.lean` | `Rel.aeval_sound`, `contract_sound` |
 | `Contracts/Approx.lean` | The analysis over an engine's approximate choices (`approx := true`): `ProfileTable.Approx`, `Rel.aeval_sound_approx` over `AllowedI` |
 | `ApproxIssues.lean` | The issues on an engine's approximate results: `Rel.HasIssueAllI` (an approximate `SUM`'s `±∞`, `Measure.MakesInfI`), `Rel.mayIssuesA_sound`; `Rel.mayIssuesA_false` |
+| `ApproxGuards.lean` | Guard elimination over an engine's approximate results: `Rel.looseSubI` (no `DISTINCT`), `Rel.AllowedI.evalI`, `Rel.AllowedI.guardFree` |
 | `Safety.lean` | Runtime errors and overflow; `Rel.mayIssues_sound`, and `Rel.mayIssues_sound_all` on every order |
 | `AssumedCheck.lean` | The check of the assumed issues as a plan whose one row is the verdict (`assumedCheck`, #2018): `Expr.assumedFlag` mirrors `Expr.issues`, `Rel.assumedSites` mirrors `Rel.HasIssue`; no theorem yet |
 | `FiniteSum.lean` | A finite double sum has finite addends, for the summation orders with a shape (`SumOrder.isFinCode`: `ANY`, `PAIRWISE`, `SEQUENTIAL`, `EXACT`); the writer's two-stage `SUM` and `AVG` reads it (ruling 212) |
@@ -317,13 +318,13 @@ the guard. The modules below it import it as
 | `LoweringSearch.lean` | `generate_lowering`, the lowering search |
 | `LiftHint.lean` | `LiftHint`: a hint that tells a surface's lift search which template to try first |
 | `LiftLemmas.lean` | What the reference gives for the functions a SQL lift reads, and the double codes' cases: the lemmas every surface's lift proofs rewrite with (#866) |
-| `LiftSearch.lean` | The lift search for any SQL surface (#866): `LiftSurface`, its entries and table, the proof tactic, and the generated modules' writer (`LiftGen`) |
+| `LiftSearch.lean` | The lift search for any SQL surface (#866): `LiftSurface`, its entries and table, their `--lift-table` rows (`Table.rows`, `liftTableJson`), the proof tactic, and the generated modules' writer (`LiftGen`) |
 | `LoweringExport.lean` | A generated lowering's table as JSON (`substrait-check --lowering-table`), for every engine's table interpreter |
 | `LoweringRaises.lean` | A lowered plan raises only where the reference may (`Lowering.lowerRel_raises`, and `Lowering.lowerRel?_raises` for a partial table) |
 | `LoweringBounds.lean` | A one-sided entry is exact where the inputs' descriptions bound its operands (`Rel.ExactOnAB`, `Lowering.lowerRel?_raises_bounds`, ruling 296) |
 | `LoweringGuards.lean` | The template guards no engine owns (NaN of IEEE operations, a zero divisor, an elementary function's domain), for every engine's hand-written schemas (#271) |
 | `Generated.lean` | The `check_generated` switch for the generated modules |
-| `Shims.lean` | The shims more than one engine writes the same way (`one_zero`, `null_order`, `sum_empty_null`, `avg_trunc`, `makes_infinite`), proved once |
+| `Shims.lean` | The shims more than one engine writes the same way (`null_order`, `sum_empty_null`, `avg_trunc`, `makes_infinite`), proved once |
 | `Rewrite.lean` | Running a rewritten plan (#1787): the engine's run of a refinement is allowed for the plan as written, contracts verified on the plan as written hold on it, and `Engine.runPlan` falls back to the plan as written |
 | `Sound.lean` | What an engine's model is sound for (`Engine.Sound`), guard elimination's side condition, and verified contracts on an engine (#900) |
 | `Tables.lean` | The table machinery: the observation rows' constructors and evidence, what reruns give (`withReruns`), `EngineProfile` (the tables the checker reports per profile) and its checks, and the JSON a table is reported in |
@@ -407,6 +408,7 @@ and CI runs that build as the guard. The modules below import it as
 | `Spark/SQL.lean` | What Spark's SQL functions mean (`SparkFn.meaning` under `Profile.spark`), each citing its fact, for the lift (#866) |
 | `Spark/LiftCache.lean` | Spark's lift hints, seeded where the search does not reach |
 | `Spark/LiftSearch.lean` | `generate_spark_lift`: Spark's surface for the lift search (`sparkSurface`), its proofs' simp sets and tactics |
+| `Spark/Lift.lean` | The Spark lift's table export |
 | `Spark/Lift/*.lean` | The Spark lift's entries, one module per area, and its table (generated) |
 | `Spark/Engine.lean` | `Engine.spark`, which lowers through Spark's table, its functions within Spark's table, `Rel.spark_sound`, `Rel.spark_sound_or_raises` and `Engine.spark_sound` under `Engine.SparkSide` |
 
