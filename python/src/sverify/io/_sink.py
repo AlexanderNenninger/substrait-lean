@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 import pyarrow as pa
 
-from sverify._scan import Resident
+from sverify._scan import Resident, widens
 from sverify._state import arrow_of
 from sverify._unsupported import SverifyWarning
 from sverify._weighted import ChangeLog, consolidated, expanded, split, weighted
@@ -526,6 +526,10 @@ class _TableSink[T](Sink, ABC):
         return done, None if done is None else self._contract_of(table), True
 
     @abstractmethod
+    def _schema_of(self, table: T) -> pa.Schema:
+        """The table's columns, as Arrow types."""
+
+    @abstractmethod
     def _create(self, change: SinkChange) -> T:
         """Create the table for `change`, empty or with its rows; raises one
         of `_create_errors` if it exists by then."""
@@ -630,6 +634,7 @@ class _TableSink[T](Sink, ABC):
                 raise
         else:
             self._check(table, contract, read)
+            change.schema = kept_schema(self._schema_of(table), change.schema)
         table = self._opened(table, created, change)
         out = None
         if change._native is not None and (created or not change.replace):
@@ -654,6 +659,21 @@ class _TableSink[T](Sink, ABC):
                     stacklevel=2,
                 )
         return out
+
+
+def kept_schema(stored: pa.Schema, new: pa.Schema) -> pa.Schema:
+    """`new`, with each column of the table that widens the node's type
+    (`_scan.widens`: a decimal of greater precision at the same scale) at its
+    stored type: a write casts the node's values up and the table keeps its
+    schema (ruling 339; D79 narrowed some declared precisions). A column of
+    another type, or a new one, takes the node's."""
+    have = {f.name: f.type for f in stored}
+    return pa.schema(
+        [
+            f.with_type(have[f.name]) if f.name in have and widens(f.type, have[f.name]) else f
+            for f in new
+        ]
+    )
 
 
 def _state_key(record: Contract | Stored) -> tuple:

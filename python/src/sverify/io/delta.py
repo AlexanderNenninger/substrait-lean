@@ -1117,6 +1117,9 @@ class DeltaSink(_TableSink[DeltaTable]):
     def _commit_error(self, e: Exception) -> str:
         return f"delta-rs: {first_line(e)}"
 
+    def _schema_of(self, table: DeltaTable) -> pa.Schema:
+        return _arrow_schema(table)
+
     def _create(self, change: SinkChange) -> DeltaTable:
         return DeltaTable.create(
             self.uri,
