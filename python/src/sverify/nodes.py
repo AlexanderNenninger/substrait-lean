@@ -255,14 +255,14 @@ class Node:
             print(node.to_sql("snowflake"))
             ```
         """
-        from sverify.engine import stated_plan
+        from sverify.engine import writer_plan
         from sverify.sql import dialect_of, to_sql
 
-        plan = stated_plan(self.internal_plan)
         report = self.report
         if report is None:
-            return to_sql(plan, dialect_of(dialect))
+            return to_sql(writer_plan(self.internal_plan, dialect), dialect_of(dialect))
         d = report._sql_route(dialect)[0]
+        plan = writer_plan(self.internal_plan, d)
         return to_sql(
             plan,
             d,
