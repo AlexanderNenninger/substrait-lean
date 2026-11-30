@@ -5,10 +5,10 @@ name: Lean budget
 # runners and, when the repository variable `HETZNER_RUNNERS` is `on`, on the
 # Hetzner hosts where CI's `lean` job may run, whose CPUs differ. Each job
 # uploads a `lean-budget-<n>` artifact, and `write-budget` over all of them
-# writes scripts/lean-budget.json from each module's slowest run:
+# writes python/scripts/lean/lean-budget.json from each module's slowest run:
 #
 #   gh run download RUN -p 'lean-budget-*' -D budget
-#   python3 scripts/lean_timings.py write-budget budget/*/lean-timings.jsonl
+#   python3 python/scripts/lean/lean_timings.py write-budget budget/*/lean-timings.jsonl
 #
 # Runs by hand, after a change that makes modules cheaper or a toolchain update.
 
@@ -46,7 +46,7 @@ jobs:
       - uses: ./.github/actions/setup-lean
         with:
           cache: "false"
-      - run: python3 scripts/lean_timings.py sysroot "$LEAN_SYSROOT"
+      - run: python3 python/scripts/lean/lean_timings.py sysroot "$LEAN_SYSROOT"
       # As CI's `lean` job builds: each package, then the root with the
       # generated proofs checked.
       - run: |
@@ -54,7 +54,7 @@ jobs:
             (cd "$d" && lake build)
           done
           lake -R -Kcheck_generated=true build
-      - run: python3 scripts/lean_timings.py report --top 15 "$LEAN_TIMINGS" >> "$GITHUB_STEP_SUMMARY"
+      - run: python3 python/scripts/lean/lean_timings.py report --top 15 "$LEAN_TIMINGS" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lean-budget-${{ strategy.job-index }}

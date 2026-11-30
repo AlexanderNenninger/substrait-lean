@@ -5,7 +5,7 @@ import Sverify.DuckDB.LoweringLemmas
 # DuckDB's hand-written template schemas (#241, #242)
 
 The constructs the lowering search does not reach on DuckDB's profile, for
-`generate_lowering … hand_written duckdbSchemas` (`scripts/RegenLowering.lean`):
+`generate_lowering … hand_written duckdbSchemas` (`python/scripts/lean/RegenLowering.lean`):
 the wrap-around of `overflow` = `SILENT`, and the guards that copy the
 reference's error conditions where DuckDB's IEEE operations give NaN, `±∞` or
 `0` instead (FACTS R15). Each instance is proved by the kernel, as any

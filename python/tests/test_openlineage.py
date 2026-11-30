@@ -425,7 +425,7 @@ def _marquez_get(path: str):
 
 @pytest.mark.skipif(
     not MARQUEZ and not os.environ.get("SVERIFY_MARQUEZ_REQUIRED"),
-    reason="needs a Marquez server: SVERIFY_MARQUEZ_URL (scripts/marquez.sh starts one)",
+    reason="needs a Marquez server: SVERIFY_MARQUEZ_URL (scripts/ci/marquez.sh starts one)",
 )
 def test_marquez_round_trip(tmp_path):
     """A refresh posts its events to Marquez, and a downstream job reads the

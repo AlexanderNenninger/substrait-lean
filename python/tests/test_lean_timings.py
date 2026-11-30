@@ -1,4 +1,4 @@
-"""The Lean build budget (`scripts/lean_timings.py`, docs/build-performance.md)."""
+"""The Lean build budget (`python/scripts/lean/lean_timings.py`, docs/build-performance.md)."""
 
 import importlib.util
 import json
@@ -13,7 +13,7 @@ pytestmark = needs_repo
 @pytest.fixture(scope="module")
 def timings():
     spec = importlib.util.spec_from_file_location(
-        "lean_timings", ROOT / "scripts" / "lean_timings.py"
+        "lean_timings", ROOT / "python" / "scripts" / "lean" / "lean_timings.py"
     )
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)

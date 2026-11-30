@@ -7,7 +7,7 @@ or what nothing checks, one table each.
 fails when a new `axiom`, `opaque`, `implemented_by`, `extern`, `unsafe def`,
 `sorry` or `native_decide` appears in the Lean sources without a row here,
 and when a row names one that is gone. The axioms column is generated
-(`poe trusted-base`, from `#print axioms` in `SubstraitLean/Examples.lean`
+(`poe regen-trusted-base`, from `#print axioms` in `SubstraitLean/Examples.lean`
 built with the generated proofs checked), and CI's `lean` job fails when it
 drifts.
 
@@ -160,7 +160,7 @@ place, and what retires it.
 | opaque, `implemented_by`, unsafe def | `evalSparkSem`, `evalSparkFn`, `evalSparkSemImpl`, `evalSparkFnImpl` | `engines/spark/Sverify/Spark/LiftSearch.lean` | Spark's lift surface's, the same | |
 | opaque, `implemented_by`, unsafe def | `evalProfile`, `evalBoxes`, `evalUnFn`, `evalBinFn`, `evalHints`, `evalSchemas`, `evalProfileImpl`, `evalBoxesImpl`, `evalUnFnImpl`, `evalBinFnImpl`, `evalHintsImpl`, `evalSchemasImpl` | `engines/Sverify/Engines/LoweringSearch.lean` | The lowering generator's, the same | |
 | opaque, `implemented_by`, unsafe def | `evalEngines`, `evalEnginesUnsafe` | `SubstraitLean/Obligations.lean` | The engine profiles' evaluation while the obligations elaborate | |
-| sorry | `checkGenerated` | `engines/Sverify/Engines/Generated.lean` | With `check_generated` off (a plain `lake build`, every editable install), the generated entries' proofs are `sorryAx`; CI, the wheels and `poe prove` check them. `substrait-check --build` says which build it is (`generated proofs checked` or `unchecked`); the report records it as `checker.generated_proofs`, and `str(report)` says "proved by a checker whose generated proofs are unchecked" for the second | |
+| sorry | `checkGenerated` | `engines/Sverify/Engines/Generated.lean` | With `check_generated` off (a plain `lake build`, every editable install), the generated entries' proofs are `sorryAx`; CI, the wheels and `poe check-proofs` check them. `substrait-check --build` says which build it is (`generated proofs checked` or `unchecked`); the report records it as `checker.generated_proofs`, and `str(report)` says "proved by a checker whose generated proofs are unchecked" for the second | |
 | compiled checker | `partial def` on the evaluation path, IO, `Lean.Json` | `SubstraitLean/`, `SubstraitCheck.lean`, `Main.lean` | The compiled code runs what the definitions state; a `partial def` is opaque to proofs | |
 | CLI glue | `parse`, `schemaEnv`, `Report.json`, `runOn`, `serve`, `underProfile` | `SubstraitLean/ContractCheck.lean`, `SubstraitCheck.lean` | Reading the request and writing the answer; `underProfile` marks a request under an engine's profile pending (the reference's report, labelled `reference`) | Engine profiles of their own ([issue #2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)) |
 | CLI glue | `"class_basis": "computed"`, `"sorted_basis": "computed"` | `SubstraitLean/Realize.lean` | The class and the sort per engine are computed from the rows; no theorem connects them to the engine's refinement | A theorem that does |

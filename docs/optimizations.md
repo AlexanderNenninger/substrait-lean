@@ -128,7 +128,7 @@ keeps its overflow check (`test_per_expression_guards` in
 `python/tests/test_guards.py`). The Polars engine still drops all of its
 checks or none, and DuckDB's whole-plan `guard_free` stays refused.
 
-Benchmark (`python/scripts/bench_optimizations.py`, a 12-core Linux machine, 10⁶ rows,
+Benchmark (`python/scripts/bench/bench_optimizations.py`, a 12-core Linux machine, 10⁶ rows,
 `a // b`, `a % b`, `a * 3 + b` under a filter, preconditions `0 ≤ a ≤ 10⁶`,
 `1 ≤ b ≤ 1000`):
 
@@ -173,7 +173,7 @@ and `AVG` lose both stages and give the rows of the checked run, groups of
 `-0.0` included, and that a contract whose reference bound passes but whose
 margin does not keeps both stages.
 
-`python/scripts/bench_finite_sum.py` times a grouped `SUM` and `AVG` of a
+`python/scripts/bench/bench_finite_sum.py` times a grouped `SUM` and `AVG` of a
 bounded double over 10⁷ rows and 10⁵ groups on DuckDB 2.0.1 with 4 threads
 (homelab, median of 5, seconds; the SQL's length in characters):
 
@@ -231,7 +231,7 @@ ruling 223 O2, ruling 300 Q4):
 `python/tests/test_ordinal_free.py` compares each run with the run that keeps
 the ordinal, as the lens compares, on DuckDB and Polars.
 
-Benchmark (`python/scripts/bench_ordinal.py`, homelab, DuckDB 2.0.1, Polars
+Benchmark (`python/scripts/bench/bench_ordinal.py`, homelab, DuckDB 2.0.1, Polars
 2.1.0, 10⁷ rows in a shuffled key order, 4 threads, the median of 5, seconds;
 before is a run as it was written before ruling 300 Q4, with the ordinal unless
 the report was exact):
@@ -262,7 +262,7 @@ before as well, so their rows measure noise. Polars's `DISTINCT` keeps its first
 rows in order: with `keep="any"` and no order it took 0.277 s where it took
 0.203 s.
 
-Margin checks over a `LIMIT` with ties (`python/scripts/bench_margin_input.py`,
+Margin checks over a `LIMIT` with ties (`python/scripts/bench/bench_margin_input.py`,
 the laptop, DuckDB 2.0.1, Polars 2.1.0, 10⁶ rows, a double `SUM` per group of
 1000 groups, 4 threads, the median of 5, seconds, through `Report.run`; before
 runs the check and the run with the numbering, the run marked on DuckDB and
@@ -277,7 +277,7 @@ guard-free on Polars, as before #2792):
 
 At 10⁵ rows DuckDB's `LIMIT` of half the rows takes as long either way.
 
-Incremental views (`python/scripts/bench_incremental_ordinal.py`, the laptop,
+Incremental views (`python/scripts/bench/bench_incremental_ordinal.py`, the laptop,
 DuckDB 2.0.1, Polars 2.1.0, 10⁶ rows in a shuffled key order and a batch of
 10⁴ inserts, 4 threads, the median of 3, seconds; before runs every plan with
 the numbering, as views did before #2759):
@@ -533,7 +533,7 @@ Run `optimized` in place of the transformation (`to_sql`, `duckdb_engine.run`,
   of the others determines and carries it through `MIN`, which is the
   group's one value, NULL included (`Measure.eval_min_const`). The groups
   stay the same (`dedup_parallel`), so the result is the same list of rows.
-  Benchmark ([`bench_optimizations.py`](../python/scripts/bench_optimizations.py), laptop under load,
+  Benchmark ([`bench_optimizations.py`](../python/scripts/bench/bench_optimizations.py), laptop under load,
   recorded in [#118](https://github.com/AlexanderNenninger/substrait-lean/pull/118), 10⁶ line items,
   TPC-H Q3-style `GROUP BY l_orderkey, o_date, o_prio` after a join on the
   order key): DuckDB 57 ms as written, 67 ms by key; Polars 420 ms and
@@ -550,7 +550,7 @@ Run `optimized` in place of the transformation (`to_sql`, `duckdb_engine.run`,
   scaling of `COUNT` or `SUM` is needed, since every multiplicity is 0 or 1.
   The general case, without a key, needs measures scaled by match counts
   (`AggFn.combine_apply` in `Partition.lean`) and is not done.
-  Benchmark ([`bench_optimizations.py`](../python/scripts/bench_optimizations.py), laptop, recorded
+  Benchmark ([`bench_optimizations.py`](../python/scripts/bench/bench_optimizations.py), laptop, recorded
   in [#127](https://github.com/AlexanderNenninger/substrait-lean/pull/127)): 10⁶ line items
   grouped by order key, 4 rows per group: DuckDB 10 ms as written, 12 ms
   aggregated first; Polars 78 ms and 131 ms. With 1000 rows per group, DuckDB
@@ -591,7 +591,7 @@ Polars and Spark. Snowflake was not measured. Eager aggregation keeps no bound
 on the rows it aggregates (`Rule.keepsSmall`), so the plan to run never uses
 it.
 
-Benchmark (`scripts/bench_optimizations.py 1000000 rules`, homelab, 12
+Benchmark (`scripts/bench/bench_optimizations.py 1000000 rules`, homelab, 12
 cores, 10⁶ rows, the median of 7 runs, as written / rewritten, with the
 spread, (max − min) / median, of the slower side in brackets; Spark times the
 query over views registered once). The `on` column is what `substrait-check

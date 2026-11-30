@@ -80,7 +80,7 @@ model"):
   reference is its row of the realizability table.
 
 Substrait here is the spec at `v0.106.0`, the `substrait-extensions` package
-`python/uv.lock` pins: `extensions/functions_arithmetic.yaml`,
+`uv.lock` pins: `extensions/functions_arithmetic.yaml`,
 `functions_comparison.yaml`, `functions_string.yaml` and the rest.
 
 Where a plan omits a function option, the reference's defaults apply, as
