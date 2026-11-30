@@ -59,6 +59,12 @@ def floor_table() -> Mapping[str, Json]:
     return _export()["floor"]
 
 
+#: The digit counts at which DuckDB 2.0.1's `round(x, d)` of a double lets the exact
+#: product decide a midpoint, so it is not 2.0.0's `round(x · 10^d) / 10^d`, which
+#: `Profile.duckdb` states (duckdb-round-digits-3, #2825). The writer writes that formula
+#: at every digit count; `semantics="duckdb"` refuses these (`contracts._refuse_round_digits`).
+ROUND_MIDPOINT_DIGITS = range(1, 23)
+
 #: DuckDB's operators for the model's functions a template calls.
 _BINARY = {
     "eq": "=", "lt": "<", "and": "AND", "or": "OR",

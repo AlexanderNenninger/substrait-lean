@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.9.1 (2026-11-30)
+
+A patch release for DuckDB 2.0.1, which `sverify-duckdb` 0.9.0 accepts (`duckdb>=2.0.0,<2.1`, with an `EngineVersionWarning` on 2.0.1). Its `round(x, d)` of a double differs from 2.0.0's at midpoints, and a proof under `semantics="duckdb"` claimed 2.0.0's value. The known issue of 0.9.0 ([#2573](https://github.com/AlexanderNenninger/substrait-lean/issues/2573)) is fixed for 1.0, not in 0.9.1.
+
+### `semantics="duckdb"` refuses `round(x, d)` of a double at 1 to 22 digits
+
+At 1 to 22 digits, DuckDB 2.0.1's own `round(x, d)` lets the exact product decide a
+midpoint: `round(2.675, 2)` is `2.67` there, where DuckDB 2.0.0 and the reference give
+`2.68` ([duckdb-round-digits-3](engines/duckdb/facts/duckdb-round-digits-3.json),
+[#2825](https://github.com/AlexanderNenninger/substrait-lean/issues/2825)). The DuckDB
+profile states 2.0.0's value, so `verify(..., semantics="duckdb")` now refuses
+`round(x, d)` of a double at those digits, from Ibis and from SQL alike: a proof under
+DuckDB's semantics no longer claims 2.0.0's value for SQL that DuckDB 2.0.1 runs
+itself, such as a dbt model that sverify-dbt checks. Sverify's own DuckDB SQL is
+unchanged: it writes `round(x * 10^d) / 10^d` at every digit count, which gives the
+reference's value on DuckDB 2.0.0 and 2.0.1 alike.
+
 ## 0.9.0 (2026-11-24)
 
 Known issue: a `RANK`, a top-n or a window partition over a double `SUM` or `AVG` can be reported proved on Polars and Spark, although the engine may order near-equal sums differently ([#2573](https://github.com/AlexanderNenninger/substrait-lean/issues/2573)). It is present since 0.8.0, and the fix is planned for 0.9.1.
