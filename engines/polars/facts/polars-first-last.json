@@ -131,6 +131,46 @@
         "Streaming agrees with memory: over 100 000 rows in 7 groups, `first` and `last` are the group's least and greatest row index, and the list `agg(pl.col('i'))` builds is in input order.",
         "`python -m sverify_dev.probe_polars --diff --write` runs each observation (`STREAMING_OBSERVATIONS`, python/tools/sverify_dev/probe_polars.py) with `collect(engine='in-memory')` and `collect(engine='streaming')` and records both results. Polars 2.1.0 (Python), macOS arm64."
       ]
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "first-input-order"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "first-input-order"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "first-last"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "first-last"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "s-first-last-grouped"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "s-implode-order"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "string-agg"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "string-agg"
+        }
+      ],
+      "notes": "Each probe and observation the fact cites gives on 2.2.0 what it gives on 2.1.0 (`engines/polars/probes/py-2.2.0/`, against Lean's outcomes; streaming against in-memory), but for the runs that vary from run to run on both versions."
     }
   ]
 }

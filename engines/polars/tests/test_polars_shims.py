@@ -493,6 +493,10 @@ def test_avg_of_integers_in_the_declared_type_matches_lean():
     assert lean == polars
     assert dict(polars)[3] == -1  # (-7 + 2 + 2) / 3, truncated toward zero
     assert dict(polars)[2] is None
+    # Sums past 2⁶³, where Polars's own `sum` wraps (polars-sum-int): the exact
+    # mean, and -(2⁶⁴ - 1) / 2 truncated toward zero (ruling 329, F4-3).
+    assert dict(polars)[1] == 2**62
+    assert dict(polars)[5] == MIN + 1
 
 
 # --- Strings: positions in characters, from 1 -----------------------------------

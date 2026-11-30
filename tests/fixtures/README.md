@@ -1,7 +1,7 @@
 # Golden fixtures
 
 Each `<name>.json` is a Substrait plan, and `<name>.expected` is what
-`substrait-check` prints for it (`tests/run.sh`; `poe golden`, and
+`substrait-check` prints for it (`tests/run.sh`; `poe test-golden`, and
 `tests/run.sh --update` to re-record).
 
 The `df_*.json` plans are real plans that DataFusion's Substrait producer

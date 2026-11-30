@@ -13,7 +13,7 @@ It spawns many processes, so run it on homelab, in the background and
 capped, so that a QA run can go alongside it:
 
 ```bash
-ssh homelab 'PYTEST_XDIST_AUTO_NUM_WORKERS=2 HOMELAB_QA_MEMORY_MAX=2G HOMELAB_QA_BUILD_MEMORY_MAX=8G HOMELAB_QA_NICE=19 HOMELAB_QA_CHECK_GENERATED=false HOMELAB_QA_PREFIX=substrait-chaos bash -s -- <branch> test-chaos' < python/scripts/homelab_qa.sh
+ssh homelab 'PYTEST_XDIST_AUTO_NUM_WORKERS=2 HOMELAB_QA_MEMORY_MAX=2G HOMELAB_QA_BUILD_MEMORY_MAX=8G HOMELAB_QA_NICE=19 HOMELAB_QA_CHECK_GENERATED=false HOMELAB_QA_PREFIX=substrait-chaos bash -s -- <branch> test-chaos' < python/scripts/ci/homelab_qa.sh
 ```
 
 Its Lean build skips the generated proofs (CI checks them on every PR) and

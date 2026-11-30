@@ -173,7 +173,12 @@ def Profile.duckdb.obs : ObsTable := [
   (some "agg.fsum", "rounding", ObsRow.fsumRounding
     ["duckdb-float-ieee", "duckdb-sum-double", "duckdb-avg-double"]
     "Each addition rounds to nearest, ties to even (duckdb-float-ieee); the sum is sequential runs merged in any tree, with a constant run as one fl(k · x) (duckdb-sum-double), and AVG divides it once by the count (duckdb-avg-double): StdModel.TreeSum (its const case) and fl(s / n), which epsilon_sum_cr and epsilon_avg_cr bound for any rounding to nearest."),
-  (none, "avg_int_result", (ObsRow.native ["duckdb-R6"]).tracking 1985),
+  -- The writer's `int_avg`, `SUM // COUNT` over a HUGEINT sum (ruling 329, R3'):
+  -- DuckDB's own `avg` of integers is a `DOUBLE` (duckdb-avg-int).
+  (none, "avg_int_result",
+    (ObsRow.shimmed "int_avg" ["duckdb-avg-int",
+      "../engines/duckdb/tests/test_duckdb_int_avg.py::test_the_integer_mean_is_the_references"]).proved
+      "Shim.avg_trunc"),
   (none, "empty_group_aggregates", (ObsRow.native ["duckdb-sum-double", "duckdb-avg-int"]).tracking 1985),
   -- The printer writes every key's placement (`NULLS FIRST`/`LAST`).
   (none, "null_order", (ObsRow.shimmed "null_order" ["duckdb-F2"]).proved "Shim.null_order"),
@@ -284,7 +289,7 @@ def Profile.duckdb.shimCosts : List (String × ShimCost) :=
    ("ORDER BY the keys", .sort), ("nan_through", .expression), ("quantile_guard", .expression),
    ("null_order", .argument), ("list_lt", .expression), ("log(b, x) domain guard", .expression),
    ("integer power as checked products", .expression), ("trunc before the cast", .expression),
-   ("pick without NULLs", .expression)]
+   ("int_avg", .expression), ("pick without NULLs", .expression)]
 
 /-- The table's test against the core (`ProfileTable.leB`), decided once in
 the kernel for every setting. -/

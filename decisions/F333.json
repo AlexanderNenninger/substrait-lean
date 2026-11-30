@@ -1,0 +1,19 @@
+{
+  "id": "F333",
+  "date": "2026-11-30",
+  "decided_by": "fable",
+  "scope": "api",
+  "status": "in-force",
+  "summary": "Every io.Source (from_frame, from_files, custom Source subclasses, FlightSource) holds its table, diffs snapshots against it and checks deletes against it, so the pipeline reads it in place at the consumed version, as F328 does for StaticSource; each _changed override says how its deletes are vouched for. A store copy stays only for a VersionedSource that is not an io.Source, and for Delta and Iceberg on Spark.",
+  "issues": [
+    1329
+  ],
+  "amends": [
+    "F328"
+  ],
+  "source": "fable-ruling-333-io-source-in-place.md",
+  "note": "From templates-opus's reading of sverify/io/_source.py, through the coordinator.",
+  "amended_by": [
+    "U-2026-11-30-insert-only-in-memory"
+  ]
+}

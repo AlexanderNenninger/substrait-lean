@@ -40,6 +40,13 @@
         "polars": "2.1.0"
       },
       "note": "triage: repro run on 2.1.0; pola-rs/polars searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "polars": "2.2.0"
+      },
+      "note": "Polars 2.2.0, both engines: the repro gives the same as on 2.1.0; streaming `cov` and `corr` of `Decimal` columns still raise."
     }
   ]
 }

@@ -20,6 +20,13 @@
         "polars": "2.1.0"
       },
       "note": "the repro above"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "polars": "2.2.0"
+      },
+      "note": "Polars 2.2.0: changed, not fixed (#30538). Struct casts now pair fields by position and need the same names in the same order: every reordered target raises 'structs field name mismatch', the Int64 reorder that worked on 2.1.0 included (polars-struct-cast-by-name-2)."
     }
   ]
 }

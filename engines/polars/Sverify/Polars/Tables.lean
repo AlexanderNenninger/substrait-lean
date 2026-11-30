@@ -117,7 +117,8 @@ def Profile.polars.obs : ObsTable := [
   -- `concat_str` propagates NULL (polars-concat), the reference's ACCEPT_NULLS (ruling 282).
   (some "str.concat", "null_handling", (ObsRow.native ["polars-concat"]).proved "Lowering.polars_exact"),
   (none, "overflow", (ObsRow.native ["polars-int-arith", "polars-int-divide"]).proved "Rel.polars_sound"),
-  (some "agg.isum", "overflow", (ObsRow.native ["polars-sum-int"]).proved "Polars.sum_leaves_i64"),
+  (some "agg.isum", "overflow", (ObsRow.native ["polars-sum-int", "polars-decimal-arith"]).proved
+    "Polars.sum_leaves_i64"),
   (none, "on_division_by_zero", (ObsRow.native ["polars-int-divide", "polars-int-modulus"]).proved "Rel.polars_sound"),
   (some "fp.div", "on_division_by_zero", (ObsRow.native ["polars-double-divide"]).proved "Rel.polars_sound"),
   (none, "on_domain_error", (ObsRow.native ["polars-double-divide"]).proved "Rel.polars_sound"),
@@ -206,7 +207,7 @@ def Profile.polars.obs : ObsTable := [
   (some "agg.order", "zero_sign", ({ ObsRow.native
     ["polars-zero-order", "polars-min-max-zero"] with
     rerun := some { zeros := .canon } }).proved "Polars.min_ignore_nan"),
-  (none, "avg_int_result", (ObsRow.shimmed "avg_int_declared" ["polars-avg-int"]).proved "Polars.avg_int_declared"),
+  (none, "avg_int_result", (ObsRow.shimmed "avg_int_declared" ["polars-avg-int", "polars-avg-int-rendering"]).proved "Polars.avg_int_declared"),
   -- Written into the plan by the checker (`Rel.aggShims`, `--write-engine`):
   -- a `SUM` or `AVG` with its `COUNT` beside it, NULL where that is 0.
   (none, "empty_group_aggregates", (ObsRow.shimmed "sum_empty_null" ["polars-sum-int"]).proved "Rel.AllowedI.aggShims"),

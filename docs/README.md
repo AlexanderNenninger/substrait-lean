@@ -105,6 +105,7 @@ the test fails a page of more than 600 lines (a tutorial or how-to page) or
 
 | Page | Job |
 |---|---|
+| [development.md](development.md) | The developer tasks, where each runs, how CI picks its jobs, the generated files and the Lean rules |
 | [core-semantics.md](core-semantics.md) | The design of the loose core: how profiles state their constraints, the value domain, translations and their soundness |
 | [decisions.md](decisions.md) | The decision log: each choice of the reference, the core and the profiles, with when and why |
 | [ledger.md](ledger.md) | Every project decision in one list, by scope, with who decided and what is in force, generated from [`decisions/`](../decisions/) |

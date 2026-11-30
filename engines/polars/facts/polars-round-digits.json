@@ -203,6 +203,82 @@
       "notes": [
         "Polars 2.1.0 (Python), Linux x86-64, GitHub Actions."
       ]
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "Float64.round(1)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "Float64.round(1)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "Float64.round(16)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "Float64.round(16)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "Float64.round(2)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "Float64.round(2)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "Float64.round(308)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "Float64.round(308)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "Float64.round(309)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "Float64.round(309)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "Float64.round(400)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "Float64.round(400)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "round-digits-negative"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "round-digits-negative"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "round-digits-ties"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "round-digits-ties"
+        },
+        {
+          "file": "engines/polars/probes/round_digits_range.py",
+          "note": "run on 2.1.0 and 2.2.0: the same output but the version line"
+        }
+      ],
+      "notes": "Each probe and observation the fact cites gives on 2.2.0 what it gives on 2.1.0 (`engines/polars/probes/py-2.2.0/`, against Lean's outcomes; streaming against in-memory), but for the runs that vary from run to run on both versions."
     }
   ],
   "issues": [

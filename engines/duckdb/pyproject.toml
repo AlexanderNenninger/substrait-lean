@@ -37,10 +37,6 @@ packages = ["src/sverify_duckdb"]
 [tool.hatch.build.targets.sdist]
 include = ["src/sverify_duckdb", "tests", "README.md", "LICENSE"]
 
-[tool.uv.sources]
-# The sverify of this checkout.
-sverify = { path = "../../python", editable = true }
-
 [tool.pyrefly]
 project-includes = ["src", "tests"]
 # The tests reuse sverify's test modules.

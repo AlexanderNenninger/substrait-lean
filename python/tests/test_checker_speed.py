@@ -1,4 +1,4 @@
-"""The checker-speed guard's verdict (`scripts/checker_speed.py`)."""
+"""The checker-speed guard's verdict (`python/scripts/lean/checker_speed.py`)."""
 
 import gzip
 import importlib.util
@@ -14,7 +14,7 @@ pytestmark = needs_repo
 @pytest.fixture(scope="module")
 def speed():
     spec = importlib.util.spec_from_file_location(
-        "checker_speed", ROOT / "scripts" / "checker_speed.py"
+        "checker_speed", ROOT / "python" / "scripts" / "lean" / "checker_speed.py"
     )
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)

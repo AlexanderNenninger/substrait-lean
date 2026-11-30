@@ -8,7 +8,8 @@
 /engines/duckdb/.lake
 /engines/substrait/.lake
 /float-bounds/.lake
-/python/.venv
+# The uv workspace's environment (the root pyproject.toml).
+/.venv
 .hypothesis/
 .pytest_cache/
 __pycache__/
@@ -17,10 +18,10 @@ __pycache__/
 /python/dist/
 /python/wheelhouse/
 __marimo__/
-# Great Docs build output (`poe docs`)
+# Great Docs build output (`poe docs-build`)
 /python/great-docs/
 /python/.great-docs*/
-# The site's generated pages (`poe docs_pages`, python/scripts/docs_pages.py)
+# The site's generated pages (`poe docs-pages`, python/scripts/ci/docs_pages.py)
 /python/examples/
 /python/semantics/
 /python/design/

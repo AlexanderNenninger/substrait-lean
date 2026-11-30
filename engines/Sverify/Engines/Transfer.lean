@@ -411,8 +411,8 @@ theorem ProfileTable.LeAt.mem {t u : ProfileTable} {p : Read} (h : t.LeAt u p)
 section MonoOn
 variable {t u : ProfileTable}
 
-theorem AggFn.AllowedP.monoOn {f : AggFn} (h : ∀ p ∈ f.reads, t.LeAt u p) {vs : List Value}
-    {v : Value} : f.AllowedP t vs v → f.AllowedP u vs v := by
+theorem AggFn.AllowedP.monoOn {f : AggFn} (h : ∀ p ∈ f.reads, t.LeAt u p) {q : Option Nat}
+    {vs : List Value} {v : Value} : f.AllowedP t q vs v → f.AllowedP u q vs v := by
   have hlit : ∀ {g o : String} {P : Behaviour → Prop}, (g, o, []) ∈ f.reads →
       (∀ b b', behaviourLe o b b' = true → P b → P b') →
       (∃ b ∈ t.allows g o [], P b) → ∃ b ∈ u.allows g o [], P b :=

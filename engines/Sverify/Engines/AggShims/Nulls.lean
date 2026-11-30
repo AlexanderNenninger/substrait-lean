@@ -132,9 +132,9 @@ def AggFn.nullsOpen (t : ProfileTable) (f : AggFn) : Bool :=
 
 /-- An aggregate of values without a NULL is no extra of `t.refAt
 ["agg_nulls"]` beyond `t`'s. -/
-theorem AggExtra.refAt_aggNulls {t : ProfileTable} {f : AggFn} {vs : List Value}
+theorem AggExtra.refAt_aggNulls {t : ProfileTable} {f : AggFn} {q : Option Nat} {vs : List Value}
     (hv : ∀ v ∈ vs, v ≠ .null) :
-    AggExtra t f vs → AggExtra (t.refAt ["agg_nulls"]) f vs := by
+    AggExtra t f q vs → AggExtra (t.refAt ["agg_nulls"]) f q vs := by
   rintro ⟨r, hr, os, hos, o, ho, hi, ⟨b, hb, hn⟩, hs⟩
   have hno : o ∉ ["agg_nulls"] := by
     simp only [List.mem_singleton]
