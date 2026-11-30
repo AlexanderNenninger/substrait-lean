@@ -9,8 +9,21 @@
     "nan_order"
   ],
   "rows": [
-    {"group": "agg.order", "option": "nan_order", "types": ["fp32", "fp64"]},
-    {"group": "cmp", "option": "nan_order", "types": ["fp64"]}
+    {
+      "group": "agg.order",
+      "option": "nan_order",
+      "types": [
+        "fp32",
+        "fp64"
+      ]
+    },
+    {
+      "group": "cmp",
+      "option": "nan_order",
+      "types": [
+        "fp64"
+      ]
+    }
   ],
   "constructs": [
     "min",
@@ -32,7 +45,8 @@
     "`min` and `min_horizontal` agree with NaN-as-greatest, since a NaN is never the least of a group with a number.",
     "`Float32` and `Float64` share the code, and the streaming reducers call the in-memory kernel per morsel and merge with the same `min_ignore_nan`, so both widths and both engines skip NaN.",
     "The `nan_min` docstring names numpy's `nanmax` and gets numpy's NaN handling backwards: PL-10, a text fix.",
-    "No upstream test pins NaN in `min` and `max` on the streaming engine; it may change between versions."
+    "No upstream test pins NaN in `min` and `max` on the streaming engine; it may change between versions.",
+    "Rendering of `greatest`/`least` of doubles (#2824 P2, ruling 314): the arguments' order keys (`ordered`: NaN above every number, one zero) in one list, the first extreme's index by `list.arg_max`/`arg_min`, which skip NULL and NaN; for doubles the first NaN's index takes precedence for `greatest` and is the fallback for `least`; the value at that index (`list.get`). NULL where every argument is. `Value.pick`'s answer on every pair of NULL, ±NaN, ±0.0, ±inf, ±1.0 and 2.5, bit for bit."
   ],
   "reference": "`MAX`, `greatest` follow `nan_order: GREATEST`, so `max(1, NaN)` is NaN. The Polars translation writes the shim `max_nan_greatest` for `MAX` of doubles (#697) and needs a NaN check for `greatest`; 20 of 144 rows of `greatest` differ.",
   "status": "open",
@@ -165,6 +179,16 @@
         }
       ],
       "notes": "Polars 2.1.0 (Python) from the project's environment, macOS arm64; each `LazyFrame` collected with `engine=\"streaming\"`. The translation now runs `MIN` and `MAX` of doubles with the shim `max_nan_greatest` (`Polars.max_nan_greatest`, `Polars.min_ignore_nan`, `engines/polars/Sverify/Polars/Shims.lean`)."
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "Claude session for #2824 (Polars R3, ruling 314), Polars 2.1.0 against Rel.eval",
+      "evidence": [
+        {
+          "test": "engines/polars/tests/test_polars_renderings.py::test_p2_greatest_least_of_doubles"
+        }
+      ]
     }
   ]
 }

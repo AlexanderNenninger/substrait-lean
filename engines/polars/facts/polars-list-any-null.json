@@ -1,0 +1,44 @@
+{
+  "id": "polars-list-any-null",
+  "engine": "polars",
+  "engine_version": "py-2.1.0",
+  "title": "`list.any` and `list.all` skip NULL elements",
+  "verdict": "two-valued: `any([false, NULL])` is false and `all([NULL])` true, where Kleene logic gives NULL",
+  "area": "nested",
+  "constructs": [
+    "list.any",
+    "list.all",
+    "any_match",
+    "all_match"
+  ],
+  "settings": {
+    "engine": [
+      "in-memory",
+      "streaming"
+    ]
+  },
+  "description": [
+    "`pl.col('l').list.any()` and `list.all()` skip NULL elements: `[true, NULL]` gives true and true, `[false, NULL]` false and false, `[NULL]` and `[]` false and true; a NULL list gives NULL. The reference's `any_match` and `all_match` are Kleene: a NULL element makes the result NULL unless another element decides it (`HoFn.apply`).",
+    "Rendering of `any_match`/`all_match` (#2824 P10, ruling 314): the predicate on each element (`list.eval`); a deciding element (true for `any_match`, false for `all_match`) found with NULL counted as not deciding; else NULL where some element's predicate is NULL; else the other value; NULL for a NULL list. The reference's value for NULL, empty, all-NULL, mixed and duplicate lists, with `IS NOT DISTINCT FROM` and with `=`, which is NULL on a NULL element."
+  ],
+  "reference": "`HoFn.apply` of `any_match`/`all_match`: Kleene OR and AND of the predicate over the elements.",
+  "status": "no-finding",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "Claude session for #2824 (Polars R3, ruling 314), Polars 2.1.0",
+      "evidence": [
+        {
+          "sql": "pl.DataFrame({'l': [[True, None], [False, None], [None], [], None, [True], [False]]}).select(pl.col('l').list.any(), pl.col('l').list.all())  # in-memory and streaming",
+          "observed": "any: true, false, false, false, NULL, true, false; all: true, false, true, true, NULL, true, false"
+        },
+        {
+          "test": "engines/polars/tests/test_polars_renderings.py::test_p10_any_all_match"
+        }
+      ],
+      "notes": "Each test runs the plan through `Rel.eval` (`lean_values`) and Polars's streaming engine and compares column by column; doubles by value and sign."
+    }
+  ]
+}

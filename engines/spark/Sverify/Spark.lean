@@ -1,4 +1,10 @@
 import Sverify.Spark.Engine
+import Sverify.Spark.Lift.Arith
+import Sverify.Spark.Lift.Casts
+import Sverify.Spark.Lift.Math
+import Sverify.Spark.Lift.Table
+import Sverify.Spark.LiftCache
+import Sverify.Spark.LiftSearch
 import Sverify.Spark.Lowering
 import Sverify.Spark.LoweringLemmas
 import Sverify.Spark.LoweringOn.Arith
@@ -9,6 +15,7 @@ import Sverify.Spark.LoweringOn.Other
 import Sverify.Spark.LoweringOn.Table
 import Sverify.Spark.LoweringSchemas
 import Sverify.Spark.Profile
+import Sverify.Spark.SQL
 import Sverify.Spark.Shims
 import Sverify.Spark.Tables
 

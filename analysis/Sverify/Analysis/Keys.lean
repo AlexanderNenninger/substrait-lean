@@ -849,27 +849,27 @@ def Rel.laneK (cat : Catalog) (A : String → List AVal) (F : String → List Fa
   | r@(.semi a _ _ _) | r@(.orderBy a _) | r@(.distinct a) | r@(.aggregate a _ _) | r@(.unnest a _) =>
       let p := a.laneK cat A F K
       let fds := Rel.fdsNode r p.1.arity 0 p.2.1 [] p.2.2 []
-      (r.laneStep cat A F .none false p.1 default,
+      (r.laneStep cat A F .none false false p.1 default,
         closeKeys (r.keysStep cat K p.1 default p.2.1 []) fds, fds)
   | r@(.cross a b) | r@(.join a b _ _) | r@(.unionAll a b) =>
       let p := a.laneK cat A F K
       let q := b.laneK cat A F K
       let fds := Rel.fdsNode r p.1.arity q.1.arity p.2.1 q.2.1 p.2.2 q.2.2
-      (r.laneStep cat A F .none false p.1 q.1,
+      (r.laneStep cat A F .none false false p.1 q.1,
         closeKeys (r.keysStep cat K p.1 q.1 p.2.1 q.2.1) fds, fds)
   | r@(.read t) =>
       let fds := Rel.fdsNode r (cat t).arity 0 (K.keys t) [] [] []
-      (r.laneStep cat A F .none false default default,
+      (r.laneStep cat A F .none false false default default,
         closeKeys (r.keysStep cat K default default [] []) fds, fds)
   | r@(.values _ _) =>
       let fds := Rel.fdsNode r 0 0 [] [] [] []
-      (r.laneStep cat A F .none false default default,
+      (r.laneStep cat A F .none false false default default,
         closeKeys (r.keysStep cat K default default [] []) fds, fds)
 
 /-- **The pass computes the lane, `Rel.keys` and `Rel.fds`.** -/
 theorem Rel.laneK_eq (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
     (K : TableCond) (r : Rel) :
-    r.laneK cat A F K = (r.lane cat A F .none false, r.keys cat A F K, r.fds cat A F K) := by
+    r.laneK cat A F K = (r.lane cat A F .none false false, r.keys cat A F K, r.fds cat A F K) := by
   induction r with
   | join a b ty on iha ihb =>
     cases ty <;> simp only [Rel.laneK, Rel.lane, iha, ihb, Rel.keysStep, Rel.keys, Rel.fds,

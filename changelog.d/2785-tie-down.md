@@ -1,0 +1,3 @@
+### A `CASE` that fixes a picked double makes the plan exact
+
+A plan that picks a double (`MIN`, `MAX`, `QUANTILE_DISC`, a `GROUP BY` or `DISTINCT` key) leaves open which zero and which NaN it returns. A projection above the pick that fixes the member, `CASE WHEN c = 0.0 THEN 0.0 WHEN isnan(c) THEN CAST('NaN' AS DOUBLE) ELSE c END`, with the bare pick left out of the output, now makes the plan determined exactly, and the report suggests that projection at each pick. The dependency report (`--transfer`, the rerun check) no longer lists the pick's zero sign above it. A rerun under `zeros="exact"` is still refused; that follows ([#2785](https://github.com/AlexanderNenninger/substrait-lean/issues/2785)).
