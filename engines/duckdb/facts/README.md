@@ -10,7 +10,7 @@ checks them).
 The quoted tests (queries and expected results) are © Stichting DuckDB
 Foundation, MIT-licensed ([LICENSE-duckdb](../replay/LICENSE-duckdb)), taken from
 [duckdb/duckdb](https://github.com/duckdb/duckdb) at `v2.0.0` (commit
-`d54cbbe3df17e8e5ce68312f483b4155836112aa`), the version `python/uv.lock`
+`d54cbbe3df17e8e5ce68312f483b4155836112aa`), the version `uv.lock`
 pins; each ledger records it (`"duckdb"`, `"source"`). The ledgers and
 facts themselves are MPL-2.0, like the rest of the repository.
 

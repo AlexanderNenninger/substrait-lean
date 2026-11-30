@@ -70,9 +70,10 @@ theorem Expr.eval_eq_of_leanOff {bad : Ctor → List Value → Prop} {I : Impl}
 
 /-- A call of `c` on `args` in the scope of an option of `os` that `c`'s group
 has (`CallExtra`, `AggExtra`). -/
-def InScope (os : List String) (c : Ctor) (args : List Value) : Prop :=
+def InScope (os : List String) (c : Ctor) (args : List Value)
+    (q : Option Nat := some minSumDigits) : Prop :=
   ∃ r, Functions.rowOf c = some r ∧ ∃ gos, Functions.groups.lookup r.group = some gos ∧
-    ∃ o ∈ gos, o ∈ os ∧ optionScope o c args = true
+    ∃ o ∈ gos, o ∈ os ∧ optionScope o c args q = true
 
 /-- No option of `os` is one `AllowedP` reads a choice at: an aggregate's
 (`aggInterpreted`), a sort's or a window sum's. Those must be transferred. -/
@@ -107,9 +108,9 @@ theorem sortReads_not_scoped {os : List String} (hos : ScopedOnly os) {keys : Li
 reference allows, where every other option it reads is transferred. -/
 theorem AggFn.allowedP_ref_of {u : ProfileTable} {os : List String} (hos : ScopedOnly os)
     {f : AggFn} (hle : ∀ p ∈ f.reads, p.2.1 ∉ os → u.LeAt Profile.reference.table p)
-    {vs : List Value} (hn : ¬InScope os (.agg f) vs) {v : Value} :
-    f.AllowedP u vs v → f.AllowedP Profile.reference.table vs v := by
-  have hw : f.AllowedP (u.refAt os) vs v → f.AllowedP Profile.reference.table vs v :=
+    {q : Option Nat} {vs : List Value} (hn : ¬InScope os (.agg f) vs q) {v : Value} :
+    f.AllowedP u q vs v → f.AllowedP Profile.reference.table q vs v := by
+  have hw : f.AllowedP (u.refAt os) q vs v → f.AllowedP Profile.reference.table q vs v :=
     AggFn.AllowedP.monoOn fun p hp => ProfileTable.leAt_refAt (hle p hp)
   rintro (hc | ⟨row, hr, os', hos', o, ho, hi, ⟨b, hb, hnb⟩, hs⟩)
   · exact hw (.inl ((AggFn.allowedChoice_refAt (fun o h => (hos o h).1) f vs v).mpr hc))
@@ -144,7 +145,7 @@ theorem Measure.inputs_eq_of_noHits {bad : Ctor → List Value → Prop} {I : Im
 theorem Measure.allowedP_lean_ref_of {u : ProfileTable} {os : List String} (hos : ScopedOnly os)
     {m : Measure} (hle : ∀ p ∈ m.reads, p.2.1 ∉ os → u.LeAt Profile.reference.table p)
     {rows : Relation}
-    (hgrp : ∀ s : Relation, s.Perm rows → ¬InScope os (.agg m.fn) (m.inputs s))
+    (hgrp : ∀ s : Relation, s.Perm rows → ¬InScope os (.agg m.fn) (m.inputs s) m.sumDigits)
     {v : Value} (h : m.AllowedP u Impl.lean rows v) :
     m.AllowedP Profile.reference.table Impl.lean rows v := by
   obtain ⟨s, hs, hsort, ha⟩ := h
@@ -160,7 +161,7 @@ theorem Measure.allowedP_ref_of {u : ProfileTable} {os : List String} (hos : Sco
     {I : Impl} (hI : I.LeanOff (InScope os)) {m : Measure}
     (hle : ∀ p ∈ m.reads, p.2.1 ∉ os → u.LeAt Profile.reference.table p) {rows : Relation}
     (hrow : ∀ row ∈ rows, ∀ e ∈ m.exprs, ¬e.Hits (InScope os) row)
-    (hgrp : ∀ s : Relation, s.Perm rows → ¬InScope os (.agg m.fn) (m.inputs s))
+    (hgrp : ∀ s : Relation, s.Perm rows → ¬InScope os (.agg m.fn) (m.inputs s) m.sumDigits)
     {v : Value} (h : m.AllowedP u I rows v) : m.AllowedP Profile.reference.table Impl.lean rows v := by
   obtain ⟨s, hs, hsort, ha⟩ := h
   rw [Measure.inputs_eq_of_noHits hI fun row hr e he => hrow row (hs.mem_iff.mp hr) e he] at ha
@@ -170,7 +171,7 @@ theorem WinFn.allowedP_ref_of {u : ProfileTable} {os : List String} (hos : Scope
     {f : WinFn} (hle : ∀ p ∈ f.reads, p.2.1 ∉ os → u.LeAt Profile.reference.table p)
     {pb pa : List Row} {x : Row}
     (hgrp : ∀ m ∈ WinFn.aggs [f], ∀ s : Relation, (∀ y ∈ s, y ∈ pb ++ x :: pa) →
-      ¬InScope os (.agg m.fn) (m.inputs s))
+      ¬InScope os (.agg m.fn) (m.inputs s) m.sumDigits)
     {v : Value} (h : f.AllowedP u pb x pa v) : f.AllowedP Profile.reference.table pb x pa v := by
   cases f with
   | agg m sort fr =>
@@ -197,7 +198,7 @@ theorem windowRowsP_ref_of {u : ProfileTable} {os : List String} (hos : ScopedOn
     (hle : ∀ p ∈ fns.flatMap WinFn.reads, p.2.1 ∉ os → u.LeAt Profile.reference.table p) :
     ∀ {before after : List Row} {out : Relation},
       (∀ m ∈ WinFn.aggs fns, ∀ s : Relation, (∀ y ∈ s, y ∈ before ++ after) →
-        ¬InScope os (.agg m.fn) (m.inputs s)) →
+        ¬InScope os (.agg m.fn) (m.inputs s) m.sumDigits) →
       windowRowsP u part fns before after out →
       windowRowsP Profile.reference.table part fns before after out
   | _, [], _, _, h => h
@@ -237,7 +238,7 @@ theorem aggAllowedP_ref_of {u : ProfileTable} {os : List String} (hos : ScopedOn
     {rows out : Relation}
     (hrows : ∀ row ∈ rows, ∀ e ∈ gs ++ ms.flatMap Measure.exprs, ¬e.Hits (InScope os) row)
     (hgrp : ∀ m ∈ ms, ∀ s : Relation, (∃ grp ∈ aggGroups gs rows, s.Perm grp) →
-      ¬InScope os (.agg m.fn) (m.inputs s))
+      ¬InScope os (.agg m.fn) (m.inputs s) m.sumDigits)
     (h : aggAllowedP u I gs ms rows out) :
     aggAllowedP Profile.reference.table Impl.lean gs ms rows out := by
   have hk : ∀ row ∈ rows, groupKey gs row I = groupKey gs row := fun row hrow =>
@@ -274,19 +275,19 @@ theorem aggAllowedP_ref_of {u : ProfileTable} {os : List String} (hos : ScopedOn
 /-- **Where `r`'s calls are in an unreached scope**: on the rows of a result the
 reference allows for an input, an expression of `r` calls a function in it
 (`Expr.Hits`), or an aggregate or a window aggregate reads values in it. -/
-def Rel.HitsAll (cat : Catalog) (bad : Ctor → List Value → Prop) : Rel → Prop
+def Rel.HitsAll (cat : Catalog) (os : List String) : Rel → Prop
   | .read _ | .values _ _ => False
-  | .filter r c => r.HitsAll cat bad ∨ ∃ i, r.Allowed cat i ∧ ∃ row ∈ i, c.Hits bad row
-  | .project r es => r.HitsAll cat bad ∨ ∃ i, r.Allowed cat i ∧ ∃ row ∈ i, ∃ e ∈ es, e.Hits bad row
-  | .emit r _ | .fetch r _ _ | .orderBy r _ | .distinct r | .unnest r _ => r.HitsAll cat bad
-  | .cross a b | .unionAll a b => a.HitsAll cat bad ∨ b.HitsAll cat bad
-  | .join a b _ on | .semi a b _ on => a.HitsAll cat bad ∨ b.HitsAll cat bad ∨
-      ∃ x y, a.Allowed cat x ∧ b.Allowed cat y ∧ ∃ xr ∈ x, ∃ yr ∈ y, on.Hits bad (xr ++ yr)
-  | .window r _ _ fns => r.HitsAll cat bad ∨ ∃ i, r.Allowed cat i ∧ ∃ m ∈ WinFn.aggs fns,
-      ∃ s : Relation, (∀ y ∈ s, y ∈ i) ∧ bad (.agg m.fn) (m.inputs s)
-  | .aggregate r gs ms => r.HitsAll cat bad ∨ ∃ i, r.Allowed cat i ∧
-      ((∃ row ∈ i, ∃ e ∈ gs ++ ms.flatMap Measure.exprs, e.Hits bad row) ∨
-        ∃ m ∈ ms, ∃ s : Relation, (∃ grp ∈ aggGroups gs i, s.Perm grp) ∧ bad (.agg m.fn) (m.inputs s))
+  | .filter r c => r.HitsAll cat os ∨ ∃ i, r.Allowed cat i ∧ ∃ row ∈ i, c.Hits (InScope os) row
+  | .project r es => r.HitsAll cat os ∨ ∃ i, r.Allowed cat i ∧ ∃ row ∈ i, ∃ e ∈ es, e.Hits (InScope os) row
+  | .emit r _ | .fetch r _ _ | .orderBy r _ | .distinct r | .unnest r _ => r.HitsAll cat os
+  | .cross a b | .unionAll a b => a.HitsAll cat os ∨ b.HitsAll cat os
+  | .join a b _ on | .semi a b _ on => a.HitsAll cat os ∨ b.HitsAll cat os ∨
+      ∃ x y, a.Allowed cat x ∧ b.Allowed cat y ∧ ∃ xr ∈ x, ∃ yr ∈ y, on.Hits (InScope os) (xr ++ yr)
+  | .window r _ _ fns => r.HitsAll cat os ∨ ∃ i, r.Allowed cat i ∧ ∃ m ∈ WinFn.aggs fns,
+      ∃ s : Relation, (∀ y ∈ s, y ∈ i) ∧ InScope os (.agg m.fn) (m.inputs s) m.sumDigits
+  | .aggregate r gs ms => r.HitsAll cat os ∨ ∃ i, r.Allowed cat i ∧
+      ((∃ row ∈ i, ∃ e ∈ gs ++ ms.flatMap Measure.exprs, e.Hits (InScope os) row) ∨
+        ∃ m ∈ ms, ∃ s : Relation, (∃ grp ∈ aggGroups gs i, s.Perm grp) ∧ InScope os (.agg m.fn) (m.inputs s) m.sumDigits)
 
 /-- **S1** (ruling 309): under the engine's table `u` and functions `I` Lean's
 outside the unreached scopes, a result is one the reference allows, where every
@@ -295,7 +296,7 @@ an option of `os` on any reference result of its inputs. -/
 theorem Rel.allowedI_reference_of {u : ProfileTable} {os : List String} (hos : ScopedOnly os)
     {I : Impl} (hI : I.LeanOff (InScope os)) {cat : Catalog} :
     ∀ {r : Rel}, (∀ p ∈ r.reads, p.2.1 ∉ os → u.LeAt Profile.reference.table p) →
-      ¬r.HitsAll cat (InScope os) → ∀ {out : Relation}, r.AllowedI u I cat out →
+      ¬r.HitsAll cat os → ∀ {out : Relation}, r.AllowedI u I cat out →
       r.AllowedI Profile.reference.table Impl.lean cat out
   | .read _, _, _, _, h | .values _ _, _, _, _, h => h
   | .filter r c, hl, hn, _, ⟨i, hi, ho⟩ => by
@@ -387,7 +388,7 @@ any reference result of the plan's inputs. -/
 theorem Rel.allowed_of_unreached {u : ProfileTable} {os : List String} (hos : ScopedOnly os)
     {cat : Catalog} {r : Rel}
     (hl : ∀ p ∈ r.reads, p.2.1 ∉ os → u.LeAt Profile.reference.table p)
-    (hn : ¬r.HitsAll cat (InScope os)) {out : Relation} (h : r.AllowedP u cat out) :
+    (hn : ¬r.HitsAll cat os) {out : Relation} (h : r.AllowedP u cat out) :
     r.Allowed cat out := by
   obtain ⟨I, ⟨hun, hbin⟩, ho⟩ := h
   classical

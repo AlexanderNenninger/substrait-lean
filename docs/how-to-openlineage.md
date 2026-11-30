@@ -124,7 +124,7 @@ print(upstream.verified, doubled_paid.verify(paid=upstream.schema).verdict)
 The tests validate every emitted event and facet against OpenLineage's
 published JSON schemas and check a refresh's events against Marquez: the job,
 its input and output datasets, the completed run and the contract facet.
-`python/scripts/marquez.sh start` runs Marquez 0.51.1 and its Postgres in
+`python/scripts/ci/marquez.sh start` runs Marquez 0.51.1 and its Postgres in
 containers, with the API on port 5000, and
 `SVERIFY_MARQUEZ_URL=http://localhost:5000 pytest tests/test_openlineage.py -k marquez`
 runs the check; CI runs it on main and in the merge queue.

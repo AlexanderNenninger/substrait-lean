@@ -5,7 +5,7 @@ import Sverify.Spark.LoweringLemmas
 # Spark's hand-written template schemas (#271)
 
 The constructs the lowering search does not reach on `Profile.spark`, for
-`generate_lowering … hand_written sparkSchemas` (`scripts/RegenLoweringSpark.lean`):
+`generate_lowering … hand_written sparkSchemas` (`python/scripts/lean/RegenLoweringSpark.lean`):
 
 * `+ - * / %` of doubles raise where the reference does: the operands of which
   IEEE 754 makes a NaN (`nanGuard`), where Spark gives NaN. A zero divisor

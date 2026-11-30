@@ -162,6 +162,29 @@
         "`show_graph(engine='streaming', plan_stage='physical')` on Polars 2.1.0, macOS arm64: `cum_sum`, `cum_min`, `cum_max`, `forward_fill`, `shift`, `gather` with an index column, and `min`, `max`, `cum_sum`, `search_sorted` under `over(...)` stream; `cum_sum(reverse=True)` is a `columnar-function` fallback, and under `over` an `in-memory-map`; `search_sorted` without `over` is a `columnar-function` fallback; `join_asof` with `by` is an `in-memory-join`.",
         "Polars divides by a column broadcast from a scalar (`g.max()` in `with_columns`) through its reciprocal, as by a literal (polars-double-scalar-divisor): 10 / 11 gave 0.9090909090909092, and 0.9090909090909091 once the divisor is a computed column."
       ]
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "test": "engines/polars/tests",
+          "note": "sverify's Polars tests on 2.2.0, sverify's version gate lifted for the run: 568 of 570 pass, the 2 others being test_probe_polars's checks that probes.json and probes-streaming.json are 2.1.0's; all 570 pass on 2.1.0"
+        }
+      ],
+      "notes": "Each probe and observation the fact cites gives on 2.2.0 what it gives on 2.1.0 (`engines/polars/probes/py-2.2.0/`, against Lean's outcomes; streaming against in-memory), but for the runs that vary from run to run on both versions."
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "manual-repro",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "note": "the repros of this fact's earlier provenance, rerun on 2.1.0 and on 2.2.0 by one script, in memory and streaming where the fact says so"
+        }
+      ],
+      "notes": "The streaming physical graph (`show_graph(raw_output=True)`) of each construct the notes name is the same on both versions. `cum_sum(reverse=True).over('g')` is a streaming `window` node on both, not the recorded `in-memory-map`; its values are right."
     }
   ]
 }

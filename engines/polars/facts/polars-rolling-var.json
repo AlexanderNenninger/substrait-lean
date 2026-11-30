@@ -41,6 +41,17 @@
         }
       ],
       "notes": "240 groups of 0, 1, 2, 3, 4, 7, 127, 128, 129 or 300 rows, about 8 % NULLs, in four kinds: uniform in [-100, 100]; 1e8 plus uniform in [-1, 1] (cancellation); ±1e300, 1e-300 and 3.0 times uniform in [0.5, 2]; and plain values with NaN, ±inf and ±0.0. ddof 0 and 1, `collect(engine='in-memory')` and `collect(engine='streaming')`. Each result's bits are compared with the grouped `group_by(k).agg(pl.col('x').var(ddof))` on the same engine (of the whole group, or of each frame's values as a group of its own), and its error with the exact variance (Python fractions, rounded once)."
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "manual-repro",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "note": "the repros of this fact's earlier provenance, rerun on 2.1.0 and on 2.2.0 by one script, in memory and streaming where the fact says so"
+        }
+      ],
+      "notes": "The three-value example gives 0.1667554964705672 on both versions (the recorded 0.1667555008459718 did not reproduce on 2.1.0); it equals `group_by().agg(var)`. A seeded sweep of `rolling_var(3).over(k)` against the grouped `var` of each frame (80 groups, 5608 rows) gives bit-identical results on both versions, and the worst relative error is the same for both (9.361e-6)."
     }
   ]
 }

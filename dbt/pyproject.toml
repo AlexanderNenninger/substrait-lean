@@ -60,10 +60,6 @@ dev = [
     "ruff>=0.17.3",
 ]
 
-[tool.uv.sources]
-# The sverify of this checkout; `SVERIFY_PREBUILT_CHECKER` links a built checker.
-sverify = { path = "../python", editable = true }
-
 [tool.ruff]
 line-length = 100
 src = ["src", "tests"]

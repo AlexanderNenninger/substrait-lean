@@ -73,7 +73,7 @@ c.refresh()
 customers.apply(Changes(inserts=[("cy", "Rome")]))
 print(c.refresh())
 # cities:
-#   customers@v0→v1: 1 insert(s), 0 delete(s); Δ as applied to customers v0→v1
+#   customers@v0→v1: 1 insert(s), 0 delete(s); Δ as applied to customers v0→v1; reads customers in place at v1, its deletes checked by customers.apply
 # ...
 assert c.to_arrow().to_pylist() == [{"id": 3, "city": "Rome"}]
 assert c.table.filter(_.city == "Rome").count().to_pyarrow().as_py() == 1

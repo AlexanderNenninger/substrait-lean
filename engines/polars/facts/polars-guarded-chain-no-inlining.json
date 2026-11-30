@@ -34,6 +34,17 @@
         }
       ],
       "notes": "Issue #1719 (D50-d). Probe rows: 3000, every third one the text `bad`, which a strict cast rejects."
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "manual-repro",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "note": "the repros of this fact's earlier provenance, rerun on 2.1.0 and on 2.2.0 by one script, in memory and streaming where the fact says so"
+        }
+      ],
+      "notes": "`sverify_dev.guarded_columns p2 --engine polars`: the same plan sizes (2377, 6266, 17724, 55044 characters) and results on both versions; planning and running take at most 3 and 4 ms on both."
     }
   ],
   "issues": [

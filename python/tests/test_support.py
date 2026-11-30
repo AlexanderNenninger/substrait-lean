@@ -130,6 +130,41 @@ def test_a_window_runs_where_its_engine_lists_it():
         _support.check(window, engine, Unsupported)
 
 
+def two_calls(first: str, second: str) -> dict:
+    """A plan that calls `first`, then `second`, in one projection."""
+    return {
+        "extensions": [
+            {"extensionFunction": {"functionAnchor": 7, "name": f"{first}:str"}},
+            {"extensionFunction": {"functionAnchor": 8, "name": f"{second}:str"}},
+        ],
+        "relations": [
+            {
+                "root": {
+                    "input": {
+                        "project": {
+                            "expressions": [
+                                {"scalarFunction": {"functionReference": 7, "arguments": []}},
+                                {"scalarFunction": {"functionReference": 8, "arguments": []}},
+                            ]
+                        }
+                    }
+                }
+            }
+        ],
+    }
+
+
+@pytest.mark.parametrize(
+    ("first", "second"), [("list_prepend", "flatten"), ("flatten", "list_prepend")]
+)
+def test_the_first_refusal_in_plan_order_is_reported(first: str, second: str) -> None:
+    """`check` walks the plan in document order (`objects(…, ordered=True)`,
+    #2855): of two calls Spark refuses, the first one written is named."""
+    label = re.escape(_support._LABELS.get(first, first))
+    with pytest.raises(Unsupported, match=f"^{label} runs on duckdb only"):
+        _support.check(two_calls(first, second), "spark", Unsupported)
+
+
 @pytest.mark.parametrize("name", ["arg_min", "arg_max"])
 def test_argmin_and_argmax_run_where_their_written_first_does(name: str) -> None:
     """`arg_min`/`arg_max` reach the writers as an ordered `first`, which DuckDB,

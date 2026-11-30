@@ -117,6 +117,74 @@
         }
       ],
       "notes": "`str.slice(o, n)` against `Text.substrWrap(s, o + 1 if o >= 0 else o, n)` (`Polars.sliceT`): 450 rows, 0 mismatches, over offsets from -n - 2 to 2 and lengths 0, 1, 2, 4, 7 and none, on '', 'a', 'ab', 'abcdef', 'héllo', 'e' followed by U+0301 and 'x', CJK text, a flag emoji and NULL. The pad-and-slice composition for `substring` with `LEFT_OF_BEGINNING`: 558 rows against `Text.substr`, 0 mismatches, a start of -2^31 included; `repeat` and `+` of strings are NULL where an operand is."
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "String.str.slice(-10, 3)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "String.str.slice(-10, 3)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "String.str.slice(-2, 5)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "String.str.slice(-2, 5)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "String.str.slice(0, 2)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "String.str.slice(0, 2)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "String.str.slice(1, 2)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "String.str.slice(1, 2)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "String.str.slice(5, 1)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "String.str.slice(5, 1)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "slice"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "slice"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "slice-negative-length"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "slice-negative-length"
+        },
+        {
+          "file": "engines/polars/probes/substr_pad_slice.py",
+          "note": "run on 2.1.0 and 2.2.0: the same output but the version line"
+        }
+      ],
+      "notes": "Each probe and observation the fact cites gives on 2.2.0 what it gives on 2.1.0 (`engines/polars/probes/py-2.2.0/`, against Lean's outcomes; streaming against in-memory), but for the runs that vary from run to run on both versions."
     }
   ],
   "issues": [

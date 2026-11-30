@@ -2,7 +2,7 @@
 
 <!-- Generated from `bugs/*.json` by `python -m sverify_dev.bugs --write`. -->
 
-Sverify's upstream ledger holds 143 entries ([README](README.md)). 46 are bugs to report: each reproduces on the version named, and no upstream issue reports it. Each entry has the repro, what was searched and how sverify handles it. The `upstream-report` skill drafts the issue.
+Sverify's upstream ledger holds 143 entries ([README](README.md)). 44 are bugs to report: each reproduces on the version named, and no upstream issue reports it. Each entry has the repro, what was searched and how sverify handles it. The `upstream-report` skill drafts the issue.
 
 ## To report
 
@@ -16,15 +16,13 @@ Sverify's upstream ledger holds 143 entries ([README](README.md)). 46 are bugs t
 | [DD-14](bugs/DD-14.json) | DuckDB | Docs: `contains` is said not to support collations, but it applies a `NOCASE` collation | duckdb 2.0.1 (2026-11-29) |
 | [DD-16](bugs/DD-16.json) | DuckDB | A cast of a date-only string with a trailing space to TIMESTAMP fails, though DATE and full timestamps accept it | duckdb 2.0.1 (2026-11-29) |
 | [DD-24](bugs/DD-24.json) | DuckDB | A raising filter pushed into one join input raises even when the other input is empty and the join returns no rows | duckdb 2.0.1 (2026-11-29) |
-| [PL-5](bugs/PL-5.json) | Polars | Streaming `cov` and `corr` of `Decimal` columns raise; the in-memory engine computes them | polars 2.1.0 (2026-11-07) |
-| [PL-6](bugs/PL-6.json) | Polars | CSE hoists a strict cast that two `when/then` branches share onto every row | polars 2.1.0 (2026-11-07) |
-| [PL-7](bugs/PL-7.json) | Polars | Predicate pushdown merges a filter on `str.to_integer` into the one before, which then raises | polars 2.1.0 (2026-11-07) |
-| [PL-8](bugs/PL-8.json) | Polars | Docs: float division by a literal or one-row divisor does not follow IEEE 754 as documented | polars 2.1.0 (2026-11-07) |
-| [PL-9](bugs/PL-9.json) | Polars | Docs: `round`'s `half_` modes do not round to the nearest value (2.675 gives 2.68) | polars 2.1.0 (2026-11-07) |
-| [PL-10](bugs/PL-10.json) | Polars | Docs: `nan_max` and `nan_min` describe numpy's `nanmax` and `nanmin` backwards | polars 2.1.0, polars main 8dcc6b28 (2026-11-07) |
-| [PL-11](bugs/PL-11.json) | Polars | Docs: `quantile` says it returns f64, and a `Float32` input stays `Float32` | polars 2.1.0 (2026-11-07) |
-| [PL-12](bugs/PL-12.json) | Polars | Docs: `list.get` says an out-of-bounds index gives None, and by default it raises | polars 2.1.0 (2026-11-07) |
-| [PL-14](bugs/PL-14.json) | Polars | Streaming `group_by`: `var` and `std` of a one-row group whose value is NULL or NaN are 0.0 | polars 2.1.0 (2026-11-29) |
+| [PL-5](bugs/PL-5.json) | Polars | Streaming `cov` and `corr` of `Decimal` columns raise; the in-memory engine computes them | polars 2.2.0 (2026-11-30) |
+| [PL-6](bugs/PL-6.json) | Polars | CSE hoists a strict cast that two `when/then` branches share onto every row | polars 2.2.0 (2026-11-30) |
+| [PL-8](bugs/PL-8.json) | Polars | Docs: float division by a literal or one-row divisor does not follow IEEE 754 as documented | polars 2.2.0 (2026-11-30) |
+| [PL-9](bugs/PL-9.json) | Polars | Docs: `round`'s `half_` modes do not round to the nearest value (2.675 gives 2.68) | polars 2.2.0 (2026-11-30) |
+| [PL-10](bugs/PL-10.json) | Polars | Docs: `nan_max` and `nan_min` describe numpy's `nanmax` and `nanmin` backwards | polars 2.2.0 (2026-11-30) |
+| [PL-11](bugs/PL-11.json) | Polars | Docs: `quantile` says it returns f64, and a `Float32` input stays `Float32` | polars 2.2.0 (2026-11-30) |
+| [PL-12](bugs/PL-12.json) | Polars | Docs: `list.get` says an out-of-bounds index gives None, and by default it raises | polars 2.2.0 (2026-11-30) |
 | [SP-3](bugs/SP-3.json) | Spark | Timestamp plus interval past the range raises a bare `ArithmeticException`, no error class | pyspark 4.3.0 (2026-11-07) |
 | [SP-4](bugs/SP-4.json) | Spark | An invalid constant regex raises an error class interpreted, a bare exception through codegen | pyspark 4.3.0 (2026-11-07) |
 | [SP-5](bugs/SP-5.json) | Spark | ANSI mode: `floor` and `ceil` of NaN return 0 | pyspark 4.3.0 (2026-11-07) |
@@ -87,6 +85,7 @@ What was reported upstream and where it stands, with how sverify handles each.
 | [DD-4](bugs/DD-4.json) | DuckDB | filed | [duckdb/duckdb#25521](https://github.com/duckdb/duckdb/issues/25521), [duckdb/duckdb#27969](https://github.com/duckdb/duckdb/pull/27969) |  | A `Scan` reads each double column through `CASE WHEN isnan(x) THEN 'NaN' ELSE x + 0.0 END`, which DuckDB ke... |
 | [DD-5](bugs/DD-5.json) | DuckDB | filed | [duckdb/duckdb-python#568](https://github.com/duckdb/duckdb-python/issues/568) |  | sverify has no 128-bit integers. |
 | [DD-7](bugs/DD-7.json) | DuckDB | fixed upstream | [duckdb/duckdb#27300](https://github.com/duckdb/duckdb/pull/27300), [duckdb/duckdb#27619](https://github.com/duckdb/duckdb/pull/27619) | 2.0.1 | No workaround yet: |
+| [PL-7](bugs/PL-7.json) | Polars | fixed upstream | [pola-rs/polars#22284](https://github.com/pola-rs/polars/issues/22284), [pola-rs/polars#28521](https://github.com/pola-rs/polars/issues/28521) | 2.2.0 | sverify collects every translated plan with `predicate_pushdown=False` (`sverify_polars.engine`), so its pl... |
 | [SP-1](bugs/SP-1.json) | Spark | filed | https://issues.apache.org/jira/browse/SPARK-45438 |  | The Spark profile (#739) writes `negate` of a `DECIMAL(p,s)` as `-x` up to 34 digits and as `0 - x` past th... |
 | [SP-2](bugs/SP-2.json) | Spark | filed | https://issues.apache.org/jira/browse/SPARK-59859 |  | The reference raises outside 0001-01-01 … 9999-12-31 (`date_range`, #251), so the Spark profile needs a ran... |
 | [SG-1](bugs/SG-1.json) | SQLGlot | fixed upstream | [tobymao/sqlglot#8887](https://github.com/tobymao/sqlglot/issues/8887), [tobymao/sqlglot#8898](https://github.com/tobymao/sqlglot/pull/8898) | 30.30.0 | The lift refuses such names (#252, b387dcd). |
@@ -114,7 +113,7 @@ What was reported upstream and where it stands, with how sverify handles each.
 | Project | report | filed | fixed | duplicate | not-a-bug | spec-gap | unverified | total |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | DuckDB | 8 | 3 | 7 | 1 | 2 | 0 | 3 | 24 |
-| Polars | 9 | 0 | 0 | 4 | 3 | 0 | 8 | 24 |
+| Polars | 7 | 0 | 2 | 4 | 3 | 0 | 8 | 24 |
 | Spark | 8 | 2 | 0 | 0 | 0 | 0 | 1 | 11 |
 | SQLGlot | 2 | 0 | 7 | 0 | 1 | 0 | 8 | 18 |
 | Ibis | 9 | 0 | 0 | 4 | 0 | 0 | 2 | 15 |
@@ -122,7 +121,7 @@ What was reported upstream and where it stands, with how sverify handles each.
 | pyiceberg | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 2 |
 | DataFusion | 5 | 5 | 6 | 3 | 5 | 0 | 1 | 25 |
 | Substrait | 3 | 0 | 0 | 1 | 0 | 15 | 0 | 19 |
-| total | 46 | 11 | 21 | 14 | 11 | 15 | 25 | 143 |
+| total | 44 | 11 | 23 | 14 | 11 | 15 | 25 | 143 |
 
 The classes:
 
@@ -136,7 +135,7 @@ The classes:
 
 filed: [DD-3](bugs/DD-3.json), [DD-4](bugs/DD-4.json), [DD-5](bugs/DD-5.json), [SP-1](bugs/SP-1.json), [SP-2](bugs/SP-2.json), [DL-1](bugs/DL-1.json), [DF-1](bugs/DF-1.json), [DF-4](bugs/DF-4.json), [DF-8](bugs/DF-8.json), [DF-9](bugs/DF-9.json), [DF-10](bugs/DF-10.json).
 
-fixed: [DD-1](bugs/DD-1.json), [DD-7](bugs/DD-7.json), [DD-17](bugs/DD-17.json), [DD-18](bugs/DD-18.json), [DD-19](bugs/DD-19.json), [DD-20](bugs/DD-20.json), [DD-21](bugs/DD-21.json), [SG-1](bugs/SG-1.json), [SG-3](bugs/SG-3.json), [SG-4](bugs/SG-4.json), [SG-5](bugs/SG-5.json), [SG-6](bugs/SG-6.json), [SG-7](bugs/SG-7.json), [SG-10](bugs/SG-10.json), [PI-1](bugs/PI-1.json), [DF-2](bugs/DF-2.json), [DF-3](bugs/DF-3.json), [DF-6](bugs/DF-6.json), [DF-11](bugs/DF-11.json), [DF-18](bugs/DF-18.json), [DF-22](bugs/DF-22.json).
+fixed: [DD-1](bugs/DD-1.json), [DD-7](bugs/DD-7.json), [DD-17](bugs/DD-17.json), [DD-18](bugs/DD-18.json), [DD-19](bugs/DD-19.json), [DD-20](bugs/DD-20.json), [DD-21](bugs/DD-21.json), [PL-7](bugs/PL-7.json), [PL-14](bugs/PL-14.json), [SG-1](bugs/SG-1.json), [SG-3](bugs/SG-3.json), [SG-4](bugs/SG-4.json), [SG-5](bugs/SG-5.json), [SG-6](bugs/SG-6.json), [SG-7](bugs/SG-7.json), [SG-10](bugs/SG-10.json), [PI-1](bugs/PI-1.json), [DF-2](bugs/DF-2.json), [DF-3](bugs/DF-3.json), [DF-6](bugs/DF-6.json), [DF-11](bugs/DF-11.json), [DF-18](bugs/DF-18.json), [DF-22](bugs/DF-22.json).
 
 not-a-bug: [DD-2](bugs/DD-2.json), [DD-15](bugs/DD-15.json), [PL-3](bugs/PL-3.json), [PL-4](bugs/PL-4.json), [PL-13](bugs/PL-13.json), [SG-2](bugs/SG-2.json), [DF-5](bugs/DF-5.json), [DF-7](bugs/DF-7.json), [DF-23](bugs/DF-23.json), [DF-24](bugs/DF-24.json), [DF-25](bugs/DF-25.json).
 

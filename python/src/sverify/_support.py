@@ -160,7 +160,8 @@ def check(plan: Any, engine: str, err: type[Exception] = ValueError) -> None:
     not run, in the plan's order (a node before its arguments)."""
     fns = _plan_read.function_names(plan, err)
 
-    for node in _plan_read.objects(plan.get("relations", []) if isinstance(plan, dict) else plan):
+    rels = plan.get("relations", []) if isinstance(plan, dict) else plan
+    for node in _plan_read.objects(rels, ordered=True):
         for key in _CALLS:
             call = node.get(key)
             if isinstance(call, dict):

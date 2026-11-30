@@ -51,7 +51,7 @@ count.
 
 ## Running QA
 
-`poe qa` (from `python/`) runs everything: Lean proofs, build, lint,
+`poe qa` (from anywhere in the repository) runs everything: Lean proofs, build, lint,
 typecheck, golden tests and every Python test (`poe test-all`). It is slow on
 this laptop.
 
@@ -70,13 +70,13 @@ and with a tenth of the Hypothesis examples (the `dev` profile,
 (`homelab_qa.sh` runs `qa`). CI runs every test with the full counts, `core`
 in three shards.
 
-Before every push, run the cheap checks from `python/`: `poe fmt` (ruff's fixes
+Before every push, run the cheap checks: `poe fmt` (ruff's fixes
 and formatting, also of the notebooks), then `poe lint` and `poe typecheck`
 (pyrefly). They take seconds and catch what CI's `static` job would fail on.
-Call them as `.venv/bin/poe …` (or `.venv/bin/ruff`, `.venv/bin/pyrefly`):
+Call them as `.venv/bin/poe …` from the root (or `.venv/bin/ruff`, `.venv/bin/pyrefly`):
 a plain `uv run` may rebuild the package, and its build hook runs a full
-`lake build` that races any build already running. poe runs its own tasks with
-`uv run --no-sync` (`[tool.poe]` in `python/pyproject.toml`), which never rebuilds. A worktree without a venv can use
+`lake build` that races any build already running. poe runs its tasks in the root
+`.venv` (`[tool.poe]` in the root `pyproject.toml`, a uv workspace), which never rebuilds. A worktree without a venv can use
 another worktree's tools. A push that changes Lean also builds with
 `lake build --wfail` first.
 
@@ -95,7 +95,7 @@ run (`.github/workflows/retarget.yml`). The header of
 A few jobs read fewer files on a pull request and run in full in a merge
 batch (`batch/*`), on main and on release branches. `outside-repo` runs the
 fast set from a copy of the tests outside the repository, as the release's
-wheel test runs them (`python/scripts/wheel_tests.sh`), when the packaging,
+wheel test runs them (`python/scripts/release/wheel_tests.sh`), when the packaging,
 the tests or a data file of the package change. The Ibis and validator
 replays (`evidence`) and the dbt packages' replay step run when the
 package's code (not its I/O, CLI, skills or schemas), an engine package's
@@ -107,7 +107,7 @@ API reference shows on main. The header of `ci.yml` has the paths. A test that r
 files (docs, the catalogue, facts, Lean sources) carries `needs_repo`
 (`tests/_repo.py`); a test dependency the package doesn't bring goes into
 that script's list, or the test uses `pytest.importorskip`. Run it locally
-with `bash python/scripts/wheel_tests.sh --editable python --fast`.
+with `poe test-wheel --editable python --fast`.
 
 ### Releases
 
@@ -162,9 +162,9 @@ has started.
   a checker above 4 GB of RSS: macOS refuses `ulimit -v`.
 - **homelab**: see below.
 
-Editing `python/pyproject.toml` (or `uv.lock`) makes the next `uv run` rebuild
+Editing a member's `pyproject.toml`, the root one, or `uv.lock` makes the next `uv run` rebuild
 the package, and its build hook runs a full `lake build`. After such an
-edit, run tools through `python/.venv/bin/` directly, or check capacity
+edit, run tools through the root `.venv/bin/` directly, or check capacity
 first as for any build.
 
 Check capacity again before each further expensive task, also one of your
@@ -179,7 +179,7 @@ has no GitHub push credentials, so push your branch first, then run, in the
 background, from the repository root:
 
 ```bash
-ssh homelab 'bash -s -- <branch>' < python/scripts/homelab_qa.sh
+ssh homelab 'bash -s -- <branch>' < python/scripts/ci/homelab_qa.sh
 ```
 
 The `homelab-qa` driver sends main's copy of this script, and `homelab-run`
@@ -340,7 +340,7 @@ The README's molab links open `notebooks/` on the `published` branch, not on
 `main`: molab reads notebooks straight from GitHub, and `main` runs ahead of
 PyPI. After the PyPI upload of a `v*` tag, the `publish-notebooks` job of
 `.github/workflows/wheels.yml` rewrites each notebook's PEP 723 header with
-`python/scripts/publish_notebooks.py` (it drops the `[tool.uv.sources]` path to
+`python/scripts/release/publish_notebooks.py` (it drops the `[tool.uv.sources]` path to
 `../python` and pins `sverify[...]==<version>`), runs each one against the
 release, and commits the result to `published`, one commit per release. Never
 edit or force-push `published`. To republish a release, start the workflow by
@@ -379,7 +379,7 @@ them on homelab (`homelab-run --detach`).
 Their proofs are checked only when the lakefile's `check_generated` option is
 on (`engines/Sverify/Engines/Generated.lean`). It is off by default, so a local
 `lake build` takes the entries as proved and stays quick; the tables and their
-staleness checks are the same. CI, the Wheels workflow, `poe prove` (and so
+staleness checks are the same. CI, the Wheels workflow, `poe check-proofs` (and so
 `poe qa`), `homelab_qa.sh` and the wheel's build hook turn it on with
 `lake -R -Kcheck_generated=true build`. Lake keeps the setting of the last `-R`,
 so after one of those, `lake -R build` goes back to quick builds. Turn it on

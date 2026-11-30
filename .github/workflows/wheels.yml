@@ -14,6 +14,8 @@ on:
     tags: ["v*"]
   pull_request:
     paths:
+      # The uv workspace: its members' sources and the overrides.
+      - pyproject.toml
       - python/pyproject.toml
       - python/hatch_build.py
       - dbt/pyproject.toml
@@ -22,9 +24,9 @@ on:
       - engines/*/pyproject.toml
       - engines/*/src/**
       - python/src/sverify/profiles.py
-      - python/scripts/check_packages.py
-      - python/scripts/notebooks_from_wheels.py
-      - python/scripts/publish_notebooks.py
+      - python/scripts/release/check_packages.py
+      - python/scripts/release/notebooks_from_wheels.py
+      - python/scripts/release/publish_notebooks.py
       - lean-toolchain
       - lakefile.lean
       - .github/workflows/wheels.yml
@@ -203,19 +205,19 @@ jobs:
         # when the packaging, the tests or the data files change).
         if: github.event_name != 'pull_request' || startsWith(github.head_ref, 'release-') || startsWith(github.base_ref, 'release/') || startsWith(github.head_ref, 'batch/')
         run: |
-          bash python/scripts/wheel_tests.sh --wheel wheelhouse/*.whl \
+          bash python/scripts/release/wheel_tests.sh --wheel wheelhouse/*.whl \
             --engine-wheel dist-polars/*.whl --engine-wheel dist-spark/*.whl \
             --engine-wheel dist-duckdb/*.whl
 
       # Without extras: no optional package is installed or imported, a refresh
       # names the extra that runs it, `sverify check` runs, and `import sverify` stays
-      # under a budget (python/scripts/check_plain_wheel.py).
+      # under a budget (python/scripts/release/check_plain_wheel.py).
       # The engine packages come from this run's builds (`--find-links`), as a
       # release publishes them: none is on PyPI before its first release.
       - name: Run the installed wheel without extras
         run: |
           wheel=$(ls "$PWD"/wheelhouse/*.whl)
-          script="$PWD/python/scripts/check_plain_wheel.py"
+          script="$PWD/python/scripts/release/check_plain_wheel.py"
           links=()
           for d in "$PWD"/dist-*/; do links+=(--find-links "$d"); done
           cd "$RUNNER_TEMP"
@@ -305,7 +307,7 @@ jobs:
   # The distributions together, as users install them (#1189): each
   # combination in an environment of its own, from this run's wheels
   # (`--find-links`, no source tree), checked by
-  # `python/scripts/check_packages.py`: the engines sverify finds, the
+  # `python/scripts/release/check_packages.py`: the engines sverify finds, the
   # versions pinned to sverify's, a `verify` and a run on each installed
   # engine; the light Spark install writes Spark SQL and names the extra
   # for a run; sverify-dbt checks the sample project.
@@ -358,7 +360,7 @@ jobs:
         env:
           COMBINATION: ${{ matrix.combination }}
         run: |
-          script="$PWD/python/scripts/check_packages.py"
+          script="$PWD/python/scripts/release/check_packages.py"
           cd "$RUNNER_TEMP"
           . venv/bin/activate
           python "$script" "$COMBINATION"
@@ -513,7 +515,7 @@ jobs:
       - name: Install and check each extra alone
         run: |
           wheel=$(ls "$PWD"/wheelhouse/*.whl)
-          script="$PWD/python/scripts/check_packages.py"
+          script="$PWD/python/scripts/release/check_packages.py"
           extras=$(python3 "$script" --list-extras)
           test -n "$extras"
           cd "$RUNNER_TEMP"
@@ -604,7 +606,7 @@ jobs:
           enable-cache: false
       - name: Build the image and check the template's pipelines in it
         run: |
-          # The dependencies at python/uv.lock's versions; sverify and its engines
+          # The dependencies at uv.lock's versions; sverify and its engines
           # come from this run's wheels.
           docker/constraints.sh
           wheel=$(ls docker/wheels/sverify-*.whl)
@@ -671,7 +673,7 @@ jobs:
         env:
           NOTEBOOK: ${{ matrix.notebook }}
         run: |
-          python3 python/scripts/notebooks_from_wheels.py \
+          python3 python/scripts/release/notebooks_from_wheels.py \
             --wheels wheels/sverify wheels/engines wheels/dbt -- "notebooks/$NOTEBOOK"
           sed -n '1,/^# \/\/\/$/p' "notebooks/$NOTEBOOK"
       - name: Run it in its own sandbox
@@ -754,17 +756,17 @@ jobs:
         run: |
           fast=()
           if [ "$FULL" != true ]; then fast=(--fast); fi
-          bash python/scripts/wheel_tests.sh --wheel wheelhouse/*.whl --engine-wheel dist-polars/*.whl \
+          bash python/scripts/release/wheel_tests.sh --wheel wheelhouse/*.whl --engine-wheel dist-polars/*.whl \
             --engine-wheel dist-spark/*.whl --engine-wheel dist-duckdb/*.whl \
             --python ${{ matrix.python }} ${fast[@]+"${fast[@]}"}
 
       # Without extras: no optional package is installed or imported, a refresh
       # names the extra that runs it, `sverify check` runs, and `import sverify` stays
-      # under a budget (python/scripts/check_plain_wheel.py).
+      # under a budget (python/scripts/release/check_plain_wheel.py).
       - name: Run the installed wheel without extras
         run: |
           wheel=$(ls "$PWD"/wheelhouse/*.whl)
-          script="$PWD/python/scripts/check_plain_wheel.py"
+          script="$PWD/python/scripts/release/check_plain_wheel.py"
           links=()
           for d in "$PWD"/dist-*/; do links+=(--find-links "$d"); done
           cd "$RUNNER_TEMP"
@@ -868,7 +870,7 @@ jobs:
 
   # molab opens notebooks straight from GitHub, so the README's links point at
   # the `published` branch: the release's notebooks, rewritten to install that
-  # version from PyPI (`python/scripts/publish_notebooks.py`), one commit per
+  # version from PyPI (`python/scripts/release/publish_notebooks.py`), one commit per
   # release, never force-pushed. On a tag it runs after `publish`; by hand,
   # with `notebooks: <version>`, it republishes a release.
   publish-notebooks:
@@ -902,7 +904,7 @@ jobs:
             mkdir -p "$RUNNER_TEMP/src"
             git archive "v$VERSION" notebooks | tar -x -C "$RUNNER_TEMP/src"
           fi
-          uv run --no-project python python/scripts/publish_notebooks.py \
+          uv run --no-project python python/scripts/release/publish_notebooks.py \
             "$VERSION" "$src" "$RUNNER_TEMP/published"
 
       # PyPI's index can lag the upload by a few minutes.

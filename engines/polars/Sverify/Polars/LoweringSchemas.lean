@@ -6,7 +6,7 @@ import Sverify.Polars.LoweringLemmas
 
 The constructs the lowering search does not reach on `Profile.polars`, for
 `generate_lowering … hand_written polarsSchemas`
-(`scripts/RegenLoweringPolars.lean`): integer `//` and `%` and decimal `%`, which floor, and a decimal cast to a
+(`python/scripts/lean/RegenLoweringPolars.lean`): integer `//` and `%` and decimal `%`, which floor, and a decimal cast to a
 smaller scale, which rounds half to even (a hand-built entry, `Polars.droundEntry`,
 whose template's literals depend on the scale), `<<` and `>>`, which Polars
 lacks (polars-int-shift), and `round(x, d)`, Polars's own `round(d, mode=…)` for

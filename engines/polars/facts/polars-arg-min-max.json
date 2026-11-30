@@ -82,6 +82,30 @@
         "The observation `df(x=[1, 3, 3, 1]).select(arg_max, arg_min).rows()` on the streaming engine gave `[(2, 3)]` with `POLARS_MAX_THREADS=2` (in memory `[(1, 0)]`), where the recorded run on 10 cores gave `[(1, 0)]`: the earlier round's 'streaming gives what in memory gives' holds for that machine only. The ledger job failed on the 2-thread AWS runner (ci.yml `route`, self-hosted linux x64) over a neighbouring observation; this result was reproduced locally on macOS arm64 (Apple M4) by limiting the threads, Polars 2.1.0 (Python), not on the runner itself.",
         "The translator uses only the per-list form (`engine.py`, `greatest`/`least`), which morsels do not split, so no lowered plan changes; the reference's `tie_pick` allows any tied row."
       ]
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "arg-min-max-ties"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "arg-min-max-ties"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "min-max-nan"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "min-max-nan"
+        }
+      ],
+      "notes": "Each probe and observation the fact cites gives on 2.2.0 what it gives on 2.1.0 (`engines/polars/probes/py-2.2.0/`, against Lean's outcomes; streaming against in-memory), but for the runs that vary from run to run on both versions."
     }
   ]
 }

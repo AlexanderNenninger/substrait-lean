@@ -82,6 +82,17 @@
         }
       ],
       "notes": "`pl.Series([5.692038748222123e31, -2550690257394217.0, -5.326737114388029, -4.561150809059341]).rolling_sum(window_size=2, min_samples=1)` gave `[5.692038748222123e31, 5.692038748222123e31, -2550690257394222.5, -10.061150809059342]`; DuckDB and sverify's translation give -9.88788792344737 for the last window. Found by a random search over 20 000 six-value inputs. `rolling_sum` of `[1e16] + [1.0] * 1000 + [-1e16]` over the whole length gave 1000.0. Polars 2.1.0 (Python), macOS arm64."
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "manual-repro",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "note": "the repros of this fact's earlier provenance, rerun on 2.1.0 and on 2.2.0 by one script, in memory and streaming where the fact says so"
+        }
+      ],
+      "notes": "The same output on 2.2.0 as on 2.1.0."
     }
   ]
 }
