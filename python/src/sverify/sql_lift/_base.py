@@ -155,7 +155,7 @@ class Surface:
             with the engine fact that shows what the engine computes for it
             (ruling 288, H1); any other node of the query is refused, naming
             #866. None reads every construct the lift has a rule for
-            (DuckDB's, whose evidence is oracle A).
+            (DuckDB's, whose evidence is the DuckDB replay).
         syntax: The node classes that carry no meaning of their own (names,
             aliases, parentheses, the clauses that hold the others), read
             beside `rules`.

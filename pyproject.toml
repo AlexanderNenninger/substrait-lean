@@ -236,9 +236,9 @@ cwd = "python"
 [tool.poe.groups.replay]
 heading = "Replays and fuzzing (CI or homelab)"
 
-[tool.poe.groups.replay.tasks.oracle-a]
-help = "Oracle A: the lift against DuckDB on the benchmarks and the replay's decided files, against the ledgers"
-cmd = "python -m sverify_dev.oracle --jobs 4"
+[tool.poe.groups.replay.tasks.replay-duckdb]
+help = "The lift against DuckDB on the benchmarks and the replay's decided files, against the ledgers"
+cmd = "python -m sverify_dev.duckdb_replay --jobs 4"
 cwd = "python"
 
 [tool.poe.groups.replay.tasks.replay-spark]

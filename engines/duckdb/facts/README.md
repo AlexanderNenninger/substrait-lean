@@ -167,7 +167,7 @@ DuckDB binder or parser errors are skipped (`DuckDB frontend error`).
 
 Each result is `agree` (Lean's `Rel.eval` gives the expected result, and so
 does DuckDB running the plan Lean writes, unless the writer refuses the plan:
-the table counts those agreements, checked by oracle A only, apart),
+the table counts those agreements, checked by the eval check only, apart),
 `disagree` (`side`: `lean`, `engine`
 or `both`), `refused` (sverify does not plan the query) or `skipped` (it
 needs an extension, a setting, a second connection, …). Rerun with:
@@ -179,7 +179,7 @@ cd python && uv run python -m sverify_dev.slt --jobs 2
 <!-- slt:start -->
 Totals over 49225 queries of DuckDB's tests: 13332 agree, 37 disagree, 22782 refused, 13074 skipped (1237 files skipped whole). The fuzzer's ledgers (`fuzz/*`) hold 75299 generated queries: 75299 agree, 0 disagree.
 
-| Area | Agree | Oracle A only | Disagree | Disagree side | Refused | Skipped | Files skipped | Refused by |
+| Area | Agree | Eval only | Disagree | Disagree side | Refused | Skipped | Files skipped | Refused by |
 |---|---:|---:|---:|---|---:|---:|---:|---|
 | [aggregate](../replay/aggregate.json) | 898 | 6 | 2 | engine 1, lean 1 | 1472 | 943 | 17 | lift 1390, checker 69 |
 | [alter](../replay/alter.json) | 137 | 35 | 0 |  | 42 | 129 | 2 | lift 40, tables 2 |

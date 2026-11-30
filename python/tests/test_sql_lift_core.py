@@ -1,6 +1,6 @@
 """DuckDB SQL through sverify's own lift (`sverify.sql_lift`, #239):
 `sv.sql(query, dialect="duckdb", semantics=...)`, its two profiles, its
-refusals, and oracles A and C (`sverify_dev.lift`). This file: logic,
+refusals, and the eval and round-trip checks (`sverify_dev.lift`). This file: logic,
 comparisons, arithmetic, numeric functions and NULLs, and `sv.sql` itself;
 the other areas are in `test_sql_lift_<area>.py`."""
 
@@ -34,7 +34,7 @@ from sverify_duckdb.sql import lift_duckdb as lift
 
 pytestmark = pytest.mark.backend("duckdb")
 
-#: Queries of the subset, each through oracles A and C.
+#: Queries of the subset, each through the eval and round-trip checks.
 QUERIES = [
     "SELECT id, amount * 2 AS a2, qty + 1 AS q1, -amount AS neg FROM orders WHERE amount > 1",
     "SELECT id, amount / 2 AS half, amount // 2 AS q, amount % 3 AS m FROM orders",
@@ -78,7 +78,7 @@ QUERIES = [
 
 
 @pytest.mark.parametrize("query", QUERIES)
-def test_oracles_a_and_c(query):
+def test_eval_and_round_trip(query):
     # A: DuckDB on the SQL, and Lean on the lifted plan. C: DuckDB on the
     # plan Lean writes back.
     result = check(query, TABLES)
@@ -383,7 +383,7 @@ _FLAGS = {
 def test_is_beside_a_comparison_needs_parentheses(condition):
     """SQLGlot binds IS tighter than a comparison, where DuckDB binds it
     looser (upstream/bugs/SG-14.json): `c = c IS NULL` is `(c = c) IS NULL`
-    to DuckDB. Each was lifted with SQLGlot's reading, and oracle A
+    to DuckDB. Each was lifted with SQLGlot's reading, and the eval check
     disagreed on the first and on `a IS DISTINCT FROM b = false`."""
     with pytest.raises(Refused, match="SG-14"):
         lift(f"SELECT {condition} AS r FROM t", {"t": ibis.Schema.from_pyarrow(_FLAGS["t"].schema)})
@@ -409,7 +409,7 @@ def test_is_beside_a_comparison_needs_parentheses(condition):
 )
 def test_is_written_in_parentheses_means_what_duckdb_computes(condition):
     """The forms SG-14's refusal keeps: parenthesised, or read alike by
-    SQLGlot and DuckDB, through oracles A and C."""
+    SQLGlot and DuckDB, through the eval and round-trip checks."""
     result = check(f"SELECT {condition} AS r FROM t", _FLAGS)
     assert result.ok, result.detail
 

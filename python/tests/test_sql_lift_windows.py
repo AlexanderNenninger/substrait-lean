@@ -1,5 +1,5 @@
 """Window functions in DuckDB SQL through sverify's own lift
-(`sverify.sql_lift`): oracles A and C, and the refusals."""
+(`sverify.sql_lift`): the eval and round-trip checks, and the refusals."""
 
 import json
 
@@ -14,7 +14,7 @@ from sverify_duckdb.sql import lift_duckdb as lift
 
 pytestmark = pytest.mark.backend("duckdb")
 
-#: Queries of the subset, each through oracles A and C.
+#: Queries of the subset, each through the eval and round-trip checks.
 QUERIES = [
     # A double's negation in a plan with decimals is written back as it reads
     # (TPC-DS q89's `-(sum_sales - avg_monthly_sales)`).
@@ -70,7 +70,7 @@ QUERIES = [
 
 
 @pytest.mark.parametrize("query", QUERIES)
-def test_oracles_a_and_c(query):
+def test_eval_and_round_trip(query):
     # A: DuckDB on the SQL, and Lean on the lifted plan. C: DuckDB on the
     # plan Lean writes back.
     result = check(query, TABLES)
