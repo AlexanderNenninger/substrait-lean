@@ -355,6 +355,15 @@ one of two kinds:
   `FILTER`, so `empty_group_aggregates` never applies; and `no list`, where
   no list or struct occurs, so `list_null_order` never applies.
 
+Where the portable verdict is PROVED_WITH_CHECKS because of assumed issues
+alone (a `SUM` that may leave 64 bits, an overflow to `±∞`), which the job
+checks on the data before it uses the result, a plan without choices
+(`Rel.detPlan`) also leaves the issue options unreached on data that passes
+those checks. The basis reads `unreached: issue (assumed, checked on the
+data)`, and `Meaning.with_checks` says the verdict under the profile is
+PROVED_WITH_CHECKS too (`contract_sound_profile_assumed`,
+[ProfileReportAssumed.lean](../engines/Sverify/Engines/ProfileReportAssumed.lean)).
+
 `Rel.allowed_of_basis` and `contract_sound_profile`
 ([ProfileReportCases.lean](../engines/Sverify/Engines/ProfileReportCases.lean))
 prove it: every result the engine's table allows is one the reference allows.
