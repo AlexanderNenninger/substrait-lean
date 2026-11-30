@@ -54,7 +54,6 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal, Protocol, overload
@@ -110,6 +109,7 @@ from sverify.conditions import (
 )
 from sverify.contracts import (
     Fact,
+    _label_names,
     _mentioned_names,
     discharge,
     register_facts,
@@ -1918,13 +1918,11 @@ class Pipeline:
         for v in self._views:
             if t not in v.tables:
                 continue
-            code, out, _ = run_checker(("--reads",), v.plan)
-            cols = json.loads(out).get(t) if code == 0 else "all"
-            if not isinstance(cols, list):
+            if (cols := _reads(v, t, names)) is None:
                 return None
-            keep.update(names[i] for i in cols)
+            keep.update(cols)
         for c in self.requires.get(t, []):
-            keep.update(w for w in re.findall(r"\w+", label(c)) if w in names)
+            keep.update(w for w in _label_names(c) if w in names)
         return frozenset(keep) if len(keep) < len(names) else None
 
     def _pruned(self, t: str, rows: pa.Table) -> pa.Table:
@@ -1946,11 +1944,9 @@ class Pipeline:
         for t, keep in self.kept.items():
             if t not in view.tables:
                 continue
-            code, out, _ = run_checker(("--reads",), view.plan)
-            cols = json.loads(out).get(t) if code == 0 else "all"
             names = self.con.schema(t).names
-            need = set(names) if not isinstance(cols, list) else {names[i] for i in cols}
-            if missing := sorted(need - keep):
+            need = _reads(view, t, names)
+            if missing := sorted(set(names if need is None else need) - keep):
                 raise ValueError(
                     f"view {view.name!r} reads {', '.join(missing)} of {t!r}, which the "
                     "pipeline's store no longer keeps: add every view before the first refresh"
@@ -2877,6 +2873,15 @@ class Pipeline:
                 v = views[n]
                 v.state, v.serial, v._log, v.groups = state, serial, log, groups
             raise
+
+
+def _reads(view: IncrementalView, t: str, names: Sequence[str]) -> list[str] | None:
+    """The columns of table `t` (named `names`) the view reads, by the checker
+    (`substrait-check --reads`, `Rel.colsOf`); None where it reads them all (a
+    plan outside the incremental fragment)."""
+    code, out, _ = run_checker(("--reads",), view.plan)
+    cols = json.loads(out).get(t) if code == 0 else "all"
+    return [names[i] for i in cols] if isinstance(cols, list) else None
 
 
 def _consumed(source: object, reader: object, version: int) -> None:
