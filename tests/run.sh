@@ -48,8 +48,8 @@ for engine in duckdb polars spark; do
     echo "FAIL $expected"; printf '%s\n' "$actual" | diff -u "$expected" -; fail=1
   fi
 done
-# The generated lift tables (#268): what DuckDB's SQL lifts to.
-expected=tests/lowering/duckdb-lift.expected
+# The generated lift tables (#268, #866): what DuckDB's and Spark's SQL lift to.
+expected=tests/lowering/lift.expected
 actual=$("$bin" --lift-table 2>&1; echo "[exit $?]")
 if [ "${1:-}" = "--update" ]; then
   printf '%s\n' "$actual" > "$expected"
