@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # The sverify container image (#770 item 4): sverify with DuckDB, Delta Lake
 # and Iceberg on a slim Python, for CI and for refreshes run as in-cloud jobs
-# (templates/pipelines/scripts/cloud-job.sh). The wheel bundles the checker,
+# (docs/templates/pipelines/scripts/cloud-job.sh). The wheel bundles the checker,
 # so the image adds nothing to the release.
 #
 #   docker build --build-arg VERSION=0.9.0 --tag sverify distribution/docker

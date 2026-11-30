@@ -238,7 +238,7 @@ bound the checker proves on that column (`ε`, below). Three cases:
   engine that sums in another order. An engine where the double is exact runs
   it, and `route="auto"` picks one.
 
-[Notebook 05](../notebooks/05_pipelines_and_engines.py) ("Averages round")
+[Notebook 05](notebooks/05_pipelines_and_engines.py) ("Averages round")
 runs both.
 
 <a id="the-engines-orders-and-epsilon-444"></a>

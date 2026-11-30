@@ -45,6 +45,7 @@ lean_lib SubstraitCheck
 test, built by `lake build`, not part of `substrait-check`. -/
 @[default_target]
 lean_lib SubstraitCheckExamples where
+  srcDir := "docs/templates/engine"
   globs := #[.submodules `SubstraitCheckExamples]
 
 @[default_target]

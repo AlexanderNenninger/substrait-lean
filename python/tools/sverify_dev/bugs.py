@@ -1,4 +1,4 @@
-"""Upstream bugs (`upstream/bugs/*.json`) and the lift's backlog of tests
+"""Upstream bugs (`docs/upstream/bugs/*.json`) and the lift's backlog of tests
 (`python/tests/lift_backlog.json`): records people and agents edit by hand,
 one entry each, checked here; and the refusals of the dbt replay's ledgers
 (`dbt/replay/`), each naming an issue or a design reason.
@@ -6,20 +6,20 @@ one entry each, checked here; and the refusals of the dbt replay's ledgers
 Maintainer tooling (`sverify_dev`): not in the wheel, and not part of sverify's
 API.
 
-Each upstream bug follows `upstream/bug.schema.json`: the project and
+Each upstream bug follows `docs/upstream/bug.schema.json`: the project and
 version, a status, a summary, a minimal repro, how sverify handles it, how it
 was found, and when it was last checked against which releases. The lift's
 backlog lists the tests that wait on SQL the lift does not read yet (#240),
 each with the reason it waits.
 
-The documents are the record. `upstream/REPORT.md` is generated from them:
+The documents are the record. `docs/upstream/REPORT.md` is generated from them:
 the entries ready to report first, then the count of each class by project.
 The command
 
     uv run python -m sverify_dev.bugs
 
 checks both (`tests/test_bugs.py` runs the same check), and with `--write`
-also renders `upstream/REPORT.md`. The `Generated files` workflow writes it on
+also renders `docs/upstream/REPORT.md`. The `Generated files` workflow writes it on
 `main`; feature branches leave it alone.
 """
 
@@ -37,7 +37,7 @@ import jsonschema
 from sverify_dev import facts
 
 REPO = Path(__file__).resolve().parents[3]
-ROOT = REPO / "upstream"
+ROOT = REPO / "docs" / "upstream"
 SCHEMA = ROOT / "bug.schema.json"
 BACKLOG = REPO / "python" / "tests" / "lift_backlog.json"
 #: The dbt replay's ledgers (`sverify_dbt.replay`, #859), one per source.
@@ -58,7 +58,7 @@ def validate(docs: dict[Path, Bug], root: Path = ROOT) -> list[str]:
     repeat or don't match the project, and links to files or engine facts
     that do not exist."""
     validator = jsonschema.Draft202012Validator(json.loads((root / SCHEMA.name).read_text()))
-    repo = root.parent
+    repo = root.parent.parent  # the repository, above `docs/upstream/`
     fact_ids = {str(f.get("id")) for f in facts.load(repo / "engines").values()}
     problems: list[str] = []
     seen: set[str] = set()
@@ -184,7 +184,7 @@ def stale_threads(docs: dict[Path, Bug], today: date, days: int = STALE_DAYS) ->
 
 
 def render(docs: dict[Path, Bug]) -> str:
-    """`upstream/REPORT.md`: the bugs to report, the open issues to comment
+    """`docs/upstream/REPORT.md`: the bugs to report, the open issues to comment
     on, and the count of each class by project."""
     bugs = sorted(docs.values(), key=_order)
     by_class: dict[str, list[Bug]] = {c: [b for b in bugs if classify(b) == c] for c in CLASSES}

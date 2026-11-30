@@ -8,8 +8,8 @@
 # ]
 #
 # [tool.uv.sources]
-# sverify = { path = "../python", editable = true }
-# sverify-dbt = { path = "../dbt", editable = true }
+# sverify = { path = "../../python", editable = true }
+# sverify-dbt = { path = "../../dbt", editable = true }
 # ///
 
 import marimo

@@ -17,7 +17,7 @@ the extension YAMLs or the docs leave unstated though Substrait could express
 it (an option, an option's value, a default), where engines differ. The entry
 says what is unstated, how an option could express it, what each engine does
 (its `facts`), and how sverify's core handles it
-([core-semantics.md](../docs/core-semantics.md), D3). It is checked against
+([core-semantics.md](../core-semantics.md), D3). It is checked against
 Substrait's current `main` before it is added, and stays `unverified`
 until it is checked against Substrait's open issues.
 

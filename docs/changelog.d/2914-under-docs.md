@@ -1,0 +1,3 @@
+### The tour, the templates and the project's records live under `docs/`
+
+The tour's notebooks are in `docs/notebooks/`, the pipeline, orchestrator and engine templates in `docs/templates/` (the engine template, `SubstraitCheckExamples/DummyEngine.lean`, keeps its module name), the decision ledger in `docs/decisions/`, the upstream bugs in `docs/upstream/`, and this changelog in `docs/CHANGELOG.md`, with its fragments in `docs/changelog.d/` ([#2914](https://github.com/AlexanderNenninger/substrait-lean/issues/2914)). The molab links still open the released notebooks from the `published` branch's `notebooks/`. A link to one of these files at `main` moves with it; a link at a release tag keeps working.

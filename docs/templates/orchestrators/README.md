@@ -2,7 +2,7 @@
 
 One transform, `big_orders` in `orders.py`, verified three ways:
 
-- In CI: `sverify check templates/orchestrators/orders.py`. The decorator declares the input
+- In CI: `sverify check docs/templates/orchestrators/orders.py`. The decorator declares the input
   schema (`schemas=`), so the check proves the contract without a driver script.
 - In Dagster: `dagster_asset.py` has an asset that applies the transform and a blocking asset
   check that proves the contract before the run.

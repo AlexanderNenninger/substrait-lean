@@ -1,4 +1,4 @@
-"""The upstream bugs (`upstream/bugs/*.json`) are well-formed: each follows
+"""The upstream bugs (`docs/upstream/bugs/*.json`) are well-formed: each follows
 `bug.schema.json`, ids are unique, name their files and match their project,
 and the files and engine facts they link to exist. Each test of the lift's
 backlog (`tests/lift_backlog.json`) exists and has a reason."""
@@ -16,7 +16,7 @@ from sverify_dev import bugs, facts  # noqa: E402
 
 pytestmark = pytest.mark.skipif(
     not bugs.SCHEMA.is_file() or not facts.SCHEMA.is_file(),
-    reason="upstream/ and engines/ of the repository are not here",
+    reason="docs/upstream/ and engines/ of the repository are not here",
 )
 
 
@@ -48,7 +48,7 @@ def _bug(**changes):
 
 
 def test_validate_finds_problems(tmp_path):
-    root = tmp_path / "upstream"
+    root = tmp_path / "docs" / "upstream"
     (root / "bugs").mkdir(parents=True)
     (tmp_path / "engines").mkdir()
     shutil.copy(facts.SCHEMA, tmp_path / "engines" / facts.SCHEMA.name)
@@ -83,7 +83,7 @@ def test_classify():
 
 
 def test_report_renders():
-    """`upstream/REPORT.md` renders on this branch: every bug to report has a
+    """`docs/upstream/REPORT.md` renders on this branch: every bug to report has a
     row, and the classes add up to the ledger. Whether the committed file is
     current is not checked here: the `Generated files` workflow rewrites it on
     `main`, so feature branches leave it alone."""

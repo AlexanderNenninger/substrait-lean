@@ -3,7 +3,7 @@ applies the transform.
 
 `prove` fails the run (`AirflowFailException`, no retry) when the contract is
 not proved; `run` applies the transform, which checks the preconditions on the
-data. CI runs the same proof with `sverify check templates/orchestrators/orders.py`.
+data. CI runs the same proof with `sverify check docs/templates/orchestrators/orders.py`.
 
 Needs `pip install apache-airflow sverify`.
 """

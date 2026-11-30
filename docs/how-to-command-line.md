@@ -299,7 +299,7 @@ repos:
 ```
 
 Its files are `pipelines/*.py` without the `_` helpers, as in the
-[pipelines template](../templates/pipelines/README.md); set `files` for
+[pipelines template](templates/pipelines/README.md); set `files` for
 another layout, and `args` (such as `[--timeout, "60"]`) for flags each
 check takes. A file that defines no contracted transform is skipped beside
 others, and exits 2 when it is the only one, as `check` does for one target.
