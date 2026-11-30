@@ -1,4 +1,4 @@
-"""The `sverify check` action (`actions/check/`, #770): the SARIF merge it takes from
+"""The `sverify check` action (`distribution/github-action/`, #770): the SARIF merge it takes from
 sverify, and its summary of the proved dbt tests."""
 
 import importlib.util
@@ -10,7 +10,7 @@ from sverify.cli._formats import merge_sarif as merge
 
 
 def script(name):
-    path = ROOT / "actions" / "check" / f"{name}.py"
+    path = ROOT / "distribution" / "github-action" / f"{name}.py"
     spec = importlib.util.spec_from_file_location(name, path)
     assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)

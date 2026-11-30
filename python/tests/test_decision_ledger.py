@@ -1,4 +1,4 @@
-"""The decision ledger (`decisions/*.json`) is well-formed: each file follows
+"""The decision ledger (`docs/decisions/*.json`) is well-formed: each file follows
 `decision.schema.json` and is named by its id, every link resolves and agrees
 both ways, and every section of `docs/decisions.md` has its entry."""
 
@@ -12,7 +12,7 @@ pytest.importorskip("jsonschema")
 from sverify_dev import decisions  # noqa: E402
 
 pytestmark = pytest.mark.skipif(
-    not decisions.SCHEMA.is_file(), reason="decisions/ of the repository is not here"
+    not decisions.SCHEMA.is_file(), reason="docs/decisions/ of the repository is not here"
 )
 
 
@@ -73,7 +73,7 @@ def test_a_file_is_named_by_its_id(tmp_path):
 
 
 def test_the_public_ledger_stands_without_the_held_back_entries():
-    # CI has no `decisions/private/`: the public entries pass on their own.
+    # CI has no `docs/decisions/private/`: the public entries pass on their own.
     assert decisions.validate(decisions.public(decisions.load())) == []
 
 

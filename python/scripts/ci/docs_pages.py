@@ -11,7 +11,7 @@ files"):
   (`DOC_SECTIONS`), with GitHub's heading anchors. Links between pages the
   site has stay on the site; links to other files of the repository point at
   GitHub.
-- `ledgers/`: the upstream ledger (`upstream/bugs/*.json`, bugs and spec
+- `ledgers/`: the upstream ledger (`docs/upstream/bugs/*.json`, bugs and spec
   gaps), each engine's facts (`engines/<engine>/facts/`),
   the checklist's coverage per engine (`engines/areas.json`) and the
   realizability table (`docs/realizability.md`). Each entry is a heading with
@@ -201,7 +201,7 @@ def strip_title(text: str) -> str:
 
 
 def load_bugs(root: Path) -> dict[str, dict]:
-    docs = [_load(p) for p in sorted((root / "upstream/bugs").glob("*.json"))]
+    docs = [_load(p) for p in sorted((root / "docs/upstream/bugs").glob("*.json"))]
     return {d["id"]: d for d in sorted(docs, key=_id_key)}
 
 
@@ -477,7 +477,7 @@ def index_page(bugs: Mapping[str, dict], facts: Mapping[str, dict]) -> str:
         "",
         f"- [Upstream bugs](upstream-bugs.md): {len(real)} bugs found in SQLGlot, the engines, "
         "Ibis, delta-rs and Substrait's tooling, each with a reproduction and how sverify "
-        f"handles it ([`upstream/`]({REPO}/tree/main/upstream)).",
+        f"handles it ([`docs/upstream/`]({REPO}/tree/main/docs/upstream)).",
         f"- [Spec gaps](spec-gaps.md): {len(gaps)} behaviours Substrait's extension YAMLs "
         "leave unspecified though Substrait could express them.",
         f"- [DuckDB facts](duckdb-facts.md) ({counts['duckdb']}) and "
@@ -698,9 +698,9 @@ def write(out: Path, root: Path = ROOT) -> None:
     (ledgers / "01-upstream-bugs.md").write_text(
         front("Upstream bugs", f"{len(real)} bugs found upstream, with how sverify handles each")
         + "Bugs and surprising behaviours sverify found in the projects it builds on, from "
-        f"[`upstream/bugs/`]({REPO}/tree/main/upstream/bugs) "
-        f"([the format]({BLOB}/upstream/bug.schema.json), "
-        f"[the prefixes]({BLOB}/upstream/README.md)).\n\n" + bugs_by_project(real, engines)
+        f"[`docs/upstream/bugs/`]({REPO}/tree/main/docs/upstream/bugs) "
+        f"([the format]({BLOB}/docs/upstream/bug.schema.json), "
+        f"[the prefixes]({BLOB}/docs/upstream/README.md)).\n\n" + bugs_by_project(real, engines)
     )
     (ledgers / "02-spec-gaps.md").write_text(
         front("Spec gaps", f"{len(gaps)} behaviours Substrait could express and leaves open")

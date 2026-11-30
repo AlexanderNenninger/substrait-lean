@@ -34,8 +34,10 @@ permissions:
 # files). Otherwise no proof can change, and `golden` runs the golden tests on
 # the shared checker.
 #
-# A pull request that changes only docs (`docs/`, `.claude/`, `changelog.d/`,
-# Markdown at the root), other than a page whose examples
+# A pull request that changes only docs (the pages of `docs/` and
+# `docs/theorems/`, `docs/changelog.d/`, `.claude/`, Markdown at the root;
+# not the notebooks, templates, decisions or upstream records under `docs/`),
+# other than a page whose examples
 # python/tests/test_readme.py runs (its `READMES`), skips
 # everything but `static`, and float-bounds runs only when its own package
 # changes.
@@ -43,7 +45,7 @@ permissions:
 # A pull request that changes only the ledgers (the facts, probes and replay
 # ledgers of `engines/<engine>/`, `engines/areas.json`,
 # `engines/case-differences.json`, `engines/fact.schema.json`,
-# `engines/README.md`, `upstream/`, `python/tests/lift_backlog.json`, plus
+# `engines/README.md`, `docs/upstream/`, `python/tests/lift_backlog.json`, plus
 # docs) runs `static` and `ledger`: the checkers of those records and the
 # tests that read them. Oracle A's baseline,
 # `engines/duckdb/replay/benchmarks.json`, is code (`oracle_inputs`), so it
@@ -200,8 +202,10 @@ jobs:
           HEAD_REF: ${{ github.head_ref }}
         run: |
           out() { echo "$1" >> "$GITHUB_OUTPUT"; }
-          docs='^(docs/|\.claude/|changelog\.d/|[^/]+\.md$)'
-          ledger='^(upstream/|engines/((areas|case-differences|fact\.schema)\.json|README\.md)$|engines/[^/]+/(facts|probes|replay)/|python/tests/lift_backlog\.json$)'
+          # `docs/`'s own pages: the folders under it (the notebooks, the
+          # templates, the decisions, the upstream records) are areas of their own.
+          docs='^(docs/[^/]+$|docs/(theorems|changelog\.d)/|\.claude/|[^/]+\.md$)'
+          ledger='^(docs/upstream/|engines/((areas|case-differences|fact\.schema)\.json|README\.md)$|engines/[^/]+/(facts|probes|replay)/|python/tests/lift_backlog\.json$)'
           # Under a ledger folder, but read by oracle A as its baseline.
           oracle_inputs='^engines/duckdb/replay/benchmarks\.json$'
 
@@ -217,11 +221,11 @@ jobs:
           io="$src/io/|$tests/test_io_"
           pytests="$tests/"
           tools=python/tools/
-          nbs='notebooks/'
+          nbs='docs/notebooks/'
           # sverify-dbt, a package of its own that only the `dbt` job reads.
           dbt='dbt/'
           # The pipeline template, which only the `template` job reads.
-          template='templates/'
+          template='docs/templates/(pipelines|orchestrators)/'
           # Each job and the areas it skips. Oracle A runs `sverify_dev.oracle`
           # on the lift and DuckDB (with Polars's evaluator, `slt`), no pytest;
           # the notebooks run sverify, neither tests nor `sverify_dev`.
@@ -340,16 +344,16 @@ jobs:
           else
             out python=false
           fi
-          # The `sverify check` action (`actions/check/`) and the pre-commit hook, which
+          # The `sverify check` action (`distribution/github-action/`) and the pre-commit hook, which
           # only `action` reads; the CLI they run counts too.
-          if [ "$batch" = true ] || grep -qE '^(actions/|\.pre-commit-hooks\.yaml$|python/src/sverify/cli/|\.github/workflows/ci\.yml$)' <<< "$files"; then
+          if [ "$batch" = true ] || grep -qE '^(distribution/github-action/|\.pre-commit-hooks\.yaml$|python/src/sverify/cli/|\.github/workflows/ci\.yml$)' <<< "$files"; then
             out action=true
           else
             out action=false
           fi
           # sverify-dbt reads sverify, and what the checker proves; the tour's
           # dbt notebook runs there too.
-          if grep -qE '^(dbt/|notebooks/08_dbt\.py$|python/|uv\.lock$|pyproject\.toml$|SubstraitLean/|core/|analysis/|engines/|lakefile\.lean$|lake-manifest\.json$|lean-toolchain$|\.github/workflows/ci\.yml$)' <<< "$files"; then
+          if grep -qE '^(dbt/|docs/notebooks/08_dbt\.py$|python/|uv\.lock$|pyproject\.toml$|SubstraitLean/|core/|analysis/|engines/|lakefile\.lean$|lake-manifest\.json$|lean-toolchain$|\.github/workflows/ci\.yml$)' <<< "$files"; then
             out dbt=true
           else
             out dbt=false
@@ -759,7 +763,7 @@ jobs:
           cache-suffix: pruned
       - run: bash python/scripts/release/wheel_tests.sh --editable python --fast -n 4 --dist worksteal
 
-  # The `sverify check` action (`actions/check/`, #770) on its example pipelines, with the
+  # The `sverify check` action (`distribution/github-action/`, #770) on its example pipelines, with the
   # PyPI release and with this checkout (editable, on the run's checker): the release does
   # not have what main has, and `require-proved` says so.
   action:
@@ -799,18 +803,18 @@ jobs:
       - name: An older sverify fails once, naming the minimum
         id: older
         continue-on-error: true
-        uses: ./actions/check
+        uses: ./distribution/github-action
         with:
-          targets: actions/check/example/orders.py
+          targets: distribution/github-action/example/orders.py
           version: 0.9.0
           upload: "false"
           sarif-file: older.sarif
       - name: A proved pipeline exits 0
         id: proved
         if: steps.leg.outputs.run == 'true'
-        uses: ./actions/check
+        uses: ./distribution/github-action
         with:
-          targets: actions/check/example/orders.py
+          targets: distribution/github-action/example/orders.py
           source: ${{ matrix.source }}
           upload: "false"
           sarif-file: proved.sarif
@@ -818,20 +822,20 @@ jobs:
         id: unproved
         if: steps.leg.outputs.run == 'true'
         continue-on-error: true
-        uses: ./actions/check
+        uses: ./distribution/github-action
         with:
           targets: |
-            actions/check/example/orders.py
-            actions/check/example/unproved.py
+            distribution/github-action/example/orders.py
+            distribution/github-action/example/unproved.py
           source: ${{ matrix.source }}
           upload: "false"
           sarif-file: both.sarif
       - name: require-proved passes a proved pipeline
         id: required
         if: steps.leg.outputs.run == 'true'
-        uses: ./actions/check
+        uses: ./distribution/github-action
         with:
-          targets: actions/check/example/orders.py
+          targets: distribution/github-action/example/orders.py
           source: ${{ matrix.source }}
           require-proved: "true"
           upload: "false"
@@ -839,10 +843,10 @@ jobs:
       - name: A dbt project, compiled and checked by sverify-dbt, beside a pipeline
         id: dbt
         if: steps.leg.outputs.run == 'true'
-        uses: ./actions/check
+        uses: ./distribution/github-action
         with:
           targets: |
-            actions/check/example/orders.py
+            distribution/github-action/example/orders.py
             dbt/examples/shop
           source: ${{ matrix.dbt-source }}
           # uv.lock's version; users keep the action's unpinned default.
@@ -901,12 +905,12 @@ jobs:
           # versions (its requirements.txt would replace the sverify installed above).
           python -m pip install --quiet "pre-commit==4.7.0" "deltalake==1.6.6" "ibis-framework[duckdb]==12.0.0"
           hooks="$PWD"
-          cp -R templates/pipelines "$RUNNER_TEMP/template"
+          cp -R docs/templates/pipelines "$RUNNER_TEMP/template"
           cd "$RUNNER_TEMP/template"
           git init --quiet
           git add -A
           pre-commit try-repo "$hooks" sverify-check --all-files --verbose
-          cp "$hooks/actions/check/example/unproved.py" pipelines/
+          cp "$hooks/distribution/github-action/example/unproved.py" pipelines/
           git add -A
           if pre-commit try-repo "$hooks" sverify-check --all-files; then
             echo "::error::the hook passed beside an unproved pipeline"; exit 1
@@ -1404,9 +1408,9 @@ jobs:
       # environment has no dbt).
       - env:
           DO_NOT_TRACK: "1"  # dbt's usage tracking can stall without network
-        run: uv run --no-sync --with marimo marimo export html ../notebooks/08_dbt.py -o "$RUNNER_TEMP/08_dbt.html"
+        run: uv run --no-sync --with marimo marimo export html ../docs/notebooks/08_dbt.py -o "$RUNNER_TEMP/08_dbt.html"
 
-  # The pipeline template (templates/pipelines/, #771), as a repository of
+  # The pipeline template (docs/templates/pipelines/, #771), as a repository of
   # its own: its tests run its workflows' steps (check, refresh twice, the
   # catalog, a refresh the data refuses) on the recorded Eurostat response
   # with this checkout's sverify; a warning flags skills that differ from
@@ -1457,7 +1461,7 @@ jobs:
       - run: |
           actionlint="$PWD/.actionlint/actionlint"
           repo=$(mktemp -d)
-          cp -R templates/pipelines/. "$repo/"
+          cp -R docs/templates/pipelines/. "$repo/"
           git -C "$repo" init --quiet -b main
           git -C "$repo" add -A
           git -C "$repo" -c user.name=ci -c user.email=ci@localhost commit --quiet -m "Use this template"
@@ -1466,7 +1470,7 @@ jobs:
           # A PR that changes a skill shouldn't have to edit the template's
           # copy too: warn, and test with the package's skills.
           uv run --locked --project "$py" python scripts/sync-skills.py --check \
-            || { echo "::warning::templates/pipelines/.claude/skills differ from the package's; run scripts/sync-skills.py there"; \
+            || { echo "::warning::docs/templates/pipelines/.claude/skills differ from the package's; run scripts/sync-skills.py there"; \
                  uv run --locked --project "$py" python scripts/sync-skills.py; }
           uv run --locked --project "$py" ruff check .
           uv run --locked --project "$py" ruff format --check .

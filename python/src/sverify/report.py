@@ -926,7 +926,7 @@ class Report:
         output type (Substrait 0.106). Every option the proof depends on
         (`depends`) is pinned in the call's options at the reference's
         behaviour. Where Substrait has no option for a choice the proof uses
-        (a spec gap, `upstream/bugs/ST-*.json`), `shims` decides: `"apply"`
+        (a spec gap, `docs/upstream/bugs/ST-*.json`), `shims` decides: `"apply"`
         rewrites the plan into well-specified Substrait, `"annotate"` keeps
         it and records the choice in the metadata as an assumption the
         consumer must honour, and `"refuse"` refuses the export. A gap where

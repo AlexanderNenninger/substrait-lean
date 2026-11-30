@@ -33,6 +33,18 @@ theorem Rel.facts_congr (h : ∀ t, (c t).arity = (cat t).arity) (F : String →
   | .join a b ty _ => by
       cases ty <;> simp only [facts, facts_congr h F T a, facts_congr h F T b, arity_congr h a]
 
+/-- `Rel.maxRowsK` reads the catalog's arities only (`Rel.joinCols`). -/
+theorem Rel.maxRowsK_congr (h : ∀ t, (c t).arity = (cat t).arity) (T : WindowKeys) :
+    ∀ r : Rel, r.maxRowsK c T = r.maxRowsK cat T
+  | .read _ | .values _ _ | .unnest _ _ => rfl
+  | .filter r _ | .project r _ | .emit r _ | .orderBy r _ | .distinct r | .semi r _ _ _
+  | .window r _ _ _ | .fetch r _ _ | .aggregate r _ _ => by
+      simp only [maxRowsK, maxRowsK_congr h T r]
+  | .cross a b | .unionAll a b => by simp only [maxRowsK, maxRowsK_congr h T a, maxRowsK_congr h T b]
+  | .join a b ty _ => by
+      cases ty <;> simp only [maxRowsK, joinCols, maxRowsK_congr h T a, maxRowsK_congr h T b,
+        arity_congr h a, arity_congr h b] <;> rfl
+
 variable [Boxes.Ambient]
 theorem Rel.aeval_congr (h : ∀ t, (c t).arity = (cat t).arity) (A : String → List AVal)
     (F : String → List Fact) (T : WindowKeys) (sz : Bool) :
@@ -50,7 +62,8 @@ theorem Rel.aeval_congr (h : ∀ t, (c t).arity = (cat t).arity) (A : String →
       simp only [aeval, ratioPart, (aeval_congr h A F T sz r).1, (aeval_congr h A F T sz r).2,
         facts_congr h F T r, and_self]
   | .aggregate r _ _ => by
-      simp only [aeval, ratioPart, (aeval_congr h A F T sz r).1, facts_congr h F T r, and_self]
+      simp only [aeval, ratioPart, (aeval_congr h A F T sz r).1, facts_congr h F T r,
+        maxRowsK_congr h T r, and_self]
   | .cross a b | .unionAll a b => by
       simp only [aeval, ratioPart, (aeval_congr h A F T sz a).1, (aeval_congr h A F T sz b).1,
         and_self]

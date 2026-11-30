@@ -471,7 +471,7 @@ report, labelled `"reference"`, with the verdict under Spark's profile as
 (`pow_one_inf`, [D40](decisions.md#d40-power1--is-cs-pow)) and `floor` and `ceil` of NaN are `0` (`float_to_int`);
 the lowering refuses double `power` and passes NaN through `floor` and `ceil`
 (`Lowering.spark_refuses`, `Spark.ffloorEntry`). `atan2` reads `-0.0` as
-`0.0` (`zero_sign`), and the lowering refuses double `atan2`. Once the checker reports under the profile, a plan proved
+`0.0`, so `atan2(-0.0, 1)` is `+0.0` (`round_zero_sign`), and the lowering refuses double `atan2`. Once the checker reports under the profile, a plan proved
 under it runs on Spark by `native`, and on DuckDB by `transfer` where
 DuckDB's choices are within Spark's at every option the proof depends on.
 What is proved
@@ -495,7 +495,7 @@ What is proved
   `date_add` arm, within the table through the uncharacterized `date_range`
   option.
 - `Spark.decimal_negate_sub`: Spark's `-x` and `abs` round a decimal past 34
-  significant digits ([SP-1](../upstream/bugs/SP-1.json)); the writer
+  significant digits ([SP-1](upstream/bugs/SP-1.json)); the writer
   negates as `0 - x` there, exact where its type keeps the scale (up to 37
   digits, or 38 at scale 6 or less), and refuses a `DECIMAL(38, s)` with
   `s > 6`.
@@ -544,7 +544,7 @@ writes its entry with `engine_entry%` from that theorem, and checks it with
 name exists and its rows are well-formed, within the core, consistent,
 evidenced and tracked. It then builds a checker of its own,
 `Substrait.Checker.checkerMain (builtinEntries ++ [its entry])`, a superset of
-`substrait-check`. [`SubstraitCheckExamples/DummyEngine.lean`](../SubstraitCheckExamples/DummyEngine.lean)
+`substrait-check`. [`SubstraitCheckExamples/DummyEngine.lean`](templates/engine/SubstraitCheckExamples/DummyEngine.lean)
 is the file such a package copies.
 
 Its Python side registers a `sverify.profiles.ProfilePlugin` under the

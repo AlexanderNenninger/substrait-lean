@@ -3,7 +3,7 @@
 Sverify-dbt checks [jaffle_shop](https://github.com/dbt-labs/jaffle_shop) in a
 GitHub Action on each pull request
 ([#770](https://github.com/AlexanderNenninger/substrait-lean/issues/770)). The
-[check action](../../../actions/check/README.md) uploads its findings to code
+[check action](../../../distribution/github-action/README.md) uploads its findings to code
 scanning as SARIF and lists the proved tests in the job summary. A later
 `dbt build --exclude selector:sverify_proved` leaves those tests out.
 

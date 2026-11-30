@@ -4,7 +4,7 @@ step 4; `sverify_dev.substrait_cases`).
 The reader and the plans are tested on cases written here. The replay runs
 every case of `substrait-io/substrait` at the pinned commit (fetched into
 `~/.cache/sverify/substrait-tests`) and compares with the ledger
-`upstream/substrait-cases.json`: a new disagreement, one the ledger does not
+`docs/upstream/substrait-cases.json`: a new disagreement, one the ledger does not
 triage, or a ledger that no longer matches the results fails. Without
 network, the replay is skipped locally and fails on CI."""
 
@@ -214,10 +214,10 @@ def test_the_ledger_is_current():
     untriaged = [d["case"] for d in new["disagreements"] if d["kind"] not in sc.KINDS]
     assert not untriaged, (
         "new disagreements with Substrait's test cases; triage them in "
-        f"upstream/substrait-cases.json ({', '.join(sc.KINDS)}): {untriaged}"
+        f"docs/upstream/substrait-cases.json ({', '.join(sc.KINDS)}): {untriaged}"
     )
     assert new == old, (
-        "upstream/substrait-cases.json is stale: run "
+        "docs/upstream/substrait-cases.json is stale: run "
         "`python -m sverify_dev.substrait_cases --write` from python/"
     )
 
@@ -228,14 +228,14 @@ def test_the_triage_names_its_record():
     exists; no line of the cases goes unread."""
     data = sc.read_ledger()
     assert data["unread"] == []
-    bugs = ROOT / "upstream" / "bugs"
+    bugs = ROOT / "docs" / "upstream" / "bugs"
     for d in data["disagreements"]:
         assert d["kind"] in sc.KINDS, d
         ref = d.get("ref", "")
         assert re.fullmatch(r"#\d+|ST-\d+", ref), d
         if ref.startswith("ST-"):
             doc = json.loads((bugs / f"{ref}.json").read_text())
-            assert "upstream/substrait-cases.json" in doc["files"], ref
+            assert "docs/upstream/substrait-cases.json" in doc["files"], ref
     totals = data["totals"]
     assert sum(
         t["agree"] + t["refused"] + t["disagree"] for a, t in totals.items() if a != "all"

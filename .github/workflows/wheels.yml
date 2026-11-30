@@ -31,7 +31,7 @@ on:
       - lakefile.lean
       - .github/workflows/wheels.yml
       - .github/actions/setup-lean/**
-      - docker/**
+      - distribution/docker/**
   workflow_dispatch:
     inputs:
       pythons:
@@ -458,7 +458,7 @@ jobs:
           dbt --no-use-colors docs generate --profiles-dir .
       - name: The check action on it
         id: check
-        uses: ./actions/check
+        uses: ./distribution/github-action
         with:
           targets: jaffle_shop
           source: ${{ steps.project.outputs.source }}
@@ -569,12 +569,12 @@ jobs:
           uv venv --python 3.12 "$RUNNER_TEMP/venv"
           . "$RUNNER_TEMP/venv/bin/activate"
           uv pip install --find-links "$PWD/dist-engines" "sverify[delta,duckdb] @ file://$wheel"
-          cp -R templates/pipelines "$RUNNER_TEMP/template"
+          cp -R docs/templates/pipelines "$RUNNER_TEMP/template"
           cd "$RUNNER_TEMP/template"
           python scripts/lake.py check --require-proved --out check.json --comment comment.md --plans plans
           ls plans | grep -q 'substrait.json'
 
-  # The container image (`docker/Dockerfile`, #770 item 4), built from this
+  # The container image (`distribution/docker/Dockerfile`, #770 item 4), built from this
   # run's wheels for each Linux platform built, and smoke-tested: the
   # template's `check` proves its pipelines and exports them in the image.
   # Nothing is pushed (the registry and name are the maintainer's), and the
@@ -595,11 +595,11 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist-${{ matrix.os }}
-          path: docker/wheels
+          path: distribution/docker/wheels
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: engine-*
-          path: docker/wheels
+          path: distribution/docker/wheels
           merge-multiple: true
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
@@ -608,12 +608,12 @@ jobs:
         run: |
           # The dependencies at uv.lock's versions; sverify and its engines
           # come from this run's wheels.
-          docker/constraints.sh
-          wheel=$(ls docker/wheels/sverify-*.whl)
+          distribution/docker/constraints.sh
+          wheel=$(ls distribution/docker/wheels/sverify-*.whl)
           version=$(basename "$wheel" | cut -d- -f2)
-          docker build --build-arg VERSION="$version" --tag sverify:smoke docker
+          docker build --build-arg VERSION="$version" --tag sverify:smoke distribution/docker
           docker run --rm sverify:smoke sverify --version
-          cp -R templates/pipelines "$RUNNER_TEMP/template"
+          cp -R docs/templates/pipelines "$RUNNER_TEMP/template"
           # As the runner's user, so the files it writes stay the runner's.
           docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp \
             --volume "$RUNNER_TEMP/template:/work" sverify:smoke \
@@ -638,7 +638,7 @@ jobs:
           persist-credentials: false
       - id: list
         run: |
-          echo "notebooks=$(cd notebooks && ls [0-9]*.py | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+          echo "notebooks=$(cd docs/notebooks && ls [0-9]*.py | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
 
   notebooks-wheels:
     needs: [nightly, build, build-dbt, notebook-list]
@@ -674,10 +674,10 @@ jobs:
           NOTEBOOK: ${{ matrix.notebook }}
         run: |
           python3 python/scripts/release/notebooks_from_wheels.py \
-            --wheels wheels/sverify wheels/engines wheels/dbt -- "notebooks/$NOTEBOOK"
-          sed -n '1,/^# \/\/\/$/p' "notebooks/$NOTEBOOK"
+            --wheels wheels/sverify wheels/engines wheels/dbt -- "docs/notebooks/$NOTEBOOK"
+          sed -n '1,/^# \/\/\/$/p' "docs/notebooks/$NOTEBOOK"
       - name: Run it in its own sandbox
-        working-directory: notebooks
+        working-directory: docs/notebooks
         env:
           NOTEBOOK: ${{ matrix.notebook }}
         run: uvx marimo export html --sandbox "$NOTEBOOK" -o "$RUNNER_TEMP/${NOTEBOOK%.py}.html"
@@ -786,7 +786,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-lean
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-      - working-directory: notebooks
+      - working-directory: docs/notebooks
         run: |
           out=$(mktemp -d); failed=()
           for nb in [0-9]*.py; do
@@ -897,12 +897,15 @@ jobs:
         run: |
           VERSION=${VERSION#v}
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          src=notebooks
+          src=docs/notebooks
           if [ "$DRY_RUN" = false ] && [ "$GITHUB_REF" != "refs/tags/v$VERSION" ]; then
             git fetch -q --depth 1 origin tag "v$VERSION"
-            src="$RUNNER_TEMP/src/notebooks"
+            # Releases before #2914 keep the tour in notebooks/ at the root.
+            from=docs/notebooks
+            git cat-file -e "v$VERSION:docs/notebooks" 2>/dev/null || from=notebooks
+            src="$RUNNER_TEMP/src/$from"
             mkdir -p "$RUNNER_TEMP/src"
-            git archive "v$VERSION" notebooks | tar -x -C "$RUNNER_TEMP/src"
+            git archive "v$VERSION" "$from" | tar -x -C "$RUNNER_TEMP/src"
           fi
           uv run --no-project python python/scripts/release/publish_notebooks.py \
             "$VERSION" "$src" "$RUNNER_TEMP/published"
