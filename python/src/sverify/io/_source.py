@@ -206,7 +206,8 @@ class Source(Pipeable, ABC):
         print(big.refresh())
         # big_orders:
         #   orders@v1→v2: 1 insert(s), 0 delete(s); Δ trusted as rows appended
-        #   to orders v1→v2, assuming ids only grow
+        #   to orders v1→v2, assuming ids only grow; reads orders in place at v2,
+        #   its deletes found against the table it holds
         #   view big_orders: orders@v2
         ```
     """
@@ -218,6 +219,10 @@ class Source(Pipeable, ABC):
     _declared: pa.Schema | None = None
     _state: _State | None = None
     _base: int = 0
+    _vouches = "its deletes found against the table it holds"
+    """A pipeline reads the source's table in place, at the version it
+    consumed (ruling 333): `_take` diffs a snapshot against the table it
+    holds, and checks a change batch's deletes against it (`_changed`)."""
 
     def __init__(
         self,
@@ -460,8 +465,11 @@ class Source(Pipeable, ABC):
 
     def _changed(self, table: pa.Table, inserts: pa.Table, deletes: pa.Table) -> pa.Table:
         """`table` after a batch of kind `"changes"`: `deletes` removed (one
-        copy each) and `inserts` added. A source that knows the result
-        without the work, such as `FlightSource`, overrides it."""
+        copy each) and `inserts` added. A delete that finds no row raises, so
+        the deletes a pipeline gets are rows of the table the source holds
+        (`_vouches`). A source that knows the result without the work, such
+        as `FlightSource`, overrides it, and its docstring says how its
+        deletes are vouched for."""
         change = pa.concat_tables([weighted(inserts, 1), weighted(deletes, -1)])
         return _apply_change(table, change, self.name)
 

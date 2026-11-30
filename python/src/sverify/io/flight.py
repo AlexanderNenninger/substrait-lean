@@ -199,8 +199,12 @@ class FlightSource(Source):
             return self._st().table.schema.empty_table()
         return self._fit(pa.Table.from_batches(list(self._held.values())))
 
+    _vouches = "its deletes the batches it held and the log dropped"
+
     def _changed(self, table: pa.Table, inserts: pa.Table, deletes: pa.Table) -> pa.Table:
-        # The window is the batches held, so nothing needs matching.
+        """The batches held. Nothing needs matching: `read`'s deletes are
+        batches the source held and popped when the log dropped them, so
+        each is a row of `table` (`_vouches`)."""
         return self._window()
 
     def read(self, since: Any) -> Batch | None:

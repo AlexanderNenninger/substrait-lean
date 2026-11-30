@@ -2,10 +2,11 @@
 representative pipelines keeps, against the data it has read.
 
     python scripts/bench_store_bar.py [ROWS ...] [--engines duckdb,polars,spark]
-        [--pipelines aggregate,join,windowed,distinct]
+        [--pipelines aggregate,join,windowed,distinct] [--source static|delta]
 
 Per pipeline, engine and size N: four inserts of N/4 rows through a node
-(`StaticSource.pipe`), each followed by a refresh. Each case runs in a
+(`StaticSource.pipe`, or a Delta table with its Change Data Feed under
+`--source delta`), each followed by a refresh. Each case runs in a
 process of its own, twice:
 
 * timed: the refresh of each insert, and the driver's peak memory
@@ -47,6 +48,7 @@ import multiprocessing as mp
 import os
 import resource
 import sys
+import tempfile
 import time
 from datetime import datetime, timedelta
 
@@ -130,10 +132,20 @@ def parquet_bytes(t: pa.Table) -> int:
     return buf.tell()
 
 
-def case(name: str, engine: str, n: int, sized: bool, out: mp.Queue) -> None:
+def case(name: str, engine: str, n: int, sized: bool, source: str, out: mp.Queue) -> None:
     k = n // 4
     base = rss_trimmed()
-    src = StaticSource(orders(k, 0), name="orders")
+    if source == "delta":
+        from deltalake import write_deltalake
+
+        from sverify.io import DeltaSource
+
+        lake = tempfile.mkdtemp()
+        cdf = {"delta.enableChangeDataFeed": "true"}
+        write_deltalake(lake, orders(k, 0), configuration=cdf)
+        src = DeltaSource(lake, name="orders")
+    else:
+        src = StaticSource(orders(k, 0), name="orders")
     sources = [src]
     transform = PIPELINES[name]
     if name == "join":
@@ -151,7 +163,10 @@ def case(name: str, engine: str, n: int, sized: bool, out: mp.Queue) -> None:
             batch = orders(k, i * k)
             if sized:
                 data += parquet_bytes(batch)
-            src.apply(Changes(inserts=batch))
+            if source == "delta":
+                write_deltalake(lake, batch, mode="append")
+            else:
+                src.apply(Changes(inserts=batch))
             del batch
         t = time.perf_counter()
         node.refresh(engine=engine)
@@ -167,14 +182,19 @@ def case(name: str, engine: str, n: int, sized: bool, out: mp.Queue) -> None:
 def inputs(node, sources: list) -> dict[str, tuple[int, int]]:
     """Per stored input of the pipeline (`Pipeline.inputs`): its rows in the store,
     and the distinct tuples of the columns it keeps (`Pipeline.kept`, all of them
-    where it keeps all) over the rows read, the fundamental size (ruling 324, J3)."""
+    where it keeps all) over the rows read, the fundamental size (ruling 324, J3).
+    A source the pipeline reads in place (ruling 328) or as its files has none."""
     pipe = node._stage.pipe
     out = {}
     for src in sources:
         t = src.name
         if t not in pipe.inputs:
             continue
-        table = src.table
+        table = src.snapshot().table
+        if not isinstance(table, pa.Table):
+            table = (
+                pa.table(table.to_pyarrow_table()) if hasattr(table, "to_pyarrow_table") else table
+            )
         keep = sorted(getattr(pipe, "kept", {}).get(t, table.schema.names))
         distinct = table.select(keep).group_by(keep).aggregate([]).num_rows
         out[t] = (arrow_of(pipe.inputs[t][0]).num_rows, distinct)
@@ -216,7 +236,7 @@ def memory(sources: list, base: int) -> dict[str, int | None]:
     """Where the driver's memory is after the last refresh, against `base`,
     the resident set before the case built its sources: the growth, and the
     residual that the sources, the Arrow pool and DuckDB leave unexplained."""
-    source = sum(s.table.nbytes for s in sources)
+    source = sum(s.table.nbytes for s in sources if isinstance(getattr(s, "table", None), pa.Table))
     rss = rss_trimmed()
     try:
         row = (
@@ -240,10 +260,10 @@ def memory(sources: list, base: int) -> dict[str, int | None]:
     }
 
 
-def run(name: str, engine: str, n: int, sized: bool) -> tuple | str:
+def run(name: str, engine: str, n: int, sized: bool, source: str) -> tuple | str:
     ctx = mp.get_context("spawn")
     q = ctx.Queue()
-    p = ctx.Process(target=case, args=(name, engine, n, sized, q))
+    p = ctx.Process(target=case, args=(name, engine, n, sized, source, q))
     p.start()
     p.join(3600)
     if p.is_alive():
@@ -266,6 +286,11 @@ def main(argv: list[str]) -> None:
         i = argv.index("--pipelines")
         pipelines = argv[i + 1].split(",")
         argv = argv[:i] + argv[i + 2 :]
+    source = "static"
+    if "--source" in argv:
+        i = argv.index("--source")
+        source = argv[i + 1]
+        argv = argv[:i] + argv[i + 2 :]
     sizes = [int(float(a)) for a in argv] or [10**6, 4 * 10**6]
     print(
         "| pipeline | engine | N | state rows (last) | state / data: worst, last "
@@ -276,8 +301,8 @@ def main(argv: list[str]) -> None:
     for n in sizes:
         for name in pipelines:
             for engine in engines:
-                timed = run(name, engine, n, False)
-                sized = run(name, engine, n, True)
+                timed = run(name, engine, n, False, source)
+                sized = run(name, engine, n, True, source)
                 if isinstance(timed, str) or isinstance(sized, str):
                     why = timed if isinstance(timed, str) else sized
                     print(f"| {name} | {engine} | {n:,} | {why} |")
