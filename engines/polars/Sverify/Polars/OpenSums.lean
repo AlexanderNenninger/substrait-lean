@@ -63,8 +63,10 @@ theorem Engine.sumCtx_reflAt : Engine.sumCtx.ReflAt Engine.sumObs :=
 
 /-- Polars allows no other behaviour at the options of `SUM` of `1.0`: it
 creates no NaN, does not overflow and the group is not empty. -/
-theorem Engine.polars_sum_noExtra : ¬AggExtra Engine.polars.table .fsum [.float FloatCode.one] := by
+theorem Engine.polars_sum_noExtra (q : Option Nat) :
+    ¬AggExtra Engine.polars.table .fsum q [.float FloatCode.one] := by
   rintro ⟨r, hr, os, hos, o, ho, hi, ⟨b, hb, hn⟩, hs⟩
+  rw [optionScope_sumDigits (by decide) q none] at hs
   have hg : (Functions.rowOf (.agg .fsum)).map (·.group) = some "agg.fsum" := by decide +kernel
   rw [hr] at hg
   simp only [Option.map_some, Option.some.injEq] at hg
@@ -106,7 +108,7 @@ theorem Engine.polars_sumsNear :
   subst hj
   intro vs hgi _
   rw [Engine.sum_groupInputs hgi]
-  refine ⟨Engine.polars_sum_noExtra, fun _ b _ c => ⟨fun _ h => ?_, fun h => by cases h⟩⟩
+  refine ⟨Engine.polars_sum_noExtra _, fun _ b _ c => ⟨fun _ h => ?_, fun h => by cases h⟩⟩
   have hsi : SmallInts [.float FloatCode.one] := by
     refine ⟨fun v hv => ?_, by decide +kernel⟩
     simp only [List.mem_singleton] at hv
@@ -152,7 +154,7 @@ theorem Engine.polars_sumsNear_tol :
   subst hj
   refine Measure.sumNear_of_tol (nm := "sum") (N := 1) (bs := 2 ^ 1074) rfl rfl
     (fun a b _ _ h => h) rfl
-    (fun vs hg => by rw [Engine.sum_groupInputs hg]; exact Engine.polars_sum_noExtra)
+    (fun vs hg => by rw [Engine.sum_groupInputs hg]; exact Engine.polars_sum_noExtra _)
     (fun vs hg => by
       rw [Engine.sum_groupInputs hg]
       refine ⟨by simp, fun x hx => ?_⟩

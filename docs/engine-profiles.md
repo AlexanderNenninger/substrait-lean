@@ -133,7 +133,7 @@ Lean's reference profile, and DuckDB is the default oracle.
   around as `SILENT` does. The proofs generalize the special codes (`±∞`,
   NaN, `±1`) to variables with their order first, so that nothing evaluates
   their 600-digit values. The search does not run in a build: `poe regen-lowering`
-  (`scripts/RegenLowering.lean`) runs it and writes each entry it found, with
+  (`python/scripts/lean/RegenLowering.lean`) runs it and writes each entry it found, with
   its proof, to `engines/duckdb/Sverify/DuckDB/LoweringOn`, one module per area
   (`Native`, `Integers`, `Doubles`, `Math`, `Bits`) and a `Table`, which `lake
   build` checks in parallel. The table is for DuckDB's default settings
@@ -193,7 +193,7 @@ Lean's reference profile, and DuckDB is the default oracle.
   a cached template first. A cache entry is only a hint, still read by the
   parser and proved, and one the search does not reach can be seeded by hand
   (`source = "seeded: …"`). As for the lowering, a build does not search:
-  `poe regen-lift` (`scripts/RegenLift.lean`) writes each entry with its proof
+  `poe regen-lift` (`python/scripts/lean/RegenLift.lean`) writes each entry with its proof
   to `engines/duckdb/Sverify/DuckDB/Lift/Duckdb` and `Reference`, one module per area
   (`Arith`, `Math`, `Compare`, `Casts`, `Aggregates`) and a `Table`, which
   `lake build` checks in parallel; an entry that no longer fits fails there.

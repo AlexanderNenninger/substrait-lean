@@ -31,6 +31,17 @@
           "observed": "in-memory 999, 1000, 999; streaming 998, 1000, 999; comm_subplan_elim=False: 1000, 1000"
         }
       ]
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "manual-repro",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "note": "the repros of this fact's earlier provenance, rerun on 2.1.0 and on 2.2.0 by one script, in memory and streaming where the fact says so"
+        }
+      ],
+      "notes": "A self-join of a shuffled `int_range`, three runs per engine and version: the matched counts are random (999 or 1000) on both versions, so the subplan is still computed twice; with `comm_subplan_elim=False` likewise."
     }
   ],
   "issues": [

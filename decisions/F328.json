@@ -1,0 +1,20 @@
+{
+  "id": "F328",
+  "date": "2026-11-30",
+  "decided_by": "fable",
+  "scope": "api",
+  "status": "in-force",
+  "summary": "StaticSource.apply vouches for its deletes (each is checked against the source's own table, and only checked changes are logged), so its change batches keep deletes under ruling 325's V1; E1's refusal narrows to deletes handed straight to Pipeline.apply or a view's apply on an in-memory table the pipeline no longer copies. The pipeline keeps no copy of a StaticSource: it references src.snapshot(end).table at the consumed version, which after a replace is the old table the next refresh diffs against. from_files stays insert-only by construction; from_frame and other snapshot sources keep the pruned, consolidated copy.",
+  "issues": [
+    1329
+  ],
+  "amends": [
+    "F327"
+  ],
+  "source": "fable-ruling-328-staticsource-vouches.md",
+  "note": "Asked by the maintainer through the coordinator, after reading StaticSource's code. No D-number.",
+  "amended_by": [
+    "F333",
+    "U-2026-11-30-insert-only-in-memory"
+  ]
+}

@@ -107,6 +107,34 @@
           "test": "engines/polars/tests/test_polars_renderings.py::test_p7_trim_of_a_character_set"
         }
       ]
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "String.str.strip_chars(' ')"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "String.str.strip_chars(' ')"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "strip-whitespace"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "strip-whitespace"
+        },
+        {
+          "test": "engines/polars/tests",
+          "note": "sverify's Polars tests on 2.2.0, sverify's version gate lifted for the run: 568 of 570 pass, the 2 others being test_probe_polars's checks that probes.json and probes-streaming.json are 2.1.0's; all 570 pass on 2.1.0"
+        }
+      ],
+      "notes": "Each probe and observation the fact cites gives on 2.2.0 what it gives on 2.1.0 (`engines/polars/probes/py-2.2.0/`, against Lean's outcomes; streaming against in-memory), but for the runs that vary from run to run on both versions."
     }
   ]
 }

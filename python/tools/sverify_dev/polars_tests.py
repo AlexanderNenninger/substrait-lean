@@ -6,7 +6,7 @@ API.
 Polars's Python tests (`py-polars/tests/unit`, MIT) run Polars queries on
 inputs Polars's developers chose and assert their results. This module runs a
 slice of them (`MODULES`, the operations sverify covers) at the Polars
-release `python/uv.lock` pins (`TAG`), and loads itself as a pytest plugin
+release `uv.lock` pins (`TAG`), and loads itself as a pytest plugin
 (`-p sverify_dev.polars_tests`). Each `LazyFrame.collect` a passing test makes (and
 each eager operation, which goes through `LazyFrame._collect_eager`) is
 captured as Polars's plan (`LazyFrame.serialize(format="json")`, the DSL), its
@@ -75,7 +75,7 @@ ROOT = Path(__file__).resolve().parents[3]
 LEDGERS = ROOT / "engines" / "polars" / "replay"
 TRIAGE = LEDGERS / "triage.json"
 REPO = "https://github.com/pola-rs/polars"
-#: The Polars release `python/uv.lock` pins, and its commit.
+#: The Polars release `uv.lock` pins, and its commit.
 TAG = "py-2.1.0"
 COMMIT = "7f902bd3ffd27ff82d14278a09a295ff2f7aed92"
 TESTS = "py-polars/tests"

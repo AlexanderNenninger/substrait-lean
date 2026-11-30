@@ -6,7 +6,7 @@ API.
 Ibis's backend test suite (`ibis/backends/tests`, Apache-2.0) runs Ibis
 expressions on each backend and compares the results with what Ibis's
 developers expect. This module runs the suite on Ibis's DuckDB backend at
-the Ibis release `python/uv.lock` pins (`IBIS_TAG`), with Ibis's test data
+the Ibis release `uv.lock` pins (`IBIS_TAG`), with Ibis's test data
 (`DATA_COMMIT`), and loads itself as a pytest plugin (`-p
 sverify_dev.ibis_replay`). Every expression a test executes
 (`Backend.execute`, `to_pyarrow`) is also verified by sverify and run on
@@ -60,7 +60,7 @@ from typing import Any, cast
 ROOT = Path(__file__).resolve().parents[3]
 LEDGERS = ROOT / "python" / "tests" / "ibis_replay"
 IBIS_REPO = "https://github.com/ibis-project/ibis"
-#: The release `python/uv.lock` resolves `ibis-framework` to.
+#: The release `uv.lock` resolves `ibis-framework` to.
 IBIS_TAG = "12.0.0"
 DATA_REPO = "https://github.com/ibis-project/testing-data"
 #: `ibis-project/testing-data`'s master, which Ibis's CI downloads.

@@ -93,8 +93,28 @@ def floorDiffers : List Value → Bool
     | _, _ => false
   | _ => false
 
-/-- Is an integer `SUM` of `vs` outside 64 bits? -/
-def sumOverflows (vs : List Value) : Bool := !inI64 (intSum vs)
+/-- The digits of a decimal `SUM` of `m`'s argument: the result's precision,
+ten more digits than the argument's and at most 38 (`Measure.kind`, #27).
+None for an integer `SUM`. -/
+def Measure.sumDigits (m : Measure) : Option Nat :=
+  match m.arg with
+  | .un (.decimal p _) _ => some (min 38 (p + 10))
+  | _ => none
+
+/-- Does a `SUM` with result digits `q` (`Measure.sumDigits`) fit its type: 64 bits for
+integers, the result's precision for decimals (#316)? -/
+def sumFits : Option Nat → Int → Bool
+  | some q, i => fitsDigits q i
+  | none, i => inI64 i
+
+/-- Does a `SUM` of `m`'s argument fit its type (`sumFits`)? -/
+def Measure.sumOk (m : Measure) (i : Int) : Bool := sumFits m.sumDigits i
+
+/-- The fewest digits a decimal `SUM`'s result has (`Measure.sumDigits` of a
+`DECIMAL(1, s)`). An aggregate's scope takes them where it is not told its measure's
+digits: every type a `SUM` may have, 64 bits included, holds them, so that scope is the
+widest (ruling 311). -/
+def minSumDigits : Nat := 11
 
 /-- A literal without lists or structs. -/
 def Value.scalar : Value → Bool
@@ -137,15 +157,18 @@ def positionReads : Ctor → Bool
 
 /-- **The scope of option `o`** at a call of `c` on `args` (an aggregate's
 values for `.agg`): where its behaviours may differ from the reference
-(D34). -/
-def optionScope (o : String) (c : Ctor) (args : List Value) : Bool :=
+(D34). A `SUM`'s type is its measure's: `sumDigits` are the measure's digits
+(`Measure.sumDigits`), the fewest a decimal `SUM` has where they are not known. -/
+def optionScope (o : String) (c : Ctor) (args : List Value)
+    (sumDigits : Option Nat := some minSumDigits) : Bool :=
   let iss := c.issue args
   let r := c.result args
   let isAgg := match c with | .agg _ => true | _ => false
   match o with
-  -- Integers and decimals: the exact result outside the type's range.
+  -- Integers and decimals: the exact result outside the type's range. A `SUM`'s is its own
+  -- (`sumFits`, ruling 311); the other aggregates' are 64 bits.
   | "overflow" => iss == some .overflow || iss == some .wraps || iss == some .sumWraps ||
-      (isAgg && sumOverflows args)
+      (isAgg && !sumFits (if c == .agg .sum then sumDigits else none) (intSum args))
   | "on_division_by_zero" => divisorZero args
   | "division_type" => floorDiffers args
   | "min_mod_neg_one" => match args with
@@ -241,8 +264,8 @@ def optionApplies (o : String) (c : Ctor) : Bool :=
   .un (.bucket 1 0)].all fun c => !optionApplies "time_interval_months" c
 
 /-- An option applies wherever a call may be in its scope. -/
-theorem optionApplies_of_scope {o : String} {c : Ctor} {args : List Value}
-    (h : optionScope o c args = true) : optionApplies o c = true := by
+theorem optionApplies_of_scope {o : String} {c : Ctor} {args : List Value} {q : Option Nat}
+    (h : optionScope o c args q = true) : optionApplies o c = true := by
   unfold optionApplies
   split
   · simpa [optionScope] using h
@@ -315,6 +338,26 @@ def scopedOptions : List String :=
     !optionScope "round_zero_sign" (.bin .fatan2) [.float FloatCode.one, .float FloatCode.one] &&
     !optionScope "round_zero_sign" (.bin .fatan2)
       [.float (FloatCode.ofFloat (-1e-300)), .float (FloatCode.ofFloat 1e300)]
+
+/-- At a `SUM`, `overflow`'s scope is where the sum leaves its measure's type: the
+reference's own test (`Measure.sumOk`, ruling 311). -/
+theorem optionScope_sum (m : Measure) (vs : List Value) :
+    optionScope "overflow" (.agg .sum) vs m.sumDigits = !m.sumOk (intSum vs) := by
+  simp [optionScope, Functions.Ctor.issue, Measure.sumOk]
+
+/-- Only a `SUM` reads the digits. -/
+theorem optionScope_sumDigits {o : String} {c : Ctor} {args : List Value} (h : c ≠ .agg .sum)
+    (q q' : Option Nat) : optionScope o c args q = optionScope o c args q' := by
+  have hc : (c == .agg .sum) = false := by simpa using h
+  simp only [optionScope, hc, Bool.false_eq_true, ↓reduceIte]
+
+-- Ruling 311: a `DECIMAL(15,2)` `SUM` (25 digits) past 2^63 unscaled is not in scope, past
+-- 10^25 it is; a `DECIMAL(5,2)` one (15 digits) is at 10^16; an integer one past 2^63
+-- is, and at 2^63 − 1 is not.
+#guard letI := Boxes.Ambient.none;
+  let dec (q : Nat) (i : Int) := optionScope "overflow" (.agg .sum) [.dec 2 i] (some q)
+  let int (i : Int) := optionScope "overflow" (.agg .sum) [.int i] none
+  !dec 25 (2 ^ 63) && dec 25 (10 ^ 25) && dec 15 (10 ^ 16) && int (2 ^ 63) && !int (2 ^ 63 - 1)
 
 -- `pow_one_inf` is `power`'s alone (D40): it sits on the group of `power` and on no other, and
 -- `atan2`, whose `zero_sign` is not the unary functions', has a group of its own (ruling 163).

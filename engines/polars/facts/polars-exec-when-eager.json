@@ -213,6 +213,30 @@
         }
       ],
       "notes": "The class 'a branch whose inputs are only literals' extends to a raising constant inside a branch that reads a column (`x > CAST('bad' AS BIGINT)`): the constant subtree is evaluated while the plan is resolved, whatever the condition and the rows it excludes, on the streaming and the in-memory engine, with the default optimizations and with none. The checker of main folds the same constants and reports them (`1 // 0`, `sqrt(-1.0)`, `ln(0.0)`, overflow) or refuses them (a cast of `'bad'` or of 300 to TINYINT) whatever guards them, also under a precondition that makes the branch unreachable (D21, ruling 100). Issue #1719."
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "s-and-eager-cast"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "s-coalesce-eager-cast"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "s-filter-then-cast"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "s-when-masks-cast"
+        }
+      ],
+      "notes": "Each probe and observation the fact cites gives on 2.2.0 what it gives on 2.1.0 (`engines/polars/probes/py-2.2.0/`, against Lean's outcomes; streaming against in-memory), but for the runs that vary from run to run on both versions."
     }
   ],
   "issues": [

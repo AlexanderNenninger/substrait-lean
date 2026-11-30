@@ -87,7 +87,7 @@ write_deltalake(t, txns((4, 11, "books", 2599, at(13))), mode="append")
 t.delete("txn_id = 2")
 print(stored.refresh())  # the Change Data Feed v1→v3, the proved delta plans, one MERGE commit
 # duplicate_payments:
-#   transactions@v1→v3: 1 insert(s), 1 delete(s); Δ trusted as coming from Delta CDF v1→v3
+#   transactions@v1→v3: 1 insert(s), 1 delete(s); Δ trusted as coming from Delta CDF v1→v3; transactions read as its v3 files; deletes valid by the change log of transactions, v1→v3
 # ...
 #   wrote duplicate_payments from transactions@v3: merge v3, 1 row(s) written, 1 deleted
 assert stored.to_arrow().to_pylist() == [

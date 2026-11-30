@@ -1,4 +1,4 @@
-"""The notebooks as `scripts/publish_notebooks.py` writes them for the
+"""The notebooks as `scripts/release/publish_notebooks.py` writes them for the
 `published` branch: they install the release from PyPI, not the checkout."""
 
 import importlib.util
@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = ROOT / "python" / "scripts" / "publish_notebooks.py"
+SCRIPT = ROOT / "python" / "scripts" / "release" / "publish_notebooks.py"
 NOTEBOOKS = ROOT / "notebooks"
 
 #: The Wheels workflow runs these tests against the installed wheel, with only

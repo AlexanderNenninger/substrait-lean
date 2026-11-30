@@ -123,6 +123,30 @@
         }
       ],
       "notes": "Observed on the streaming engine, Float64: atan2(-0.0, 1.0) -0.0 (-), atan2(0.0, 1.0) 0.0 (+), atan2(-1e-300, 1e300) -0.0 (-), atan2(1.0, -0.0) 1.5707963267948966; Float32, staying Float32: atan2(-0.0, 1.0) -0.0 (-), atan2(0.0, 1.0) 0.0 (+), atan2(-1e-30, 1e30) -0.0 (-). `round_zero_sign` at `atan2`: IEEE's member, the reference's (ruling 317). Polars 2.1.0, macOS arm64."
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "float-atan2-edges"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "float-atan2-edges"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "pl.arctan2(Float64, Float64)"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "pl.arctan2(Float64, Float64)"
+        }
+      ],
+      "notes": "Each probe and observation the fact cites gives on 2.2.0 what it gives on 2.1.0 (`engines/polars/probes/py-2.2.0/`, against Lean's outcomes; streaming against in-memory), but for the runs that vary from run to run on both versions."
     }
   ]
 }

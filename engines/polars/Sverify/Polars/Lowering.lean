@@ -6,7 +6,7 @@ import Sverify.Polars.LoweringOn.Table
 
 The table for Polars's profile, `polarsOn`, is generated: the search
 (`generate_lowering`, `engines/Sverify/Engines/LoweringSearch.lean`) runs in
-`scripts/RegenLoweringPolars.lean` (`poe regen-lowering`) and writes each entry
+`python/scripts/lean/RegenLoweringPolars.lean` (`poe regen-lowering`) and writes each entry
 it found, with its proof, to `engines/polars/Sverify/Polars/LoweringOn`, which a
 build checks without searching. Where `Profile.polars` differs from the
 reference, an entry is a template over Polars's functions: the truncating `//` and
@@ -56,7 +56,7 @@ theorem Lowering.polars_exact_except :
 
 -- The hand-written entries are in the table, not the native call: a regeneration
 -- that drops `excluding [BinFn.bit, BinFn.dmul, UnFn.froundTo]`
--- (`scripts/RegenLoweringPolars.lean`) would make Polars's shifts, which it lacks, its
+-- (`python/scripts/lean/RegenLoweringPolars.lean`) would make Polars's shifts, which it lacks, its
 -- rounding product of decimals and its `round(x, d)` for every `d` native again, and
 -- fails here. `round(x, d)` is `Polars.froundToEntry`: Polars's own `round(d, mode=…)` for
 -- 0 ≤ d ≤ 22 (D75), none past.

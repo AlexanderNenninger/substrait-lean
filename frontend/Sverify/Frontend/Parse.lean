@@ -2676,6 +2676,16 @@ def parseMeasure (fns : List (Nat × String)) (cols : List Kind) (bits : List Na
       throw "array_agg keeps NULLs; only array_agg(x) FILTER (WHERE x IS NOT NULL) is supported"
   return ({ fn, arg, distinct, filter, sort }, decAvg)
 
+-- A `SUM` of a `DECIMAL(15,2)` column has 25 digits (`Measure.sumDigits`): its argument is
+-- marked as a decimal, so `overflow`'s scope at it is its type's (ruling 311).
+#guard letI := Boxes.Ambient.none;
+  let mj := "{\"measure\": {\"functionReference\": 1, \"arguments\": [{\"value\": \
+    {\"selection\": {\"directReference\": {\"structField\": {\"field\": 0}}, \
+    \"rootReference\": {}}}}]}}"
+  match Json.parse mj >>= parseMeasure [(1, "sum")] [.dec 15 2] [] with
+  | .ok (m, _) => m.sumDigits == some 25
+  | .error _ => false
+
 /-- An aggregate whose decimal `AVG`s (#27) are computed from their `SUM`
 (the measure `parseMeasure` gives for them) and a `COUNT` of the same values:
 a `DECIMAL(p + 4, s + 4)`, the quotient rounded half away from zero, as Spark
