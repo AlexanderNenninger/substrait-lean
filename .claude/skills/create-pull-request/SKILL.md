@@ -24,12 +24,12 @@ check is green. Nobody merges by hand.
 From the repository root, with the venv's poe (the tasks are in the root `pyproject.toml`, docs/development.md):
 
 ```bash
-python/.venv/bin/poe fmt
-python/.venv/bin/poe lint
-python/.venv/bin/poe typecheck
+.venv/bin/poe fmt
+.venv/bin/poe lint
+.venv/bin/poe typecheck
 ```
 
-Never use a plain `uv run`: after a `pyproject.toml` or `uv.lock` change it rebuilds the package, and the build hook starts a full `lake build` outside the capacity slots. poe runs its tasks in `python/.venv` directly, never through `uv run`.
+Never use a plain `uv run`: after a `pyproject.toml` or `uv.lock` change it rebuilds the package, and the build hook starts a full `lake build` outside the capacity slots. poe runs its tasks in the root `.venv` directly, never through `uv run`.
 
 - **Lean changes:** build with `lake build --wfail` through the drivers
   (`local-run --slots 2`) or on homelab, never bare on the laptop.

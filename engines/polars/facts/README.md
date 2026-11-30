@@ -10,7 +10,7 @@ them). They are the evidence `Profile.polars`
 profile](../../../docs/engine-profiles.md#polars-as-a-profile)) and its row of the
 realizability table are built from.
 
-Polars here is version 2.1.0, the version `python/uv.lock` pins: the Python
+Polars here is version 2.1.0, the version `uv.lock` pins: the Python
 package `polars` 2.1.0 and its Rust crates at tag
 [`py-2.1.0`](https://github.com/pola-rs/polars/tree/py-2.1.0) (commit
 `7f902bd3`). The facts' `engine_version` is `py-2.1.0`. What is probed is

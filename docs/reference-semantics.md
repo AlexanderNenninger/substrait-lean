@@ -627,7 +627,7 @@ parameter, as an unknown value of its type, is tracked in
 
 Each row is one option. "Core" is the set of behaviours the core allows;
 "Substrait" is what the extension YAMLs at `v0.106.0` (the
-`substrait-extensions` package `python/uv.lock` pins) list, none with a
+`substrait-extensions` package `uv.lock` pins) list, none with a
 default; "Reference" is the reference's choice; "DuckDB" is DuckDB
 2.0 under its default settings, with the fact that records it. The ids in
 the first column are the names the tables below use.

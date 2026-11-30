@@ -8,11 +8,8 @@
 /engines/duckdb/.lake
 /engines/substrait/.lake
 /float-bounds/.lake
-/python/.venv
-# A plain `uv run` at the root makes these for the root pyproject.toml, which
-# holds only the poe tasks; run uv with `--project python` (docs/development.md).
+# The uv workspace's environment (the root pyproject.toml).
 /.venv
-/uv.lock
 .hypothesis/
 .pytest_cache/
 __pycache__/

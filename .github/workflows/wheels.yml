@@ -14,6 +14,8 @@ on:
     tags: ["v*"]
   pull_request:
     paths:
+      # The uv workspace: its members' sources and the overrides.
+      - pyproject.toml
       - python/pyproject.toml
       - python/hatch_build.py
       - dbt/pyproject.toml
@@ -604,7 +606,7 @@ jobs:
           enable-cache: false
       - name: Build the image and check the template's pipelines in it
         run: |
-          # The dependencies at python/uv.lock's versions; sverify and its engines
+          # The dependencies at uv.lock's versions; sverify and its engines
           # come from this run's wheels.
           docker/constraints.sh
           wheel=$(ls docker/wheels/sverify-*.whl)

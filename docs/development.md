@@ -14,15 +14,20 @@ the repository:
 
 ```bash
 # skip: builds or tests the repository, which needs elan and takes minutes
-python/.venv/bin/poe doctor      # elan and Lean, uv and python/.venv, Java, the checker
+.venv/bin/poe doctor             # elan and Lean, uv and .venv, Java, the checker
 ```
 
-Each task runs in python/.venv and names the directory it runs in. A task
-never goes through `uv run`: after a change to `python/pyproject.toml` or
-`uv.lock`, `uv run` rebuilds the package, and the build hook starts a full
-`lake build`. `poe` from python/ finds the same tasks. To run uv yourself,
-pass `--project python` or work in `python/`: a plain `uv run` at the root
-makes a root `.venv` for a project that has none.
+The root is also a uv workspace: `python/`, `engines/duckdb`,
+`engines/polars`, `engines/spark` and `dbt/` share one `uv.lock` and one
+`.venv`, and each depends on the others as workspace members. `uv sync` at the
+root installs all five with their dev tools. `uv sync --project python`
+installs sverify and its dev group only, and removes the rest, as most CI
+jobs do; a `uv run` in `python/` adds what sverify needs and removes nothing.
+
+Each task runs in `.venv` and names the directory it runs in. A task never
+goes through `uv run`: after a change to a `pyproject.toml` or `uv.lock`,
+`uv run` rebuilds sverify, and its build hook starts a full `lake build`.
+`poe` from python/ finds the same tasks.
 
 Names are verb-object, grouped by their first word:
 
@@ -35,7 +40,7 @@ Names are verb-object, grouped by their first word:
 | `regen-*` | `regen-lowering`, `regen-lift`, `regen-trusted-base`, `regen-tables` | The lowering and lift searches cap Lean at 8 GB | Homelab (`homelab-run --detach`) |
 | `bench*` | `bench NAME`, `bench-lean`, `bench-checker`, `bench-memory` | Minutes to hours | Homelab, `--exclusive` |
 | `oracle-a`, `replay-*`, `fuzz-*` | `replay-spark`, `replay-ibis`, `replay-substrait`, `fuzz-queries`, `fuzz-duckdb` | Many checker calls, whose memory grows past the laptop's | CI or homelab |
-| `docs-*` | `docs-pages`, `docs-build`, `docs-preview` | Needs [Quarto](https://quarto.org) and `uv sync --project python --group docs` | Laptop |
+| `docs-*` | `docs-pages`, `docs-build`, `docs-preview` | Needs [Quarto](https://quarto.org) and `uv sync --group docs` | Laptop |
 | `release-*` | `release-set-version`, `release-pin-links`, `release-notebooks`, `release-wheel-notebooks`, `release-check-packages`, `release-check-wheel` | Seconds | The release branch ([the release skill](../.claude/skills/release-sverify/SKILL.md)) |
 | `qa` | `check-proofs`, `build-checker`, `lint`, `typecheck`, `test-golden`, `test-all`, `test-notebooks` in order | All of the above | Homelab (`qa-homelab BRANCH`) or CI |
 
@@ -62,7 +67,7 @@ directories. For development:
 
 | Path | Contents |
 |---|---|
-| `pyproject.toml` | The poe tasks, and the directories they read in `[tool.poe.env]` |
+| `pyproject.toml`, `uv.lock` | The uv workspace and its one lock; the poe tasks, and the directories they read in `[tool.poe.env]` |
 | `python/scripts/bench/` | The benchmarks (`poe bench NAME`) |
 | `python/scripts/lean/` | The lowering and lift regenerations, the Lean build budget (`lean-budget.json`, `lean_timings.py`) and the checker's speed guard |
 | `python/scripts/release/` | The version bump, the PyPI page's links, the notebooks' headers and the wheel checks |
@@ -155,7 +160,7 @@ uv run --project python python my_pipeline.py
 
 ## Troubleshooting
 
-- `poe: command not found`: call `python/.venv/bin/poe`, or install poe with
+- `poe: command not found`: call `.venv/bin/poe`, or install poe with
   `uv tool install poethepoet`.
 - `lake: command not found`: open a new terminal, or call `~/.elan/bin/lake`.
 - `no configuration file …lakefile`: run `lake` from the project root, where

@@ -70,7 +70,7 @@ cd "$work/python"
 # Each engine at the version `uv.lock` locks: the engine facts are probed at one version,
 # and an install without the lock would take the newest of its range (#2592).
 locked() {
-  awk -v n="\"$1\"" '$0 == "name = " n { getline; gsub(/[^0-9.]/, "", $3); print $3; exit }' "$here/uv.lock"
+  awk -v n="\"$1\"" '$0 == "name = " n { getline; gsub(/[^0-9.]/, "", $3); print $3; exit }' "$here/../uv.lock"
 }
 
 # The engine release canary (#2053) tests one engine release unpinned from the lock:

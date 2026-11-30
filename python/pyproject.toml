@@ -191,17 +191,6 @@ dev = [
 # The API reference site (`poe docs-build`): Great Docs, on Quarto (installed separately).
 docs = ["great-docs>=0.11.0"]
 
-[tool.uv.sources]
-# The engine packages of this checkout (#1189).
-sverify-polars = { path = "../engines/polars", editable = true }
-sverify-spark = { path = "../engines/spark", editable = true }
-sverify-duckdb = { path = "../engines/duckdb", editable = true }
-
-[tool.uv]
-# fakesnow 0.12 needs `sqlglot~=30.22.0`, so development and the main CI
-# run 30.22; the wheel's tests resolve the `<30.18` users get (#442).
-override-dependencies = ["sqlglot~=30.22.0"]
-
 [tool.pytest.ini_options]
 filterwarnings = ["ignore:The 'future.infer_string' option is deprecated"]
 # The engine packages' tests run in this session, with `tests/_suite.py`.

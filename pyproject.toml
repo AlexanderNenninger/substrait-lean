@@ -1,14 +1,31 @@
-# The developer tasks, run from anywhere in the repository: `poe` lists them,
-# `poe <task>` runs one (docs/development.md). This file holds only
-# `[tool.poe]`; the package metadata stays in python/pyproject.toml.
-#
-# Tasks run in python/.venv (`uv sync --project python` makes it) and never
-# through `uv run`: after a pyproject or lock change `uv run` rebuilds the
-# package, and its build hook's full `lake build` would start with no slot
-# (2026-11-20, load 160 on the laptop). Each task names its directory (`cwd`),
-# relative to this one; Lean tasks run here.
+# The uv workspace of sverify's packages, and the developer tasks. This file
+# has no `[project]`: each package's metadata stays in its own pyproject.toml.
+# `uv sync` here makes one .venv and keeps one uv.lock for all of them
+# (docs/development.md).
+[tool.uv.workspace]
+members = ["python", "engines/duckdb", "engines/polars", "engines/spark", "dbt"]
+
+# The packages of this checkout, for every member. sverify's build hook runs
+# `lake build`; `SVERIFY_PREBUILT_CHECKER` links a built checker instead.
+[tool.uv.sources]
+sverify = { workspace = true }
+sverify-duckdb = { workspace = true }
+sverify-polars = { workspace = true }
+sverify-spark = { workspace = true }
+
+[tool.uv]
+# fakesnow 0.12 needs `sqlglot~=30.22.0`, so development and the main CI
+# run 30.22; the wheel's tests resolve the `<30.18` users get (#442). uv reads
+# overrides from the workspace root only.
+override-dependencies = ["sqlglot~=30.22.0"]
+
+# The tasks: `poe` lists them, `poe <task>` runs one, from anywhere in the
+# repository. They run in .venv and never through `uv run`: after a pyproject
+# or lock change `uv run` rebuilds sverify, and its build hook's full `lake
+# build` would start with no slot (2026-11-20, load 160 on the laptop). Each
+# task names its directory (`cwd`), relative to this one; Lean tasks run here.
 [tool.poe]
-executor = { type = "virtualenv", location = "python/.venv" }
+executor = { type = "virtualenv", location = ".venv" }
 
 # The directories outside python/ that the Python tasks read, relative to
 # this one. A directory that moves changes here.
@@ -22,7 +39,7 @@ LINT_PATHS = ". ../${NOTEBOOKS} ../engines/polars ../engines/spark ../engines/du
 heading = "Setup and everything"
 
 [tool.poe.groups.setup.tasks.doctor]
-help = "Check the setup: elan and Lean against lean-toolchain, uv and python/.venv, Java for Spark, and whether the checker is current"
+help = "Check the setup: elan and Lean against lean-toolchain, uv and .venv, Java for Spark, and whether the checker is current"
 cmd = "python3 python/scripts/ci/doctor.py"
 # Runs before the venv exists, with the system Python.
 executor = { type = "simple" }
@@ -107,9 +124,9 @@ cwd = "python"
 help = "Type-check the Python code with pyrefly, sverify's and the engine packages'"
 sequence = [
     { cmd = "pyrefly check", cwd = "python" },
-    { cmd = "pyrefly check --python-interpreter-path ${POE_ROOT}/python/.venv/bin/python", cwd = "engines/polars" },
-    { cmd = "pyrefly check --python-interpreter-path ${POE_ROOT}/python/.venv/bin/python", cwd = "engines/spark" },
-    { cmd = "pyrefly check --python-interpreter-path ${POE_ROOT}/python/.venv/bin/python", cwd = "engines/duckdb" },
+    { cmd = "pyrefly check --python-interpreter-path ${POE_ROOT}/.venv/bin/python", cwd = "engines/polars" },
+    { cmd = "pyrefly check --python-interpreter-path ${POE_ROOT}/.venv/bin/python", cwd = "engines/spark" },
+    { cmd = "pyrefly check --python-interpreter-path ${POE_ROOT}/.venv/bin/python", cwd = "engines/duckdb" },
 ]
 default_item_type = "cmd"
 

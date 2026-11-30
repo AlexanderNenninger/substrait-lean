@@ -167,14 +167,16 @@ lake build                       # checks every proof and builds the substrait-c
 ```
 ```bash
 # skip: builds or tests the repository, which needs elan and takes minutes
-cd python && uv sync             # sverify with every extra, and the dev tools (pytest, hypothesis, …)
+uv sync                          # every package of the workspace, with its extras and dev tools, in .venv
 ```
 ```bash
 # skip: builds or tests the repository, which needs elan and takes minutes
-python/.venv/bin/poe doctor      # checks the setup: elan and Lean, uv and the venv, Java, the checker
+.venv/bin/poe doctor             # checks the setup: elan and Lean, uv and the venv, Java, the checker
 ```
 
-`uv sync` installs `sverify` in editable mode, with every extra. Its build hook runs
+The root is a uv workspace of `python/` (sverify), the engine packages in
+`engines/` and `dbt/`, with one `uv.lock` and one `.venv`. `uv sync` installs
+each of them in editable mode, `sverify` with every extra. sverify's build hook runs
 `lake build substrait-check` and links `sverify/_bin/substrait-check` to the
 result, so later `lake build`s take effect without reinstalling. To use a
 different binary, set `SVERIFY_CHECKER` to its path.

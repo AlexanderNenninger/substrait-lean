@@ -29,11 +29,14 @@ def tasks(poe):
     return found
 
 
-def test_root_holds_only_poe():
-    """No `[project]`: the package's metadata stays in python/pyproject.toml."""
+def test_root_is_a_virtual_workspace():
+    """No `[project]`: each package's metadata stays in its own pyproject.toml,
+    and every member's `pyproject.toml` exists."""
     config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     assert set(config) == {"tool"}
-    assert set(config["tool"]) == {"poe"}
+    assert set(config["tool"]) == {"poe", "uv"}
+    for member in config["tool"]["uv"]["workspace"]["members"]:
+        assert (ROOT / member / "pyproject.toml").is_file()
 
 
 def test_tasks_have_help_and_directories(poe, tasks):

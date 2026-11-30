@@ -3,7 +3,7 @@
 Each line says ok, warn or FAIL, and what to do about a failure. A failure
 stops `poe qa`; a warning only stops the tasks that need that piece (Java
 for the Spark tests, a current checker for the tests that run sverify). The
-script needs only the standard library, so it runs before python/.venv
+script needs only the standard library, so it runs before .venv
 exists:
 
     python3 python/scripts/ci/doctor.py
@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-VENV = ROOT / "python" / ".venv"
+VENV = ROOT / ".venv"
 #: What the tasks call from the venv (the root pyproject.toml).
 VENV_TOOLS = ("poe", "ruff", "pyrefly", "pytest")
 #: The Java versions Spark 4 runs on.
@@ -114,17 +114,17 @@ def checks() -> list[tuple[str, str, str]]:
         ok("uv", uv)
     python = VENV / "bin" / "python"
     if not python.exists():
-        fail("python/.venv", "missing: `uv sync --project python` (its build runs `lake build`)")
+        fail(".venv", "missing: `uv sync` at the root (its build of sverify runs `lake build`)")
     else:
         version = run(str(python), "--version") or "unknown"
         missing = [t for t in VENV_TOOLS if not (VENV / "bin" / t).exists()]
         if missing:
             tools = ", ".join(missing)
-            fail("python/.venv", f"{version}, without {tools}: `uv sync --project python`")
+            fail(".venv", f"{version}, without {tools}: `uv sync` at the root")
         else:
-            ok("python/.venv", version)
+            ok(".venv", version)
         if run(str(python), "-c", "import sverify") is None:
-            warn("sverify", "not installed in python/.venv: `uv sync --project python`")
+            warn("sverify", "not installed in .venv: `uv sync` at the root")
 
     # Java, for Spark
     java = run("java", "-version")
