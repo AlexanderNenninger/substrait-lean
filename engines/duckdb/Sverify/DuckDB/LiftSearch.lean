@@ -151,7 +151,7 @@ unsafe def evalDuckFnImpl (e : Lean.Expr) : TermElabM DuckFn := Meta.evalExpr Du
 /-- What the proofs evaluate both sides with (`LiftGen.liftTac`): DuckDB's meaning
 and the reference's, and the double codes' cases. -/
 def evLemmas : Array Name := #[``Substrait.Expr.evalP, ``List.getD_cons_zero, ``List.getD_cons_succ,
-    ``Outcome.ok_bind, ``DuckFn.eval, ``DuckFn.meaning, ``DuckFn.evalOwn, ``Semantics.profile,
+    ``Outcome.ok_bind, ``DuckFn.eval, ``DuckFn.excepted, ``DuckFn.meaning, ``DuckFn.evalOwn, ``Semantics.profile,
     ``DuckDBSQL.duck_fdiv_float, ``DuckDBSQL.duck_fmod_float, ``DuckDBSQL.duck_fadd_float,
     ``DuckDBSQL.duck_fsub_float, ``DuckDBSQL.duck_fmul_float, ``DuckDBSQL.duck_fpow_float,
     ``DuckDBSQL.duck_fmath_float, ``DuckDBSQL.duck_bin_null_l, ``DuckDBSQL.duck_bin_null_r,
@@ -189,7 +189,7 @@ def evLemmas : Array Name := #[``Substrait.Expr.evalP, ``List.getD_cons_zero, ``
 
 /-- What closes an entry whose two sides compute alike. -/
 def cheapLemmas : Array Name := #[``Substrait.Expr.evalP, ``List.getD_cons_zero, ``List.getD_cons_succ,
-    ``Outcome.ok_bind, ``DuckFn.eval, ``DuckFn.meaning, ``DuckFn.evalOwn, ``Semantics.profile,
+    ``Outcome.ok_bind, ``DuckFn.eval, ``DuckFn.excepted, ``DuckFn.meaning, ``DuckFn.evalOwn, ``Semantics.profile,
     ``LiftLemmas.ref_itof]
 
 /-- DuckDB's lemmas for `LiftGen.liftTac`. -/

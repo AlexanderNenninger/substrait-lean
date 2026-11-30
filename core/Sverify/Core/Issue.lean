@@ -197,10 +197,8 @@ def nanCase : BinFn → Int → Int → Bool
       (a == FloatCode.negInf && b == FloatCode.negInf)
   | .fmul, a, b => ((a == 0 || a == FloatCode.negZero) && isInfCode b) ||
       (isInfCode a && (b == 0 || b == FloatCode.negZero))
-  | .fdiv, a, b => isInfCode a && isInfCode b
-  -- IEEE division (D39) also creates a NaN at `0 / 0`, which raises (D37).
-  | .fdivIeee, a, b => (isInfCode a && isInfCode b) ||
-      (FloatCode.canon a == 0 && FloatCode.canon b == 0)
+  -- IEEE division's (D39) is `/`'s: `0 / 0` is a division by zero first (D76).
+  | .fdiv, a, b | .fdivIeee, a, b => isInfCode a && isInfCode b
   | .fmod, a, b => isInfCode a && b != FloatCode.nan && b != FloatCode.negNan
   | .fpow, a, b => decide (FloatCode.negInf < a) && decide (a < 0) &&
       decide (FloatCode.negInf < b) && decide (b < FloatCode.posInf) && FloatCode.floor b != b
@@ -246,34 +244,58 @@ def AggFn.nanCase : AggFn → List Value → Bool
 def nanIssue (f : BinFn) (a b : Int) : Option Issue := if nanCase f a b then some .domain else none
 
 omit [Boxes.Ambient] in
-/-- Where IEEE division's NaN case holds (`∞ / ∞`, `0 / 0`), IEEE division
-gives the NaN itself: an engine computing IEEE's `/` needs no option there. -/
+/-- Where IEEE division's NaN case holds (`∞ / ∞`), IEEE division gives the NaN
+itself: an engine computing IEEE's `/` needs no option there. -/
 theorem fdiv_of_nanCase_ieee {a b : Int} (h : nanCase .fdivIeee a b = true) :
     FloatCode.fdiv a b = FloatCode.nan := by
   have hP := FloatCode.posInf_eq; have hN := FloatCode.negInf_eq
   have hZ := FloatCode.negZero_eq'; have hY := FloatCode.negNan_eq'
   have hQ : FloatCode.nan = 2 * (FloatCode.maxMag : Int) + 5 := fp64.nan_eq
   have hinf : ∀ c, isInfCode c = FloatCode.isInfCode c := fun _ => rfl
-  simp only [nanCase, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, hinf] at h
+  simp only [nanCase, Bool.and_eq_true, hinf] at h
   unfold FloatCode.fdiv FloatCode.divI
   split
   · rfl
-  rcases h with ⟨ha, hb⟩ | ⟨ha, hb⟩
-  · simp [ha, hb]
-  · have zero : ∀ {c : Int}, FloatCode.canon c = 0 →
-        FloatCode.isZeroCode c = true ∧ FloatCode.isInfCode c = false := by
-      intro c hc
-      have hz : c = 0 ∨ c = FloatCode.negZero := by
-        rcases FloatCode.canon_cases c with ⟨h', _⟩ | ⟨_, h'⟩ | h'
-        · exact .inr h'
-        · omega
-        · exact .inl (h'.symm.trans hc)
-      simp only [FloatCode.isZeroCode, FloatCode.isInfCode, Bool.or_eq_true, beq_iff_eq,
-        Bool.or_eq_false_iff, beq_eq_false_iff_ne]
-      omega
-    obtain ⟨za, ia⟩ := zero ha
-    obtain ⟨zb, ib⟩ := zero hb
-    simp [za, zb, ia, ib]
+  simp [h.1, h.2]
+
+omit [Boxes.Ambient] in
+/-- IEEE division of a zero by a zero is the NaN, either zero's sign (the case
+`nanCase` no longer names, since a zero divisor raises first, D76). With
+`fdiv_of_nanCase_ieee` it states what that theorem stated before D76's part 2. -/
+theorem fdiv_zero_zero {a b : Int} (ha : FloatCode.canon a = 0) (hb : FloatCode.canon b = 0) :
+    FloatCode.fdiv a b = FloatCode.nan := by
+  have hP := FloatCode.posInf_eq; have hN := FloatCode.negInf_eq
+  have hZ := FloatCode.negZero_eq'; have hY := FloatCode.negNan_eq'
+  have hQ : FloatCode.nan = 2 * (FloatCode.maxMag : Int) + 5 := fp64.nan_eq
+  have zero : ∀ {c : Int}, FloatCode.canon c = 0 →
+      FloatCode.isZeroCode c = true ∧ FloatCode.isInfCode c = false := by
+    intro c hc
+    have hz : c = 0 ∨ c = FloatCode.negZero := by
+      rcases FloatCode.canon_cases c with ⟨h', _⟩ | ⟨_, h'⟩ | h'
+      · exact .inr h'
+      · omega
+      · exact .inl (h'.symm.trans hc)
+    simp only [FloatCode.isZeroCode, FloatCode.isInfCode, Bool.or_eq_true, beq_iff_eq,
+      Bool.or_eq_false_iff, beq_eq_false_iff_ne]
+    omega
+  unfold FloatCode.fdiv FloatCode.divI
+  split
+  · rfl
+  obtain ⟨za, ia⟩ := zero ha
+  obtain ⟨zb, ib⟩ := zero hb
+  simp [za, zb, ia, ib]
+
+omit [Boxes.Ambient] in
+/-- **IEEE division's NaN at `∞ / ∞` and at `0 / 0`**: the statement
+`fdiv_of_nanCase_ieee` had before D76's part 2, when `nanCase .fdivIeee` named
+`0 / 0` too, from it and `fdiv_zero_zero`. No case of it is lost. -/
+theorem fdiv_nan_of_inf_or_zero {a b : Int}
+    (h : (isInfCode a && isInfCode b) || (FloatCode.canon a == 0 && FloatCode.canon b == 0)) :
+    FloatCode.fdiv a b = FloatCode.nan := by
+  simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at h
+  rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · exact fdiv_of_nanCase_ieee (by simp [nanCase, h1, h2])
+  · exact fdiv_zero_zero h1 h2
 
 /-- `power(-∞, y)` for a finite `y` that is not an integer. IEEE 754 gives
 `+∞` for `y > 0` and `0` for `y < 0`; the tier-1 engines differ (D21). The
@@ -304,10 +326,10 @@ def BinFn.issue : BinFn → Value → Value → Option Issue
   -- A double divided by zero, `0.0` or `-0.0` (the one zero of `ONE_ZERO`,
   -- D31): Substrait's `on_division_by_zero` = ERROR. The parser writes the
   -- other options as a `CASE` around this (`Parse.divByZero`).
-  | .fdiv, .float a, .float b =>
+  -- IEEE division (D39) raises where `/` does: by a zero, whose `±∞` would
+  -- tell the two zeros apart (D76), and at `±∞ / ±∞` (D37).
+  | .fdiv, .float a, .float b | .fdivIeee, .float a, .float b =>
     if FloatCode.canon b = 0 then some .divByZero else nanIssue .fdiv a b
-  -- IEEE by a zero (D39); `±∞ / ±∞` and `0 / 0` create a NaN and raise (D37).
-  | .fdivIeee, .float a, .float b => nanIssue .fdivIeee a b
   | .fmod, .float a, .float b =>
     if FloatCode.canon b = 0 then some .divByZero else nanIssue .fmod a b
   | .fadd, .float a, .float b => nanIssue .fadd a b
@@ -339,9 +361,8 @@ def BinFn.makesInf : BinFn → Bool
 def BinFn.infIssue (f : BinFn) (v w : Value) : Option Issue :=
   match v, w, f.apply v w with
   | .float a, .float b, .float r =>
-    -- IEEE division by a zero is `±∞` by the option's choice (D39), not an overflow.
-    if f.makesInf && isFiniteCode (FloatCode.canon a) && isFiniteCode (FloatCode.canon b) && isInfCode r &&
-        !(f == .fdivIeee && FloatCode.canon b == 0) then
+    -- A division by a zero raises first (`issueAll`), IEEE's too (D76).
+    if f.makesInf && isFiniteCode (FloatCode.canon a) && isFiniteCode (FloatCode.canon b) && isInfCode r then
       some .infinite
     else none
   | _, _, _ => none

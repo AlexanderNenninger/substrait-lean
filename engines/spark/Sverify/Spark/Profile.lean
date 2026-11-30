@@ -15,7 +15,7 @@ Where Spark differs, by its facts:
 * `∞ - ∞`, `0 · ∞`, `∞ / ∞` and `fmod(±∞, y)` are NaN, where the reference
   raises (spark-double-arith, spark-double-divide, spark-double-modulus).
 * `/` by a zero raises `DIVIDE_BY_ZERO` under ANSI, also where a plan asks
-  for IEEE division (spark-double-divide).
+  for IEEE division (spark-double-divide), as the reference does (D76).
 * `power` is `StrictMath.pow`: a negative finite base to a finite power that
   is not an integer is NaN, `(-∞) ^ y` is `+∞` or `0` (spark-math-domain).
 * The elementary functions are NaN outside their domains (`sqrt(-1)`,
@@ -83,10 +83,9 @@ def sparkBin : BinFn → Value → Value → Option Outcome
   -- A zero divisor raises, as the reference's does.
   | .fdiv, .float a, .float b => if nanCase .fdiv a b then some (.ok (.float FloatCode.nan)) else none
   | .fmod, .float a, .float b => if nanCase .fmod a b then some (.ok (.float FloatCode.nan)) else none
-  -- No IEEE division: a zero divisor raises `DIVIDE_BY_ZERO`.
-  | .fdivIeee, .float a, .float b =>
-    if FloatCode.canon b = 0 then some (.error .divByZero)
-    else if nanCase .fdiv a b then some (.ok (.float FloatCode.nan)) else none
+  -- No IEEE division: a zero divisor raises `DIVIDE_BY_ZERO`, as the
+  -- reference's does (D76).
+  | .fdivIeee, .float a, .float b => if nanCase .fdiv a b then some (.ok (.float FloatCode.nan)) else none
   | .fpow, .float a, .float b => sparkPow a b
   -- Spark adds `0.0` to both arguments, so `-0.0` is `0.0` (spark-math-domain):
   -- `atan2(0, 0)` is `0`, and `atan2(-0.0, -1)` is `π` (`zero_sign`), as is

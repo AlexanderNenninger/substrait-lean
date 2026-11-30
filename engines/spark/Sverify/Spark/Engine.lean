@@ -102,15 +102,13 @@ theorem Profile.spark_withinOk : Profile.spark.WithinOk Profile.spark.table := b
         · cases hs
       case h_6 a b =>
         split at hs
-        · cases hs; cases h
-        · split at hs
-          · rename_i _ hn
-            -- `∞ / ∞`: IEEE division's own NaN.
-            have : nanCase .fdivIeee a b = true := by
-              simp only [nanCase, Bool.or_eq_true] at hn ⊢; exact .inl hn
-            cases hs; cases h
-            exact .inl (by simp only [BinFn.apply, fdiv_of_nanCase_ieee this])
-          · cases hs
+        · rename_i hn
+          -- `∞ / ∞`: IEEE division's own NaN.
+          have : nanCase .fdivIeee a b = true := by
+            simpa only [nanCase] using hn
+          cases hs; cases h
+          exact .inl (by simp only [BinFn.apply, fdiv_of_nanCase_ieee this])
+        · cases hs
       case h_7 a b =>
         simp only [sparkPow] at hs
         split at hs
@@ -380,17 +378,18 @@ def Spark.zeroReaders [Boxes.Ambient] : List (String × Nat) :=
       (Spark.refBin f y (.float FloatCode.negZero))
   un.map (reprStr ·, 0) ++ left.map (reprStr ·, 0) ++ right.map (reprStr ·, 1)
 
--- The one reader: IEEE division's divisor, until the ruling on IEEE division by a zero
--- (D76's second part, pending). `atan2` of a zero and `x ≤ 0` raises (D76), and `power`'s
--- zero base to a negative exponent is `±∞` from finite operands, an issue
--- (`BinFn.infIssue`). A `-0.0` that Spark gives as `+0.0` reaching the divisor gives the
--- result for the member picked, within the class (D47 rule 1, as amended).
+-- No reader under the reference: where a zero's member would decide, it raises (D76).
+-- `atan2` of a zero and `x ≤ 0` is a domain error, IEEE division by a zero a division by
+-- zero (U-2026-11-29-d76-division-nonzero), and `power`'s zero base to a negative exponent
+-- `±∞` from finite operands, an issue (`BinFn.infIssue`).
 #guard letI := Boxes.Ambient.none
-  Spark.zeroReaders == [("Substrait.BinFn.fdivIeee", 1)]
+  Spark.zeroReaders == []
 #guard letI := Boxes.Ambient.none
   (Profile.reference.bin .fatan2 (.float 0) (.float FloatCode.negZero) matches .error .domain) &&
     (Profile.reference.bin .fatan2 (.float 0) (.float 0) matches .error .domain) &&
     (Profile.reference.bin .fatan2 (.float FloatCode.negZero) (.float FloatCode.negOne) matches .error .domain) &&
-    (Profile.reference.bin .fatan2 (.float 0) (.float FloatCode.negInf) matches .error .domain)
+    (Profile.reference.bin .fatan2 (.float 0) (.float FloatCode.negInf) matches .error .domain) &&
+    (Profile.reference.bin .fdivIeee (.float FloatCode.one) (.float FloatCode.negZero) matches .error .divByZero) &&
+    (Profile.reference.bin .fdivIeee (.float FloatCode.one) (.float 0) matches .error .divByZero)
 
 end Substrait

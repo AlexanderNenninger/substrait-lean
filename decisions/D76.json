@@ -4,7 +4,7 @@
   "decided_by": "user",
   "scope": "reference-semantics",
   "status": "in-force",
-  "summary": "The reference raises where a zero's member would decide a function's result: atan2(y, x) where y is a zero and x is a zero or negative. IEEE division by a zero is the second part, pending a ruling. Engines' profiles state their own value there.",
+  "summary": "The reference raises where a zero's member would decide a function's result: atan2(y, x) where y is a zero and x is a zero or negative. IEEE division raises at a zero divisor, of either zero, under every semantics (U-2026-11-29-d76-division-nonzero). Engines' profiles state their own value there.",
   "issues": [
     2787
   ],
