@@ -41,7 +41,7 @@ if getattr(_meta, "PLUGIN_API", None) != 5:
     )
 
 from sverify import _duckdb, black_box
-from sverify._scan import Resident, _q
+from sverify._scan import Resident, Scan, _q
 from sverify._store import State, Store
 from sverify._unsupported import MIN_MOD_GUARD, RANGE_GUARD
 from sverify._weighted import WEIGHT, _same_rows
@@ -237,6 +237,10 @@ class DuckDBStore(Store[Any]):
 
     keep = True
     _db: duckdb.DuckDBPyConnection | None = None
+
+    def reads(self, scan: Scan, engine: object) -> bool:
+        return True
+
     _lock = threading.Lock()
 
     def _sql(self, sql: str, *, kind: str = "TABLE", reads: tuple[Resident, ...] = ()) -> Resident:

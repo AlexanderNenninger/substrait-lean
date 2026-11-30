@@ -1,6 +1,6 @@
 # The `sverify check` hook for pre-commit (#770 item 2). sverify (0.10.0 or
 # later) comes from the environment pre-commit runs in: `pip install sverify`
-# there first. The default `files` are the pipelines of templates/pipelines'
+# there first. The default `files` are the pipelines of docs/templates/pipelines'
 # layout, whose helper modules start with `_`; set `files` for another layout.
 - id: sverify-check
   name: sverify check

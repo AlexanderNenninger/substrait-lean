@@ -1,4 +1,4 @@
-"""Tests of the tour's transforms (`notebooks/`), written with sverify's pytest
+"""Tests of the tour's transforms (`docs/notebooks/`), written with sverify's pytest
 plugin: the tests a data engineer would keep next to these jobs.
 
 Each notebook runs once (`App.run`), and its transforms and schemas are
@@ -19,7 +19,7 @@ from hypothesis import given, settings
 
 from sverify.testing import assert_contract, assert_engines_agree, cases
 
-NOTEBOOKS = Path(__file__).resolve().parents[2] / "notebooks"
+NOTEBOOKS = Path(__file__).resolve().parents[2] / "docs" / "notebooks"
 
 #: `python/tests` copied out (the wheel's tests): there the notebooks are not here.
 pytestmark = pytest.mark.skipif(not NOTEBOOKS.is_dir(), reason="the notebooks are not here")

@@ -1,4 +1,4 @@
-"""The orchestrator examples in `templates/orchestrators/` run: the contract
+"""The orchestrator examples in `docs/templates/orchestrators/` run: the contract
 is proved, the transform applies to data, and a failing proof fails the
 orchestrator's step (#1485, #787)."""
 
@@ -14,7 +14,7 @@ from _repo import ROOT, needs_repo
 
 pytestmark = needs_repo
 
-TEMPLATES = ROOT / "templates" / "orchestrators"
+TEMPLATES = ROOT / "docs" / "templates" / "orchestrators"
 
 
 def _load(name: str):

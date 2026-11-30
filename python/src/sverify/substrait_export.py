@@ -10,7 +10,7 @@ conforming consumer of Substrait 0.106:
   call's options, at the reference's behaviour, so the consumer cannot
   choose differently (`overflow`, `rounding`, `on_division_by_zero`, …);
 - where Substrait has no option for a choice the proof uses (a spec gap,
-  `upstream/bugs/ST-*.json`), the gap is handled in one of three ways:
+  `docs/upstream/bugs/ST-*.json`), the gap is handled in one of three ways:
   the reference raises there, and the contract's preconditions rule those
   inputs out (`unexercised`); the plan is rewritten into well-specified
   Substrait (`shims`); or the consumer's result equals the reference's up
@@ -961,7 +961,7 @@ class _Typer:
         if base in FUNCTION_GAPS:
             raise ExportError(
                 f"{base} maps non-ASCII text by a rule Substrait leaves open "
-                f"({FUNCTION_GAPS[base]}, upstream/bugs/{FUNCTION_GAPS[base]}.json); {_TO_SQL}"
+                f"({FUNCTION_GAPS[base]}, docs/upstream/bugs/{FUNCTION_GAPS[base]}.json); {_TO_SQL}"
             )
         args: list[Ty | str] = []
         for a in f.get("arguments", []):
@@ -1395,7 +1395,7 @@ def _pin(report: Report, typer: _Typer, shims: Shims) -> Handling:
                 if ftod
                 else ""
             )
-            + (f" ({gap}, upstream/bugs/{gap}.json)" if gap else "")
+            + (f" ({gap}, docs/upstream/bugs/{gap}.json)" if gap else "")
             + (
                 "; no shim writes it for this plan: export with shims='annotate' to ship it "
                 "as an assumption"

@@ -112,9 +112,9 @@ without Lean.
 | Function (types) | Option | Reference | DuckDB | Fact |
 |---|---|---|---|---|
 | `+`, `-`, `*`, `sum`, `avg` (decimals) | result type | the YAML's; `SUM` `p + 10` digits, `AVG` a decimal | `*` capped at 18 digits while the operands fit 64 bits; `/` and `avg` a `DOUBLE`; `sum` `DECIMAL(38, s)`; compensated | [decimal-arith](duckdb-decimal-arith.json) |
-| casts, `round` (decimals) | `decimal_rescale` | `TIE_AWAY_FROM_ZERO` | native ([ST-8](../../../upstream/bugs/ST-8.json)) | decimal-arith |
+| casts, `round` (decimals) | `decimal_rescale` | `TIE_AWAY_FROM_ZERO` | native ([ST-8](../../../docs/upstream/bugs/ST-8.json)) | decimal-arith |
 | `equal`, grouping, `DISTINCT`, joins, set operations (`fp64`) | `nan_equality` | `NAN_IS_NAN` | native, NaN of either sign | [nan-equality](duckdb-nan-equality.json) |
-| `upper`, `lower` | `char_set` | `UTF8`, Rust's full mappings | simple mappings (`ß` → `ẞ`, no final sigma); guarded to ASCII ([ST-10](../../../upstream/bugs/ST-10.json)) | [case-mapping](duckdb-case-mapping.json) |
+| `upper`, `lower` | `char_set` | `UTF8`, Rust's full mappings | simple mappings (`ß` → `ẞ`, no final sigma); guarded to ASCII ([ST-10](../../../docs/upstream/bugs/ST-10.json)) | [case-mapping](duckdb-case-mapping.json) |
 | date and timestamp `±` | `date_range` | raise outside 0001 … 9999 | computes to DuckDB's own limits; guarded | [date-range](duckdb-date-range.json) |
 | `TIMESTAMPTZ` | time zones | outside the model | ICU in the session's `TimeZone` (the host's by default); a DST gap moves forward, an overlap takes standard time | [time-zones](duckdb-time-zones.json) |
 | `str_concat` | `null_handling` | `ACCEPT_NULLS` | `\|\|` native; `concat`, `concat_ws`, `greatest`, `least` skip NULLs, and the lift reads them so | [null-concat](duckdb-null-concat.json) |
@@ -127,8 +127,8 @@ without Lean.
 | windows | default frame, ranks | SQL's; NULLs by the key's direction | native, NULLs last both ways | [window-frame](duckdb-window-frame.json) |
 | sort | `clustered` | equal keys adjacent | no such SQL; `ORDER BY` | [clustered](duckdb-clustered.json) |
 | `UNION`, `INTERSECT`, `EXCEPT` (`ALL`) | set operations | bags; NULLs equal; `min(m, n)`, `max(m − n, 0)` | native | [set-operations](duckdb-set-operations.json) |
-| `ORDER BY`, grouping, `least`, `greatest` (`fp32`, `fp64`) | `zero_sign` | one zero | keeps `-0.0` and sorts the zeros as peers; `FLOAT` `least` and `greatest` return `+0.0` and the positive NaN ([DD-6](../../../upstream/bugs/DD-6.json)); the SQL normalizes `-0.0` to `0.0` | [R14](duckdb-R14.json) |
-| `CASE`, `COALESCE`, `AND`, `OR` | `evaluation_order` | `CASE` lazy, `AND` and `OR` on both operands | `CASE` and `COALESCE` lazy at run time, but a raising constant `WHEN` raises while planning ([DD-7](../../../upstream/bugs/DD-7.json), fixed in the nightly builds); `AND` and `OR` eager as a value, in order in a filter | [exec-short-circuit](duckdb-exec-short-circuit.json) |
+| `ORDER BY`, grouping, `least`, `greatest` (`fp32`, `fp64`) | `zero_sign` | one zero | keeps `-0.0` and sorts the zeros as peers; `FLOAT` `least` and `greatest` return `+0.0` and the positive NaN ([DD-6](../../../docs/upstream/bugs/DD-6.json)); the SQL normalizes `-0.0` to `0.0` | [R14](duckdb-R14.json) |
+| `CASE`, `COALESCE`, `AND`, `OR` | `evaluation_order` | `CASE` lazy, `AND` and `OR` on both operands | `CASE` and `COALESCE` lazy at run time, but a raising constant `WHEN` raises while planning ([DD-7](../../../docs/upstream/bugs/DD-7.json), fixed in the nightly builds); `AND` and `OR` eager as a value, in order in a filter | [exec-short-circuit](duckdb-exec-short-circuit.json) |
 | filters over joins | `evaluation_order` | conditions on the loose input | pushed into a join's input, where they raise even when the other input is empty | [exec-filter-pushdown](duckdb-exec-filter-pushdown.json) |
 | `TRY_CAST`, `TRY` | `try_variants` | `RETURN_NULL` for a double or an integer to an integer, other try-casts refused (#58); no `TRY` | `TRY_CAST` nulls conversion failures, except casts of extension types; `TRY` nulls invalid-input, out-of-range and conversion errors | [exec-try](duckdb-exec-try.json) |
 | decimals, strings, lists | `size_limits` | decimals to 38 digits; no length limit | decimals to 38 digits; a string over 2^32 − 1 bytes or a vector over 128 GB raises | [exec-size-limits](duckdb-exec-size-limits.json) |

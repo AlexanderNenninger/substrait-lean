@@ -53,7 +53,7 @@ docker run --rm --volume "$PWD:/work" sverify sverify check pipelines/orders.py
 ```
 
 The Wheels workflow builds it from each run's wheels and checks the
-[pipelines template](../templates/pipelines/README.md) in it (job `image`).
+[pipelines template](templates/pipelines/README.md) in it (job `image`).
 
 ## Nightly builds
 

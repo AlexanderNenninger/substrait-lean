@@ -4,7 +4,7 @@ could close, measured before any proposer API is built.
 Maintainer tooling (`sverify_dev`): not in the wheel, and not part of
 sverify's API. It measures, over the catalogue's queries
 (`catalogue/queries/`), the contract census (`catalogue/contracts.toml`) and
-the templates' contracted transforms (`templates/`):
+the templates' contracted transforms (`docs/templates/`):
 
 * obligations: what each `verify` leaves open or closes by inference,
   one row each, classified by theory (`theory`): a postcondition not
@@ -73,8 +73,8 @@ from sverify_dev import catalogue as cat
 
 REPO = cat.ROOT.parent
 TEMPLATES = [
-    REPO / "templates" / "pipelines" / "pipelines" / "gdp.py",
-    REPO / "templates" / "orchestrators" / "orders.py",
+    REPO / "docs" / "templates" / "pipelines" / "pipelines" / "gdp.py",
+    REPO / "docs" / "templates" / "orchestrators" / "orders.py",
 ]
 
 #: Theories, in the order the table lists them.

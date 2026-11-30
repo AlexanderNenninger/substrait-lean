@@ -18,8 +18,9 @@ brings:
   `installed_version`, `restore`, `checker`. A profile from outside has a
   Lean package that requires substrait-lean, proves its `Engine` sound, states
   its `EngineEntry`, checks it with `#check_engine_profiles` and builds a
-  checker over `builtinEntries ++ [its entry]` (`SubstraitCheckExamples/DummyEngine.lean`);
-  its plugin names that checker. With it installed, `verify(semantics=...)`
+  checker over `builtinEntries ++ [its entry]`
+  (`docs/templates/engine/SubstraitCheckExamples/DummyEngine.lean`); its plugin
+  names that checker. With it installed, `verify(semantics=...)`
   checks under the profile and `sverify.routes.choose` routes plans to the
   engine with their class. `$SVERIFY_CHECKER` still takes precedence over a
   plugin's checker.
