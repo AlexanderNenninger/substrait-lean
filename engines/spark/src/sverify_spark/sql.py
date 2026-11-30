@@ -6,10 +6,12 @@ no JVM: this module imports no `pyspark`.
 A query means what Spark 4.3 computes under every setting of the Spark
 profile (`SETTINGS`), ANSI mode among them (D73). The lift reads a construct
 only where a Spark fact states what Spark computes for it (`RULES`, ruling
-288 H1), over integers, booleans and strings (`VALUES`); everything else is
-refused, naming #866, and so is every construct DuckDB's lift reads from its
-generated Lean table (H5: Spark has none yet). The hand rules are tested
-Python: their outside evidence is the replay of Spark's golden files (#2615).
+288 H1), over integers, booleans and strings (`values`); everything else is
+refused, naming #866. Doubles it reads in arithmetic only, through Spark's
+generated Lean table (`substrait-check --lift-table`, semantics `"spark"`):
+each entry is proved to mean what `Profile.spark` computes (`SparkFn` in
+`engines/spark/Sverify/Spark/SQL.lean`). The hand rules are tested Python:
+their outside evidence is the replay of Spark's golden files (#2615).
 """
 
 from __future__ import annotations
@@ -94,13 +96,17 @@ RULES: Mapping[str, str] = {
     "Case": "spark-exec-evaluation-order",
     "If": "spark-exec-evaluation-order",
     "Coalesce": "spark-implicit-casts",
-    # Integers
+    # Integers; of doubles, the generated table's (spark-double-arith,
+    # spark-double-modulus)
     "Add": "spark-int-arith",
     "Sub": "spark-int-arith",
     "Mul": "spark-int-arith",
     "Neg": "spark-int-arith",
     "Mod": "spark-int-modulus",
     "Abs": "spark-int-abs",
+    # The generated table's `/` of integers (spark-int-divide) or doubles
+    # (spark-double-divide)
+    "Div": "spark-int-divide",
     # Strings
     "DPipe": "spark-concat",
     # Aggregates
@@ -148,6 +154,27 @@ def _count_of_nothing(tree: Any) -> Any:
     return tree
 
 
+#: Spark's one level of comparisons, left to right (sql-ref-operators.md),
+#: that SQLGlot reads as two: equality below order (SG-18).
+_EQUALITY = (sge.EQ, sge.NEQ)
+_ORDER = (sge.LT, sge.LTE, sge.GT, sge.GTE)
+
+
+def _comparison_chain(tree: Any) -> Any:
+    """Refuse `a = b < c` and `a <> b < c`: Spark reads them left to right,
+    `(a = b) < c`, where SQLGlot reads `a = (b < c)` (SG-18). `a < b = c` both
+    read as `(a < b) = c`, and parentheses decide it either way."""
+    for node in tree.find_all(*_EQUALITY):
+        if isinstance(node.expression, _ORDER):
+            raise SqlUnsupported(
+                f"{node.sql('spark')} chains = or <> with an order comparison, which Spark "
+                "reads left to right and SQLGlot does not (SG-18)",
+                hint="put the comparison you mean first in parentheses",
+                construct="COMPARISON",
+            )
+    return tree
+
+
 #: Tokens that end an operand: a `+` after any other is a unary plus.
 _OPERAND_ENDS = frozenset(
     {"NUMBER", "STRING", "VAR", "IDENTIFIER", "R_PAREN", "R_BRACKET", "NULL", "TRUE", "FALSE"}
@@ -174,18 +201,38 @@ def _check_unary_plus(query: str, tokens: Sequence[Any]) -> None:
         prev = t
 
 
-def values(t: Any) -> bool:
-    """The types the lift reads Spark's SQL over: `INT`, `BIGINT`, booleans
-    and strings (and NULL). A narrower integer is refused: the lift types an
-    integer literal beside one as DuckDB does (`TINYINT + 100` overflows at
-    127), where Spark widens the literal (spark-literal-types)."""
+def _plain(t: Any) -> bool:
+    """`INT`, `BIGINT`, booleans and strings (and NULL). A narrower integer is
+    refused: the lift types an integer literal beside one as DuckDB does
+    (`TINYINT + 100` overflows at 127), where Spark widens the literal
+    (spark-literal-types)."""
     return t.is_int32() or t.is_int64() or t.is_boolean() or t.is_string() or t.is_null()
+
+
+#: The constructs that read or give a `DOUBLE`: the generated table's
+#: arithmetic, a double literal (`1e0`, spark-literal-types) and a column.
+#: The others wait: the comparisons and the keys of `GROUP BY`, `DISTINCT`,
+#: the set operations and joins for facts that state Spark's NaN and `-0.0`
+#: there (spark-nan-equality, spark-zero-order), the elementary functions,
+#: `power`, the casts and the choices for the next slice of #866.
+DOUBLES = frozenset({"Column", "Paren", "Alias", "Literal", "Add", "Sub", "Mul", "Div", "Mod"})
+
+
+def values(construct: str, operands: Sequence[Any], result: Any) -> bool:
+    """The signatures the lift reads Spark's SQL at: values of plain types
+    (`_plain`), and doubles in the constructs of `DOUBLES` only."""
+    if any(t.is_float64() for t in [*operands, result]):
+        return construct in DOUBLES
+    return _plain(result)
 
 
 def coerces(source: Any, target: Any) -> bool:
     """The conversions Spark makes where the text says none that the lift
-    reads: an `INT` to a `BIGINT` (spark-implicit-casts)."""
-    return source.is_int32() and target.is_int64()
+    reads: an `INT` to a `BIGINT`, and an integer to a `DOUBLE`, by type
+    precedence (spark-implicit-casts), to the nearest double
+    (spark-bigint-to-double)."""
+    widens = source.is_int32() and target.is_int64()
+    return widens or (source.is_integer() and target.is_float64())
 
 
 def orders(t: Any) -> bool:
@@ -207,6 +254,7 @@ def spark_sql() -> Surface:
         types=PySparkType,
         catalog="spark_catalog",
         db="default",
+        generated={"spark": "spark"},
         rules=RULES,
         syntax=SYNTAX,
         values=values,
@@ -214,7 +262,7 @@ def spark_sql() -> Surface:
         orders=orders,
         case_sensitive=True,
         loose=LOOSE,
-        rewrites=(_count_of_nothing,),
+        rewrites=(_count_of_nothing, _comparison_chain),
         checks=(_check_unary_plus,),
     )
 

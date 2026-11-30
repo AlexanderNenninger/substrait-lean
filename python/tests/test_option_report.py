@@ -84,16 +84,18 @@ def depends_of(report: dict) -> list[dict]:
 
 
 def test_f2_double_arithmetic_is_rechecked_from_duckdb_to_polars(tmp_path):
-    """F2: arithmetic that may reach ±∞, under DuckDB's profile: DuckDB's
-    `zero_sign` is `ONE_ZERO` and Polars's `IEEE`, so the proof does not
-    transfer and Polars proves the plan again."""
+    """F2: arithmetic that may reach ±∞. DuckDB and Polars both give IEEE's ±∞ and
+    NaN and a member of the zero class (`zero_sign` `ONE_ZERO`, ruling 301), so a
+    proof under DuckDB's profile transfers to Polars; under the reference's, which
+    raises at ±∞, it does not, and Polars proves the plan again."""
     r = dependencies(lift("SELECT b * b + b AS y FROM t", STRINGS).plan, tmp_path)
     met = {o["option"] for o in r["options"]}
     assert {"float_overflow", "nan_creation", "zero_sign", "rounding"} <= met
-    assert r["transfer"]["duckdb"]["polars"] is False
+    assert r["transfer"]["duckdb"]["polars"] is True
     assert r["transfer"]["reference"]["polars"] is False
-    out = transfer({"from": "duckdb", "to": "polars", "depends": depends_of(r)})
+    out = transfer({"from": "reference", "to": "polars", "depends": depends_of(r)})
     assert out["ok"] is False and out["failures"]
+    assert transfer({"from": "duckdb", "to": "polars", "depends": depends_of(r)})["ok"] is True
 
 
 def test_f3_default_null_order_does_not_transfer(tmp_path):
@@ -165,7 +167,8 @@ def test_options_rows_for_python():
             if r["choice"]["kind"] != "loose":
                 assert {"class", "q", "shim", "facts"} <= set(r), (engine, r)
     zero = {(r["group"], r["option"]): r for r in tables["choices"]["polars"]}[(None, "zero_sign")]
-    assert (zero["class"], zero["q"]) == ("refines_up_to", {"zeros": "canon"})
+    # A zero result is a member of the zero class, as the reference's (ruling 301).
+    assert (zero["class"], zero["q"]) == ("refines", {})
 
 
 def test_contract_reports_its_dependencies(tmp_path):
@@ -256,17 +259,18 @@ def test_rerun_variation():
     for row in (
         polars[(None, "tie_pick")],
         duck[(None, "overflow")],
-        polars[("fp.arith", "zero_sign")],
-        # One zero on every run, after the shim the lowering always writes (ruling 291,
-        # `docs/trusted-base.md`).
-        polars[("agg.order", "zero_sign")],
     ):
         assert row["rerun"] == {} and row["deterministic"] is True, row
         assert row["rerun_evidence"] == "tested" and row["rerun_facts"], row
+    # Polars's zero from a literal kernel or `min`/`max` is a member of the class on every
+    # run, and the member may change (ruling 301); division, negation and `power` are fixed.
+    for g in ("fp.arith", "agg.order"):
+        row = polars[(g, "zero_sign")]
+        assert row["rerun"] == {"zeros": "canon"} and row["rerun_facts"], row
+    assert polars[(None, "zero_sign")]["rerun"] == {}
     # Not known: no rerun at all.
     assert "rerun" not in polars[(None, "nan_kind")]
-    # DuckDB's zero in a `MIN`, `MAX` or key depends on row order, so the writer
-    # prints the class's canonical value (`Dialect.zero_rep`): a rerun is exact.
+    # DuckDB's arithmetic is IEEE's per row: a rerun is exact.
     z = duck[(None, "zero_sign")]
     assert z["rerun"] == {} and z["deterministic"] is True
     assert z["rerun_evidence"] == "probe" and z["rerun_facts"], z

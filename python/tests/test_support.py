@@ -163,3 +163,13 @@ def test_the_first_refusal_in_plan_order_is_reported(first: str, second: str) ->
     label = re.escape(_support._LABELS.get(first, first))
     with pytest.raises(Unsupported, match=f"^{label} runs on duckdb only"):
         _support.check(two_calls(first, second), "spark", Unsupported)
+
+
+@pytest.mark.parametrize("name", ["arg_min", "arg_max"])
+def test_argmin_and_argmax_run_where_their_written_first_does(name: str) -> None:
+    """`arg_min`/`arg_max` reach the writers as an ordered `first`, which DuckDB,
+    Polars and Spark run (#2540): the gate reads the plan before Lean writes it."""
+    for engine in ("duckdb", "polars", "spark"):
+        _support.check(plan(name, "measure"), engine, Unsupported)
+    with pytest.raises(Unsupported, match="runs on duckdb, polars and spark only"):
+        _support.check(plan(name, "measure"), "snowflake", Unsupported)

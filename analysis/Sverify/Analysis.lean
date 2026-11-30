@@ -54,6 +54,8 @@ import Sverify.Analysis.WSet
 import Sverify.Analysis.Weighted
 import Sverify.Analysis.Zone
 import Sverify.Analysis.Contracts.Approx
+import Sverify.Analysis.ApproxIssues
+import Sverify.Analysis.ApproxGuards
 
 /-! The analysis (#1189, step 3b): what `verify` proves of a plan under the
 core, engine-free. It imports only the core, which the standalone build of

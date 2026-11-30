@@ -1,0 +1,17 @@
+{
+  "id": "F319",
+  "date": "2026-11-30",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "The continuous-quantile correction (#2863) takes R2 for 1.0, covered by D77's named-renderings clause: trusted-base names the neighbour selection as trusted and the value as proved (Shim.quant_diff_guard); its row stops calling QUANTILE_CONT native; a differential test per engine covers the edge classes (Q1-Q4). F3, S5, S6 and P9 stay R1.",
+  "issues": [
+    2824,
+    2863
+  ],
+  "amends": [
+    "F312"
+  ],
+  "source": "fable-ruling-319-quantile-cont-r2.md",
+  "note": "A core rank aggregate (option a) would be new semantics with a D-number; it comes back to the advisor after 1.0, only if wanted."
+}

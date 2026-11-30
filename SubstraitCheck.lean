@@ -367,10 +367,14 @@ def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String
   -- is never absorbed (ruling 289 N2): it fails closed.
   let basis (g : String) (o : String) : Option String := a.readBasis u g o
   let ok := reads.all fun (g, o, _) => (basis g o).isSome
-  let rows := reads.map fun (g, o, ps) => Json.mkObj [("group", toJson g), ("option", toJson o),
+  -- An option whose scope is every call, which the table opens (ruling 295 W), is any
+  -- value at the group's every call: never absorbed, and labelled (ruling 315 P3).
+  let anyValue := u.anyValueReads
+  let rows := reads.map fun (g, o, ps) => Json.mkObj ([("group", toJson g), ("option", toJson o),
       ("preferences", toJson ps), (name, toJson (u.allows g o ps)),
       ("reference", toJson (Profile.reference.table.allows g o ps)),
-      ("basis", match basis g o with | some b => toJson b | none => Json.null)]
+      ("basis", match basis g o with | some b => toJson b | none => Json.null)] ++
+      if anyValue.contains (g, o) then [("open_scope", toJson openScopeLabel)] else [])
   let mark (k : String) (also : Bool) : Json :=
     match report.getObjValAs? (Array Json) k with
     | .ok xs => Json.arr (xs.map fun x =>
@@ -801,8 +805,8 @@ def commands (entries : List EngineEntry) : List (Flag (Unit → IO UInt32)) :=
        |>.setObjVal! "polars_round_digits" (Lean.toJson Polars.roundDigitsMax)).compress ++ "\n",
    prints "--lowering-cache" .tables "a new LoweringCache.lean from this build's coverage (#242)"
      fun _ => loweringCacheSource,
-   prints "--lift-table" .tables "what each DuckDB SQL function lifts to, as JSON (#268)" fun _ =>
-     Lift.tableJson.pretty ++ "\n",
+   prints "--lift-table" .tables "what each DuckDB and Spark SQL function lifts to, as JSON (#268, #866)"
+     fun _ => (liftTableJson (Lift.rows ++ SparkLift.rows)).pretty ++ "\n",
    prints "--lift-cache" .tables "a new LiftCache.lean from this build's tables (#268)" fun _ =>
      Lift.cacheSource,
    prints "--black-boxes" .tables "the black boxes and their laws, as JSON (#325)" fun _ =>

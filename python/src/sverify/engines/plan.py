@@ -17,22 +17,60 @@ in a minor release (`docs/stability.md`).
 
 from __future__ import annotations
 
-import functools
 import json
-from typing import Any
+from collections.abc import Sequence
+from typing import Any, Literal
 
 from sverify.engine import sorts_stated, stated_plan, substrait_json, written_plan
 from sverify.incremental import delta_plans
 from sverify.sql.core import to_sql as _to_sql
 
 
-@functools.wraps(_to_sql)
-def to_sql(plan: dict | str, dialect: Any, **kwargs: Any) -> str:
+def to_sql(
+    plan: dict | str,
+    dialect: Any,
+    *,
+    deterministic: bool = False,
+    finite: bool = True,
+    rows: Literal["sequence", "multiset"] | None = None,
+    asof: Sequence[dict] = (),
+) -> str:
+    """SQL for a plan in sverify's internal form, with the semantics
+    `Rel.eval` gives it, every run-time check written.
+
+    The SQL leaves no check out: a plan runs without its checks only inside
+    `Report.run`, which checks the preconditions on the same data first
+    (ruling 322).
+
+    Args:
+        plan: A Substrait JSON plan, as a string or parsed (`json.loads`),
+            such as a node's `internal_plan` or `written_plan`'s output.
+        dialect: The engine to write SQL for, by name (`"duckdb"`,
+            `"snowflake"`, `"spark"`), or its `Dialect`.
+        deterministic: Promise that windows have no ties on their PARTITION
+            BY and ORDER BY columns (`Report.deterministic`). Default: False.
+        finite: Write the check that finite doubles do not overflow to
+            `±∞`, the reference's precondition (#575). Default: True; False
+            for a plan verified with `semantics="duckdb"`.
+        rows: `"multiset"` leaves the order of rows open where the reference
+            does; `"sequence"` writes the reference's order. Default: what the
+            engine's runner writes.
+        asof: The plan's as-of join sites, as a contract report gives them.
+            Default: none.
+
+    Returns:
+        One SQL query in the dialect, reading the plan's tables by their
+        names.
+
+    Raises:
+        sverify.errors.UnsupportedError: The plan is outside the model, or
+            the dialect cannot express it.
+    """
     # Every sort key states its NULL placement before the writer sees it
     # (`stated_plan`, ruling 289 O1); a plan that does already costs no checker call.
     if not sorts_stated(json.loads(plan) if isinstance(plan, str) else plan):
         plan = stated_plan(plan if isinstance(plan, str) else json.dumps(plan))
-    return _to_sql(plan, dialect, **kwargs)
+    return _to_sql(plan, dialect, deterministic=deterministic, finite=finite, rows=rows, asof=asof)
 
 
 __all__ = ["delta_plans", "substrait_json", "to_sql", "written_plan"]

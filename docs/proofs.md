@@ -253,6 +253,8 @@ as the guard. Engines-common and the modules below import it as
 | `Contracts/Plan.lean` | Abstract plan evaluation: `Rel.maxRows`, `Rel.aeval` and its one pass, `Rel.lane` |
 | `Contracts/Sound.lean` | `Rel.aeval_sound`, `contract_sound` |
 | `Contracts/Approx.lean` | The analysis over an engine's approximate choices (`approx := true`): `ProfileTable.Approx`, `Rel.aeval_sound_approx` over `AllowedI` |
+| `ApproxIssues.lean` | The issues on an engine's approximate results: `Rel.HasIssueAllI` (an approximate `SUM`'s `±∞`, `Measure.MakesInfI`), `Rel.mayIssuesA_sound`; `Rel.mayIssuesA_false` |
+| `ApproxGuards.lean` | Guard elimination over an engine's approximate results: `Rel.looseSubI` (no `DISTINCT`), `Rel.AllowedI.evalI`, `Rel.AllowedI.guardFree` |
 | `Safety.lean` | Runtime errors and overflow; `Rel.mayIssues_sound`, and `Rel.mayIssues_sound_all` on every order |
 | `AssumedCheck.lean` | The check of the assumed issues as a plan whose one row is the verdict (`assumedCheck`, #2018): `Expr.assumedFlag` mirrors `Expr.issues`, `Rel.assumedSites` mirrors `Rel.HasIssue`; no theorem yet |
 | `FiniteSum.lean` | A finite double sum has finite addends, for the summation orders with a shape (`SumOrder.isFinCode`: `ANY`, `PAIRWISE`, `SEQUENTIAL`, `EXACT`); the writer's two-stage `SUM` and `AVG` reads it (ruling 212) |
@@ -311,23 +313,25 @@ the guard. The modules below it import it as
 |---|---|
 | `Engine.lean` | The Engine object (#900): an engine's profile, table, observation rows, translation and functions, with the proof that the table allows them; `Profile.okImpl`, `AllowedE`, `Engine.reference`, the per-plan `Refines` certificate |
 | `Entry.lean` | The checker's registry entry for an engine (#1443): the `Engine`, its side condition and its `Engine.Sound` proof as a term, written by `engine_entry%` with the names of the theorem and of the side condition, and the tables derived from it |
-| `Lowering.lean` | Lowerings: tables of proved templates per engine profile; `round` and `ceil` without IEEE's `-0.0` (`Lowering.zeroTemplate_float`), for any profile |
+| `Lowering.lean` | Lowerings: tables of proved templates per engine profile |
 | `LoweringHint.lean` | The hints that tell the lowering search which template to try first |
 | `LoweringSearch.lean` | `generate_lowering`, the lowering search |
 | `LiftHint.lean` | `LiftHint`: a hint that tells a surface's lift search which template to try first |
 | `LiftLemmas.lean` | What the reference gives for the functions a SQL lift reads, and the double codes' cases: the lemmas every surface's lift proofs rewrite with (#866) |
-| `LiftSearch.lean` | The lift search for any SQL surface (#866): `LiftSurface`, its entries and table, the proof tactic, and the generated modules' writer (`LiftGen`) |
+| `LiftSearch.lean` | The lift search for any SQL surface (#866): `LiftSurface`, its entries and table, their `--lift-table` rows (`Table.rows`, `liftTableJson`), the proof tactic, and the generated modules' writer (`LiftGen`) |
 | `LoweringExport.lean` | A generated lowering's table as JSON (`substrait-check --lowering-table`), for every engine's table interpreter |
 | `LoweringRaises.lean` | A lowered plan raises only where the reference may (`Lowering.lowerRel_raises`, and `Lowering.lowerRel?_raises` for a partial table) |
 | `LoweringBounds.lean` | A one-sided entry is exact where the inputs' descriptions bound its operands (`Rel.ExactOnAB`, `Lowering.lowerRel?_raises_bounds`, ruling 296) |
 | `LoweringGuards.lean` | The template guards no engine owns (NaN of IEEE operations, a zero divisor, an elementary function's domain), for every engine's hand-written schemas (#271) |
 | `Generated.lean` | The `check_generated` switch for the generated modules |
-| `Shims.lean` | The shims more than one engine writes the same way (`one_zero`, `null_order`, `sum_empty_null`, `avg_trunc`, `makes_infinite`), proved once |
+| `Shims.lean` | The shims more than one engine writes the same way (`null_order`, `sum_empty_null`, `avg_trunc`, `makes_infinite`), proved once |
 | `Rewrite.lean` | Running a rewritten plan (#1787): the engine's run of a refinement is allowed for the plan as written, contracts verified on the plan as written hold on it, and `Engine.runPlan` falls back to the plan as written |
 | `Sound.lean` | What an engine's model is sound for (`Engine.Sound`), guard elimination's side condition, and verified contracts on an engine (#900) |
 | `Tables.lean` | The table machinery: the observation rows' constructors and evidence, what reruns give (`withReruns`), `EngineProfile` (the tables the checker reports per profile) and its checks, and the JSON a table is reported in |
 | `Transfer.lean` | The options a plan meets, and transfer between profiles |
-| `AggShims.lean` | Aggregate shims on the plan (#2539 B2): where an engine's table opens `empty_group_aggregates`, a `SUM` or `AVG`, grouped or over a window's frame, gets its `COUNT` beside it and is read as NULL where that is 0; on a well-formed plan, the rewritten plan allows only what the table with the reference's behaviour there allows for the plan (`Rel.AllowedI.aggShims`, with `Rel.AllowedI.arity` in `AllowedP.lean`) |
+| `AggShims.lean` | Aggregate shims on the plan (#2539 B2): the kinds the checker writes (`aggShimKinds`, one line each), and their soundness, the rewritten plan allowing only what the engine's table with the reference's behaviour at the kinds' options allows for the plan (`Rel.AllowedI.aggShims`) |
+| `AggShims/Kind.lean` | An aggregate shim kind (`AggShimKind`: helper measures, a guard and its soundness for one measure) and the rewrite over any list of kinds, proved once for covered, well-formed plans (`Rel.AllowedI.aggShimsWith`, with `Rel.AllowedI.arity` in `AllowedP.lean`) |
+| `AggShims/Empty.lean` | The `empty_group_aggregates` kind: where an engine's table opens it, a `SUM` or `AVG`, grouped or over a window's frame, gets its `COUNT` beside it and is read as NULL where that is 0 (`AggShimKind.empty`) |
 | `ProfileReport.lean` | The engine's own report (#2545): where every option a plan reads is transferred or unreached (`Rel.HitsAll`), the engine's table allows only reference results (`Rel.allowed_of_unreached`) |
 | `ProfileReportCases.lean` | Which options a plan leaves unreached: issue options where the issue analysis reports none, double options without doubles, empty groups where none is empty; the checker's decision (`Rel.allowed_of_basis`), `contract_sound_profile` and `keys_sound_profile` |
 | `RelShims.lean` | Relational shims on the plan (#2539): on an engine that keeps a key's stated placement (`ProfileTable.HonoursNulls`), the plan with its sorts written allows only what the engine's table with the reference's sort choices allows for the plan (`Rel.AllowedI.writeSorts`) |
@@ -404,6 +408,7 @@ and CI runs that build as the guard. The modules below import it as
 | `Spark/SQL.lean` | What Spark's SQL functions mean (`SparkFn.meaning` under `Profile.spark`), each citing its fact, for the lift (#866) |
 | `Spark/LiftCache.lean` | Spark's lift hints, seeded where the search does not reach |
 | `Spark/LiftSearch.lean` | `generate_spark_lift`: Spark's surface for the lift search (`sparkSurface`), its proofs' simp sets and tactics |
+| `Spark/Lift.lean` | The Spark lift's table export |
 | `Spark/Lift/*.lean` | The Spark lift's entries, one module per area, and its table (generated) |
 | `Spark/Engine.lean` | `Engine.spark`, which lowers through Spark's table, its functions within Spark's table, `Rel.spark_sound`, `Rel.spark_sound_or_raises` and `Engine.spark_sound` under `Engine.SparkSide` |
 

@@ -165,7 +165,8 @@ Lean's reference profile, and DuckDB is the default oracle.
   proof: the template with all its guards has the reference's outcome. DuckDB's
   generated guards are proved exact (`duckdbOn.guardsFor_none`, in
   `engines/duckdb/Sverify/DuckDB/LoweringOn/Guards.lean`), so its SQL without guards
-  (`to_sql(guards=False)`) is `Rel.duckdb_guardFree_sound`. The
+  (the writer's `guards=False`, which only `Report.run` passes) is
+  `Rel.duckdb_guardFree_sound`. The
   search is the same for every engine; an engine's hand-written schemas are an
   argument of `generate_lowering` (DuckDB's in
   `engines/duckdb/Sverify/DuckDB/LoweringSchemas.lean`). Equality saturation (lean-egg) was
@@ -184,7 +185,7 @@ Lean's reference profile, and DuckDB is the default oracle.
   two guards with constants, reads each with the parser itself, tests it on
   samples and proves the first that agrees, for every argument of the
   function's types. `substrait-check --lift-table` prints the table as JSON
-  (golden: `tests/lowering/duckdb-lift.expected`) for `sverify.sql_lift` to
+  (golden: `tests/lowering/lift.expected`) for `sverify.sql_lift` to
   read. A DuckDB function without an entry fails the build, unless the spec
   refuses it with a reason (`DuckFn.refused`). The search keeps a cache,
   `engines/duckdb/Sverify/DuckDB/LiftCache.lean` (`substrait-check --lift-cache`), of the
@@ -311,7 +312,7 @@ part, as `Profile.duckdb` is for DuckDB):
 
 - the value shims: `sum_empty_null` NULL for no values, `avg_int_declared` the
   reference's truncated mean (which its clamp leaves), `round_half_away`
-  `roundMag`, `one_zero` `canon` on the float codes, `null_order` the
+  `roundMag`, `null_order` the
   key order `sortLe`, and `tie_order` `List.mergeSort` (any stable sort of a
   total preorder is it);
 - the guards, each flagging exactly the rows or groups where the reference's
@@ -370,6 +371,13 @@ with no option open repeats a portable failure: `ensures=[_.odd >= 0]` of
 `x % 2` under `semantics="spark"` gives `under spark's own profile: not
 proved`, because the reference's `%` truncates, and the report's
 counterexample, `x = -1`, is the reference's.
+
+Where the engine's table also opens such an option at a function group, the
+engine's model allows any value at every call of the group (the checker's
+`--realizability` lists these pairs per engine as `any_value`). The line then
+adds that the call is proved for the lowered run, which takes the reference's
+translation, and is any value under the engine's own profile: Polars's
+`x / 3.0` at `rounding` is one.
 
 The rest of the report, and every run, rest on the portable route until the
 engine runs its own semantics natively. A plan proved under the engine's
@@ -474,7 +482,7 @@ What is proved
   the order of the rows ([sum-int](../engines/spark/facts/spark-sum-int.json));
   the writer sums exact `DECIMAL(38,0)` values, and no partial sum of fewer
   than 10¹⁸ 64-bit values leaves 38 digits, in any order.
-- `Shim.avg_trunc`, `Shim.null_order`, `Shim.one_zero`: the other shims give
+- `Shim.avg_trunc`, `Shim.null_order`: the other shims give
   the reference's value, by the lemmas Polars's shims share
   ([Shims.lean](../engines/Sverify/Engines/Shims.lean)).
 - `Rel.spark_sound` and `Rel.spark_sound_or_raises`: Spark under ANSI, as its
@@ -908,9 +916,9 @@ in aggregates and over windows, on the streaming engine:
 
 | Reference | Polars by itself | Translation |
 |---|---|---|
-| `MIN` is NaN only when every value is NaN | the same | `min_ignore_nan`: Polars's `min`, read with `one_zero` (`Polars.min_ignore_nan`) |
+| `MIN` is NaN only when every value is NaN | the same | native, up to one zero (`Polars.min_ignore_nan`) |
 | `MAX` of a group with a NaN is NaN | skips NaN | `max_nan_greatest`: NaN where the group holds one (`Polars.max_nan_greatest`) |
-| `MIN` and `MAX` of `0.0` and `-0.0` are `0.0` | `-0.0` for `min` on macOS arm64 | `one_zero` on the result |
+| `MIN` and `MAX` of `0.0` and `-0.0` are a zero | `-0.0` for `min` on macOS arm64, a member of the class | native (D47 rule 1, as amended) |
 | no values give NULL | the same | native |
 
 `engines/polars/tests/test_polars_shims.py` runs grouped, global, filtered, `DISTINCT` and

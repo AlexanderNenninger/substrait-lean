@@ -25,7 +25,9 @@ Semantics are pinned to `Rel.eval` rather than left to Polars:
   sort keys use a key with that order (`_float_key`: the one zero and the
   one positive NaN, which Polars orders and compares that way). Values stay
   raw (D31, #1461): a read and a scalar result keep `-0.0`, so `cot(-0.0)` is
-  `-inf`; only a sum or difference gets IEEE's zero sign (`shims.ieee_zero_sum`).
+  `-inf`. A sum, difference or power of zeros gives Polars's zero, a member of
+  the class (D47 rule 1, as amended): Polars's literal kernels and morsels pick
+  it (polars-zero-add, polars-zero-sign-streaming).
 * Integers are unbounded in Lean. Columns are widened to `Int64` on read.
   `+`, `-` and `*` of `Int64` run natively, and a guard on 128 bits raises
   `IntegerOverflow` where Polars would wrap. Division and remainder truncate
@@ -267,9 +269,6 @@ def col(i: int) -> str:
 
 
 # --- Doubles: one zero, one NaN ---------------------------------------------
-
-
-canon = shims.one_zero
 
 
 def _float_key(e: pl.Expr) -> pl.Expr:
@@ -1788,15 +1787,14 @@ class Exprs:
                 return ascii_only(Val(first_code_point(e), pl.Int64, a.issues), e, "ascii")
         if t == pl.Float64:
             # Exact on doubles; ROUND's halves go away from zero (`roundMag`).
-            # Values stay raw (D31): a zero result keeps its sign. `ceil` and
-            # `round` are the generated table's: `0.0` where Polars's own give
-            # IEEE's `-0.0` (`round_zero_sign`).
+            # Values stay raw (D31): a zero result keeps its sign, IEEE's, the
+            # reference's (D75). `ceil` and `round` are Polars's own, the table's native entries.
             if name == "floor":
                 return Val(e.floor(), t, a.issues)
             if name == "ceil":
-                return Val(lowered("Substrait.UnFn.fceil", e), t, a.issues)
+                return Val(lowering.native("Substrait.UnFn.fceil", e), t, a.issues)
             if name == "round":
-                return Val(lowered("Substrait.UnFn.fround", e), t, a.issues)
+                return Val(lowering.native("Substrait.UnFn.fround", e), t, a.issues)
             # `|x|`, which a split double's partial rows report (#428).
             if name == "abs":
                 # The reference's `if x < 0 then -x else x`: `abs(-0.0)` is `-0.0`, as it is
@@ -1878,13 +1876,12 @@ class Exprs:
                     "% of doubles on Polars: Polars's % floors (polars-double-modulus), "
                     "where the reference's truncates as C's fmod; run it on DuckDB or Spark"
                 )
-            # Polars rewrites `0.0 - x` as `-x` and `x + 0.0` as `x` on a morsel
-            # of two rows or more (polars-zero-sign-streaming): a sum or difference gets
-            # IEEE's zero sign by a shim.
-            ops = {"add": shims.ieee_zero_sum(x + y, x, y, False),
-                   "subtract": shims.ieee_zero_sum(x - y, x, y, True), "multiply": x * y,
+            # Polars rewrites `0.0 - x` as `-x` and `x + 0.0` as `x` on a morsel of
+            # two rows or more (polars-zero-sign-streaming), and `x ** 0.5` as
+            # `sqrt(x)`: a zero result is a member of IEEE's class (D47 rule 1).
+            ops = {"add": x + y, "subtract": x - y, "multiply": x * y,
                    "divide": fdiv(x, y), "divide_ieee": fdiv(x, y),
-                   "power": shims.ieee_zero_power(x.pow(y), x, y)}  # fmt: skip
+                   "power": x.pow(y)}  # fmt: skip
             nan = issue(nan_case(name, x, y), DomainError, f"{name} would make a NaN")
             inf = (
                 issue(shims.makes_infinite(ops[name], x, y) & y.ne(0.0), InfiniteResult,
@@ -2098,11 +2095,11 @@ class Exprs:
     @staticmethod
     def round_even(a: Val) -> Val:
         """`ROUND(x, 0)` with `rounding: TIE_TO_EVEN` (`UnFn.froundEven`, D55):
-        Polars's own `round(0)`, which rounds halves to even (polars-round).
-        NaN and `±∞` stay."""
+        Polars's own `round(0, mode=…)` with the mode `Polars.asks` states, halves to
+        even (polars-round). NaN and `±∞` stay."""
         if a.dtype != pl.Float64:
             raise Unsupported(f"round of {a.dtype}")
-        return Val(a.expr.round(0), pl.Float64, a.issues)
+        return Val(lowering.native("Substrait.UnFn.froundEven", a.expr), pl.Float64, a.issues)
 
     @staticmethod
     def round_to(a: Val, digits: dict) -> Val:
@@ -2467,11 +2464,10 @@ class Measure:
                    "bit_xor": v.bitwise_xor()}[self.fn]  # fmt: skip
             return NativeAgg({name: shims.sum_empty_null(agg, v)}, r)
         if self.fn == "fmin":
-            # NaN is the greatest double and there is one zero; Polars's
-            # `min` skips NaN and keeps either zero (polars-min-max-nan,
-            # polars-min-max-zero). The shims read the aggregated columns, so
-            # `unique` stays the last step before the reduction.
-            return NativeAgg({name: v.min()}, shims.min_ignore_nan(r))
+            # NaN is the greatest double; Polars's `min` skips NaN and keeps
+            # either zero, a member of the class (polars-min-max-nan,
+            # polars-min-max-zero, `Polars.min_ignore_nan`).
+            return NativeAgg({name: v.min()}, r)
         if self.fn == "fmax":
             # Whether the group holds a NaN does not depend on `DISTINCT`.
             nan = f"{name}_nan"
@@ -2866,10 +2862,9 @@ class Windows:
             odd = self.total((x.is_infinite() | x.is_nan()).fill_null(False).cast(pl.Int64), fr)
             self.issues.append(issue(some & (odd == 0) & s.is_infinite(), InfiniteAggregate,
                                      f"{f.agg} overflows to infinity"))  # fmt: skip
-            # Polars returns a one-row frame's `-0.0` as its sum, where the reference's
-            # correctly rounded sum of an exact zero is `0.0` (ruling 285, #2587): one
-            # zero, as the grouped `float_sum` (`Shim.one_zero`).
-            return pl.when(some).then(shims.one_zero(s if f.agg == "fsum" else s / n))
+            # A one-row frame's `-0.0` is its sum, a member of the class of the
+            # reference's `0.0` (polars-sum-negative-zero, D47 rule 1).
+            return pl.when(some).then(s if f.agg == "fsum" else s / n)
         if f.agg in _WINDOW_VARS or f.agg == "concat":
             # A frame that grows with its partition holds quadratically many
             # values: for a variance, against one value per row; for
@@ -2886,9 +2881,9 @@ class Windows:
                         None, sep=f.sep)  # fmt: skip
             return self.framewise(x, fr, m)
         if f.agg in ("fmin", "fmax"):
-            # By the codes' order: NaN above every double, and one zero.
+            # By the codes' order: NaN above every double; of two zeros, either.
             nan = self.total(v.is_nan().fill_null(False).cast(pl.Int64), fr)
-            r = self.fold(canon(v).fill_nan(None), fr, f.agg[1:])
+            r = self.fold(v.fill_nan(None), fr, f.agg[1:])
             if f.agg == "fmin":
                 return pl.when(some).then(pl.when(r.is_null()).then(math.nan).otherwise(r))
             return pl.when(some).then(pl.when(nan > 0).then(math.nan).otherwise(r))
@@ -3328,14 +3323,7 @@ class Translator:
         multiset = not self.sequence
         lf = lf.with_columns(
             [ordered(g.expr, g.dtype).alias(k) for g, k in zip(groups, keys, strict=True)]
-            + (
-                []
-                if multiset
-                else [
-                    (canon(g.expr) if g.dtype == pl.Float64 else g.expr).alias(f"__sv_v{k}")
-                    for k, g in enumerate(groups)
-                ]
-            )
+            + ([] if multiset else [g.expr.alias(f"__sv_v{k}") for k, g in enumerate(groups)])
             + [m.values.alias(f"__sv_m{j}") for j, m in enumerate(ms)]
             + [
                 ordered(key.expr, key.dtype).alias(f"__sv_m{j}_k{i}")

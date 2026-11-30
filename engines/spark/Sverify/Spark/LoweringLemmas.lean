@@ -406,6 +406,19 @@ theorem ceil_keeps {c : Int} (hd : FloatCode.Dbl c)
   · exact FloatCode.ceil_dbl_big hd h
 
 omit [Boxes.Ambient] in
+/-- With IEEE's zero (D75): a value `ceil` keeps is not a zero below zero. -/
+theorem ceil_keeps_ieee {c : Int} (hd : FloatCode.Dbl c)
+    (h : FloatCode.maxMag < FloatCode.mag c ∨ 2 ^ 52 * FloatCode.K ≤ FloatCode.mag c) :
+    FloatCode.ieeeZero c (FloatCode.ceil c) = c := by
+  rw [ceil_keeps hd h]; unfold FloatCode.ieeeZero; split
+  · rename_i h'; omega
+  · rfl
+
+theorem ref_fceil_float (c : Int) :
+    Profile.reference.un .fceil (.float c) = .ok (.float (FloatCode.ieeeZero c (FloatCode.ceil c))) := by
+  simp only [Profile.reference, UnFn.issue, UnFn.apply, raiseIf]
+
+omit [Boxes.Ambient] in
 theorem sparkUn_nonfloat {f : UnFn} (hf : f = .ffloor ∨ f = .fceil) (v : Value)
     (hv : ∀ c, v ≠ .float c) : sparkUn f v = none := by
   rcases hf with rfl | rfl <;> cases v <;> first | rfl | exact absurd rfl (hv _)
@@ -423,11 +436,12 @@ def ffloorEntry : UnEntry Profile.spark .ffloor :=
 /-- **Spark's `ceil`**: exact on doubles' codes (`onDbl`, ruling 248). -/
 def fceilEntry : UnEntry Profile.spark .fceil :=
   ⟨wholeTemplate .fceil, wholeTemplate_must _, true, true,
-    fun x hx => Outcome.agreeOrRaises_of_agree (wholeTemplate_agree (g := FloatCode.ceil)
-      (fun _ => rfl) (fun _ hd h => ceil_keeps hd h) (fun _ h1 h2 => sparkUn_whole (.inr rfl) h1 h2)
+    fun x hx => Outcome.agreeOrRaises_of_agree (wholeTemplate_agree
+      (g := fun c => FloatCode.ieeeZero c (FloatCode.ceil c))
+      ref_fceil_float (fun _ hd h => ceil_keeps_ieee hd h) (fun _ h1 h2 => sparkUn_whole (.inr rfl) h1 h2)
       (sparkUn_nonfloat (.inr rfl)) x (hx rfl)),
-    fun _ x hx => wholeTemplate_agree (g := FloatCode.ceil)
-      (fun _ => rfl) (fun _ hd h => ceil_keeps hd h) (fun _ h1 h2 => sparkUn_whole (.inr rfl) h1 h2)
+    fun _ x hx => wholeTemplate_agree (g := fun c => FloatCode.ieeeZero c (FloatCode.ceil c))
+      ref_fceil_float (fun _ hd h => ceil_keeps_ieee hd h) (fun _ h1 h2 => sparkUn_whole (.inr rfl) h1 h2)
       (sparkUn_nonfloat (.inr rfl)) x (hx rfl)⟩
 
 /-! ## Arguments that are not doubles
