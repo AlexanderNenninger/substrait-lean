@@ -12,5 +12,8 @@
     "F329"
   ],
   "source": "fable-ruling-330-agg-nulls-measure-extra.md",
-  "note": "Asked by parity-2539 through the coordinator: as first scoped, the option could never apply."
+  "note": "Asked by parity-2539 through the coordinator: as first scoped, the option could never apply.",
+  "amended_by": [
+    "F331"
+  ]
 }
