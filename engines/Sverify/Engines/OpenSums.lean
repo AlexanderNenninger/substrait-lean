@@ -130,6 +130,20 @@ theorem AggExtra.refSums {t : ProfileTable} {f : AggFn} {vs : List Value}
       (fun e => hf.1 (by injection e)) (fun e => hf.2 (by injection e))]
     exact hb, hn⟩, hs⟩
 
+/-- `agg_nulls` is no double sum's option, so `refSums` keeps a `MeasureExtra`. -/
+theorem MeasureExtra.refSums {t : ProfileTable} {m : Measure} {rows : Relation} {I : Impl}
+    (h : MeasureExtra t m rows I) : MeasureExtra t.refSums m rows I :=
+  let ⟨r, hr, os, hos, ho, ⟨b, hb, hn⟩, hs⟩ := h
+  ⟨r, hr, os, hos, ho, ⟨b, by
+    rw [ProfileTable.refSums_allows_of_ne fun he => by
+      have hl : Functions.groups.lookup "agg.fsum" =
+          some ["sum_order", "rounding", "nan_creation", "empty_group_aggregates", "float_overflow"] :=
+        rfl
+      rw [he, hl, Option.some.injEq] at hos
+      subst hos
+      simp at ho]
+    exact hb, hn⟩, hs⟩
+
 theorem Impl.Within.refSums {t : ProfileTable} {I : Impl} (h : I.Within t) :
     I.Within t.refSums :=
   ⟨fun f v => (h.1 f v).imp_right (CallExtra.refSums ⟨by simp, by simp⟩),
@@ -207,17 +221,17 @@ theorem Measure.AllowedP.refSums (hc : ctx.ReflAt q) (hI : I.Within t) (hi : r.A
   have hgi : r.GroupInputs t cat gs m (m.inputs s I) := ⟨I, hI, i, hi, grp, hg, s, hs, rfl⟩
   have hexact : "EXACT" ∈ t.refSums.allows "agg.fsum" "sum_order" [] := by
     rw [ProfileTable.refSums_allows_sum]; exact List.mem_singleton_self _
-  rcases hv with hv | hx
+  rcases hv with (hv | hx) | hx
   · by_cases hs1 : m.fn = .fsum
     · rw [hs1] at hv
       simp only [AggFn.AllowedChoice] at hv
       split at hv
       · rename_i he
-        refine ⟨v, ⟨s, hs, hsort, .inl ?_⟩, .refl hc v⟩
+        refine ⟨v, ⟨s, hs, hsort, .inl (.inl ?_)⟩, .refl hc v⟩
         rw [hs1]; simp only [AggFn.AllowedChoice, he, ↓reduceIte]; exact hv
       · rename_i hne
         obtain ⟨b, hb, c, hso, rfl⟩ := hv
-        refine ⟨.float (floatSumCR (m.inputs s I)), ⟨s, hs, hsort, .inl ?_⟩,
+        refine ⟨.float (floatSumCR (m.inputs s I)), ⟨s, hs, hsort, .inl (.inl ?_)⟩,
           (((hn _ hgi (.inl hs1)).2 hne b hb c).1 hs1 hso)⟩
         rw [hs1]; simp only [AggFn.AllowedChoice, hne, ↓reduceIte]
         exact ⟨"EXACT", hexact, _, by simp [SumOrder], rfl⟩
@@ -226,19 +240,20 @@ theorem Measure.AllowedP.refSums (hc : ctx.ReflAt q) (hI : I.Within t) (hi : r.A
         simp only [AggFn.AllowedChoice] at hv
         split at hv
         · rename_i he
-          refine ⟨v, ⟨s, hs, hsort, .inl ?_⟩, .refl hc v⟩
+          refine ⟨v, ⟨s, hs, hsort, .inl (.inl ?_)⟩, .refl hc v⟩
           rw [hs2]; simp only [AggFn.AllowedChoice, he, ↓reduceIte]; exact hv
         · rename_i hne
           obtain ⟨b, hb, c, hso, rfl⟩ := hv
-          refine ⟨.float (floatAvgCR (m.inputs s I)), ⟨s, hs, hsort, .inl ?_⟩,
+          refine ⟨.float (floatAvgCR (m.inputs s I)), ⟨s, hs, hsort, .inl (.inl ?_)⟩,
             (((hn _ hgi (.inr hs2)).2 hne b hb c).2 hs2 hso)⟩
           rw [hs2]; simp only [AggFn.AllowedChoice, hne, ↓reduceIte]
           exact ⟨"EXACT", hexact, _, by simp [AvgOrder], rfl⟩
-      · exact ⟨v, ⟨s, hs, hsort, .inl (AggFn.AllowedChoice.refSums ⟨hs1, hs2⟩ hv)⟩, .refl hc v⟩
+      · exact ⟨v, ⟨s, hs, hsort, .inl (.inl (AggFn.AllowedChoice.refSums ⟨hs1, hs2⟩ hv))⟩, .refl hc v⟩
   · by_cases hfa : m.fn = .fsum ∨ m.fn = .avg
     · exact ((hn _ hgi hfa).1 hx).elim
-    · exact ⟨v, ⟨s, hs, hsort, .inr (hx.refSums ⟨fun e => hfa (.inl e), fun e => hfa (.inr e)⟩)⟩,
+    · exact ⟨v, ⟨s, hs, hsort, .inl (.inr (hx.refSums ⟨fun e => hfa (.inl e), fun e => hfa (.inr e)⟩))⟩,
         .refl hc v⟩
+  · exact ⟨v, ⟨s, hs, hsort, .inr hx.refSums⟩, .refl hc v⟩
 
 /-- The measures of a group, each with its twin. -/
 theorem measures_refSums (hc : ctx.ReflAt q) (hI : I.Within t) (hi : r.AllowedI t I cat i)

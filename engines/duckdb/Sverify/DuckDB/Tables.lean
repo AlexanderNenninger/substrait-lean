@@ -75,6 +75,8 @@ def Profile.duckdb.table (s : DuckDBSettings) : ProfileTable where
     (none, "clustered", .oneOf ["ADJACENT"]),
     (none, "tie_order", .oneOf ["ANY"]),
     (none, "tie_pick", .oneOf ["FIRST_READ"]),
+    -- `first` and `last` keep a NULL (duckdb-list-functions-nulls, D78).
+    (some "agg.first", "agg_nulls", .oneOf ["KEEP"]),
     (none, "negative_start", .asked ["WRAP_FROM_END"] ["WRAP_FROM_END"]),
     (none, "case_sensitivity", .asked ["CASE_SENSITIVE"] ["CASE_SENSITIVE"]),
     (none, "string_positions", .oneOf ["ONE_BASED_CHARS"]),
@@ -184,6 +186,12 @@ def Profile.duckdb.obs : ObsTable := [
   (none, "tie_order", ({ ObsRow.native ["duckdb-sort-ties", "duckdb-mode-ties"] with
     rerun := some { rows := .tiesPermuted, elements := .multiset },
     rerunEvidence := .probed ["duckdb-sort-ties", "duckdb-mode-ties", "duckdb-exec-row-order"] }).tracking 1985),
+  -- The writer's `first(v) FILTER (WHERE v IS NOT NULL)`: not native, named (ruling
+  -- 331, F3-1), until the writer takes the checker's plan, where the `agg_nulls`
+  -- kind proves it (#2902).
+  (some "agg.first", "agg_nulls",
+    (ObsRow.shimmed "pick without NULLs" ["duckdb-list-functions-nulls",
+      "../engines/duckdb/tests/test_duckdb_first_nulls.py::test_first_and_last_skip_nulls"]).tracking 2902),
   (none, "tie_pick", ({ ObsRow.native ["duckdb-mode-ties", "duckdb-arg-min-nulls"] with
     rerun := some { rows := .tiesPermuted },
     rerunEvidence := .probed ["duckdb-mode-ties", "duckdb-exec-row-order"] }).tracking 1985),
@@ -275,7 +283,8 @@ def Profile.duckdb.shimCosts : List (String × ShimCost) :=
   [("MIN % -1 written out", .expression),
    ("ORDER BY the keys", .sort), ("nan_through", .expression), ("quantile_guard", .expression),
    ("null_order", .argument), ("list_lt", .expression), ("log(b, x) domain guard", .expression),
-   ("integer power as checked products", .expression), ("trunc before the cast", .expression)]
+   ("integer power as checked products", .expression), ("trunc before the cast", .expression),
+   ("pick without NULLs", .expression)]
 
 /-- The table's test against the core (`ProfileTable.leB`), decided once in
 the kernel for every setting. -/

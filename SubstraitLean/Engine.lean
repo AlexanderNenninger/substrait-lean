@@ -62,16 +62,17 @@ theorem builtinEntries_honoursNulls :
 
 -- Ruling 295 W (#2697): where an engine's model allows any value at every call of a group
 -- (`ProfileTable.anyValueReads`). The list only shrinks: each entry goes when a proof needs
--- its option's scope narrowed.
+-- its option's scope narrowed. `agg.first` is `first` and `last`, split from
+-- `agg.pick` (D78), with the same `tie_pick` rows.
 #guard letI := Boxes.Ambient.none; builtinEntries.map (fun e => (e.engine.name, e.engine.table.anyValueReads)) ==
   [("duckdb", [("int.shift", "shift_range"), ("dec.arith", "decimal_rescale"),
       ("fp.round", "float_to_int"), ("fp.floor", "float_to_int"), ("cast.num", "float_to_int"),
       ("cast.dec", "decimal_rescale"), ("str.case", "char_set"), ("agg.var", "distribution"),
-      ("agg.pick", "tie_pick")]),
+      ("agg.pick", "tie_pick"), ("agg.first", "tie_pick")]),
    ("polars", [("int.shift", "shift_range"), ("dec.arith", "decimal_rescale"),
       ("fp.div", "rounding"), ("fp.round", "rounding"), ("fp.round", "float_to_int"),
       ("fp.floor", "float_to_int"), ("cast.dec", "decimal_rescale"), ("str.case", "char_set"),
-      ("agg.var", "distribution"), ("agg.pick", "tie_pick")]),
+      ("agg.var", "distribution"), ("agg.pick", "tie_pick"), ("agg.first", "tie_pick")]),
    ("spark", [("int.shift", "shift_range"), ("fp.round", "float_to_int"),
       ("fp.floor", "float_to_int"), ("cast.dec", "decimal_rescale"), ("str.case", "char_set"),
       ("agg.var", "distribution")])]

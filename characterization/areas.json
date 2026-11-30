@@ -98,6 +98,7 @@
         {"id": "quantile_interp", "kind": "option", "question": "`QUANTILE_CONT`, `QUANTILE_DISC`, `MEDIAN`: the position and interpolation."},
         {"id": "tie_pick", "kind": "option", "question": "Which row `FIRST`, `LAST`, `ARG_MIN`, `ARG_MAX`, `any_value`, `MODE` take among ties."},
         {"id": "empty_group_aggregates", "kind": "option", "question": "Aggregates of no rows or of NULLs only (`SUM`, `COUNT`, `MIN`, `AVG`)."},
+        {"id": "agg_nulls", "kind": "option", "question": "Whether `FIRST`, `LAST` and list aggregates skip a NULL among their values (D78)."},
         {"id": "nonfinite_aggregates", "kind": "extra", "question": "Aggregates of ±inf and NaN inputs."}
       ]
     },

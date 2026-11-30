@@ -89,6 +89,8 @@ def Profile.polars.table : ProfileTable where
     (none, "clustered", .oneOf ["ADJACENT"]),
     (none, "tie_order", .oneOf ["ANY"]),
     (none, "tie_pick", .oneOf ["FIRST_READ"]),
+    -- `first` and `last` keep a NULL (polars-first-last, D78).
+    (some "agg.first", "agg_nulls", .oneOf ["KEEP"]),
     (none, "negative_start", .asked ["WRAP_FROM_END"] ["WRAP_FROM_END"]),
     (none, "case_sensitivity", .asked ["CASE_SENSITIVE"] ["CASE_SENSITIVE"]),
     (some "str.sub", "string_positions", .oneOf ["ZERO_BASED_CHARS"]),
@@ -220,6 +222,10 @@ def Profile.polars.obs : ObsTable := [
     rerun := some { rows := .tiesPermuted } }).proved "Polars.tie_order"),
   -- `first` and `last` follow input order on streaming, run after run.
   (none, "tie_pick", ({ ObsRow.native ["polars-first-last"] with rerun := some Obs.exact }).tracking 2539),
+  -- Written into the plan by the checker (`Rel.aggShims`, `AggShimKind.nulls`):
+  -- the measure again with `AND NOT v IS NULL` in its filter.
+  (some "agg.first", "agg_nulls",
+    (ObsRow.shimmed "agg_nulls" ["polars-first-last"]).proved "Rel.AllowedI.aggShims"),
   (some "fp.round", "rounding", (ObsRow.shimmed "round_half_away" ["polars-round"]).proved "Polars.round_half_away"),
   -- A double or decimal to integer cast truncates natively
   -- (polars-cast-double-to-int, ruling 273).
@@ -313,7 +319,7 @@ def Profile.polars.shimCosts : List (String × ShimCost) :=
    ("strpos from the split", .expression),
    ("substring from the slice", .expression),
    ("decimal_round_half_away", .expression), ("decimal_div_half_away", .expression),
-   ("max_nan_greatest", .expression), ("nan_through", .expression),
+   ("max_nan_greatest", .expression), ("nan_through", .expression), ("agg_nulls", .expression),
    ("sort on the keys", .sort)]
 
 theorem Profile.polars_leB : Profile.polars.table.leB Profile.core.table = true := by

@@ -330,6 +330,7 @@ def Profile.reference.tools : List ToolRow := [
     precondition := "every value a cast with UNSPECIFIED failure behaviour converts" },
   { option := "distribution", tool := .choose },
   { option := "empty_group_aggregates", tool := .choose },
+  { option := "agg_nulls", tool := .choose },
   { option := "float_overflow", tool := .raise,
     precondition := "no finite double operation overflows to ±∞: proved from the bounds, or checked on the data (#575)" },
   { option := "null_join_keys", tool := .choose },

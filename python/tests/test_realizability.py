@@ -139,11 +139,13 @@ def test_shim_counts(table):
     """D9's measure: the shims per engine. A new one is a deliberate edit:
     Spark's `decimal_cast`, the writer's double to decimal (ruling 278). D75 dropped
     DuckDB's and Polars's `round: 0.0 for a negative value that rounds to zero`, and
-    ruling 301 Polars's `one_zero`."""
+    ruling 301 Polars's `one_zero`. D78 named each engine's `first` and `last`
+    without NULLs: Polars's the checker's `agg_nulls`, DuckDB's and Spark's their
+    writers' `pick`."""
     assert {k: len(e["shims"]) for k, e in table.items()} == {
-        "duckdb": 9,
-        "polars": 13,
-        "spark": 6,
+        "duckdb": 10,
+        "polars": 14,
+        "spark": 7,
     }
 
 

@@ -122,11 +122,14 @@ list or struct argument may still tell its elements' zeros apart. -/
   | .bin .eq, [a, b] | .bin .lt, [a, b] => a.scalar && b.scalar
   | _, _ => false
 
-/-- Can a call of `c` show a zero's sign? Not the connectives and `IS NULL`, whose
-results are booleans that a zero of either sign gives alike (ruling 282, C1). -/
-def zeroSignReads : Ctor → Bool
-  | .un .not | .un .isNull | .bin .and | .bin .or => false
-  | _ => true
+/-- Does a call of `c` read only nullness or booleans? `NOT`, `IS NULL`,
+`AND` and `OR` compare, order and show no value, so a zero of either sign
+gives them alike (ruling 282, C1), and so does a NaN (ruling 331:
+duckdb-nan-is-null, polars-nan-is-null, spark-nan-is-null). `zero_sign`,
+`nan_equality`, `nan_order` and `nan_kind` leave them out. -/
+def Functions.Ctor.valueBlind : Ctor → Bool
+  | .un .not | .un .isNull | .bin .and | .bin .or => true
+  | _ => false
 
 /-- Does a call of `c` read a string position? Not `starts_with`, `ends_with`,
 `LIKE` and `replace`, whose results name no position (ruling 282, P3); every other
@@ -168,16 +171,17 @@ def optionScope (o : String) (c : Ctor) (args : List Value) : Bool :=
     | _, _ => false
   -- A zero argument or a zero result (underflow, `x − x`, a sum rounding to
   -- zero), at a call that can show its sign: not `=` or `<` of scalars.
-  | "zero_sign" => zeroSignReads c && !scalarCmp c args && (Value.anyZero args || r.hasZero)
+  | "zero_sign" => !c.valueBlind && !scalarCmp c args && (Value.anyZero args || r.hasZero)
   -- The reference's result is a zero (`round(-0.4)`, `ceil(-0.4)`).
   | "round_zero_sign" => r.hasZero
   -- `power` of `±1` to `±∞`, or of `1` to NaN (D40).
   | "pow_one_inf" => match c, args with
     | .bin .fpow, [.float a, .float b] => powOneInf a b
     | _, _ => false
-  | "nan_equality" => Value.anyNaN args
-  | "nan_order" => Value.anyNaN args
-  | "nan_kind" => Value.anyNaN args || r.hasNaN
+  -- A NaN argument, at a call that reads values (`Ctor.valueBlind`).
+  | "nan_equality" => !c.valueBlind && Value.anyNaN args
+  | "nan_order" => !c.valueBlind && Value.anyNaN args
+  | "nan_kind" => !c.valueBlind && (Value.anyNaN args || r.hasNaN)
   -- Strings, dates and lists.
   | "negative_start" => args.any fun | .int a => decide (a < 0) | _ => false
   | "substring_range" => iss == some .domain
@@ -212,6 +216,9 @@ def optionScope (o : String) (c : Ctor) (args : List Value) : Bool :=
   | "cast_failure" => iss == some .badCast
   | "distribution" => true
   | "empty_group_aggregates" => isAgg && args.isEmpty
+  -- A NULL among an aggregate's values (D78). `MeasureExtra` reads it on the
+  -- values the measure keeps, NULLs included; `Measure.inputs` has none.
+  | "agg_nulls" => isAgg && args.any (· == .null)
   -- Finite arguments, an infinite correctly rounded result.
   | "float_overflow" => iss == some .infinite ||
       (isAgg && args.all Value.finiteOrOther && r.isInf)
@@ -227,10 +234,16 @@ def optionApplies (o : String) (c : Ctor) : Bool :=
   match o with
   | "avg_int_result" => c == .agg .iavg
   | "empty_group_aggregates" => match c with | .agg _ => true | _ => false
-  | "zero_sign" => zeroSignReads c
+  | "agg_nulls" => match c with | .agg _ => true | _ => false
+  | "zero_sign" => !c.valueBlind
   | "string_positions" => positionReads c
   | "time_interval_months" => false
   | _ => true
+
+-- The value-blind functions read no NaN (ruling 331): `IS NULL` of a NaN is in
+-- none of the three NaN scopes, and `=` of a NaN is in each.
+#guard letI := Boxes.Ambient.none; ["nan_equality", "nan_order", "nan_kind"].all fun o =>
+  !optionScope o (.un .isNull) [.float FloatCode.nan] && optionScope o (.bin .eq) [.float FloatCode.nan, .float (FloatCode.ofInt 1)]
 
 -- Date arithmetic does not read `time_interval_months` (#2545).
 #guard letI := Boxes.Ambient.none; [Ctor.bin .dateAdd, .un (.addMonths 1 false), .un (.addMonths 1 true), .bin .dateDiff,
@@ -242,6 +255,7 @@ theorem optionApplies_of_scope {o : String} {c : Ctor} {args : List Value}
   unfold optionApplies
   split
   · simpa [optionScope] using h
+  · cases c <;> simp_all [optionScope]
   · cases c <;> simp_all [optionScope]
   · simp only [optionScope, Bool.and_eq_true] at h; exact h.1.1
   · simpa [optionScope] using h
@@ -257,7 +271,7 @@ def scopedOptions : List String :=
    "case_sensitivity", "char_set", "null_handling", "date_range", "time_interval_months",
    "list_null_order", "sum_order", "stat_algo", "window_sum_algo", "stat_degenerate",
    "avg_int_result", "quantile_interp", "tie_pick", "tie_order", "null_order", "clustered",
-   "ntile_spread", "float_to_int", "cast_failure", "distribution", "empty_group_aggregates",
+   "ntile_spread", "float_to_int", "cast_failure", "distribution", "empty_group_aggregates", "agg_nulls",
    "float_overflow", "null_join_keys", "string_positions"]
 
 -- Every option of the catalogue has its scope here, and nothing else does.

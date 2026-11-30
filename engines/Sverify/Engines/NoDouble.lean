@@ -178,18 +178,29 @@ theorem AggFn.allowedP_noDouble {f : AggFn} (hf : f.mayDouble = false)
   · exact absurd h (AggExtra.false_of_noDouble (fun p hp => hl p (List.mem_append_left _ hp)) hvs
       (AggFn.apply_hasDouble hf hvs))
 
+/-- Where `t` is near the reference at a function's reads, it has no
+`MeasureExtra`: `agg_nulls` is not a double option (D78). -/
+theorem MeasureExtra.false_of_nearRef {m : Measure} {rows : Relation} {I : Impl}
+    (hl : ∀ p ∈ ctorReads (.agg m.fn), NearRef t p) : ¬MeasureExtra t m rows I := by
+  rintro ⟨r, hr, os, hos, ho, ⟨b, hb, hn⟩, -⟩
+  refine hn ((hl _ (MeasureExtra.mem_ctorReads hr hos ho)).mem (by simp [aggInterpreted]) ?_)
+  rw [ProfileTable.refAt_allows_of_not_mem (by simp [floatOnlyOptions, aggInterpreted])]
+  exact hb
+
 theorem Measure.allowedP_noDouble (hI : I.Within t) {m : Measure} (hm : m.mayDouble = false)
     (hl : ∀ p ∈ m.reads, NearRef t p) {rows : Relation} (hr : NoDoubles rows) {v : Value}
     (h : m.AllowedP t I rows v) :
     m.AllowedP Profile.reference.table Impl.lean rows v ∧ v.hasDouble = false := by
   obtain ⟨s, hs, hsort, ha⟩ := h
+  have ha := ha.resolve_right (MeasureExtra.false_of_nearRef
+    fun p hp => hl p (List.mem_append_right _ (List.mem_append_left _ (List.mem_append_left _ hp))))
   have hsr := hr.perm hs
   rw [Measure.inputsI_noDouble hI hm hl hsr] at ha
   have hf := (Measure.mayDouble_parts hm).1
   obtain ⟨h1, h2⟩ := AggFn.allowedP_noDouble hf
     (fun p hp => hl p (List.mem_append_right _ (List.mem_append_left _ hp)))
     (Measure.inputs_hasDouble (Measure.mayDouble_parts hm).2.1 hsr) ha
-  refine ⟨⟨s, hs, fun hso => NullsSortedP.monoOn (fun p hp => ?_) (hsort hso), h1⟩, h2⟩
+  refine ⟨⟨s, hs, fun hso => NullsSortedP.monoOn (fun p hp => ?_) (hsort hso), .inl h1⟩, h2⟩
   exact (hl p (List.mem_append_right _ (List.mem_append_right _
     (by simp only [Measure.sortReads, hso, ↓reduceIte]; exact hp)))).of_refAt
     (sortReads_not_floatOnly p hp)

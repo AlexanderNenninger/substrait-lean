@@ -133,9 +133,9 @@ theorem Profile.spark_withinOk : Profile.spark.WithinOk Profile.spark.table := b
           · rename_i hz
             rcases hz with hz | hz | hz
             · refine .inr (callExtra_of_at (o := "zero_sign") (extraAt_of_all Profile.spark_extras (by decide)) ?_)
-              subst hz; simp [optionScope, zeroSignReads, Value.anyZero, Value.hasZero, FloatCode.isZeroCode]
+              subst hz; simp [optionScope, Functions.Ctor.valueBlind, Value.anyZero, Value.hasZero, FloatCode.isZeroCode]
             · refine .inr (callExtra_of_at (o := "zero_sign") (extraAt_of_all Profile.spark_extras (by decide)) ?_)
-              subst hz; simp [optionScope, zeroSignReads, Value.anyZero, Value.hasZero, FloatCode.isZeroCode]
+              subst hz; simp [optionScope, Functions.Ctor.valueBlind, Value.anyZero, Value.hasZero, FloatCode.isZeroCode]
             · exact .inr (dom (by simp [BinFn.issue, domainIssue, atan2?, hz.1, Int.le_of_lt hz.2])
                 (extraAt_of_all Profile.spark_extras (by decide)))
           · cases hs

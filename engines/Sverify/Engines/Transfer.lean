@@ -48,6 +48,9 @@ def ctorReads (c : Ctor) : List Read :=
 -- `empty_group_aggregates`, and only an integer `AVG` reads `avg_int_result`.
 #guard (ctorReads (.agg .sum)).map (·.2.1) == ["overflow", "empty_group_aggregates"]
 #guard (ctorReads (.agg .iavg)).any (·.2.1 == "avg_int_result")
+-- `first` and `last` read `agg_nulls` (D78); `mode`, in `agg.pick`, does not.
+#guard [AggFn.pick false, .pick true].all fun f => (ctorReads (.agg f)).any (·.2.1 == "agg_nulls")
+#guard !(ctorReads (.agg .mode)).any (·.2.1 == "agg_nulls")
 
 def Expr.reads (e : Expr) : List Read := e.ctors.flatMap ctorReads
 
@@ -216,8 +219,8 @@ theorem evalI_congr_list {I J : Impl} {es : List Expr}
   List.map_congr_left fun e he =>
     Expr.evalI_congr (h.sub fun _ hc => List.mem_flatMap.mpr ⟨e, he, hc⟩) row
 
-theorem Measure.inputsI_congr {I J : Impl} {m : Measure} (h : Impl.AgreeOn m.ctors I J)
-    (rows : Relation) : m.inputs rows I = m.inputs rows J := by
+theorem Measure.keptValsI_congr {I J : Impl} {m : Measure} (h : Impl.AgreeOn m.ctors I J)
+    (rows : Relation) : m.keptVals rows I = m.keptVals rows J := by
   have ha := Expr.evalI_congr (h.sub fun _ hc => List.mem_append_left _ hc)
   have hk : m.kept rows I = m.kept rows J := by
     unfold Measure.kept
@@ -227,12 +230,20 @@ theorem Measure.inputsI_congr {I J : Impl} {m : Measure} (h : Impl.AgreeOn m.cto
       have hc := Expr.evalI_congr (e := c) (h.sub fun _ hc =>
         List.mem_append_right _ (by simp [hf, hc]))
       simp only [hc]
-  unfold Measure.inputs
+  unfold Measure.keptVals
   simp only [hk, ha]
+
+theorem Measure.inputsI_congr {I J : Impl} {m : Measure} (h : Impl.AgreeOn m.ctors I J)
+    (rows : Relation) : m.inputs rows I = m.inputs rows J := by
+  have hv := Measure.keptValsI_congr h rows
+  unfold Measure.keptVals at hv
+  unfold Measure.inputs
+  simp only [hv]
 
 theorem Measure.allowedP_congr {t : ProfileTable} {I J : Impl} {m : Measure}
     (h : Impl.AgreeOn m.ctors I J) : m.AllowedP t I = m.AllowedP t J := by
-  funext rows v; simp only [Measure.AllowedP, Measure.inputsI_congr h]
+  funext rows v
+  simp only [Measure.AllowedP, Measure.inputsI_congr h, MeasureExtra, Measure.keptValsI_congr h]
 
 omit [Boxes.Ambient] in
 theorem forall₂_congr_mem {α β : Type} {R S : α → β → Prop} {l : List α} {l' : List β}
@@ -449,12 +460,37 @@ theorem NullsSortedP.monoOn {keys : List SortKey} (h : ∀ p ∈ sortReads keys,
   ⟨nfs, Forall2.imp_mem (fun k hk _ hn => ProfileTable.LeAt.mem (h ("rel.sort", "null_order", k.nullPrefs)
       (List.mem_append_left _ (List.mem_map.mpr ⟨k, hk, rfl⟩))) (by simp [aggInterpreted]) hn) hn, hs⟩
 
+omit [Boxes.Ambient] in
+/-- The read `MeasureExtra` makes: its function's group at `agg_nulls` (D78). -/
+theorem MeasureExtra.mem_ctorReads {f : AggFn} {r : Functions.FnRow} (hr : rowOf (.agg f) = some r)
+    {os : List String} (hos : groups.lookup r.group = some os) (ho : "agg_nulls" ∈ os) :
+    (r.group, "agg_nulls", ([] : List String)) ∈ ctorReads (.agg f) := by
+  unfold ctorReads
+  rw [hr]
+  simp [hos, ho, optionApplies]
+
+/-- Only a function that reads `agg_nulls` has a `MeasureExtra`. -/
+theorem MeasureExtra.reads {m : Measure} {rows : Relation} {I : Impl}
+    (h : MeasureExtra t m rows I) : (ctorReads (.agg m.fn)).any (·.2.1 == "agg_nulls") = true :=
+  let ⟨_, hr, _, hos, ho, _⟩ := h
+  List.any_eq_true.mpr ⟨_, MeasureExtra.mem_ctorReads hr hos ho, by simp⟩
+
+/-- `MeasureExtra` reads its function's group at `agg_nulls` (D78). -/
+theorem MeasureExtra.monoOn {m : Measure} (h : ∀ p ∈ ctorReads (.agg m.fn), t.LeAt u p)
+    {rows : Relation} {I : Impl} : MeasureExtra t m rows I → MeasureExtra u m rows I :=
+  fun ⟨r, hr, os, hos, ho, ⟨b, hb, hn⟩, hs⟩ =>
+    ⟨r, hr, os, hos, ho, ⟨b, (h _ (MeasureExtra.mem_ctorReads hr hos ho)).mem
+      (by simp [aggInterpreted]) hb, hn⟩, hs⟩
+
 theorem Measure.AllowedP.monoOn {I : Impl} {m : Measure} (h : ∀ p ∈ m.reads, t.LeAt u p)
     {rows : Relation} {v : Value} : m.AllowedP t I rows v → m.AllowedP u I rows v :=
   fun ⟨s, hs, hsort, hf⟩ => ⟨s, hs,
     fun hm => NullsSortedP.monoOn (fun p hp => h p (List.mem_append_right _ (List.mem_append_right _
       (by simp only [Measure.sortReads, hm, ↓reduceIte]; exact hp)))) (hsort hm),
-    AggFn.AllowedP.monoOn (fun p hp => h p (List.mem_append_right _ (List.mem_append_left _ hp))) hf⟩
+    hf.imp
+      (AggFn.AllowedP.monoOn fun p hp => h p (List.mem_append_right _ (List.mem_append_left _ hp)))
+      (MeasureExtra.monoOn fun p hp => h p (List.mem_append_right _ (List.mem_append_left _
+        (List.mem_append_left _ hp))))⟩
 
 theorem aggAllowedP.monoOn {I : Impl} {gs : List Expr} {ms : List Measure}
     (h : ∀ p ∈ ms.flatMap Measure.reads, t.LeAt u p) {rows out : Relation} :
