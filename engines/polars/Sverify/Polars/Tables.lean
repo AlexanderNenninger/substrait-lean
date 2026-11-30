@@ -46,7 +46,8 @@ def Profile.polars.table : ProfileTable where
     -- in memory and streaming (polars-join-float-keys, ruling 309 K1).
     (some "rel.keys", "zero_sign", .oneOf ["ONE_ZERO"]),
     (none, "round_zero_sign", .oneOf ["IEEE"]),
-    -- `atan2(-0.0, 1)` is `-0.0`, the reference's member (polars-atan2, ruling 317).
+    -- `atan2(-0.0, 1)` is `-0.0`, the reference's member, and an underflow keeps its sign
+    -- (polars-atan2, rulings 317, 318).
     (some "fp.atan2", "round_zero_sign", .oneOf ["ANY"]),
     -- C's `pow`: `power(1, ±∞)` is 1 (D40).
     (none, "pow_one_inf", .oneOf ["ONE"]),

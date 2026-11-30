@@ -169,10 +169,11 @@ def optionScope (o : String) (c : Ctor) (args : List Value) : Bool :=
   -- A zero argument or a zero result (underflow, `x − x`, a sum rounding to
   -- zero), at a call that can show its sign: not `=` or `<` of scalars.
   | "zero_sign" => zeroSignReads c && !scalarCmp c args && (Value.anyZero args || r.hasZero)
-  -- The reference's result is a zero (`round(-0.4)`, `ceil(-0.4)`, an underflow); for `atan2`
-  -- also a zero `y`, whose result is a zero where it does not raise (ruling 317).
+  -- The reference's result is a zero (`round(-0.4)`, `ceil(-0.4)`); for `atan2`, a zero `y`,
+  -- whose result is a zero where it does not raise. An underflow keeps its sign on every
+  -- engine probed, so it is out of scope (rulings 317, 318).
   | "round_zero_sign" => match c, args with
-    | .bin .fatan2, [.float y, _] => FloatCode.isZeroCode y || r.hasZero
+    | .bin .fatan2, [.float y, _] => FloatCode.isZeroCode y
     | _, _ => r.hasZero
   -- `power` of `±1` to `±∞`, or of `1` to NaN (D40).
   | "pow_one_inf" => match c, args with
@@ -306,12 +307,14 @@ def scopedOptions : List String :=
     optionScope "zero_sign" (.bin .eq) [.list [.float FloatCode.negZero], .list [.float 0]] &&
     optionScope "zero_sign" (.bin .fadd) [.float FloatCode.negZero, .float 0]
 
--- `atan2` of a zero `y` is in `round_zero_sign`'s scope, of another `y` only where its result is
--- a zero (ruling 317).
+-- `atan2` of a zero `y` is in `round_zero_sign`'s scope; of another `y` it is not, an underflow
+-- to `-0.0` included (rulings 317, 318).
 #guard letI := Boxes.Ambient.none;
   optionScope "round_zero_sign" (.bin .fatan2) [.float FloatCode.negZero, .float FloatCode.one] &&
     optionScope "round_zero_sign" (.bin .fatan2) [.float 0, .float FloatCode.one] &&
-    !optionScope "round_zero_sign" (.bin .fatan2) [.float FloatCode.one, .float FloatCode.one]
+    !optionScope "round_zero_sign" (.bin .fatan2) [.float FloatCode.one, .float FloatCode.one] &&
+    !optionScope "round_zero_sign" (.bin .fatan2)
+      [.float (FloatCode.ofFloat (-1e-300)), .float (FloatCode.ofFloat 1e300)]
 
 -- `pow_one_inf` is `power`'s alone (D40): it sits on the group of `power` and on no other, and
 -- `atan2`, whose `zero_sign` is not the unary functions', has a group of its own (ruling 163).

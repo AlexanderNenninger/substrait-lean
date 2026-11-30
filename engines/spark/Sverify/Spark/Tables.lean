@@ -46,7 +46,7 @@ def Profile.spark.table : ProfileTable where
     (none, "zero_sign", .oneOf ["ONE_ZERO"]),
     (none, "round_zero_sign", .oneOf ["POSITIVE"]),
     -- Spark adds `0.0` to `atan2`'s arguments (spark-zero-sign): its input zeros are one,
-    -- and `atan2(-0.0, 1)` is `+0.0` (ruling 316).
+    -- and `atan2(-0.0, 1)` is `+0.0`; an underflow keeps IEEE's sign (rulings 316, 318).
     (some "fp.atan2", "round_zero_sign", .oneOf ["POSITIVE"]),
     -- `StrictMath.pow(1, ±∞)` is NaN (spark-math-domain, D40).
     (none, "pow_one_inf", .oneOf ["NAN"]),

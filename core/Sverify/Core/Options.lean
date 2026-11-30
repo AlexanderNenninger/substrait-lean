@@ -70,11 +70,12 @@ def options : List OptionSpec := [
     extra := [("NAN", "duckdb-R15-double-arith")] },
   { id := "zero_sign", substrait := none, core := ["IEEE", "ONE_ZERO"],
     extra := [("IEEE", "polars-zero-sign-streaming")] },
-  -- Which zero a zero result is (`round(-0.4)`, `ceil(-0.4)`, `atan2(-0.0, 1)`):
-  -- IEEE's `-0.0`, or `+0.0` (Spark's `round` goes through a decimal, and its
-  -- `atan2` adds `0.0` to its arguments). Another axis than `zero_sign`, which
-  -- says where the two zeros are one: an engine can identify them and still emit
-  -- either (ruling 316).
+  -- Which zero a zero result is: IEEE's `-0.0`, or `POSITIVE`'s `+0.0`. At `round`
+  -- and `ceil`, a negative value that rounds to zero (`round(-0.4)`; Spark's `round`
+  -- goes through a decimal); at `atan2`, a zero `y` (`atan2(-0.0, 1)`; Spark adds
+  -- `0.0` to its arguments), where an underflow keeps its sign. Another axis than
+  -- `zero_sign`, which says where the two zeros are one: an engine can identify
+  -- them and still emit either (rulings 316, 318).
   { id := "round_zero_sign", substrait := none, core := ["ANY", "IEEE", "POSITIVE"],
     extra := [("IEEE", "duckdb-R15-round"), ("POSITIVE", "spark-round")] },
   -- `power(±1, ±∞)` and `power(1, NaN)`: C's `pow` gives `1`, Java's

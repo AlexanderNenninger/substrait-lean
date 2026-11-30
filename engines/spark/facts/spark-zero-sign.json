@@ -147,13 +147,13 @@
     {
       "checked_at": "2026-11-30",
       "method": "probe",
-      "checked_by": "ruling 317 session on homelab",
+      "checked_by": "rulings 317 and 318 session on homelab",
       "evidence": [
         {
           "file": "engines/spark/probes/atan2_zero.py"
         }
       ],
-      "notes": "Observed, constant-folded and through a column: atan2(-0.0D, 1.0D) +0.0, atan2(0.0D, 1.0D) +0.0, atan2(-1e-300D, 1e300D) -0.0 (IEEE's underflow), atan2(1.0D, -0.0D) 1.5707963267948966, atan2(-0.0D, -1.0D) 3.141592653589793. Spark adds 0.0 to the arguments, so a zero `y` gives +0.0 and a tiny nonzero `y` keeps IEEE's member. pyspark 4.3.0, ANSI, `local[1]`, Linux x86_64."
+      "notes": "Observed, the same constant-folded and through a column: atan2(-0.0D, 1.0D) +0.0, atan2(0.0D, 1.0D) +0.0, atan2(-1e-300D, 1e300D) -0.0 (IEEE's underflow), atan2(1.0D, -0.0D) 1.5707963267948966; and atan2(-0.0D, -1.0D) 3.141592653589793, constant-folded. Spark adds 0.0 to the arguments, so a zero `y` gives +0.0 and a tiny nonzero `y` keeps IEEE's member. pyspark 4.3.0, ANSI, `local[1]`, Linux x86_64."
     }
   ],
   "issues": [

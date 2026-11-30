@@ -1,0 +1,19 @@
+{
+  "id": "F317",
+  "date": "2026-11-30",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "issues": [
+    2824
+  ],
+  "summary": "round_zero_sign's scope at atan2 reads the argument: a zero y, decidable, with no float axiom (the reference's atan2 is opaque). sparkBin differs from the reference only where spark-zero-sign shows it, and DuckDB and Polars state (fp.atan2, round_zero_sign) = ANY from probes.",
+  "source": "fable-ruling-317-atan2-scope-by-argument.md",
+  "amends": [
+    "F316"
+  ],
+  "amended_by": [
+    "F318"
+  ],
+  "note": "F317 kept r.hasZero beside the argument; F318 drops it after Spark's probe."
+}

@@ -26,7 +26,9 @@ for y, x in [
     except Exception as e:
         print(f"atan2({y}, {x}) |", type(e).__name__, str(e).splitlines()[0][:100])
 # Through a column, so no constant folding.
-df = spark.createDataFrame([(-0.0, 1.0), (-1e-300, 1e300)], "y double, x double")
+df = spark.createDataFrame(
+    [(-0.0, 1.0), (0.0, 1.0), (-1e-300, 1e300), (1.0, -0.0)], "y double, x double"
+)
 for y, x, r in df.selectExpr("y", "x", "atan2(y, x) AS r").collect():
     print("column", y, x, repr(r), "sign", math.copysign(1.0, r))
 spark.stop()
