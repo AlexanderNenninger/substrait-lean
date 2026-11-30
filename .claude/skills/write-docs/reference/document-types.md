@@ -9,7 +9,7 @@ map. Pick the kind before drafting and keep the page to it.
 
 The entry to a part of the repository: `python/README.md` for users (the
 site's landing page), `README.md` for contributors, `dbt/README.md` for
-sverify-dbt, `templates/pipelines/README.md` for platform teams.
+sverify-dbt, `docs/templates/pipelines/README.md` for platform teams.
 `python/README.md` stays under 90 lines, two screens (`tests/test_readme.py`).
 
 - What the part does, in two or three sentences, for its reader.
@@ -20,7 +20,7 @@ sverify-dbt, `templates/pipelines/README.md` for platform teams.
 ## Tutorial
 
 Teaches by doing, start to finish: `docs/getting-started.md` and the tour
-(`notebooks/0*.py`).
+(`docs/notebooks/0*.py`).
 
 - One path that works, from a clean start to a result the reader sees.
 - Every step runs, and shows its output.

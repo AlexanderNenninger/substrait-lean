@@ -21,7 +21,7 @@ A constant that raises, such as `1 // 0` in a later `WHEN`, makes the whole
 plan raise on any data, as Polars does: it evaluates a constant `when`
 branch once for the query, so it raises even where no row takes it
 ([polars-raising-constant](../engines/polars/facts/polars-raising-constant.json)).
-DuckDB 2.0.0 raised too ([DD-7](../upstream/bugs/DD-7.json), fixed in
+DuckDB 2.0.0 raised too ([DD-7](upstream/bugs/DD-7.json), fixed in
 2.0.1). No precondition rules it out; the report says to fix the constant.
 
 [The reference semantics](reference-semantics.md#errors) states each case

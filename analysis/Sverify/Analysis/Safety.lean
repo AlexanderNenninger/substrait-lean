@@ -60,7 +60,7 @@ this model (`docs/proofs.md`, "What is trusted"). `Rel.HasIssue` assumes:
   an empty table (D21, `Rel.constIssues`), which covers Polars evaluating a
   constant branch once for the query
   (`engines/polars/facts/polars-raising-constant.json`) and DuckDB 2.0.0
-  folding a raising `WHEN` while planning (`upstream/bugs/DD-7.json`, fixed
+  folding a raising `WHEN` while planning (`docs/upstream/bugs/DD-7.json`, fixed
   in 2.0.1).
 
 The engines' behaviour is recorded as facts in

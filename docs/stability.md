@@ -129,7 +129,7 @@ contract that was proved. Each such fix comes with:
 - a changelog entry that names what is refused, why, and what to write
   instead;
 - an engine fact under [`engines/<engine>/facts/`](../engines/)
-  or an upstream record under [`upstream/bugs/`](../upstream/), with the
+  or an upstream record under [`docs/upstream/bugs/`](upstream/), with the
   evidence.
 
 Tightening the reference semantics waits for 2.0: a change to
@@ -211,7 +211,7 @@ A minor release may break the public API only when the break is:
 A renamed or removed name is gone in that release: sverify keeps no deprecated
 alias. The old form raises, and the changelog entry names the replacement. A
 release with breaking changes lists them first in its section of
-[the changelog](../CHANGELOG.md).
+[the changelog](CHANGELOG.md).
 
 The 1.x promise covers sverify-dbt's command line, exit codes and JSON, which
 are sverify's own ([the package's README](../dbt/README.md)). Its Python names
@@ -286,7 +286,7 @@ record behind each of its soundness fixes.
 Sverify is a working prototype of a pipeline tool: it proves contracts and
 runs the checked plan. Production shouldn't depend on it yet, as the API
 will change (sometimes drastically) between minor releases. A name that goes
-is gone in that release, with no alias, and [the changelog](../CHANGELOG.md)
+is gone in that release, with no alias, and [the changelog](CHANGELOG.md)
 lists each move and what replaces it
 ([#1288](https://github.com/AlexanderNenninger/substrait-lean/issues/1288)).
 It describes each engine as observed at pinned versions, without certifying

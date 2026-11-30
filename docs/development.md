@@ -75,7 +75,7 @@ directories. For development:
 | `python/tools/sverify_dev/` | The development package: coverage, catalogue, replays, fuzzers, the ledger checkers |
 | `.github/workflows/` | CI (`ci.yml`), the wheels, the docs site, the generated tables |
 | `.claude/skills/` | The task recipes the agents follow, linked below |
-| `decisions/` | One JSON document per decision; [ledger.md](ledger.md) lists them |
+| `docs/decisions/` | One JSON document per decision; [ledger.md](ledger.md) lists them |
 
 ## How CI picks jobs
 
@@ -83,7 +83,7 @@ On a pull request, the `changes` job of [ci.yml](../.github/workflows/ci.yml)
 reads the changed files and runs the jobs that can read one of them. One job
 builds `substrait-check` and the others download it. The generated proofs are
 checked only when a Lean input changes. A pull request that changes only
-docs, facts, probes or `upstream/` runs `static` and a `ledger` job. A merge
+docs, facts, probes or `docs/upstream/` runs `static` and a `ledger` job. A merge
 batch (`batch/*`), main and the release branches run everything. A pull request
 into another branch (a stack) runs `static` only. The header of `ci.yml` has
 the paths of each job.
@@ -97,7 +97,7 @@ branch only when it conflicts.
 The `Generated files` workflow rewrites these on main after every merge, so a
 feature branch never commits them (`poe regen-tables` writes them locally):
 the coverage table in [coverage.md](coverage.md), the catalogue's stats
-tables, [realizability.md](realizability.md), `upstream/REPORT.md`,
+tables, [realizability.md](realizability.md), `docs/upstream/REPORT.md`,
 [ledger.md](ledger.md) and the replay summaries of DuckDB and Polars.
 
 The generated Lean modules (the DuckDB, Polars and Spark lowerings, and the

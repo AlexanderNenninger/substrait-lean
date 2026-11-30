@@ -16,7 +16,7 @@ YAMLs (`substrait-extensions` 0.106.0) and its docs state it
 * sverify's own options take what Substrait's docs fix (IEEE 754's two
   zeros and signed NaNs, `sum`'s NULL for no values, `avg` truncating
   integers, 1-based character positions), and are left open where they fix
-  nothing; each such gap is an `ST` entry of `upstream/bugs/`;
+  nothing; each such gap is an `ST` entry of `docs/upstream/bugs/`;
 * a sort key's `UNSPECIFIED` direction leaves the NULL placement open, and
   `CLUSTERED` is the adjacency relation (D6).
 

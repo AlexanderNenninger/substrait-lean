@@ -424,7 +424,7 @@ def groups : List (String × List String) := [
   -- `pow_one_inf` is `power`'s alone (D40, `optionScope`): a group of its own, as `atan2`,
   -- whose `zero_sign` is a different fact from the unary functions' (ruling 163).
   ("fp.pow", ["rounding", "on_domain_error", "pow_one_inf", "zero_sign"]),
-  ("fp.atan2", ["rounding", "on_domain_error", "zero_sign"]),
+  ("fp.atan2", ["rounding", "on_domain_error", "zero_sign", "round_zero_sign"]),
   ("fp.elem", ["rounding", "on_domain_error", "zero_sign"]),
   ("fp.log", ["rounding", "on_domain_error", "on_log_zero"]),
   -- A `BIGINT` result where `floor`, `ceil` or `round` returns one:

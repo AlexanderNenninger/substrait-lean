@@ -26,7 +26,7 @@ dependencies = [
     # sverify's SQL lift is built on SQLGlot. From 30.18, SQLGlot reads a
     # DROP's names from `expressions`, so Ibis 12's DuckDB `create_table`
     # writes `DROP VIEW IF EXISTS` without one and fails (#442,
-    # upstream/bugs/SG-7.json). The lift's tests pass from 30.8, the one
+    # docs/upstream/bugs/SG-7.json). The lift's tests pass from 30.8, the one
     # SQLMesh 0.235 and later pin (#1485, 16).
     "sqlglot>=30.8.0,<30.18",
     "substrait>=0.37.0",
@@ -121,7 +121,7 @@ exclude = ["build", "src/sverify/_bin"]
 "../lean-toolchain" = "lean/lean-toolchain"
 "../Main.lean" = "lean/Main.lean"
 "../SubstraitCheck.lean" = "lean/SubstraitCheck.lean"
-"../SubstraitCheckExamples" = "lean/SubstraitCheckExamples"
+"../docs/templates/engine/SubstraitCheckExamples" = "lean/docs/templates/engine/SubstraitCheckExamples"
 "../SubstraitLean.lean" = "lean/SubstraitLean.lean"
 "../SubstraitLean" = "lean/SubstraitLean"
 # `SubstraitLean/Statements.lean` reads it with `include_str`;
@@ -166,10 +166,10 @@ dev = [
     "fakesnow>=0.12.1",
     "hypothesis>=6.170.14",
     # Checks the engine facts against engines/fact.schema.json,
-    # and the upstream bugs against upstream/bug.schema.json.
+    # and the upstream bugs against docs/upstream/bug.schema.json.
     "jsonschema>=4.26.0",
     "marimo>=0.25.2",
-    # S3 for the Delta sink tests, run as its own process (upstream/bugs/DL-1.json).
+    # S3 for the Delta sink tests, run as its own process (docs/upstream/bugs/DL-1.json).
     "moto[server]>=5.1",
     # Correctly rounded reference values for the Spark fuzzer
     # (sverify_dev.spark_fuzz); it came only through sympy before.

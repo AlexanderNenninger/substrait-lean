@@ -2,7 +2,7 @@
 the published ones (#1189).
 
 Each notebook's PEP 723 header is rewritten as `publish_notebooks.py`
-rewrites it for a release (the `../python` source dropped, `sverify[...]`
+rewrites it for a release (the `../../python` source dropped, `sverify[...]`
 pinned to the wheels' version), and points uv at the wheel folders
 (`[tool.uv] find-links`), which uv prefers to PyPI for the same version. Every
 sverify distribution must have a wheel there, so none comes from PyPI. The

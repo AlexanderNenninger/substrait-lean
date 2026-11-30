@@ -50,14 +50,14 @@ READMES = [
     ROOT / "docs" / "coverage-targets.md",
     ROOT / "docs" / "build-performance.md",
     ROOT / "docs" / "development.md",
-    ROOT / "templates" / "pipelines" / "README.md",
-    ROOT / "templates" / "pipelines" / "docs" / "for-enterprise.md",
+    ROOT / "docs" / "templates" / "pipelines" / "README.md",
+    ROOT / "docs" / "templates" / "pipelines" / "docs" / "for-enterprise.md",
     *sorted((ROOT / "docs" / "theorems").glob("*.md")),
 ]
 # Pages whose Python blocks are not examples of the public API.
 EXEMPT = {
     "CLAUDE.md": "instructions for the agents that work on the repository",
-    "CHANGELOG.md": "the release notes quote old versions of the API",
+    "docs/CHANGELOG.md": "the release notes quote old versions of the API",
     "dbt/API-NOTES.md": "notes on the API for contributors: fragments with their own setup",
     "docs/upgrading.md": "migration notes quote old APIs; the test_breaking_* files run them",
 }
@@ -96,7 +96,7 @@ def skipped_bash(text: str) -> list[str]:
 
 def run_bash(path: Path, text: str) -> None:
     """Run the `sverify ...` lines of the ```bash blocks in process, in the
-    working directory (`sverify.cli.main`, as templates/pipelines/scripts/lake.py
+    working directory (`sverify.cli.main`, as docs/templates/pipelines/scripts/lake.py
     does). Any other command needs a skip reason: the test cannot run it."""
     from sverify.cli import main
 
@@ -207,13 +207,13 @@ def test_every_page_is_listed():
         *ROOT.glob("python/README.md"),
         *ROOT.glob("docs/*.md"),
         *ROOT.glob("dbt/*.md"),
-        *ROOT.glob("templates/pipelines/**/*.md"),
+        *ROOT.glob("docs/templates/pipelines/**/*.md"),
     ]
     missing = sorted(
         rel
         for p in pages
         if (rel := p.relative_to(ROOT).as_posix()) not in listed
-        and "templates/pipelines/.claude" not in rel
+        and "docs/templates/pipelines/.claude" not in rel
         and re.search(r"^ *```(python|bash)", p.read_text(), re.M)
     )
     assert not missing, f"pages with a Python or bash block that no test runs: {missing}"
