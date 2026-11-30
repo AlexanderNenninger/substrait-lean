@@ -1354,6 +1354,40 @@ theorem dmul_agree_of_bound {x y : Value} {i j : Int} (hx : x.unscaled? = some i
     polars_dmul]
   exact Outcome.agree_refl _
 
+/-- **P2 (ruling 290)**: the decimals whose unscaled product Polars's `Int128` `*`
+does not give exactly: past `2¹²⁷`, where it wraps (`wrap128`, polars-int-arith). The
+profile takes the exact product (`BinFn.dmul`), which is Polars's off this set. -/
+def dmulExcepted (x y : Value) : Bool :=
+  match x.unscaled?, y.unscaled? with
+  | some i, some j => decide (2 ^ 127 ≤ i * j) || decide (i * j < -2 ^ 127)
+  | _, _ => false
+
+omit [Boxes.Ambient] in
+/-- **P5 (ruling 290)**: off `dmulExcepted`, Polars's wrapping product is the exact one,
+so the exception covers only the inputs where the two differ. -/
+theorem wrap128_of_not_dmulExcepted {x y : Value} {i j : Int} (hx : x.unscaled? = some i)
+    (hy : y.unscaled? = some j) (h : dmulExcepted x y = false) : wrap128 (i * j) = i * j := by
+  simp only [dmulExcepted, hx, hy, Bool.or_eq_false_iff, decide_eq_false_iff_not, Int.not_le,
+    Int.not_lt] at h
+  exact wrap128_of_lt h.2 h.1
+
+/-- **P1 (ruling 290)**: wherever `dmul`'s template gives a value, its operands are off
+`dmulExcepted` (`dmul_bound`: the product is within `±(2¹²⁶ - 1)`), so no lowered plan
+reaches Polars's wrap. -/
+theorem dmul_native_not_excepted {x y v : Value}
+    (h : dmulTemplate.evalP Profile.polars [x, y] = .ok v) : dmulExcepted x y = false := by
+  cases hx : x.unscaled? with
+  | none => simp only [dmulExcepted, hx]
+  | some i =>
+    cases hy : y.unscaled? with
+    | none => simp only [dmulExcepted, hx, hy]
+    | some j =>
+      obtain ⟨h1, h2⟩ := dmul_bound hx hy h
+      simp only [dmulExcepted, hx, hy, Bool.or_eq_false_iff, decide_eq_false_iff_not, Int.not_le,
+        Int.not_lt]
+      generalize i * j = k at *
+      constructor <;> omega
+
 /-- **Polars's entry for `dmul`**, hand-built and one-sided (`exact = false`,
 ruling 282): the product where the guard holds, the reference's, and an
 overflow raised elsewhere, where the reference has a value. -/
