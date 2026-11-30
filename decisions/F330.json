@@ -1,0 +1,16 @@
+{
+  "id": "F330",
+  "date": "2026-11-30",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "agg_nulls (ruling 329 N1) is read on the measure's values after FILTER and before the NULL drop: Measure.AllowedP gains a MeasureExtra disjunct, with one scope function over the pre-drop values and every other scope left on inputs; not_reference and mono keep the reference and transfer theorems as stated. collect gets one combined kind for empty_group_aggregates and agg_nulls (a NULL-filtered helper guarded by COUNT(v) = 0), not stacked kinds.",
+  "issues": [
+    2824
+  ],
+  "amends": [
+    "F329"
+  ],
+  "source": "fable-ruling-330-agg-nulls-measure-extra.md",
+  "note": "Asked by parity-2539 through the coordinator: as first scoped, the option could never apply."
+}

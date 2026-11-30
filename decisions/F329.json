@@ -9,5 +9,8 @@
     2824
   ],
   "source": "fable-ruling-329-f3-f4-kinds.md",
-  "note": "Asked by parity-2539 through the coordinator. D78 lands with the implementing PR."
+  "note": "Asked by parity-2539 through the coordinator. D78 lands with the implementing PR.",
+  "amended_by": [
+    "F330"
+  ]
 }
