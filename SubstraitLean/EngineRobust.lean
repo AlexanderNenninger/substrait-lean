@@ -160,8 +160,8 @@ covariance's). A column with no bound on its distance (`"abs": null`) keeps
 its sign alone (`signVal`; `TreeSum.sign` keeps it on every engine): a
 postcondition that reads more of it (`avg <= 100`) is not robust. A column
 with no entry is exact and keeps its abstract value. -/
-def robust (es : List EngineProfile) (input : Json) : Except String Json := do
-  let R ← ContractCheck.parse input
+def robust (es : List EngineProfile) (P : Epsilon.Parsed) : Except String Json := do
+  let R := P.R
   let some plan := R.transform | return Json.arr #[]
   let cat := R.cat
   let A := fun t => tableEnv (R.schemas t) (R.preOf t)
@@ -170,7 +170,7 @@ def robust (es : List EngineProfile) (input : Json) : Except String Json := do
   let env := (plan.root.capReads R.caps).aeval cat A F T
   let names := if plan.names.length == env.length then plan.names
     else (List.range env.length).map (s!"#{·}")
-  let eps ← Epsilon.epsilon es input
+  let eps ← Epsilon.epsilon es P
   -- A covariance has no sign of its own.
   let covs : List String := match Epsilon.statCols plan.root with
     | some cs => (names.zip cs).filterMap fun
@@ -205,12 +205,12 @@ one has a bound (C-out), every postcondition that reads one holds over it
 none (C-key, ruling 108). Each failure is an error issue: the source may keep other rows,
 or give other values, than the plan Sverify verified. Checked for the engine
 the request's `"profile"` names, or for every engine. -/
-def sourceIssues (es : List EngineProfile) (input : Json) : Except String (List Json) := do
-  let some ⟨_, plan, cat, A, F, _, root, T⟩ ← Epsilon.inputs? input | return []
+def sourceIssues (es : List EngineProfile) (P : Epsilon.Parsed) : Except String (List Json) := do
+  let some ⟨_, plan, cat, A, F, _, root, T⟩ := P.I? | return []
   -- No mark, no tainted value: nothing to check (every request comes here).
   unless Epsilon.Rel.hasMark root do return []
   let deps := Epsilon.Rel.markDeps cat root
-  let prof := (input.getObjValAs? String "profile").toOption
+  let prof := (P.R.input.getObjValAs? String "profile").toOption
   let engines := match prof with
     | some e => if es.any (fun (E : EngineProfile) => E.name == e) then [e]
       else es.map (fun (E : EngineProfile) => E.name)
@@ -230,8 +230,8 @@ def sourceIssues (es : List EngineProfile) (input : Json) : Except String (List 
     if d && bounds.any (fun b => (b.bind (·.getD i none)).isNone)
     then some s!"the column {n}" else none)
   -- C-contract: a postcondition that reads a marked column and does not hold over the band.
-  let rob ← robust es input
-  let R ← ContractCheck.parse input
+  let rob ← robust es P
+  let R := P.R
   let robs := (rob.getArr?.toOption.getD #[]).toList.map fun j =>
     (j.getObjValAs? Bool "robust").toOption.getD false
   let posts := (R.posts.flatMap fun p =>
