@@ -487,4 +487,11 @@ theorem wrap64_of_inI64 {x : Int} (h : inI64 x = true) : wrap64 x = x := by
   have hmax : FloatCode.maxI64 = 2 ^ 63 - 1 := rfl
   unfold wrap64; omega
 
+/-- Polars's `Int128` `*` wraps around past `2¹²⁷` too (polars-int-arith). -/
+def wrap128 (x : Int) : Int := (x + 2 ^ 127) % 2 ^ 128 - 2 ^ 127
+
+omit [Boxes.Ambient] in
+theorem wrap128_of_lt {x : Int} (h1 : -2 ^ 127 ≤ x) (h2 : x < 2 ^ 127) : wrap128 x = x := by
+  unfold wrap128; omega
+
 end Substrait.Polars
