@@ -248,13 +248,6 @@ variable [Boxes.Ambient]
 /-! The reference's `+`, `-` and `*` of doubles: a domain error for `∞ - ∞`
 and `0 · ∞`. -/
 
-theorem DuckDBSQL.ref_fpow_float (a b : Int) :
-    Profile.reference.bin .fpow (.float a) (.float b) =
-      if negInfPow a b || nanCase .fpow a b then .error .domain
-      else .ok (.float (FloatCode.lift₂ Float.pow a b)) := by
-  by_cases hi : negInfPow a b <;> by_cases hn : nanCase .fpow a b <;>
-    simp [Profile.reference, raiseIf, BinFn.issue, nanIssue, LiftLemmas.apply_fpow_float, hi, hn, Issue.isError]
-
 omit [Boxes.Ambient] in
 /-- A `SUM` of integers is an integer (`sumOf`). -/
 theorem DuckDBSQL.sumOf_int_vals {vs : List Value} (h : ∀ v ∈ vs, ∃ i, v = .int i) :
@@ -301,22 +294,6 @@ theorem DuckDBSQL.duck_fdiv_float (a b : Int) :
     simp [Profile.duckdb, BinFn.onFloats, duckBin, Profile.reference, raiseIf, BinFn.issue, nanIssue,
       LiftLemmas.apply_fdiv_float, hb, hn, Issue.isError]
 
-omit [Boxes.Ambient] in
-/-- `fmod` of an infinite dividend is NaN, whatever the divisor. -/
-theorem DuckDBSQL.fmod_of_inf {a : Int} (b : Int) (h : isInfCode a = true) :
-    FloatCode.fmod a b = FloatCode.nan := by
-  have hp := FloatCode.posInf_eq; have hn := FloatCode.negInf_eq
-  have hi : FloatCode.infMag = FloatCode.maxMag + 1 := rfl
-  simp only [isInfCode, Bool.or_eq_true, beq_iff_eq] at h
-  unfold FloatCode.fmod FloatCode.finiteParts
-  have hz := FloatCode.negZero_eq'
-  have ha : a ≠ fp64.negZero := by
-    show a ≠ FloatCode.negZero
-    rcases h with rfl | rfl <;> omega
-  have hm : FloatCode.infMag ≤ (a.natAbs - 1) / 2 := by
-    rcases h with rfl | rfl <;> omega
-  simp [ha, hm]
-
 theorem DuckDBSQL.duck_fmod_float (a b : Int) :
     (Profile.duckdb {}).bin .fmod (.float a) (.float b) =
       .ok (.float (if FloatCode.canon b = 0 ∨ isInfCode a then FloatCode.nan
@@ -327,7 +304,7 @@ theorem DuckDBSQL.duck_fmod_float (a b : Int) :
     · by_cases hn : nanCase .fmod a b
       · simp [Profile.duckdb, BinFn.onFloats, duckBin, hb, hn, hi]
       · simp [Profile.duckdb, BinFn.onFloats, duckBin, Profile.reference, raiseIf, BinFn.issue,
-          nanIssue, LiftLemmas.apply_fmod_float, hb, hn, hi, DuckDBSQL.fmod_of_inf b hi]
+          nanIssue, LiftLemmas.apply_fmod_float, hb, hn, hi, LiftLemmas.fmod_of_inf b hi]
     · have hn : nanCase .fmod a b = false := by simp [nanCase, hi]
       simp [Profile.duckdb, BinFn.onFloats, duckBin, Profile.reference, raiseIf, BinFn.issue,
         nanIssue, LiftLemmas.apply_fmod_float, hb, hn, hi]

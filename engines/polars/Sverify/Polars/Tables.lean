@@ -101,7 +101,10 @@ def Profile.polars.table : ProfileTable where
     -- `pl.concat_str` without `ignore_nulls` is NULL where an input is
     -- (polars-concat), the form the translation writes for `str_concat` (ruling 282).
     (some "str.concat", "null_handling", .oneOf ["ACCEPT_NULLS"])] ++ uncharacterized prototypeSlice
-  missing := (["md5", "sha256", "levenshtein", "repeat", "ascii", "like", "ilike"].map
+  -- What Polars cannot run: `ascii` and `repeat` are renderings of its
+  -- expressions (`Lowering.polarsRenderings`), and `LIKE`/`ILIKE` of a
+  -- literal pattern a regular expression (`test_trusted_base`).
+  missing := (["md5", "sha256", "levenshtein", "like", "ilike"].map
     (·, ["polars-string-functions-missing"]))
 
 def Profile.polars.obs : ObsTable := [
@@ -201,7 +204,9 @@ def Profile.polars.obs : ObsTable := [
     ["polars-zero-order", "polars-min-max-zero"] with
     shim := some "one_zero", rerun := some Obs.exact }).proved "Shim.one_zero"),
   (none, "avg_int_result", (ObsRow.shimmed "avg_int_declared" ["polars-avg-int"]).proved "Polars.avg_int_declared"),
-  (none, "empty_group_aggregates", (ObsRow.shimmed "sum_empty_null" ["polars-sum-int"]).proved "Shim.sum_empty_null"),
+  -- Written into the plan by the checker (`Rel.aggShims`, `--write-engine`):
+  -- a `SUM` or `AVG` with its `COUNT` beside it, NULL where that is 0.
+  (none, "empty_group_aggregates", (ObsRow.shimmed "sum_empty_null" ["polars-sum-int"]).proved "Rel.AllowedI.aggShims"),
   -- Every stated placement is native, by `nulls_last`; where a key leaves it
   -- open, Polars's default (first) is not the reference's (last), which the
   -- choices say (`transferB`), so the translation writes `nulls_last` on every

@@ -9,8 +9,23 @@
     "on_domain_error"
   ],
   "rows": [
-    {"group": "int.pow", "option": "on_domain_error", "types": ["i64"]},
-    {"group": "int.pow", "option": "on_domain_error", "types": ["i8", "i16", "i32"], "evidence": "probe"}
+    {
+      "group": "int.pow",
+      "option": "on_domain_error",
+      "types": [
+        "i64"
+      ]
+    },
+    {
+      "group": "int.pow",
+      "option": "on_domain_error",
+      "types": [
+        "i8",
+        "i16",
+        "i32"
+      ],
+      "evidence": "probe"
+    }
   ],
   "constructs": [
     "**",
@@ -24,7 +39,8 @@
   },
   "description": [
     "With an integer base and an integer exponent, `**` first casts the whole exponent column to `UInt32` with `strict_cast`. A negative exponent anywhere in it, or one above 2³² − 1, fails the query with `InvalidOperationError` and a hint to cast to float first. The cast does not depend on the base's width. Every other input gives a value (`0 ** 0` is 1); overflow wraps (polars-int-arith).",
-    "A float exponent turns the base into the exponent's float type, and the result is that type."
+    "A float exponent turns the base into the exponent's float type, and the result is that type.",
+    "Rendering of `BinFn.ipow` (#2824 P3, ruling 314): `_ipow` in Int128 with the exponent clipped so the power cannot wrap, the sign of a negative base by the exponent's parity, and bases 0, 1 and -1 exact at any exponent; a result outside 64 bits is NULL with the overflow issue, and a negative exponent raises (`negative exponent`), as the reference does. `Rel.eval`'s value, or its raise, at bases 0, ±1, ±2, 3, ±10, ±2³¹, 2⁶², -2⁶³ and exponents 0, 1, 2, 31, 32, 62–65, 200 and -1."
   ],
   "reference": "`power` on integers: a negative exponent raises (`negExponent` in `Safety.lean`), and `on_domain_error` never applies (`int.pow` in docs/core-semantics.md). An exponent above 64 with `|base| > 1` is an overflow, which raises; with `|base| ≤ 1` the reference computes it, where Polars raises from 2³² on.",
   "status": "no-finding",
@@ -99,6 +115,16 @@
         {
           "sql": "pl.DataFrame({'f':[None],'i':[None]}, schema={'f':pl.Float64,'i':pl.Int64}).select(pl.col('f').pow(0), pl.col('i').pow(0))",
           "observed": "(null, null) on the in-memory and the streaming engine: a null base with a zero exponent is null, not 1 (D71)"
+        }
+      ]
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "Claude session for #2824 (Polars R3, ruling 314), Polars 2.1.0 against Rel.eval",
+      "evidence": [
+        {
+          "test": "engines/polars/tests/test_polars_renderings.py::test_p3_integer_power"
         }
       ]
     }

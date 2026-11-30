@@ -4,6 +4,7 @@ import Sverify.Polars.Engine
 import Sverify.Spark.Engine
 import SubstraitLean.EngineTables
 import Sverify.Engines.RelShims
+import Sverify.Engines.AggShims
 
 /-!
 # The engines' Engine values, together (#900)
@@ -51,6 +52,30 @@ theorem builtinEntries_honoursNulls :
     builtinEntries.all (fun e => letI := Boxes.Ambient.none; e.engine.table.honoursNullsB) =
       true := by
   decide +kernel
+
+-- Of the built-in engines, only Polars's table opens `empty_group_aggregates`
+-- (`AggFn.emptyOpen`): the checker writes its `SUM`s and `AVG`s through
+-- `Rel.aggShims`, and DuckDB's and Spark's plans are written unchanged there.
+#guard letI := Boxes.Ambient.none; builtinEntries.all fun e =>
+  [AggFn.sum, .iavg, .fsum, .avg].all (·.emptyOpen e.engine.table == (e.engine.name == "polars"))
+#guard letI := Boxes.Ambient.none; builtinEntries.any fun e => e.engine.name == "polars"
+
+-- Ruling 295 W (#2697): where an engine's model allows any value at every call of a group
+-- (`ProfileTable.anyValueReads`). The list only shrinks: each entry goes when a proof needs
+-- its option's scope narrowed.
+#guard letI := Boxes.Ambient.none; builtinEntries.map (fun e => (e.engine.name, e.engine.table.anyValueReads)) ==
+  [("duckdb", [("int.shift", "shift_range"), ("dec.arith", "decimal_rescale"),
+      ("fp.round", "float_to_int"), ("fp.floor", "float_to_int"), ("cast.num", "float_to_int"),
+      ("cast.dec", "decimal_rescale"), ("str.case", "char_set"), ("agg.var", "distribution"),
+      ("agg.pick", "tie_pick")]),
+   ("polars", [("int.shift", "shift_range"), ("dec.arith", "decimal_rescale"),
+      ("fp.div", "rounding"), ("fp.round", "rounding"), ("fp.round", "float_to_int"),
+      ("fp.floor", "float_to_int"), ("cast.dec", "decimal_rescale"), ("str.case", "char_set"),
+      ("agg.var", "distribution"), ("agg.pick", "tie_pick")]),
+   ("spark", [("int.shift", "shift_range"), ("fp.round", "float_to_int"),
+      ("fp.floor", "float_to_int"), ("cast.dec", "decimal_rescale"), ("str.case", "char_set"),
+      ("agg.var", "distribution")])]
+
 
 #check_engine_profiles builtinEntries
 

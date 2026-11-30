@@ -11,7 +11,13 @@
     "non_ascii_text"
   ],
   "rows": [
-    {"group": "str.ascii", "option": "non_ascii_text", "types": ["string"]}
+    {
+      "group": "str.ascii",
+      "option": "non_ascii_text",
+      "types": [
+        "string"
+      ]
+    }
   ],
   "constructs": [
     "str.contains",
@@ -29,7 +35,8 @@
     "Patterns are the Rust `regex` crate's: no lookaround and no backreferences (both raise `ComputeError` when the query runs), `\\d` and `\\w` are Unicode (`\\d` matches `٣`), POSIX classes are ASCII. An invalid pattern raises.",
     "`str.extract(p, g)` is NULL where the pattern does not match or the group did not take part; DuckDB's `regexp_extract` gives `''` there. `replace_all` replaces every match, including empty ones (`b*` in `aaa` gives `-a-a-a-`), and its replacement names groups as `$1` or `${1}`; `\\1` is literal. `replace` replaces the first match.",
     "On ASCII, `replace_all` agrees with `regexp_replace(…, 'g')` on the probe's patterns, and `extract` with `regexp_extract` wherever the pattern matches.",
-    "No upstream test pins the refusal of lookaround and backreferences, Unicode `\\d` or empty-match replacement; they may change between versions."
+    "No upstream test pins the refusal of lookaround and backreferences, Unicode `\\d` or empty-match replacement; they may change between versions.",
+    "Rendering of `regexp_extract` and `regexp_replace` (#2824 P4, P5, ruling 314): `str.extract(p, g).fill_null('')`, the reference's `''` where nothing matches or the group took no part; the replacement's `\\0`…`\\9` as `${0}`…`${9}`, `\\\\` as a backslash and `$` as `$$` (`rust_replacement`); NULL text gives NULL. A pattern with `\\d`, `\\w`, `\\s` or `\\b` raises on text that is not ASCII or holds a vertical tab (`Issue.nonAscii`), as the writers do. The reference's value on every probe text (ASCII, accents, combining marks, an emoji sequence, CJK, `$` and backslashes), for optional groups, empty matches and `g`."
   ],
   "reference": "`regexp_extract`, `regexp_replace` with a constant pattern (#50), RE2's syntax, which has no backreferences or lookaround either; a pattern that does not match extracts `''`. Lean evaluates the classes on ASCII only (`Text.classesDiffer`).",
   "status": "open",
@@ -204,6 +211,19 @@
         {
           "url": "https://github.com/pola-rs/polars/blob/py-2.1.0/py-polars/tests/unit/operations/namespaces/string/test_string.py#L1328-L1384",
           "note": "replace_all: $1 substitution; invalid regex raises ComputeError (in-memory)"
+        }
+      ]
+    },
+    {
+      "checked_at": "2026-11-29",
+      "method": "probe",
+      "checked_by": "Claude session for #2824 (Polars R3, ruling 314), Polars 2.1.0 against Rel.eval",
+      "evidence": [
+        {
+          "test": "engines/polars/tests/test_polars_renderings.py::test_p4_p5_regex_rewrites"
+        },
+        {
+          "note": "The raise on text that is not ASCII is #2858's: engines/polars/tests/test_polars_text_guards.py (#2857)."
         }
       ]
     }

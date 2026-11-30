@@ -112,7 +112,7 @@ on 2026-11-07.
 | `EngineSettingsError` | Engine settings | `SET ...` as named |
 | `RouteError`, "N node(s) of the streaming plan run on the in-memory engine" | Polars | `streaming=` other than `"require"` |
 | "X runs on duckdb only (see #2540)" | Engines | `engine="duckdb"`; lifted by [#2540] |
-| Spark and Snowflake date guards | Engines | `engine="duckdb"`; lifted by [#2540] |
+| Spark, Polars and Snowflake date guards | Engines | `engine="duckdb"`; lifted by [#2849] |
 | "run on polars only; E truncates" | Profiles | `semantics="portable"` |
 | A DuckDB-only construct on another writer (TRY_CAST, lists, black boxes, ...) | SQL for an engine | `engine="duckdb"`; lifted by [#2540] |
 | "the E writer does not write integer division yet" and other writer hooks | SQL for an engine | `engine="duckdb"`; lifted by [#2540] |
@@ -161,6 +161,7 @@ on 2026-11-07.
 [#241]: https://github.com/AlexanderNenninger/substrait-lean/issues/241
 [#866]: https://github.com/AlexanderNenninger/substrait-lean/issues/866
 [#2540]: https://github.com/AlexanderNenninger/substrait-lean/issues/2540
+[#2849]: https://github.com/AlexanderNenninger/substrait-lean/issues/2849
 [#319]: https://github.com/AlexanderNenninger/substrait-lean/issues/319
 [#320]: https://github.com/AlexanderNenninger/substrait-lean/issues/320
 [#323]: https://github.com/AlexanderNenninger/substrait-lean/issues/323

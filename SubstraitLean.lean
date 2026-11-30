@@ -65,7 +65,6 @@ import Sverify.Analysis.Knowledge
 import Sverify.Analysis.Choices
 import Sverify.Analysis.ChoicesSound
 import Sverify.DuckDB.SQL
-import Sverify.DuckDB.LiftHint
 import Sverify.DuckDB.LiftCache
 import Sverify.DuckDB.LiftSearch
 import Sverify.DuckDB.Lift
