@@ -78,6 +78,7 @@ contract's preconditions.
 | The generated DuckDB lowering computes the reference | `eval`, `AllowedP` | `Lowering.lowerRel_sound`, `Rel.duckdb_refines` | `Lowering.lean`, `Obligations.lean` |
 | A lowered plan raises only where the reference may, for a total or a partial table, and for entries exact only on the rows an expression is evaluated on | `eval` | `Lowering.lowerRel_raises`, `Lowering.lowerRel?_raises`, `Lowering.lowerRel?_raises_at`, `Lowering.lowerRel?_raises_bounds`, `Rel.raises_mapExprs_at`, `Rel.raises_mapExprs_on` | `LoweringRaises.lean`, `LoweringBounds.lean` |
 | A DuckDB SQL function the lift reads means what DuckDB computes: the template it lifts to agrees with `DuckDB/SQL.lean`'s meaning under each semantics, the proof in each generated `LiftEntry`'s `agree` field (checked when `check_generated` is on) | `eval` | `LiftEntry.of₁`, `LiftEntry.of₂` | `DuckDB/LiftSearch.lean`, `DuckDB/Lift/Duckdb/*.lean`, `DuckDB/Lift/Reference/*.lean` |
+| A Spark SQL function the lift reads means what Spark computes (D54, D73): the template it lifts to agrees with `SparkFn.meaning` under `Profile.spark`, the proof in each generated `SparkLiftEntry`'s `agree` field (checked when `check_generated` is on) | `eval` | `SparkLiftEntry.of₁`, `SparkLiftEntry.of₂` | `Spark/SQL.lean`, `Spark/LiftSearch.lean`, `Spark/Lift/*.lean` |
 | SQL lifted under the reference means DuckDB's value wherever it gives one (D54): every function the reference does not refuse gives DuckDB's value where the reference's meaning gives one, so every entry of `liftReference` does | `eval` | `DuckFn.reference_refines_duckdb`, `LiftEntry.refines_duckdb`, `liftReference_refines_duckdb` | `DuckDB/LiftRefines.lean` |
 | DuckDB's native `avg` of integers gives one of the doubles `duckdb-avg-int` states, a set the lifted plan's value is in; an integer mean of small integers is exact, and every member is within one unit in the last place of the plan's value, or `16 · 2⁻⁵³` of it past `2⁵³` | `eval` | `DuckAgg.eval_allowed`, `DuckAgg.avgBigint_exact`, `DuckAgg.avgBigint_near`, `AggEntry.allowed_near`, `DuckAgg.avgBigint_nearRel` and the lifted entry's mark (D52, `Lift.duckdb_marked`) | `DuckDB/AvgSet.lean`, `DuckDB/Lift.lean` |
 | A plan lowered with a partial table (one without an entry for every function) computes the reference, or raises; a plan with a function the table lacks is refused, naming it | `eval` | `Lowering.lowerRel?_sound`, `Rel.evalI_mapExprs_on` | `Lowering.lean`, `Profile.lean` |
@@ -311,6 +312,7 @@ the guard. The modules below it import it as
 | `Lowering.lean` | Lowerings: tables of proved templates per engine profile; `round` and `ceil` without IEEE's `-0.0` (`Lowering.zeroTemplate_float`), for any profile |
 | `LoweringHint.lean` | The hints that tell the lowering search which template to try first |
 | `LoweringSearch.lean` | `generate_lowering`, the lowering search |
+| `LiftHint.lean` | `LiftHint`: a hint that tells a surface's lift search which template to try first |
 | `LiftLemmas.lean` | What the reference gives for the functions a SQL lift reads, and the double codes' cases: the lemmas every surface's lift proofs rewrite with (#866) |
 | `LiftSearch.lean` | The lift search for any SQL surface (#866): `LiftSurface`, its entries and table, the proof tactic, and the generated modules' writer (`LiftGen`) |
 | `LoweringExport.lean` | A generated lowering's table as JSON (`substrait-check --lowering-table`), for every engine's table interpreter |
@@ -352,7 +354,6 @@ build as the guard. The modules below import it as `Sverify.DuckDB.*`.
 | `DuckDB/Lowering.lean` | The DuckDB lowering's table and its exports |
 | `DuckDB/LoweringOn/*.lean` | The DuckDB lowering's entries, one module per area, and their guards (generated) |
 | `DuckDB/Engine.lean` | `Engine.duckdb`, its functions within DuckDB's table (`Profile.duckdb_withinOk`), and `Engine.duckdb_sound` |
-| `DuckDB/LiftHint.lean` | The hints that tell the lift search which template to try first |
 | `DuckDB/LiftCache.lean` | The lift hints (generated) |
 | `DuckDB/AvgSet.lean` | DuckDB's `avg` of integers as the set of doubles `duckdb-avg-int` states (`DuckAgg.Allowed`): the model's value is in it (`DuckAgg.eval_allowed`), an integer mean is its one member (`DuckAgg.avgBigint_exact`), every member is near the model's value (`DuckAgg.avgBigint_near`), and so near every lifted aggregate's (`AggEntry.allowed_near`); every member within `DuckAgg.nearRel · 2⁻⁵³` of the plan's value, the band of D52's mark (`DuckAgg.avgBigint_nearRel`) |
 | `DuckDB/SumGuard.lean` | DuckDB's `SUM` and `AVG` of doubles as a guarded sum and the extremes: `SumGuard.agree` (it is the aggregate's value, for every group) and `SumGuard.noNan` (no measure has a domain error, #341) |
@@ -398,6 +399,10 @@ and CI runs that build as the guard. The modules below import it as
 | `Spark/LoweringSchemas.lean` | Spark's hand-written template schemas, hand-built and derived entries, for the search |
 | `Spark/Lowering.lean` | The Spark lowering's table (partial: `power` and `atan2` of doubles refused), its flags (`Lowering.spark_exact_except`, `Lowering.spark_onDbl_only`), `Rel.spark_lowered_sound` and its export |
 | `Spark/LoweringOn/*.lean` | The Spark lowering's entries, one module per area (generated) |
+| `Spark/SQL.lean` | What Spark's SQL functions mean (`SparkFn.meaning` under `Profile.spark`), each citing its fact, for the lift (#866) |
+| `Spark/LiftCache.lean` | Spark's lift hints, seeded where the search does not reach |
+| `Spark/LiftSearch.lean` | `generate_spark_lift`: Spark's surface for the lift search (`sparkSurface`), its proofs' simp sets and tactics |
+| `Spark/Lift/*.lean` | The Spark lift's entries, one module per area, and its table (generated) |
 | `Spark/Engine.lean` | `Engine.spark`, which lowers through Spark's table, its functions within Spark's table, `Rel.spark_sound`, `Rel.spark_sound_or_raises` and `Engine.spark_sound` under `Engine.SparkSide` |
 
 ### Substrait's profile: `engines/substrait/Sverify/Substrait/`
@@ -522,6 +527,7 @@ regenerate it. Don't edit them by hand.
 | `Polars/LoweringOn/*.lean` | `poe regen-lowering` (from `python/`) | `Profile.polars`, the generator or the model's functions change |
 | `Spark/LoweringOn/*.lean` | `poe regen-lowering` (from `python/`) | `Profile.spark`, the generator or the model's functions change |
 | `DuckDB/Lift/Duckdb/*.lean`, `DuckDB/Lift/Reference/*.lean` | `poe regen-lift` (from `python/`) | `DuckDB/SQL.lean`, the generator or the model's functions change |
+| `Spark/Lift/*.lean` | `poe regen-lift` (from `python/`) | `Spark/SQL.lean`, `Profile.spark`, the generator or the model's functions change |
 | `DuckDB/LoweringCache.lean` | `.lake/build/bin/substrait-check --lowering-cache > engines/duckdb/Sverify/DuckDB/LoweringCache.lean` | after a regenerated lowering, to keep the search quick |
 | `DuckDB/LiftCache.lean` | `.lake/build/bin/substrait-check --lift-cache > engines/duckdb/Sverify/DuckDB/LiftCache.lean` | after a regenerated lift |
 
