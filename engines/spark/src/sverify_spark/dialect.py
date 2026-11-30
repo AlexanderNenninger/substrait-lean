@@ -375,9 +375,11 @@ class SparkDialect(Dialect):
         return f"string_agg({v}, {sep}) {w}"
 
     def collect(self, v: str, order: Sequence[str]) -> str:
-        # `collect_list` skips NULLs and gives `[]` for no values (spark-collect-empty); the
-        # engine plan writes the reference's NULL there (`AggShimKind.empty`, ruling 316).
-        return f"transform({_sorted(v, order)}, s -> s.v)" if order else f"collect_list({v})"
+        # `collect_list` skips NULLs and gives `[]` for no values (spark-collect-empty). The
+        # engine plan writes the reference's NULL there (`AggShimKind.collect`, ruling 330),
+        # but not every route reads it yet, so the writer keeps its own guard.
+        values = f"transform({_sorted(v, order)}, s -> s.v)" if order else f"collect_list({v})"
+        return f"(CASE WHEN COUNT({v}) = 0 THEN NULL ELSE {values} END)"
 
     def pick(self, fn: str, v: str, order: Sequence[str]) -> str:
         # `first` and `last` without an order take the rows as they arrive, any

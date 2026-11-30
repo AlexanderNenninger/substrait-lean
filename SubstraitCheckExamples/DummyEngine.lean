@@ -51,7 +51,8 @@ def dummy : EngineEntry :=
     executes := "batch",
     shims := [("int_sum_decimal", .expression), ("int_avg_decimal", .expression),
       ("null_order", .argument), ("sort on the keys", .sort), ("decimal_negate_sub", .expression),
-      ("decimal_cast", .expression), ("agg_nulls", .expression)] }
+      ("decimal_cast", .expression), ("agg_nulls", .expression),
+      ("collect_nulls_empty", .expression)] }
 
 #check_engine_profiles [dummy]
 

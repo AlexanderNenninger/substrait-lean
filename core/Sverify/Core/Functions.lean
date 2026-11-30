@@ -451,8 +451,8 @@ def groups : List (String × List String) := [
   ("agg.stat", ["stat_algo", "nan_creation", "stat_degenerate", "float_overflow"]),
   ("agg.order", ["nan_order", "zero_sign", "list_null_order"]),
   ("agg.quant", ["quantile_interp", "nan_creation", "nan_order"]), ("agg.pick", ["tie_pick"]),
-  -- `array_agg` of no values: the reference's NULL, Spark's and Polars's `[]` (ruling 316);
-  -- of NULLs, DuckDB's and Polars's keep them (D78, ruling 330).
+  -- `array_agg` of no values and of a NULL value: a group of its own, since `string_agg`
+  -- reads neither option (rulings 316, 330).
   ("agg.list", ["tie_order", "empty_group_aggregates", "agg_nulls"]),
   ("agg.first", ["tie_pick", "agg_nulls"]),
   ("agg.seq", ["tie_order"]), ("agg.plain", []),

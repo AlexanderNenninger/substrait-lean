@@ -214,7 +214,7 @@ def Profile.polars.obs : ObsTable := [
   -- a `SUM` or `AVG` with its `COUNT` beside it, NULL where that is 0.
   (none, "empty_group_aggregates", (ObsRow.shimmed "sum_empty_null" ["polars-sum-int"]).proved "Rel.AllowedI.aggShims"),
   -- A list of no values is `[]`, as the global `ZERO` says: the checker writes NULL through
-  -- a `COUNT` (`AggShimKind.empty`, ruling 316).
+  -- a `COUNT` (`AggShimKind.collect`, rulings 316, 330).
   (some "agg.list", "empty_group_aggregates", (ObsRow.shimmed "collect_nulls_empty"
     ["polars-collect-empty"]).proved "Rel.AllowedI.aggShims"),
   -- Every stated placement is native, by `nulls_last`; where a key leaves it
