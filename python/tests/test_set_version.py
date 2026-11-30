@@ -1,4 +1,4 @@
-"""`scripts/set_version.py` and the places that carry sverify's version (#1606)."""
+"""`scripts/release/set_version.py` and the places that carry sverify's version (#1606)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import pytest
 from _repo import needs_repo
 
 REPO = Path(__file__).resolve().parents[2]
-SCRIPT = REPO / "python" / "scripts" / "set_version.py"
+SCRIPT = REPO / "python" / "scripts" / "release" / "set_version.py"
 
 
 def _script():

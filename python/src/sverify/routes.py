@@ -522,25 +522,16 @@ def check_settings(
 
 
 def _table(flag: str) -> Any:
-    """A table the checker prints (`substrait-check --options`); None when
-    this checker has no such flag."""
-    import subprocess
+    """A table the checker prints (`sverify.engine.checker_table`)."""
+    from sverify.engine import checker_table
 
-    from sverify.engine import checker_path
-
-    try:
-        out = subprocess.run(
-            [str(checker_path()), flag], capture_output=True, text=True, check=True, timeout=60
-        ).stdout
-        return json.loads(out)
-    except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
-        return None
+    return checker_table(flag)
 
 
-@functools.cache
 def _options_json() -> dict:
-    found = _table("--options")
-    return found if isinstance(found, dict) else {}
+    from sverify.engine import options_table
+
+    return options_table()
 
 
 @functools.cache

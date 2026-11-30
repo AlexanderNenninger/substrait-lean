@@ -2,7 +2,7 @@
 
 Every random query and input either falls outside the model or gives no
 finding that an open issue (`sverify_dev.fuzz.KNOWN`) does not explain. The
-examples are fixed (`derandomize`); `poe fuzz`
+examples are fixed (`derandomize`); `poe fuzz-queries`
 runs a long, random budget and prints the shrunk findings.
 """
 
@@ -16,7 +16,7 @@ from hypothesis import HealthCheck, given, settings
 from sverify_dev import fuzz
 from sverify_dev.fuzz import Finding, Query, Refused, check, check_contract, known, same_rows
 
-# The same examples on every run, so that CI is not flaky; `poe fuzz` explores.
+# The same examples on every run, so that CI is not flaky; `poe fuzz-queries` explores.
 CHEAP = settings(
     max_examples=60,
     derandomize=True,

@@ -1,4 +1,4 @@
-"""`scripts/coverage_summary.py`, the report of CI's coverage job (#750)."""
+"""`scripts/ci/coverage_summary.py`, the report of CI's coverage job (#750)."""
 
 import importlib.util
 import json
@@ -13,7 +13,7 @@ pytestmark = needs_repo
 
 @pytest.fixture(scope="module")
 def mod():
-    path = Path(__file__).parent.parent / "scripts" / "coverage_summary.py"
+    path = Path(__file__).parent.parent / "scripts" / "ci" / "coverage_summary.py"
     spec = importlib.util.spec_from_file_location("coverage_summary", path)
     assert spec is not None and spec.loader is not None
     m = importlib.util.module_from_spec(spec)

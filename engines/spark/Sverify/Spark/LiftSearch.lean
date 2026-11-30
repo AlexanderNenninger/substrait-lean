@@ -14,7 +14,7 @@ for each, a Substrait expression over its arguments, proved to agree with
 The search, the proofs' shape and the writer are the surface's
 (`engines/Sverify/Engines/LiftSearch.lean`); this module is Spark's surface
 (`sparkSurface`), its proofs' simp sets, and the command. It runs in
-`scripts/RegenLift.lean` (`poe regen-lift`), which writes the entries to
+`python/scripts/lean/RegenLift.lean` (`poe regen-lift`), which writes the entries to
 `engines/spark/Sverify/Spark/Lift`; a build checks them.
 
 Spark has no black boxes: the proofs read the reference's evaluator with

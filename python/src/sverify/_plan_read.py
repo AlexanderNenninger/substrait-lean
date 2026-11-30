@@ -16,7 +16,7 @@ import base64
 import json
 import math
 import re
-from collections.abc import Iterator, Mapping
+from collections.abc import Mapping
 from typing import Any
 
 #: `Text.substrMax`: `substring`'s offsets lie in `[-SUBSTR_MAX, SUBSTR_MAX)`,
@@ -36,16 +36,31 @@ Err = type[Exception]
 _INTS = ("i8", "i16", "i32", "i64")
 
 
-def objects(plan: object) -> Iterator[dict[str, Any]]:
-    """The JSON objects of `plan` (protobuf JSON, parsed), in document order (an
-    object before what it holds). The walk keeps its own stack, so a plan of
-    any depth is read (#2760, #2769). The caller may change an object before
-    the walk goes into it."""
+def objects(plan: object, ordered: bool = False) -> list[dict[str, Any]]:
+    """The JSON objects of `plan` (protobuf JSON, parsed): with `ordered`, in
+    document order (an object before what it holds, siblings in turn), else in
+    the walk's own order. The walk keeps its own stack, so a plan of any depth
+    is read (#2760, #2769), and is a plain loop, a list rather than a
+    generator: per object a generator's resume costs more than the walk
+    (#2855), and keeping document order costs a `reversed` per container, paid
+    only by the walks whose result depends on it."""
+    out: list[dict[str, Any]] = []
     todo = [plan]
+    if not ordered:
+        # Every value goes on the stack, and a scalar is dropped as it comes off:
+        # one `extend` per container is cheaper than a test per value.
+        while todo:
+            node = todo.pop()
+            if type(node) is dict:
+                out.append(node)
+                todo.extend(node.values())
+            elif type(node) is list:
+                todo.extend(node)
+        return out
     while todo:
         node = todo.pop()
         if type(node) is dict:
-            yield node
+            out.append(node)
             node = node.values()
         elif type(node) is not list:
             continue  # a scalar plan
@@ -53,6 +68,7 @@ def objects(plan: object) -> Iterator[dict[str, Any]]:
         for v in reversed(node):
             if type(v) is dict or type(v) is list:
                 todo.append(v)
+    return out
 
 
 def union_inputs(r: Mapping[str, Any]) -> list[Any]:

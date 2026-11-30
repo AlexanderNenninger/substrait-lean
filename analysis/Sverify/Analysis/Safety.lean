@@ -2112,20 +2112,8 @@ theorem intSum_bound (M : Int) (hM : 0 ≤ M) : ∀ vs : List Value,
       simp only [Option.getD_some]; omega
     | none => simp only [Option.getD_none]; omega
 
-/-- The digits of a decimal `SUM` of `m`'s argument: the result's precision,
-ten more digits than the argument's and at most 38 (`Measure.kind`, #27).
-None for an integer `SUM`. -/
-def Measure.sumDigits (m : Measure) : Option Nat :=
-  match m.arg with
-  | .un (.decimal p _) _ => some (min 38 (p + 10))
-  | _ => none
-
-/-- Does a `SUM` of `m`'s argument fit its type: 64 bits for integers, the
-result's precision for decimals (#316)? -/
-def Measure.sumOk (m : Measure) (i : Int) : Bool :=
-  match m.sumDigits with
-  | some q => fitsDigits q i
-  | none => inI64 i
+-- `Measure.sumDigits` and `Measure.sumOk` are core's (`Scopes.lean`): `overflow`'s scope at a
+-- `SUM` is the same test (ruling 311).
 
 /-- The largest magnitude a `SUM` of `m`'s argument is sure to fit. -/
 def Measure.sumMax (m : Measure) : Int :=
@@ -2149,12 +2137,12 @@ theorem Measure.sumOk_of_le {m : Measure} {i : Int} (h1 : -m.sumMax ≤ i) (h2 :
   unfold Measure.sumOk
   cases hq : m.sumDigits with
   | some q =>
-    simp only [hq] at h1 h2 ⊢
+    simp only [hq, sumFits] at h1 h2 ⊢
     unfold fitsDigits between
     rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq]
     omega
   | none =>
-    simp only [hq] at h1 h2 ⊢
+    simp only [hq, sumFits] at h1 h2 ⊢
     have hmax : maxI64 = 2 ^ 63 - 1 := rfl
     have hmin : minI64 = -(2 ^ 63) := rfl
     unfold inI64 between

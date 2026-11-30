@@ -400,17 +400,20 @@ theorem Profile.polars_bin_within (f : BinFn) (v w x : Value) (h : Profile.polar
         all_goals exact .inl (Polars.imod_notInt_within (.inr fun _ hc => by cases hc) h)
       all_goals exact .inl (Polars.imod_notInt_within (.inl fun _ hc => by cases hc) h)
 
-/-! ## Polars's lowering calls no `%` of doubles (ruling 259, R1) -/
+/-! ## Polars's lowering calls no `%` of doubles and no `str.find` (ruling 259, R1; ruling 290, P1) -/
 
+/-- No template of Polars's table calls its `%` of doubles or its `str.find` (`strpos`). -/
 theorem Lowering.polars_un_tmpl (f : UnFn) (en : UnEntry Profile.polars f)
-    (h : Lowering.polars.un f = some en) : Functions.Ctor.bin .fmod ∉ en.tmpl.ctors := by
+    (h : Lowering.polars.un f = some en) :
+    Functions.Ctor.bin .fmod ∉ en.tmpl.ctors ∧ Functions.Ctor.bin .strpos ∉ en.tmpl.ctors := by
   -- `round(x, d)`'s entry is partial (`Polars.froundToEntry`): Polars's own call where it is some.
   cases f
   case froundTo d =>
     simp only [Lowering.polars, polarsOn, Substrait.polarsOn.froundTo, Polars.froundToEntry] at h
     split at h
     · simp only [Option.some.injEq] at h; subst h
-      show Functions.Ctor.bin .fmod ∉ (Expr.un (.froundTo d) (.field 0)).ctors
+      show Functions.Ctor.bin .fmod ∉ (Expr.un (.froundTo d) (.field 0)).ctors ∧
+        Functions.Ctor.bin .strpos ∉ (Expr.un (.froundTo d) (.field 0)).ctors
       simp [Expr.ctors]
     · cases h
   all_goals
@@ -418,8 +421,11 @@ theorem Lowering.polars_un_tmpl (f : UnFn) (en : UnEntry Profile.polars f)
       subst h <;>
       simp [UnEntry.native, UnEntry.ofAgree, Expr.ctors, Polars.droundEntry, Polars.droundAwayT]
 
+/-- The same for the entries of two arguments; `strpos`'s own is the split's template
+(`Polars.strposTemplate`). -/
 theorem Lowering.polars_bin_tmpl (f : BinFn) (en : BinEntry Profile.polars f)
-    (h : Lowering.polars.bin f = some en) : Functions.Ctor.bin .fmod ∉ en.tmpl.ctors := by
+    (h : Lowering.polars.bin f = some en) :
+    Functions.Ctor.bin .fmod ∉ en.tmpl.ctors ∧ Functions.Ctor.bin .strpos ∉ en.tmpl.ctors := by
   -- `substring`'s entry is partial (`Polars.substrEntry`): its templates where it is some.
   cases f
   case substr n w =>
@@ -445,7 +451,18 @@ lowers does. -/
 theorem Lowering.polars_no_fmod {r r' : Rel} (hr : Lowering.polars.lowerRel? r = .ok r') :
     ∀ e ∈ r'.mappedExprs, Functions.Ctor.bin .fmod ∉ e.ctors := fun e' he' => by
   obtain ⟨e, t, ht, rfl⟩ := Lowering.mem_lowerRel? hr he'
-  exact Lowering.lower_not_mem_ctors (Lowering.polars_un_tmpl) (Lowering.polars_bin_tmpl) ht
+  exact Lowering.lower_not_mem_ctors (fun f en h => (Lowering.polars_un_tmpl f en h).1)
+    (fun f en h => (Lowering.polars_bin_tmpl f en h).1) ht
+
+/-- **Polars's lowering calls no `str.find`** (ruling 290, P1): `strpos` is the split's
+template (`Polars.strposTemplate`) and no template calls Polars's own, so no
+expression of a plan it lowers does. The profile's `strpos` is the reference's at
+every input (`polars-strpos`), and no run reaches Polars's. -/
+theorem Lowering.polars_no_strpos {r r' : Rel} (hr : Lowering.polars.lowerRel? r = .ok r') :
+    ∀ e ∈ r'.mappedExprs, Functions.Ctor.bin .strpos ∉ e.ctors := fun e' he' => by
+  obtain ⟨e, t, ht, rfl⟩ := Lowering.mem_lowerRel? hr he'
+  exact Lowering.lower_not_mem_ctors (fun f en h => (Lowering.polars_un_tmpl f en h).2)
+    (fun f en h => (Lowering.polars_bin_tmpl f en h).2) ht
 
 -- Ruling 290's P4: no entry, of one argument or two, calls Polars's `%` of doubles
 -- (`Lowering.polars_no_fmod` proves it for every lowered plan).
@@ -455,14 +472,22 @@ theorem Lowering.polars_no_fmod {r r' : Rel} (hr : Lowering.polars.lowerRel? r =
     LoweringExport.binFns.all fun f => (Lowering.polars.bin f).all fun e =>
       !e.tmpl.ctors.contains (Functions.Ctor.bin .fmod)
 
--- Ruling 282's T1: Polars's Int128 `*` (`dmul`) is exact below `2¹²⁷` only, and no
--- template of the table calls it but `dmul`'s own, whose bound is proved
--- (`Polars.dmul_bound`).
+-- Ruling 282's T1 and ruling 290's P4: Polars's Int128 `*` (`dmul`) is exact below `2¹²⁷`
+-- only, and no template of the table calls it but `dmul`'s own, whose bound is proved
+-- (`Polars.dmul_bound`), so its operands are off `Polars.dmulExcepted`
+-- (`Polars.dmul_native_not_excepted`).
 #guard letI := Boxes.Ambient.none
   (LoweringExport.unFns.all fun f => (Lowering.polars.un f).all fun e =>
     !e.tmpl.ctors.contains (Functions.Ctor.bin .dmul)) &&
   LoweringExport.binFns.all fun f => f == .dmul || (Lowering.polars.bin f).all fun e =>
     !e.tmpl.ctors.contains (Functions.Ctor.bin .dmul)
+
+-- Ruling 290's P2: `Polars.dmulExcepted` at its boundary (polars-int-arith: `2⁶⁴ · 2⁶³`
+-- wraps to `-2¹²⁷`; `-2⁶³ · 2⁶⁴ = -2¹²⁷` and `2⁶³ · 2⁶³ = 2¹²⁶` are exact).
+#guard Polars.dmulExcepted (.int (2 ^ 64)) (.int (2 ^ 63)) &&
+  Polars.dmulExcepted (.dec 2 (2 ^ 64)) (.int (-(2 ^ 64))) &&
+  !Polars.dmulExcepted (.int (-(2 ^ 63))) (.int (2 ^ 64)) &&
+  !Polars.dmulExcepted (.int (2 ^ 63)) (.int (2 ^ 63)) && !Polars.dmulExcepted .null (.int 1)
 
 omit [Boxes.Ambient] in
 /-- The same for the decimal casts' entry, whose parameter the check above
@@ -470,7 +495,8 @@ cannot list (`Polars.droundEntry`). -/
 example (k : Nat) : Functions.Ctor.bin .dmul ∉ (Polars.droundAwayT k).ctors := by
   simp [Polars.droundAwayT, Expr.ctors]
 
--- Ruling 290's P4: Polars's `str.find` (native `strpos`) is called by no entry, and its
+-- Ruling 290's P4: Polars's `str.find` (native `strpos`) is called by no entry
+-- (`Lowering.polars_no_strpos` proves it for every lowered plan), and its
 -- split only by the split's entry and `strpos`'s template, each behind
 -- `Lowering.splitGuard` (`Polars.split_native_not_excepted`).
 #guard letI := Boxes.Ambient.none
@@ -686,5 +712,32 @@ end Example
   ((LoweringExport.unFns ++ [0, 2, 22].map UnFn.froundTo ++ (List.range 6).map UnFn.dround).all fun f =>
       (Lowering.polars.un f).all fun e => !e.tmpl.ctors.any isSlice) &&
     LoweringExport.binFns.all fun f => (Lowering.polars.bin f).all fun e => !e.tmpl.ctors.any isSlice
+
+/-! ## Within an open class, as a relation (ruling 300)
+
+Polars's zero of a sum, difference or power of doubles is no function of the inputs: its
+literal kernels compute `x + 0.0` as `x` and `0.0 - x` as `-x` in a morsel of two rows or
+more and IEEE's sum in a morsel of one (polars-zero-sign-streaming, polars-zero-add), and
+`x ** 0.5` as `sqrt(x)`. So the row is a relation (ruling 298's W1, as amended by ruling
+300): Polars's result is in the class of `Profile.polars`'s IEEE result, which states IEEE's
+member. The reference's zero is the class (D47 rule 1, as amended), so the rows that say so
+are native, as DuckDB's and Spark's are; `fp.arith`'s, whose member the morsels pick, is
+rerun up to `canon`, and `power`'s is a function of its inputs. -/
+
+/-- **Polars's own `+`, `-` and `power` of doubles**: a result `r` within the class of
+`Profile.polars`'s, which no function of the inputs picks (W1, as amended). Trusted, from the
+facts. -/
+def Polars.arithOwn [Boxes.Ambient] (f : BinFn) (v w r : Value) : Prop :=
+  r.canonV = ((Profile.polars.bin f v w).toOption.getD r).canonV
+
+/-- The groups whose `zero_sign` Polars's member leaves open: `+`, `-` (`fp.arith`) and
+`power` (`fp.pow`, read from the option-wide row). -/
+def Polars.arithOwnGroups : List (Option String) := [some "fp.arith", none]
+
+-- Each row is native with no shim and names its facts; `fp.arith`'s reruns are up to `canon`.
+#guard Polars.arithOwnGroups.all fun g =>
+  Profile.polars.obs.any fun (g', o, r) =>
+    g' == g && o == "zero_sign" && r.cls == .refines && r.evidence != .none &&
+      r.shim.isNone && (g != some "fp.arith" || r.rerun == some { zeros := .canon })
 
 end Substrait

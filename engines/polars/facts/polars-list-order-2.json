@@ -1,0 +1,83 @@
+{
+  "id": "polars-list-order-2",
+  "engine": "polars",
+  "engine_version": "py-2.2.0",
+  "title": "Lists sort, and `min` and `max` of lists pick, with NULL elements lowest; no `<` on lists",
+  "verdict": "`list_null_order: LEAST` in sorts and in `min`/`max`; `<` between lists refused",
+  "area": "nested",
+  "options": [
+    "list_null_order"
+  ],
+  "rows": [
+    {"group": "list.order", "option": "list_null_order", "types": ["list"]},
+    {"group": "agg.order", "option": "list_null_order", "types": ["list"]}
+  ],
+  "constructs": [
+    "sort",
+    "<",
+    "min",
+    "max"
+  ],
+  "settings": {
+    "engine": [
+      "in-memory",
+      "streaming"
+    ]
+  },
+  "description": [
+    "`sort` orders lists lexicographically, a prefix first, and a NULL element below every value: `[] < [NULL] < [1] < [1, NULL] < [1, 2]` ascending, reversed descending, NULL lists first by default, as on 2.1.0. `<` between lists still raises (`InvalidOperationError`).",
+    "`min` and `max` of a list column, which raised on 2.1.0 (and gave NULL grouped in memory, polars-list-order), pick by the same order on 2.2.0, ungrouped and grouped, in memory and streaming: of `[1, NULL]` and `[1, 2]` the minimum is `[1, NULL]` and the maximum `[1, 2]`; of `[1, NULL]` and `[1, 0]` the minimum is `[1, NULL]` and the maximum `[1, 0]`. Structs do the same: of `{a: 1, b: NULL}` and `{a: 1, b: 2}` the minimum is the one with the NULL field. The change is Polars #30745 ('make ordering aggregations on nested … dtypes consistent across contexts').",
+    "The docs are silent on how lists sort: a docs gap.",
+    "No upstream test pins the prefix order; it may change between versions."
+  ],
+  "reference": "`list_null_order`: NULL where a NULL element decides `<`, and `GREATEST` in `ORDER BY` (#207). DuckDB puts the NULL element above every value (duckdb-R11).",
+  "status": "open",
+  "evidence": "probe",
+  "issues": [
+    207
+  ],
+  "supersedes": [
+    "polars-list-order"
+  ],
+  "provenance": [
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "list-sort"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "list-compare"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "list-min"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "list-min"
+        },
+        {
+          "file": "engines/polars/probes/minmax_lists.py",
+          "note": "2.2.0, in memory and streaming, ungrouped and grouped: min [[1, None]] and max [[1, 2]] (NULL element vs 2); min [[1, None]] and max [[1, 0]] (vs 0); struct min [{'a': 1, 'b': None}], max [{'a': 1, 'b': 2}]. 2.1.0: InvalidOperationError but grouped in memory, [None]"
+        }
+      ],
+      "notes": "`list-sort` and `list-compare` give on 2.2.0 what they give on 2.1.0; `list-min` (`df(l=[[1], [2]]).select(pl.col('l').min())`) is the list `[1]` on 2.2.0 where it raised on 2.1.0."
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "docs",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts)",
+      "evidence": [
+        {
+          "url": "https://github.com/pola-rs/polars/releases/tag/py-2.2.0",
+          "note": "Bug fixes: 'Make ordering aggregations on nested, Extension and Object dtypes consistent across contexts (#30745)'"
+        }
+      ]
+    }
+  ]
+}

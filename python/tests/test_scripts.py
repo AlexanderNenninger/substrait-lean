@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+SCRIPTS = Path(__file__).resolve().parents[1] / "scripts" / "bench"
 MANUAL = ["bench_optimizations"]
 
 #: The Wheels workflow runs these tests with only `python/tests` copied out.

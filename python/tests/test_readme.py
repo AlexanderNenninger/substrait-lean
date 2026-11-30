@@ -7,7 +7,7 @@ show, fails the test; "..." in a comment elides part of the line.
 A block that cannot run says why in its first line, `# skip: a reason`;
 the test prints each reason (`pytest -s`). A page with a Python or bash block
 that is in neither `READMES` nor `EXEMPT` fails `test_every_page_is_listed`.
-The tour's notebooks are checked by `poe notebooks`.
+The tour's notebooks are checked by `poe test-notebooks`.
 """
 
 import contextlib
@@ -49,6 +49,7 @@ READMES = [
     ROOT / "docs" / "engines.md",
     ROOT / "docs" / "coverage-targets.md",
     ROOT / "docs" / "build-performance.md",
+    ROOT / "docs" / "development.md",
     ROOT / "templates" / "pipelines" / "README.md",
     ROOT / "templates" / "pipelines" / "docs" / "for-enterprise.md",
     *sorted((ROOT / "docs" / "theorems").glob("*.md")),

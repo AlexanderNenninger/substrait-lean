@@ -1,0 +1,78 @@
+{
+  "id": "polars-corr-2",
+  "engine": "polars",
+  "engine_version": "py-2.2.0",
+  "title": "`corr`: shared state; NaN for one pair or zero variance, NULL for no pairs on both engines",
+  "verdict": "dp_xy / sqrt(dp_xx · dp_yy); NaN where the reference is NULL but for no pairs; no clamp",
+  "area": "aggregates",
+  "options": [
+    "stat_algo",
+    "stat_degenerate"
+  ],
+  "rows": [
+    {"group": "agg.stat", "option": "stat_algo", "types": ["i64", "fp64", "decimal"]},
+    {"group": "agg.stat", "option": "stat_degenerate", "types": ["i64", "fp64", "decimal"]}
+  ],
+  "constructs": [
+    "corr",
+    "pearson_corr"
+  ],
+  "settings": {
+    "engine": [
+      "streaming",
+      "in-memory"
+    ]
+  },
+  "description": [
+    "As on 2.1.0 (polars-corr): `dp_xy / sqrt(dp_xx * dp_yy)` if `dp_xx * dp_yy > 0`, else NaN, so one pair or a zero variance is NaN, in memory and streaming, ungrouped and grouped. Not clamped to [-1, 1].",
+    "No pairs (an empty frame, or one side NULL in every row) is NULL on both engines, ungrouped and grouped. On 2.1.0 it was NULL streaming and NaN in memory. The change is Polars #30370 ('return null from `corr` when no pair is complete').",
+    "Integers become doubles and decimals are cast to `Float64` in memory, as on 2.1.0: `corr` of 2⁶², 2⁶² + 1, 2⁶² + 2 with 1, 2, 3 is NaN. `corr` of a `Decimal` column still raises `InvalidOperationError` on the streaming engine and succeeds in memory (PL-5).",
+    "The docs are silent on one pair, a constant side and no pairs, the types `corr` takes and the engines: a docs gap."
+  ],
+  "reference": [
+    "`AggFn.corr` (`corrOf`): NULL for fewer than two pairs, or for a side whose values are all equal; else the co-deviation sum by the square root of the product of the two squared-deviation sums. It is not clamped to [-1, 1]. Engines may differ in the last bits (#54) until #85 bounds the error.",
+    "Where the reference is NULL for one pair or a constant side, Polars gives NaN; for no pairs it gives NULL, as the reference does."
+  ],
+  "status": "open",
+  "evidence": "probe",
+  "issues": [
+    54,
+    85
+  ],
+  "supersedes": [
+    "polars-corr"
+  ],
+  "provenance": [
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "corr-degenerate"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "corr-degenerate"
+        },
+        {
+          "sql": "pl.corr('x', 'y') ungrouped and in group_by('g').agg, in-memory and streaming, of: an empty frame; x NULL in every row; one pair; a constant x; x = 2^62, 2^62 + 1, 2^62 + 2 with y = 1, 2, 3; y = 2x; Decimal(10, 2) columns",
+          "observed": "2.2.0: no pairs NULL on both engines (2.1.0: NaN in memory, NULL streaming); one pair, constant side, 2^62: NaN on both; y = 2x: 1.0; Decimal: 0.9843241382880894 in memory, InvalidOperationError streaming, as on 2.1.0"
+        }
+      ],
+      "notes": "`corr-degenerate` is `[(nan, nan, None)]` on both engines on 2.2.0; in memory it was `[(nan, nan, nan)]` on 2.1.0."
+    },
+    {
+      "checked_at": "2026-11-30",
+      "method": "docs",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts)",
+      "evidence": [
+        {
+          "url": "https://github.com/pola-rs/polars/releases/tag/py-2.2.0",
+          "note": "Bug fixes: 'Return null from `corr` when no pair is complete, and broadcast literals in streaming `cov`/`corr` (#30370)'"
+        }
+      ]
+    }
+  ]
+}

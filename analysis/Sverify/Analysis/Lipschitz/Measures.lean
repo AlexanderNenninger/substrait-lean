@@ -161,10 +161,6 @@ def Measure.tolOut (t : Tol) (mask : Nat → Bool) (env : List AVal) (N : Option
     | _, _ => none
   | _, _ => none
 
-theorem Forall2.mem_left {α β : Type} {R : α → β → Prop} {l : List α} {l' : List β}
-    (h : Forall2 R l l') {a : α} (ha : a ∈ l) : ∃ b ∈ l', R a b :=
-  Forall2.mem_right (Forall2.flip h) ha
-
 theorem scaled_natAbs_le {lo hi c : Int} (h1 : lo ≤ c) (h2 : c ≤ hi) :
     (scaled c).natAbs ≤ magOf lo hi := by
   have a := scaled_mono h1; have b := scaled_mono h2

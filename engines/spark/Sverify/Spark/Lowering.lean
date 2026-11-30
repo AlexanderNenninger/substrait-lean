@@ -6,7 +6,7 @@ import Sverify.Spark.LoweringOn.Table
 
 The table for Spark's profile, `sparkOn`, is generated: the search
 (`generate_lowering`, `engines/Sverify/Engines/LoweringSearch.lean`) runs in
-`scripts/RegenLoweringSpark.lean` (`poe regen-lowering`) and writes each entry
+`python/scripts/lean/RegenLoweringSpark.lean` (`poe regen-lowering`) and writes each entry
 it found, with its proof, to `engines/spark/Sverify/Spark/LoweringOn`, which a
 build checks without searching. Where `Profile.spark` differs from the
 reference, an entry is a template over Spark's functions
@@ -80,7 +80,7 @@ saturates (`Spark.ftoiExcepted`, spark-cast-double-to-int). The table's entries 
 are the guarded templates (`Spark.ftoiEntry`, `Spark.ftoiOrNullEntry`), whose native cast
 is reached only below `2⁶³` (`Spark.ftoi_native_not_excepted`), and no other entry calls
 them: a regeneration that drops `excluding [UnFn.ftoi, UnFn.ftoiOrNull]`
-(`scripts/RegenLoweringSpark.lean`) fails here; that no other entry calls them is
+(`python/scripts/lean/RegenLoweringSpark.lean`) fails here; that no other entry calls them is
 `Spark/Engine.lean`'s guard (P4). -/
 
 #guard letI := Boxes.Ambient.none

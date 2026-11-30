@@ -10,7 +10,7 @@ import Sverify.Core.Allowed
 The table for DuckDB's profile under its default settings
 (`error_on_division_by_zero` and `ieee_floating_point_ops` on), `duckdbOn`, is
 generated: the search (`generate_lowering`, `engines/Sverify/Engines/LoweringSearch.lean`)
-runs in `scripts/RegenLowering.lean` (`poe regen-lowering`) and writes each
+runs in `python/scripts/lean/RegenLowering.lean` (`poe regen-lowering`) and writes each
 entry it found, with its proof, to `engines/duckdb/Sverify/DuckDB/LoweringOn`, one
 module per area, which a build checks in parallel without searching
 (`engines/Sverify/Engines/Generated.lean`). Other settings have no table: sverify runs
@@ -145,7 +145,7 @@ theorem Rel.duckdb_guardFree_sound {cat : Catalog} (hcat : cat.WF) {A : String â
 
 -- The table's decimal casts to an integer are `Lowering.dtruncEntry`'s template at each
 -- scale, the one the export renders (ruling 290's P4): a regeneration that drops
--- `excluding [.., UnFn.dtrunc]` (`scripts/RegenLowering.lean`) fails here.
+-- `excluding [.., UnFn.dtrunc]` (`python/scripts/lean/RegenLowering.lean`) fails here.
 #guard letI := Boxes.Ambient.none
   [0, 1, 2, 18, 19, 37, 38].all fun k =>
     (Lowering.duckdb.un (.dtrunc k)).any (Â·.tmpl == Lowering.dtruncTemplate k)

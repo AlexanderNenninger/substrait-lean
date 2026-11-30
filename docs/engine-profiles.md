@@ -133,7 +133,7 @@ Lean's reference profile, and DuckDB is the default oracle.
   around as `SILENT` does. The proofs generalize the special codes (`±∞`,
   NaN, `±1`) to variables with their order first, so that nothing evaluates
   their 600-digit values. The search does not run in a build: `poe regen-lowering`
-  (`scripts/RegenLowering.lean`) runs it and writes each entry it found, with
+  (`python/scripts/lean/RegenLowering.lean`) runs it and writes each entry it found, with
   its proof, to `engines/duckdb/Sverify/DuckDB/LoweringOn`, one module per area
   (`Native`, `Integers`, `Doubles`, `Math`, `Bits`) and a `Table`, which `lake
   build` checks in parallel. The table is for DuckDB's default settings
@@ -193,7 +193,7 @@ Lean's reference profile, and DuckDB is the default oracle.
   a cached template first. A cache entry is only a hint, still read by the
   parser and proved, and one the search does not reach can be seeded by hand
   (`source = "seeded: …"`). As for the lowering, a build does not search:
-  `poe regen-lift` (`scripts/RegenLift.lean`) writes each entry with its proof
+  `poe regen-lift` (`python/scripts/lean/RegenLift.lean`) writes each entry with its proof
   to `engines/duckdb/Sverify/DuckDB/Lift/Duckdb` and `Reference`, one module per area
   (`Arith`, `Math`, `Compare`, `Casts`, `Aggregates`) and a `Table`, which
   `lake build` checks in parallel; an entry that no longer fits fails there.
@@ -312,7 +312,7 @@ part, as `Profile.duckdb` is for DuckDB):
 
 - the value shims: `sum_empty_null` NULL for no values, `avg_int_declared` the
   reference's truncated mean (which its clamp leaves), `round_half_away`
-  `roundMag`, `one_zero` `canon` on the float codes, `null_order` the
+  `roundMag`, `null_order` the
   key order `sortLe`, and `tie_order` `List.mergeSort` (any stable sort of a
   total preorder is it);
 - the guards, each flagging exactly the rows or groups where the reference's
@@ -482,7 +482,7 @@ What is proved
   the order of the rows ([sum-int](../engines/spark/facts/spark-sum-int.json));
   the writer sums exact `DECIMAL(38,0)` values, and no partial sum of fewer
   than 10¹⁸ 64-bit values leaves 38 digits, in any order.
-- `Shim.avg_trunc`, `Shim.null_order`, `Shim.one_zero`: the other shims give
+- `Shim.avg_trunc`, `Shim.null_order`: the other shims give
   the reference's value, by the lemmas Polars's shims share
   ([Shims.lean](../engines/Sverify/Engines/Shims.lean)).
 - `Rel.spark_sound` and `Rel.spark_sound_or_raises`: Spark under ANSI, as its
@@ -916,9 +916,9 @@ in aggregates and over windows, on the streaming engine:
 
 | Reference | Polars by itself | Translation |
 |---|---|---|
-| `MIN` is NaN only when every value is NaN | the same | `min_ignore_nan`: Polars's `min`, read with `one_zero` (`Polars.min_ignore_nan`) |
+| `MIN` is NaN only when every value is NaN | the same | native, up to one zero (`Polars.min_ignore_nan`) |
 | `MAX` of a group with a NaN is NaN | skips NaN | `max_nan_greatest`: NaN where the group holds one (`Polars.max_nan_greatest`) |
-| `MIN` and `MAX` of `0.0` and `-0.0` are `0.0` | `-0.0` for `min` on macOS arm64 | `one_zero` on the result |
+| `MIN` and `MAX` of `0.0` and `-0.0` are a zero | `-0.0` for `min` on macOS arm64, a member of the class | native (D47 rule 1, as amended) |
 | no values give NULL | the same | native |
 
 `engines/polars/tests/test_polars_shims.py` runs grouped, global, filtered, `DISTINCT` and

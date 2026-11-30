@@ -7,7 +7,7 @@ or what nothing checks, one table each.
 fails when a new `axiom`, `opaque`, `implemented_by`, `extern`, `unsafe def`,
 `sorry` or `native_decide` appears in the Lean sources without a row here,
 and when a row names one that is gone. The axioms column is generated
-(`poe trusted-base`, from `#print axioms` in `SubstraitLean/Examples.lean`
+(`poe regen-trusted-base`, from `#print axioms` in `SubstraitLean/Examples.lean`
 built with the generated proofs checked), and CI's `lean` job fails when it
 drifts.
 
@@ -128,6 +128,19 @@ rendered rows once the table has one (#2824).
 | Polars | `HoFn.anyMatch`, `HoFn.allMatch` | `higher_order` | [polars-list-any-null](../engines/polars/facts/polars-list-any-null.json) | `engines/polars/tests/test_polars_renderings.py` |
 | Polars | `UnFn.fabs` | `abs` of a double | [polars-abs-zero](../engines/polars/facts/polars-abs-zero.json) | the same |
 
+### Aggregates written as other aggregates
+
+An aggregate can also be rendered as a fixed composition of other aggregates
+over the same measure's values: the same argument, `FILTER` and group, with no
+rank or order read (ruling 329). The integer `AVG` is the exact sum truncated
+toward zero by the count, as `AggFn.iavg` defines it, so each engine writes that
+sum and count. Each is tested like the renderings above, with sums past 2⁶³.
+
+| Engine | Model function | Writer hook | Fact | Test |
+|---|---|---|---|---|
+| DuckDB | `AggFn.iavg` | `int_avg` | [duckdb-avg-int-rendering](../engines/duckdb/facts/duckdb-avg-int-rendering.json) | `engines/duckdb/tests/test_duckdb_int_avg.py` |
+| Polars | `AggFn.iavg` | `avg_int_declared` | [polars-avg-int-rendering](../engines/polars/facts/polars-avg-int-rendering.json) | `engines/polars/tests/test_polars_shims.py` |
+
 ## Trusted
 
 What neither a proof nor a test covers. Each row names what stands in its
@@ -147,7 +160,7 @@ place, and what retires it.
 | opaque, `implemented_by`, unsafe def | `evalSparkSem`, `evalSparkFn`, `evalSparkAgg`, `evalSparkSemImpl`, `evalSparkFnImpl`, `evalSparkAggImpl` | `engines/spark/Sverify/Spark/LiftSearch.lean` | Spark's lift surface's, the same | |
 | opaque, `implemented_by`, unsafe def | `evalProfile`, `evalBoxes`, `evalUnFn`, `evalBinFn`, `evalHints`, `evalSchemas`, `evalProfileImpl`, `evalBoxesImpl`, `evalUnFnImpl`, `evalBinFnImpl`, `evalHintsImpl`, `evalSchemasImpl` | `engines/Sverify/Engines/LoweringSearch.lean` | The lowering generator's, the same | |
 | opaque, `implemented_by`, unsafe def | `evalEngines`, `evalEnginesUnsafe` | `SubstraitLean/Obligations.lean` | The engine profiles' evaluation while the obligations elaborate | |
-| sorry | `checkGenerated` | `engines/Sverify/Engines/Generated.lean` | With `check_generated` off (a plain `lake build`, every editable install), the generated entries' proofs are `sorryAx`; CI, the wheels and `poe prove` check them. `substrait-check --build` says which build it is (`generated proofs checked` or `unchecked`); the report records it as `checker.generated_proofs`, and `str(report)` says "proved by a checker whose generated proofs are unchecked" for the second | |
+| sorry | `checkGenerated` | `engines/Sverify/Engines/Generated.lean` | With `check_generated` off (a plain `lake build`, every editable install), the generated entries' proofs are `sorryAx`; CI, the wheels and `poe check-proofs` check them. `substrait-check --build` says which build it is (`generated proofs checked` or `unchecked`); the report records it as `checker.generated_proofs`, and `str(report)` says "proved by a checker whose generated proofs are unchecked" for the second | |
 | compiled checker | `partial def` on the evaluation path, IO, `Lean.Json` | `SubstraitLean/`, `SubstraitCheck.lean`, `Main.lean` | The compiled code runs what the definitions state; a `partial def` is opaque to proofs | |
 | CLI glue | `parse`, `schemaEnv`, `Report.json`, `runOn`, `serve`, `underProfile` | `SubstraitLean/ContractCheck.lean`, `SubstraitCheck.lean` | Reading the request and writing the answer; `underProfile` marks a request under an engine's profile pending (the reference's report, labelled `reference`) | Engine profiles of their own ([issue #2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)) |
 | CLI glue | `"class_basis": "computed"`, `"sorted_basis": "computed"` | `SubstraitLean/Realize.lean` | The class and the sort per engine are computed from the rows; no theorem connects them to the engine's refinement | A theorem that does |
@@ -158,7 +171,6 @@ place, and what retires it.
 | Python glue | `routes.verified`, `routes.not_verified`, `cli/_discover.py`, `substrait_export._refuse_unverified`; sverify-dbt's per-test status (`dbt/src/sverify_dbt/check.py`) | `python/src/sverify/`, `dbt/src/sverify_dbt/` | The reads after the decision: a run, a discovered transform's status and an export call `Report`'s functions. A dbt test is proved when its own condition is `portable` and it needs no source test, whether or not the model may raise, since dbt runs the model | |
 | Python glue | `Lenses.reads_members`, `routes.reproducibility` | `python/src/sverify/observation.py`, `python/src/sverify/routes.py` | The step from an observation to a level of determinism (D48): an observation that reads one zero and one NaN (`zeros="canon"`, `floats="plan"` or a tolerance) is met by `Report.deterministic`, the class level (`check_class_determined_sound`, and `check_class_determined_determined` for `Rel.DeterminedUpTo` at `Obs.classes`); one that reads the members asks for the exact level (`check_deterministic_sound`, `check_deterministic_determined`). The bridge from `Row.canon` to `Relation.Equiv` is proved (`Relation.Equiv_classes_of_canon_perm`); what stays trusted is that the kinds the Python side passes read every column that may hold a double as a double (`Relation.DoublesKinded`) | `Rel.kinds_sound` (`core/Sverify/Core/Kinds.lean`) gives a result's kinds; the lemma that they meet `DoublesKinded`, and `data.HasKinds` beside `DataMeets`, are P1c (#1285) |
 | Python glue | `Report.check_inputs`, `Report._unchecked_requires` | `python/src/sverify/report.py` | On Polars (and Spark) a guard-free plan runs without its per-row guards, and on DuckDB the expressions the checker marked run without theirs, the check against `±∞` included (`Rel.duckdb_marks`, ruling 223); both rest on `check_inputs` deciding the theorem's `hpre` on the data the run reads: each `requires` is checked on the run's engine, a report read back with `Report.from_substrait` carries its preconditions as plans (`PlannedCondition`), and a run refuses a report with a precondition it holds no check for | A theorem that ties the checks to `hpre` |
-| Python glue | `shims.ieee_zero_sum`, `shims.ieee_zero_power`, `canon` before `fmin` and `fmax` (Polars); `Dialect.zero_rep` with `SparkDialect.canonical_zero_reps` | `engines/polars/src/sverify_polars/`, `python/src/sverify/sql/core/_base.py`, `engines/spark/src/sverify_spark/dialect.py` | The rerun statements that a sign of zero is the same on every run: Polars's `zero_sign` rows (plain, `agg.order`, `fp.arith`) and Spark's `MIN` and `MAX` (`agg.order`). They rest on these shims being written on every plan, whatever the lenses. Polars's division, negation and elementary functions have no morsel effect ([polars-zero-sign-streaming](../engines/polars/facts/polars-zero-sign-streaming.json)). `python/tests/test_zero_sign_reruns.py` runs them on Polars streaming | The aggregate shims in the checker's per-engine plan ([issue #2539](https://github.com/AlexanderNenninger/substrait-lean/issues/2539), B2) |
 | Python glue | `Dialect.float_round_to`, `ROUND_MIDPOINT_DIGITS`, `contracts._refuse_round_digits` | `python/src/sverify/sql/core/_base.py`, `python/src/sverify/sql/lowering.py`, `engines/duckdb/src/sverify_duckdb/dialect.py`, `python/src/sverify/contracts.py` | `round(x, d)` of a double at 1 to 22 digits on DuckDB. The writer writes `round(x · 10^d) / 10^d` through `float_round`, the formula Spark's writer writes at every `d`, in place of the lowering's proved entry, DuckDB's own `round(x, d)`: DuckDB 2.0.1 lets the exact product decide a midpoint there ([duckdb-round-digits-3](../engines/duckdb/facts/duckdb-round-digits-3.json)), where `Profile.duckdb` states 2.0.0's formula. The step from the written formula to `FloatCode.roundTo` is trusted, since `roundTo` is native `Float` arithmetic. `verify` under `semantics="duckdb"` refuses those digits, whatever the frontend | A profile statement of 2.0.1's `round(x, d)` and an entry proved against it ([issue #2825](https://github.com/AlexanderNenninger/substrait-lean/issues/2825)) |
 | frontends | The Ibis producer, the SQLGlot lift, the request builder | `python/src/sverify/ibis_substrait/`, `python/src/sverify/sql_lift/`, `python/src/sverify/contracts.py` | That the plan is the one the user meant | |
 | engine facts | `docs`, `source`, `probe`, `fuzz`, `proof` | `engines/<engine>/facts/` | What an engine computes, by provenance: its documentation, its source, a probe, a fuzzer, a proof (`engine-fact` skill) | Each fact's evidence |
@@ -432,9 +444,10 @@ Sverify's words claim no more than these theorems give
   |---|---|---|---|---|---|
   | Polars's `str.split(t).list.first()` (`sverify_split_first`) | a string and an empty `t` (`Lowering.splitExcepted`) | the first code point, NULL for `''`, where the reference gives `s` | polars-split-first | `Lowering.split_native_not_excepted` | — |
   | DuckDB's `split_part(s, t, 1)` (`sverify_split_first`) | a string and an empty `t` (`Lowering.splitExcepted`) | the first code point, where the reference gives `s` | duckdb-split-part | `Lowering.split_native_not_excepted` | — |
-  | Polars's `str.find` (`strpos`) | every input | a 0-based byte offset, NULL when absent | polars-strpos | no entry calls it (`Polars/Engine.lean`'s `#guard`) | — |
+  | Polars's `str.find` (`strpos`) | every input | a 0-based byte offset, NULL when absent | polars-strpos | `Lowering.polars_no_strpos` (no entry calls it) | — |
   | Polars's `str.slice` (`substring`) | a string and an offset outside `Text.substrInRange` (`Polars.sliceExcepted`) | clips the window, where the reference raises | polars-substring-range | `Polars.substr_native_not_excepted` | — |
   | Polars's `%` of doubles (`fmod`) | doubles where Polars's `x - y * floor(x / y)` differs from `fmod` (`Polars.fmodExcepted`) | floors, rounds each operation, and gives `0.0` for a zero remainder, where the reference's `fmod` truncates exactly and keeps the dividend's sign | polars-double-modulus | `Lowering.polars_no_fmod` (no entry calls it) | none: no `fp.mod` option covers the rounding; one is after 1.0 (ruling 259, B) |
+  | Polars's `Int128` `*` of decimals' unscaled values (`dmul`) | a product at or past `2¹²⁷` in size (`Polars.dmulExcepted`) | wraps around, where the reference's product is exact | polars-int-arith | `Polars.dmul_native_not_excepted` (the template raises first) | none: `dec.arith`'s `overflow` is the result's 38 digits, not the 128 bits |
   | Spark's `CAST(x AS BIGINT)` (`ftoi`) | the double 2⁶³ (`Spark.ftoiExcepted`) | 2⁶³ − 1, where the reference raises | spark-cast-double-to-int | `Spark.ftoi_native_not_excepted` | — |
   | Spark's `TRY_CAST(x AS BIGINT)` (`ftoiOrNull`) | the double 2⁶³ | 2⁶³ − 1, where the reference gives NULL | spark-cast-double-to-int | `Spark.ftoi_native_not_excepted` | — |
   | DuckDB's `CAST` of a decimal to an integer (`dtrunc k`) | a decimal that is not an integer at scale `k` (`DuckDB.dtruncExcepted`) | rounds half away from zero, where the reference truncates | duckdb-R9, duckdb-decimal-trunc | `Lowering.dtrunc_native_not_excepted` | covered by `cast.num`'s `float_to_int`; the profile statement deferred for proof cost |
@@ -442,7 +455,6 @@ Sverify's words claim no more than these theorems give
   The `dtrunc` entry's `x − x % 10ᵏ` is written `trunc(x)`, which duckdb-decimal-trunc
   shows is that value at every one of the 779 decimal types.
 
-  Polars's Int128 product joins the table in the next change to it (#2641).
 - Where a profile keeps the reference's member of a class the reference leaves open,
   though the engine gives another member ("within an open class", ruling 298). The
   engine's own function is written as data beside the profile and proved equal to the
@@ -459,6 +471,17 @@ Sverify's words claim no more than these theorems give
   | Function | Inputs | The engine's value | Fact | Lemma | Option |
   |---|---|---|---|---|---|
   | Spark's `ROUND`, `BROUND`, `CEIL` and `ROUND(x, d)` (`fround`, `froundEven`, `fceil`, `froundTo d`) | where the reference gives `-0.0`: the input `-0.0` and a negative value that rounds to zero ([D75](decisions.md#d75-the-reference-keeps-ieees-zero-under-rounding)), for `d ≥ -308` (`Spark.roundOwnExcepted`) | `+0.0`, the class's other member (`Spark.roundOwn`) | spark-round, spark-floor-ceil-bigint | `Spark.roundOwn_canon` | `round_zero_sign` |
+
+  Where the engine's member is no function of the inputs, the row is a relation (ruling
+  300): the engine's result is in the class of its profile's. The reference's zero is that
+  class, so the profile's rows for the option are native, with no shim, which a `#guard`
+  checks (`Polars/Engine.lean`). Where the member may change from run to run (`+` and `-`, whose
+  literal kernels depend on the morsel), the row is rerun up to `canon` too, so a rerun
+  compared at `zeros="exact"` is refused there (ruling 301):
+
+  | Function | Inputs | The engine's value | Fact | Relation | Option |
+  |---|---|---|---|---|---|
+  | Polars's `+`, `-` and `power` of doubles | a zero result | either zero: for `+` and `-` with a literal operand the morsel's length picks it; `x ** 0.5` is `sqrt(x)`, `-0.0` at `-0.0` on every run | polars-zero-add, polars-zero-sign-streaming | `Polars.arithOwn` | `zero_sign` |
 - The table formats' change feeds (`ChangeFeed`, `TableFormat.lean`), a
   hypothesis of `Rel.cdf_sound` wherever sverify reads a Delta change data
   feed; it is proved when the change is computed from two snapshots.

@@ -35,7 +35,7 @@ and classifies the query:
 The lift reads DuckDB's default NULL order only: queries run under
 `SET default_null_order` are skipped.
 
-`fetch` checks out `test/sql` at the DuckDB version `python/uv.lock` pins
+`fetch` checks out `test/sql` at the DuckDB version `uv.lock` pins
 (sparse and shallow, into `~/.cache/sverify/duckdb-slt`); `parse` reads the
 `.test` format; `replay_file` runs one file; `python -m sverify_dev.slt` replays
 areas and writes a ledger per area (`engines/duckdb/replay/<area>.json`)
@@ -115,7 +115,7 @@ TIMEOUT = 10.0
 # --- fetching ----------------------------------------------------------------
 
 
-def duckdb_version(lock: Path = REPO / "python" / "uv.lock") -> str:
+def duckdb_version(lock: Path = REPO / "uv.lock") -> str:
     """The DuckDB version `uv.lock` pins (the installed one without a lock)."""
     if lock.exists():
         for pkg in tomllib.loads(lock.read_text(encoding="utf-8"))["package"]:

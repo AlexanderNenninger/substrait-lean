@@ -41,7 +41,7 @@ print(first.to_arrow().to_pylist())
 
 The [API reference](https://alexandernenninger.github.io/substrait-lean/)
 documents every public function and class, for the released version (built
-from `python/great-docs.yml` with `uv run poe docs`), and so do
+from `python/great-docs.yml` with `poe docs-build`), and so do
 [agent skills](https://alexandernenninger.github.io/substrait-lean/skills.html)
 for coding agents that write sverify code (`npx skills add
 https://alexandernenninger.github.io/substrait-lean/`, or `sverify/skills/` in

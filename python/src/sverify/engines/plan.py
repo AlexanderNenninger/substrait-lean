@@ -21,7 +21,7 @@ import json
 from collections.abc import Sequence
 from typing import Any, Literal
 
-from sverify.engine import sorts_stated, stated_plan, substrait_json, written_plan
+from sverify.engine import substrait_json, writer_plan, written_plan
 from sverify.incremental import delta_plans
 from sverify.sql.core import to_sql as _to_sql
 
@@ -67,9 +67,10 @@ def to_sql(
             the dialect cannot express it.
     """
     # Every sort key states its NULL placement before the writer sees it
-    # (`stated_plan`, ruling 289 O1); a plan that does already costs no checker call.
-    if not sorts_stated(json.loads(plan) if isinstance(plan, str) else plan):
-        plan = stated_plan(plan if isinstance(plan, str) else json.dumps(plan))
+    # (`stated_plan`, ruling 289 O1), and a dialect that takes the engine plan
+    # gets the checker's shims (`writer_plan`, #2902); a stated plan without an
+    # aggregate costs no checker call.
+    plan = writer_plan(plan if isinstance(plan, str) else json.dumps(plan), dialect)
     return _to_sql(plan, dialect, deterministic=deterministic, finite=finite, rows=rows, asof=asof)
 
 
