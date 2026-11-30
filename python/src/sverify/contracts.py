@@ -1301,7 +1301,12 @@ def _mentioned_names(
     if own is None:
         return {EVERYTHING}
     conditions = [*(c for cs in requires.values() for c in cs), *ensures]
-    return {*own, *(w for c in conditions for w in re.findall(r"\w+", label(c)))}
+    return {*own, *(w for c in conditions for w in _label_names(c))}
+
+
+def _label_names(c: Condition) -> list[str]:
+    """The names a condition's label mentions: a superset of the columns it reads."""
+    return re.findall(r"\w+", label(c))
 
 
 def _verify_once(
