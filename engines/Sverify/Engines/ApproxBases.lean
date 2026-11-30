@@ -1,5 +1,6 @@
 import Sverify.Engines.ApproxBasis
 import Sverify.Engines.ProfileReportCases
+import Sverify.Engines.ApproxTable
 
 /-!
 # The bases of an unreached option, over an approximate table's results (#2539 C2b)
@@ -294,5 +295,163 @@ theorem Rel.not_hitsAllI_of_nonEmpty {vt : ProfileTable} (hap : vt.Approx) {cat 
       have hne' : m.inputs s ≠ [] := fun h0 =>
         hne (List.Perm.eq_nil ((Measure.inputs_perm m hp).symm.trans (h0 ▸ .refl _)))
       simp [optionScope, List.isEmpty_iff, hne'] at hs
+
+
+/-! ## A plan without doubles reads no `window_sum_algo` -/
+
+omit [Boxes.Ambient] in
+theorem ctorReads_ne_windowSumAlgo (c : Ctor) : ∀ p ∈ ctorReads c, p.2.1 ≠ "window_sum_algo" := by
+  intro p hp
+  unfold ctorReads at hp
+  split at hp
+  · rename_i r hr
+    simp only [List.mem_map, List.mem_filter] at hp
+    obtain ⟨o, ⟨ho, -⟩, rfl⟩ := hp
+    cases hg : Functions.groups.lookup r.group with
+    | none => simp [hg] at ho
+    | some gos =>
+      simp only [hg, Option.getD_some] at ho
+      exact fun h => Functions.not_windowSumAlgo_of_rowOf hr hg (h ▸ ho)
+  · simp at hp
+
+omit [Boxes.Ambient] in
+theorem Expr.reads_ne_windowSumAlgo (e : Expr) : ∀ p ∈ e.reads, p.2.1 ≠ "window_sum_algo" := by
+  intro p hp
+  obtain ⟨c, -, hc⟩ := List.mem_flatMap.mp hp
+  exact ctorReads_ne_windowSumAlgo c p hc
+
+omit [Boxes.Ambient] in
+theorem sortReads_ne_windowSumAlgo (keys : List SortKey) :
+    ∀ p ∈ sortReads keys, p.2.1 ≠ "window_sum_algo" := by
+  intro p hp
+  simp only [sortReads, List.mem_append, List.mem_map] at hp
+  rcases hp with ⟨k, -, rfl⟩ | hp
+  · simp
+  · split at hp
+    · rw [List.mem_singleton.mp hp]; decide
+    · simp at hp
+
+omit [Boxes.Ambient] in
+theorem Measure.reads_ne_windowSumAlgo (m : Measure) :
+    ∀ p ∈ m.reads, p.2.1 ≠ "window_sum_algo" := by
+  intro p hp
+  simp only [Measure.reads, List.mem_append] at hp
+  rcases hp with (hp | hp) | hp | hp
+  · exact Expr.reads_ne_windowSumAlgo _ p hp
+  · cases hf : m.filter with
+    | none => simp [hf] at hp
+    | some c => simp only [hf, Option.map_some, Option.getD_some] at hp; exact Expr.reads_ne_windowSumAlgo c p hp
+  · simp only [AggFn.reads, List.mem_append] at hp
+    rcases hp with hp | hp
+    · exact ctorReads_ne_windowSumAlgo _ p hp
+    · split at hp <;> simp at hp <;> (subst hp; decide)
+  · simp only [Measure.sortReads] at hp
+    split at hp
+    · exact sortReads_ne_windowSumAlgo _ p hp
+    · simp at hp
+
+omit [Boxes.Ambient] in
+theorem WinFn.reads_ne_windowSumAlgo {f : WinFn} (hd : f.mayDouble = false) :
+    ∀ p ∈ f.reads, p.2.1 ≠ "window_sum_algo" := by
+  intro p hp
+  cases f with
+  | agg m sort fr =>
+    simp only [WinFn.reads, List.mem_append] at hp
+    rcases hp with hp | hp
+    · exact Measure.reads_ne_windowSumAlgo m p hp
+    · split at hp
+      · next hf =>
+        simp only [WinFn.mayDouble, Measure.mayDouble, Bool.or_eq_false_iff] at hd
+        rcases hf with hf | hf <;> simp [hf, AggFn.mayDouble] at hd
+      · simp at hp
+  | _ => simp [WinFn.reads] at hp
+
+omit [Boxes.Ambient] in
+/-- **A plan without doubles reads no `window_sum_algo`**: only a window's double `SUM`
+or `AVG` reads it. -/
+theorem Rel.reads_ne_windowSumAlgo {cat : Catalog} {tk : String → List Kind} :
+    ∀ {r : Rel}, r.mayDouble cat tk = false → ∀ p ∈ r.reads, p.2.1 ≠ "window_sum_algo"
+  | .read _, _, _, hp | .values _ _, _, _, hp => by simp [Rel.reads] at hp
+  | .filter r c, hd, p, hp => by
+    simp only [Rel.mayDouble, Bool.or_eq_false_iff] at hd
+    simp only [Rel.reads, List.mem_append] at hp
+    rcases hp with hp | hp
+    · exact reads_ne_windowSumAlgo hd.1 p hp
+    · exact Expr.reads_ne_windowSumAlgo c p hp
+  | .project r es, hd, p, hp => by
+    simp only [Rel.mayDouble, Bool.or_eq_false_iff] at hd
+    simp only [Rel.reads, List.mem_append, List.mem_flatMap] at hp
+    rcases hp with hp | ⟨e, -, hp⟩
+    · exact reads_ne_windowSumAlgo hd.1 p hp
+    · exact Expr.reads_ne_windowSumAlgo e p hp
+  | .emit r _, hd, p, hp | .fetch r _ _, hd, p, hp | .unnest r _, hd, p, hp =>
+    reads_ne_windowSumAlgo (r := r) hd p (by simpa [Rel.reads] using hp)
+  | .distinct r, hd, p, hp => by
+    simp only [Rel.reads, List.mem_append] at hp
+    rcases hp with hp | hp
+    · exact reads_ne_windowSumAlgo (r := r) hd p hp
+    · simp only [keyReads, List.mem_cons, List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl <;> decide
+  | .orderBy r keys, hd, p, hp => by
+    simp only [Rel.reads, List.mem_append] at hp
+    rcases hp with hp | hp
+    · exact reads_ne_windowSumAlgo (r := r) hd p hp
+    · exact sortReads_ne_windowSumAlgo keys p hp
+  | .cross a b, hd, p, hp | .unionAll a b, hd, p, hp => by
+    simp only [Rel.mayDouble, Bool.or_eq_false_iff] at hd
+    simp only [Rel.reads, List.mem_append] at hp
+    rcases hp with hp | hp
+    · exact reads_ne_windowSumAlgo hd.1 p hp
+    · exact reads_ne_windowSumAlgo hd.2 p hp
+  | .join a b _ on, hd, p, hp | .semi a b _ on, hd, p, hp => by
+    simp only [Rel.mayDouble, Bool.or_eq_false_iff] at hd
+    simp only [Rel.reads, List.mem_append] at hp
+    rcases hp with ((hp | hp) | hp) | hp
+    · exact reads_ne_windowSumAlgo hd.1.1 p hp
+    · exact reads_ne_windowSumAlgo hd.1.2 p hp
+    · exact Expr.reads_ne_windowSumAlgo on p hp
+    · simp only [joinReads, keyReads, List.cons_append, List.nil_append, List.mem_cons,
+        List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl | rfl <;> decide
+  | .window r part sort fns, hd, p, hp => by
+    simp only [Rel.mayDouble, Bool.or_eq_false_iff, List.any_eq_false] at hd
+    simp only [Rel.reads, windowReads, List.mem_append, List.mem_flatMap] at hp
+    rcases hp with hp | ((⟨f, hf, hp⟩ | hp) | hp)
+    · exact reads_ne_windowSumAlgo hd.1 p hp
+    · exact WinFn.reads_ne_windowSumAlgo (by simpa using hd.2 f hf) p hp
+    · exact sortReads_ne_windowSumAlgo sort p hp
+    · split at hp
+      · simp at hp
+      · simp only [keyReads, List.mem_cons, List.not_mem_nil, or_false] at hp
+        rcases hp with rfl | rfl <;> decide
+  | .aggregate r gs ms, hd, p, hp => by
+    simp only [Rel.mayDouble, Bool.or_eq_false_iff] at hd
+    simp only [Rel.reads, List.mem_append, List.mem_flatMap] at hp
+    rcases hp with ((hp | ⟨e, -, hp⟩) | ⟨m, -, hp⟩) | hp
+    · exact reads_ne_windowSumAlgo hd.1.1 p hp
+    · exact Expr.reads_ne_windowSumAlgo e p hp
+    · exact Measure.reads_ne_windowSumAlgo m p hp
+    · split at hp
+      · simp at hp
+      · simp only [keyReads, List.mem_cons, List.not_mem_nil, or_false] at hp
+        rcases hp with rfl | rfl <;> decide
+
+omit [Boxes.Ambient] in
+/-- **`approx u` is near the reference at a plan without doubles' reads**: it moves
+only `floatOnlyOptions` and `window_sum_algo`, which such a plan does not read. -/
+theorem ProfileTable.approx_nearRef {u : ProfileTable} {cat : Catalog} {tk : String → List Kind}
+    {r : Rel} (hd : r.mayDouble cat tk = false) : ∀ p ∈ r.reads, NearRef u.approx p := by
+  intro p hp
+  by_cases hf : p.2.1 ∈ floatOnlyOptions
+  · intro b hb
+    rw [ProfileTable.refAt_allows_of_mem hf] at hb
+    exact ⟨b, hb, by simp [behaviourLe]⟩
+  · intro b hb
+    rw [ProfileTable.refAt_allows_of_not_mem hf] at hb
+    have ho : p.2.1 ∉ approxOptions := by
+      simp only [approxOptions, List.mem_append, List.mem_singleton, not_or]
+      exact ⟨fun h => hf (List.mem_append_left _ h), Rel.reads_ne_windowSumAlgo hd p hp⟩
+    rw [ProfileTable.approx_allows_of_not_mem ho] at hb
+    exact ⟨b, hb, by simp [behaviourLe]⟩
 
 end Substrait
