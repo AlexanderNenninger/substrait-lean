@@ -28,6 +28,11 @@ process of its own, twice:
   rows, and its size as Parquet, against the Parquet size of the rows read
   so far. The worst of the four ratios and the last one are printed.
 
+Spark's local session runs its executor in the driver's JVM, with the heap
+`SVERIFY_MEMORY_LIMIT` gives it, else Spark's 1 GB default, in which the 4M join
+runs out of memory. The bench sets it to `SPARK_HEAP` (3 GB) where it is unset,
+and prints the heap it runs with (#2906).
+
 The pipelines (#1329, "The bar for 1.0"):
 
 * `aggregate`: a double `SUM`, `VAR` and `COUNT` per group of 1,000; the
@@ -62,6 +67,10 @@ from sverify import _duckdb, _parts
 from sverify._state import arrow_of
 from sverify.io import Changes, StaticSource
 
+#: Spark's driver heap where `SVERIFY_MEMORY_LIMIT` is unset (#2906). The local session
+#: runs the executor in the driver's JVM, whose heap is otherwise Spark's 1 GB default:
+#: the 4M join runs out of it, and passes at 2 GB and 3 GB.
+SPARK_HEAP = "3GB"
 GROUPS = 1_000
 CUSTOMERS = 10_000
 DISTINCT = 50_000
@@ -296,6 +305,11 @@ def main(argv: list[str]) -> None:
         source = argv[i + 1]
         argv = argv[:i] + argv[i + 2 :]
     sizes = [int(float(a)) for a in argv] or [10**6, 4 * 10**6]
+    if "spark" in engines:
+        # Each case's process inherits it, and the session reads it when its JVM starts.
+        if not os.environ.get("SVERIFY_MEMORY_LIMIT", "").strip():
+            os.environ["SVERIFY_MEMORY_LIMIT"] = SPARK_HEAP
+        print(f"Spark's driver heap: SVERIFY_MEMORY_LIMIT={os.environ['SVERIFY_MEMORY_LIMIT']}")
     print(
         "| pipeline | engine | N | state rows (last) | state / data: worst, last "
         "| refresh s (each of 4) | driver peak MB | source MB | Arrow pool MB "
