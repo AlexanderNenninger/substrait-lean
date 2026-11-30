@@ -1,0 +1,56 @@
+{
+  "id": "duckdb-avg-int-rendering",
+  "engine": "duckdb",
+  "engine_version": "2.0.1",
+  "title": "`int_avg`: an integer `AVG` as the HUGEINT sum truncated toward zero by the count",
+  "verdict": "The rendering gives `AggFn.iavg`'s exact mean, truncated toward zero, at every integer width probed, with sums past 2^63, negative sums with a remainder, one row, NULLs among the values and no values (NULL)",
+  "area": "aggregates",
+  "options": [
+    "avg_int_result"
+  ],
+  "constructs": [
+    "SUM",
+    "COUNT",
+    "HUGEINT",
+    "//",
+    "CAST AS BIGINT"
+  ],
+  "description": [
+    "What `DuckDBDialect.int_avg` writes for `AggFn.iavg`, an `AVG` of integers declared to give an integer: `CAST(SUM(v) // COUNT(v) AS BIGINT)` with the measure's own argument, `FILTER` and group. DuckDB's own `avg` of integers is a `DOUBLE` (duckdb-avg-int), so the writer composes two aggregates over the same values instead (ruling 329, R3').",
+    "`SUM` of an integer of up to 64 bits is a HUGEINT (duckdb-R6), exact for any group a table can hold; `//` of HUGEINTs truncates toward zero; the mean lies between the values, so it fits 64 bits. No values give a NULL `SUM`, and the quotient is NULL, as the reference gives."
+  ],
+  "reference": "`AggFn.iavg`: the exact sum truncated toward zero by the count (`finish_iavg`, `Shim.avg_trunc`), NULL for no values.",
+  "status": "shimmed",
+  "evidence": "probe",
+  "rows": [
+    {
+      "group": "agg.isum",
+      "option": "avg_int_result",
+      "types": [
+        "i8",
+        "i16",
+        "i32",
+        "i64"
+      ]
+    }
+  ],
+  "provenance": [
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "session parity-2539 (#2824 F4, ruling 329)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/tests/test_duckdb_int_avg.py",
+          "note": "At int8, int16, int32 and int64: groups -7, 2, 2 (mean -1), -7, 0 (-7 / 2 truncates to -3), one row, only NULL (NULL), the type's maximum twice plus 1 (a sum past the type's bound, past 2^63 at 64 bits), its minimum and minimum + 1, and NULLs among -3 and -4; and an AVG over no rows (NULL). Every mean equals the reference's (`lean_rows`)."
+        }
+      ],
+      "notes": [
+        "DuckDB 2.0.1 (Python), macOS arm64."
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}

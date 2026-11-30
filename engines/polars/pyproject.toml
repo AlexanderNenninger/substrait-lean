@@ -36,10 +36,6 @@ packages = ["src/sverify_polars"]
 [tool.hatch.build.targets.sdist]
 include = ["src/sverify_polars", "tests", "README.md", "LICENSE"]
 
-[tool.uv.sources]
-# The sverify of this checkout.
-sverify = { path = "../../python", editable = true }
-
 [tool.pyrefly]
 project-includes = ["src", "tests"]
 # `test_polars` reuses the queries of sverify's test modules.

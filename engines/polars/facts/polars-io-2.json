@@ -1,0 +1,54 @@
+{
+  "id": "polars-io-2",
+  "engine": "polars",
+  "engine_version": "py-2.2.0",
+  "title": "I/O: scans and sinks, a database scan, object stores by `storage_options`, a Unity catalog client",
+  "verdict": "Parquet, CSV, IPC, NDJSON, Delta, Iceberg, databases; cloud via `storage_options`; `pl.Catalog`",
+  "area": "io",
+  "options": [
+    "io_formats",
+    "object_stores",
+    "catalogs"
+  ],
+  "layer": "io",
+  "constructs": [
+    "scan_*",
+    "sink_*",
+    "write_*",
+    "Catalog"
+  ],
+  "settings": {
+    "engine": [
+      "in-memory",
+      "streaming"
+    ]
+  },
+  "description": [
+    "As on 2.1.0 (polars-io), Polars scans Parquet, CSV, IPC, NDJSON, lines, Delta, Iceberg, Lance and PyArrow datasets lazily (`scan_*`), sinks Parquet, CSV, IPC, NDJSON, Delta and Iceberg from a lazy query (`sink_*`), and writes those and Avro, Excel, JSON and databases from a frame (`write_*`). 2.2.0 adds `scan_database`, a lazy scan of a database query.",
+    "Object stores (S3, GCS, Azure, HTTP) are reached through `storage_options` or a `credential_provider` on the scans. `pl.Catalog` is a client for Unity Catalog."
+  ],
+  "reference": "I/O is outside what a plan computes; sverify's `io` modules read and write the formats.",
+  "status": "no-finding",
+  "evidence": "probe",
+  "supersedes": [
+    "polars-io"
+  ],
+  "provenance": [
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes.json",
+          "probe": "io-functions"
+        },
+        {
+          "file": "engines/polars/probes/py-2.2.0/probes-streaming.json",
+          "probe": "io-functions"
+        }
+      ],
+      "notes": "`io-functions` lists `scan_database` among `pl`'s `scan_*` functions on 2.2.0, beside the eleven of 2.1.0; the `write_*` and `sink_*` methods, `pl.Catalog` and the scans' `storage_options` and `credential_provider` are the same."
+    }
+  ]
+}
