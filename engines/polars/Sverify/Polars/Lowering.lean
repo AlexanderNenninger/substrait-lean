@@ -64,8 +64,8 @@ theorem Lowering.polars_exact_except :
   (Lowering.polars.bin (.bit .shl)).any (·.tmpl == Polars.shlTemplate) &&
     (Lowering.polars.bin (.bit .shr)).any (·.tmpl == Polars.shrTemplate) &&
     (Lowering.polars.bin .dmul).any (·.tmpl == Polars.dmulTemplate) &&
-    [0, 2, 22].all (fun d => (Lowering.polars.un (.froundTo d)).any (·.tmpl == .un (.froundTo d) (.field 0))) &&
-    [-1, 23].all (fun d => (Lowering.polars.un (.froundTo d)).isNone)
+    [0, 2, 32].all (fun d => (Lowering.polars.un (.froundTo d)).any (·.tmpl == .un (.froundTo d) (.field 0))) &&
+    [-1, 33].all (fun d => (Lowering.polars.un (.froundTo d)).isNone)
 
 -- `strpos` is the template over the split (ruling 286), not Polars's `str.find`, which
 -- counts bytes, and the split's entry passes an empty pattern through (ruling 290): a
