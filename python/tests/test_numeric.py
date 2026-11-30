@@ -338,8 +338,8 @@ def test_round_to_digits_is_duckdbs(xs, d):
 
     want = [("ok", code(v)) for (v,) in native.execute(sql, [xs]).fetchall()]
     for engine in ("duckdb", "polars"):
-        if engine == "polars" and not 0 <= d <= 32:
-            # Polars rounds exactly for 0 ≤ d ≤ 32 only (polars-round-digits,
+        if engine == "polars" and not 0 <= d <= 22:
+            # Polars rounds exactly for 0 ≤ d ≤ 22 only (polars-round-digits,
             # #1270): other digits are refused.
             with pytest.raises(Unsupported, match="polars-round-digits"):
                 run_plan(con, plan, engine)

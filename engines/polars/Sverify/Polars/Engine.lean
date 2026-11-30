@@ -450,7 +450,7 @@ theorem Lowering.polars_no_fmod {r r' : Rel} (hr : Lowering.polars.lowerRel? r =
 -- Ruling 290's P4: no entry, of one argument or two, calls Polars's `%` of doubles
 -- (`Lowering.polars_no_fmod` proves it for every lowered plan).
 #guard letI := Boxes.Ambient.none
-  ((LoweringExport.unFns ++ [0, 2, 32].map UnFn.froundTo ++ (List.range 6).map UnFn.dround).all
+  ((LoweringExport.unFns ++ [0, 2, 22].map UnFn.froundTo ++ (List.range 6).map UnFn.dround).all
       fun f => (Lowering.polars.un f).all fun e => !e.tmpl.ctors.contains (Functions.Ctor.bin .fmod)) &&
     LoweringExport.binFns.all fun f => (Lowering.polars.bin f).all fun e =>
       !e.tmpl.ctors.contains (Functions.Ctor.bin .fmod)
@@ -683,7 +683,7 @@ end Example
 -- entry, of one argument or two, calls it.
 #guard letI := Boxes.Ambient.none
   let isSlice : Functions.Ctor → Bool := fun | .bin (.substr _ _) => true | _ => false
-  ((LoweringExport.unFns ++ [0, 2, 32].map UnFn.froundTo ++ (List.range 6).map UnFn.dround).all fun f =>
+  ((LoweringExport.unFns ++ [0, 2, 22].map UnFn.froundTo ++ (List.range 6).map UnFn.dround).all fun f =>
       (Lowering.polars.un f).all fun e => !e.tmpl.ctors.any isSlice) &&
     LoweringExport.binFns.all fun f => (Lowering.polars.bin f).all fun e => !e.tmpl.ctors.any isSlice
 

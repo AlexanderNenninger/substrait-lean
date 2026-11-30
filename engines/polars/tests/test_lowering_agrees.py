@@ -218,12 +218,12 @@ def test_round_asks_half_away_from_zero_once():
 
 def test_round_to_digits_is_the_partial_entry():
     """Ruling 282 (#2586): `round(x, d)` is `Polars.froundToEntry`, Polars's own
-    `round(d, mode="half_away_from_zero")` for `0 ≤ d ≤ 32` and refused
+    `round(d, mode="half_away_from_zero")` for `0 ≤ d ≤ 22` and refused
     otherwise. Near ties, as the reference's `round(x · 10^d) / 10^d`: `1.005 ·
     100` is `100.49999999999999`, so it rounds down; `2.675 · 100` rounds to
     `267.5` as a double, a tie, so it rounds up; `±0.125 · 100` is the tie
     `±12.5`, which half to even would send to `±0.12`."""
-    assert table_export.round_digits("polars") == 32
+    assert table_export.round_digits("polars") == 22
     r = lowering.round_to(pl.col("x"), 2)
     assert r is not None
     got = run(
@@ -232,9 +232,9 @@ def test_round_to_digits_is_the_partial_entry():
     )
     assert 1.005 * 100 < 100.5 and 2.675 * 100 == 267.5
     assert got["r"][:4] == [1.0, 2.68, 0.13, -0.13]
-    assert lowering.round_to(pl.col("x"), 32) is not None
+    assert lowering.round_to(pl.col("x"), 22) is not None
     assert lowering.round_to(pl.col("x"), -1) is None
-    assert lowering.round_to(pl.col("x"), 33) is None
+    assert lowering.round_to(pl.col("x"), 23) is None
 
 
 def _split_first(s: str | None, t: str | None) -> str | None:

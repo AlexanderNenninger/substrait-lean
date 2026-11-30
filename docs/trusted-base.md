@@ -181,10 +181,12 @@ Sverify's words claim no more than these theorems give
   empty `SUM`, `NULL` order), with no shared `Rel.eval`, are
   [#2539](https://github.com/AlexanderNenninger/substrait-lean/issues/2539).
   On Polars, `round(x, d)` is refused for `d < 0`, which Polars's API rejects,
-  and for `d > 32`, where Polars's multiplier `10.0.powi(d)` is not the
-  reference's `10^d` at most `d` below 326, so the rounding moves
+  and for `d > 22`. Up to 22, `10^d` is exact, so Polars's multiplier
+  `10.0.powi(d)` and the reference's `pow(10, d)` are the same double. Past it,
+  they can differ and move the rounding, and how depends on the platform: they
+  agree up to 32 on macOS arm64, and at 23 already differ on Linux x86-64
   ([polars-round-digits](../engines/polars/facts/polars-round-digits.json)). The
-  generated entry covers `0 ≤ d ≤ 32` (`Polars.froundToEntry`).
+  generated entry covers `0 ≤ d ≤ 22` (`Polars.froundToEntry`).
   On DuckDB, `round(x, d)` with `1 ≤ d ≤ 22` is written as the formula, not by
   the proved entry, and refused under `semantics="duckdb"`: `Profile.duckdb`
   states it at 2.0.0 only (duckdb-round-digits-3).

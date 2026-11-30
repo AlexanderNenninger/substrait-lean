@@ -606,9 +606,9 @@ def test_round_to_digits_matches_duckdb_bit_for_bit():
     plan = written_plan(substrait_json(con, sql, semantics="duckdb"))
     duck = rows_of(run_plan(con, plan, "duckdb"))
     assert one_zero(rows_of(run_plan(con, plan, "polars"))) == one_zero(duck)
-    # Polars is exact for 0 ≤ d ≤ 32 only; other digits are refused
+    # Polars is exact for 0 ≤ d ≤ 22 only; other digits are refused
     # (polars-round-digits, #1270).
-    for d in (-1, -5, -400, 33, 400):
+    for d in (-1, -5, -400, 23, 400):
         plan = written_plan(substrait_json(con, f"SELECT round(f, {d}) AS y FROM r", "duckdb"))
         with pytest.raises(polars_engine.Unsupported, match="polars-round-digits"):
             run_plan(con, plan, "polars")

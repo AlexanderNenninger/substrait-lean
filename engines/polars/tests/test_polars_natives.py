@@ -54,9 +54,9 @@ def _signed(xs: list[float]) -> list[tuple[float, float]]:
     return [(x, math.copysign(1.0, x)) for x in xs]
 
 
-@pytest.mark.parametrize("d", [0, 1, 2, 7, 15, 22, 23, 28, 32])
+@pytest.mark.parametrize("d", [0, 1, 2, 7, 15, 22])
 def test_round_digits_is_round_to(d):
-    """Polars's own `round(d)` (half away from zero) for `0 ≤ d ≤ 32` is
+    """Polars's own `round(d)` (half away from zero) for `0 ≤ d ≤ 22` is
     `FloatCode.roundTo` (polars-round-digits)."""
     xs = _doubles()
     df = pl.DataFrame({"x": xs}, schema={"x": pl.Float64})
@@ -149,11 +149,11 @@ def _refused(schema, rows, plan: str, message: str) -> None:
 @pytest.mark.parametrize(
     "sql, message",
     [("SELECT ROUND(x, -1) AS r FROM r", "polars-round-digits"),
-     ("SELECT ROUND(x, 33) AS r FROM r", "polars-round-digits"),
+     ("SELECT ROUND(x, 23) AS r FROM r", "polars-round-digits"),
      ("SELECT x % 3.0 AS m FROM r", "% of doubles")],
 )  # fmt: skip
 def test_rounding_and_remainders_polars_cannot_match_are_refused(sql, message):
-    """#1270, Fable's decisions: `ROUND` to digits outside 0 to 32 and `%` of doubles
+    """#1270, Fable's decisions: `ROUND` to digits outside 0 to 22 and `%` of doubles
     have no exact native form; the run is refused, never computed by Python."""
     con = connect()
     con.create("r", _FLOATS, [(1.5,), (-2.25,)])
