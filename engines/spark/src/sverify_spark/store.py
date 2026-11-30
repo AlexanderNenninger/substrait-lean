@@ -167,13 +167,15 @@ class SparkStore(PartsStore):
 
         return SparkBackend(engine.session())
 
-    def reads(self, scan: Scan) -> bool:
-        """The session reads a `Scan` of local files itself
+    def reads(self, scan: Scan, engine: object) -> bool:
+        """The session the view runs on (`engine`, or sverify's own session for
+        the name "spark") reads a `Scan` of local files itself
         (`sverify_spark.scan`) when it shares the driver's filesystem: a
         classic session with a local master. Elsewhere, and for files in an
         object store, the pipeline keeps its store copy."""
-        from sverify_spark import engine
+        from sverify_spark import _is_session
+        from sverify_spark import engine as spark
         from sverify_spark.scan import shares_filesystem
 
         local = scan.storage is None and all(local_path(f) is not None for f in scan.files)
-        return local and shares_filesystem(engine.session())
+        return local and shares_filesystem(engine if _is_session(engine) else spark.session())

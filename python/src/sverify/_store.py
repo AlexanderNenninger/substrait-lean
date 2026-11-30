@@ -81,10 +81,11 @@ class Store[S](ABC):
 
     keep = False
 
-    def reads(self, scan: Scan) -> bool:
-        """Whether the engine reads `scan`, a table format's version as its
-        files, itself, so that a pipeline holds such a source as those files
-        and keeps no copy of it (#2907). Default: no."""
+    def reads(self, scan: Scan, engine: object) -> bool:
+        """Whether `engine` (a name, or a session the plugin recognises) reads
+        `scan`, a table format's version as its files, itself, so that a
+        pipeline holds such a source as those files and keeps no copy of it
+        (#2907). Default: no."""
         return False
 
     @abstractmethod

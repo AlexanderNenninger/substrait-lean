@@ -343,7 +343,7 @@ def test_a_scan_of_remote_files_keeps_the_store_copy():
     from sverify_spark.store import SparkStore
 
     remote = Scan(("s3://bucket/a.parquet",), pa.schema([("id", pa.int64())]))
-    assert not SparkStore().reads(remote)
+    assert not SparkStore().reads(remote, "spark")
 
 
 def test_a_session_that_cannot_read_the_files_gets_the_store_copy(tmp_path, monkeypatch):
@@ -357,7 +357,7 @@ def test_a_session_that_cannot_read_the_files_gets_the_store_copy(tmp_path, monk
     from sverify.io import DeltaSource
     from sverify_spark.store import SparkStore
 
-    monkeypatch.setattr(SparkStore, "reads", lambda self, scan: False)
+    monkeypatch.setattr(SparkStore, "reads", lambda self, scan, engine: False)
 
     @sv.transform()
     def per_group(o):
@@ -396,3 +396,21 @@ def test_a_spark_pipeline_on_a_local_session_keeps_no_copy(tmp_path):
     assert not pipe.inputs
     assert isinstance(pipe.con.get("o"), Scan)
     assert sorted(r["id"] for r in big.table.to_pyarrow().to_pylist()) == [2, 3]
+
+
+def test_the_view_s_own_session_decides(tmp_path):
+    """#2907: `SparkStore.reads` asks the session the view runs on, so a session
+    passed as the engine that does not share the driver's filesystem (Spark
+    Connect, a cluster) is not handed files it refuses, while sverify's own
+    local session is."""
+    from sverify_spark.store import SparkStore
+
+    f = tmp_path / "a.parquet"
+    pq.write_table(pa.table({"id": [1]}), f)
+    scan = Scan((str(f),), pa.schema([("id", pa.int64())]))
+    store = SparkStore()
+    assert store.reads(scan, "spark")
+    assert store.reads(scan, session())
+    cluster = type("SparkSession", (_Classic,), {"__module__": "pyspark.sql.session"})
+    for remote in (_Connect(), cluster("spark://cluster:7077")):
+        assert not store.reads(scan, remote)

@@ -238,7 +238,7 @@ class DuckDBStore(Store[Any]):
     keep = True
     _db: duckdb.DuckDBPyConnection | None = None
 
-    def reads(self, scan: Scan) -> bool:
+    def reads(self, scan: Scan, engine: object) -> bool:
         return True
 
     _lock = threading.Lock()

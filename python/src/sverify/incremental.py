@@ -2001,7 +2001,7 @@ class Pipeline:
         are views) reads `scan` itself (`Store.reads`): a Spark session that
         does not share the driver's filesystem does not (#2907)."""
         engines = {v.engine for v in self._views} or {self.engine or self.con.engine}
-        return all(store_for(e).reads(scan) for e in engines)
+        return all(store_for(e).reads(scan, e) for e in engines)
 
     def view(
         self,

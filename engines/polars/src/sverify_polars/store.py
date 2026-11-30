@@ -141,5 +141,5 @@ class PolarsStore(PartsStore):
     def default_backend(self) -> Backend:
         return BACKEND
 
-    def reads(self, scan: Scan) -> bool:
+    def reads(self, scan: Scan, engine: object) -> bool:
         return True
