@@ -466,27 +466,27 @@
      ]
     },
     "IEEE": {
-     "differ": 5,
+     "differ": 15,
      "examples": [
       {
        "row": "[0.0, 0.0]",
        "duckdb": "ok nan",
-       "lean": "error Substrait.Issue.domain"
+       "lean": "error Substrait.Issue.divByZero"
       },
       {
-       "row": "[inf, inf]",
-       "duckdb": "ok nan",
-       "lean": "error Substrait.Issue.domain"
+       "row": "[0.5, 0.0]",
+       "duckdb": "ok inf",
+       "lean": "error Substrait.Issue.divByZero"
       },
       {
-       "row": "[inf, -inf]",
-       "duckdb": "ok nan",
-       "lean": "error Substrait.Issue.domain"
+       "row": "[1.0, 0.0]",
+       "duckdb": "ok inf",
+       "lean": "error Substrait.Issue.divByZero"
       },
       {
-       "row": "[-inf, inf]",
-       "duckdb": "ok nan",
-       "lean": "error Substrait.Issue.domain"
+       "row": "[-1.0, 0.0]",
+       "duckdb": "ok -inf",
+       "lean": "error Substrait.Issue.divByZero"
       }
      ]
     },
@@ -2213,27 +2213,27 @@
      ]
     },
     "IEEE": {
-     "differ": 14,
+     "differ": 4,
      "examples": [
       {
-       "row": "[0.5, 0.0]",
-       "duckdb": "error Invalid Input Error: Division by zero in expression (a0 / a1). Use TRY(...) to return NULL for this expression, or SET error_on_division_by_zero=false to return NULL for all divisions by zero.",
-       "lean": "ok inf"
+       "row": "[inf, inf]",
+       "duckdb": "ok nan",
+       "lean": "error Substrait.Issue.domain"
       },
       {
-       "row": "[1.0, 0.0]",
-       "duckdb": "error Invalid Input Error: Division by zero in expression (a0 / a1). Use TRY(...) to return NULL for this expression, or SET error_on_division_by_zero=false to return NULL for all divisions by zero.",
-       "lean": "ok inf"
+       "row": "[inf, -inf]",
+       "duckdb": "ok nan",
+       "lean": "error Substrait.Issue.domain"
       },
       {
-       "row": "[-1.0, 0.0]",
-       "duckdb": "error Invalid Input Error: Division by zero in expression (a0 / a1). Use TRY(...) to return NULL for this expression, or SET error_on_division_by_zero=false to return NULL for all divisions by zero.",
-       "lean": "ok -inf"
+       "row": "[-inf, inf]",
+       "duckdb": "ok nan",
+       "lean": "error Substrait.Issue.domain"
       },
       {
-       "row": "[2.5, 0.0]",
-       "duckdb": "error Invalid Input Error: Division by zero in expression (a0 / a1). Use TRY(...) to return NULL for this expression, or SET error_on_division_by_zero=false to return NULL for all divisions by zero.",
-       "lean": "ok inf"
+       "row": "[-inf, -inf]",
+       "duckdb": "ok nan",
+       "lean": "error Substrait.Issue.domain"
       }
      ]
     },
@@ -3824,27 +3824,27 @@
      ]
     },
     "IEEE": {
-     "differ": 5,
+     "differ": 15,
      "examples": [
       {
        "row": "[0.0, 0.0]",
        "duckdb": "ok nan",
-       "lean": "error Substrait.Issue.domain"
+       "lean": "error Substrait.Issue.divByZero"
       },
       {
-       "row": "[inf, inf]",
-       "duckdb": "ok nan",
-       "lean": "error Substrait.Issue.domain"
+       "row": "[0.5, 0.0]",
+       "duckdb": "ok inf",
+       "lean": "error Substrait.Issue.divByZero"
       },
       {
-       "row": "[inf, -inf]",
-       "duckdb": "ok nan",
-       "lean": "error Substrait.Issue.domain"
+       "row": "[1.0, 0.0]",
+       "duckdb": "ok inf",
+       "lean": "error Substrait.Issue.divByZero"
       },
       {
-       "row": "[-inf, inf]",
-       "duckdb": "ok nan",
-       "lean": "error Substrait.Issue.domain"
+       "row": "[-1.0, 0.0]",
+       "duckdb": "ok -inf",
+       "lean": "error Substrait.Issue.divByZero"
       }
      ]
     },
@@ -5576,22 +5576,22 @@
       {
        "row": "[0.0, 0.0]",
        "duckdb": "ok None",
-       "lean": "error Substrait.Issue.domain"
+       "lean": "error Substrait.Issue.divByZero"
       },
       {
        "row": "[0.5, 0.0]",
        "duckdb": "ok None",
-       "lean": "ok inf"
+       "lean": "error Substrait.Issue.divByZero"
       },
       {
        "row": "[1.0, 0.0]",
        "duckdb": "ok None",
-       "lean": "ok inf"
+       "lean": "error Substrait.Issue.divByZero"
       },
       {
        "row": "[-1.0, 0.0]",
        "duckdb": "ok None",
-       "lean": "ok -inf"
+       "lean": "error Substrait.Issue.divByZero"
       }
      ]
     },
