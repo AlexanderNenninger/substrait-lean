@@ -39,7 +39,7 @@ the tables only. The shim count per engine is D9's measure of few shims.
 
 | Engine | Version | Sound by | Under | Shims | native | observed | observed (tolerance) | precondition | refused | not characterized | Refused functions |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| DuckDB | 2.0.0 | `Engine.duckdb_sound` | `Engine.NoRaiseSide` | 9 | 29 | 1 | 4 | 6 | 0 | 15 | 0 |
+| DuckDB | 2.0.0 | `Engine.duckdb_sound` | `Engine.NoRaiseSide` | 10 | 28 | 1 | 4 | 6 | 0 | 15 | 0 |
 | Polars | 2.1.0 | `Engine.polars_sound` | `Engine.PolarsSide` | 13 | 21 | 1 | 6 | 10 | 2 | 17 | 5 |
 | Spark | 4.3.0 | `Engine.spark_sound` | `Engine.SparkSide` | 6 | 32 | 1 | 7 | 5 | 5 | 16 | 0 |
 
@@ -47,7 +47,7 @@ Rows per evidence level:
 
 | Engine | proof | fuzz | probe | engine_test | source | docs | missing |
 |---|---|---|---|---|---|---|---|
-| DuckDB | 27 | 1 | 22 | 0 | 0 | 0 | 15 |
+| DuckDB | 28 | 1 | 21 | 0 | 0 | 0 | 15 |
 | Polars | 40 | 1 | 14 | 0 | 0 | 0 | 17 |
 | Spark | 38 | 9 | 9 | 0 | 0 | 0 | 16 |
 
@@ -60,6 +60,7 @@ Rows per evidence level:
 | DuckDB | `log(b, x) domain guard` | expression | fp.log: `on_domain_error` |
 | DuckDB | `list_lt` | expression | `list_null_order` |
 | DuckDB | `nan_through` | expression | agg.var: `stat_algo` |
+| DuckDB | `int_avg` | expression | `avg_int_result` |
 | DuckDB | `quantile_guard` | expression | `quantile_interp` |
 | DuckDB | `null_order` | argument | `null_order` |
 | DuckDB | `ORDER BY the keys` | sort | `clustered` |
@@ -86,7 +87,7 @@ Rows per evidence level:
 
 ## DuckDB 2.0.0
 
-9 shims (1 argument, 7 expression, 1 sort). Its run is proved sound by `Engine.duckdb_sound`, under `Engine.NoRaiseSide`.
+10 shims (1 argument, 8 expression, 1 sort). Its run is proved sound by `Engine.duckdb_sound`, under `Engine.NoRaiseSide`.
 
 | Group | Option | Reference's tool | Reference | DuckDB | Case | Level | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -138,7 +139,7 @@ Rows per evidence level:
 | agg.var | `stat_algo` | choose | `EXACT` | `WELFORD_CHAN` | shim `nan_through` (expression) | proof | proved `Stat.nanGuard_varStat`; [duckdb-var-stddev](../engines/duckdb/facts/duckdb-var-stddev.json), [duckdb-var-pop-one-value](../engines/duckdb/facts/duckdb-var-pop-one-value.json) |
 | every | `window_sum_algo` | choose | `RECOMPUTE` | `TREE`, `RUNNING_ADD`, `RECOMPUTE` | observed: within the plan's bound | probe | tested: [duckdb-window-sum-order](../engines/duckdb/facts/duckdb-window-sum-order.json) |
 | every | `stat_degenerate` | choose | `NULL` | `NULL`, `NAN`, `ERROR` | not characterized | missing |  |
-| every | `avg_int_result` | choose | `DECLARED_TYPE` | `EXACT_TRUNCATE` | native | probe | tested: [duckdb-R6](../engines/duckdb/facts/duckdb-R6.json) |
+| every | `avg_int_result` | choose | `DECLARED_TYPE` | `EXACT_TRUNCATE` | shim `int_avg` (expression) | proof | proved `Shim.avg_trunc`; [duckdb-avg-int](../engines/duckdb/facts/duckdb-avg-int.json), `../engines/duckdb/tests/test_duckdb_int_avg.py::test_the_integer_mean_is_the_references` |
 | every | `quantile_interp` | open | `BETWEEN` | `LINEAR` | shim `quantile_guard` (expression) | probe | tested: [duckdb-quantile-cont-interpolation](../engines/duckdb/facts/duckdb-quantile-cont-interpolation.json), `tests/test_duckdb_quantile_900.py::test_the_whole_positions_the_double_misses_give_the_model_value`, `tests/test_duckdb_quantile_900.py::test_a_random_group_stays_between_the_neighbours` |
 | every | `tie_pick` | open | `ANY_ROW` | `FIRST_READ` | native | probe | tested: [duckdb-mode-ties](../engines/duckdb/facts/duckdb-mode-ties.json), [duckdb-arg-min-nulls](../engines/duckdb/facts/duckdb-arg-min-nulls.json) |
 | every | `tie_order` | open | `ANY` | `ANY` | native | probe | tested: [duckdb-sort-ties](../engines/duckdb/facts/duckdb-sort-ties.json), [duckdb-mode-ties](../engines/duckdb/facts/duckdb-mode-ties.json) |
@@ -215,7 +216,7 @@ Rows per evidence level:
 | agg.var | `stat_algo` | choose | `EXACT` | `SCHUBERT_GERTZ` | shim `nan_through` (expression) | proof | proved `FloatBounds.StdModel.core_var_polars`; [polars-var-std-streaming](../engines/polars/facts/polars-var-std-streaming.json), [polars-var-bound](../engines/polars/facts/polars-var-bound.json), [polars-var-pop-one-nan](../engines/polars/facts/polars-var-pop-one-nan.json) |
 | every | `window_sum_algo` | choose | `RECOMPUTE` | `RUNNING_ADD`, `TREE` | observed: within the plan's bound | probe | tested: [polars-window-agg](../engines/polars/facts/polars-window-agg.json), [polars-cum-sum-float](../engines/polars/facts/polars-cum-sum-float.json), [polars-fp-ieee](../engines/polars/facts/polars-fp-ieee.json) |
 | every | `stat_degenerate` | choose | `NULL` | `NULL`, `NAN`, `ERROR` | not characterized | missing |  |
-| every | `avg_int_result` | choose | `DECLARED_TYPE` | `FP64` | shim `avg_int_declared` (expression) | proof | proved `Polars.avg_int_declared`; [polars-avg-int](../engines/polars/facts/polars-avg-int.json) |
+| every | `avg_int_result` | choose | `DECLARED_TYPE` | `FP64` | shim `avg_int_declared` (expression) | proof | proved `Polars.avg_int_declared`; [polars-avg-int](../engines/polars/facts/polars-avg-int.json), [polars-avg-int-rendering](../engines/polars/facts/polars-avg-int-rendering.json) |
 | every | `quantile_interp` | open | `BETWEEN` | `LINEAR_DIFF` | refused | fuzz | tested: [polars-quantile](../engines/polars/facts/polars-quantile.json) |
 | every | `tie_pick` | open | `ANY_ROW` | `FIRST_READ` | native | probe | tested: [polars-first-last](../engines/polars/facts/polars-first-last.json) |
 | every | `tie_order` | open | `ANY` | `ANY` | native | proof | proved `Polars.tie_order`; [polars-sort-stability-streaming](../engines/polars/facts/polars-sort-stability-streaming.json), [polars-first-last](../engines/polars/facts/polars-first-last.json) |
