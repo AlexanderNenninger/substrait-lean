@@ -1,6 +1,7 @@
 import Sverify.Engines.RelShims
 import Sverify.Engines.AggShims
 import Sverify.Engines.ApproxBases
+import Sverify.Core.Check
 
 /-!
 # The plan an engine runs, back to the plan (#2539 C2b)
@@ -243,6 +244,13 @@ theorem AggShimKind.empty_helpers_mapExpr (f : Expr → Expr) (m : Measure) :
     AggShimKind.empty.helpers (m.mapExpr f) = (AggShimKind.empty.helpers m).map (Measure.mapExpr f) :=
   rfl
 
+/-- **A total lowering whose `=` is native keeps the empty kind's guard** (rulings 338 P1
+and 340 F2): what each engine's C3 obligation reduces to for `AggShimKind.empty`. -/
+theorem Lowering.lowerE_emptyGuard {p : Profile} {L : Lowering p} (hL : L.Total)
+    (heq : L.nativeBin .eq = true) (v n : Nat) : L.lowerE (emptyGuard v n) = emptyGuard v n := by
+  simp only [emptyGuard, Lowering.lowerE_ifThen hL, Lowering.lowerE_bin_native hL heq,
+    Lowering.lowerE_field, Lowering.lowerE_lit]
+
 /-! ## The plan the engine runs, back to the plan -/
 
 omit [Boxes.Ambient] in
@@ -268,6 +276,37 @@ theorem written_not_approxOption {o : String} (ho : o ∈ sortOptions ∨ o ∈ 
     List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at ho
   rcases ho with (rfl | rfl) | rfl <;> simp [approxOptions, aggInterpreted]
 
+/-- **The plan part of C2b's side condition** (ruling 340, W1), beside
+`Engine.GuardFreePlan`: `r` is well-formed and keeps its loose subtractions without
+`DISTINCT`, the issue analysis over the approximate results reports only assumed issues,
+the lowered plan `r.mapExprs f` is well-formed, and every option it reads at which `u`, with
+the reference's sorts and shims, moves off `approx u` has a basis there. Decidable
+(`Engine.loweredPlanB`). -/
+def Engine.LoweredPlan (u : ProfileTable) (cat : Catalog) (A : String → List AVal)
+    (F : String → List Fact) (T : WindowKeys) (tk : String → List Kind) (f : Expr → Expr)
+    (r : Rel) : Prop :=
+  r.WF cat ∧ r.looseSubI = true ∧ (r.mayIssuesA cat A F T true false).all (·.1.assumed) = true ∧
+    (r.mapExprs f).WF cat ∧
+    ((r.mapExprs f).untransferredA (u.refSorts.refAt aggShimOptions)).all (fun o =>
+      (((r.mapExprs f).absorbersA cat A F T tk
+        ((r.mapExprs f).untransferredA (u.refSorts.refAt aggShimOptions))).basis o).isSome) = true
+
+/-- `Engine.LoweredPlan`, decided: the checker evaluates it on the plan and the lowered
+plan it holds, and reports a failure as it does `Rel.checkWF`'s (ruling 340, W2). -/
+def Engine.loweredPlanB (u : ProfileTable) (cat : Catalog) (A : String → List AVal)
+    (F : String → List Fact) (T : WindowKeys) (tk : String → List Kind) (f : Expr → Expr)
+    (r : Rel) : Bool :=
+  r.checkWF cat && r.looseSubI && (r.mayIssuesA cat A F T true false).all (·.1.assumed) &&
+    (r.mapExprs f).checkWF cat &&
+    ((r.mapExprs f).untransferredA (u.refSorts.refAt aggShimOptions)).all (fun o =>
+      (((r.mapExprs f).absorbersA cat A F T tk
+        ((r.mapExprs f).untransferredA (u.refSorts.refAt aggShimOptions))).basis o).isSome)
+
+theorem Engine.loweredPlanB_iff {u : ProfileTable} {cat : Catalog} {A : String → List AVal}
+    {F : String → List Fact} {T : WindowKeys} {tk : String → List Kind} {f : Expr → Expr}
+    {r : Rel} : Engine.loweredPlanB u cat A F T tk f r = true ↔ Engine.LoweredPlan u cat A F T tk f r := by
+  simp only [Engine.loweredPlanB, Engine.LoweredPlan, Bool.and_eq_true, Rel.checkWF_iff, and_assoc]
+
 /-- **The plan an engine runs, back to the plan** (#2539 C2b, rulings 334 and 338). The
 engine runs `r'`, the plan the checker writes for its table `u` (`Rel.enginePlan`)
 lowered by `f`. A result `u` allows for `r'`, with functions `u` allows, is one the
@@ -279,9 +318,12 @@ written layers, `r.mapExprs f` (ruling 338), and the issue analysis runs on `r`.
 Hypotheses:
 * `f` keeps columns and the shims' guards (`Rel.enginePlan_mapExprs`) and is exact with
   Lean's functions on `r`'s expressions (`Expr.MapExact`): each engine states both (C3);
-* every option `r.mapExprs f` reads at which `u`, with the reference's sorts and shims,
-  moves off `approx u` has a basis on `approx u`'s results (`Rel.allowedI_approx_of_basis`);
-* the issue analysis of `r` over `approx u`'s results reports only assumed issues. -/
+* the plan clause `Engine.LoweredPlan`, decided by the checker (`Engine.loweredPlanB`):
+  `r` and the lowered plan are well-formed, the issue analysis of `r` over `approx u`'s
+  results reports only assumed issues, and every option the lowered plan reads at which `u`,
+  with the reference's sorts and shims, moves off `approx u` has a basis;
+* the data part: the catalog's preconditions and `r`'s size hypothesis, which the lowered
+  plan keeps (`Rel.SmallAllI.mapExprs`, ruling 340). -/
 theorem Rel.AllowedP.lowered {u : ProfileTable} (hn : u.HonoursNulls)
     (hq : ∀ b ∈ u.allows "agg.quant" "quantile_interp" [],
       b = "BETWEEN" ∨ b = "LINEAR" ∨ b = "LINEAR_DIFF")
@@ -291,16 +333,15 @@ theorem Rel.AllowedP.lowered {u : ProfileTable} (hn : u.HonoursNulls)
     (hT : T.SoundAllI u.approx cat) {tk : String → List Kind} (hk : cat.HasKinds tk)
     {f : Expr → Expr} (hf : ∀ i, f (.field i) = .field i)
     (hg : ∀ k ∈ aggShimKinds, ∀ v h, f (k.guard v h) = k.guard v h)
-    {r : Rel} (hwf : r.WF cat) (hsm : r.SmallAllI u.approx cat) (hs : r.looseSubI = true)
-    (hm : (r.mayIssuesA cat A F T true false).all (·.1.assumed) = true)
+    {r : Rel} (hsm : r.SmallAllI u.approx cat) (hp : Engine.LoweredPlan u cat A F T tk f r)
     (hx : Expr.MapExact f Impl.lean r.mappedExprs)
-    (hwl : (r.mapExprs f).WF cat) (hsl : (r.mapExprs f).SmallAllI u.approx cat)
-    (hb : ((r.mapExprs f).untransferredA (u.refSorts.refAt aggShimOptions)).all (fun o =>
-      (((r.mapExprs f).absorbersA cat A F T tk
-        ((r.mapExprs f).untransferredA (u.refSorts.refAt aggShimOptions))).basis o).isSome) = true)
     {out : Relation} (h : ((r.enginePlan u cat).mapExprs f).AllowedP u cat out) :
     r.AllowedI u.approx Impl.lean cat out := by
+  obtain ⟨hwf, hs, hm, hwl, hb⟩ := hp
   have hap := ProfileTable.approx_approx hq
+  have hi : ∀ p, r.HasIssueAllI u.approx cat false p → p.1.assumed = true := fun p hp' => by
+    simpa using List.all_eq_true.mp hm p (Rel.mayIssuesA_sound hap hcat hA hF hT hwf hsm p hp')
+  have hsl := Rel.SmallAllI.mapExprs (.inr hap.noAggExtra) (u := false) hs hi hx hsm
   have he : (u.refSorts.refAt aggShimOptions).approx = u.approx := by
     rw [ProfileTable.approx_refAt_eq fun o ho => written_not_approxOption (.inr ho), ProfileTable.refSorts,
       ProfileTable.approx_refAt_eq fun o ho => written_not_approxOption (.inl ho)]
@@ -318,8 +359,6 @@ theorem Rel.AllowedP.lowered {u : ProfileTable} (hn : u.HonoursNulls)
     ⟨J, hJ.refSorts.refAt, Rel.AllowedI.written hn hJ hcat hwl h⟩
   have h2 := Rel.allowedI_approx_of_basis hq' hcat hA hF (he ▸ hT) hk hwl (he ▸ hsl) hb h1
   rw [he] at h2
-  exact Rel.AllowedI.mapExprs (.inr hap.noAggExtra) (u := false) hs (fun p hp => by
-      simpa using List.all_eq_true.mp hm p (Rel.mayIssuesA_sound hap hcat hA hF hT hwf hsm p hp))
-    hx h2
+  exact Rel.AllowedI.mapExprs (.inr hap.noAggExtra) (u := false) hs hi hx h2
 
 end Substrait

@@ -387,6 +387,51 @@ theorem Rel.AllowedI.mapExprs {t : ProfileTable} {J : Impl} {f : Expr → Expr}
       hx e (List.mem_append_left _ he) row fun p hp =>
         h p (.inr (.inl ⟨i', hl, row, hsub row hr, e, he, hp⟩))) ho⟩
 
+/-- **A lowered plan keeps the size hypothesis** (ruling 340, W3): with Lean's functions,
+each result of a lowered sub-plan is one of the sub-plan's (`Rel.AllowedI.mapExprs`), so
+the bounds of `r` bound `r.mapExprs f`, under the same side conditions. -/
+theorem Rel.SmallAllI.mapExprs {t : ProfileTable} {f : Expr → Expr} (hq : Measure.DigitsKept t f)
+    {cat : Catalog} :
+    ∀ {u : Bool} {r : Rel}, r.looseSubI = true →
+      (∀ p, r.HasIssueAllI t cat u p → p.1.assumed = true) →
+      Expr.MapExact f Impl.lean r.mappedExprs → r.SmallAllI t cat → (r.mapExprs f).SmallAllI t cat
+  | _, .read _, _, _, _, _ | _, .values _ _, _, _, _, _ => trivial
+  | _, .unnest _ _, hs, _, _, _ | _, .distinct _, hs, _, _, _ => by simp [looseSubI] at hs
+  | _, .filter r _, hs, h, hx, hm =>
+    SmallAllI.mapExprs hq (u := true) (r := r) hs (fun p hp => h p (.inl hp))
+      (hx.sub fun e he => List.mem_cons_of_mem _ he) hm
+  | u, .project r _, hs, h, hx, hm =>
+    SmallAllI.mapExprs hq (u := u) (r := r) hs (fun p hp => h p (.inl hp))
+      (hx.sub fun e he => List.mem_append_right _ he) hm
+  | u, .emit r _, hs, h, hx, hm | u, .fetch r _ _, hs, h, hx, hm
+  | u, .orderBy r _, hs, h, hx, hm => SmallAllI.mapExprs hq (u := u) (r := r) hs h hx hm
+  | u, .cross a b, hs, h, hx, hm | u, .unionAll a b, hs, h, hx, hm => by
+    simp only [looseSubI, Bool.and_eq_true] at hs
+    exact ⟨SmallAllI.mapExprs hq (u := u) hs.1 (fun p hp => h p (.inl hp))
+        (hx.sub fun e he => List.mem_append_left _ he) hm.1,
+      SmallAllI.mapExprs hq (u := u) hs.2 (fun p hp => h p (.inr hp))
+        (hx.sub fun e he => List.mem_append_right _ he) hm.2⟩
+  | _, .join a b ty _, hs, h, hx, hm => by
+    have hs' : a.looseSubI = true ∧ b.looseSubI = true := by
+      cases ty <;> simp_all [looseSubI]
+    exact ⟨SmallAllI.mapExprs hq (u := true) hs'.1 (fun p hp => h p (.inl hp))
+        (hx.sub fun e he => List.mem_cons_of_mem _ (List.mem_append_left _ he)) hm.1,
+      SmallAllI.mapExprs hq (u := true) hs'.2 (fun p hp => h p (.inr (.inl hp)))
+        (hx.sub fun e he => List.mem_cons_of_mem _ (List.mem_append_right _ he)) hm.2⟩
+  | _, .semi a b _ _, hs, h, hx, hm => by
+    simp only [looseSubI, Bool.and_eq_true] at hs
+    exact ⟨SmallAllI.mapExprs hq (u := true) hs.1 (fun p hp => h p (.inl hp))
+        (hx.sub fun e he => List.mem_cons_of_mem _ (List.mem_append_left _ he)) hm.1,
+      SmallAllI.mapExprs hq (u := true) hs.2 (fun p hp => h p (.inr (.inl hp)))
+        (hx.sub fun e he => List.mem_cons_of_mem _ (List.mem_append_right _ he)) hm.2⟩
+  | u, .window r _ _ _, hs, h, hx, hm =>
+    ⟨fun i hi => hm.1 i (AllowedI.mapExprs hq (u := u) (r := r) hs (fun p hp => h p (.inl hp)) hx hi),
+      SmallAllI.mapExprs hq (u := u) (r := r) hs (fun p hp => h p (.inl hp)) hx hm.2⟩
+  | u, .aggregate r _ _, hs, h, hx, hm =>
+    have hx' := hx.sub fun e he => List.mem_append_right _ he
+    ⟨fun i hi => hm.1 i (AllowedI.mapExprs hq (u := u) (r := r) hs (fun p hp => h p (.inl hp)) hx' hi),
+      SmallAllI.mapExprs hq (u := u) (r := r) hs (fun p hp => h p (.inl hp)) hx' hm.2⟩
+
 /-- **Guard elimination over a table's results**: where every issue that can happen on a
 result `t` allows (`Rel.HasIssueAllI`) is assumed, a result `t` allows with faithful
 functions `I` is one it allows with Lean's: `Rel.AllowedI.mapExprs` without a lowering. -/
