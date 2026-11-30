@@ -4,7 +4,7 @@ import Sverify.Engines.Transfer
 /-!
 # Aggregate shim kinds and their shared rewrite (#2539 B2, ruling 289 R3)
 
-An `AggShimKind` writes the reference's value at one option into an aggregate:
+An `AggShimKind` writes the reference's value at its options into an aggregate:
 helper measures beside the measure, and a guard over the native column and the
 helpers' columns. A kind states its own soundness, one measure at a time
 (`AggShimKind.sound`, and `winSound` for a window's frame).
@@ -17,7 +17,7 @@ columns) with the projected measures.
 `Rel.AllowedI.aggShimsWith` is proved once, for any list of kinds: a result `t`
 allows for the rewritten plan is one `t.refAt (AggShimKind.options ks)` allows
 for the plan. Its side condition `Rel.Covered` asks that every option of `ks`
-that `t` opens at a measure's read is that measure's kind's option, so no
+that `t` opens at a measure's read is one of that measure's kind's options, so no
 measure is left at another kind's opened option.
 -/
 
@@ -28,14 +28,15 @@ variable [Boxes.Ambient]
 /-- Does `t` allow a behaviour the reference does not at the read `p`? -/
 abbrev ProfileTable.opensAt (t : ProfileTable) (p : Read) : Bool := t.opens p.1 p.2.1 p.2.2
 
-/-- **A kind of aggregate shim.** It decides `option`: for a measure whose
+/-- **A kind of aggregate shim.** It decides its `options`: for a measure whose
 function it `applies` to under a table `t`, its `helpers` are computed beside
 the measure, and its `guard`, of the native column `v` and the helpers' first
-column `h`, is a value `t.refAt [option]` allows (`sound`). Where `windows`,
+column `h`, is a value `t.refAt options` allows (`sound`). Where `windows`,
 it shims a window's aggregate over its frame too (`winSound`). -/
 structure AggShimKind where
-  /-- The option the kind decides. -/
-  option : String
+  /-- The options the kind decides: one, or a function's every opened option, since kinds
+  do not stack (ruling 330). -/
+  options : List String
   /-- Does the kind shim a measure of the function under the table? -/
   applies : ProfileTable → AggFn → Bool
   /-- The measures computed beside a shimmed measure, in order. -/
@@ -43,12 +44,12 @@ structure AggShimKind where
   /-- The shimmed column, of the native column and the helpers' first. -/
   guard : Nat → Nat → Expr
   /-- The native value and the helpers' values, as `t` allows them, give
-  through the guard a value `t.refAt [option]` allows. -/
+  through the guard a value `t.refAt options` allows. -/
   sound : ∀ {t : ProfileTable} {I : Impl} {m : Measure} {rows : Relation} {a : Value}
     {hs : List Value} {row : Row} {v h : Nat}, I.Within t → applies t m.fn = true →
     m.AllowedP t I rows a → Forall2 (fun n x => n.AllowedP t I rows x) (helpers m) hs →
     row.getD v .null = a → (∀ i, i < hs.length → row.getD (h + i) .null = hs.getD i .null) →
-    m.AllowedP (t.refAt [option]) I rows ((guard v h).eval row I)
+    m.AllowedP (t.refAt options) I rows ((guard v h).eval row I)
   /-- Does the kind shim a window's aggregate too? -/
   windows : Bool
   /-- `sound` over a window's frame, the helpers over the same frame. -/
@@ -58,12 +59,12 @@ structure AggShimKind where
     WinFn.AllowedP t pb x pa (.agg m sort fr) a →
     Forall2 (fun f y => WinFn.AllowedP t pb x pa f y) ((helpers m).map (WinFn.agg · sort fr)) hs →
     row.getD v .null = a → (∀ i, i < hs.length → row.getD (h + i) .null = hs.getD i .null) →
-    WinFn.AllowedP (t.refAt [option]) pb x pa (.agg m sort fr) ((guard v h).eval row I)
+    WinFn.AllowedP (t.refAt options) pb x pa (.agg m sort fr) ((guard v h).eval row I)
 
 namespace AggShimKind
 
 /-- The options the kinds decide. -/
-def options (ks : List AggShimKind) : List String := ks.map (·.option)
+def options (ks : List AggShimKind) : List String := ks.flatMap (·.options)
 
 /-- The first kind that shims a measure of `f` under `t`. -/
 def kindOf (ks : List AggShimKind) (t : ProfileTable) (f : AggFn) : Option AggShimKind :=
@@ -161,16 +162,16 @@ def Rel.aggShimsWith (ks : List AggShimKind) (t : ProfileTable) (cat : Catalog) 
 
 /-! ## Coverage -/
 
-/-- Each read of `m` at an option of `ks` that `t` opens is the option of
+/-- Each read of `m` at an option of `ks` that `t` opens is an option of
 `m`'s kind. -/
 def Measure.Covered (ks : List AggShimKind) (t : ProfileTable) (m : Measure) : Prop :=
   ∀ p ∈ m.reads, p.2.1 ∈ AggShimKind.options ks → t.opensAt p = true →
-    ∃ k, kindOf ks t m.fn = some k ∧ p.2.1 = k.option
+    ∃ k, kindOf ks t m.fn = some k ∧ p.2.1 ∈ k.options
 
 /-- The same for a window function, whose kind must shim windows. -/
 def WinFn.Covered (ks : List AggShimKind) (t : ProfileTable) (f : WinFn) : Prop :=
   ∀ p ∈ f.reads, p.2.1 ∈ AggShimKind.options ks → t.opensAt p = true → match f with
-    | .agg m _ _ => ∃ k, kindOf ks t m.fn = some k ∧ k.windows = true ∧ p.2.1 = k.option
+    | .agg m _ _ => ∃ k, kindOf ks t m.fn = some k ∧ k.windows = true ∧ p.2.1 ∈ k.options
     | _ => False
 
 /-- Every measure and window function of the plan is covered. -/
@@ -235,19 +236,18 @@ theorem AggShimKind.applies_of_kindOf {f : AggFn} (h : kindOf ks t f = some k) :
     k.applies t f = true := by
   simpa using List.find?_some h
 
-/-- A covered measure's reads, from its kind's option to all of `ks`'s. -/
+/-- A covered measure's reads, from its kind's options to all of `ks`'s. -/
 theorem Measure.leAt_kind {m : Measure} (hc : m.Covered ks t) (hk : kindOf ks t m.fn = some k) :
-    ∀ p ∈ m.reads, (t.refAt [k.option]).LeAt (t.refAt (AggShimKind.options ks)) p := by
+    ∀ p ∈ m.reads, (t.refAt k.options).LeAt (t.refAt (AggShimKind.options ks)) p := by
   intro p hp
   refine ProfileTable.leAt_refAt_refAt (fun o ho => ?_) fun ho hn => ?_
-  · simp only [List.mem_singleton] at ho
-    exact ho ▸ List.mem_map.mpr ⟨k, mem_of_kindOf hk, rfl⟩
+  · exact List.mem_flatMap.mpr ⟨k, mem_of_kindOf hk, ho⟩
   · cases hop : t.opensAt p
     · rfl
     · obtain ⟨k', hk', he⟩ := hc p hp ho hop
       rw [hk] at hk'
       cases hk'
-      exact absurd (by simp [he]) hn
+      exact absurd he hn
 
 /-- A covered measure with no kind reads no option of `ks` that `t` opens. -/
 theorem Measure.leAt_none {m : Measure} (hc : m.Covered ks t) (hk : kindOf ks t m.fn = none) :
@@ -262,17 +262,16 @@ theorem Measure.leAt_none {m : Measure} (hc : m.Covered ks t) (hk : kindOf ks t 
 
 theorem WinFn.leAt_kind {m : Measure} {sort : List SortKey} {fr : Frame}
     (hc : (WinFn.agg m sort fr).Covered ks t) (hk : kindOf ks t m.fn = some k) :
-    ∀ p ∈ (WinFn.agg m sort fr).reads, (t.refAt [k.option]).LeAt (t.refAt (AggShimKind.options ks)) p := by
+    ∀ p ∈ (WinFn.agg m sort fr).reads, (t.refAt k.options).LeAt (t.refAt (AggShimKind.options ks)) p := by
   intro p hp
   refine ProfileTable.leAt_refAt_refAt (fun o ho => ?_) fun ho hn => ?_
-  · simp only [List.mem_singleton] at ho
-    exact ho ▸ List.mem_map.mpr ⟨k, mem_of_kindOf hk, rfl⟩
+  · exact List.mem_flatMap.mpr ⟨k, mem_of_kindOf hk, ho⟩
   · cases hop : t.opensAt p
     · rfl
     · obtain ⟨k', hk', -, he⟩ := hc p hp ho hop
       rw [hk] at hk'
       cases hk'
-      exact absurd (by simp [he]) hn
+      exact absurd he hn
 
 /-- A covered window function with no shim reads no option of `ks` that `t`
 opens. -/

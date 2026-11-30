@@ -136,6 +136,9 @@ def Profile.substrait.table : ProfileTable where
     (none, "distribution", yaml ["SAMPLE", "POPULATION"]),
     -- "The sum of zero elements yields null."
     (none, "empty_group_aggregates", .oneOf ["NULL"]),
+    -- The YAMLs do not say whether `first`, `last` or a list aggregate skips
+    -- a NULL argument (D78).
+    (none, "agg_nulls", openAt "agg_nulls"),
     -- A finite double operation past the largest double (ST-9).
     (none, "float_overflow", openAt "float_overflow"),
     -- A join keeps the rows its condition is true for; `equal` of a NULL is NULL.

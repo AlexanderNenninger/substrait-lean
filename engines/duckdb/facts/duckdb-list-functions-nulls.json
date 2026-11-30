@@ -5,8 +5,13 @@
   "title": "List functions, `list`, `first` and `last`: how they treat NULLs",
   "verdict": "a NULL list is empty to list_prepend and list_concat; list_contains ignores NULL elements; list_position finds NULL; list, first and last keep NULLs",
   "area": "nested",
-  "options": [],
-  "rows": [],
+  "options": [
+    "agg_nulls"
+  ],
+  "rows": [
+    {"group": "agg.first", "option": "agg_nulls", "types": ["any"]},
+    {"group": "agg.list", "option": "agg_nulls", "types": ["any"]}
+  ],
   "constructs": [
     "list_prepend",
     "list_concat",

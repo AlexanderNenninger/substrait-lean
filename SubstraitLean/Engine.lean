@@ -53,26 +53,28 @@ theorem builtinEntries_honoursNulls :
       true := by
   decide +kernel
 
--- Of the built-in engines, Polars's table opens `empty_group_aggregates` at the sums and
--- `array_agg`, and Spark's at `array_agg` (`AggFn.emptyOpen`, ruling 316): the checker writes
--- those through `Rel.aggShims`, and DuckDB's plans are written unchanged there.
+-- Of the built-in engines, only Polars's table opens `empty_group_aggregates` at the sums
+-- (`AggFn.emptyOpen`); every one opens an option at `array_agg` (`AggFn.collectOpen`):
+-- `empty_group_aggregates` on Polars and Spark, `agg_nulls` on DuckDB and Polars (rulings
+-- 316, 330). The checker writes those through `Rel.aggShims`.
 #guard letI := Boxes.Ambient.none; builtinEntries.all fun e =>
   [AggFn.sum, .iavg, .fsum, .avg].all (·.emptyOpen e.engine.table == (e.engine.name == "polars")) &&
-    AggFn.collect.emptyOpen e.engine.table == (e.engine.name == "polars" || e.engine.name == "spark")
+    AggFn.collect.collectOpen e.engine.table
 #guard letI := Boxes.Ambient.none; builtinEntries.any fun e => e.engine.name == "polars"
 
 -- Ruling 295 W (#2697): where an engine's model allows any value at every call of a group
 -- (`ProfileTable.anyValueReads`). The list only shrinks: each entry goes when a proof needs
--- its option's scope narrowed.
+-- its option's scope narrowed. `agg.first` is `first` and `last`, split from
+-- `agg.pick` (D78), with the same `tie_pick` rows.
 #guard letI := Boxes.Ambient.none; builtinEntries.map (fun e => (e.engine.name, e.engine.table.anyValueReads)) ==
   [("duckdb", [("int.shift", "shift_range"), ("dec.arith", "decimal_rescale"),
       ("fp.round", "float_to_int"), ("fp.floor", "float_to_int"), ("cast.num", "float_to_int"),
       ("cast.dec", "decimal_rescale"), ("str.case", "char_set"), ("agg.var", "distribution"),
-      ("agg.pick", "tie_pick")]),
+      ("agg.pick", "tie_pick"), ("agg.first", "tie_pick")]),
    ("polars", [("int.shift", "shift_range"), ("dec.arith", "decimal_rescale"),
       ("fp.div", "rounding"), ("fp.round", "rounding"), ("fp.round", "float_to_int"),
       ("fp.floor", "float_to_int"), ("cast.dec", "decimal_rescale"), ("str.case", "char_set"),
-      ("agg.var", "distribution"), ("agg.pick", "tie_pick")]),
+      ("agg.var", "distribution"), ("agg.pick", "tie_pick"), ("agg.first", "tie_pick")]),
    ("spark", [("int.shift", "shift_range"), ("fp.round", "float_to_int"),
       ("fp.floor", "float_to_int"), ("cast.dec", "decimal_rescale"), ("str.case", "char_set"),
       ("agg.var", "distribution")])]

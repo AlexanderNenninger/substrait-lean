@@ -1,4 +1,4 @@
-"""A list aggregate of no values on Polars's streaming engine (ruling 316, #2824 S5).
+"""A list aggregate of no values, and of NULLs, on Polars's streaming engine (rulings 316, 330).
 
 The reference's `array_agg` of no values is NULL. Each case prints the rows Polars
 gives: over no rows, over NULLs only, grouped, and with a filter that keeps nothing.
@@ -14,6 +14,8 @@ CASES = {
         pl.col("x").drop_nulls().implode()
     ),
     "group_by, NULLs dropped": lf.group_by("g").agg(pl.col("x").drop_nulls()).sort("g"),
+    "implode, NULLs kept": lf.filter(pl.col("g") == 1).select(pl.col("x").implode()),
+    "group_by, NULLs kept": lf.group_by("g").agg(pl.col("x")).sort("g"),
     "group_by, filter keeps none": lf.group_by("g")
     .agg(pl.col("x").filter(pl.col("x") > 9))
     .sort("g"),

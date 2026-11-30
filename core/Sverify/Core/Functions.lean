@@ -341,10 +341,12 @@ def aggregates : List FnRow := [
     pretty := "STDDEV_SAMP" },
   { name := "std_dev", anchor := 504, group := "agg.var", ctor := some (.agg (.var false true)),
     pretty := "STDDEV_POP" },
-  -- The first and last value in the measure's sort order (#55).
-  { name := "first", anchor := 505, group := "agg.pick", ctor := some (.agg (.pick false)),
+  -- The first and last value in the measure's sort order (#55). Their own
+  -- group: an engine may keep a NULL here and skip it in `arg_min` (D78,
+  -- duckdb-list-functions-nulls, duckdb-arg-min-nulls).
+  { name := "first", anchor := 505, group := "agg.first", ctor := some (.agg (.pick false)),
     pretty := "FIRST" },
-  { name := "last", anchor := 506, group := "agg.pick", ctor := some (.agg (.pick true)),
+  { name := "last", anchor := 506, group := "agg.first", ctor := some (.agg (.pick true)),
     pretty := "LAST" },
   -- The covariance and correlation of pairs of doubles (#54).
   { name := "covar_samp", anchor := 507, group := "agg.stat", ctor := some (.agg (.cov true)),
@@ -449,8 +451,10 @@ def groups : List (String × List String) := [
   ("agg.stat", ["stat_algo", "nan_creation", "stat_degenerate", "float_overflow"]),
   ("agg.order", ["nan_order", "zero_sign", "list_null_order"]),
   ("agg.quant", ["quantile_interp", "nan_creation", "nan_order"]), ("agg.pick", ["tie_pick"]),
-  -- `array_agg` of no values: the reference's NULL, Spark's and Polars's `[]` (ruling 316).
-  ("agg.list", ["tie_order", "empty_group_aggregates"]),
+  -- `array_agg` of no values: the reference's NULL, Spark's and Polars's `[]` (ruling 316);
+  -- of NULLs, DuckDB's and Polars's keep them (D78, ruling 330).
+  ("agg.list", ["tie_order", "empty_group_aggregates", "agg_nulls"]),
+  ("agg.first", ["tie_pick", "agg_nulls"]),
   ("agg.seq", ["tie_order"]), ("agg.plain", []),
   ("win.agg", ["window_sum_algo"]), ("win.rank", ["tie_order"]), ("win.ntile", ["ntile_spread", "tie_order"]),
   ("win.value", ["tie_order"])]

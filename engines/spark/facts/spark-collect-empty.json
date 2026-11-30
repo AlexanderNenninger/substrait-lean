@@ -3,15 +3,23 @@
   "engine": "spark",
   "engine_version": "4.3.0",
   "title": "`collect_list` and `array_agg` of no values give `[]`, not NULL",
-  "verdict": "No values (no rows, NULLs only, a FILTER that keeps none, a window frame of NULLs): `[]`; `string_agg` of none is NULL",
+  "verdict": "No values (no rows, NULLs only, a FILTER that keeps none, a window frame of NULLs): `[]`; `string_agg` of none is NULL; NULLs are skipped (`SKIP`, the reference's)",
   "area": "aggregates",
   "options": [
-    "empty_group_aggregates"
+    "empty_group_aggregates",
+    "agg_nulls"
   ],
   "rows": [
     {
       "group": "agg.list",
       "option": "empty_group_aggregates",
+      "types": [
+        "any"
+      ]
+    },
+    {
+      "group": "agg.list",
+      "option": "agg_nulls",
       "types": [
         "any"
       ]
@@ -30,7 +38,8 @@
   "description": [
     "`collect_list(x)` and `array_agg(x)` skip NULLs, and give `[]` where no value is left: over no rows, over NULLs only, grouped (a group of NULLs), under `FILTER (WHERE false)` and as a window over a partition of NULLs. `collect_list(x) IS NULL` is false there and `size` is 0.",
     "`string_agg(s, ',')` of no values is NULL.",
-    "The aggregate is `Collect`, whose `defaultResult` is the empty array and which is not nullable; `update` skips a NULL value."
+    "The aggregate is `Collect`, whose `defaultResult` is the empty array and which is not nullable; `update` skips a NULL value.",
+    "`collect_list` and `array_agg` skip NULLs (`Collect.update` appends only a non-NULL value), as the reference's `array_agg` does (`agg_nulls` SKIP, D78)."
   ],
   "reference": "The reference's `array_agg` of no values is NULL (`AggFn.apply`); `ZERO`, the empty fold's value, is Spark's `[]` (ruling 316). Spark's table states `(agg.list, empty_group_aggregates) = ZERO`, and the SQL writer writes NULL through a count (`SparkDialect.collect`: `CASE WHEN COUNT(v) = 0 THEN NULL`). #2824 S5.",
   "status": "shimmed",

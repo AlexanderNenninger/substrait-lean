@@ -2327,3 +2327,30 @@ indeterminate zeros, where the reference allows the result for each member; that
 Recomputes sinks: no. A plan that reached these inputs raises now, and a stored result computed
 before is not read again.
 
+### D78. A NULL among an aggregate's values: `agg_nulls`
+
+Decided 2026-11-30 by the theory advisor (rulings 329 and 330;
+[#2824](https://github.com/AlexanderNenninger/substrait-lean/issues/2824)).
+
+The option `agg_nulls` states what an aggregate does with a NULL among its values: `SKIP` or
+`KEEP`. The reference skips it, as `Measure.inputs` always has, so neither `Rel.eval` nor the
+reference's relation changes. DuckDB's `list`, `first` and `last` keep a NULL
+([duckdb-list-functions-nulls](../engines/duckdb/facts/duckdb-list-functions-nulls.json)), so
+DuckDB's profile needs the option to state what DuckDB computes under `semantics="duckdb"`.
+
+The option is read at `first` and `last`, which leave `agg.pick` for a group of their own,
+`agg.first`, since DuckDB's `arg_min` skips NULL rows where its `first` keeps them
+([duckdb-arg-min-nulls](../engines/duckdb/facts/duckdb-arg-min-nulls.json)). A list aggregate
+reads it too once it has its group (ruling 316).
+
+The option is read at the measure, before its NULLs are dropped. `Measure.AllowedP` has a third
+case, `MeasureExtra`: where a table allows a behaviour the reference does not at `agg_nulls`, and
+the values the measure keeps after its `FILTER` hold a NULL (`optionScope "agg_nulls"`, the one
+scope function), the measure may give any value. `AggExtra`, which reads every other option on
+`Measure.inputs`, never sees a NULL there. It stays uninterpreted until a census needs `KEEP`
+modelled.
+
+Where an engine keeps the NULL, the checker writes the measure with `AND NOT v IS NULL` added to
+its `FILTER` (`AggShimKind.nulls`); under the reference that filter changes nothing.
+
+Recomputes sinks: no. The reference's values do not change.
