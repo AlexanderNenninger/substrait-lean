@@ -165,7 +165,8 @@ Lean's reference profile, and DuckDB is the default oracle.
   proof: the template with all its guards has the reference's outcome. DuckDB's
   generated guards are proved exact (`duckdbOn.guardsFor_none`, in
   `engines/duckdb/Sverify/DuckDB/LoweringOn/Guards.lean`), so its SQL without guards
-  (`to_sql(guards=False)`) is `Rel.duckdb_guardFree_sound`. The
+  (the writer's `guards=False`, which only `Report.run` passes) is
+  `Rel.duckdb_guardFree_sound`. The
   search is the same for every engine; an engine's hand-written schemas are an
   argument of `generate_lowering` (DuckDB's in
   `engines/duckdb/Sverify/DuckDB/LoweringSchemas.lean`). Equality saturation (lean-egg) was

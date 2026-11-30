@@ -31,7 +31,7 @@ from ibis.common.deferred import Deferred
 
 from sverify import _decimals, _duckdb, _engines, _hooks
 from sverify import observation as _observation
-from sverify._checker import decode_double
+from sverify._checker import decode_double, run_checker
 from sverify._dialect import DialectDifference
 from sverify._run_schema import declared_columns, int_range, null_message, range_message
 from sverify._run_schema import problems as schema_problems
@@ -987,9 +987,11 @@ class Report:
             optimize: Write the plan the checker rewrote with the facts of
                 the preconditions (`docs/optimizations.md`, "The gate"), where
                 it gave one. It gives the plan's rows only on data that meets
-                the preconditions, which nothing checks for this SQL, so pass
-                it only for data you know meets them. Default False: the plan
-                as written. The name is provisional (#1787).
+                the preconditions it reads, which nothing checks for this SQL,
+                so pass it only for data you know meets them. The SQL then
+                starts with a comment naming each of them in the terms of
+                `requires`, and has none where the rewrite reads none. Default
+                False: the plan as written. The name is provisional (#1787).
 
         Returns:
             One SQL query, reading the plan's tables by the names it was
@@ -1020,13 +1022,67 @@ class Report:
         d, finite = self._sql_route(dialect)
         # The SQL runs on data nothing here checks, so it is the plan as
         # written: the rewrite rests on the preconditions (ruling 150, C1).
-        return to_sql(
-            self._plan_to_run("translated", checked=optimize, engine="to_sql"),
-            d,
-            deterministic=self._exact,
-            finite=finite,
-            rows=self._rows,
-        )
+        plan = self._plan_to_run("translated", checked=optimize, engine="to_sql")
+        sql = to_sql(plan, d, deterministic=self._exact, finite=finite, rows=self._rows)
+        reads = self._rewrite_reads() if plan != written_plan(self.internal_plan) else []
+        if not reads:
+            return sql
+        # The rewrite is right only on data that meets these, which nothing
+        # checks for this SQL: it says so first (ruling 322).
+        head = ["-- sverify rewrote this query; it gives the plan's rows on data that meets:"]
+        return "\n".join([*head, *(f"--   {r}" for r in reads), sql])
+
+    def _rewrite_reads(self) -> list[str]:
+        """The preconditions the checker's rewrite (`_run_plan`) reads, as
+        `table: label`. Each entry of the request is dropped in turn, and one
+        the checker gives the same plan to run without stays dropped, so the
+        rest suffice for the rewrite (ruling 322). One checker call per entry,
+        each memoized."""
+        req = self._contract or {}
+        labels = req.get("labels")
+        if self._run_plan is None or not labels:
+            return []
+        base = {k: v for k, v in req.items() if k != "labels"}
+        entries: list[tuple[tuple, list[str]]] = [
+            (("requires", i), [lab]) for i, lab in enumerate(labels["requires"])
+        ]
+        for kind in ("keys", "references", "rows_per", "ranges"):
+            for t, es in (base.get(kind) or {}).items():
+                labs = labels[kind].get(t, [])
+                entries += [((kind, t, j), [labs[j]]) for j in range(min(len(es), len(labs)))]
+        for kind in ("max_rows", "text"):
+            for t, v in (base.get(kind) or {}).items():
+                if v and labels[kind].get(t):
+                    entries.append(((kind, t), labels[kind][t]))
+
+        def without(dropped: set[tuple]) -> dict:
+            r = dict(base)
+            r["requires"] = [
+                p for i, p in enumerate(base["requires"]) if ("requires", i) not in dropped
+            ]
+            for kind in ("keys", "references", "rows_per", "ranges"):
+                r[kind] = {
+                    t: [e for j, e in enumerate(es) if (kind, t, j) not in dropped]
+                    for t, es in (base.get(kind) or {}).items()
+                }
+            for kind in ("max_rows", "text"):
+                r[kind] = {
+                    t: v for t, v in (base.get(kind) or {}).items() if (kind, t) not in dropped
+                }
+            return r
+
+        def plan_without(dropped: set[tuple]) -> Any:
+            code, out, _ = run_checker(("--contract",), json.dumps(without(dropped)))
+            return json.loads(out).get("run_plan") if code in (0, 4) else None
+
+        dropped: set[tuple] = set()
+        reads: list[str] = []
+        for key, labs in entries:
+            if plan_without(dropped | {key}) == self._run_plan:
+                dropped.add(key)
+            else:
+                reads += labs
+        return list(dict.fromkeys(reads))
 
     @property
     def _rows(self) -> Literal["sequence", "multiset"]:
