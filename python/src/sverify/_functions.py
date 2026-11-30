@@ -95,7 +95,7 @@ GROUPS: Mapping[str, tuple[str, ...]] = MappingProxyType(
         "int.bit": (),
         "int.shift": ("shift_range",),
         "fp.pow": ("rounding", "on_domain_error", "pow_one_inf", "zero_sign"),
-        "fp.atan2": ("rounding", "on_domain_error", "zero_sign"),
+        "fp.atan2": ("rounding", "on_domain_error", "zero_sign", "round_zero_sign"),
         "fp.elem": ("rounding", "on_domain_error", "zero_sign"),
         "fp.log": ("rounding", "on_domain_error", "on_log_zero"),
         "str.sub": ("negative_start", "substring_range", "string_positions"),

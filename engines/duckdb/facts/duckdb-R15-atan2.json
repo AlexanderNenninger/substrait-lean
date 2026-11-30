@@ -11,7 +11,7 @@
   ],
   "rows": [
     {"group": "fp.atan2", "option": "on_domain_error", "types": ["fp64"]},
-    {"group": "fp.atan2", "option": "round_zero_sign", "types": ["fp64"], "evidence": "probe"}
+    {"group": "fp.atan2", "option": "round_zero_sign", "types": ["fp64", "fp32"], "evidence": "probe"}
   ],
   "constructs": [
     "atan2"
@@ -88,6 +88,10 @@
         {
           "sql": "SELECT atan2(CAST('1.0' AS DOUBLE), CAST('-0.0' AS DOUBLE))",
           "observed": "1.5707963267948966"
+        },
+        {
+          "sql": "SELECT atan2(CAST('-0.0' AS FLOAT), CAST('1.0' AS FLOAT)), typeof(atan2(CAST('-0.0' AS FLOAT), CAST('1.0' AS FLOAT)))",
+          "observed": "-0.0 (sign bit set), DOUBLE: a FLOAT is promoted, and keeps its zero's sign"
         }
       ],
       "notes": "`round_zero_sign` at `atan2`: DuckDB gives IEEE's `-0.0`, the reference's member (ruling 317). DuckDB 2.0.1."
