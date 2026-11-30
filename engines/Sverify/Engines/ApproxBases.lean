@@ -27,7 +27,7 @@ allows (`Rel.HasIssueAllI`), for a plan whose loose rows hold every row it runs 
 theorem Rel.hasIssueAllI_of_hitsAllI {vt : ProfileTable} {cat : Catalog} {os : List String}
     (hos : ∀ o ∈ os, o ∈ issueOptions) :
     ∀ (u : Bool) {r : Rel}, r.looseSubI = true → r.issueAbsorbs os = true →
-      r.HitsAllI vt cat (InScope os) → ∃ p, r.HasIssueAllI vt cat u p
+      r.HitsAllI vt cat os → ∃ p, r.HasIssueAllI vt cat u p
   | _, .read _, _, _, h | _, .values _ _, _, _, h => h.elim
   | _, .distinct _, hl, _, _ | _, .unnest _ _, hl, _, _ => by simp [Rel.looseSubI] at hl
   | _, .filter r c, hl, hab, h => by
@@ -120,7 +120,7 @@ theorem Rel.not_hitsAllI_of_noIssues {vt : ProfileTable} (hap : vt.Approx) {cat 
     (hT : T.SoundAllI vt cat) {os : List String} (hos : ∀ o ∈ os, o ∈ issueOptions) {r : Rel}
     (hwf : r.WF cat) (hsm : r.SmallAllI vt cat) (hl : r.looseSubI = true)
     (hab : r.issueAbsorbs os = true) (hm : r.mayIssuesA cat A F T true false = []) :
-    ¬r.HitsAllI vt cat (InScope os) := fun h => by
+    ¬r.HitsAllI vt cat os := fun h => by
   obtain ⟨p, hp⟩ := Rel.hasIssueAllI_of_hitsAllI hos false hl hab h
   have := Rel.mayIssuesA_sound hap hcat hA hF hT hwf hsm p hp
   rw [hm] at this; exact absurd this (List.not_mem_nil)
@@ -142,7 +142,7 @@ reference's choices at `floatOnlyOptions` is within the reference at its reads. 
 theorem Rel.not_hitsAllI_of_noDouble {vt : ProfileTable} {cat : Catalog} {tk : String → List Kind}
     (hcat : cat.WF) (hk : cat.HasKinds tk) {os : List String} (hos : ∀ o ∈ os, o ∈ doubleOptions) :
     ∀ {r : Rel}, r.mayDouble cat tk = false → (∀ p ∈ r.reads, NearRef vt p) →
-      ¬r.HitsAllI vt cat (InScope os)
+      ¬r.HitsAllI vt cat os
   | .read _, _, _, h | .values _ _, _, _, h => h.elim
   | .filter r c, hd, hn, h => by
     simp only [Rel.mayDouble, Bool.or_eq_false_iff] at hd
@@ -232,7 +232,7 @@ theorem Rel.not_hitsAllI_of_nonEmpty {vt : ProfileTable} (hap : vt.Approx) {cat 
     (hA : ∀ tb, ∀ row ∈ (cat tb).rows, EnvMem (A tb) row)
     (hF : ∀ tb, ∀ row ∈ (cat tb).rows, FactsHold (F tb) row) {T : WindowKeys}
     (hT : T.SoundAllI vt cat) {os : List String} (hos : ∀ o ∈ os, o = "empty_group_aggregates") :
-    ∀ {r : Rel}, r.WF cat → r.nonEmptyAbsorbsA cat A F T = true → ¬r.HitsAllI vt cat (InScope os)
+    ∀ {r : Rel}, r.WF cat → r.nonEmptyAbsorbsA cat A F T = true → ¬r.HitsAllI vt cat os
   | .read _, _, _, h | .values _ _, _, _, h => h.elim
   | .filter r _, hwf, hn, h => by
     rcases h with h | ⟨_, -, _, -, hh⟩
@@ -457,8 +457,8 @@ theorem ProfileTable.approx_nearRef {u : ProfileTable} {cat : Catalog} {tk : Str
 /-! ## No hits, together -/
 
 theorem Rel.not_hitsAllI_append {vt : ProfileTable} {cat : Catalog} {os os' : List String} :
-    ∀ {r : Rel}, ¬r.HitsAllI vt cat (InScope os) → ¬r.HitsAllI vt cat (InScope os') →
-      ¬r.HitsAllI vt cat (InScope (os ++ os'))
+    ∀ {r : Rel}, ¬r.HitsAllI vt cat os → ¬r.HitsAllI vt cat os' →
+      ¬r.HitsAllI vt cat (os ++ os')
   | .read _, _, _, h | .values _ _, _, _, h => h.elim
   | .filter r _, h1, h2, h | .project r _, h1, h2, h => by
     rcases h with h | ⟨i, hi, rest⟩
@@ -501,7 +501,7 @@ theorem Rel.not_hitsAllI_append {vt : ProfileTable} {cat : Catalog} {os os' : Li
       · exact h1 (.inr ⟨i, hi, .inr ⟨m, hm, s, hg, hh⟩⟩)
       · exact h2 (.inr ⟨i, hi, .inr ⟨m, hm, s, hg, hh⟩⟩)
 
-theorem Rel.not_hitsAllI_nil {vt : ProfileTable} {cat : Catalog} : ∀ {r : Rel}, ¬r.HitsAllI vt cat (InScope [])
+theorem Rel.not_hitsAllI_nil {vt : ProfileTable} {cat : Catalog} : ∀ {r : Rel}, ¬r.HitsAllI vt cat []
   | .read _, h | .values _ _, h => h.elim
   | .filter r _, h => by
     rcases h with h | ⟨_, -, _, -, hh⟩
@@ -608,7 +608,7 @@ theorem Rel.allowedI_approx_of_basis {u : ProfileTable}
       · exact ProfileTable.leAt_of_leAtB hle
       · exact absurd (hsub _ (List.mem_eraseDups.mpr (List.mem_map.mpr
           ⟨p, List.mem_filter.mpr ⟨hp, by simpa using hle⟩, rfl⟩))) hn
-  have hnI : ¬r.HitsAllI u.approx cat (InScope osI) := by
+  have hnI : ¬r.HitsAllI u.approx cat osI := by
     by_cases hi : a.issues = true
     · simp only [a, Rel.absorbersA, Bool.and_eq_true, beq_iff_eq] at hi
       obtain ⟨⟨hm, hl'⟩, hab⟩ := hi
@@ -619,7 +619,7 @@ theorem Rel.allowedI_approx_of_basis {u : ProfileTable}
         (fun o ho => by simpa using (List.mem_filter.mp ho).2) hwf hsm hl' hab hm
     · have : osI = [] := by simp [osI, Absorbers.byIssues, hi]
       rw [this]; exact Rel.not_hitsAllI_nil
-  have hnD : ¬r.HitsAllI u.approx cat (InScope osD) := by
+  have hnD : ¬r.HitsAllI u.approx cat osD := by
     by_cases hd : a.noDouble = true
     · have hosD : osD = os.filter (· ∈ doubleOptions) := by simp [osD, Absorbers.byNoDouble, hd]
       rw [hosD]
@@ -628,7 +628,7 @@ theorem Rel.allowedI_approx_of_basis {u : ProfileTable}
         hd' (ProfileTable.approx_nearRef hd')
     · have : osD = [] := by simp [osD, Absorbers.byNoDouble, hd]
       rw [this]; exact Rel.not_hitsAllI_nil
-  have hnE : ¬r.HitsAllI u.approx cat (InScope osE) := by
+  have hnE : ¬r.HitsAllI u.approx cat osE := by
     by_cases he : a.nonEmpty = true
     · simp only [a, Rel.absorbersA] at he
       have hosE : osE = os.filter (· == "empty_group_aggregates") := by
