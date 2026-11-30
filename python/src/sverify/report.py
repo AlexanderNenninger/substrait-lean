@@ -155,6 +155,9 @@ class Meaning:
     open: tuple[str, ...]
     """The options where the profile allows more and no reason applies: each
     leaves the postconditions unproved under the profile."""
+    _any_value: tuple[str, ...] = field(default=(), repr=False)
+    """The open options whose every call is any value under the profile (ruling 295 W)."""
+    _any_value_label: str = field(default="", repr=False)
 
     @classmethod
     def _from_json(cls, j: Mapping[str, Any] | None) -> Meaning | None:
@@ -167,12 +170,16 @@ class Meaning:
             and all(e.get("proved", False) for e in j.get("ensures") or []),
             bases={o["option"]: o["basis"] for o in opts if o.get("basis")},
             open=tuple(dict.fromkeys(o["option"] for o in opts if not o.get("basis"))),
+            _any_value=tuple(dict.fromkeys(o["option"] for o in opts if o.get("open_scope"))),
+            _any_value_label=next((o["open_scope"] for o in opts if o.get("open_scope")), ""),
         )
 
     def line(self, portable: bool) -> str:
         """The verdict in one line, beside the portable route's (`portable`)."""
         if not self.proved:
             why = f": {', '.join(self.open)} allow more" if self.open else ""
+            if self._any_value:
+                why += f"; at {', '.join(self._any_value)}, {self._any_value_label}"
             return f"under {self.profile}'s own profile: not proved{why}"
         if portable:
             return f"under {self.profile}'s own profile: proved"
