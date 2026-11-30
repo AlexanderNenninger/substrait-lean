@@ -1,0 +1,15 @@
+{
+  "id": "D75",
+  "date": "2026-11-29",
+  "decided_by": "fable",
+  "scope": "reference-semantics",
+  "status": "in-force",
+  "summary": "Rel.eval's member of the zero class under rounding is IEEE's: round, round_even, ceil and round(x, d) give -0.0 for a negative value that rounds to zero and keep a zero. round_zero_sign stays ANY, observed up to canon.",
+  "issues": [
+    2796,
+    2685,
+    2712
+  ],
+  "source": "docs/decisions.md",
+  "note": "Ruling 298 (2026-11-29), on the user's ruling that +0.0 and -0.0 are one class. Amends the ruling of 2026-11-09 in duckdb-R15-round and ruling 292's member. DuckDB's and Polars's round entries are native; Spark's +0.0 is a row within an open class (Spark.roundOwn)."
+}

@@ -78,6 +78,33 @@ abbrev Substrait.polarsOn.ffloor : Substrait.UnEntry Substrait.Profile.polars Su
   Substrait.UnEntry.native Substrait.UnFn.ffloor
   (Substrait.Lowering.un_agree_of_eq Substrait.polarsOn.ffloor_native)
 
+theorem Substrait.polarsOn.fceil_native : ∀ (x : Substrait.Value),
+  Substrait.Profile.un Substrait.Profile.polars Substrait.UnFn.fceil x =
+    Substrait.Profile.un Substrait.Profile.reference Substrait.UnFn.fceil x := by
+  native_tac
+
+abbrev Substrait.polarsOn.fceil : Substrait.UnEntry Substrait.Profile.polars Substrait.UnFn.fceil :=
+  Substrait.UnEntry.native Substrait.UnFn.fceil
+  (Substrait.Lowering.un_agree_of_eq Substrait.polarsOn.fceil_native)
+
+theorem Substrait.polarsOn.fround_native : ∀ (x : Substrait.Value),
+  Substrait.Profile.un Substrait.Profile.polars Substrait.UnFn.fround x =
+    Substrait.Profile.un Substrait.Profile.reference Substrait.UnFn.fround x := by
+  native_tac
+
+abbrev Substrait.polarsOn.fround : Substrait.UnEntry Substrait.Profile.polars Substrait.UnFn.fround :=
+  Substrait.UnEntry.native Substrait.UnFn.fround
+  (Substrait.Lowering.un_agree_of_eq Substrait.polarsOn.fround_native)
+
+theorem Substrait.polarsOn.froundEven_native : ∀ (x : Substrait.Value),
+  Substrait.Profile.un Substrait.Profile.polars Substrait.UnFn.froundEven x =
+    Substrait.Profile.un Substrait.Profile.reference Substrait.UnFn.froundEven x := by
+  native_tac
+
+abbrev Substrait.polarsOn.froundEven : Substrait.UnEntry Substrait.Profile.polars Substrait.UnFn.froundEven :=
+  Substrait.UnEntry.native Substrait.UnFn.froundEven
+  (Substrait.Lowering.un_agree_of_eq Substrait.polarsOn.froundEven_native)
+
 theorem Substrait.polarsOn.ftoi_native : ∀ (x : Substrait.Value),
   Substrait.Profile.un Substrait.Profile.polars Substrait.UnFn.ftoi x =
     Substrait.Profile.un Substrait.Profile.reference Substrait.UnFn.ftoi x := by

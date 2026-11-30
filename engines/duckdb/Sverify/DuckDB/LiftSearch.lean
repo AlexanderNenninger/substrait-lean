@@ -180,7 +180,7 @@ def evLemmas : Array Name := #[``Substrait.Expr.evalP, ``List.getD_cons_zero, ``
     ``Bool.false_eq_true, ``ite_false, ``ite_true, ``Bool.or_false, ``Bool.false_or,
     ``Bool.and_false, ``Bool.false_and, ``Bool.or_true, ``Bool.true_and,
     -- The cast of a rounded double (#1655): both sides come to `castOut`.
-    ``DuckDBSQL.ref_ftoi_float, ``LiftLemmas.ref_ftoi_null, ``LiftLemmas.ref_fround_float,
+    ``DuckDBSQL.ref_ftoi_float, ``DuckDBSQL.castOut_ieeeZero, ``LiftLemmas.ref_ftoi_null, ``LiftLemmas.ref_fround_float,
     ``LiftLemmas.ref_fround_null, ``LiftLemmas.ref_fceil_float, ``LiftLemmas.ref_fceil_null,
     ``DuckDBSQL.ref_rounded_float, ``DuckDBSQL.ref_rounded_null, ``DuckDBSQL.duck_rounded_float,
     ``DuckDBSQL.duck_rounded_null, ``DuckDBSQL.ref_rounded_null_duckCast, ``IntRound.code,

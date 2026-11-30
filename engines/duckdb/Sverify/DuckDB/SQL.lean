@@ -404,33 +404,36 @@ theorem DuckDBSQL.duckCast_eq_castOut_roundEven (c : Int) :
 omit [Boxes.Ambient] in
 theorem DuckDBSQL.duckCast_null : duckCastBigint .null = .ok .null := rfl
 
+omit [Boxes.Ambient] in
+/-- The cast reads one zero (D31), so IEEE's zero under rounding (D75) is no matter. -/
+theorem DuckDBSQL.castOut_ieeeZero (c x : Int) :
+    DuckDBSQL.castOut (FloatCode.ieeeZero c x) = DuckDBSQL.castOut x := by
+  simp only [DuckDBSQL.castOut, FloatCode.canon_ieeeZero]
+
 theorem DuckDBSQL.ref_rounded_float (r : IntRound) (c : Int) :
     Profile.reference.un r.fn (.float c) >>= Profile.reference.un .ftoi = DuckDBSQL.castOut (r.code c) := by
-  cases r <;> exact DuckDBSQL.ref_ftoi_float _
+  cases r
+  · simp only [IntRound.fn, IntRound.code, LiftLemmas.ref_fround_float, Outcome.ok_bind,
+      DuckDBSQL.ref_ftoi_float, DuckDBSQL.castOut_ieeeZero]
+  · exact DuckDBSQL.ref_ftoi_float _
+  · simp only [IntRound.fn, IntRound.code, LiftLemmas.ref_fceil_float, Outcome.ok_bind,
+      DuckDBSQL.ref_ftoi_float, DuckDBSQL.castOut_ieeeZero]
 theorem DuckDBSQL.ref_rounded_null (r : IntRound) :
     Profile.reference.un r.fn .null >>= Profile.reference.un .ftoi = .ok .null := by
   cases r <;> rfl
 
-/-- DuckDB's rounding is the reference's up to the zero's sign (R15), which
-the cast reads as one zero. -/
+/-- DuckDB's rounding is the reference's (D75), whose zero the cast reads as one zero. -/
 theorem DuckDBSQL.canon_duck_rounded (r : IntRound) (c : Int) :
     ∃ d, (Profile.duckdb {}).un r.fn (.float c) = .ok (.float d) ∧
       FloatCode.canon d = FloatCode.canon (r.code c) := by
-  have ref : ∀ f : UnFn, f = .fround ∨ f = .ffloor ∨ f = .fceil →
-      Profile.reference.un f (.float c) = .ok (UnFn.apply f (.float c)) := by
-    rintro f (rfl | rfl | rfl) <;> rfl
   cases r
-  · by_cases h : c < 0 ∧ FloatCode.round c = 0
-    · refine ⟨FloatCode.negZero, by simp [IntRound.fn, Profile.duckdb, duckUn, h], ?_⟩
-      simp only [IntRound.code]; rw [h.2, LiftLemmas.canon_negZero, FloatCode.canon_zero]
-    · refine ⟨FloatCode.round c, ?_, rfl⟩
-      simp [IntRound.fn, Profile.duckdb, duckUn, h, ref .fround (.inl rfl), UnFn.apply]
+  · refine ⟨FloatCode.ieeeZero c (FloatCode.round c), ?_, FloatCode.canon_ieeeZero _ _⟩
+    simp only [IntRound.fn, Profile.duckdb, duckUn, Option.getD_none]
+    exact LiftLemmas.ref_fround_float c
   · exact ⟨FloatCode.floor c, rfl, rfl⟩
-  · by_cases h : c < 0 ∧ FloatCode.ceil c = 0
-    · refine ⟨FloatCode.negZero, by simp [IntRound.fn, Profile.duckdb, duckUn, h], ?_⟩
-      simp only [IntRound.code]; rw [h.2, LiftLemmas.canon_negZero, FloatCode.canon_zero]
-    · refine ⟨FloatCode.ceil c, ?_, rfl⟩
-      simp [IntRound.fn, Profile.duckdb, duckUn, h, ref .fceil (.inr (.inr rfl)), UnFn.apply]
+  · refine ⟨FloatCode.ieeeZero c (FloatCode.ceil c), ?_, FloatCode.canon_ieeeZero _ _⟩
+    simp only [IntRound.fn, Profile.duckdb, duckUn, Option.getD_none]
+    exact LiftLemmas.ref_fceil_float c
 
 omit [Boxes.Ambient] in
 theorem IntRound.integral (r : IntRound) (c : Int) :

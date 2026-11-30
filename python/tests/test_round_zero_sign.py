@@ -1,5 +1,5 @@
-"""The zero sign of `round(x, d)` (ruling 292): a zero stays as it is, and a
-non-zero value that rounds to zero gives `0.0`, as `round(x)` does
+"""The zero sign of `round(x, d)` (D75): a zero stays as it is, and a negative
+value that rounds to zero gives IEEE's `-0.0`, as `round(x)` does
 (`round_zero_sign`, `FloatCode.roundTo`). On each engine, sverify's run of
 `round(x, d)` is the reference's `eval`, the zero's sign included, at the probe's
 inputs (`engines/*/facts`: duckdb-round-digits-2, polars-round). Spark's is
@@ -51,11 +51,11 @@ def test_round_to_digits_gives_the_references_zero(engine, d):
 
 
 def test_the_reference_keeps_a_zero_and_gives_zero_for_a_value_that_rounds_to_it():
-    """`eval` at G1's inputs: `round(-0.0, 2)` is `-0.0`, `round(-0.004, 2)` and
-    `round(-4.0, -1)` are `0.0`; where `10^|d|` is infinite every finite input is `0.0`,
+    """`eval` at G1's inputs: `round(-0.0, 2)`, `round(-0.004, 2)` and `round(-4.0, -1)`
+    are `-0.0` (D75); where `10^|d|` is infinite every finite input is `0.0`,
     `round(-0.0, -309)` and `round(-42.0, -1000)` among them (E3)."""
     t = ibis.table({"x": "float64"}, name="t")
-    for d, x, sign in [(2, -0.0, -1.0), (2, -0.004, 1.0), (-1, -4.0, 1.0), (2, 0.0, 1.0),
+    for d, x, sign in [(2, -0.0, -1.0), (2, -0.004, -1.0), (-1, -4.0, -1.0), (2, 0.0, 1.0),
                        (-308, -0.0, -1.0), (-309, -0.0, 1.0), (-1000, -42.0, 1.0)]:  # fmt: skip
         plan = json.loads(to_substrait_json(t.select(r=t.x.round(d))))
         (r,) = lean_values(json.dumps(inline_tables(plan, {"t": [(x,)]})))

@@ -371,17 +371,20 @@ theorem LiftLemmas.ite_or {Î±} {p q : Prop} [Decidable p] [Decidable q] (a b : Î
 theorem LiftLemmas.ref_ftoi_null : Profile.reference.un .ftoi .null = .ok .null := rfl
 
 theorem LiftLemmas.ref_fround_float (c : Int) :
-    Profile.reference.un .fround (.float c) = .ok (.float (FloatCode.round c)) := rfl
+    Profile.reference.un .fround (.float c) = .ok (.float (FloatCode.ieeeZero c (FloatCode.round c))) := by
+  simp only [Profile.reference, UnFn.issue, UnFn.apply, raiseIf]
 
 theorem LiftLemmas.ref_fround_null : Profile.reference.un .fround .null = .ok .null := rfl
 
 theorem LiftLemmas.ref_froundEven_float (c : Int) :
-    Profile.reference.un .froundEven (.float c) = .ok (.float (FloatCode.roundEven c)) := rfl
+    Profile.reference.un .froundEven (.float c) = .ok (.float (FloatCode.ieeeZero c (FloatCode.roundEven c))) := by
+  simp only [Profile.reference, UnFn.issue, UnFn.apply, raiseIf]
 
 theorem LiftLemmas.ref_froundEven_null : Profile.reference.un .froundEven .null = .ok .null := rfl
 
 theorem LiftLemmas.ref_fceil_float (c : Int) :
-    Profile.reference.un .fceil (.float c) = .ok (.float (FloatCode.ceil c)) := rfl
+    Profile.reference.un .fceil (.float c) = .ok (.float (FloatCode.ieeeZero c (FloatCode.ceil c))) := by
+  simp only [Profile.reference, UnFn.issue, UnFn.apply, raiseIf]
 
 theorem LiftLemmas.ref_fceil_null : Profile.reference.un .fceil .null = .ok .null := rfl
 
