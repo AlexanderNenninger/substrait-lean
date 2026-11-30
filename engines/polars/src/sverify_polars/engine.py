@@ -72,8 +72,8 @@ from typing import Any, Literal
 
 import pyarrow as pa
 
-from sverify import _decimals, _plan_read, _support
-from sverify._plan_read import REPEAT_MAX, US_PER_DAY
+from sverify import _case_tables, _decimals, _plan_read, _support
+from sverify._plan_read import REPEAT_MAX, US_PER_DAY, unicode_classes
 from sverify._support import DUCKDB_ONLY
 from sverify._unsupported import DECIMAL_MOD_38
 from sverify._unsupported import Unsupported as _Unsupported
@@ -174,6 +174,21 @@ class BadRegex(RuntimeIssue):
     issue = "invalid regular expression"
 
 
+class NonAscii(RuntimeIssue):
+    """A function the engines compute alike on ASCII text only, of text that is
+    not (`Issue.nonAscii`, #70): `ascii`, `reverse`, a regular expression with
+    a class, `ILIKE`. Polars gives a value where the reference raises."""
+
+    issue = "non-ASCII text"
+
+
+class CaseDiffers(RuntimeIssue):
+    """`UPPER` or `LOWER` of a scalar the engines map differently
+    (`Issue.caseDiffers`, D51)."""
+
+    issue = "text the engines' case mapping treats differently"
+
+
 class DomainError(RuntimeIssue):
     """An argument outside a function's domain (`sqrt` of a negative, a
     shift count outside 0–63, …): Substrait's `on_domain_error` = ERROR."""
@@ -229,7 +244,8 @@ ALL_GUARDS = frozenset(
     {"overflow", "SUM overflow", "division by zero", "negative exponent", "cast out of range",
      "invalid regular expression", "domain error", "raised by a guard", "overflow to infinity",
      "aggregate overflow to infinity",
-     "subnormal divisor", "variance computed as NaN"}
+     "subnormal divisor", "variance computed as NaN",
+     "non-ASCII text", "text the engines' case mapping treats differently"}
 )  # fmt: skip
 #: `guards=False`: the checks of the preconditions a `guard_free` report
 #: assumes (`Issue.assumed`): integer `SUM`s fit, and no operation on finite
@@ -789,6 +805,33 @@ def like_regex(p: str, fold: bool = False) -> str:
             out.append(".*" if c == "%" else "." if c == "_" else f"\\x{{{ord(c):X}}}")
         k += 1
     return ("(?is)^" if fold else "(?s)^") + "".join(out) + "$"
+
+
+def non_ascii(x: pl.Expr, classes: bool = False) -> pl.Expr:
+    """`x` is not ASCII (`ascii_text`'s predicate), or with `classes` (a regular
+    expression with `\\w`, `\\d`, `\\s` or `\\b`) holds a vertical tab, where
+    Rust's `\\s` and RE2's differ (`Text.classesDiffer`)."""
+    out = x.str.len_bytes() != x.str.len_chars()
+    return out | x.str.contains("\x0b", literal=True) if classes else out
+
+
+def ascii_only(v: Val, x: pl.Expr, what: str, classes: bool = False) -> Val:
+    """`v`, with the issue `Issue.nonAscii` where `x` is not ASCII (the
+    writers' `ascii_only`)."""
+    flag = issue(
+        non_ascii(x, classes), NonAscii, f"{what} of non-ASCII text differs between engines"
+    )
+    return Val(v.expr, v.dtype, (*v.issues, flag))
+
+
+def case_only(v: Val, x: pl.Expr, which: str) -> Val:
+    """`v`, with the issue `Issue.caseDiffers` where `x` holds a scalar of
+    `which`'s raise set (`Text.upperRaises`, `lowerRaises`; the writers'
+    `case_only`)."""
+    chars = [chr(c) for c in _case_tables.raise_set(which)]  # type: ignore[arg-type]
+    hit = non_ascii(x) & x.str.contains_any(chars)
+    msg = f"{which.upper()} of a scalar the engines map differently"
+    return Val(v.expr, v.dtype, (*v.issues, issue(hit, CaseDiffers, msg)))
 
 
 def reverse_chars(s: pl.Expr) -> pl.Expr:
@@ -1374,7 +1417,12 @@ class Exprs:
         if bad is not None:
             return bad
         found = s.expr.str.contains(p)
-        return Val(pl.when(found).then(pl.lit(groups, pl.Int64)), pl.Int64, s.issues)
+        out = Val(pl.when(found).then(pl.lit(groups, pl.Int64)), pl.Int64, s.issues)
+        return (
+            ascii_only(out, s.expr, f"regular expression {p!r}", True)
+            if unicode_classes(p)
+            else out
+        )
 
     def regex_args(
         self, name: str, args: list[dict], dtype: DType
@@ -1417,7 +1465,8 @@ class Exprs:
                 out = s.expr.str.replace_all(p, rust_replacement(r))
             else:
                 out = s.expr.str.replace(p, rust_replacement(r), n=1)
-        return Val(pl.when(s.expr.is_null()).then(None).otherwise(out), pl.String, s.issues)
+        v = Val(pl.when(s.expr.is_null()).then(None).otherwise(out), pl.String, s.issues)
+        return ascii_only(v, s.expr, f"regular expression {p!r}", True) if unicode_classes(p) else v
 
     def substring(self, s: Val, a: Val, n: int | None, wrap: bool = True) -> Val:
         if s.dtype not in (pl.String, pl.Null) or a.dtype not in (pl.Int64, pl.Null):
@@ -1728,15 +1777,15 @@ class Exprs:
                 )
         if t in (pl.String, pl.Null):
             if name == "upper":
-                return Val(e.str.to_uppercase(), pl.String, a.issues)
+                return case_only(Val(e.str.to_uppercase(), pl.String, a.issues), e, "upper")
             if name == "lower":
-                return Val(e.str.to_lowercase(), pl.String, a.issues)
+                return case_only(Val(e.str.to_lowercase(), pl.String, a.issues), e, "lower")
             if name == "character_length":
                 return Val(e.str.len_chars().cast(pl.Int64), pl.Int64, a.issues)
             if name == "reverse":
-                return Val(reverse_chars(e), pl.String, a.issues)
+                return ascii_only(Val(reverse_chars(e), pl.String, a.issues), e, "reverse")
             if name == "ascii":
-                return Val(first_code_point(e), pl.Int64, a.issues)
+                return ascii_only(Val(first_code_point(e), pl.Int64, a.issues), e, "ascii")
         if t == pl.Float64:
             # Exact on doubles; ROUND's halves go away from zero (`roundMag`).
             # Values stay raw (D31): a zero result keeps its sign. `ceil` and
@@ -2038,7 +2087,13 @@ class Exprs:
         if p is None:
             return Val(pl.lit(None, pl.Boolean), pl.Boolean, a.issues)
         regex = like_regex(p, fold=name == "ilike")
-        return Val(a.expr.str.contains(regex), pl.Boolean, a.issues)
+        out = Val(a.expr.str.contains(regex), pl.Boolean, a.issues)
+        if name == "like":
+            return out
+        # Unicode case folding, which engines do with their own tables: ASCII text
+        # and pattern only (the writers' `ascii_only` of the text and the pattern).
+        x = a.expr if p.isascii() else a.expr + pl.lit(p)
+        return ascii_only(out, x, "ILIKE")
 
     @staticmethod
     def round_even(a: Val) -> Val:
