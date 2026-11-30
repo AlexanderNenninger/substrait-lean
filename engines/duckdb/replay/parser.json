@@ -4,7 +4,7 @@
   "license": "test/sql \u00a9 Stichting DuckDB Foundation, MIT (LICENSE-duckdb)",
   "area": "parser",
   "summary": {"agree": 228, "disagree": 0, "refused": 346, "skipped": 377},
-  "agree_oracle_a_only": 0,
+  "agree_eval_only": 0,
   "agree_checked": 1,
   "disagree_sides": {},
   "skipped_files": {"parser/parsed_data_statement_roundtrip.test": "require no_force_storage", "parser/table_at_clause.test": "require icu", "parser/test_value_functions.test": "require no_extension_autoloading \"FIXME: Unimplemented type for cast (TIMESTAMP WITH TIME ZONE -> DATE)\""},

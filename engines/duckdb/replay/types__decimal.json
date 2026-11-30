@@ -4,7 +4,7 @@
   "license": "test/sql \u00a9 Stichting DuckDB Foundation, MIT (LICENSE-duckdb)",
   "area": "types/decimal",
   "summary": {"agree": 1793, "disagree": 0, "refused": 344, "skipped": 16},
-  "agree_oracle_a_only": 1,
+  "agree_eval_only": 1,
   "disagree_sides": {},
   "skipped_files": {},
   "refreshed": {"types/decimal/decimal_average.test": "2.0.1", "types/decimal/decimal_division.test": "2.0.1", "types/decimal/decimal_exponent.test": "2.0.1"},

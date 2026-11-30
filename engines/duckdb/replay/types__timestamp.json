@@ -4,7 +4,7 @@
   "license": "test/sql \u00a9 Stichting DuckDB Foundation, MIT (LICENSE-duckdb)",
   "area": "types/timestamp",
   "summary": {"agree": 15, "disagree": 0, "refused": 284, "skipped": 48},
-  "agree_oracle_a_only": 0,
+  "agree_eval_only": 0,
   "disagree_sides": {},
   "skipped_files": {"types/timestamp/infinity_cast_coverage.test": "require icu", "types/timestamp/test_timestamp_to_tz_cast.test": "require icu", "types/timestamp/timestamp_ms_timestamptz_mixing.test": "require icu", "types/timestamp/timestamp_timezone_cast.test": "require icu", "types/timestamp/timestamptz_ns_timestamptz_comparison.test": "require icu", "types/timestamp/utc_offset.test": "require icu"},
   "refreshed": {"types/timestamp/test_infinite_time.test": "2.0.1", "types/timestamp/test_timestamp_round_to_lower_precision_overflow.test": "2.0.1", "types/timestamp/timestamp_limits.test": "2.0.1", "types/timestamp/timestamp_ns_interval_add.test": "2.0.1", "types/timestamp/timestamp_precision.test": "2.0.1", "types/timestamp/timestamptz_ns_casts.test": "2.0.1", "types/timestamp/timestamptz_ns_timestamptz_comparison.test": "2.0.1"},
