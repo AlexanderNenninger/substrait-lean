@@ -184,11 +184,11 @@ def Profile.spark.obs : ObsTable := [
   (none, "tie_order", ({ ObsRow.native ["spark-sort-stability", "spark-window-values", "spark-rank"] with
     rerun := some { rows := .tiesPermuted, elements := .multiset },
     rerunEvidence := .probed ["spark-sort-stability", "spark-exec-parallel"] }).tracking 2539),
-  -- The writer's `first(v, true)`, or the sorted non-NULL list's end: not native,
-  -- named (ruling 331, F3-1), until the writer takes the checker's plan, where the
-  -- `agg_nulls` kind proves it (#2902).
+  -- Written into the plan by the checker (`Rel.aggShims`, `AggShimKind.nulls`),
+  -- which Spark's writer reads (#2902): the measure again with `AND NOT v IS NULL`
+  -- in its filter (ruling 331, F3-3).
   (some "agg.first", "agg_nulls",
-    (ObsRow.shimmed "pick without NULLs" ["spark-first-last-rendering"]).tracking 2902),
+    (ObsRow.shimmed "agg_nulls" ["spark-first-last"]).proved "Rel.AllowedI.aggShims"),
   (none, "tie_pick", ({ ObsRow.native ["spark-first-last"] with
     rerun := some { rows := .tiesPermuted },
     rerunEvidence := .probed ["spark-first-last", "spark-exec-parallel"] }).tracking 2539),
@@ -249,7 +249,7 @@ def Profile.spark.reruns : RerunTable := [
 def Profile.spark.shimCosts : List (String × ShimCost) :=
   [("int_sum_decimal", .expression), ("int_avg_decimal", .expression),
    ("null_order", .argument), ("sort on the keys", .sort), ("decimal_negate_sub", .expression),
-   ("decimal_cast", .expression), ("pick without NULLs", .expression)]
+   ("decimal_cast", .expression), ("agg_nulls", .expression)]
 
 theorem Profile.spark_leB : Profile.spark.table.leB Profile.core.table = true := by
   decide +kernel

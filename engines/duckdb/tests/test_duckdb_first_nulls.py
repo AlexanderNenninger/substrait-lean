@@ -1,9 +1,9 @@
 """DuckDB's `first` and `last` without NULLs (`AggFn.pick`, the writer's
 `pick`): `first(v ORDER BY …) FILTER (WHERE v IS NOT NULL)`, against the
 reference, which skips NULLs (`Measure.inputs`, D78). DuckDB's own `first`
-and `last` keep them (duckdb-list-functions-nulls): DuckDB's row names this
-writer's shim, not native (ruling 331), until #2902 moves the writer onto the
-checker's plan."""
+and `last` keep them (duckdb-list-functions-nulls): the writer reads the checker's
+plan, which skips them (`AggShimKind.nulls`, #2902), and filters them out
+itself too."""
 
 from __future__ import annotations
 

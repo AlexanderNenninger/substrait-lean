@@ -285,6 +285,6 @@ PLUGIN = ProfilePlugin(
     window_functions=frozenset({"variance", "std_dev", "string_agg"}),
     shim_text={
         "null_order": "NULLs sorted as the reference sorts them",
-        "pick without NULLs": "FIRST and LAST skip NULLs, as the reference does",
+        "agg_nulls": "FIRST and LAST written to skip NULLs",
     },
 )

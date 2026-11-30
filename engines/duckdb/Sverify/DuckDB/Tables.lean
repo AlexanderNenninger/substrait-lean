@@ -191,12 +191,11 @@ def Profile.duckdb.obs : ObsTable := [
   (none, "tie_order", ({ ObsRow.native ["duckdb-sort-ties", "duckdb-mode-ties"] with
     rerun := some { rows := .tiesPermuted, elements := .multiset },
     rerunEvidence := .probed ["duckdb-sort-ties", "duckdb-mode-ties", "duckdb-exec-row-order"] }).tracking 1985),
-  -- The writer's `first(v) FILTER (WHERE v IS NOT NULL)`: not native, named (ruling
-  -- 331, F3-1), until the writer takes the checker's plan, where the `agg_nulls`
-  -- kind proves it (#2902).
+  -- Written into the plan by the checker (`Rel.aggShims`, `AggShimKind.nulls`),
+  -- which DuckDB's writer reads (#2902): the measure again with `AND NOT v IS NULL`
+  -- in its filter (ruling 331, F3-3).
   (some "agg.first", "agg_nulls",
-    (ObsRow.shimmed "pick without NULLs" ["duckdb-list-functions-nulls",
-      "../engines/duckdb/tests/test_duckdb_first_nulls.py::test_first_and_last_skip_nulls"]).tracking 2902),
+    (ObsRow.shimmed "agg_nulls" ["duckdb-list-functions-nulls"]).proved "Rel.AllowedI.aggShims"),
   (none, "tie_pick", ({ ObsRow.native ["duckdb-mode-ties", "duckdb-arg-min-nulls"] with
     rerun := some { rows := .tiesPermuted },
     rerunEvidence := .probed ["duckdb-mode-ties", "duckdb-exec-row-order"] }).tracking 1985),
@@ -289,7 +288,7 @@ def Profile.duckdb.shimCosts : List (String × ShimCost) :=
    ("ORDER BY the keys", .sort), ("nan_through", .expression), ("quantile_guard", .expression),
    ("null_order", .argument), ("list_lt", .expression), ("log(b, x) domain guard", .expression),
    ("integer power as checked products", .expression), ("trunc before the cast", .expression),
-   ("int_avg", .expression), ("pick without NULLs", .expression)]
+   ("int_avg", .expression), ("agg_nulls", .expression)]
 
 /-- The table's test against the core (`ProfileTable.leB`), decided once in
 the kernel for every setting. -/
