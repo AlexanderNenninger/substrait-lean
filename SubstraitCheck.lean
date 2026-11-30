@@ -802,7 +802,10 @@ def commands (entries : List EngineEntry) : List (Flag (Unit → IO UInt32)) :=
      "the DuckDB lowering's templates, Polars's under \"polars\" and Spark's under \"spark\", as JSON (#241, #271)" fun _ =>
      (((Lowering.duckdbTableJson.setObjVal! "polars" Lowering.polarsTableJson).setObjVal! "spark"
        Lowering.sparkTableJson).setObjVal! "polars_asks" Lowering.polarsAsksJson
-       |>.setObjVal! "polars_round_digits" (Lean.toJson Polars.roundDigitsMax)).compress ++ "\n",
+       |>.setObjVal! "polars_round_digits" (Lean.toJson Polars.roundDigitsMax)
+       |>.setObjVal! "duckdb_renderings" (Rendering.json Lowering.duckdbRenderings)
+       |>.setObjVal! "polars_renderings" (Rendering.json Lowering.polarsRenderings)
+       |>.setObjVal! "spark_renderings" (Rendering.json Lowering.sparkRenderings)).compress ++ "\n",
    prints "--lowering-cache" .tables "a new LoweringCache.lean from this build's coverage (#242)"
      fun _ => loweringCacheSource,
    prints "--lift-table" .tables "what each DuckDB and Spark SQL function lifts to, as JSON (#268, #866)"

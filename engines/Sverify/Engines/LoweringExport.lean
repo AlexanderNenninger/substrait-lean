@@ -17,12 +17,15 @@ writer hook composes several of the engine's functions, for one model
 function, over the call's own arguments. `construct` is its row of the
 table's coverage, `hook` the writer's method, `facts` the probe facts that
 describe the rendering as written, and `test` the differential test over the
-function's edge classes. `docs/trusted-base.md` lists each one. -/
+function's edge classes. `params` is, for a family over one integer (`froundTo`'s
+digit count), the inclusive range of it the hook renders; elsewhere the table's
+own entry stands. `docs/trusted-base.md` lists each one. -/
 structure Rendering where
   construct : String
   hook : String
   facts : List String
   test : String
+  params : Option (Int × Int) := none
 
 /-- A coverage row's label: `rendered: <hook> (<facts>)` where a rendering
 names the construct, else the table's own. -/
@@ -31,9 +34,20 @@ def Rendering.label (rs : List Rendering) (construct how : String) : String :=
   | some r => s!"rendered: {r.hook} ({", ".intercalate r.facts})"
   | none => how
 
-/-- Each rendering names a construct the table lowers natively. -/
+/-- Each rendering of a whole construct names one the table lowers natively. A
+rendering of a family (`params`) is checked per value by its engine's `#guard`,
+since the coverage has one row for the family. -/
 def Rendering.onNative (rs : List Rendering) (coverage : List (String × String × Nat)) : Bool :=
-  rs.all fun r => coverage.any fun (c, how, _) => c == r.construct && how == "native"
+  rs.all fun r => r.params.isSome || coverage.any fun (c, how, _) => c == r.construct && how == "native"
+
+/-- The renderings, as JSON: the construct, the hook, the facts and the range
+(`--lowering-table`'s `"<engine>_renderings"`). -/
+def Rendering.json (rs : List Rendering) : Lean.Json :=
+  Lean.Json.arr (rs.map fun r => Lean.Json.mkObj [("construct", Lean.toJson r.construct),
+    ("hook", Lean.toJson r.hook), ("facts", Lean.toJson r.facts),
+    ("params", match r.params with
+      | some (lo, hi) => Lean.toJson [lo, hi]
+      | none => Lean.Json.null)]).toArray
 
 namespace LoweringExport
 
