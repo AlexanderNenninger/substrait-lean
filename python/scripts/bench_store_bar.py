@@ -161,7 +161,24 @@ def case(name: str, engine: str, n: int, sized: bool, out: mp.Queue) -> None:
             state = arrow_of(node._stage.view.state)
             sizes.append((state.num_rows, parquet_bytes(state), data))
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    out.put((times, peak, sizes, memory(sources, base)))
+    out.put((times, peak, sizes, memory(sources, base), inputs(node, sources) if sized else {}))
+
+
+def inputs(node, sources: list) -> dict[str, tuple[int, int]]:
+    """Per stored input of the pipeline (`Pipeline.inputs`): its rows in the store,
+    and the distinct tuples of the columns it keeps (`Pipeline.kept`, all of them
+    where it keeps all) over the rows read, the fundamental size (ruling 324, J3)."""
+    pipe = node._stage.pipe
+    out = {}
+    for src in sources:
+        t = src.name
+        if t not in pipe.inputs:
+            continue
+        table = src.table
+        keep = sorted(getattr(pipe, "kept", {}).get(t, table.schema.names))
+        distinct = table.select(keep).group_by(keep).aggregate([]).num_rows
+        out[t] = (arrow_of(pipe.inputs[t][0]).num_rows, distinct)
+    return out
 
 
 def dir_bytes(path: str) -> int:
@@ -265,7 +282,7 @@ def main(argv: list[str]) -> None:
                     why = timed if isinstance(timed, str) else sized
                     print(f"| {name} | {engine} | {n:,} | {why} |")
                     continue
-                times, rss, _, mem = timed
+                times, rss, _, mem, _ = timed
                 m = {k: ("n/a" if v is None else f"{v / 2**20:.0f}") for k, v in mem.items()}
                 mb = rss / (1024**2 if sys.platform == "darwin" else 1024)  # bytes, or KB
                 ratios = [b / d for _, b, d in sized[2]]
@@ -277,6 +294,11 @@ def main(argv: list[str]) -> None:
                     f"| {m['residual']} |",
                     flush=True,
                 )
+                for t, (stored, distinct) in sized[4].items():
+                    print(
+                        f"|   input {t}: {stored:,} rows stored, "
+                        f"{distinct:,} distinct read tuples |"
+                    )
 
 
 if __name__ == "__main__":

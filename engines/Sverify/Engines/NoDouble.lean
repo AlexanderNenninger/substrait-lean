@@ -56,9 +56,9 @@ abbrev NearRef (t : ProfileTable) (p : Read) : Prop :=
 /-- **A call without doubles is the reference's**, where `t` with the
 reference's choices at `floatOnlyOptions` is within the reference at the
 call's options. -/
-theorem CallExtra.false_of_noDouble {c : Ctor} {args : List Value}
+theorem CallExtra.false_of_noDouble {c : Ctor} {args : List Value} {q : Option Nat}
     (hl : ∀ p ∈ ctorReads c, NearRef t p) (ha : ∀ v ∈ args, v.hasDouble = false)
-    (hr : (c.result args).hasDouble = false) : ¬CallExtra t c args := by
+    (hr : (c.result args).hasDouble = false) : ¬CallExtra t c args q := by
   rintro ⟨row, hrow, os, hos, o, ho, hi, ⟨b, hb, hn⟩, hs⟩
   by_cases hf : o ∈ floatOnlyOptions
   · rw [optionScope_floatOnly hf hi ha hr] at hs; exact Bool.false_ne_true hs
@@ -67,9 +67,9 @@ theorem CallExtra.false_of_noDouble {c : Ctor} {args : List Value}
       exact ⟨o, ⟨ho, optionApplies_of_scope hs⟩, rfl⟩
     exact hn ((hl _ hp).mem hi (by rw [ProfileTable.refAt_allows_of_not_mem hf]; exact hb))
 
-theorem AggExtra.false_of_noDouble {f : AggFn} {vs : List Value}
+theorem AggExtra.false_of_noDouble {f : AggFn} {q : Option Nat} {vs : List Value}
     (hl : ∀ p ∈ ctorReads (.agg f), NearRef t p) (ha : ∀ v ∈ vs, v.hasDouble = false)
-    (hr : (f.apply vs).hasDouble = false) : ¬AggExtra t f vs :=
+    (hr : (f.apply vs).hasDouble = false) : ¬AggExtra t f q vs :=
   CallExtra.false_of_noDouble (c := .agg f) hl ha (by simpa [Functions.Ctor.result] using hr)
 
 /-! ## Expressions and measures -/
@@ -170,8 +170,8 @@ theorem Measure.inputsI_noDouble (hI : I.Within t) {m : Measure} (hm : m.mayDoub
 /-- An aggregate without doubles allows, under `t`, what the reference allows. -/
 theorem AggFn.allowedP_noDouble {f : AggFn} (hf : f.mayDouble = false)
     (hl : ∀ p ∈ f.reads, NearRef t p) {vs : List Value} (hvs : ∀ v ∈ vs, v.hasDouble = false)
-    {v : Value} (h : f.AllowedP t vs v) :
-    f.AllowedP Profile.reference.table vs v ∧ v.hasDouble = false := by
+    {q : Option Nat} {v : Value} (h : f.AllowedP t q vs v) :
+    f.AllowedP Profile.reference.table q vs v ∧ v.hasDouble = false := by
   rcases h with h | h
   · have hp := (AggFn.allowedChoice_of_mayDouble hf t vs v).mp h
     exact ⟨.inl ((AggFn.allowedChoice_of_mayDouble hf _ vs v).mpr hp), hp.hasDouble hf hvs⟩
