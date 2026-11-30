@@ -177,7 +177,9 @@ class Dialect:
     """The engine's writer takes the plan the checker writes for the engine
     (`sverify.engine.engine_plan`: `Rel.aggShims`, then `Rel.writeSorts`), so the
     shims its proofs cover reach the SQL, as D77 states (ruling 331 F3-2). Off:
-    the plan as stated (`sverify.engine.stated_plan`)."""
+    the plan as stated (`sverify.engine.stated_plan`). The entry points to a
+    writer choose (`sverify.engine.writer_plan`); the writer itself takes the
+    plan it is given."""
 
     nan_orders: ClassVar[bool] = False
     """The engine compares and sorts doubles as `Value.le` does: NaN equal to
@@ -6778,12 +6780,6 @@ def to_sql(
         dialect = dialect_of(dialect)
     if isinstance(plan, str):
         plan = json.loads(plan)
-    if dialect.engine_plan:
-        # The plan the engine's runner runs (#2902): the checker writes its
-        # aggregate shims; a plan without an aggregate takes no checker call.
-        from sverify.engine import engine_plan
-
-        plan = json.loads(engine_plan(json.dumps(plan), dialect.name))
     if rows is None:
         # What the engine's runner writes (`ProfilePlugin.rows`); a dialect no
         # plugin provides keeps Lean's row order.

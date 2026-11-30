@@ -1015,6 +1015,7 @@ class Report:
             print(report.to_sql("snowflake"))
             ```
         """
+        from sverify.engine import writer_plan
         from sverify.sql import to_sql
 
         if self.internal_plan is None:
@@ -1023,7 +1024,9 @@ class Report:
         # The SQL runs on data nothing here checks, so it is the plan as
         # written: the rewrite rests on the preconditions (ruling 150, C1).
         plan = self._plan_to_run("translated", checked=optimize, engine="to_sql")
-        sql = to_sql(plan, d, deterministic=self._exact, finite=finite, rows=self._rows)
+        sql = to_sql(
+            writer_plan(plan, d), d, deterministic=self._exact, finite=finite, rows=self._rows
+        )
         reads = self._rewrite_reads() if plan != written_plan(self.internal_plan) else []
         if not reads:
             return sql
