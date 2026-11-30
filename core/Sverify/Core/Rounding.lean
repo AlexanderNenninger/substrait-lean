@@ -56,7 +56,7 @@ def roundEven : Int → Int := onMag evenMag evenMag
 /-- IEEE 754's zero for a rounding `r` of the input `c` (D75): `-0.0` where `c` is below
 zero and `r` is the zero (`ROUND(-0.4)`, `CEIL(-0.4)`), else `r`. A zero input keeps its
 sign already (`onMag_of_big`). The two zeros are one class (`round_zero_sign` is `ANY`):
-this picks the member DuckDB and Polars give natively. -/
+this picks IEEE's member. -/
 def ieeeZero (c r : Int) : Int := if c < 0 ∧ r = 0 then fp64.negZero else r
 
 /-- The class is the rounding's: `ieeeZero` changes only a zero's sign. -/

@@ -916,7 +916,7 @@ away from zero: with `m = 10^|d|` (C's `pow`), `round(x · m) / m` for
 finite (`round(1.5e308, -308)` is `1.5e308`, not `2e308`). `±∞` and NaN stay.
 
 Below `d = -308`, where `10^|d|` is infinite, every finite input gives `+0.0`
-(`round(42, -1000)` is 0), `-0.0` included, as DuckDB gives it. Elsewhere the zero is
+(`round(42, -1000)` is 0), `-0.0` included. Elsewhere the zero is
 IEEE's, as `round(x)`'s (D75, `round_zero_sign`): a zero stays as it is, and a negative
 value whose result is a zero gives `-0.0` (`round(-0.004, 2)` and `round(-4.0, -1)`), the
 zero C's `round` and the division give.
@@ -946,7 +946,7 @@ def roundTo (d : Int) (c : Int) : Int :=
 #guard roundTo (-308) (ofFloat 1.5e308) == ofFloat 1.5e308 && roundTo (-308) (ofFloat 5e307) == ofFloat 1e308
 #guard roundTo (-308) (ofFloat (-1.5e308)) == ofFloat (-1.5e308) && roundTo (-309) (ofFloat 1.5e308) == 0
 #guard roundTo (-3) posInf == posInf && roundTo 3 nan == nan
--- The zero sign (D75, at ruling 292's G1 and G3 inputs, which DuckDB gives natively): a
+-- The zero sign (D75, at ruling 292's G1 and G3 inputs): a
 -- zero stays, and a negative value that rounds to zero gives `-0.0` where `10^|d|` is
 -- finite; where it is infinite every finite input is `+0.0`.
 #guard roundTo 2 fp64.negZero == fp64.negZero && roundTo 2 0 == 0
