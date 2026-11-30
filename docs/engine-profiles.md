@@ -352,7 +352,8 @@ one of two kinds:
   `nan_creation`); `no double`, where no double occurs, so `zero_sign`,
   `nan_order` and `nan_equality` never apply; and `non-empty`, where each
   aggregate's groups are grouped rows with a NOT NULL argument and no
-  `FILTER`, so `empty_group_aggregates` never applies.
+  `FILTER`, so `empty_group_aggregates` never applies; and `no list`, where
+  no list or struct occurs, so `list_null_order` never applies.
 
 `Rel.allowed_of_basis` and `contract_sound_profile`
 ([ProfileReportCases.lean](../engines/Sverify/Engines/ProfileReportCases.lean))
