@@ -1,4 +1,4 @@
-"""The decision ledger (`decisions/*.json`): every project decision, one
+"""The decision ledger (`docs/decisions/*.json`): every project decision, one
 document each, with who made it, its scope, its status and what it replaces.
 
 Maintainer tooling (`sverify_dev`): not in the wheel, and not part of sverify's
@@ -7,7 +7,7 @@ API.
 Decisions come from three records: the D-numbered decisions of the reference
 (`docs/decisions.md`), the theory advisor's numbered rulings (notes outside the
 repository; an entry names its file) and the maintainer's rulings. Each
-document follows `decisions/decision.schema.json`. The command
+document follows `docs/decisions/decision.schema.json`. The command
 
     uv run python -m sverify_dev.decisions
 
@@ -19,7 +19,7 @@ section of `docs/decisions.md`. With `--write` it also renders
 `docs/ledger.md`, the view of what is in force. The `Generated files`
 workflow writes it on `main`; feature branches leave it alone.
 
-`decisions/private/` holds the maintainer's rulings that do not bear on
+`docs/decisions/private/` holds the maintainer's rulings that do not bear on
 sverify's design or that carry sensitive details (process, tooling, plans). It
 is in `.gitignore`: the checker reads it where it exists and passes without it,
 as in CI, and the page shows public entries only. A held-back entry may link to
@@ -38,7 +38,7 @@ from typing import Any
 import jsonschema
 
 REPO = Path(__file__).resolve().parents[3]
-ROOT = REPO / "decisions"
+ROOT = REPO / "docs" / "decisions"
 PRIVATE = "private"
 SCHEMA = ROOT / "decision.schema.json"
 PAGE = REPO / "docs" / "ledger.md"
@@ -167,7 +167,7 @@ def render(docs: dict[Path, Decision], headings: dict[str, str] | None = None) -
         "and the maintainer's rulings, one entry each, with who decided, its scope, its",
         "status and what it replaces.",
         "",
-        "Each entry is a file in [`decisions/`](../decisions/), checked against",
+        "Each entry is a file in [`docs/decisions/`](../decisions/), checked against",
         "[`decision.schema.json`](../decisions/decision.schema.json) by",
         "`python -m sverify_dev.decisions`, which also writes this page. A ruling's",
         "text stays in the coordinator's notes folder, and its entry names the file.",

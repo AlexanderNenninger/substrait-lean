@@ -5,8 +5,8 @@ decisions ([decisions.md](decisions.md)), the theory advisor's numbered rulings
 and the maintainer's rulings, one entry each, with who decided, its scope, its
 status and what it replaces.
 
-Each entry is a file in [`decisions/`](../decisions/), checked against
-[`decision.schema.json`](../decisions/decision.schema.json) by
+Each entry is a file in [`decisions/`](decisions/), checked against
+[`decision.schema.json`](decisions/decision.schema.json) by
 `python -m sverify_dev.decisions`, which also writes this page. A ruling's
 text stays in the coordinator's notes folder, and its entry names the file.
 An entry whose standing the record does not settle is `unclear`, with the

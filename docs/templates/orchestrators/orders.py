@@ -2,7 +2,7 @@
 
 `big_orders` keeps the orders above 10. Its contract says what it needs of
 `orders` and what it promises about the result. `schemas` lets
-`sverify check templates/orchestrators/orders.py` prove it in CI without a
+`sverify check docs/templates/orchestrators/orders.py` prove it in CI without a
 driver script; the orchestrator examples (`dagster_asset.py`, `airflow_dag.py`)
 prove it again before each run and apply it to the data.
 """

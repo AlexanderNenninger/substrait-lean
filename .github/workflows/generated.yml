@@ -2,7 +2,7 @@ name: Generated files
 
 # The tables generated from the sources: docs/coverage.md's coverage table,
 # catalogue/INDEX.md and catalogue/FINDINGS.md's stats tables,
-# docs/realizability.md, upstream/REPORT.md, docs/ledger.md, and the DuckDB
+# docs/realizability.md, docs/upstream/REPORT.md, docs/ledger.md, and the DuckDB
 # and Polars replays' summaries in engines/duckdb/facts/README.md and
 # engines/polars/facts/README.md. Feature branches leave
 # them alone, so two PRs never conflict over them; after every push to main
@@ -46,7 +46,7 @@ jobs:
       - name: Push to main if anything changed
         run: |
           # A new generated file is untracked until it is added.
-          git add upstream/REPORT.md docs/ledger.md
+          git add docs/upstream/REPORT.md docs/ledger.md
           git status --short
           if git diff --cached --quiet && git diff --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"

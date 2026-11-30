@@ -444,7 +444,7 @@ def _first_line(e: BaseException | str) -> str:
 #: other rows than the plan: Ibis's or DuckDB's meaning differs from the
 #: reference's (`degenerate_statistic`: DuckDB's CORR is NaN where the
 #: reference's is NULL, `duckdb-corr`; `null_at_extreme`: Ibis's `argmax`
-#: keeps a NULL, upstream/bugs/IB-3.json). An engine's own order of ties is
+#: keeps a NULL, docs/upstream/bugs/IB-3.json). An engine's own order of ties is
 #: none of these: the reference allows every order (D24), and the
 #: comparison accepts any (`lean_choices`).
 NATIVE_DIFFERS = ("duration_vs_interval", "degenerate_statistic", "null_at_extreme")

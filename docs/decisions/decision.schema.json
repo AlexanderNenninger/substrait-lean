@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/AlexanderNenninger/substrait-lean/decisions/decision.schema.json",
   "title": "Decision",
-  "description": "One project decision: a D-numbered decision of the reference (docs/decisions.md), a numbered ruling of the theory advisor, or a ruling of the maintainer. Stored as decisions/<id>.json. `python -m sverify_dev.decisions` checks every file against this schema and checks that the links between entries resolve and agree both ways.",
+  "description": "One project decision: a D-numbered decision of the reference (docs/decisions.md), a numbered ruling of the theory advisor, or a ruling of the maintainer. Stored as docs/decisions/<id>.json. `python -m sverify_dev.decisions` checks every file against this schema and checks that the links between entries resolve and agree both ways.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "date", "decided_by", "scope", "status", "summary"],

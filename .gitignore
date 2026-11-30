@@ -33,4 +33,4 @@ __marimo__/
 coverage.json
 
 # The maintainer's rulings held back from the public ledger (`sverify_dev.decisions`).
-/decisions/private/
+/docs/decisions/private/
