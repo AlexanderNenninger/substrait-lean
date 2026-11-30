@@ -78,9 +78,10 @@ def toFloat (c : Int) : Float :=
 
 def lift₂ (op : Float → Float → Float) (a b : Int) : Int := ofFloat (op (toFloat a) (toFloat b))
 
-/-- Negation flips the sign; zero (code `0`) stays zero. Code negation would
-turn NaN into a code below `-∞`, so the parser writes `negate` as
-`CASE WHEN x = NaN THEN x ELSE -x END`, as SQL engines have one NaN. -/
+/-- Negation of a canonical code (`IsRef`, read through `canon`): it flips the sign, and
+zero (code `0`) stays zero. Code negation would turn NaN into a code below `-∞`, and
+`-0.0` into a code no double has. A value's negation is IEEE's `negI`, which the parser
+writes as `CASE WHEN x = NaN THEN x ELSE -x END` (`Parse.negateExpr`, #2799). -/
 def neg (c : Int) : Int := -c
 
 /-- A code strictly between `-∞` and `+∞` (`FloatFormat.finite`). -/

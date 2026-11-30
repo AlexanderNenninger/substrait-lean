@@ -766,22 +766,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },
@@ -794,22 +785,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },
@@ -822,22 +804,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },
@@ -2540,22 +2513,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },
@@ -2568,22 +2532,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },
@@ -2596,22 +2551,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },
@@ -4178,22 +4124,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },
@@ -4206,22 +4143,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },
@@ -4234,22 +4162,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },
@@ -5952,22 +5871,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },
@@ -5980,22 +5890,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },
@@ -6008,22 +5909,13 @@
    "function": "round",
    "option": null,
    "rows": 12,
-   "matching": [],
+   "matching": [
+    "(none)"
+   ],
    "candidates": {
     "(none)": {
-     "differ": 2,
-     "examples": [
-      {
-       "row": "[-1.0]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      },
-      {
-       "row": "[-2.5]",
-       "duckdb": "ok -0.0",
-       "lean": "ok 0.0"
-      }
-     ]
+     "differ": 0,
+     "examples": []
     }
    }
   },

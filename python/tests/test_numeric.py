@@ -77,9 +77,13 @@ def test_rounding_semantics():
     con = connect()
     rows = [(f,) for f in DOUBLES]
     con.create("r", F, rows)
-    # ROUND is half away from zero (DuckDB's round); the model has one zero.
+    # ROUND is half away from zero (DuckDB's round), and CEIL of a negative value that
+    # rounds to zero is IEEE's -0.0, the reference's (D75).
     half_away = {f: math.copysign(math.floor(abs(f) + 0.5), f) + 0.0 for f in DOUBLES}
-    expected = [(f, math.floor(f) + 0.0, math.ceil(f) + 0.0, half_away[f]) for f in DOUBLES]
+    expected = [
+        (f, math.floor(f) + 0.0, math.copysign(float(math.ceil(f)), f), half_away[f])
+        for f in DOUBLES
+    ]
     plan = inline_tables(json.loads(substrait_json(con, sql, "portable")), {"r": rows})
     got = lean_values(json.dumps(plan))
     # Doubles come back printed, or as codes when tiny (±0.0).
@@ -316,7 +320,7 @@ def test_round_to_digits_is_duckdbs(xs, d):
     rows = [(x,) for x in xs]
     native = duckdb.connect()
     # Bit for bit under DuckDB's semantics: a negative value that rounds to
-    # zero is its `-0.0` (`round_zero_sign`, which the reference leaves open).
+    # zero is its `-0.0`, the reference's too (D75).
     assert probe.lean_outcomes(p, rows, None, semantics="duckdb") == [
         probe.duckdb_outcome(native, p, r) for r in rows
     ]
@@ -327,10 +331,10 @@ def test_round_to_digits_is_duckdbs(xs, d):
     )
     sql = f"SELECT round(x, ({d})::INT) FROM (SELECT unnest(?::DOUBLE[]) AS x)"
 
-    # The written plan's `round` is the reference's (the proved template,
-    # `round_zero_sign`): DuckDB's up to the sign of a zero.
+    # The written plan's `round` is DuckDB's own, the reference's bit for bit, the
+    # zero's sign included (D75).
     def code(v: float | None) -> int | None:
-        return None if v is None else probe.encode_double(0.0 if v == 0 else v)
+        return None if v is None else probe.encode_double(v)
 
     want = [("ok", code(v)) for (v,) in native.execute(sql, [xs]).fetchall()]
     for engine in ("duckdb", "polars"):

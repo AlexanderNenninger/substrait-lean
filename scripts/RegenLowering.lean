@@ -43,8 +43,8 @@ generate_lowering duckdbOn : Profile.duckdb { errorOnDivZero := true }
   -- `sverify_split_first`'s entry is a schema (ruling 286, 290): no other template calls it.
   -- A decimal cast to an integer rounds half away from zero on DuckDB (duckdb-R9): a
   -- hand-built entry, `Lowering.dtruncEntry`, and no other template calls it (ruling 290).
-  -- `round(x, d)` gives IEEE's `-0.0` where the reference gives `0.0`: the hand-built
-  -- `Lowering.froundToEntry` writes the one-call template (ruling 292).
+  -- `round(x, d)` is a family over `d`: the hand-built `Lowering.froundToEntry`, DuckDB's
+  -- own call (D75).
   excluding [UnFn.fit, UnFn.dtextFull, UnFn.dtrunc, UnFn.froundTo, BinFn.splitFirst]
   hand_written LoweringSearch.duckdbSchemas
   cache loweringCache

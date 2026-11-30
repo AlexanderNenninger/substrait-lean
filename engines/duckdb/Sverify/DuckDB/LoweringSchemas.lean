@@ -26,8 +26,6 @@ open Lean
 * An elementary function raises outside its domain (`FMath.inDomain`), where
   DuckDB gives NaN or `-∞`: `CASE WHEN x < lo OR (hi < x AND x <> NaN) THEN
   error ELSE f(x) END`, the bounds written as `FMath.lo?` and `FMath.hi?`.
-* `round` and `ceil` give `0.0` for a negative value that rounds to zero, where
-  DuckDB gives IEEE's `-0.0` (`round_zero_sign`).
 * A cast of a double to an integer truncates first, as DuckDB's cast rounds half
   to even (`float_to_int`, duckdb-R9, ruling 284). -/
 def schema? : UnFn → Option Tm
@@ -40,16 +38,6 @@ def schema? : UnFn → Option Tm
         (.lit (.int m))) (.lit (.int h))) x)
   | .fmath f =>
     (fmathGuard f).map fun g => .ite g (.raise "domain error" (.field 0)) (.self [.field 0])
-  -- A negative value that rounds to zero is `0.0`, where DuckDB gives IEEE's
-  -- `-0.0` (`round_zero_sign`): `Lowering.zeroTemplate`, written and proved by
-  -- hand (`Lowering.fround_agree`), as the tactic's proof is slower.
-  | .fround => some (.expr Lowering.froundTemplate (Lean.mkConst ``Lowering.froundTemplate)
-      "round: 0.0 for a negative value that rounds to zero")
-  | .froundEven => some (.expr Lowering.froundEvenTemplate
-      (Lean.mkConst ``Lowering.froundEvenTemplate)
-      "round_even: 0.0 for a negative value that rounds to zero")
-  | .fceil => some (.expr Lowering.fceilTemplate (Lean.mkConst ``Lowering.fceilTemplate)
-      "ceil: 0.0 for a negative value that rounds to zero")
   -- A `DECIMAL(p, p)` prints without its integer part (`.500`), so `dtextFull` has no native
   -- symbol: its only lowering is the text of the decimal widened by one digit (D72, ruling 245
   -- E2, `Lowering.dtextFull_agree`). The regen excludes it from the native search.

@@ -292,8 +292,9 @@ def Spark.trueWhereReached : List (Functions.Ctor × String × Expr) :=
 
 /-! ## Within an open class (ruling 298): the checks
 
-`Spark.roundOwn` is Spark's own `ROUND`, `BROUND` and `ROUND(x, d)`, which give `+0.0` at
-the input `-0.0` where `Profile.spark` keeps the reference's `-0.0`. A row of this class is
+`Spark.roundOwn` is Spark's own `ROUND`, `BROUND`, `CEIL` and `ROUND(x, d)`, which give `+0.0`
+where `Profile.spark` keeps the reference's `-0.0`: a `-0.0` input and a negative value
+that rounds to zero (D75). A row of this class is
 only for an option the reference leaves open, observed up to `canon`, whose scope covers
 the row's inputs (W2). -/
 
@@ -302,7 +303,8 @@ def Spark.roundOwnOption : String := "round_zero_sign"
 
 /-- The functions of the row, with digits at and around its bound (W5). -/
 def Spark.roundOwnFns : List UnFn :=
-  [.fround, .froundEven, .froundTo (-308), .froundTo (-1), .froundTo 0, .froundTo 2, .froundTo 400]
+  [.fround, .froundEven, .fceil, .froundTo (-308), .froundTo (-1), .froundTo 0, .froundTo 2,
+   .froundTo 400]
 
 -- W2: the reference leaves the option open, observed up to `canon`.
 #guard Profile.reference.tools.any fun r =>
@@ -316,8 +318,19 @@ def Spark.roundOwnFns : List UnFn :=
   Spark.roundOwnFns.all fun f =>
   Spark.roundOwnExcepted f (.float FloatCode.negZero) &&
     optionScope Spark.roundOwnOption (.un f) [.float FloatCode.negZero]
+-- A negative value that rounds to zero is an input too (D75), and a negative one that
+-- does not is none.
+#guard letI := Boxes.Ambient.none
+  [.fround, .froundEven, .fceil, .froundTo 0].all fun f =>
+    Spark.roundOwnExcepted f (.float (FloatCode.ofFloat (-0.4)))
+#guard letI := Boxes.Ambient.none
+  Spark.roundOwnExcepted (.froundTo 2) (.float (FloatCode.ofFloat (-0.004))) &&
+    !Spark.roundOwnExcepted .fround (.float (FloatCode.ofFloat (-0.6))) &&
+    !Spark.roundOwnExcepted .ffloor (.float (FloatCode.ofFloat (-0.4)))
 -- Below `d = -308` the row has no input: Spark and the reference both give `+0.0`.
-#guard !Spark.roundOwnExcepted (.froundTo (-309)) (.float FloatCode.negZero)
+#guard letI := Boxes.Ambient.none
+  !Spark.roundOwnExcepted (.froundTo (-309)) (.float FloatCode.negZero) &&
+    !Spark.roundOwnExcepted (.froundTo (-309)) (.float (FloatCode.ofFloat (-0.4)))
 
 /-! ### W4: the reference's functions read a zero up to its sign
 
