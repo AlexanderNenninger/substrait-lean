@@ -3,7 +3,7 @@
 What Polars does at each of the core's options
 ([core-semantics.md](../../../docs/core-semantics.md)), recorded as facts, one
 JSON document each in [facts/](./), in the format of
-[fact.schema.json](../../../characterization/fact.schema.json) (`python -m sverify_dev.facts` checks
+[fact.schema.json](../../fact.schema.json) (`python -m sverify_dev.facts` checks
 them). They are the evidence `Profile.polars`
 (`engines/polars/Sverify/Polars/Profile.lean`, the profile
 `verify(semantics="polars")` will check under, #2545; [Polars as a
@@ -19,13 +19,13 @@ Polars's expression API (`pl.col(...)`, `DataFrame.select`, `group_by`,
 SQL interface (`pl.SQLContext`) is out of scope.
 
 Each fact names the items of the characterization checklist
-([areas.json](../../../characterization/areas.json)) it settles; `python -m sverify_dev.facts
+([areas.json](../../areas.json)) it settles; `python -m sverify_dev.facts
 --coverage polars` lists them, and the items no fact settles yet.
 
 ## How the facts are judged
 
 The facts are judged as every engine's are
-([../README.md](../../../characterization/README.md#how-the-facts-are-judged)). A fact's `status` is `open` where Polars differs from the reference
+([../README.md](../../README.md#how-the-facts-are-judged)). A fact's `status` is `open` where Polars differs from the reference
 and the profile has not decided how to bridge it, and `no-finding` where
 Polars gives the reference natively.
 
@@ -201,11 +201,11 @@ means Polars's own expression gives the reference result.
 | `avg` (integers) | `avg_int_result` | the declared type | `Float64` | [avg-int](polars-avg-int.json) |
 | `add` `subtract` `multiply` (`fp64`) | `nan_creation` | raise | NaN (IEEE) | [double-arith](polars-double-arith.json) |
 | `divide` (`fp64`) | `on_division_by_zero` | `ERROR` | `IEEE`; `±inf / ±inf` is NaN | [double-divide](polars-double-divide.json) |
-| `divide`, `modulus` by a literal (`fp32`, `fp64`) | `rounding`, `nan_creation` | one rounding; no NaN from finite operands | `x · (1 / c)`: an ulp off, NaN or inf for a subnormal `c`, `49.0 % 49.0` is 49.0; on streaming per morsel, so it depends on the thread count ([PL-3](../../../upstream/bugs/PL-3.json)) | [double-scalar-divisor](polars-double-scalar-divisor.json) |
-| `modulus` (`fp64`) | | truncated (`fmod`), zero divisor raises | `x - y·floor(x / y)`: floor sign, NaN for `x % 0` and finite `x % ±inf` ([PL-1](../../../upstream/bugs/PL-1.json)) | [double-modulus](polars-double-modulus.json) |
+| `divide`, `modulus` by a literal (`fp32`, `fp64`) | `rounding`, `nan_creation` | one rounding; no NaN from finite operands | `x · (1 / c)`: an ulp off, NaN or inf for a subnormal `c`, `49.0 % 49.0` is 49.0; on streaming per morsel, so it depends on the thread count ([PL-3](../../../docs/upstream/bugs/PL-3.json)) | [double-scalar-divisor](polars-double-scalar-divisor.json) |
+| `modulus` (`fp64`) | | truncated (`fmod`), zero divisor raises | `x - y·floor(x / y)`: floor sign, NaN for `x % 0` and finite `x % ±inf` ([PL-1](../../../docs/upstream/bugs/PL-1.json)) | [double-modulus](polars-double-modulus.json) |
 | `sqrt`, logs, `asin`, `acos`, `power`, trig of ±inf | `on_domain_error` | `ERROR` | `NAN` | [math-domain](polars-math-domain.json) |
 | `ln`, `log10`, `log2` | `on_log_zero` | `ERROR` | `MINUS_INFINITY` | math-domain |
-| `log10`, `log2` | last bits | the platform's `log10`, `log2` | `ln(x) / ln(b)`, an ulp off at times; on `Float32` the natural `log()` too ([PL-4](../../../upstream/bugs/PL-4.json)) | [log-base](polars-log-base.json) |
+| `log10`, `log2` | last bits | the platform's `log10`, `log2` | `ln(x) / ln(b)`, an ulp off at times; on `Float32` the natural `log()` too ([PL-4](../../../docs/upstream/bugs/PL-4.json)) | [log-base](polars-log-base.json) |
 | `atan2` | `atan2(0, 0)` | raise | 0 | [atan2](polars-atan2.json) |
 | `round` | `rounding` | `TIE_AWAY_FROM_ZERO` | `TIE_TO_EVEN` by default; native with `mode='half_away_from_zero'` | [round](polars-round.json) |
 | `round` to `d` digits | | `TIE_AWAY_FROM_ZERO`, `d < 0` allowed | `op(x · 10ᵈ) / 10ᵈ`; `d < 0` refused by the API | [round-digits](polars-round-digits.json) |
@@ -214,10 +214,10 @@ means Polars's own expression gives the reference result.
 | doubles | `nan_kind` | `ONE_NAN` | the sign survives | [nan-sign](polars-nan-sign.json) |
 | `sum`, `avg`, `variance`, `std_dev` over ±inf | `nan_creation` | raise | NaN | [nonfinite-aggregates](polars-nonfinite-aggregates.json) |
 | `sum`, `avg` (`fp64`) | `sum_order` | any order, within #85's bound | streaming: pairwise per morsel, in turn when grouped, varying between runs; in memory: pairwise, Kahan when grouped | [sum-float-streaming](polars-sum-float-streaming.json), [mean-float-streaming](polars-mean-float-streaming.json) |
-| `variance`, `std_dev`, `covar_*`, `corr` | `stat_algo`, `stat_degenerate` | generic properties; NULL for `corr` of one pair | two-pass blocks or Welford by path; NaN for degenerate `corr`; `Decimal` raises on streaming ([PL-5](../../../upstream/bugs/PL-5.json)) | [var-std-streaming](polars-var-std-streaming.json), [cov](polars-cov.json), [corr](polars-corr.json) |
+| `variance`, `std_dev`, `covar_*`, `corr` | `stat_algo`, `stat_degenerate` | generic properties; NULL for `corr` of one pair | two-pass blocks or Welford by path; NaN for degenerate `corr`; `Decimal` raises on streaming ([PL-5](../../../docs/upstream/bugs/PL-5.json)) | [var-std-streaming](polars-var-std-streaming.json), [cov](polars-cov.json), [corr](polars-corr.json) |
 | `quantile_disc`, `quantile_cont`, `median` | `quantile_interp` | a value of the input; any double between neighbours | `nearest` by default; `linear` for `median` | [quantile](polars-quantile.json) |
 | decimals | result type | the YAML's (`multiply`: s₁ + s₂) | `Decimal(38, max(s₁, s₂))` | [decimal-arith](polars-decimal-arith.json) |
-| | `decimal_rescale` | `TIE_AWAY_FROM_ZERO` | `TIE_TO_EVEN` ([ST-8](../../../upstream/bugs/ST-8.json)) | |
+| | `decimal_rescale` | `TIE_AWAY_FROM_ZERO` | `TIE_TO_EVEN` ([ST-8](../../../docs/upstream/bugs/ST-8.json)) | |
 
 ### NULLs, NaN and order
 
@@ -254,7 +254,7 @@ means Polars's own expression gives the reference result.
 | `starts_with`, `ends_with`, `replace` | `case_sensitivity` | `CASE_SENSITIVE` | native | [match-functions](polars-match-functions.json) |
 | `regexp_extract`, `regexp_replace` | | RE2; `''` without a match | Rust `regex`; NULL without a match; `$1` replacements | [regex](polars-regex.json) |
 | `levenshtein`, `md5`, `sha256`, `repeat`, `ascii`, `like`, `ilike` | | defined | no expression | [string-functions-missing](polars-string-functions-missing.json) |
-| date arithmetic | `date_range` | raise outside 0001 … 9999 | computes past them; huge day counts panic ([PL-2](../../../upstream/bugs/PL-2.json)) | [date-range](polars-date-range.json) |
+| date arithmetic | `date_range` | raise outside 0001 … 9999 | computes past them; huge day counts panic ([PL-2](../../../docs/upstream/bugs/PL-2.json)) | [date-range](polars-date-range.json) |
 | date + months | | the month's last day where shorter | native | [month-arith](polars-month-arith.json) |
 | timestamps | precision | microseconds | `Datetime('us')` | [timestamp-unit](polars-timestamp-unit.json) |
 | `date_part`, `date_trunc` | | ISO weeks, floor before 1970 | native | [date-parts](polars-date-parts.json) |
@@ -285,5 +285,5 @@ means Polars's own expression gives the reference result.
 | Construct | Option | Reference | Polars | Fact |
 |---|---|---|---|---|
 | `CASE` (`when/then`) | `evaluation_order` | a branch sees only its rows | an elementwise branch is masked on both engines; other branches run on every row | [exec-when-eager](polars-exec-when-eager.json) |
-| a subexpression shared by two branches | `evaluation_order` | a branch sees only its rows | CSE hoists it onto every row, so a guarded strict cast raises ([PL-6](../../../upstream/bugs/PL-6.json)) | [exec-cse-hoist](polars-exec-cse-hoist.json) |
-| stacked filters | `evaluation_order` | a filter's condition sees the rows below it | predicate pushdown merges them; `str.to_integer` raises on removed rows ([PL-7](../../../upstream/bugs/PL-7.json)); sverify turns pushdown off | [exec-predicate-pushdown](polars-exec-predicate-pushdown.json) |
+| a subexpression shared by two branches | `evaluation_order` | a branch sees only its rows | CSE hoists it onto every row, so a guarded strict cast raises ([PL-6](../../../docs/upstream/bugs/PL-6.json)) | [exec-cse-hoist](polars-exec-cse-hoist.json) |
+| stacked filters | `evaluation_order` | a filter's condition sees the rows below it | predicate pushdown merges them; `str.to_integer` raises on removed rows ([PL-7](../../../docs/upstream/bugs/PL-7.json)); sverify turns pushdown off | [exec-predicate-pushdown](polars-exec-predicate-pushdown.json) |

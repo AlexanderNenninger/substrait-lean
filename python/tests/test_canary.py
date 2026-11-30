@@ -166,7 +166,7 @@ def test_each_engine_has_the_commands_that_write_its_probe_files(name: str) -> N
 
 
 def test_the_ledger_lists_the_bugs_a_release_fixes(tmp_path) -> None:
-    d = tmp_path / "upstream" / "bugs"
+    d = tmp_path / "docs" / "upstream" / "bugs"
     d.mkdir(parents=True)
     for i, fixed in (("DD-1", "2.0.1"), ("DD-2", "2.0.10"), ("DD-3", "2.0.1 (unreleased)")):
         (d / f"{i}.json").write_text(

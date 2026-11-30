@@ -67,7 +67,7 @@ validator's verdicts with the ledger
 [`sverify_dev.substrait_validator`](../python/tools/sverify_dev/substrait_validator.py).
 On 2026-11-20: 332 exports valid, 10 with a recorded finding (time and
 timestamp literals the validator does not implement yet,
-[ST-19](../upstream/bugs/ST-19.json), and a decimal precision,
+[ST-19](upstream/bugs/ST-19.json), and a decimal precision,
 [#1904](https://github.com/AlexanderNenninger/substrait-lean/issues/1904)),
 190 refused with their reason, 146 not proved.
 

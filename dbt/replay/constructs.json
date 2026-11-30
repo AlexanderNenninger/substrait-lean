@@ -91,7 +91,7 @@
     },
     {
       "match": "with JOIN … USING or NATURAL JOIN",
-      "design": "SQLGlot's qualify drops a USING or NATURAL join's key columns from such a star, so the lift refuses it (upstream/bugs/SG-15.json); the model can list its columns"
+      "design": "SQLGlot's qualify drops a USING or NATURAL join's key columns from such a star, so the lift refuses it (docs/upstream/bugs/SG-15.json); the model can list its columns"
     }
   ]
 }

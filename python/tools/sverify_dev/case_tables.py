@@ -7,7 +7,7 @@ scalar value (U+0000 to U+10FFFF without the surrogates) goes through each
 engine alone, as a one-character string. A value an engine maps to itself is
 not recorded. `--write` stores the per-engine tables and the differences in
 `engines/<engine>/probes/case-tables.json` and
-`characterization/case-differences.json`. Context rules (the final sigma) are
+`engines/case-differences.json`. Context rules (the final sigma) are
 not one-character facts and are probed apart (`CONTEXT`).
 """
 
@@ -372,7 +372,7 @@ def main(argv: list[str] | None = None) -> None:
     for e, t in tables.items():
         p = ROOT / "engines" / e / "probes" / "case-tables.json"
         p.write_text(json.dumps({"context": context(e), **t}, ensure_ascii=False, indent=0) + "\n")
-    p = ROOT / "characterization" / "case-differences.json"
+    p = ROOT / "engines" / "case-differences.json"
     p.write_text(
         json.dumps({"engines": sorted(tables), **diff}, ensure_ascii=False, indent=0) + "\n"
     )

@@ -23,21 +23,21 @@ resolve and that no page names the old place of the engine facts.
 | [python/README.md](../python/README.md) | users: what sverify does, install, a first contract | landing page |
 | [README.md](../README.md) | contributors: the parts, the Lean project, development | |
 | [dbt/README.md](../dbt/README.md) | analytics engineers: sverify-dbt | |
-| [templates/pipelines/README.md](../templates/pipelines/README.md) | platform teams: the pipelines template | |
+| [templates/pipelines/README.md](templates/pipelines/README.md) | platform teams: the pipelines template | |
 
 ## Tutorial
 
 | Page | Job |
 |---|---|
 | [getting-started.md](getting-started.md) | From the install to a proved plan, in ten steps; what goes wrong without a checker; how it works, in brief (on the site: Getting started) |
-| [notebooks/01_duplicate_payments.py](../notebooks/01_duplicate_payments.py) | A Delta pipeline that catches double charges |
-| [notebooks/02_sensor_alerts.py](../notebooks/02_sensor_alerts.py) | An Iceberg pipeline of sensor alerts: ties, NaN, windows |
-| [notebooks/03_orders_mart.py](../notebooks/03_orders_mart.py) | An orders mart: a point-in-time join, dbt's tests as a contract |
-| [notebooks/04_contracts.py](../notebooks/04_contracts.py) | Contracts in depth: keys, relations, runtime errors, composition |
-| [notebooks/05_pipelines_and_engines.py](../notebooks/05_pipelines_and_engines.py) | Pipelines and engines: delta rules, quarantine, routes, doubles |
-| [notebooks/06_running_in_production.py](../notebooks/06_running_in_production.py) | Running it in production: the command in CI, tests, credentials, lineage, late rows |
-| [notebooks/07_engines.py](../notebooks/07_engines.py) | Engines: one proved plan on DuckDB, Polars and Spark, SQL for a warehouse, refusals and their exits |
-| [notebooks/08_dbt.py](../notebooks/08_dbt.py) | Your dbt project: the tests sverify-dbt proves before the models run, a counterexample, `--selectors` |
+| [notebooks/01_duplicate_payments.py](notebooks/01_duplicate_payments.py) | A Delta pipeline that catches double charges |
+| [notebooks/02_sensor_alerts.py](notebooks/02_sensor_alerts.py) | An Iceberg pipeline of sensor alerts: ties, NaN, windows |
+| [notebooks/03_orders_mart.py](notebooks/03_orders_mart.py) | An orders mart: a point-in-time join, dbt's tests as a contract |
+| [notebooks/04_contracts.py](notebooks/04_contracts.py) | Contracts in depth: keys, relations, runtime errors, composition |
+| [notebooks/05_pipelines_and_engines.py](notebooks/05_pipelines_and_engines.py) | Pipelines and engines: delta rules, quarantine, routes, doubles |
+| [notebooks/06_running_in_production.py](notebooks/06_running_in_production.py) | Running it in production: the command in CI, tests, credentials, lineage, late rows |
+| [notebooks/07_engines.py](notebooks/07_engines.py) | Engines: one proved plan on DuckDB, Polars and Spark, SQL for a warehouse, refusals and their exits |
+| [notebooks/08_dbt.py](notebooks/08_dbt.py) | Your dbt project: the tests sverify-dbt proves before the models run, a counterexample, `--selectors` |
 
 The notebooks run on molab from the `published` branch, which follows the
 release on PyPI.
@@ -108,7 +108,7 @@ the test fails a page of more than 600 lines (a tutorial or how-to page) or
 | [development.md](development.md) | The developer tasks, where each runs, how CI picks its jobs, the generated files and the Lean rules |
 | [core-semantics.md](core-semantics.md) | The design of the loose core: how profiles state their constraints, the value domain, translations and their soundness |
 | [decisions.md](decisions.md) | The decision log: each choice of the reference, the core and the profiles, with when and why |
-| [ledger.md](ledger.md) | Every project decision in one list, by scope, with who decided and what is in force, generated from [`decisions/`](../decisions/) |
+| [ledger.md](ledger.md) | Every project decision in one list, by scope, with who decided and what is in force, generated from [`decisions/`](decisions/) |
 | [proofs.md](proofs.md) | Each guarantee with its theorem, what is trusted, one line per Lean module |
 | [coverage-targets.md](coverage-targets.md) | The constructs 1.0 covers, by area, with where each stands |
 | [coverage.md](coverage.md) | The Ibis operations that reach the checker and the engines that run their plans, generated on `main` |
@@ -117,6 +117,7 @@ the test fails a page of more than 600 lines (a tutorial or how-to page) or
 | [build-performance.md](build-performance.md) | The Lean build's time and memory per module, how they are measured, and the budget CI checks |
 | [dbt-measurements.md](dbt-measurements.md) | sverify-dbt on jaffle_shop and Cal-ITP's warehouse: models read, tests proved, test queries skipped |
 | [release-notes-1.0.0rc1.md](release-notes-1.0.0rc1.md) | A draft of 1.0.0rc1's notes: what an upgrade from 0.8.0 changes, from the changelog fragments |
+| [CHANGELOG.md](CHANGELOG.md) | What each release changed; the release folds [changelog.d/](changelog.d/README.md)'s fragments into it |
 
 ## Where each topic lives
 
@@ -127,7 +128,7 @@ the test fails a page of more than 600 lines (a tutorial or how-to page) or
 | Routes and classes, for users | [how-to-engines-and-sql.md, Routes, classes and profiles](how-to-engines-and-sql.md#routes-classes-and-profiles) |
 | What a plan means | [reference-semantics.md](reference-semantics.md) |
 | What an Ibis expression means | [reference-semantics.md, The Ibis frontend](reference-semantics.md#the-ibis-frontend) |
-| How engine facts are judged | [characterization/README.md](../characterization/README.md) |
+| How engine facts are judged | [engines/README.md](../engines/README.md) |
 | Each engine's translation and shims | [engine-profiles.md](engine-profiles.md) |
 | Each option's value | [reference-semantics.md, Options](reference-semantics.md#options) |
 | Profiles, for users | [core-and-profiles.md](core-and-profiles.md) |

@@ -17,10 +17,13 @@ the engines rests on tests ([what is proved](docs/proved-theorems.md),
 [How this project is built](docs/how-this-is-built.md) says who writes it and
 what you can check yourself.
 
-We aim to make sverify an assistant that makes data engineering more joyful:
-fewer 3 a.m. pages over an unexpected NULL, fewer afternoons spent finding out
-why two engines disagree, and more trust in the tables you hand to the next
-team.
+Sverify fits into the tools a data team already runs: it checks a dbt
+project's tests and contracts ([sverify-dbt](dbt/README.md)), runs as a CI
+check and a pre-commit hook ([the command line](docs/how-to-command-line.md)),
+and verifies Ibis and SQL transforms before they reach DuckDB, Polars or Spark.
+The aim is fewer 3 a.m. pages over an unexpected NULL, fewer afternoons spent
+finding out why two engines disagree, and more trust in the tables you hand to
+the next team.
 
 Sverify is a working prototype of a pipeline tool: it proves contracts and runs the checked plan. Production shouldn't depend on it yet, as the API will change (sometimes drastically) between minor releases. It describes each engine as observed at pinned versions, without certifying or ranking it, and isn't affiliated with any engine's project or vendor.
 
@@ -73,21 +76,20 @@ SQL string ─► SQLGlot lift ────────────────�
 |---|---|
 | `core/` | The Lean core, `Sverify.Core`: values, expressions, `Rel.eval` and the options; it imports only Lean |
 | `analysis/` | `Sverify.Analysis`: what the checker proves of a plan under the core, with no engine in it |
-| `engines/` | `Sverify.Engines`, what every engine shares in Lean; and one directory per engine package (`duckdb/`, `polars/`, `spark/`, released as `sverify-duckdb`, `sverify-polars` and `sverify-spark`), each a Python distribution with its plugin, facts and probes |
+| `engines/` | `Sverify.Engines`, what every engine shares in Lean; and one directory per engine package (`duckdb/`, `polars/`, `spark/`, released as `sverify-duckdb`, `sverify-polars` and `sverify-spark`), each a Python distribution with its plugin, facts and probes; [how engine facts are judged](engines/README.md), with the fact schema and the checklist of areas |
 | `SubstraitLean/`, `Main.lean` | The profiles, lowerings and lifts, the checker's modes and the `substrait-check` CLI ([the files](#the-lean-project)) |
 | `python/src/sverify/` | The package: `contracts`, `nodes`, `incremental`, `io/`, `sql/` (SQL per dialect), `sql_lift`, `ibis_substrait/` (vendored producer), `profiles` (the engine plugins), `duckdb_engine.py`, `testing`, `pytest_plugin`; Delta and Iceberg IO, sharding, the DuckDB runner and the Snowflake SQL ([the engines](docs/stability.md#engines)) |
 | `python/tools/sverify_dev/` | Development tools: the Ibis coverage harness, the catalogue runner, fuzzers, the sqllogictest replay |
 | `python/tests/` | The Python tests: differential tests against `Rel.eval`, golden SQL snapshots, README examples |
 | `tests/` | Golden tests of the CLI (`tests/run.sh`, plans in `tests/fixtures`) and lowering expectations |
-| `notebooks/` | The tour, in [marimo](https://marimo.io) ([below](#the-tour)) |
+| `docs/notebooks/` | The tour, in [marimo](https://marimo.io) ([below](#the-tour)) |
 | `catalogue/` | 139 real analytical queries (TPC-H, TPC-DS, SSB, ClickBench, JOB, H2O, practitioner, IoT and finance idioms), probed against the checker and the engines; [findings](catalogue/FINDINGS.md) |
-| `characterization/` | How engine facts are judged: the areas, the fact schema and the oracle-A baseline. The facts are in `engines/<engine>/facts/`: one JSON document per fact, a diff against the reference profile, with provenance ([DuckDB's facts](engines/duckdb/facts/)) |
 | `dbt/` | `sverify-dbt`, which checks a dbt project's tests and contracts ([dbt/README.md](dbt/README.md)) |
-| `templates/` | A template repository for pipelines ([templates/pipelines/README.md](templates/pipelines/README.md)) |
+| `docs/templates/` | A template repository for pipelines ([docs/templates/pipelines/README.md](docs/templates/pipelines/README.md)) |
 | `docs/` | The documents below |
 | `float-bounds/` | A separate Lean package of error bounds for doubles |
-| `upstream/` | Bugs found in SQLGlot, engines, Ibis and Substrait tooling, to file upstream: one JSON document per bug ([the bugs](upstream/bugs/)), and [a report](upstream/REPORT.md) of what is filed, fixed and still to report, with the counts per project |
-| `changelog.d/` | One fragment per user-visible change; the release folds them into `CHANGELOG.md` |
+| `docs/upstream/` | Bugs found in SQLGlot, engines, Ibis and Substrait tooling, to file upstream: one JSON document per bug ([the bugs](docs/upstream/bugs/)), and [a report](docs/upstream/REPORT.md) of what is filed, fixed and still to report, with the counts per project |
+| `docs/changelog.d/` | One fragment per user-visible change; the release folds them into `docs/CHANGELOG.md` |
 
 ## Documents
 
@@ -112,7 +114,7 @@ is proved and what is next. [docs/coverage.md](docs/coverage.md) has the
 table of the Ibis operations that reach the checker and the engines that run
 their plans; the `Generated files` workflow rewrites it on `main` after every
 merge. How engine facts
-are judged is in [characterization/README.md](characterization/README.md), and
+are judged is in [engines/README.md](engines/README.md), and
 the refresh protocol, specified and proved in Lean, in [docs/refresh-findings.md](docs/refresh-findings.md).
 
 ## The Lean project
@@ -189,8 +191,8 @@ files, the Lean rules and the wheels.
 
 ## The tour
 
-The eight notebooks in [`notebooks/`](notebooks) form a guided tour, starting at
-[`01_duplicate_payments.py`](notebooks/01_duplicate_payments.py). Open the whole folder, so the
+The eight notebooks in [`docs/notebooks/`](docs/notebooks) form a guided tour, starting at
+[`01_duplicate_payments.py`](docs/notebooks/01_duplicate_payments.py). Open the whole folder, so the
 links between notebooks work:
 
 ```bash
@@ -209,14 +211,14 @@ environment works too: `uv run --project python marimo edit notebooks`.
 
 | | Notebook | What it covers |
 |---:|:---|:---|
-| 1 | [Duplicate card payments](notebooks/01_duplicate_payments.py) | workflow: Delta source and sink, a self-join's contract, refresh from the Change Data Feed |
-| 2 | [Sensor alerts](notebooks/02_sensor_alerts.py) | workflow: Iceberg source and sink, `LAG` and ties, NaN, Snowflake and Spark |
-| 3 | [An orders mart](notebooks/03_orders_mart.py) | workflow: a point-in-time join to a type-2 dimension, dbt tests as a contract, SQL |
-| 4 | [Contracts](notebooks/04_contracts.py) | `requires`/`ensures`, keys and relations, runtime errors, windows and ASOF joins, composing contracts |
-| 5 | [Pipelines and engines](notebooks/05_pipelines_and_engines.py) | incremental views, nodes and sinks, DuckDB, Polars, Spark and Snowflake SQL, doubles, time and text |
-| 6 | [Running it in production](notebooks/06_running_in_production.py) | `sverify check --diff` and `--fix`, a pytest test, credentials by name, OpenLineage, late rows and bounded state |
-| 7 | [Engines](notebooks/07_engines.py) | one proved plan on DuckDB, Polars and Spark, the routes that carry the proof, SQL for Spark and Snowflake, refusals and their exits |
-| 8 | [Your dbt project](notebooks/08_dbt.py) | `sverify_dbt.check`, the tests proved before the models run, a counterexample and its fix, `--selectors`, refusals and their exits |
+| 1 | [Duplicate card payments](docs/notebooks/01_duplicate_payments.py) | workflow: Delta source and sink, a self-join's contract, refresh from the Change Data Feed |
+| 2 | [Sensor alerts](docs/notebooks/02_sensor_alerts.py) | workflow: Iceberg source and sink, `LAG` and ties, NaN, Snowflake and Spark |
+| 3 | [An orders mart](docs/notebooks/03_orders_mart.py) | workflow: a point-in-time join to a type-2 dimension, dbt tests as a contract, SQL |
+| 4 | [Contracts](docs/notebooks/04_contracts.py) | `requires`/`ensures`, keys and relations, runtime errors, windows and ASOF joins, composing contracts |
+| 5 | [Pipelines and engines](docs/notebooks/05_pipelines_and_engines.py) | incremental views, nodes and sinks, DuckDB, Polars, Spark and Snowflake SQL, doubles, time and text |
+| 6 | [Running it in production](docs/notebooks/06_running_in_production.py) | `sverify check --diff` and `--fix`, a pytest test, credentials by name, OpenLineage, late rows and bounded state |
+| 7 | [Engines](docs/notebooks/07_engines.py) | one proved plan on DuckDB, Polars and Spark, the routes that carry the proof, SQL for Spark and Snowflake, refusals and their exits |
+| 8 | [Your dbt project](docs/notebooks/08_dbt.py) | `sverify_dbt.check`, the tests proved before the models run, a counterexample and its fix, `--selectors`, refusals and their exits |
 
 [catalogue/backend_semantics.py](catalogue/backend_semantics.py) is a marimo app outside the tour: one
 expression asked of every engine. Under-the-hood detail is in

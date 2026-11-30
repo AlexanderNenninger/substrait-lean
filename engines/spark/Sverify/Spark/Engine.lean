@@ -29,7 +29,7 @@ def Profile.sparkExtras : List (Functions.Ctor × String) :=
     [(.bin .fadd, "nan_creation"), (.bin .fsub, "nan_creation"), (.bin .fmul, "nan_creation"),
      (.bin .fdiv, "nan_creation"), (.bin .fmod, "nan_creation"), (.bin .fpow, "on_domain_error"),
      (.bin .fpow, "pow_one_inf"), (.un .ffloor, "float_to_int"), (.un .fceil, "float_to_int"),
-     (.bin .fatan2, "on_domain_error"), (.bin .fatan2, "zero_sign"),
+     (.bin .fatan2, "on_domain_error"), (.bin .fatan2, "round_zero_sign"),
      (.bin (.bit .shl), "shift_range"), (.bin (.bit .shr), "shift_range"),
      (.bin .dateAdd, "date_range"), (.un (.ftod 0), "decimal_rescale")]
 
@@ -131,11 +131,11 @@ theorem Profile.spark_withinOk : Profile.spark.WithinOk Profile.spark.table := b
           exact .inr (dom (by simp [BinFn.issue, domainIssue, atan2?, hz.1, hz.2]) (extraAt_of_all Profile.spark_extras (by decide)))
         · split at hs
           · rename_i hz
-            rcases hz with hz | hz | hz
-            · refine .inr (callExtra_of_at (o := "zero_sign") (extraAt_of_all Profile.spark_extras (by decide)) ?_)
-              subst hz; simp [optionScope, Functions.Ctor.valueBlind, Value.anyZero, Value.hasZero, FloatCode.isZeroCode]
-            · refine .inr (callExtra_of_at (o := "zero_sign") (extraAt_of_all Profile.spark_extras (by decide)) ?_)
-              subst hz; simp [optionScope, Functions.Ctor.valueBlind, Value.anyZero, Value.hasZero, FloatCode.isZeroCode]
+            rcases hz with hz | hz
+            · -- A zero `y`: `+0.0` where the reference gives `-0.0` (`round_zero_sign`).
+              refine .inr (callExtra_of_at (o := "round_zero_sign")
+                (extraAt_of_all Profile.spark_extras (by decide)) ?_)
+              subst hz; simp [optionScope, FloatCode.isZeroCode]
             · exact .inr (dom (by simp [BinFn.issue, domainIssue, atan2?, hz.1, Int.le_of_lt hz.2])
                 (extraAt_of_all Profile.spark_extras (by decide)))
           · cases hs
@@ -391,6 +391,10 @@ def Spark.zeroReaders [Boxes.Ambient] : List (String × Nat) :=
   (Profile.reference.bin .fatan2 (.float 0) (.float FloatCode.negZero) matches .error .domain) &&
     (Profile.reference.bin .fatan2 (.float 0) (.float 0) matches .error .domain) &&
     (Profile.reference.bin .fatan2 (.float FloatCode.negZero) (.float FloatCode.negOne) matches .error .domain) &&
-    (Profile.reference.bin .fatan2 (.float 0) (.float FloatCode.negInf) matches .error .domain)
+    (Profile.reference.bin .fatan2 (.float 0) (.float FloatCode.negInf) matches .error .domain) &&
+    -- `atan2(-0.0, 1)` is IEEE's `-0.0` (ruling 316), where Spark gives `+0.0`.
+    (match Profile.reference.bin .fatan2 (.float FloatCode.negZero) (.float FloatCode.one) with
+      | .ok (.float c) => c == FloatCode.negZero
+      | _ => false)
 
 end Substrait
