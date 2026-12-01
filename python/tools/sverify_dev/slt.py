@@ -985,8 +985,12 @@ class Replay:
         except refusals as e:
             res.engine, engine_ok = f"refused: {_clip(str(e), 200)}", None
         except Exception as e:  # noqa: BLE001
-            if isinstance(e, ValueError) and "rejects the plan" in str(e):
-                # The writer refusing the plan (`--write`) is a refusal too.
+            if isinstance(e, ValueError) and (
+                "rejects the plan" in str(e) or "refuses the plan" in str(e)
+            ):
+                # The checker refusing the plan, as it writes it (`--write`) or
+                # writes the engine's shims into it (`--write-engine`), is a
+                # refusal too.
                 res.engine, engine_ok = f"refused: {_clip(str(e), 200)}", None
             else:
                 res.engine = _error(e)

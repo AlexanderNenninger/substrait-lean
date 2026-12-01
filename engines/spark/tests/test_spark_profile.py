@@ -82,6 +82,8 @@ def test_the_profile_is_the_checkers(tables: dict) -> None:
         "decimal_negate_sub",
         "decimal_cast",
         "quantile_guard",
+        # `first` and `last` without NULLs, written into the plan (D78).
+        "agg_nulls",
     }
     # A shim Polars writes the same way cites the shared lemma (`Shims.lean`).
     proofs = {

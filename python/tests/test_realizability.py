@@ -141,11 +141,12 @@ def test_shim_counts(table):
     Polars's and Spark's `quantile_guard`, the continuous quantile (#2540). D75 dropped
     DuckDB's and Polars's `round: 0.0 for a negative value that rounds to zero`, and
     ruling 301 Polars's `one_zero`. Ruling 329 named DuckDB's `int_avg`, the integer
-    `AVG` as `SUM // COUNT`."""
+    `AVG` as `SUM // COUNT`. D78 named each engine's `first` and `last` without
+    NULLs, the checker's `agg_nulls`."""
     assert {k: len(e["shims"]) for k, e in table.items()} == {
-        "duckdb": 10,
-        "polars": 14,
-        "spark": 7,
+        "duckdb": 11,
+        "polars": 15,
+        "spark": 8,
     }
 
 
