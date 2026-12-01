@@ -2082,9 +2082,6 @@ def _nan_ruled_out(op: str, a: Expr, b: Expr) -> bool:
     match op:
         case "fadd" | "fsub" | "fdiv":
             return fa is not None or fb is not None
-        case "fdivIeee":
-            # A finite constant rules out `∞ / ∞`, a non-zero one `0 / 0` too.
-            return bool(fa) or bool(fb)
         case "fmul":
             return bool(fa) or bool(fb)
         case "fmod":
@@ -6075,23 +6072,19 @@ class _Writer:
                 left=a,
                 right=b,
             ):
+                # IEEE division raises where `/` does, by a zero too (D76): one case.
+                op = "fdiv" if op == "fdivIeee" else op
                 f = {
                     "fadd": d.float_add,
                     "fsub": d.float_sub,
                     "fmul": d.float_mul,
                     "fdiv": d.float_div,
-                    "fdivIeee": d.float_div,
                     "fmod": d.float_mod,
                     "fpow": d.float_pow,
                 }[op]
                 sa, sb = self.float_operand(a, ref, cols), self.float_operand(b, ref, cols)
                 # The operands that may be `±∞` or NaN: not a finite constant.
                 unknown = [x for x, e in ((sa, a), (sb, b)) if _float_lit(e) is None]
-                # IEEE's `±∞` by a zero is the option's value, no overflow
-                # (`BinFn.infIssue`).
-                by_zero_ok = (
-                    f"NOT {d.float_eq(sb, d.float_lit(0.0))} AND " if op == "fdivIeee" else ""
-                )
                 # Where an operand rules out a new NaN (a finite constant),
                 # the template's guard could not fire: the operator alone.
                 plain = _nan_ruled_out(op, a, b) and op not in ("fdiv", "fmod")
@@ -6102,20 +6095,20 @@ class _Writer:
                 # raises first, and any other is at least 1 in size
                 # (`Expr.mayInfBin_sound`, #1787).
                 shrinks = (
-                    (op in ("fdiv", "fdivIeee") and abs(consts[1] or 0.0) >= 1.0)
+                    (op == "fdiv" and abs(consts[1] or 0.0) >= 1.0)
                     or (op == "fmul" and any(c is not None and abs(c) <= 1.0 for c in consts))
                     or (op == "fdiv" and isinstance(b, Un) and b.op == "itof")
                 )
                 if not plain and (low := d.lowered(op, [sa, sb], "float", consts)) is not None:
                     if op == "fmod" or shrinks:
                         return low
-                    return self.finite(low, unknown, by_zero_ok)
+                    return self.finite(low, unknown)
                 sql = f(sa, sb)
                 if not d.guards:
                     return sql
                 if op != "fmod" and not shrinks:
                     # `fmod` is exact: it never overflows.
-                    sql = self.finite(sql, unknown, by_zero_ok)
+                    sql = self.finite(sql, unknown)
                 if not _nan_ruled_out(op, a, b):
                     sql = self.domain(sa, self.nan_case(op, sa, sb), sql)
                 if op != "fdiv":
@@ -6440,11 +6433,6 @@ class _Writer:
             )
         if op == "fdiv":
             return f"({d.is_inf(a)} AND {d.is_inf(b)})"
-        if op == "fdivIeee":
-            return (
-                f"(({d.is_inf(a)} AND {d.is_inf(b)}) OR "
-                f"({d.float_eq(a, zero)} AND {d.float_eq(b, zero)}))"
-            )
         if op == "fmod":
             return f"({d.is_inf(a)} AND NOT {d.is_nan(b)})"
         if op == "fpow":
@@ -6521,7 +6509,7 @@ class _Writer:
             cond, d.raise_("overflow to infinity", dep or value, "float", "infinite"), value
         )
 
-    def finite(self, sql: str, args: list[str], unless: str = "") -> str:
+    def finite(self, sql: str, args: list[str]) -> str:
         """`sql`, raising where its finite arguments `args` (those that are not
         finite constants) give `±∞`
         (`Issue.infinite`, #575): the reference's check on the data of the
@@ -6533,7 +6521,7 @@ class _Writer:
         fin = "".join(f"NOT {d.is_inf(x)} AND NOT {d.is_nan(x)} AND " for x in args)
         sql = self.bind(sql)
         return d.case_when(
-            f"({fin}{unless}{d.is_inf(sql)})",
+            f"({fin}{d.is_inf(sql)})",
             d.raise_("overflow to infinity", sql, "float", "infinite"),
             sql,
         )
