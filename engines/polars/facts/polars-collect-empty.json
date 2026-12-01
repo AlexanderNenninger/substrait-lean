@@ -1,0 +1,58 @@
+{
+  "id": "polars-collect-empty",
+  "engine": "polars",
+  "engine_version": "py-2.1.0",
+  "title": "A list aggregate of no values is `[]` on the streaming engine",
+  "verdict": "`implode` and a `group_by` list of no values (no rows, NULLs dropped, a filter that keeps none): `[]`, `ZERO`; NULLs are kept (`KEEP`) unless dropped",
+  "area": "aggregates",
+  "options": [
+    "empty_group_aggregates",
+    "agg_nulls"
+  ],
+  "rows": [
+    {
+      "group": "agg.list",
+      "option": "empty_group_aggregates",
+      "types": [
+        "any"
+      ]
+    },
+    {
+      "group": "agg.list",
+      "option": "agg_nulls",
+      "types": [
+        "any"
+      ]
+    }
+  ],
+  "constructs": [
+    "implode",
+    "group_by().agg(col)",
+    "drop_nulls"
+  ],
+  "settings": {
+    "engine": [
+      "streaming"
+    ]
+  },
+  "description": [
+    "On the streaming engine, `pl.col(x).implode()` over no rows, `drop_nulls().implode()` over NULLs only, and a `group_by` aggregation of a column whose kept values are none give `[]`, not NULL.",
+    "Without `drop_nulls`, the list keeps NULLs: `implode` of NULLs only is `[None, None]`, and a `group_by` list of a group of NULLs is `[None, None]` (`agg_nulls` KEEP, D78, ruling 330)."
+  ],
+  "reference": "The reference's `array_agg` of no values is NULL (`AggFn.apply`); `ZERO`, the empty fold's value, is Polars's `[]` (ruling 316), as Polars's global `empty_group_aggregates = ZERO` says. The translation writes NULL where the list is empty (`sverify_polars.engine`, `Measure.result`). #2824.",
+  "status": "shimmed",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "ruling 316 session",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/collect_empty_streaming.py"
+        }
+      ],
+      "notes": "Observed: implode with NULLs kept [None, None], group_by with NULLs kept (1, [None, None]) (2, [5]); implode of no rows [], implode of NULLs dropped [], group_by NULLs dropped (1, []) (2, [5]), group_by with a filter keeping none (1, []) (2, []). Polars 2.1.0, `collect(engine=\"streaming\")`, macOS arm64."
+    }
+  ]
+}

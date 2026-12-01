@@ -94,6 +94,8 @@ def Profile.polars.table : ProfileTable where
     (none, "tie_pick", .oneOf ["FIRST_READ"]),
     -- `first` and `last` keep a NULL (polars-first-last, D78).
     (some "agg.first", "agg_nulls", .oneOf ["KEEP"]),
+    -- A list aggregate keeps a NULL too (polars-collect-empty, ruling 330).
+    (some "agg.list", "agg_nulls", .oneOf ["KEEP"]),
     (none, "negative_start", .asked ["WRAP_FROM_END"] ["WRAP_FROM_END"]),
     (none, "case_sensitivity", .asked ["CASE_SENSITIVE"] ["CASE_SENSITIVE"]),
     (some "str.sub", "string_positions", .oneOf ["ZERO_BASED_CHARS"]),
@@ -214,6 +216,10 @@ def Profile.polars.obs : ObsTable := [
   -- Written into the plan by the checker (`Rel.aggShims`, `--write-engine`):
   -- a `SUM` or `AVG` with its `COUNT` beside it, NULL where that is 0.
   (none, "empty_group_aggregates", (ObsRow.shimmed "sum_empty_null" ["polars-sum-int"]).proved "Rel.AllowedI.aggShims"),
+  -- A list of no values is `[]`, as the global `ZERO` says: the checker writes NULL through
+  -- a `COUNT` (`AggShimKind.collect`, rulings 316, 330).
+  (some "agg.list", "empty_group_aggregates", (ObsRow.shimmed "collect_nulls_empty"
+    ["polars-collect-empty"]).proved "Rel.AllowedI.aggShims"),
   -- Every stated placement is native, by `nulls_last`; where a key leaves it
   -- open, Polars's default (first) is not the reference's (last), which the
   -- choices say (`transferB`), so the translation writes `nulls_last` on every
@@ -230,6 +236,8 @@ def Profile.polars.obs : ObsTable := [
   -- the measure again with `AND NOT v IS NULL` in its filter.
   (some "agg.first", "agg_nulls",
     (ObsRow.shimmed "agg_nulls" ["polars-first-last"]).proved "Rel.AllowedI.aggShims"),
+  (some "agg.list", "agg_nulls",
+    (ObsRow.shimmed "collect_nulls_empty" ["polars-collect-empty"]).proved "Rel.AllowedI.aggShims"),
   (some "fp.round", "rounding", (ObsRow.shimmed "round_half_away" ["polars-round"]).proved "Polars.round_half_away"),
   -- A double or decimal to integer cast truncates natively
   -- (polars-cast-double-to-int, ruling 273).
@@ -319,8 +327,8 @@ the generated lowering's templates (`sverify_polars.lowering`). -/
 def Profile.polars.shimCosts : List (String × ShimCost) :=
   [("null_order", .argument), ("round_half_away", .argument),
    ("int_div_trunc", .expression), ("int_mod_trunc", .expression),
-   ("sum_empty_null", .expression), ("avg_int_declared", .expression),
-   ("strpos from the split", .expression),
+   ("sum_empty_null", .expression), ("collect_nulls_empty", .expression),
+   ("avg_int_declared", .expression), ("strpos from the split", .expression),
    ("substring from the slice", .expression),
    ("decimal_round_half_away", .expression), ("decimal_div_half_away", .expression),
    ("max_nan_greatest", .expression), ("nan_through", .expression), ("agg_nulls", .expression),

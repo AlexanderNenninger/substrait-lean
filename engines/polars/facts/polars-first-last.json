@@ -14,7 +14,8 @@
     {"group": "agg.pick", "option": "tie_pick", "types": ["any"]},
     {"group": "agg.first", "option": "tie_pick", "types": ["any"]},
     {"group": "agg.first", "option": "agg_nulls", "types": ["any"]},
-    {"group": "agg.seq", "option": "tie_order", "types": ["any"]}
+    {"group": "agg.seq", "option": "tie_order", "types": ["any"]},
+    {"group": "agg.list", "option": "tie_order", "types": ["any"]}
   ],
   "constructs": [
     "first",

@@ -326,7 +326,7 @@ def aggregates : List FnRow := [
   { name := "avg", anchor := 38, group := "agg.isum", ctor := some (.agg .iavg), pretty := "AVG" },
   { name := "min", anchor := 39, group := "agg.order", ctor := some (.agg .min), pretty := "MIN" },
   { name := "max", anchor := 40, group := "agg.order", ctor := some (.agg .max), pretty := "MAX" },
-  { name := "array_agg", anchor := 42, group := "agg.seq", ctor := some (.agg .collect),
+  { name := "array_agg", anchor := 42, group := "agg.list", ctor := some (.agg .collect),
     pretty := "ARRAY_AGG" },
   -- 64-bit integers folded with a bit operation (#53).
   { name := "bit_and", anchor := 500, group := "agg.plain", ctor := some (.agg (.bit .and)) },
@@ -451,6 +451,9 @@ def groups : List (String × List String) := [
   ("agg.stat", ["stat_algo", "nan_creation", "stat_degenerate", "float_overflow"]),
   ("agg.order", ["nan_order", "zero_sign", "list_null_order"]),
   ("agg.quant", ["quantile_interp", "nan_creation", "nan_order"]), ("agg.pick", ["tie_pick"]),
+  -- `array_agg` of no values and of a NULL value: a group of its own, since `string_agg`
+  -- reads neither option (rulings 316, 330).
+  ("agg.list", ["tie_order", "empty_group_aggregates", "agg_nulls"]),
   ("agg.first", ["tie_pick", "agg_nulls"]),
   ("agg.seq", ["tie_order"]), ("agg.plain", []),
   ("win.agg", ["window_sum_algo"]), ("win.rank", ["tie_order"]), ("win.ntile", ["ntile_spread", "tie_order"]),

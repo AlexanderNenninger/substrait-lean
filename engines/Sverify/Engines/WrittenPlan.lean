@@ -94,20 +94,34 @@ theorem ProfileTable.opensAt_refSorts {t : ProfileTable} {p : Read} (hp : p.2.1 
   simp [ProfileTable.opensAt, ProfileTable.opens, ProfileTable.refSorts,
     ProfileTable.refAt_allows_of_not_mem hp]
 
-/-- **The shims written for `t.refSorts` are those written for `t`**:
-`empty_group_aggregates` is no sort option. -/
+/-- **The shims written for `t.refSorts` are those written for `t`**: none of the kinds'
+options (`empty_group_aggregates`, `agg_nulls`) is a sort option. -/
 theorem Rel.aggShims_refSorts (t : ProfileTable) (cat : Catalog) (r : Rel) :
     r.aggShims t.refSorts cat = r.aggShims t cat := by
   refine Rel.aggShimsWith_congr cat (fun k hk f => ?_) r
   simp only [aggShimKinds, List.mem_cons, List.not_mem_nil, or_false] at hk
-  rcases hk with rfl | rfl
+  rcases hk with rfl | rfl | rfl
+  · simp only [AggShimKind.collect, AggFn.collectOpen]
+    congr 1
+    congr 1
+    funext p
+    cases hb : collectOptions.contains p.2.1
+    · rfl
+    · have hs : p.2.1 ∉ sortOptions := by
+        simp only [collectOptions, List.contains_iff_mem, List.mem_cons, List.not_mem_nil,
+          or_false] at hb
+        rcases hb with h | h <;> simp [h, sortOptions]
+      simp only [Bool.true_and]
+      rw [ProfileTable.opensAt_refSorts hs]
   · simp only [AggShimKind.empty, AggFn.emptyOpen]
+    congr 1
     congr 1
     funext p
     cases hb : p.2.1 == "empty_group_aggregates"
     · rfl
     · rw [ProfileTable.opensAt_refSorts (by simp [beq_iff_eq.mp hb, sortOptions])]
   · simp only [AggShimKind.nulls, AggFn.nullsOpen]
+    congr 1
     congr 1
     funext p
     cases hb : p.2.1 == "agg_nulls"
@@ -295,9 +309,11 @@ theorem ProfileTable.approx_refAt_eq {u : ProfileTable} {os : List String}
 /-- The shims' options and the sort options are none of `approxOptions`. -/
 theorem written_not_approxOption {o : String} (ho : o ∈ sortOptions ∨ o ∈ aggShimOptions) :
     o ∉ approxOptions := by
-  simp only [sortOptions, aggShimOptions, AggShimKind.options, aggShimKinds, AggShimKind.empty,
-    AggShimKind.nulls, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at ho
-  rcases ho with (rfl | rfl) | rfl | rfl <;> simp [approxOptions, aggInterpreted]
+  simp only [sortOptions, aggShimOptions, AggShimKind.optionsOf, aggShimKinds, AggShimKind.collect,
+    collectOptions, AggShimKind.empty, emptyOptions, AggShimKind.nulls, List.flatMap_cons,
+    List.flatMap_nil, List.append_nil, List.cons_append, List.nil_append, List.mem_cons,
+    List.not_mem_nil, or_false] at ho
+  rcases ho with (rfl | rfl) | rfl | rfl | rfl | rfl <;> simp [approxOptions, aggInterpreted]
 
 /-- **The plan part of C2b's side condition** (ruling 340, W1), beside
 `Engine.GuardFreePlan`: `r` is well-formed and keeps its loose subtractions without
@@ -372,15 +388,17 @@ theorem Rel.AllowedP.lowered {u : ProfileTable} (hn : u.HonoursNulls)
   have hq' : ∀ b ∈ (u.refSorts.refAt aggShimOptions).allows "agg.quant" "quantile_interp" [],
       b = "BETWEEN" ∨ b = "LINEAR" ∨ b = "LINEAR_DIFF" := by
     have hi : "quantile_interp" ∉ sortOptions ++ aggShimOptions := by
-      simp [sortOptions, aggShimOptions, AggShimKind.options, aggShimKinds, AggShimKind.empty,
-        AggShimKind.nulls]
+      simp [sortOptions, aggShimOptions, AggShimKind.optionsOf, aggShimKinds, AggShimKind.collect,
+        collectOptions, AggShimKind.empty, emptyOptions, AggShimKind.nulls]
     rw [ProfileTable.refAt_allows_of_not_mem (fun h => hi (List.mem_append_right _ h)),
       ProfileTable.refSorts, ProfileTable.refAt_allows_of_not_mem (fun h => hi (List.mem_append_left _ h))]
     exact hq
   obtain ⟨J, hJ, h⟩ := h
   rw [← Rel.enginePlan_mapExprs hf hg (fun k hk m => by
     simp only [aggShimKinds, List.mem_cons, List.not_mem_nil, or_false] at hk
-    rcases hk with rfl | rfl
+    rcases hk with rfl | rfl | rfl
+    · simp only [AggShimKind.collect, List.map_cons, List.map_nil, Measure.skipNulls_mapExpr hbh]
+      rfl
     · rfl
     · simp [AggShimKind.nulls, Measure.skipNulls_mapExpr hbh])] at h
   have h1 : (r.mapExprs f).AllowedP (u.refSorts.refAt aggShimOptions) cat out :=
