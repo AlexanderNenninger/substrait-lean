@@ -4,7 +4,7 @@
   "license": "test/sql \u00a9 Stichting DuckDB Foundation, MIT (LICENSE-duckdb)",
   "area": "sql_export",
   "summary": {"agree": 210, "disagree": 0, "refused": 669, "skipped": 1197},
-  "agree_oracle_a_only": 1,
+  "agree_eval_only": 1,
   "agree_checked": 2,
   "disagree_sides": {},
   "skipped_files": {"sql_export/icu_datepart_roundtrip.test": "require icu", "sql_export/json_ordering.test": "require json", "sql_export/legacy_source_serialization.test": "require parquet", "sql_export/null_safe_mark_roundtrip.test": "require parquet", "sql_export/parquet_variant_type.test": "require parquet", "sql_export/pushed_column_paths.test": "require parquet", "sql_export/pushed_projection_rejection.test": "require parquet", "sql_export/source_invocation_results.test": "require parquet", "sql_export/variant_key_rejection.test": "require json"},

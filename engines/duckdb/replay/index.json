@@ -4,7 +4,7 @@
   "license": "test/sql \u00a9 Stichting DuckDB Foundation, MIT (LICENSE-duckdb)",
   "area": "index",
   "summary": {"agree": 430, "disagree": 0, "refused": 128, "skipped": 125},
-  "agree_oracle_a_only": 0,
+  "agree_eval_only": 0,
   "disagree_sides": {},
   "skipped_files": {"index/art/create_index_time_zone_dependent.test": "require icu", "index/art/issues/test_art_internal_issue_4742.test": "require vector_size 2048", "index/art/scan/test_hash_join_in_filter_index_scan.test": "include test/sql/tpch/tpch_setup.test_template", "index/art/storage/test_art_auto_checkpoint.test": "require vector_size 2048", "index/art/storage/test_art_corrupt_pointer.test": "require vector_size 2048", "index/art/storage/test_art_duckdb_versions.test": "require 64bit", "index/art/storage/test_art_mem_limit.test": "require vector_size 2048"},
   "refreshed": {"index/art/create_drop/test_art_create_concurrently.test": "2.0.1", "index/art/create_index_time_zone_dependent.test": "2.0.1", "index/art/index_bind_failure_retry.test": "2.0.1", "index/art/scan/test_art_scan_local_rows_batch_index.test": "2.0.1", "index/art/storage/art_reloaded_buffer_initialization.test": "2.0.1", "index/art/storage/test_art_corrupt_pointer.test": "2.0.1", "index/art/storage/test_art_list_sort_checkpoint_on_close.test": "2.0.1", "index/index_key_collation.test": "2.0.1", "index/rollback_comment_on_index.test": "2.0.1"},

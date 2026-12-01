@@ -4,7 +4,7 @@
   "license": "test/sql \u00a9 Stichting DuckDB Foundation, MIT (LICENSE-duckdb)",
   "area": "types/struct",
   "summary": {"agree": 53, "disagree": 0, "refused": 611, "skipped": 98},
-  "agree_oracle_a_only": 46,
+  "agree_eval_only": 46,
   "disagree_sides": {},
   "skipped_files": {"types/struct/inet_struct_comparison.test": "require inet", "types/struct/nested_struct_projection_pushdown.test": "require parquet", "types/struct/struct_cast_superset.test": "require parquet", "types/struct/struct_extract_variant.test": "require json", "types/struct/struct_projection_pushdown.test": "require parquet", "types/struct/tuple_old_storage_attach.test": "require vector_size 2048", "types/struct/unnamed_struct_to_tuple.test": "require parquet"},
   "refreshed": {"types/struct/remap_struct_duplicate_source.test": "2.0.1", "types/struct/remap_struct_mapping_type.test": "2.0.1", "types/struct/remap_struct_nested_default.test": "2.0.1", "types/struct/struct_extract_variant.test": "2.0.1", "types/struct/struct_key_collation_and_combine.test": "2.0.1", "types/struct/struct_variant_projection_pushdown.test": "2.0.1", "types/struct/tuple_old_storage_attach.test": "2.0.1"},

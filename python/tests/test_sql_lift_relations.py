@@ -1,6 +1,6 @@
 """CTEs, joins, subqueries, set operations, `TABLE t`, ordering and limits
-in DuckDB SQL through sverify's own lift (`sverify.sql_lift`): oracles A
-and C, and the refusals."""
+in DuckDB SQL through sverify's own lift (`sverify.sql_lift`): the eval and
+round-trip checks, and the refusals."""
 
 import json
 
@@ -18,7 +18,7 @@ from sverify_duckdb.sql import lift_duckdb as lift
 
 pytestmark = pytest.mark.backend("duckdb")
 
-#: Queries of the subset, each through oracles A and C.
+#: Queries of the subset, each through the eval and round-trip checks.
 QUERIES = [
     "SELECT o.id, c.region FROM orders o JOIN customers c ON c.name = o.customer",
     "SELECT o.id, c.region FROM orders o LEFT JOIN customers c ON c.name = o.customer"
@@ -171,7 +171,7 @@ QUERIES = [
 
 
 @pytest.mark.parametrize("query", QUERIES)
-def test_oracles_a_and_c(query):
+def test_eval_and_round_trip(query):
     # A: DuckDB on the SQL, and Lean on the lifted plan. C: DuckDB on the
     # plan Lean writes back.
     result = check(query, TABLES)
@@ -562,7 +562,7 @@ def test_intersect_after_union_needs_parentheses(first):
 def test_a_semi_join_with_using_is_refused_not_a_crash(kind):
     """SQLGlot's `qualify` fails on `LEFT SEMI JOIN … USING` with the key
     unqualified (docs/upstream/bugs/SG-13.json): the lift refuses it. The forms
-    `qualify` resolves still lift (oracle A's semijoin.test:82)."""
+    `qualify` resolves still lift (the DuckDB replay's semijoin.test:82)."""
     with pytest.raises(Refused, match="USING"):
         lift(f"SELECT x FROM a LEFT {kind} JOIN b USING (x)", _SETS)
     for cols in ("*", "a.x"):
