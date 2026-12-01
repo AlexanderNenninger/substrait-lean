@@ -72,13 +72,18 @@ theorem Profile.duckdb_withinOk {s : DuckDBSettings} (hs : s.ieeeOps = true) :
       cases hd : duckBin ⟨e, true⟩ f a b with
       | none => rw [hd] at h; exact .inl (raiseIf_ok h)
       | some o =>
-        -- IEEE division's NaN is its own value (D39).
+        -- IEEE division's NaN and `±∞` are its own values (D39).
         by_cases hi : f = .fdivIeee
         · subst hi; left
           simp only [duckBin] at h hd
           split at h
-          · rename_i hn; cases h; simp only [BinFn.apply, fdiv_of_nanCase_ieee hn]
-          · rename_i hn; simp [hn] at hd
+          · cases h; rfl
+          · split at h
+            · rename_i _ hn
+              have : nanCase .fdivIeee a b = true := by
+                simpa only [nanCase] using hn
+              cases h; simp only [BinFn.apply, fdiv_of_nanCase_ieee this]
+            · rename_i hz hn; simp [hn, hz] at hd
         right
         have nanC : nanCase f a b = true → extraAtB (Profile.duckdb.table ⟨e, true⟩) (.bin f)
             "nan_creation" = true → CallExtra (Profile.duckdb.table ⟨e, true⟩) (.bin f)

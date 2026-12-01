@@ -257,7 +257,7 @@ def Substrait.duckdbOn.coverage : List (String × String × Nat) := [
   ("BinFn.fsub", "hand-written schema: CASE WHEN ((#0 = 'inf' AND #1 = 'inf') OR (#0 = '-inf' AND #1 = '-inf')) THEN error('domain error', #1) ELSE fsub(#0, #1) END", 0),
   ("BinFn.fmul", "hand-written schema: CASE WHEN ((#0 = 0 AND (#1 = 'inf' OR #1 = '-inf')) OR ((#0 = 'inf' OR #0 = '-inf') AND #1 = 0)) THEN error('domain error', #1) ELSE fmul(#0, #1) END", 0),
   ("BinFn.fdiv", "hand-written schema: CASE WHEN (#0 IS NOT NULL AND #1 = 0) THEN error('division by zero', #1) ELSE CASE WHEN ((#0 = 'inf' OR #0 = '-inf') AND (#1 = 'inf' OR #1 = '-inf')) THEN error('domain error', #1) ELSE fdiv(#0, #1) END END", 0),
-  ("BinFn.fdivIeee", "hand-written schema: CASE WHEN (((#0 = 'inf' OR #0 = '-inf') AND (#1 = 'inf' OR #1 = '-inf')) OR (#0 = 0 AND #1 = 0)) THEN error('domain error', #1) ELSE fdivIeee(#0, #1) END", 0),
+  ("BinFn.fdivIeee", "hand-written schema: CASE WHEN (#0 IS NOT NULL AND #1 = 0) THEN error('division by zero', #1) ELSE CASE WHEN ((#0 = 'inf' OR #0 = '-inf') AND (#1 = 'inf' OR #1 = '-inf')) THEN error('domain error', #1) ELSE fdivIeee(#0, #1) END END", 0),
   ("BinFn.fmod", "hand-written schema: CASE WHEN (#0 IS NOT NULL AND #1 = 0) THEN error('division by zero', #1) ELSE CASE WHEN ((#0 = 'inf' OR #0 = '-inf') AND NOT (#1 = 'nan')) THEN error('domain error', #1) ELSE fmod(#0, #1) END END", 0),
   ("BinFn.idiv", "CASE WHEN (#0 IS NOT NULL AND #0 IS NULL) THEN error('division by zero', #1) ELSE idiv(#0, #1) END", 0),
   ("BinFn.imod", "hand-written schema: CASE WHEN ((#0 IS NOT NULL OR #0 IS NOT NULL) AND #1 = 0) THEN error('division by zero', #1) ELSE CASE WHEN (#1 = -1 AND #0 IS NOT NULL) THEN 0 ELSE imod(#0, #1) END END", 0),
