@@ -1,5 +1,5 @@
 """Strings in DuckDB SQL through sverify's own lift (`sverify.sql_lift`):
-oracles A and C, and the refusals."""
+the eval and round-trip checks, and the refusals."""
 
 import json
 
@@ -19,7 +19,7 @@ SCHEMA_T = ibis.schema({"s": "string", "a": "int64"})
 
 pytestmark = pytest.mark.backend("duckdb")
 
-#: Queries of the subset, each through oracles A and C.
+#: Queries of the subset, each through the eval and round-trip checks.
 QUERIES = [
     # Strings: DuckDB counts characters (code points) from 1; LIKE has no
     # escape character; `||` is NULL with a NULL, `concat` leaves NULLs out.
@@ -84,7 +84,7 @@ QUERIES = [
 
 
 @pytest.mark.parametrize("query", QUERIES)
-def test_oracles_a_and_c(query):
+def test_eval_and_round_trip(query):
     # A: DuckDB on the SQL, and Lean on the lifted plan. C: DuckDB on the
     # plan Lean writes back.
     result = check(query, TABLES)
