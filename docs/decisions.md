@@ -1866,6 +1866,8 @@ raise is an overflow that a declared range guards: the inferred precondition is
 
 `×` has no such cast: its result scale is `s₁ + s₂`.
 
+An integer literal counts at its own digits ([D79](#d79-an-integer-literal-counts-at-its-own-digits-in-decimal-arithmetic)), so `1 - d` checks neither operand.
+
 Recomputes sinks: no
 
 Why: DuckDB raises on a cancelling sum such as `DECIMAL(38,0) + DECIMAL(38,10)`
@@ -2327,3 +2329,33 @@ indeterminate zeros, where the reference allows the result for each member; that
 Recomputes sinks: no. A plan that reached these inputs raises now, and a stored result computed
 before is not read again.
 
+
+### D79. An integer literal counts at its own digits in decimal arithmetic
+
+Decided 2026-11-30 by the theory advisor (ruling 336), with the maintainer's delegation ("follow
+Fable", on ruling 296's open question about literals;
+[#2643](https://github.com/AlexanderNenninger/substrait-lean/issues/2643)).
+
+In decimal `+`, `-`, `×` and `%`, an integer literal `v` is a `DECIMAL(max(1, digits(|v|)), 0)`,
+and every other integer operand stays a `DECIMAL(19, 0)`, which holds every `BIGINT`
+(`Parse.decType?`). For `d DECIMAL(15, 2)`, `1 - d` is `DECIMAL(16, 2)`, `100 * d`
+`DECIMAL(19, 2)` and `d * (1 - d)` `DECIMAL(32, 4)`, where they were `DECIMAL(22, 2)`,
+`DECIMAL(35, 2)` and `DECIMAL(38, 4)`. The Ibis producer and the SQL lift already typed a literal
+so, Spark counts a plain literal's digits (fact `spark-decimal-int-literal-digits`), and DuckDB
+counts its integer type's, `1 - d` being `DECIMAL(16, 2)` there too
+(`duckdb-decimal-int-literal-digits`).
+
+The rule is sound. A literal fits its own digits exactly, so the result types still hold every
+exact result of operands within their types, and a narrower type adds no raise where the operands
+fit. `Rel.eval`'s values do not change; only the declared precisions do. Fewer operands need
+[D56](#d56-decimal--and---check-each-operand-at-the-results-scale)'s check, since a literal no
+longer counts 19 digits.
+
+Spark's writer casts every integer constant to `BIGINT`, which Spark counts at 20 digits, so its
+refusal of a result past 38 digits at a scale above 6 reads 20 for a literal: Spark's type of the
+SQL as written.
+
+Recomputes sinks: no, as no value changes (no `MEANING_CHANGES` entry). A sink whose plan has an
+integer literal in decimal arithmetic recomputes once, as its plan digest changes; the values are
+the same. A Delta or Iceberg sink keeps its stored column type there: the
+narrower values cast up into it (ruling 339, `kept_schema`). A new sink takes the narrower type.

@@ -3649,6 +3649,9 @@ class _Parser:
             k = lean_expr_kind(e, cols.lean)
             if isinstance(e, Lit) and e.value is None:
                 tys.append((1, 0))
+            elif k == "int" and isinstance(e, Lit) and isinstance(e.value, int):
+                # D79: an integer literal at its own digits.
+                tys.append((len(str(abs(e.value))), 0))
             elif isinstance(k, Dec):
                 tys.append((k.p, k.s))
             elif k == "int":
