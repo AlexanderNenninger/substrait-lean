@@ -82,8 +82,8 @@ theorem aggAllowedP_evalI {t : ProfileTable} {I : Impl} {gs : List Expr} {ms : L
     (ha : aggAllowedP t I gs ms rows o) : aggAllowedP t Impl.lean gs ms rows o := by
   have hk : ∀ row ∈ rows, groupKey gs row I = groupKey gs row := fun row hr =>
     List.map_congr_left fun g hg => h row hr g (List.mem_append_left _ hg)
-  have hin : ∀ m ∈ ms, ∀ sub : Relation, (∀ row ∈ sub, row ∈ rows) →
-      m.inputs sub I = m.inputs sub := by
+  have hkv : ∀ m ∈ ms, ∀ sub : Relation, (∀ row ∈ sub, row ∈ rows) →
+      m.keptVals sub I = m.keptVals sub Impl.lean := by
     intro m hm sub hsub
     have he : ∀ row ∈ sub, ∀ e ∈ m.exprs, e.eval row I = e.eval row := fun row hr e he =>
       h row (hsub row hr) e (List.mem_append_right _ (List.mem_flatMap.mpr ⟨m, hm, he⟩))
@@ -98,14 +98,22 @@ theorem aggAllowedP_evalI {t : ProfileTable} {I : Impl} {gs : List Expr} {ms : L
       unfold Measure.kept at hr; split at hr
       · exact hr
       · exact (List.mem_filter.mp hr).1
-    simp only [Measure.inputs, hkept]
-    rw [List.map_congr_left fun row hr => he row (hsub' row hr) m.arg (by simp [Measure.exprs])]
+    simp only [Measure.keptVals, hkept]
+    exact List.map_congr_left fun row hr => he row (hsub' row hr) m.arg (by simp [Measure.exprs])
+  have hin : ∀ m ∈ ms, ∀ sub : Relation, (∀ row ∈ sub, row ∈ rows) →
+      m.inputs sub I = m.inputs sub := by
+    intro m hm sub hsub
+    have hv := hkv m hm sub hsub
+    unfold Measure.keptVals at hv
+    simp only [Measure.inputs, hv]
   have hm : ∀ m ∈ ms, ∀ sub : Relation, (∀ row ∈ sub, row ∈ rows) → ∀ v,
       m.AllowedP t I sub v → m.AllowedP t Impl.lean sub v := by
     intro m hm sub hsub v ⟨s, hp, hs, hf⟩
+    have hs' : ∀ row ∈ s, row ∈ rows := fun row hr => hsub row (hp.mem_iff.mp hr)
     refine ⟨s, hp, hs, ?_⟩
-    rw [← hin m hm s fun row hr => hsub row (hp.mem_iff.mp hr)]
-    exact hf
+    rw [← hin m hm s hs']
+    unfold MeasureExtra at hf ⊢
+    rwa [← hkv m hm s hs']
   unfold aggAllowedP at ha ⊢
   split at ha
   · next hg =>

@@ -1,0 +1,50 @@
+{
+  "id": "duckdb-first-last-ties",
+  "engine": "duckdb",
+  "engine_version": "2.0.1",
+  "title": "`first`, `last`: a row of the tie, in the order DuckDB reads the rows",
+  "verdict": "Among rows that tie on the measure's sort keys (or without keys), `first` and `last` take a row that depends on the read order; at four threads it varies from run to run",
+  "area": "aggregates",
+  "options": [
+    "tie_pick"
+  ],
+  "description": [
+    "`first(x ORDER BY k)` and `last(x ORDER BY k)` over rows that tie on `k`, and `first(x)` and `last(x)` without a sort, take a row of the tie that depends on the order DuckDB reads and merges the rows. At one thread over three tied rows `first` gave the first row read; `last(x ORDER BY k)` gave the first one too, and `last(x)` the last. Over 3,000,000 tied rows at four threads, five runs gave 368640 or 245760 for `first` and the ordered `last`, and 2703359 or 2580479 for `last` without a sort.",
+    "Every one is a row of the tie, which the reference's `tie_pick` (`ANY_ROW`) allows; DuckDB's table states `FIRST_READ` (D78 split `first` and `last` into `agg.first`)."
+  ],
+  "reference": "`AggFn.pick`: the first or last value in the measure's sort order; among ties any row (`tie_pick` = `ANY_ROW`).",
+  "status": "no-finding",
+  "evidence": "probe",
+  "rows": [
+    {
+      "group": "agg.first",
+      "option": "tie_pick",
+      "types": [
+        "any"
+      ]
+    }
+  ],
+  "provenance": [
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "session parity-2539 (D78's group split)",
+      "evidence": [
+        {
+          "sql": "SET threads=1; SELECT first(x ORDER BY k), last(x ORDER BY k), first(x), last(x) FROM (VALUES (1,'a'),(1,'b'),(1,'c')) t(k,x)",
+          "observed": "('a', 'a', 'a', 'c')"
+        },
+        {
+          "sql": "SET threads=4; CREATE TABLE big AS SELECT 1 AS k, i AS x FROM range(3000000) r(i); SELECT first(x ORDER BY k), last(x ORDER BY k), first(x), last(x) FROM big  -- five runs",
+          "observed": "(368640, 368640, 368640, 2703359), (245760, 245760, 245760, 2703359), (368640, 368640, 368640, 2703359), (368640, 368640, 368640, 2580479), (245760, 245760, 245760, 2703359)"
+        }
+      ],
+      "notes": [
+        "DuckDB 2.0.1 (Python), macOS arm64."
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}
