@@ -20,6 +20,7 @@ import Sverify.Engines.RelShims
 import Sverify.Engines.AggShims
 import Sverify.Engines.AggShims.Empty
 import Sverify.Engines.AggShims.Kind
+import Sverify.Engines.AggShims.Nulls
 import Sverify.Engines.Rewrite
 import Sverify.Engines.Shims
 import Sverify.Engines.Sound

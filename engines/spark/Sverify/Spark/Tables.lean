@@ -72,6 +72,8 @@ def Profile.spark.table : ProfileTable where
     -- `first` after a shuffle: the first row of whichever partition comes
     -- first (spark-first-last).
     (none, "tie_pick", .oneOf ["ANY_ROW"]),
+    -- `first` and `last` keep a NULL (spark-first-last, D78).
+    (some "agg.first", "agg_nulls", .oneOf ["KEEP"]),
     (none, "negative_start", .asked ["WRAP_FROM_END"] ["WRAP_FROM_END"]),
     (none, "case_sensitivity", .asked ["CASE_SENSITIVE"] ["CASE_SENSITIVE"]),
     (none, "string_positions", .oneOf ["ONE_BASED_CHARS"]),
@@ -185,6 +187,11 @@ def Profile.spark.obs : ObsTable := [
   (none, "tie_order", ({ ObsRow.native ["spark-sort-stability", "spark-window-values", "spark-rank"] with
     rerun := some { rows := .tiesPermuted, elements := .multiset },
     rerunEvidence := .probed ["spark-sort-stability", "spark-exec-parallel"] }).tracking 2539),
+  -- Written into the plan by the checker (`Rel.aggShims`, `AggShimKind.nulls`),
+  -- which Spark's writer reads (#2902): the measure again with `AND NOT v IS NULL`
+  -- in its filter (ruling 331, F3-3).
+  (some "agg.first", "agg_nulls",
+    (ObsRow.shimmed "agg_nulls" ["spark-first-last"]).proved "Rel.AllowedI.aggShims"),
   (none, "tie_pick", ({ ObsRow.native ["spark-first-last"] with
     rerun := some { rows := .tiesPermuted },
     rerunEvidence := .probed ["spark-first-last", "spark-exec-parallel"] }).tracking 2539),
@@ -245,7 +252,7 @@ def Profile.spark.reruns : RerunTable := [
 def Profile.spark.shimCosts : List (String × ShimCost) :=
   [("int_sum_decimal", .expression), ("int_avg_decimal", .expression),
    ("null_order", .argument), ("sort on the keys", .sort), ("decimal_negate_sub", .expression),
-   ("decimal_cast", .expression), ("quantile_guard", .sort)]
+   ("decimal_cast", .expression), ("quantile_guard", .sort), ("agg_nulls", .expression)]
 
 theorem Profile.spark_leB : Profile.spark.table.leB Profile.core.table = true := by
   decide +kernel
