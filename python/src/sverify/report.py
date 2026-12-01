@@ -151,8 +151,9 @@ class Meaning:
     bases: dict[str, str]
     """Each option where the profile allows more than the reference, and why
     it does not change the verdict: `"unreached: issue"` (the plan raises
-    nowhere there), `"no double"` (only doubles read the option) or
-    `"non-empty"` (no group of the aggregate is empty)."""
+    nowhere there), `"no double"` (only doubles read the option),
+    `"non-empty"` (no group of the aggregate is empty) or `"no list"` (only
+    lists and structs read the option)."""
     open: tuple[str, ...]
     """The options where the profile allows more and no reason applies: each
     leaves the postconditions unproved under the profile."""

@@ -38,6 +38,19 @@ def test_an_integer_plan_is_proved_under_the_engine_s_profile(engine: str) -> No
     assert r.semantics == "portable"
 
 
+@pytest.mark.parametrize("engine", ["polars", "spark"])
+def test_a_max_without_lists_is_proved_under_the_engine_s_profile(engine: str) -> None:
+    """`MAX` reads `list_null_order`, which Polars and Spark leave open. A plan
+    in which no list or struct occurs never reaches its scope (ruling 310 (1)):
+    the basis is `no list`."""
+    pytest.importorskip(f"sverify_{engine}")
+    t = ibis.table(ibis.schema({"k": "int64", "i": "int64"}), name="t")
+    r = _verify(t.group_by("k").aggregate(m=t.i.max()), engine, ensures=[_.m <= 100])
+    assert r.meaning is not None, str(r)
+    assert r.meaning.bases.get("list_null_order") == "no list", r.meaning
+    assert r.meaning.proved and not r.meaning.open, r.meaning
+
+
 def test_a_double_sum_is_not_proved_under_polars() -> None:
     """A double `SUM`'s order has no basis (its scope is every call), so the
     postconditions stay unproved under the profile, naming the option."""
