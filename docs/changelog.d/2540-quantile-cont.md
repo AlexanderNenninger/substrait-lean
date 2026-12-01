@@ -1,0 +1,3 @@
+### Median and continuous quantiles run on Polars and Spark
+
+`median()` and `quantile(q)` (SQL `median`, `quantile_cont`) of numbers now run on Polars and Spark, where they ran on DuckDB only. Each engine's own interpolation gives NaN beside a `-∞` and `+∞` where the difference of two finite values overflows, so the written plan takes the exact neighbours of `(n − 1)·q` from the group's sorted values and corrects those two cases back to a neighbour, a value the reference allows (`Shim.quant_diff_guard`). `-∞` beside `+∞` raises, as on DuckDB ([#2540](https://github.com/AlexanderNenninger/substrait-lean/issues/2540)).

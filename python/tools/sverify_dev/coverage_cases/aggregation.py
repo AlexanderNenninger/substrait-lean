@@ -157,7 +157,7 @@ REFUSED: dict[str, dict[str, str]] = {
     "arbitrary": {"snowflake": "Snowflake is out of tree"},
     "group_concat ordered": {"snowflake": "Snowflake is out of tree"},
     "group_concat": {"snowflake": "Snowflake is out of tree"},
-    "median, quantile": DUCKDB_ONLY,
+    "median, quantile": {"snowflake": "Snowflake is out of tree"},
     "mode": {"snowflake": "Snowflake is out of tree"},
     "mode of an expression": {"snowflake": "Snowflake is out of tree"},
     "quantile of several": DUCKDB_ONLY,
