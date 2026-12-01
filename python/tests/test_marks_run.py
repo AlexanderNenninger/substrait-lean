@@ -202,3 +202,17 @@ def test_the_marks_stay_on_their_slots_across_a_bound_layer():
     for sql in (full, marked):
         with pytest.raises(duckdb.Error, match="division by zero"):
             con.execute(sql).fetchall()
+
+
+def test_a_plan_the_checker_shims_runs_with_every_check(seen):
+    """Where the checker writes DuckDB's shims into the plan (`Rel.aggShims`:
+    `first` and `last` without their NULLs, D78), the plan DuckDB's writer takes
+    has other nodes than the one the marks are of, so it runs checked: no marks,
+    and the reference's rows, not a refusal."""
+    P = ibis.table({"k": "int64", "x": "string", "o": "int64"}, name="p")
+    con = connect()
+    put_table(con, "p", pa.table({"k": [1, 1, 1], "x": [None, "b", None], "o": [1, 2, 3]}))
+    q = P.group_by("k").aggregate(f=P.x.first(order_by=P.o), l=P.x.last(order_by=P.o))
+    out = sv.verify(q, tables={"p": P.schema()}).run(con, "duckdb")
+    assert out.to_pylist() == [{"k": 1, "f": "b", "l": "b"}]
+    assert seen == [None]

@@ -44,9 +44,10 @@ def Profile.spark.table : ProfileTable where
     (none, "nan_creation", .oneOf ["NAN"]),
     (none, "float_overflow", .oneOf ["INFINITY"]),
     (none, "zero_sign", .oneOf ["ONE_ZERO"]),
-    -- Spark adds `0.0` to `atan2`'s arguments (spark-zero-sign): `atan2(-0.0, -1)` is `π`.
-    (some "fp.atan2", "zero_sign", .oneOf ["IEEE"]),
     (none, "round_zero_sign", .oneOf ["POSITIVE"]),
+    -- Spark adds `0.0` to `atan2`'s arguments (spark-zero-sign): its input zeros are one,
+    -- and `atan2(-0.0, 1)` is `+0.0`; an underflow keeps IEEE's sign (rulings 316, 318).
+    (some "fp.atan2", "round_zero_sign", .oneOf ["POSITIVE"]),
     -- `StrictMath.pow(1, ±∞)` is NaN (spark-math-domain, D40).
     (none, "pow_one_inf", .oneOf ["NAN"]),
     (none, "nan_kind", .oneOf ["IEEE"]),
@@ -149,6 +150,8 @@ def Profile.spark.obs : ObsTable := [
     cls := .refused }).proved "Lowering.spark_refuses"),
   (some "fp.atan2", "rounding", ({ ObsRow.native ["spark-elem-rounding"] with
     cls := .refused }).proved "Lowering.spark_refuses"),
+  (some "fp.atan2", "round_zero_sign", ({ ObsRow.native ["spark-zero-sign"] with
+    cls := .refused }).proved "Lowering.spark_refuses"),
   (some "fp.pow", "rounding", ({ ObsRow.native ["spark-elem-rounding"] with
     cls := .refused }).proved "Lowering.spark_refuses"),
   -- `round` emits `+0.0` through a decimal; `ceil` is a `BIGINT`, which the
@@ -218,9 +221,9 @@ def Profile.spark.obs : ObsTable := [
     note := "Welford's update with Chan's merge meets StatProps on finite values (FloatBounds.StdModel.core_var_chan); a NaN among the values gives NaN, one NaN included (spark-var-pop-one-nan), so the written plan carries no NaN guard; an infinity raises first (#257)." }).proved
     "FloatBounds.StdModel.core_var_chan"),
   -- `lo + (hi - lo) · w`, as Polars's: NaN with a `-∞` lower neighbour, `+∞` where `hi - lo` overflows (spark-quantile).
-  (none, "quantile_interp", ({ ObsRow.native ["spark-quantile"] with
-    cls := .refused
-    note := "`lo + (hi - lo) · w` (`LINEAR_DIFF`, spark-quantile) gives NaN with a `-∞` lower neighbour and `+∞` where `hi - lo` overflows, where the reference's value lies between the neighbours: refused under the reference. The neighbours are those of the engine's double position, `⌊(n − 1)·q⌋` and `⌈(n − 1)·q⌉` in doubles (`contNeighboursD`, spark-quantile)." }).tracking 2544),
+  (none, "quantile_interp", ({ ObsRow.shimmed "quantile_guard" ["spark-quantile"] with
+    note := "The writer takes the exact neighbours of `(n − 1)·q` from the sorted values (the decimal `q` read exactly, `contNeighbours`) and writes `lo + (hi − lo) · w` as Spark's own `LINEAR_DIFF` (spark-quantile), kept between the neighbours, which its rounding may leave by an ulp; a NaN at a `-∞` lower neighbour is written as `-∞` and a `+∞` below a finite upper neighbour (the difference overflowed) as the lower neighbour, all between the neighbours whatever the engine computes (`Shim.quant_diff_guard`; `quant_diff_nan_of` and `quant_diff_posInf_of` show these are the only sources of the two values); `-∞` beside `+∞` raises, as the reference does (#561)." }).proved
+    "Shim.quant_diff_guard"),
   (none, "decimal_rescale", (ObsRow.native ["spark-decimal-arith"]).tracking 2544),
   -- A double to a decimal: the native cast rounds the shortest decimal text
   -- (spark-double-to-decimal), so the writer rounds the double product half away
@@ -255,7 +258,8 @@ def Profile.spark.reruns : RerunTable := [
 def Profile.spark.shimCosts : List (String × ShimCost) :=
   [("int_sum_decimal", .expression), ("int_avg_decimal", .expression),
    ("null_order", .argument), ("sort on the keys", .sort), ("decimal_negate_sub", .expression),
-   ("decimal_cast", .expression), ("agg_nulls", .expression), ("collect_nulls_empty", .expression)]
+   ("decimal_cast", .expression), ("quantile_guard", .sort), ("agg_nulls", .expression),
+   ("collect_nulls_empty", .expression)]
 
 theorem Profile.spark_leB : Profile.spark.table.leB Profile.core.table = true := by
   decide +kernel

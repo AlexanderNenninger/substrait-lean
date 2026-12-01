@@ -15,6 +15,7 @@ import Sverify.Engines.NoDouble
 import Sverify.Engines.OpenSums
 import Sverify.Engines.ProfileReport
 import Sverify.Engines.ProfileReportCases
+import Sverify.Engines.ProfileReportAssumed
 import Sverify.Engines.RelShims
 import Sverify.Engines.AggShims
 import Sverify.Engines.AggShims.Empty

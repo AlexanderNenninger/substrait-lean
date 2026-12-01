@@ -210,7 +210,7 @@ def bench_notebooks(cache: Path) -> dict[str, dict[str, Run]]:
     out: dict[str, dict[str, Run]] = {}
     env = {**os.environ, "SVERIFY_CACHE_DIR": str(cache / "notebooks")}
     env.pop("PYTHONDONTWRITEBYTECODE", None)
-    for nb in sorted((ROOT / "notebooks").glob("[0-9]*.py")):
+    for nb in sorted((ROOT / "docs" / "notebooks").glob("[0-9]*.py")):
         if '"sverify-dbt"' in nb.read_text():
             continue  # needs dbt, which this environment lacks: the `dbt` job runs it
         runs = {}

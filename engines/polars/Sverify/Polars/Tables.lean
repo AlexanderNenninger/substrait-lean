@@ -50,6 +50,9 @@ def Profile.polars.table : ProfileTable where
     -- in memory and streaming (polars-join-float-keys, ruling 309 K1).
     (some "rel.keys", "zero_sign", .oneOf ["ONE_ZERO"]),
     (none, "round_zero_sign", .oneOf ["IEEE"]),
+    -- `atan2(-0.0, 1)` is `-0.0`, the reference's member, and an underflow keeps its sign
+    -- (polars-atan2, rulings 317, 318).
+    (some "fp.atan2", "round_zero_sign", .oneOf ["ANY"]),
     -- C's `pow`: `power(1, ±∞)` is 1 (D40).
     (none, "pow_one_inf", .oneOf ["ONE"]),
     (none, "nan_kind", .oneOf ["IEEE"]),
@@ -196,10 +199,10 @@ def Profile.polars.obs : ObsTable := [
   -- result a NaN where `lo` is `-∞` and `+∞` where `hi - lo` overflows
   -- (polars-quantile), values the reference does not allow at `BETWEEN`;
   -- DuckDB's `lo · (1 - w) + hi · w` has neither.
-  (none, "quantile_interp", ({ ObsRow.native ["polars-quantile"] with
+  (none, "quantile_interp", ({ ObsRow.shimmed "quantile_guard" ["polars-quantile"] with
     engine := some "in-memory"
-    cls := .refused
-    note := "`lo + (hi - lo) · w` (`LINEAR_DIFF`, polars-quantile) gives NaN with a `-∞` lower neighbour and `+∞` where `hi - lo` overflows, where the reference's value lies between the neighbours: refused under the reference. The neighbours are those of the engine's double position, `⌊(n − 1)·q⌋` and `⌈(n − 1)·q⌉` in doubles (`contNeighboursD`, polars-quantile)." }).tracking 2544),
+    note := "The writer takes the exact neighbours of `(n − 1)·q` from the sorted values (the decimal `q` read exactly, `contNeighbours`) and writes `lo + (hi − lo) · w` as Polars's own `LINEAR_DIFF` (polars-quantile), kept between the neighbours, which its rounding may leave by an ulp; a NaN at a `-∞` lower neighbour is written as `-∞` and a `+∞` below a finite upper neighbour (the difference overflowed) as the lower neighbour, all between the neighbours whatever the engine computes (`Shim.quant_diff_guard`; `quant_diff_nan_of` and `quant_diff_posInf_of` show these are the only sources of the two values); `-∞` beside `+∞` raises, as the reference does (#561)." }).proved
+    "Shim.quant_diff_guard"),
   -- `max` is NaN where the group holds one; `min`, which skips NaN, agrees
   -- with NaN as the greatest double (`Polars.min_ignore_nan`).
   (some "agg.order", "nan_order", ({ ObsRow.shimmed "max_nan_greatest" ["polars-min-max-nan"] with
@@ -329,7 +332,7 @@ def Profile.polars.shimCosts : List (String × ShimCost) :=
    ("substring from the slice", .expression),
    ("decimal_round_half_away", .expression), ("decimal_div_half_away", .expression),
    ("max_nan_greatest", .expression), ("nan_through", .expression), ("agg_nulls", .expression),
-   ("sort on the keys", .sort)]
+   ("sort on the keys", .sort), ("quantile_guard", .sort)]
 
 theorem Profile.polars_leB : Profile.polars.table.leB Profile.core.table = true := by
   decide +kernel

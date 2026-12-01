@@ -351,11 +351,14 @@ theorem LiftLemmas.ofInt_eq_zero (i : Int) : (FloatCode.ofInt i = 0) = (i = 0) :
     if hi : i = 0 then exact hi else exact absurd h (FloatCode.ofInt_ne_zero hi)
   · rintro rfl; exact LiftLemmas.ofInt_zero
 
+/-- IEEE division raises where `/` does (D76): by a zero, then at `/`'s NaN case. -/
 theorem LiftLemmas.ref_fdivIeee_float (a b : Int) :
     Profile.reference.bin .fdivIeee (.float a) (.float b) =
-      if nanCase .fdivIeee a b then .error .domain else .ok (.float (FloatCode.fdiv a b)) := by
-  by_cases hn : nanCase .fdivIeee a b <;>
-    simp [Profile.reference, raiseIf, BinFn.issue, nanIssue, LiftLemmas.apply_fdivIeee_float, hn, Issue.isError]
+      if FloatCode.canon b = 0 then .error .divByZero
+      else if nanCase .fdiv a b then .error .domain else .ok (.float (FloatCode.fdiv a b)) := by
+  by_cases hz : FloatCode.canon b = 0 <;> by_cases hn : nanCase .fdiv a b <;>
+    simp [Profile.reference, raiseIf, BinFn.issue, nanIssue, LiftLemmas.apply_fdivIeee_float, hz, hn,
+      Issue.isError]
 
 theorem LiftLemmas.ref_fdivIeee_null_l (y : Value) : Profile.reference.bin .fdivIeee .null y = .ok .null := by
   cases y <;> rfl

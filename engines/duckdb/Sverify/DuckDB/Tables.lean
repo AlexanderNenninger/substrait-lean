@@ -59,6 +59,9 @@ def Profile.duckdb.table (s : DuckDBSettings) : ProfileTable where
     (none, "float_overflow", .oneOf ["INFINITY"]),
     (none, "zero_sign", .oneOf ["ONE_ZERO"]),
     (none, "round_zero_sign", .oneOf ["IEEE"]),
+    -- `atan2(-0.0, 1)` is `-0.0`, the reference's member, and an underflow keeps its sign
+    -- (duckdb-R15-atan2, rulings 317, 318).
+    (some "fp.atan2", "round_zero_sign", .oneOf ["ANY"]),
     -- C's `pow`: `power(1, ±∞)` is 1 (D40).
     (none, "pow_one_inf", .oneOf ["ONE"]),
     (none, "nan_kind", .oneOf ["IEEE"]),
@@ -206,10 +209,10 @@ def Profile.duckdb.obs : ObsTable := [
     rerunEvidence := .probed ["duckdb-mode-ties", "duckdb-exec-row-order"] }).tracking 1985),
   -- `round(x, d)` is 2.0.0's `round(x · 10^d) / 10^d`. At 2.0.1 and `1 ≤ d ≤ 22` the
   -- exact product decides a midpoint (duckdb-round-digits-3, #2825), which the profile
-  -- does not state yet: the writer writes the formula there, and `semantics="duckdb"`
-  -- refuses those digits (`sverify.sql.lowering.ROUND_MIDPOINT_DIGITS`).
+  -- does not state yet: the writer writes the formula there (a rendering,
+  -- `Lowering.duckdbRenderings`), and `semantics="duckdb"` refuses those digits.
   (some "fp.round", "rounding", ({ ObsRow.native ["duckdb-R15-round", "duckdb-round-digits-3"] with
-    note := "round(x, d) holds at 2.0.0 only: at 2.0.1 and 1 <= d <= 22 the exact product decides a midpoint (duckdb-round-digits-3). The writer writes round(x * 10^d) / 10^d there, a step trusted, not proved (docs/trusted-base.md), and semantics='duckdb' refuses those digits (#2825)." }).proved "Lowering.duckdb_exact"),
+    note := "round(x, d) holds at 2.0.0 only: at 2.0.1 and 1 <= d <= 22 the exact product decides a midpoint (duckdb-round-digits-3). The writer writes round(x * 10^d) / 10^d there, a rendering tested against the reference (Lowering.duckdbRenderings, docs/trusted-base.md), and semantics='duckdb' refuses those digits (#2825)." }).proved "Lowering.duckdb_exact"),
   -- A double or decimal to integer cast: DuckDB's `CAST` rounds, so the
   -- lowering writes `trunc` first (duckdb-R9, ruling 273).
   (some "cast.num", "float_to_int", (ObsRow.shimmed "trunc before the cast" ["duckdb-R9"]).proved
@@ -271,16 +274,6 @@ def Profile.duckdb.reruns : RerunTable := [
   rerunExactOn (some "fp.log") "on_log_zero" ["duckdb-R15-math-domain"],
   rerunExactOn (some "str.ascii") "non_ascii_text" ["duckdb-ascii"],
   rerunExactOn (some "str.sub") "substring_range" ["duckdb-substring-range"]]
-
--- While 2.0.1 is probed, the `fp.round` row names its `round(x, d)` at 1 to 22 digits,
--- which the profile does not state (duckdb-round-digits-3, #2825), and the writer's
--- `ROUND_MIDPOINT_DIGITS` keeps the native call from those digits.
-#guard !((Profile.duckdb.table {}).alsoProbed.contains "2.0.1") ||
-  match Profile.duckdb.obs.row? "fp.round" "rounding" with
-  | some r => match r.evidence with
-    | .proved _ facts => facts.contains "duckdb-round-digits-3"
-    | _ => false
-  | none => false
 
 -- No decimal row is proved: `Profile.duckdb` states decimals as the printer
 -- writes them, not DuckDB's own functions (ruling 185, #1985).

@@ -46,12 +46,12 @@ def test_every_disagreement_is_a_listed_finding(ledger) -> None:
 
 def test_every_finding_names_its_record(ledger) -> None:
     """A finding is the validator's or the spec's (an `ST-n` record of
-    `upstream/bugs/`) or sverify's (an issue of the fix)."""
+    `docs/upstream/bugs/`) or sverify's (an issue of the fix)."""
     for f, e in ledger["findings"].items():
         record = e["record"]
         assert record, f"finding without a record: {f}"
         if m := re.fullmatch(r"ST-\d+", record):
-            assert (ROOT / "upstream" / "bugs" / f"{m[0]}.json").exists(), record
+            assert (ROOT / "docs" / "upstream" / "bugs" / f"{m[0]}.json").exists(), record
         else:
             assert re.fullmatch(r"#\d+", record), record
 

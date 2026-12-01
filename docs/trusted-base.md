@@ -95,11 +95,18 @@ differential test runs it on the engine against the reference over the
 function's edge classes. The lowering coverage labels these entries `rendered`
 (`Lowering.duckdbRenderings`, `Lowering.polarsRenderings`,
 `Lowering.sparkRenderings`), and each one's fact describes the rendering as
-written (#2824).
+written (#2824). A rendering of a family names the values it covers: DuckDB's
+`round(x, d)` at 1 to 22 digits is `round(x · 10^d) / 10^d`, the formula Spark's
+writer writes at every `d`, since DuckDB 2.0.1's own call lets the exact product
+decide a midpoint there; elsewhere the entry is DuckDB's own call. Its step to
+`FloatCode.roundTo`, native `Float` arithmetic, is tested, not proved, and
+`verify` under `semantics="duckdb"` refuses those digits, whatever the frontend
+(`contracts._refuse_round_digits`).
 
 | Engine | Model function | Writer hook | Fact | Test |
 |---|---|---|---|---|
 | DuckDB | `BinFn.ddiv` | `decimal_div` | [duckdb-decimal-div-rendering](../engines/duckdb/facts/duckdb-decimal-div-rendering.json) | `engines/duckdb/tests/test_duckdb_decimal_div.py` |
+| DuckDB | `UnFn.froundTo` | `float_round_to` | [duckdb-round-digits-3](../engines/duckdb/facts/duckdb-round-digits-3.json) | `python/tests/test_round_midpoints.py`, at 1 to 22 digits |
 | Polars | `BinFn.greatest` | `pick` | [polars-min-max-nan](../engines/polars/facts/polars-min-max-nan.json) | `engines/polars/tests/test_polars_renderings.py` |
 | Polars | `BinFn.least` | `pick` | [polars-min-max-nan](../engines/polars/facts/polars-min-max-nan.json) | the same |
 | Polars | `BinFn.ipow` | `_ipow` | [polars-int-pow-exponent](../engines/polars/facts/polars-int-pow-exponent.json) | the same |
@@ -171,7 +178,7 @@ place, and what retires it.
 | Python glue | `routes.verified`, `routes.not_verified`, `cli/_discover.py`, `substrait_export._refuse_unverified`; sverify-dbt's per-test status (`dbt/src/sverify_dbt/check.py`) | `python/src/sverify/`, `dbt/src/sverify_dbt/` | The reads after the decision: a run, a discovered transform's status and an export call `Report`'s functions. A dbt test is proved when its own condition is `portable` and it needs no source test, whether or not the model may raise, since dbt runs the model | |
 | Python glue | `Lenses.reads_members`, `routes.reproducibility` | `python/src/sverify/observation.py`, `python/src/sverify/routes.py` | The step from an observation to a level of determinism (D48): an observation that reads one zero and one NaN (`zeros="canon"`, `floats="plan"` or a tolerance) is met by `Report.deterministic`, the class level (`check_class_determined_sound`, and `check_class_determined_determined` for `Rel.DeterminedUpTo` at `Obs.classes`); one that reads the members asks for the exact level (`check_deterministic_sound`, `check_deterministic_determined`). The bridge from `Row.canon` to `Relation.Equiv` is proved (`Relation.Equiv_classes_of_canon_perm`); what stays trusted is that the kinds the Python side passes read every column that may hold a double as a double (`Relation.DoublesKinded`) | `Rel.kinds_sound` (`core/Sverify/Core/Kinds.lean`) gives a result's kinds; the lemma that they meet `DoublesKinded`, and `data.HasKinds` beside `DataMeets`, are P1c (#1285) |
 | Python glue | `Report.check_inputs`, `Report._unchecked_requires` | `python/src/sverify/report.py` | On Polars (and Spark) a guard-free plan runs without its per-row guards, and on DuckDB the expressions the checker marked run without theirs, the check against `±∞` included (`Rel.duckdb_marks`, ruling 223); both rest on `check_inputs` deciding the theorem's `hpre` on the data the run reads: each `requires` is checked on the run's engine, a report read back with `Report.from_substrait` carries its preconditions as plans (`PlannedCondition`), and a run refuses a report with a precondition it holds no check for | A theorem that ties the checks to `hpre` |
-| Python glue | `Dialect.float_round_to`, `ROUND_MIDPOINT_DIGITS`, `contracts._refuse_round_digits` | `python/src/sverify/sql/core/_base.py`, `python/src/sverify/sql/lowering.py`, `engines/duckdb/src/sverify_duckdb/dialect.py`, `python/src/sverify/contracts.py` | `round(x, d)` of a double at 1 to 22 digits on DuckDB. The writer writes `round(x · 10^d) / 10^d` through `float_round`, the formula Spark's writer writes at every `d`, in place of the lowering's proved entry, DuckDB's own `round(x, d)`: DuckDB 2.0.1 lets the exact product decide a midpoint there ([duckdb-round-digits-3](../engines/duckdb/facts/duckdb-round-digits-3.json)), where `Profile.duckdb` states 2.0.0's formula. The step from the written formula to `FloatCode.roundTo` is trusted, since `roundTo` is native `Float` arithmetic. `verify` under `semantics="duckdb"` refuses those digits, whatever the frontend | A profile statement of 2.0.1's `round(x, d)` and an entry proved against it ([issue #2825](https://github.com/AlexanderNenninger/substrait-lean/issues/2825)) |
+| Python glue | `SparkDialect.quantile` and Polars's `qcont` (`Measure.neighbours`, `Measure.result`) | `engines/spark/src/sverify_spark/dialect.py`, `engines/polars/src/sverify_polars/engine.py` | The `quantile_guard` shim of `quantile_interp` on Spark and Polars, an aggregate compensation written in Python: the writers take the neighbours of the exact position `(n − 1)·q` from the group's sorted values (`contNeighbours`) and write `quantDiffCorrect` of `lo + (hi − lo)·w`. `Shim.quant_diff_guard` proves the corrected value lies between the neighbours (`contAllowedOf`); that the writers compute these neighbours and this correction is trusted | Its `Rel.aggShims` form with an `AllowedI` lemma ([#2824](https://github.com/AlexanderNenninger/substrait-lean/issues/2824), R1) |
 | frontends | The Ibis producer, the SQLGlot lift, the request builder | `python/src/sverify/ibis_substrait/`, `python/src/sverify/sql_lift/`, `python/src/sverify/contracts.py` | That the plan is the one the user meant | |
 | engine facts | `docs`, `source`, `probe`, `fuzz`, `proof` | `engines/<engine>/facts/` | What an engine computes, by provenance: its documentation, its source, a probe, a fuzzer, a proof (`engine-fact` skill) | Each fact's evidence |
 | size hypothesis | `Rel.Small`, `Text.sizeCap` | `analysis/Sverify/Analysis/Contracts/Sound.lean`, `core/Sverify/Core/Text.lean` | Fewer than 2⁶² rows a window reads, strings under 2³² characters ([the size hypothesis](reference-semantics.md#overrides)) | |
@@ -241,7 +248,7 @@ Sverify's words claim no more than these theorems give
   compared with Spark 4.3's own on a local session
   (`engines/spark/tests/test_sql_lift_spark.py`), and the replay of Spark's
   golden files ([#2615](https://github.com/AlexanderNenninger/substrait-lean/issues/2615))
-  is their outside evidence, as oracle A is DuckDB's.
+  is their outside evidence, as the DuckDB replay is DuckDB's.
 - `Report.output` is Ibis's schema, and integer widths live in the parser.
 - A generated lift or lowering entry proves that its template agrees with
   the engine's model (`DuckFn.eval .duckdb f`, the profiles), written from the
@@ -402,7 +409,7 @@ Sverify's words claim no more than these theorems give
   filter, a hash join's key), and the facts record what each engine does
   ([duckdb-exec-filter-pushdown](../engines/duckdb/facts/duckdb-exec-filter-pushdown.json),
   [polars-raising-constant](../engines/polars/facts/polars-raising-constant.json),
-  and [DD-7](../upstream/bugs/DD-7.json) at DuckDB 2.0.0; `Safety.lean`'s header).
+  and [DD-7](upstream/bugs/DD-7.json) at DuckDB 2.0.0; `Safety.lean`'s header).
 - Doubles. Lean's `Float` is an opaque `extern` to C `double`, trusted to be
   IEEE binary64 where the model still calls it: `pow`, `log` and the other
   libm functions. The conversions between integers, decimals
@@ -432,7 +439,7 @@ Sverify's words claim no more than these theorems give
   `Profile.spark` and `Spark.*` (`Spark/Profile.lean`, `Spark/Shims.lean`), and
   the shared shims' models `Shim.*` for each engine that writes them (`Shims.lean`),
   each from the engine's characterization facts
-  (`engines/<engine>/facts/`, [how they are judged](../characterization/README.md)).
+  (`engines/<engine>/facts/`, [how they are judged](../engines/README.md)).
   DuckDB's own tests are replayed and fuzzed against the model; the profiles
   are tested on the engines and trusted.
 - Where a profile keeps the reference's value though the engine computes

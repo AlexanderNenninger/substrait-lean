@@ -1,0 +1,62 @@
+{
+  "id": "IB-1",
+  "project": "ibis",
+  "version": "12.0.0",
+  "status": "duplicate",
+  "status_note": "Covered by [ibis-project/ibis#12219](https://github.com/ibis-project/ibis/issues/12219) (open, filed 2026-11-14), with fix PR [#12220](https://github.com/ibis-project/ibis/pull/12220) (open). Reproduces on Ibis 12.0.0 and main with pandas 3.1.2; a comment could add that every user `execute()` warns.",
+  "title": "Every `execute()` warns: Ibis reads pandas's deprecated `future.infer_string`",
+  "summary": "Ibis reads the deprecated `pd.options.future.infer_string` in `PandasType.from_ibis` (`ibis/formats/pandas.py:60`), so every `execute()` warns `Pandas4Warning: The 'future.infer_string' option is deprecated` under pandas 3.1, also for a scalar with no string in it.",
+  "repro": "`python -W error::DeprecationWarning -c \"import ibis; ibis.literal(1).execute()\"` raises `Pandas4Warning`.",
+  "handling": "The checks on data fetch their counts through Arrow (`_count` in `conditions.py`: `to_pyarrow().as_py()`), so users see no warning ([#479](https://github.com/AlexanderNenninger/substrait-lean/issues/479)). The tests still ignore the message (`filterwarnings` in `python/pyproject.toml`).",
+  "found_by": "#479",
+  "issues": [
+    479
+  ],
+  "files": [
+    "python/src/sverify/conditions.py",
+    "python/pyproject.toml"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-04",
+      "against": {
+        "ibis-framework": "12.0.0",
+        "pandas": "3.1.0"
+      },
+      "note": "confirmed in 429157a (#479)"
+    },
+    {
+      "checked_at": "2026-11-04",
+      "against": {
+        "ibis-framework": "12.0.0",
+        "ibis main": "main f73d329",
+        "pandas": "3.1.1",
+        "duckdb": "1.5.6"
+      },
+      "note": "also pandas 3.1.0"
+    },
+    {
+      "checked_at": "2026-11-07",
+      "against": {
+        "ibis-framework": "12.0.0",
+        "ibis main": "6d40f963",
+        "duckdb": "2.0.0",
+        "pandas": "3.1.1"
+      },
+      "note": "triage: repro run on 12.0.0; main read; ibis-project/ibis searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "ibis-framework": "12.0.0",
+        "ibis main": "6d40f963",
+        "pandas": "3.1.2"
+      },
+      "note": "Reproduces on 12.0.0 and main with pandas 3.1.2. Covered by ibis-project/ibis#12219 (open, filed 2026-11-14) and its fix PR #12220 (open)."
+    }
+  ],
+  "upstream": [
+    "https://github.com/ibis-project/ibis/issues/12219",
+    "https://github.com/ibis-project/ibis/pull/12220"
+  ]
+}

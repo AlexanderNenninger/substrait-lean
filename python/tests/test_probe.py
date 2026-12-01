@@ -40,17 +40,18 @@ def test_integer_addition_raises_on_overflow():
 
 
 def test_double_division_is_ieee_but_for_nan():
-    # Under DuckDB's defaults, `/` by zero is IEEE; only the NaNs it creates,
-    # `±inf / ±inf` and `0 / 0`, NaN in DuckDB and a domain error in the
-    # reference (D39 under D37), differ.
+    # DuckDB's `/` of doubles is IEEE's: `±inf` by a zero and NaN at `±inf / ±inf` and
+    # `0 / 0`. The reference raises at both: a zero divisor (D76) and a NaN (D37).
     r = _verdict("{0} / {1}", ("float64", "float64"))
     assert r["matching"] == []
     ieee = r["candidates"]["IEEE"]
-    assert ieee["differ"] == 5
-    assert all(
-        ("inf" in e["row"] or e["row"] == "[0.0, 0.0]") and "nan" in e["duckdb"]
-        for e in ieee["examples"]
-    )
+    assert ieee["differ"] == 15
+
+    def by_zero_or_infinities(row: str) -> bool:
+        x, y = row.strip("[]").split(", ")
+        return y in ("0.0", "-0.0") or ("inf" in x and "inf" in y)
+
+    assert all(by_zero_or_infinities(e["row"]) for e in ieee["examples"])
 
 
 # The Wheels workflow runs these tests from `python/tests` alone: there the

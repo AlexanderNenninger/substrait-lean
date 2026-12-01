@@ -29,7 +29,7 @@ def Profile.sparkExtras : List (Functions.Ctor × String) :=
     [(.bin .fadd, "nan_creation"), (.bin .fsub, "nan_creation"), (.bin .fmul, "nan_creation"),
      (.bin .fdiv, "nan_creation"), (.bin .fmod, "nan_creation"), (.bin .fpow, "on_domain_error"),
      (.bin .fpow, "pow_one_inf"), (.un .ffloor, "float_to_int"), (.un .fceil, "float_to_int"),
-     (.bin .fatan2, "on_domain_error"), (.bin .fatan2, "zero_sign"),
+     (.bin .fatan2, "on_domain_error"), (.bin .fatan2, "round_zero_sign"),
      (.bin (.bit .shl), "shift_range"), (.bin (.bit .shr), "shift_range"),
      (.bin .dateAdd, "date_range"), (.un (.ftod 0), "decimal_rescale")]
 
@@ -102,15 +102,13 @@ theorem Profile.spark_withinOk : Profile.spark.WithinOk Profile.spark.table := b
         · cases hs
       case h_6 a b =>
         split at hs
-        · cases hs; cases h
-        · split at hs
-          · rename_i _ hn
-            -- `∞ / ∞`: IEEE division's own NaN.
-            have : nanCase .fdivIeee a b = true := by
-              simp only [nanCase, Bool.or_eq_true] at hn ⊢; exact .inl hn
-            cases hs; cases h
-            exact .inl (by simp only [BinFn.apply, fdiv_of_nanCase_ieee this])
-          · cases hs
+        · rename_i hn
+          -- `∞ / ∞`: IEEE division's own NaN.
+          have : nanCase .fdivIeee a b = true := by
+            simpa only [nanCase] using hn
+          cases hs; cases h
+          exact .inl (by simp only [BinFn.apply, fdiv_of_nanCase_ieee this])
+        · cases hs
       case h_7 a b =>
         simp only [sparkPow] at hs
         split at hs
@@ -131,11 +129,11 @@ theorem Profile.spark_withinOk : Profile.spark.WithinOk Profile.spark.table := b
           exact .inr (dom (by simp [BinFn.issue, domainIssue, atan2?, hz.1, hz.2]) (extraAt_of_all Profile.spark_extras (by decide)))
         · split at hs
           · rename_i hz
-            rcases hz with hz | hz | hz
-            · refine .inr (callExtra_of_at (o := "zero_sign") (extraAt_of_all Profile.spark_extras (by decide)) ?_)
-              subst hz; simp [optionScope, Functions.Ctor.valueBlind, Value.anyZero, Value.hasZero, FloatCode.isZeroCode]
-            · refine .inr (callExtra_of_at (o := "zero_sign") (extraAt_of_all Profile.spark_extras (by decide)) ?_)
-              subst hz; simp [optionScope, Functions.Ctor.valueBlind, Value.anyZero, Value.hasZero, FloatCode.isZeroCode]
+            rcases hz with hz | hz
+            · -- A zero `y`: `+0.0` where the reference gives `-0.0` (`round_zero_sign`).
+              refine .inr (callExtra_of_at (o := "round_zero_sign")
+                (extraAt_of_all Profile.spark_extras (by decide)) ?_)
+              subst hz; simp [optionScope, FloatCode.isZeroCode]
             · exact .inr (dom (by simp [BinFn.issue, domainIssue, atan2?, hz.1, Int.le_of_lt hz.2])
                 (extraAt_of_all Profile.spark_extras (by decide)))
           · cases hs
@@ -380,17 +378,22 @@ def Spark.zeroReaders [Boxes.Ambient] : List (String × Nat) :=
       (Spark.refBin f y (.float FloatCode.negZero))
   un.map (reprStr ·, 0) ++ left.map (reprStr ·, 0) ++ right.map (reprStr ·, 1)
 
--- The one reader: IEEE division's divisor, until the ruling on IEEE division by a zero
--- (D76's second part, pending). `atan2` of a zero and `x ≤ 0` raises (D76), and `power`'s
--- zero base to a negative exponent is `±∞` from finite operands, an issue
--- (`BinFn.infIssue`). A `-0.0` that Spark gives as `+0.0` reaching the divisor gives the
--- result for the member picked, within the class (D47 rule 1, as amended).
+-- No reader under the reference: where a zero's member would decide, it raises (D76).
+-- `atan2` of a zero and `x ≤ 0` is a domain error, IEEE division by a zero a division by
+-- zero (U-2026-11-29-d76-division-nonzero), and `power`'s zero base to a negative exponent
+-- `±∞` from finite operands, an issue (`BinFn.infIssue`).
 #guard letI := Boxes.Ambient.none
-  Spark.zeroReaders == [("Substrait.BinFn.fdivIeee", 1)]
+  Spark.zeroReaders == []
 #guard letI := Boxes.Ambient.none
   (Profile.reference.bin .fatan2 (.float 0) (.float FloatCode.negZero) matches .error .domain) &&
     (Profile.reference.bin .fatan2 (.float 0) (.float 0) matches .error .domain) &&
     (Profile.reference.bin .fatan2 (.float FloatCode.negZero) (.float FloatCode.negOne) matches .error .domain) &&
-    (Profile.reference.bin .fatan2 (.float 0) (.float FloatCode.negInf) matches .error .domain)
+    (Profile.reference.bin .fatan2 (.float 0) (.float FloatCode.negInf) matches .error .domain) &&
+    (Profile.reference.bin .fdivIeee (.float FloatCode.one) (.float FloatCode.negZero) matches .error .divByZero) &&
+    (Profile.reference.bin .fdivIeee (.float FloatCode.one) (.float 0) matches .error .divByZero) &&
+    -- `atan2(-0.0, 1)` is IEEE's `-0.0` (ruling 316), where Spark gives `+0.0`.
+    (match Profile.reference.bin .fatan2 (.float FloatCode.negZero) (.float FloatCode.one) with
+      | .ok (.float c) => c == FloatCode.negZero
+      | _ => false)
 
 end Substrait

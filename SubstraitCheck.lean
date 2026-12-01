@@ -1,5 +1,5 @@
 import SubstraitLean
-import Sverify.Engines.ProfileReportCases
+import Sverify.Engines.ProfileReportAssumed
 
 /-!
 `substrait-check`: Sverify's Lean checker. `substrait-check plan.json` parses
@@ -354,8 +354,8 @@ open Lean (Json toJson) in
 `u` where every option the transformation reads that `u` moves off the
 reference has a basis (`Rel.allowed_of_basis`, `contract_sound_profile`). Each
 option says its basis: `unreached: issue` (the issue analysis reports none),
-`no double`, `non-empty`, or `null` where none applies, which unproves them. An
-option `AllowedP` does not model is never absorbed (`ProfileTable.unmodelled`). -/
+`no double`, `non-empty`, `no list`, or `null` where none applies, which
+unproves them. An option `AllowedP` does not model is never absorbed (`ProfileTable.unmodelled`). -/
 def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String)
     (report : Json) : Json := Id.run do
   let some p := R.transform | return Json.null
@@ -365,7 +365,13 @@ def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String
   let reads := T.reads.eraseDups.filter fun q => !u.leAtB Profile.reference.table q
   -- An option `AllowedI` does not read the table at says nothing of the engine, so it
   -- is never absorbed (ruling 289 N2): it fails closed.
-  let basis (g : String) (o : String) : Option String := a.readBasis u g o
+  let ok0 := reads.all fun (g, o, _) => (a.readBasis u g o).isSome
+  -- Ruling 341: where the reference's verdict rests on assumed issues alone, which
+  -- the job checks on the data (PROVED_WITH_CHECKS), the assumed absorber may leave
+  -- the issue options unreached (`contract_sound_profile_assumed`).
+  let assumed := !ok0 && R.assumedChecked R.kenv &&
+    T.assumedAbsorbs R.cat R.kenv.cols R.kenv.facts (R.kenv.windows R.cat) R.kenv.keys os
+  let basis (g : String) (o : String) : Option String := a.readBasisAssumed u assumed g o
   let ok := reads.all fun (g, o, _) => (basis g o).isSome
   -- An option whose scope is every call, which the table opens (ruling 295 W), is any
   -- value at the group's every call: never absorbed, and labelled (ruling 315 P3).
@@ -382,8 +388,10 @@ def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String
           (toJson ((x.getObjValAs? Bool "proved").toOption.getD false && ok && also)))
     | .error _ => Json.arr #[]
   -- Postconditions: `contract_sound_profile`; keys: `keys_sound_profile`, which needs
-  -- every allowed result to be one of an order (`Rel.closedB`).
-  return Json.mkObj [("profile", toJson name), ("ok", toJson ok), ("ensures", mark "ensures" true),
+  -- every allowed result to be one of an order (`Rel.closedB`). With the assumed
+  -- absorber, their siblings, on data that passes the assumed checks.
+  return Json.mkObj [("profile", toJson name), ("ok", toJson ok),
+    ("with_checks", toJson (ok && !ok0)), ("ensures", mark "ensures" true),
     ("keys", mark "keys" T.closedB), ("options", Json.arr rows.toArray)]
 
 open Lean (Json toJson) in
@@ -802,7 +810,10 @@ def commands (entries : List EngineEntry) : List (Flag (Unit → IO UInt32)) :=
      "the DuckDB lowering's templates, Polars's under \"polars\" and Spark's under \"spark\", as JSON (#241, #271)" fun _ =>
      (((Lowering.duckdbTableJson.setObjVal! "polars" Lowering.polarsTableJson).setObjVal! "spark"
        Lowering.sparkTableJson).setObjVal! "polars_asks" Lowering.polarsAsksJson
-       |>.setObjVal! "polars_round_digits" (Lean.toJson Polars.roundDigitsMax)).compress ++ "\n",
+       |>.setObjVal! "polars_round_digits" (Lean.toJson Polars.roundDigitsMax)
+       |>.setObjVal! "duckdb_renderings" (Rendering.json Lowering.duckdbRenderings)
+       |>.setObjVal! "polars_renderings" (Rendering.json Lowering.polarsRenderings)
+       |>.setObjVal! "spark_renderings" (Rendering.json Lowering.sparkRenderings)).compress ++ "\n",
    prints "--lowering-cache" .tables "a new LoweringCache.lean from this build's coverage (#242)"
      fun _ => loweringCacheSource,
    prints "--lift-table" .tables "what each DuckDB and Spark SQL function lifts to, as JSON (#268, #866)"

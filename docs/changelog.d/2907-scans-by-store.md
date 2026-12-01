@@ -1,0 +1,3 @@
+### A pipeline holds a Delta or Iceberg version as files only where its engine reads them
+
+Whether a pipeline holds a Delta or Iceberg source as its version's files, or keeps a copy of the rows, now depends on whether the engine its views run on can read those files. Before, it depended on the connection's engine. A Spark session that doesn't share the driver's filesystem (Spark Connect, a cluster) now gets the stored copy instead of files it refuses, and the report says why. A pipeline built with `engine="spark"` on a local session keeps no copy ([#2907](https://github.com/AlexanderNenninger/substrait-lean/issues/2907)).

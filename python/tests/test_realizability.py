@@ -137,18 +137,18 @@ def test_every_row_names_real_facts(table):
 
 def test_shim_counts(table):
     """D9's measure: the shims per engine. A new one is a deliberate edit:
-    Spark's `decimal_cast`, the writer's double to decimal (ruling 278); Polars's and
+    Spark's `decimal_cast`, the writer's double to decimal (ruling 278);
+    Polars's and Spark's `quantile_guard`, the continuous quantile (#2540);
     `collect_nulls_empty`, an `array_agg` without NULLs and NULL for no values (rulings 316,
     330), on every engine. D75 dropped
     DuckDB's and Polars's `round: 0.0 for a negative value that rounds to zero`, and
     ruling 301 Polars's `one_zero`. Ruling 329 named DuckDB's `int_avg`, the integer
     `AVG` as `SUM // COUNT`. D78 named each engine's `first` and `last` without
-    NULLs: Polars's the checker's `agg_nulls`, DuckDB's and Spark's their writers'
-    `pick`."""
+    NULLs, the checker's `agg_nulls`."""
     assert {k: len(e["shims"]) for k, e in table.items()} == {
         "duckdb": 12,
-        "polars": 15,
-        "spark": 8,
+        "polars": 16,
+        "spark": 9,
     }
 
 

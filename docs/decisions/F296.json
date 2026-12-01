@@ -1,0 +1,17 @@
+{
+  "id": "F296",
+  "date": "2026-11-29",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "The `dmul` operand bounds for Polars's guard-free decimal products come from Safety's abstract values (`ContractCheck.typeEnv` through `Rel.aeval_sound`), not from a new `Catalog.DecFits` or a change to `Value.hasKind`: step 1 is a local check for products of result precision at most 37, step 2 a decidable `dmulSafeB` over `Rel.aeval`'s environment, in `Engine.ExactOrNoRaiseSide` in place of `ExactOnB`.",
+  "issues": [
+    2643
+  ],
+  "source": "fable-ruling-296-dmul-bounds-source.md",
+  "note": "Conditions V1-V5. Two amendments: step 2 goes ahead with the types unchanged after step 1 closed 0 of 14 contracts, and neither type fix is part of #2643. Whether the typing of an integer literal in `Parse.decType?` changes is the maintainer's question and is pending; nothing changes until they answer. Corrects ruling 282's W4 wording, which should have named `typeEnv`.",
+  "amended_by": [
+    "F320",
+    "D79"
+  ]
+}

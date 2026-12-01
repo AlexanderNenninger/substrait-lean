@@ -112,7 +112,13 @@ theorem DuckFn.reference_refines_duckdb {f : DuckFn} (hr : f.refused .reference 
     (h : DuckFn.eval .reference f xs = .ok v) : DuckFn.eval .duckdb f xs = .ok v := by
   have fld := DuckDBSQL.evalP_field_of_ref
   have itof : UnFn.itof ≠ .ftoi ∧ UnFn.itof ≠ .ftoiOrNull := by decide
-  cases f <;> simp only [DuckFn.eval, DuckFn.meaning, Semantics.profile] at h ⊢
+  -- Where the precondition fails both raise (`DuckFn.excepted`, D76).
+  have hex : f.excepted xs = false := by
+    cases he : f.excepted xs
+    · rfl
+    · simp [DuckFn.eval, he] at h
+  simp only [DuckFn.eval, hex, Bool.false_eq_true, ↓reduceIte] at h ⊢
+  cases f <;> simp only [DuckFn.meaning, Semantics.profile] at h ⊢
   case divInt =>
     exact DuckDBSQL.evalP_bin_of_ref rfl
       (fun _ => DuckDBSQL.evalP_un_of_ref itof (fld 0 xs))

@@ -81,6 +81,7 @@ def test_the_profile_is_the_checkers(tables: dict) -> None:
         "sort on the keys",
         "decimal_negate_sub",
         "decimal_cast",
+        "quantile_guard",
         # `first` and `last` without NULLs, written into the plan (D78).
         "agg_nulls",
         "collect_nulls_empty",
@@ -91,6 +92,7 @@ def test_the_profile_is_the_checkers(tables: dict) -> None:
         "int_avg_decimal": "Shim.avg_trunc",
         "null_order": "Shim.null_order",
         "decimal_negate_sub": "Spark.decimal_negate_sub",
+        "quantile_guard": "Shim.quant_diff_guard",
         "collect_nulls_empty": "Rel.AllowedI.aggShims",
     }
     for name, thm in proofs.items():

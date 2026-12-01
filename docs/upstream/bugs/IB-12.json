@@ -1,0 +1,36 @@
+{
+  "id": "IB-12",
+  "project": "ibis",
+  "kind": "bug",
+  "version": "12.0.0",
+  "status": "confirmed",
+  "status_note": "Reproduces on Ibis 12.0.0, the latest release. No upstream issue found.",
+  "title": "Ibis's DuckDB type parser reads `DECIMAL(p)` with scale 3, where DuckDB means scale 0",
+  "summary": "`DuckDBType.from_string(\"DECIMAL(10)\")` gives `decimal(10, 3)`: Ibis fills in its default scale. DuckDB's `DECIMAL(p)` has scale 0 (`typeof(1::DECIMAL(10))` is `DECIMAL(10,0)`). A table's schema read from DuckDB is right; the type string is not.",
+  "repro": "```python\nimport duckdb\nfrom ibis.backends.sql.datatypes import DuckDBType\nDuckDBType.from_string('DECIMAL(10)')                    # decimal(10, 3)\nduckdb.sql('SELECT typeof(1::DECIMAL(10))').fetchall()   # [('DECIMAL(10,0)',)]\n```",
+  "handling": "The SQL lift forces scale 0 for a `DECIMAL(p)` (`sql_lift/casts.py`).",
+  "found_by": "the upstream-bug sweep of 2026-11-29: a comment in python/src/sverify/sql_lift/casts.py",
+  "files": [
+    "python/src/sverify/sql_lift/casts.py"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "ibis-framework": "12.0.0",
+        "duckdb": "2.0.1"
+      },
+      "note": "the repro above"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "ibis-framework": "12.0.0",
+        "ibis main": "6d40f963",
+        "duckdb": "2.0.1",
+        "polars": "2.2.0"
+      },
+      "note": "Reproduces on 12.0.0 and main: `decimal(10, 3)` for DuckDB's `DECIMAL(10,0)`. No duplicate."
+    }
+  ]
+}
