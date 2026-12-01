@@ -693,7 +693,7 @@ class Replay:
     ) -> tuple[dict[str, list[tuple]], Callable[[Any, Any, bool], bool]]:
         """For a query reading more than `MAX_ROWS` rows: the first rows of
         each table, `MAX_ROWS` in all, mirrored in place of the full ones,
-        and an outcome that compares with DuckDB's result on them (oracle A on
+        and an outcome that compares with DuckDB's result on them (the eval check on
         less data) rather than with the test's, which was for the full ones."""
 
         full = self.sync(tables, cap=None)
@@ -1370,8 +1370,8 @@ def write_ledger(
     counts = Counter(r["cls"] for r in results)
     sides = Counter(r["side"] for r in results if r["cls"] == "disagree")
     # Agreements where the written plan was refused: Lean's rows matched
-    # DuckDB's (oracle A), but no engine ran the plan back (oracle C).
-    oracle_a = _oracle_a_only(results)
+    # DuckDB's (the eval check), but no engine ran the plan back (the round-trip check).
+    eval_only = _eval_only(results)
     static = sum(
         1 for r in results if r["cls"] == "agree" and str(r.get("reason") or "").startswith(STATIC)
     )
@@ -1385,7 +1385,7 @@ def write_ledger(
             "license": "test/sql © Stichting DuckDB Foundation, MIT (LICENSE-duckdb)",
             "area": area,
             "summary": {c: counts.get(c, 0) for c in CLASSES},
-            "agree_oracle_a_only": oracle_a,
+            "agree_eval_only": eval_only,
             "agree_static": static or None,
             "agree_checked": checked_n or None,
             "disagree_sides": dict(sorted(sides.items())),
@@ -1408,7 +1408,7 @@ def write_ledger(
     return path
 
 
-def _oracle_a_only(results: list[dict]) -> int:
+def _eval_only(results: list[dict]) -> int:
     """The agreements no engine ran back: the writer refused the plan."""
     return sum(
         1
@@ -1445,7 +1445,7 @@ def write_summary(out: Path = REPLAY_DIR, readme: Path | None = None) -> Path:
         sides = ", ".join(f"{k} {n}" for k, n in sorted(d.items()))
         link = Path(os.path.relpath(p, readme.parent)).as_posix()
         rows.append(
-            f"| [{led['area']}]({link}) | {s['agree']} | {_oracle_a_only(led['results'])} "
+            f"| [{led['area']}]({link}) | {s['agree']} | {_eval_only(led['results'])} "
             f"| {s['disagree']} | {sides} "
             f"| {s['refused']} | {s['skipped']} | {len(led['skipped_files'])} | {top} |"
         )
@@ -1461,7 +1461,7 @@ def write_summary(out: Path = REPLAY_DIR, readme: Path | None = None) -> Path:
             f"The fuzzer's ledgers (`fuzz/*`) hold {sum(fuzz[k] for k in classes)} "
             f"generated queries: {fuzz['agree']} agree, {fuzz['disagree']} disagree.",
             "",
-            "| Area | Agree | Oracle A only | Disagree | Disagree side | Refused | Skipped "
+            "| Area | Agree | Eval only | Disagree | Disagree side | Refused | Skipped "
             "| Files skipped | Refused by |",
             "|---|---:|---:|---:|---|---:|---:|---:|---|",
             *rows,
@@ -1523,7 +1523,7 @@ def _stop_worker(conn: Connection, proc: Any) -> None:
 
 def record_time(rel: str, seconds: float) -> None:
     """Append a file's replay time to `$SVERIFY_SLT_TIMINGS`, if set: what
-    `sverify_dev.shard_durations` balances `oracle-a`'s shards by."""
+    `sverify_dev.shard_durations` balances `duckdb-replay`'s shards by."""
     if path := os.environ.get("SVERIFY_SLT_TIMINGS"):
         with open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps({"file": rel, "s": round(seconds, 3)}) + "\n")

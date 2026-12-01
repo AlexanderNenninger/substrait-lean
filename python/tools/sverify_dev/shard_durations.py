@@ -3,8 +3,8 @@
 Maintainer tooling (`sverify_dev`): not in the wheel.
 
 CI splits the `core` tests three ways and the `spark` tests two
-(`SVERIFY_SHARD`, `tests/_suite.py`), and oracle A's replay two ways
-(`--shard`, `sverify_dev.oracle`). Without a table, the tests go by a hash
+(`SVERIFY_SHARD`, `tests/_suite.py`), and the DuckDB replay two ways
+(`--shard`, `sverify_dev.duckdb_replay`). Without a table, the tests go by a hash
 of their node id and the files round-robin, which leaves shards unequal.
 This reads the durations a run records, `$SVERIFY_TEST_TIMINGS` (one line
 per test phase) and `$SVERIFY_SLT_TIMINGS` (one line per replayed file, and
@@ -29,7 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 TESTS = ROOT / "python" / "tests" / "shards.json"
 SPARK = ROOT / "python" / "tests" / "spark_shards.json"
-ORACLE = ROOT / "python" / "tools" / "sverify_dev" / "oracle_shards.json"
+DUCKDB_REPLAY = ROOT / "python" / "tools" / "sverify_dev" / "duckdb_replay_shards.json"
 
 
 def read(paths: Iterable[Path], key: str) -> dict[str, float]:
@@ -82,11 +82,11 @@ def main(argv: list[str] | None = None) -> int:
         tests = read(a.spark, "test")
         write(SPARK, balance({t: s for t, s in tests.items() if s >= a.min_s}, 2))
     if a.slt:
-        from sverify_dev.oracle import BENCHMARKS_TIMING
+        from sverify_dev.duckdb_replay import BENCHMARKS_TIMING
 
         files = read(a.slt, "file")
         bench = files.pop(BENCHMARKS_TIMING, 0.0)
-        write(ORACLE, balance(files, 4, {1: bench}))
+        write(DUCKDB_REPLAY, balance(files, 4, {1: bench}))
     return 0
 
 

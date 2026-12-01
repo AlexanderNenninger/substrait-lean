@@ -1,5 +1,6 @@
 import Sverify.Core.Profile
 import Sverify.Core.Order
+import Sverify.Core.AllowedP
 
 /-!
 # Shims the engines share (#1166)
@@ -16,6 +17,9 @@ where its shim is one of them.
 * `avg_trunc`: an `AVG` of integers as the exact sum truncated by the count
   (Polars's `avg_int_declared`, Spark's `int_avg_decimal`).
 * `makes_infinite`: the guard on an overflow to `±∞` (A4).
+* `quant_diff_guard`: the correction of `LINEAR_DIFF`'s continuous quantile
+  (Spark's and Polars's `lo + (hi − lo)·w`, #2540), and `quant_diff_nan_of`,
+  `quant_diff_posInf_of`: what it detects comes from those cases only.
 
 **Trusted**, per engine: that its function is the model here, from its facts.
 -/
@@ -202,5 +206,88 @@ theorem makes_infinite (f : BinFn) (hf : f.makesInf = true) (a b : Int) :
   rcases hf' with rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp [BinFn.infIssue, makesInfinite, BinFn.apply, BinFn.makesInf, Bool.and_assoc] <;>
     split <;> simp_all
+
+/-! ## Continuous quantiles: `quantile_interp` = `LINEAR_DIFF` -/
+
+/-- The correction of `lo + (hi − lo)·w`'s value `r` (`LINEAR_DIFF`,
+spark-quantile, polars-quantile) at the neighbours `l` and `h`: `-∞` for a NaN
+at a `-∞` lower neighbour, `l` for a `+∞` below a finite upper one (the
+difference overflowed), and `r` kept between `l` and `h` elsewhere. The writers
+write it
+(`SparkDialect.quantile`, Polars's `qcont`); where `l` is `-∞` and `h` is
+`+∞` they raise first, as the reference does (`AggFn.makesNan`, #561). -/
+def quantDiffCorrect (l h r : Int) : Int :=
+  if r = FloatCode.nan ∧ l = FloatCode.negInf then FloatCode.negInf
+  else if r = FloatCode.posInf ∧ h ≠ FloatCode.posInf then l
+  -- Rounding may take `lo + (hi − lo)·w` an ulp past `hi` (`hi − lo` rounds up):
+  -- kept between the neighbours, in the order of canonical codes (`ORDER BY`'s).
+  else if FloatCode.canon r < FloatCode.canon l then l
+  else if FloatCode.canon h < FloatCode.canon r then h
+  else r
+
+omit [Boxes.Ambient] in
+/-- **`Shim.quant_diff_guard`**: the written value of `LINEAR_DIFF`, corrected
+and kept between the neighbours, lies between them (`contAllowedOf`), whatever
+the engine's value `r`. -/
+theorem quant_diff_guard (l h w r : Int) :
+    contAllowedOf (some (l, h, w)) (.float (quantDiffCorrect l h r)) := by
+  unfold quantDiffCorrect
+  split
+  · rename_i h1
+    exact ⟨_, rfl, .inl h1.2.symm⟩
+  split
+  · exact ⟨l, rfl, .inl rfl⟩
+  split
+  · exact ⟨l, rfl, .inl rfl⟩
+  split
+  · exact ⟨h, rfl, .inr (.inl rfl)⟩
+  rename_i h3 h4
+  exact ⟨r, rfl, .inr (.inr ⟨Int.not_lt.mp h3, Int.not_lt.mp h4⟩)⟩
+
+omit [Boxes.Ambient] in
+/-- **Detecting the NaN is exact**: a NaN from `LINEAR_DIFF` where neither
+neighbour is NaN has a `-∞` lower neighbour. -/
+theorem quant_diff_nan_of {l h w : Int}
+    (hq : contAllowedOf (some (l, h, w)) (.float FloatCode.nan) ∨
+      contDiffExtra (some (l, h, w)) (.float FloatCode.nan))
+    (hl : FloatCode.canon l < FloatCode.nan) (hh : FloatCode.canon h < FloatCode.nan) :
+    l = FloatCode.negInf := by
+  have hn : FloatCode.canon FloatCode.nan = FloatCode.nan := FloatCode.canon_of_isRef FloatCode.isRef_nan
+  have hpn : FloatCode.posInf ≠ FloatCode.nan := Int.ne_of_lt fp64.posInf_lt_nan
+  rcases hq with ⟨c, hc, hc'⟩ | hq
+  · simp only [Value.float.injEq] at hc
+    subst hc
+    rcases hc' with e | e | ⟨_, e⟩
+    · rw [← e, hn] at hl; exact absurd hl (Int.lt_irrefl _)
+    · rw [← e, hn] at hh; exact absurd hh (Int.lt_irrefl _)
+    · rw [hn] at e; exact absurd (Int.lt_of_le_of_lt e hh) (Int.lt_irrefl _)
+  · simp only [contDiffExtra, Value.float.injEq] at hq
+    rcases hq with ⟨_, hl', _⟩ | ⟨hr, _⟩
+    · exact hl'
+    · exact absurd hr.symm hpn
+
+omit [Boxes.Ambient] in
+/-- **Detecting the `+∞` is exact**: a `+∞` from `LINEAR_DIFF` below an upper
+neighbour that is neither `+∞` nor NaN comes from a difference `hi − lo` that
+overflowed. -/
+theorem quant_diff_posInf_of {l h w : Int}
+    (hq : contAllowedOf (some (l, h, w)) (.float FloatCode.posInf) ∨
+      contDiffExtra (some (l, h, w)) (.float FloatCode.posInf))
+    (hlh : FloatCode.canon l ≤ FloatCode.canon h) (hh : FloatCode.canon h < FloatCode.posInf) :
+    FloatCode.fsub h l = FloatCode.posInf := by
+  have hp : FloatCode.canon FloatCode.posInf = FloatCode.posInf := FloatCode.canon_posInf
+  have hpn : FloatCode.posInf ≠ FloatCode.nan := Int.ne_of_lt fp64.posInf_lt_nan
+  rcases hq with ⟨c, hc, hc'⟩ | hq
+  · simp only [Value.float.injEq] at hc
+    subst hc
+    exfalso
+    rcases hc' with e | e | ⟨_, e⟩
+    · rw [← e, hp] at hlh; exact absurd (Int.lt_of_le_of_lt hlh hh) (Int.lt_irrefl _)
+    · rw [← e, hp] at hh; exact absurd hh (Int.lt_irrefl _)
+    · rw [hp] at e; exact absurd (Int.lt_of_le_of_lt e hh) (Int.lt_irrefl _)
+  · simp only [contDiffExtra, Value.float.injEq] at hq
+    rcases hq with ⟨hr, _, _⟩ | ⟨_, hd⟩
+    · exact absurd hr hpn
+    · exact hd
 
 end Substrait.Shim

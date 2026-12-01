@@ -22,8 +22,8 @@ def test_nested_values_have_no_order_yet():
 
 
 # #348: list literals, indexing and UNNEST in DuckDB's SQL. Lean's rows match
-# DuckDB's (oracle A), and so do DuckDB's running the plan Lean writes (oracle
-# C, #94).
+# DuckDB's (the eval check), and so do DuckDB's running the plan Lean writes (the
+# round-trip check, #94).
 LISTS = ibis.schema({"a": "int64", "l": "array<int64>"})
 LIST_ROWS = [(1, [1, 2, 3]), (2, []), (3, None), (4, [5, None]), (None, [7])]
 LIST_HAS_NULL = (

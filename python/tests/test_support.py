@@ -45,7 +45,7 @@ def plan(name: str, key: str = "scalarFunction", anchor: int = 7) -> dict:
 
 
 @pytest.mark.parametrize("dialect", ["spark", "snowflake", "Polars"])
-@pytest.mark.parametrize("name", ["median", "list_prepend", "flatten"])
+@pytest.mark.parametrize("name", ["list_prepend", "flatten"])
 def test_duckdb_only(name: str, dialect: str) -> None:
     label = re.escape(_support._LABELS.get(name, name))
     with pytest.raises(
@@ -68,6 +68,12 @@ def test_some_engines() -> None:
         _support.check(plan("regexp_extract"), "snowflake", Unsupported)
     for engine in ("polars", "spark"):
         _support.check(plan("regexp_extract"), engine, Unsupported)
+        _support.check(plan("median", "measure"), engine, Unsupported)
+    with pytest.raises(
+        Unsupported,
+        match=r"^median\(\) \(SQL median\) runs on duckdb, polars and spark only: ",
+    ):
+        _support.check(plan("median", "measure"), "snowflake", Unsupported)
     with pytest.raises(
         Unsupported,
         match=r"^hexdigest\('md5'\) \(SQL md5\): Polars has no md5 "

@@ -27,6 +27,13 @@
         "substrait-validator": "main@157c13913ac2"
       },
       "note": "rs/src/parse/expressions/literals.rs still reports both literals as not implemented; #608 open"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "substrait-validator main": "157c13913ac2"
+      },
+      "note": "substrait-io/substrait-validator#608 is open and names the not-implemented literals; main has no new commits. Nothing new to comment."
     }
   ]
 }

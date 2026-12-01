@@ -2,8 +2,8 @@
   "id": "SG-8",
   "project": "sqlglot",
   "version": "30.17.0–30.29.0",
-  "status": "confirmed",
-  "status_note": "Reproduces on 30.30.0, the latest release; main (b99f5d58b1, 2026-11-07) has no handling of `ago` in the DuckDB dialect, read in the source. No upstream issue found.",
+  "status": "filed",
+  "status_note": "Filed as [tobymao/sqlglot#9429](https://github.com/tobymao/sqlglot/issues/9429) on 2026-11-30: `INTERVAL '1 day ago'` becomes `INTERVAL '1' DAY` (Postgres read too); the report includes a one-line fix in `_parse_interval_span`, checked on the repro only. Reproduces on 30.35.0 and main (cce8bd3bf7).",
   "title": "DuckDB: `INTERVAL '1 day ago'` loses `ago` and reads as a positive interval",
   "summary": "In the DuckDB dialect, an interval string of one unit followed by `ago` loses the `ago`: `INTERVAL '1 day ago'` reads as `INTERVAL '1' DAY`, a positive interval, where DuckDB negates it. A string of several units keeps its text (`INTERVAL '2 days 3 hours ago'`).",
   "repro": [
@@ -35,6 +35,25 @@
         "sqlglot main": "b99f5d58b1"
       },
       "note": "triage: repro run on 30.30.0; main read; tobymao/sqlglot searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "sqlglot": "30.35.0",
+        "sqlglot main": "cce8bd3bf"
+      },
+      "note": "Reproduces on 30.35.0 and main: `INTERVAL '1 day ago'` becomes `INTERVAL '1' DAY`. No duplicate; related only: tobymao/sqlglot#3523 (closed)."
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "sqlglot": "30.35.0",
+        "sqlglot main": "cce8bd3bf7"
+      },
+      "note": "Report drafted and filed (sqlglot#9429); repro in the reports folder, run on 30.35.0 and main."
     }
+  ],
+  "upstream": [
+    "https://github.com/tobymao/sqlglot/issues/9429"
   ]
 }

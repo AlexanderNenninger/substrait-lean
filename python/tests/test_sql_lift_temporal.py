@@ -1,5 +1,5 @@
 """Dates, timestamps and intervals in DuckDB SQL through sverify's own lift
-(`sverify.sql_lift`): oracles A and C, and the refusals."""
+(`sverify.sql_lift`): the eval and round-trip checks, and the refusals."""
 
 import datetime as dt_
 import json
@@ -18,7 +18,7 @@ from sverify_duckdb.sql import lift_duckdb as lift
 
 pytestmark = pytest.mark.backend("duckdb")
 
-#: Queries of the subset, each through oracles A and C.
+#: Queries of the subset, each through the eval and round-trip checks.
 QUERIES = [
     # `DATE ± INTEGER` adds days and is a DATE (#319); a constant count.
     "SELECT id, day + 3 AS a, day - 10 AS b, 2 + day AS c, DATE '2024-02-28' + 2 AS d,"
@@ -102,7 +102,7 @@ QUERIES = [
 
 
 @pytest.mark.parametrize("query", QUERIES)
-def test_oracles_a_and_c(query):
+def test_eval_and_round_trip(query):
     # A: DuckDB on the SQL, and Lean on the lifted plan. C: DuckDB on the
     # plan Lean writes back.
     result = check(query, TABLES)

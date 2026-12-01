@@ -70,12 +70,12 @@ result is the Lean value, checked on a local Spark session by
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
-from fractions import Fraction
 from typing import ClassVar
 
-from sverify._plan_read import capture_groups
+from sverify._plan_read import capture_groups, quantile_fraction
 from sverify._unsupported import DUCKDB_ONLY, ISSUE_1725
 from sverify.sql.core import (
     I64_MAX,
@@ -387,22 +387,56 @@ class SparkDialect(Dialect):
         return f"try_element_at({_sorted(v, order)}, {1 if fn == 'first' else -1}).v"
 
     def quantile(self, cont: bool, v: str, q: str) -> str:
-        # `percentile_disc` reads its values as doubles (spark-quantile), so
-        # the value at `⌈n·q⌉` (at least the first) comes from the sorted
-        # values themselves, NaN last (spark-nan-order), the index in integers.
-        # `percentile_cont` interpolates as `lo + (hi − lo)·w`, a NaN or +inf
-        # beside an infinity: refused until a guard covers it (#2540).
-        if cont:
-            return super().quantile(cont, v, q)
-        f = Fraction(q)
-        if f.denominator > 10**18:
-            raise Unsupported(
-                f"quantile fraction {q}: Spark's quantile takes at most 18 decimals; "
-                "write the fraction with at most 18 decimals"
-            )
+        # The values sorted, NaN last (spark-nan-order), and the positions in
+        # integers from the decimal `q` read exactly: `percentile_disc` and
+        # `percentile` read their values and positions as doubles
+        # (spark-quantile).
+        num, den = quantile_fraction(q, "Spark", Unsupported)
         n = f"CAST(COUNT({v}) AS DECIMAL(38, 0))"
-        at = f"greatest(({n} * {f.numerator} + {f.denominator - 1}) div {f.denominator}, 1)"
-        return f"try_element_at(array_sort(collect_list({v})), CAST({at} AS INT))"
+        s = f"array_sort(collect_list({v}))"
+        if not cont:
+            # The value at `⌈n·q⌉`, at least the first.
+            at = f"greatest(({n} * {num} + {den - 1}) div {den}, 1)"
+            return f"try_element_at({s}, CAST({at} AS INT))"
+        # The exact position `(n − 1)·q`: the neighbours at its floor and the
+        # next (`contNeighbours`), the weight its fraction. `lo + (hi − lo)·w`
+        # as Spark's own (spark-quantile), corrected where it leaves the
+        # neighbours (`Shim.quant_diff_guard`): a NaN at a `-∞` lower neighbour
+        # is `-∞`, a `+∞` below a finite upper one (the difference overflowed)
+        # is `lo`, and the sum is kept between the neighbours, which rounding
+        # may leave. `-∞` beside `+∞` makes a NaN, which the reference raises
+        # (#561). The sorted values and the count are bound once, as a lambda's
+        # argument: Spark evaluates each copy of an expression.
+        a = "sv_q"
+        p = f"(greatest({a}.n - 1, 0) * {num})"
+        rest = f"({p} % {den})"
+        k = f"CAST({p} div {den} + 1 AS INT)"
+        lo = f"try_element_at({a}.s, {k})"
+        hi = f"try_element_at({a}.s, {k} + 1)"
+        w = f"(CAST({rest} AS DOUBLE) / {self.float_lit(float(den))})"
+        raw = f"({lo} + ({hi} - {lo}) * {w})"
+        inf, neg = self.float_lit(math.inf), self.float_lit(-math.inf)
+        # Equal neighbours are the value: `∞ − ∞` would make a NaN of two `+∞`.
+        value = self.case_when(
+            f"({rest} = 0 OR {lo} = {hi})",
+            lo,
+            self.case_when(
+                f"({self.is_nan(raw)} AND {lo} = {neg})",
+                neg,
+                self.case_when(
+                    f"({raw} = {inf} AND NOT ({hi} = {inf}))",
+                    lo,
+                    f"greatest({lo}, least({raw}, {hi}))",
+                ),
+            ),
+        )
+        if self.guards:
+            both = f"({rest} <> 0 AND {lo} = {neg} AND {hi} = {inf})"
+            fail = self.raise_("domain error", f"element_at({a}.s, 1)", "float", "domain")
+            value = self.case_when(both, fail, value)
+        value = self.case_when(f"{a}.n = 0", self.null("float"), value)
+        bound = f"array(named_struct('s', {s}, 'n', {n}))"
+        return f"element_at(transform({bound}, {a} -> {value}), 1)"
 
     def mode(self, v: str, order: Sequence[str]) -> str:
         raise Unsupported(

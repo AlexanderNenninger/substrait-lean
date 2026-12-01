@@ -32,6 +32,14 @@
         "sqlglot main": "b99f5d58b1"
       },
       "note": "triage: repro run on 30.30.0; main read; tobymao/sqlglot searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "sqlglot": "30.35.0",
+        "sqlglot main": "cce8bd3bf"
+      },
+      "note": "Reproduces on 30.35.0 and main: parsed as the alias `EXPORT_STATE`. No duplicate."
     }
   ],
   "upstream": []

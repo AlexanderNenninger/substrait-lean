@@ -25,6 +25,14 @@
         "polars": "2.1.0"
       },
       "note": "NaN and inf literals, LazyFrame and Expr; binary round trip works"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "polars": "2.2.0",
+        "polars main": "3894d7fa"
+      },
+      "note": "pola-rs/polars#25491 is open with the same NaN literal; #29465 (open) covers NaN and inf literals in Expr JSON, and fix PR #29616 was closed (NaN and inf are not JSON). Nothing new to comment."
     }
   ]
 }

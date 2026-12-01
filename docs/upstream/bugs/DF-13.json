@@ -1,7 +1,7 @@
 {
   "id": "DF-13",
   "status": "duplicate",
-  "status_note": "Covered by [apache/datafusion#26138](https://github.com/apache/datafusion/issues/26138) (open, the epic for `-0.0` and NaN keys) and the open PR #26091 (`-NaN = NaN`). The zero sign is fixed by 55.0.0 (`-0.0 = 0.0` is TRUE and they group together); NaN signs and payloads still count as different values.",
+  "status_note": "Covered by [apache/datafusion#26138](https://github.com/apache/datafusion/issues/26138) (open, the epic for `-0.0` and NaN keys) and the open issue #26091 (`-NaN = NaN`). The zero sign is fixed by 55.0.0 (`-0.0 = 0.0` is TRUE and they group together); NaN signs and payloads still count as different values.",
   "summary": "Doubles compare by `f64::total_cmp`: on 51.0.0 `-0.0 < 0.0` and the two zeros are two groups; on 51.0.0 and 55.0.0 a NaN and a negative NaN (or two NaN payloads) are different values in `DISTINCT`, grouping and joins. The reference has one zero and one NaN (D10).",
   "repro": [
     "`select (-0.0) = 0.0, (-0.0) < 0.0` gives `false, true` on 51.0.0, `true, false` on 55.0.0.",
@@ -27,6 +27,14 @@
         "datafusion": "55.0.0"
       },
       "note": "SQL repros; apache/datafusion searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "datafusion": "55.0.0",
+        "datafusion (Rust)": "56.0.0"
+      },
+      "note": "Reproduces on 55.0.0. apache/datafusion#26138 and #26091 (an issue, not a PR) are open and cover it."
     }
   ],
   "project": "datafusion",

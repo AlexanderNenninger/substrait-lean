@@ -137,10 +137,10 @@ made the set 2.0 times as slow and tpcds-q27 5.6 times.
 ## CI's shards
 
 CI splits the `core` tests three ways and the `spark` tests two
-(`SVERIFY_SHARD`), and oracle A's replay two ways (`--shard`).
+(`SVERIFY_SHARD`), and the DuckDB replay two ways (`--shard`).
 [`python/tests/shards.json`](../python/tests/shards.json),
 [`spark_shards.json`](../python/tests/spark_shards.json)
-and [`oracle_shards.json`](../python/tools/sverify_dev/oracle_shards.json)
+and [`duckdb_replay_shards.json`](../python/tools/sverify_dev/duckdb_replay_shards.json)
 assign each test of at least 0.05 s, and each replayed file, to a shard,
 longest first to the least loaded, from durations a CI run recorded
 (`SVERIFY_TEST_TIMINGS`, `SVERIFY_SLT_TIMINGS`); anything they don't list

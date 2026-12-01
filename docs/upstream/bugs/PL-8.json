@@ -57,6 +57,14 @@
         "polars": "2.2.0"
       },
       "note": "Polars 2.2.0: the `truediv` and `__truediv__` docstrings are the same as at 2.1.0."
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "polars": "2.2.0",
+        "polars main": "3894d7fa"
+      },
+      "note": "Reproduces on 2.2.0; the wording is unchanged on main (`expr.py` L6749 and L6965, the user guide L178). Division by an exact zero follows IEEE; the wrong results come from subnormal divisors (`0/5e-324` is NaN, `1e-300/5e-324` is inf). #30398 was closed citing the guide's \"generally follows IEEE 754\", so lead with those, not the 1-ulp error."
     }
   ]
 }
