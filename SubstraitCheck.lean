@@ -1,5 +1,5 @@
 import SubstraitLean
-import Sverify.Engines.ProfileReportCases
+import Sverify.Engines.ProfileReportAssumed
 
 /-!
 `substrait-check`: Sverify's Lean checker. `substrait-check plan.json` parses
@@ -365,7 +365,13 @@ def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String
   let reads := T.reads.eraseDups.filter fun q => !u.leAtB Profile.reference.table q
   -- An option `AllowedI` does not read the table at says nothing of the engine, so it
   -- is never absorbed (ruling 289 N2): it fails closed.
-  let basis (g : String) (o : String) : Option String := a.readBasis u g o
+  let ok0 := reads.all fun (g, o, _) => (a.readBasis u g o).isSome
+  -- Ruling 341: where the reference's verdict rests on assumed issues alone, which
+  -- the job checks on the data (PROVED_WITH_CHECKS), the assumed absorber may leave
+  -- the issue options unreached (`contract_sound_profile_assumed`).
+  let assumed := !ok0 && R.assumedChecked R.kenv &&
+    T.assumedAbsorbs R.cat R.kenv.cols R.kenv.facts (R.kenv.windows R.cat) R.kenv.keys os
+  let basis (g : String) (o : String) : Option String := a.readBasisAssumed u assumed g o
   let ok := reads.all fun (g, o, _) => (basis g o).isSome
   -- An option whose scope is every call, which the table opens (ruling 295 W), is any
   -- value at the group's every call: never absorbed, and labelled (ruling 315 P3).
@@ -382,8 +388,10 @@ def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String
           (toJson ((x.getObjValAs? Bool "proved").toOption.getD false && ok && also)))
     | .error _ => Json.arr #[]
   -- Postconditions: `contract_sound_profile`; keys: `keys_sound_profile`, which needs
-  -- every allowed result to be one of an order (`Rel.closedB`).
-  return Json.mkObj [("profile", toJson name), ("ok", toJson ok), ("ensures", mark "ensures" true),
+  -- every allowed result to be one of an order (`Rel.closedB`). With the assumed
+  -- absorber, their siblings, on data that passes the assumed checks.
+  return Json.mkObj [("profile", toJson name), ("ok", toJson ok),
+    ("with_checks", toJson (ok && !ok0)), ("ensures", mark "ensures" true),
     ("keys", mark "keys" T.closedB), ("options", Json.arr rows.toArray)]
 
 open Lean (Json toJson) in

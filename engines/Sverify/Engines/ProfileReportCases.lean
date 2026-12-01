@@ -995,15 +995,20 @@ def Absorbers.byNonEmpty (a : Absorbers) (os : List String) : List String :=
 def Absorbers.byNoList (a : Absorbers) (os : List String) : List String :=
   if a.noList then os.filter (· ∈ listOptions) else []
 
-/-- **The decision is sound**: where every option `r` reads that `u` moves off the
-reference has a basis, the engine's table allows only reference results. -/
-theorem Rel.allowed_of_basis {cat : Catalog} (hcat : cat.WF) {A : String → List AVal}
+/-- **The decision is sound, with more issue options unreached**: where every
+option `r` reads that `u` moves off the reference has a basis or is one of
+`extra`, issue options no call of `r` is in the scope of, the engine's table
+allows only reference results. `extra` is the assumed issues' (ruling 341,
+`ProfileReportAssumed.lean`); `Rel.allowed_of_basis` has none. -/
+theorem Rel.allowed_of_basisWith {cat : Catalog} (hcat : cat.WF) {A : String → List AVal}
     {F : String → List Fact}
     (hA : ∀ t, ∀ row ∈ (cat t).rows, EnvMem (A t) row)
     (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {T : WindowKeys} (hT : T.SoundAll cat)
     {tk : String → List Kind} (hk : cat.HasKinds tk) {u : ProfileTable} {r : Rel}
-    (hwf : r.WF cat) (hsm : r.SmallAll cat)
-    (hb : (r.untransferred u).all (fun o => ((r.absorbers cat A F T tk (r.untransferred u)).basis o).isSome) = true)
+    (hwf : r.WF cat) (hsm : r.SmallAll cat) {extra : List String}
+    (hext : ∀ o ∈ extra, o ∈ issueOptions) (hnX : ¬r.HitsAll cat extra)
+    (hb : (r.untransferred u).all (fun o =>
+      ((r.absorbers cat A F T tk (r.untransferred u)).basis o).isSome || extra.contains o) = true)
     {out : Relation} (h : r.AllowedP u cat out) : r.Allowed cat out := by
   let os := r.untransferred u
   let a := r.absorbers cat A F T tk os
@@ -1011,24 +1016,33 @@ theorem Rel.allowed_of_basis {cat : Catalog} (hcat : cat.WF) {A : String → Lis
   let osD := a.byNoDouble os
   let osE := a.byNonEmpty os
   let osL := a.byNoList os
-  have hsub : ∀ o ∈ os, o ∈ osI ++ (osD ++ (osE ++ osL)) := fun o ho => by
+  have hsub : ∀ o ∈ os, o ∈ osI ++ (osD ++ (osE ++ (osL ++ extra))) := fun o ho => by
     have hs := List.all_eq_true.mp hb o ho
-    simp only [Absorbers.basis] at hs
+    simp only [Bool.or_eq_true, List.contains_iff_mem] at hs
     simp only [osI, osD, osE, osL, Absorbers.byIssues, Absorbers.byNoDouble, Absorbers.byNonEmpty,
       Absorbers.byNoList, List.mem_append]
-    repeat' split at hs
-    all_goals simp_all [a, os]
-  have hos : ScopedOnly (osI ++ (osD ++ (osE ++ osL))) := fun o ho => by
+    rcases hs with hs | hs
+    · simp only [Absorbers.basis] at hs
+      repeat' split at hs
+      all_goals simp_all [a, os]
+    · simp [hs]
+  have hos : ScopedOnly (osI ++ (osD ++ (osE ++ (osL ++ extra)))) := fun o ho => by
     simp only [osI, osD, osE, osL, Absorbers.byIssues, Absorbers.byNoDouble, Absorbers.byNonEmpty,
       Absorbers.byNoList, List.mem_append] at ho
     have key : o ∈ issueOptions ∨ o ∈ doubleOptions ∨ o = "empty_group_aggregates" ∨
         o ∈ listOptions := by
-      rcases ho with ho | ho | ho | ho <;> split at ho <;> simp_all
+      rcases ho with ho | ho | ho | ho | ho
+      · split at ho <;> simp_all
+      · split at ho <;> simp_all
+      · split at ho <;> simp_all
+      · split at ho <;> simp_all
+      · exact .inl (hext o ho)
     rcases key with h | h | rfl | h <;>
       (try simp only [issueOptions, doubleOptions, listOptions, List.mem_cons, List.not_mem_nil,
         or_false] at h) <;>
       (try rcases h with rfl | rfl | rfl | rfl | rfl | rfl) <;> decide
-  have hl : ∀ p ∈ r.reads, p.2.1 ∉ osI ++ (osD ++ (osE ++ osL)) → u.LeAt Profile.reference.table p :=
+  have hl : ∀ p ∈ r.reads, p.2.1 ∉ osI ++ (osD ++ (osE ++ (osL ++ extra))) →
+      u.LeAt Profile.reference.table p :=
     fun p hp hn => by
       by_cases hle : u.leAtB Profile.reference.table p = true
       · exact ProfileTable.leAt_of_leAtB hle
@@ -1071,8 +1085,21 @@ theorem Rel.allowed_of_basis {cat : Catalog} (hcat : cat.WF) {A : String → Lis
         (by simp only [a, Rel.absorbers, Bool.and_eq_true, Bool.not_eq_true'] at hd; exact hd.2)
     · have : osL = [] := by simp [osL, Absorbers.byNoList, hd]
       rw [this]; exact Rel.not_hitsAll_nil
-  exact Rel.allowed_of_unreached hos hl
-    (Rel.not_hitsAll_append hnI (Rel.not_hitsAll_append hnD (Rel.not_hitsAll_append hnE hnL))) h
+  exact Rel.allowed_of_unreached hos hl (Rel.not_hitsAll_append hnI (Rel.not_hitsAll_append hnD
+    (Rel.not_hitsAll_append hnE (Rel.not_hitsAll_append hnL hnX)))) h
+
+/-- **The decision is sound**: where every option `r` reads that `u` moves off the
+reference has a basis, the engine's table allows only reference results. -/
+theorem Rel.allowed_of_basis {cat : Catalog} (hcat : cat.WF) {A : String → List AVal}
+    {F : String → List Fact}
+    (hA : ∀ t, ∀ row ∈ (cat t).rows, EnvMem (A t) row)
+    (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {T : WindowKeys} (hT : T.SoundAll cat)
+    {tk : String → List Kind} (hk : cat.HasKinds tk) {u : ProfileTable} {r : Rel}
+    (hwf : r.WF cat) (hsm : r.SmallAll cat)
+    (hb : (r.untransferred u).all (fun o => ((r.absorbers cat A F T tk (r.untransferred u)).basis o).isSome) = true)
+    {out : Relation} (h : r.AllowedP u cat out) : r.Allowed cat out :=
+  Rel.allowed_of_basisWith hcat hA hF hT hk hwf hsm (extra := []) (by simp) Rel.not_hitsAll_nil
+    (by simpa using hb) h
 
 /-! ## The contract under an engine's profile -/
 

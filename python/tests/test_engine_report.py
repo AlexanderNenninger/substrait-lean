@@ -35,6 +35,7 @@ def test_an_integer_plan_is_proved_under_the_engine_s_profile(engine: str) -> No
     r = _verify(t.select(y=t.i + t.k), engine, ensures=[_.y <= 109])
     assert r.meaning is not None and r.meaning.profile == engine, str(r)
     assert r.meaning.proved and not r.meaning.open, r.meaning
+    assert not r.meaning.with_checks, r.meaning
     assert r.semantics == "portable"
 
 
@@ -49,6 +50,42 @@ def test_a_max_without_lists_is_proved_under_the_engine_s_profile(engine: str) -
     assert r.meaning is not None, str(r)
     assert r.meaning.bases.get("list_null_order") == "no list", r.meaning
     assert r.meaning.proved and not r.meaning.open, r.meaning
+
+
+ASSUMED = "unreached: issue (assumed, checked on the data)"
+
+
+def _int_sum(t: ibis.Table) -> ibis.Table:
+    return t.group_by("k").aggregate(s=t.i.sum())
+
+
+def test_an_assumed_sum_is_proved_with_checks_under_polars() -> None:
+    """Ruling 341: a `SUM` that may leave 64 bits is an assumed issue, which the
+    job checks on the data. Polars wraps there, so `overflow` is open on its
+    profile; on a plan without choices, data that passes the checks never
+    reaches it. The verdict is PROVED_WITH_CHECKS, as the portable route's, and
+    rests on the issues the report assumes, no second list."""
+    pytest.importorskip("sverify_polars")
+    t = ibis.table(ibis.schema({"k": "int64", "i": "int64"}), name="t")
+    r = _verify(_int_sum(t), "polars", ensures=[_.k >= 0])
+    assert r.verdict == sv.Verdict.PROVED_WITH_CHECKS, str(r)
+    assert [i.kind for i in r.assumed] == ["SUM overflow"], r.assumed
+    m = r.meaning
+    assert m is not None and m.proved and m.with_checks, m
+    assert m.bases.get("overflow") == ASSUMED, m
+    assert "proved with checks" in m.line(True), m.line(True)
+
+
+def test_an_assumed_sum_with_a_choice_is_not_proved_under_polars() -> None:
+    """Ruling 341 A5: the absorber needs a plan without choices (`Rel.detPlan`).
+    A `LIMIT` with no order picks any rows, so `overflow` stays open."""
+    pytest.importorskip("sverify_polars")
+    t = ibis.table(ibis.schema({"k": "int64", "i": "int64"}), name="t")
+    r = _verify(_int_sum(t).limit(3), "polars", ensures=[_.k >= 0])
+    assert r.assumed, str(r)
+    m = r.meaning
+    assert m is not None and not m.proved and not m.with_checks, m
+    assert "overflow" in m.open, m
 
 
 def test_a_double_sum_is_not_proved_under_polars() -> None:
