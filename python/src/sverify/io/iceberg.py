@@ -1498,6 +1498,9 @@ class IcebergSink(_TableSink[Table]):
     def _maintain(self) -> None:
         self.maintain(snapshot_retention=self.snapshot_retention)
 
+    def _schema_of(self, table: Table) -> pa.Schema:
+        return _arrow_schema(table)
+
     def _create(self, change: SinkChange) -> Table:
         """Create the table with the create options and the contract, in
         one commit."""

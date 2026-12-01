@@ -1200,6 +1200,11 @@ option, with `0 / 0` and `±∞ / ±∞` as NaN, as DuckDB gives them
 (`DuckDBSQL.fdiv_of_canon_zero`). A Substrait plan spells it as
 `divide` with the option, which the parser reads as `fdivIeee`.
 
+Amended 2026-11-29 by [D76](#d76-the-reference-raises-where-a-zeros-member-decides-the-result)
+(U-2026-11-29-d76-division-nonzero): IEEE division raises at a zero divisor, of either zero, as
+`/` does (`divByZero`), `0 / 0` included. Its `±∞` would tell the two zeros apart. What stays
+of `IEEE` is `±∞ / ±∞`, NaN under a profile with `nan_creation = NAN`.
+
 Why: DuckDB gives `1.0 / -0.0 = -∞` (duckdb-float-signs). With one zero at
 comparisons (D31), no expression of comparisons can tell the divisor's sign,
 so the reference could not state DuckDB's division, and the lift had to
@@ -1545,9 +1550,8 @@ to NFC or case, and timestamps equal up to a unit are not classes.
 `abs`); that choice is the model's, not a promise. No function tells the
 members apart under the reference: where a zero's member would decide a
 result, the reference raises (D76). A `#guard` over the reference's
-function table, computed after its issues, pins that list; it holds only
-IEEE division's divisor until the maintainer decides D76's division half
-(ruling 306). A double literal keeps its member, and a `CASE` returns the
+function table, computed after its issues, pins that list: none under the
+reference. A double literal keeps its member, and a `CASE` returns the
 value of the branch it takes unchanged, on every tier-1 engine
 (duckdb-literal-sign, polars-literal-sign, spark-literal-sign), so a
 `CASE` that writes a literal in place of a class's members fixes the
@@ -1823,6 +1827,11 @@ readings differ only on one pair or a constant side (ST-3), and refusing it
 would refuse every `corr`. `Report.dialect_differences` shows it with the
 construct, where it is, both readings, an example and the spellings.
 
+Amended 2026-11-29 by [D76](#d76-the-reference-raises-where-a-zeros-member-decides-the-result)
+(U-2026-11-29-d76-division-nonzero, ruling 306): under `semantics="duckdb"` the lift's promise
+reads as the default's, DuckDB's value wherever the reference gives one. A double `/` by a zero
+requires a nonzero divisor there too (`DuckFn.excepted`), where DuckDB gives `±∞`.
+
 Since 2026-11-20 (#2045, ruling 198) `list_contains` is a second listed
 exception: DuckDB 2.0.1 gives FALSE for `list_contains([], NULL)` where 2.0.0
 and the reference give NULL, and only for the empty list (`duckdb-list-contains-null`).
@@ -1865,6 +1874,8 @@ raise is an overflow that a declared range guards: the inferred precondition is
 `|a| < 10^(38 − s)`. Substrait leaves the operand's rescale open ([ST-18](upstream/bugs/ST-18.json)).
 
 `×` has no such cast: its result scale is `s₁ + s₂`.
+
+An integer literal counts at its own digits ([D79](#d79-an-integer-literal-counts-at-its-own-digits-in-decimal-arithmetic)), so `1 - d` checks neither operand.
 
 Recomputes sinks: no
 
@@ -2306,6 +2317,10 @@ should rule out a zero for now at these functions for 1.0 and should think of re
 indeterminate zeros later." Related: [D47](#d47-raise-value-or-open-where-engines-differ)'s rule 1,
 as amended (ruling 299), and [D36](#d36-doubles-have-one-zero-and-one-nan).
 
+Amended 2026-11-30 (ruling 335): IEEE division by a zero raises with issue kind `divByZero`,
+under `on_division_by_zero`; `atan2` with `domain`. Ruling 302's "the issue kind is `domain` for
+both" is withdrawn for division.
+
 Under the reference, a function raises where its result differs between the two zeros of an
 argument by more than a class. `atan2(y, x)` raises where `y` is a zero and `x` is a zero or
 negative, `-∞` included: `atan2(±0.0, -1.0)` is `±π` and `atan2(±0.0, ±0.0)` is `±0` or `±π` in IEEE
@@ -2315,12 +2330,16 @@ result is `±π/2` by `y`'s sign. The issue is `domain`, so `on_domain_error` co
 `power` needs no change: a zero base under a negative finite exponent is `±∞` from finite
 operands, already an error ([D38](#d38-no-operation-on-finite-doubles-overflows-to-infinity)), and under `-∞` both zeros give `+∞`.
 
-IEEE division by a zero is the decision's second part, pending a ruling
-([#2787](https://github.com/AlexanderNenninger/substrait-lean/issues/2787)): the lift of DuckDB's `/`
-on doubles states DuckDB's `±∞` under the reference.
+IEEE division raises at a zero divisor, of either zero, as `/` does (`divByZero`; the user's
+answer to ruling 306, U-2026-11-29-d76-division-nonzero): by `±0.0` it is `±∞` by the zero's sign.
+Under every semantics, since a plan that asks for IEEE division asks for the reference's
+option: `semantics="duckdb"` SQL `x / y` of doubles requires a nonzero divisor, as the default
+semantics does ([D54](#d54-the-lift-refines-the-dialect), as amended). A `NULLIF(y, 0)` divisor
+still verifies. What is lost is a contract of the `±∞` DuckDB gives at `x / 0.0`, and of
+`cot(±0)`. With it no function reads a zero's sign under the reference.
 
-Under `semantics="<engine>"` nothing changes: each engine's profile states the engine's own
-`atan2` there (`duckBin`, `Polars.errBin`, `sparkBin`). Later, not started: relax the raise to
+Each engine's profile states the engine's own `atan2` and division there (`duckBin`,
+`Polars.errBin`, `sparkBin`). Later, not started: relax the raise to
 indeterminate zeros, where the reference allows the result for each member; that needs
 `Rel.Allowed` to hold the value classes (ruling 298, after 1.0), and supersedes this decision.
 
@@ -2354,3 +2373,34 @@ Where an engine keeps the NULL, the checker writes the measure with `AND NOT v I
 its `FILTER` (`AggShimKind.nulls`); under the reference that filter changes nothing.
 
 Recomputes sinks: no. The reference's values do not change.
+
+
+### D79. An integer literal counts at its own digits in decimal arithmetic
+
+Decided 2026-11-30 by the theory advisor (ruling 336), with the maintainer's delegation ("follow
+Fable", on ruling 296's open question about literals;
+[#2643](https://github.com/AlexanderNenninger/substrait-lean/issues/2643)).
+
+In decimal `+`, `-`, `×` and `%`, an integer literal `v` is a `DECIMAL(max(1, digits(|v|)), 0)`,
+and every other integer operand stays a `DECIMAL(19, 0)`, which holds every `BIGINT`
+(`Parse.decType?`). For `d DECIMAL(15, 2)`, `1 - d` is `DECIMAL(16, 2)`, `100 * d`
+`DECIMAL(19, 2)` and `d * (1 - d)` `DECIMAL(32, 4)`, where they were `DECIMAL(22, 2)`,
+`DECIMAL(35, 2)` and `DECIMAL(38, 4)`. The Ibis producer and the SQL lift already typed a literal
+so, Spark counts a plain literal's digits (fact `spark-decimal-int-literal-digits`), and DuckDB
+counts its integer type's, `1 - d` being `DECIMAL(16, 2)` there too
+(`duckdb-decimal-int-literal-digits`).
+
+The rule is sound. A literal fits its own digits exactly, so the result types still hold every
+exact result of operands within their types, and a narrower type adds no raise where the operands
+fit. `Rel.eval`'s values do not change; only the declared precisions do. Fewer operands need
+[D56](#d56-decimal--and---check-each-operand-at-the-results-scale)'s check, since a literal no
+longer counts 19 digits.
+
+Spark's writer casts every integer constant to `BIGINT`, which Spark counts at 20 digits, so its
+refusal of a result past 38 digits at a scale above 6 reads 20 for a literal: Spark's type of the
+SQL as written.
+
+Recomputes sinks: no, as no value changes (no `MEANING_CHANGES` entry). A sink whose plan has an
+integer literal in decimal arithmetic recomputes once, as its plan digest changes; the values are
+the same. A Delta or Iceberg sink keeps its stored column type there: the
+narrower values cast up into it (ruling 339, `kept_schema`). A new sink takes the narrower type.

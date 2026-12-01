@@ -186,6 +186,8 @@ PLUGIN = ProfilePlugin(
             "arg_min",
             "arg_max",
             "quantile_disc",
+            "quantile_cont",
+            "median",
             "mode",
             "regexp_extract",
             "regexp_replace",

@@ -65,7 +65,7 @@
           "test": "python/tests/test_sql_lift_nested.py::test_lists_lift_as_duckdb_reads_them"
         },
         {
-          "test": "python/tests/test_sql_lift_aggregates.py::test_oracles_a_and_c"
+          "test": "python/tests/test_sql_lift_aggregates.py::test_eval_and_round_trip"
         }
       ]
     },

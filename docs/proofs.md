@@ -221,6 +221,7 @@ declares no instance. An engine's theorems name the instance: DuckDB's is
 | `Robust.lean` | Postconditions robust under an observation, and narrowing a comparison by a tolerance |
 | `AllowedNear.lean` | Allowed results close to an order's: every order of a double `SUM` or `AVG` among them |
 | `NoDouble.lean` | Where a double may occur (`Rel.mayDouble`): functions without doubles make none, and the options only doubles read (`floatOnlyOptions`) are out of scope without one |
+| `NoList.lean` | Where a list or struct may occur (`Rel.mayList`): the reference's results of a plan without one hold none (`Rel.noLists_of_allowed`), so `list_null_order` is out of scope |
 | `Profile.lean` | Engine profiles as outcomes per function; the reference is one |
 | `Check.lean` | `checkWF`, the executable well-formedness check |
 | `Rewrites.lean` | Plan rewrites that keep a plan's meaning |
@@ -337,7 +338,7 @@ the guard. The modules below it import it as
 | `AggShims/Empty.lean` | The `empty_group_aggregates` kind: where an engine's table opens it, a `SUM` or `AVG`, grouped or over a window's frame, gets its `COUNT` beside it and is read as NULL where that is 0 (`AggShimKind.empty`) |
 | `AggShims/Nulls.lean` | The `agg_nulls` kind (D78): where an engine's table keeps a NULL in `first` or `last`, the measure is read again with `AND NOT v IS NULL` in its filter, a no-op under the reference; the filter's calls are value-blind, so exact under every table (`AggShimKind.nulls`, `Impl.Within.un_valueBlind`) |
 | `ProfileReport.lean` | The engine's own report (#2545): where every option a plan reads is transferred or unreached (`Rel.HitsAll`), the engine's table allows only reference results (`Rel.allowed_of_unreached`) |
-| `ProfileReportCases.lean` | Which options a plan leaves unreached: issue options where the issue analysis reports none, double options without doubles, empty groups where none is empty; the checker's decision (`Rel.allowed_of_basis`), `contract_sound_profile` and `keys_sound_profile` |
+| `ProfileReportCases.lean` | Which options a plan leaves unreached: issue options where the issue analysis reports none, double options without doubles, list options without lists, empty groups where none is empty; the checker's decision (`Rel.allowed_of_basis`), `contract_sound_profile` and `keys_sound_profile` |
 | `RelShims.lean` | Relational shims on the plan (#2539): on an engine that keeps a key's stated placement (`ProfileTable.HonoursNulls`), the plan with its sorts written allows only what the engine's table with the reference's sort choices allows for the plan (`Rel.AllowedI.writeSorts`) |
 | `NoDouble.lean` | A plan without doubles transfers to the reference past `floatOnlyOptions` (`Rel.transfer_of_noDouble`, ruling 154) |
 | `OpenSums.lean` | An engine's double `SUM` and `AVG` at a root aggregate (#1484, #929): `ProfileTable.refSums`, `Rel.SumsNear`, `Rel.floatOpenSafeP_aggregate`; the checker's tolerance covers D35's sum (`SumTolCovers`, decided; `SumOrder.near_tol`, `Measure.sumNear_of_tol`; for an `AVG`, `SumNear` stays a hypothesis, ruling 146) |

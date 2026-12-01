@@ -4,7 +4,7 @@
   "license": "test/sql \u00a9 Stichting DuckDB Foundation, MIT (LICENSE-duckdb)",
   "area": "binder",
   "summary": {"agree": 65, "disagree": 0, "refused": 141, "skipped": 105},
-  "agree_oracle_a_only": 1,
+  "agree_eval_only": 1,
   "disagree_sides": {},
   "skipped_files": {"binder/named_parameter_cast.test": "require icu", "binder/test_alias_map_in_subquery.test": "require json", "binder/test_postitional_ref_order_binding.test": "require tpch"},
   "refreshed": {"binder/legacy_null_type.test": "2.0.1", "binder/not_similar_to.test": "2.0.1"},

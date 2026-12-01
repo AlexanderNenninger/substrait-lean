@@ -4,7 +4,7 @@
   "license": "test/sql \u00a9 Stichting DuckDB Foundation, MIT (LICENSE-duckdb)",
   "area": "logging",
   "summary": {"agree": 20, "disagree": 0, "refused": 72, "skipped": 14},
-  "agree_oracle_a_only": 0,
+  "agree_eval_only": 0,
   "disagree_sides": {},
   "skipped_files": {"logging/enable_logging_file_keeps_path.test": "require notwindows", "logging/file_system_logging_attach.test": "require block_size 262144", "logging/file_system_logging_attach_deadlock.test": "require block_size 262144", "logging/http_log_timing.test": "require httpfs", "logging/http_request_log_redaction.test": "require httpfs", "logging/logging_call_functions.test": "require notwindows", "logging/logging_csv.test": "require notwindows", "logging/logging_file_bind_replace.test": "require notwindows", "logging/logging_file_persistence.test": "require notwindows", "logging/logging_file_truncate_rewrite.test": "require notwindows"},
   "refreshed": {"logging/enable_logging_file_keeps_path.test": "2.0.1", "logging/enable_logging_file_no_path.test": "2.0.1", "logging/http_log_timing.test": "2.0.1", "logging/http_request_log_redaction.test": "2.0.1", "logging/logging.test": "2.0.1", "logging/logging_call_functions.test": "2.0.1", "logging/logging_csv.test": "2.0.1", "logging/logging_deprecated_names.test": "2.0.1", "logging/logging_memory_after_truncate.test": "2.0.1", "logging/logging_non_queryable_storage.test": "2.0.1", "logging/logging_scan_progress.test": "2.0.1", "logging/test_enable_logging_unknown_type_file_storage.test": "2.0.1"},

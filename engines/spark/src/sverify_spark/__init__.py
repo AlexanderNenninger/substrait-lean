@@ -263,6 +263,8 @@ PLUGIN = ProfilePlugin(
         {
             "array_agg",
             "quantile_disc",
+            "quantile_cont",
+            "median",
             "mode",
             "string_agg",
             "first",

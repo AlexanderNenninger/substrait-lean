@@ -4,7 +4,7 @@
   "license": "test/sql \u00a9 Stichting DuckDB Foundation, MIT (LICENSE-duckdb)",
   "area": "constraints",
   "summary": {"agree": 46, "disagree": 0, "refused": 14, "skipped": 28},
-  "agree_oracle_a_only": 1,
+  "agree_eval_only": 1,
   "disagree_sides": {},
   "skipped_files": {},
   "refreshed": {"constraints/foreignkey/fk_alter_preserves_parent_dependency.test": "2.0.1"},

@@ -354,8 +354,8 @@ open Lean (Json toJson) in
 `u` where every option the transformation reads that `u` moves off the
 reference has a basis (`Rel.allowed_of_basis`, `contract_sound_profile`). Each
 option says its basis: `unreached: issue` (the issue analysis reports none),
-`no double`, `non-empty`, or `null` where none applies, which unproves them. An
-option `AllowedP` does not model is never absorbed (`ProfileTable.unmodelled`). -/
+`no double`, `non-empty`, `no list`, or `null` where none applies, which
+unproves them. An option `AllowedP` does not model is never absorbed (`ProfileTable.unmodelled`). -/
 def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String)
     (report : Json) : Json := Id.run do
   let some p := R.transform | return Json.null

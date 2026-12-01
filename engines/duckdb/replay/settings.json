@@ -4,7 +4,7 @@
   "license": "test/sql \u00a9 Stichting DuckDB Foundation, MIT (LICENSE-duckdb)",
   "area": "settings",
   "summary": {"agree": 10, "disagree": 0, "refused": 775, "skipped": 84},
-  "agree_oracle_a_only": 1,
+  "agree_eval_only": 1,
   "disagree_sides": {},
   "skipped_files": {"settings/allowed_configs_extensions.test": "require icu", "settings/allowed_directories.test": "require no_extension_autoloading \"EXPECTED: Test disable autoloading\"", "settings/allowed_paths.test": "require no_extension_autoloading \"EXPECTED: Test disable loading of extensions\"", "settings/block_allocator_memory.test": "require notmingw", "settings/memory_limit_settings_unlimited.test": "require parquet", "settings/set_scoped_time_zone_schema.test": "require icu", "settings/settings_icu.test": "require icu", "settings/test_disabled_local_filesystem_secrets.test": "require httpfs"},
   "refreshed": {"settings/allowed_directories_atomic_update.test": "2.0.1", "settings/allowed_remote_paths.test": "2.0.1", "settings/deprecated_settings.test": "2.0.1", "settings/lock_configuration_pragmas.test": "2.0.1", "settings/operator_memory_limit.test": "2.0.1", "settings/set_scoped_time_zone_schema.test": "2.0.1", "settings/setting_null_order.test": "2.0.1", "settings/test_disabled_file_systems_whitespace.test": "2.0.1", "settings/test_nan_percentage_settings.test": "2.0.1", "settings/test_progress_bar_time_negative.test": "2.0.1"},

@@ -4,7 +4,7 @@
   "license": "test/sql \u00a9 Stichting DuckDB Foundation, MIT (LICENSE-duckdb)",
   "area": "types/variant",
   "summary": {"agree": 1, "disagree": 0, "refused": 344, "skipped": 5},
-  "agree_oracle_a_only": 0,
+  "agree_eval_only": 0,
   "disagree_sides": {},
   "skipped_files": {"types/variant/json_cast.test": "require json", "types/variant/json_cast_depth.test": "require json", "types/variant/json_cast_depth_thread.test": "require json", "types/variant/test_all_types.test": "require json", "types/variant/tpch_test.test": "require json", "types/variant/tpch_test_through_json.test": "require json", "types/variant/try_cast_from_variant.test": "require json", "types/variant/variant_binary_duplicate_keys.test": "require parquet", "types/variant/variant_cast_stats_json.test": "require json", "types/variant/variant_cast_tz_from_string.test": "require icu", "types/variant/variant_extract_json_cast_shredded.test": "require json", "types/variant/variant_icu_casts.test": "require icu", "types/variant/variant_map_to_variant_filter.test": "require no_force_storage", "types/variant/variant_object_key_order.test": "require no_force_storage", "types/variant/variant_object_key_order_json.test": "require json", "types/variant/variant_to_json_null.test": "require json"},
   "refreshed": {"types/variant/json_cast_depth.test": "2.0.1", "types/variant/json_cast_depth_thread.test": "2.0.1", "types/variant/test_all_types.test": "2.0.1", "types/variant/variant_cast_type_null.test": "2.0.1", "types/variant/variant_stats_merge_decimal.test": "2.0.1"},
