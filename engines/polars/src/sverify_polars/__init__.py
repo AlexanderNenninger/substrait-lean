@@ -222,5 +222,6 @@ PLUGIN = ProfilePlugin(
         "strpos from the split": "string positions counted in characters",
         "sum_empty_null": "a SUM of no rows written as NULL",
         "agg_nulls": "FIRST and LAST written to skip NULLs",
+        "collect_nulls_empty": "an array_agg written without NULLs, and NULL for no values",
     },
 )

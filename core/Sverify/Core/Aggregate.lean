@@ -619,6 +619,9 @@ def AggFn.apply : AggFn → List Value → Value
   | .quantile true num scale, vs => contValue num scale (sortVals vs)
   | .mode, v :: vs => modeOf v vs
 
+-- `array_agg` of no values is NULL (ruling 316).
+#guard letI := Boxes.Ambient.none; AggFn.collect.apply [] == .null
+
 /-- `collect` takes the rows in its sort order (a stable sort, so without
 one in list order: one of the orders an engine may choose). -/
 def Measure.eval (rows : Relation) (m : Measure) (I : Impl := Impl.lean) : Value :=

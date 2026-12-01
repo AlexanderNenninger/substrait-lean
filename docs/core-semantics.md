@@ -326,7 +326,8 @@ in `int.arith`, `fp.arith`, `dec.arith` and `time.arith`).
 | aggregates | `agg.quant` | `quantile_cont`, `median` | `quantile_interp`, `nan_creation`, `nan_order` |
 | aggregates | `agg.pick` | `arg_min`, `arg_max`, `mode` | `tie_pick` |
 | aggregates | `agg.first` | `first`, `last` | `tie_pick`, `agg_nulls` ([D78](decisions.md#d78-a-null-among-an-aggregates-values-agg_nulls)) |
-| aggregates | `agg.seq` | `string_agg`, `array_agg` | `tie_order` |
+| aggregates | `agg.list` | `array_agg` | `tie_order`, `empty_group_aggregates` (`ZERO` is `[]`), `agg_nulls` |
+| aggregates | `agg.seq` | `string_agg` | `tie_order` |
 | aggregates | `agg.plain` | `count`, `bit_and`, `bit_or`, `bit_xor` | none (`count`'s `overflow` is out of reach by the size hypothesis) |
 | windows | `win.rank` | `row_number`, `rank`, `dense_rank`, `percent_rank`, `cume_dist` | `tie_order` |
 | windows | `win.ntile` | `ntile` | `ntile_spread`, `tie_order` |
@@ -762,7 +763,7 @@ is a choice that accepts every value the plan states.
 Three options are the same in the reference and in `Profile.substrait`, so
 the table omits them: `null_join_keys` (`NO_MATCH`: a `NULL` key matches
 nothing, SQL's `=`), `string_positions` (`ONE_BASED_CHARS`: characters from
-1, the YAML's) and `empty_group_aggregates` (`NULL`: a `SUM` of no values is
+1, the YAML's) and `empty_group_aggregates` (`NULL`: a `SUM` or `array_agg` of no values is
 `NULL`, the YAML's `sum`; `sum0` is `0`). The reference's value for each is
 recorded in [D42](decisions.md#d42-the-references-value-of-the-options-no-earlier-decision-states).
 

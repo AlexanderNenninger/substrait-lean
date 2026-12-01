@@ -80,6 +80,8 @@ def Profile.duckdb.table (s : DuckDBSettings) : ProfileTable where
     (none, "tie_pick", .oneOf ["FIRST_READ"]),
     -- `first` and `last` keep a NULL (duckdb-list-functions-nulls, D78).
     (some "agg.first", "agg_nulls", .oneOf ["KEEP"]),
+    -- `list` keeps a NULL too (duckdb-list-functions-nulls, ruling 330).
+    (some "agg.list", "agg_nulls", .oneOf ["KEEP"]),
     (none, "negative_start", .asked ["WRAP_FROM_END"] ["WRAP_FROM_END"]),
     (none, "case_sensitivity", .asked ["CASE_SENSITIVE"] ["CASE_SENSITIVE"]),
     (none, "string_positions", .oneOf ["ONE_BASED_CHARS"]),
@@ -199,6 +201,9 @@ def Profile.duckdb.obs : ObsTable := [
   -- in its filter (ruling 331, F3-3).
   (some "agg.first", "agg_nulls",
     (ObsRow.shimmed "agg_nulls" ["duckdb-list-functions-nulls"]).proved "Rel.AllowedI.aggShims"),
+  -- `array_agg` without its NULLs, written by the checker (`AggShimKind.collect`, ruling 330).
+  (some "agg.list", "agg_nulls",
+    (ObsRow.shimmed "collect_nulls_empty" ["duckdb-list-functions-nulls"]).proved "Rel.AllowedI.aggShims"),
   (none, "tie_pick", ({ ObsRow.native ["duckdb-mode-ties", "duckdb-arg-min-nulls"] with
     rerun := some { rows := .tiesPermuted },
     rerunEvidence := .probed ["duckdb-mode-ties", "duckdb-exec-row-order"] }).tracking 1985),
@@ -281,7 +286,7 @@ def Profile.duckdb.shimCosts : List (String × ShimCost) :=
    ("ORDER BY the keys", .sort), ("nan_through", .expression), ("quantile_guard", .expression),
    ("null_order", .argument), ("list_lt", .expression), ("log(b, x) domain guard", .expression),
    ("integer power as checked products", .expression), ("trunc before the cast", .expression),
-   ("int_avg", .expression), ("agg_nulls", .expression)]
+   ("int_avg", .expression), ("agg_nulls", .expression), ("collect_nulls_empty", .expression)]
 
 /-- The table's test against the core (`ProfileTable.leB`), decided once in
 the kernel for every setting. -/

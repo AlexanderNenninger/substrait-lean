@@ -126,9 +126,10 @@ theorem mem_inputs_ne_null {m : Measure} {rows : Relation} {I : Impl} {v : Value
 
 /-! ## The kind -/
 
-/-- Does `f` read `agg_nulls` where `t` opens it? -/
+/-- Does `f`, other than `array_agg`, read `agg_nulls` where `t` opens it? `array_agg`
+reads it too, and `AggShimKind.collect` shims it there (ruling 330). -/
 def AggFn.nullsOpen (t : ProfileTable) (f : AggFn) : Bool :=
-  (ctorReads (.agg f)).any fun p => p.2.1 == "agg_nulls" && t.opensAt p
+  f != .collect && (ctorReads (.agg f)).any fun p => p.2.1 == "agg_nulls" && t.opensAt p
 
 /-- An aggregate of values without a NULL is no extra of `t.refAt
 ["agg_nulls"]` beyond `t`'s. -/
@@ -206,7 +207,7 @@ theorem WinFn.nulls_sound_kind {t : ProfileTable} {I : Impl} {m : Measure} {sort
 (`first`, `last`), grouped or over a window's frame, through the same measure
 without its NULLs. -/
 def AggShimKind.nulls : AggShimKind where
-  option := "agg_nulls"
+  options := ["agg_nulls"]
   applies t f := f.nullsOpen t
   helpers m := [m.skipNulls]
   guard _ h := .field h

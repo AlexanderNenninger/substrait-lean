@@ -21,9 +21,11 @@ variable [Boxes.Ambient]
 /-- The option the kind decides. -/
 def emptyOptions : List String := ["empty_group_aggregates"]
 
-/-- Does `f` read `empty_group_aggregates` where `t` opens it? -/
+/-- Does `f`, a sum, read `empty_group_aggregates` where `t` opens it? `array_agg`
+reads it too, and `AggShimKind.collect` shims it there (ruling 330). -/
 def AggFn.emptyOpen (t : ProfileTable) (f : AggFn) : Bool :=
-  (ctorReads (.agg f)).any fun p => p.2.1 == "empty_group_aggregates" && t.opensAt p
+  f != .collect &&
+    (ctorReads (.agg f)).any fun p => p.2.1 == "empty_group_aggregates" && t.opensAt p
 
 /-- `COUNT` of the values a measure aggregates: its argument, filter and
 `DISTINCT`, without its sort. -/
@@ -90,18 +92,19 @@ end Tables
 /-! ## The functions whose group reads `empty_group_aggregates` -/
 
 omit [Boxes.Ambient] in
-/-- Only `SUM` and `AVG` are in a group that lists `empty_group_aggregates`. -/
+/-- Only `SUM`, `AVG` and `array_agg` are in a group that lists `empty_group_aggregates`. -/
 theorem Functions.emptyGroup_rows : (Functions.all ++ Functions.casts).all (fun row =>
     !((groups.lookup row.group).getD []).contains "empty_group_aggregates" ||
       row.ctor == some (.agg .sum) || row.ctor == some (.agg .iavg) ||
-      row.ctor == some (.agg .fsum) || row.ctor == some (.agg .avg)) = true := by
+      row.ctor == some (.agg .fsum) || row.ctor == some (.agg .avg) ||
+      row.ctor == some (.agg .collect)) = true := by
   decide +kernel
 
 omit [Boxes.Ambient] in
 theorem Functions.Ctor.eq_of_key_sums {f₀ : AggFn}
-    (hf₀ : f₀ = .sum ∨ f₀ = .iavg ∨ f₀ = .fsum ∨ f₀ = .avg) {c : Ctor}
+    (hf₀ : f₀ = .sum ∨ f₀ = .iavg ∨ f₀ = .fsum ∨ f₀ = .avg ∨ f₀ = .collect) {c : Ctor}
     (h : Ctor.agg f₀ = c.key) : c = .agg f₀ := by
-  rcases hf₀ with rfl | rfl | rfl | rfl <;>
+  rcases hf₀ with rfl | rfl | rfl | rfl | rfl <;>
   · cases c with
     | agg f =>
       cases f with
@@ -115,7 +118,10 @@ omit [Boxes.Ambient] in
 /-- **An aggregate that reads `empty_group_aggregates` is a `SUM` or an `AVG`.** -/
 theorem AggFn.sums_of_emptyOpen {t : ProfileTable} {f : AggFn} (h : f.emptyOpen t = true) :
     f = .sum ∨ f = .iavg ∨ f = .fsum ∨ f = .avg := by
-  simp only [AggFn.emptyOpen, ctorReads, List.any_eq_true, Bool.and_eq_true, beq_iff_eq] at h
+  have hnc : f ≠ .collect := by rintro rfl; simp [AggFn.emptyOpen] at h
+  simp only [AggFn.emptyOpen, Bool.and_eq_true] at h
+  replace h := h.2
+  simp only [ctorReads, List.any_eq_true, Bool.and_eq_true, beq_iff_eq] at h
   split at h
   · rename_i row hrow
     obtain ⟨p, hp, ho, -⟩ := h
@@ -127,11 +133,13 @@ theorem AggFn.sums_of_emptyOpen {t : ProfileTable} {f : AggFn} (h : f.emptyOpen 
     have hl : ((groups.lookup row.group).getD []).contains "empty_group_aggregates" = true := by
       simpa [List.contains_iff_mem, ← ho] using hmem
     simp only [hl, Bool.not_true, Bool.false_or, Bool.or_eq_true, beq_iff_eq] at hf hc
-    rcases hf with ((hf | hf) | hf) | hf <;> rw [hf] at hc <;> simp only [Option.some.injEq] at hc
+    rcases hf with (((hf | hf) | hf) | hf) | hf <;> rw [hf] at hc <;> simp only [Option.some.injEq] at hc
     · exact .inl (Ctor.agg.inj (Ctor.eq_of_key_sums (.inl rfl) hc))
     · exact .inr (.inl (Ctor.agg.inj (Ctor.eq_of_key_sums (.inr (.inl rfl)) hc)))
     · exact .inr (.inr (.inl (Ctor.agg.inj (Ctor.eq_of_key_sums (.inr (.inr (.inl rfl))) hc))))
-    · exact .inr (.inr (.inr (Ctor.agg.inj (Ctor.eq_of_key_sums (.inr (.inr (.inr rfl))) hc))))
+    · exact .inr (.inr (.inr (Ctor.agg.inj
+        (Ctor.eq_of_key_sums (.inr (.inr (.inr (.inl rfl)))) hc))))
+    · exact absurd (Ctor.agg.inj (Ctor.eq_of_key_sums (.inr (.inr (.inr (.inr rfl)))) hc)) hnc
   · simp at h
 
 /-! ## The guard -/
@@ -274,28 +282,6 @@ theorem Measure.reads_aggOnly {o : String} (ha : AggOnly o) (hi : o ∉ aggInter
     · rcases sortReads_opt hp with h | h
       · exact absurd (h.symm.trans ho) (Ne.symm hs.1)
       · exact absurd (h.symm.trans ho) (Ne.symm hs.2)
-    · simp at hp
-
-omit [Boxes.Ambient] in
-/-- **A measure whose function `t` does not open there is within `t.refAt`**
-at every read: its only read of `empty_group_aggregates` is its function's. -/
-theorem Measure.leAt_refAt {t : ProfileTable} {m : Measure} (hm : m.fn.emptyOpen t = false) :
-    ∀ p ∈ m.reads, t.LeAt (t.refAt emptyOptions) p := by
-  intro p hp
-  refine ProfileTable.leAt_self_refAt fun ho => ?_
-  simp only [emptyOptions, List.mem_singleton] at ho
-  simp only [Measure.reads, List.mem_append] at hp
-  rcases hp with (hp | hp) | hp | hp
-  · exact absurd ho (Expr.reads_not_empty hp)
-  · cases hf : m.filter with
-    | none => simp [hf] at hp
-    | some c => simp only [hf, Option.map_some, Option.getD_some] at hp; exact absurd ho (Expr.reads_not_empty hp)
-  · simp only [AggFn.emptyOpen, List.any_eq_false, Bool.and_eq_true, beq_iff_eq, not_and,
-      Bool.not_eq_true] at hm
-    exact hm p (AggFn.reads_empty hp ho) ho
-  · simp only [Measure.sortReads] at hp
-    split at hp
-    · exact absurd (by simp [emptyOptions, ho]) (sortReads_not_shim hp)
     · simp at hp
 
 theorem Measure.inputs_perm' (m : Measure) {xs ys : Relation} (I : Impl) (h : xs.Perm ys) :
@@ -451,46 +437,12 @@ theorem WinFn.empty_sound {t : ProfileTable} {I : Impl} {m : Measure} {sort : Li
 /-- **`empty_group_aggregates`'s kind**: a `SUM` or `AVG` that reads it where
 the table opens it, grouped or over a window's frame, through its `COUNT`. -/
 def AggShimKind.empty : AggShimKind where
-  option := "empty_group_aggregates"
+  options := emptyOptions
   applies t f := f.emptyOpen t
   helpers m := [m.counted]
   guard := emptyGuard
   sound := Measure.empty_sound
   windows := true
   winSound _ := WinFn.empty_sound
-
-/-- Every measure is covered by the kind alone: its reads of
-`empty_group_aggregates` are its function's. -/
-theorem Measure.covered_empty (t : ProfileTable) (m : Measure) : m.Covered [AggShimKind.empty] t := by
-  intro p hp ho hop
-  simp only [AggShimKind.options, AggShimKind.empty, List.map_cons, List.map_nil,
-    List.mem_singleton] at ho
-  refine ⟨AggShimKind.empty, ?_, ho⟩
-  cases he : m.fn.emptyOpen t
-  · exfalso
-    simp only [ProfileTable.opensAt, ProfileTable.opens, List.any_eq_true] at hop
-    obtain ⟨b, hb, hn⟩ := hop
-    have hm := (Measure.leAt_refAt he p hp).mem (by simp [ho, aggInterpreted]) hb
-    rw [ProfileTable.refAt_allows_of_mem (by simp [emptyOptions, ho])] at hm
-    simp [hm] at hn
-  · simp [AggShimKind.kindOf, AggShimKind.empty, he]
-
-theorem WinFn.covered_empty (t : ProfileTable) (f : WinFn) : f.Covered [AggShimKind.empty] t := by
-  cases f with
-  | agg m sort fr =>
-    intro p hp ho hop
-    simp only [WinFn.reads, List.mem_append] at hp
-    rcases hp with hp | hp
-    · obtain ⟨k, hk, he⟩ := Measure.covered_empty t m p hp ho hop
-      have hk' := AggShimKind.mem_of_kindOf hk
-      simp only [List.mem_singleton] at hk'
-      subst hk'
-      exact ⟨_, hk, rfl, he⟩
-    · split at hp
-      · simp only [List.mem_singleton] at hp
-        subst hp
-        simp [AggShimKind.options, AggShimKind.empty] at ho
-      · simp at hp
-  | _ => intro p hp; simp [WinFn.reads] at hp
 
 end Substrait

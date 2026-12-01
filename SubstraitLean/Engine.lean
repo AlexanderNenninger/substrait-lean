@@ -53,11 +53,13 @@ theorem builtinEntries_honoursNulls :
       true := by
   decide +kernel
 
--- Of the built-in engines, only Polars's table opens `empty_group_aggregates`
--- (`AggFn.emptyOpen`): the checker writes its `SUM`s and `AVG`s through
--- `Rel.aggShims`, and DuckDB's and Spark's plans are written unchanged there.
+-- Of the built-in engines, only Polars's table opens `empty_group_aggregates` at the sums
+-- (`AggFn.emptyOpen`); every one opens an option at `array_agg` (`AggFn.collectOpen`):
+-- `empty_group_aggregates` on Polars and Spark, `agg_nulls` on DuckDB and Polars (rulings
+-- 316, 330). The checker writes those through `Rel.aggShims`.
 #guard letI := Boxes.Ambient.none; builtinEntries.all fun e =>
-  [AggFn.sum, .iavg, .fsum, .avg].all (·.emptyOpen e.engine.table == (e.engine.name == "polars"))
+  [AggFn.sum, .iavg, .fsum, .avg].all (·.emptyOpen e.engine.table == (e.engine.name == "polars")) &&
+    AggFn.collect.collectOpen e.engine.table
 #guard letI := Boxes.Ambient.none; builtinEntries.any fun e => e.engine.name == "polars"
 
 -- Ruling 295 W (#2697): where an engine's model allows any value at every call of a group
