@@ -397,7 +397,8 @@ theorem Rel.AllowedP.lowered {u : ProfileTable} (hn : u.HonoursNulls)
   rw [← Rel.enginePlan_mapExprs hf hg (fun k hk m => by
     simp only [aggShimKinds, List.mem_cons, List.not_mem_nil, or_false] at hk
     rcases hk with rfl | rfl | rfl
-    · simp [AggShimKind.collect, Measure.skipNulls_mapExpr hbh, Measure.counted, Measure.mapExpr]
+    · simp only [AggShimKind.collect, List.map_cons, List.map_nil, Measure.skipNulls_mapExpr hbh]
+      rfl
     · rfl
     · simp [AggShimKind.nulls, Measure.skipNulls_mapExpr hbh])] at h
   have h1 : (r.mapExprs f).AllowedP (u.refSorts.refAt aggShimOptions) cat out :=
