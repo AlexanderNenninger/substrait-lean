@@ -1,9 +1,10 @@
 """Dates, timestamps and intervals in DuckDB SQL through sverify's own lift
-(`sverify.sql_lift`): oracles A and C, and the refusals."""
+(`sverify.sql_lift`): the eval and round-trip checks, and the refusals."""
 
 import datetime as dt_
 import json
 
+import ibis
 import pyarrow as pa
 import pytest
 from hypothesis import given, settings
@@ -17,7 +18,7 @@ from sverify_duckdb.sql import lift_duckdb as lift
 
 pytestmark = pytest.mark.backend("duckdb")
 
-#: Queries of the subset, each through oracles A and C.
+#: Queries of the subset, each through the eval and round-trip checks.
 QUERIES = [
     # `DATE ± INTEGER` adds days and is a DATE (#319); a constant count.
     "SELECT id, day + 3 AS a, day - 10 AS b, 2 + day AS c, DATE '2024-02-28' + 2 AS d,"
@@ -89,11 +90,19 @@ QUERIES = [
     " last_day(placed) AS lp FROM orders",
     "SELECT id, make_date(2024, amount, 1) AS a, make_date(2023 + id // 3, 2, 28 + id // 4) AS b,"
     " make_date(2024, 2, 29) = DATE '2024-02-29' AS c FROM orders WHERE amount BETWEEN 1 AND 12",
+    # TIMESTAMP - TIMESTAMP, an interval from columns, compared with a constant one and added
+    # to a timestamp (#342): sessionization's `ts - lag(ts) > INTERVAL 30 MINUTE`.
+    "SELECT id, placed - lag(placed) OVER (ORDER BY placed, id) > INTERVAL 30 MINUTE AS gap,"
+    " placed - lag(placed) OVER (ORDER BY placed, id) <= INTERVAL '2 days' AS near FROM orders",
+    "SELECT id FROM orders WHERE placed - TIMESTAMP '2024-01-01' > INTERVAL '5 minutes'"
+    " AND TIMESTAMP '2024-03-01' - placed >= INTERVAL 1 DAY",
+    "SELECT id, placed + (placed - TIMESTAMP '2024-01-01') AS twice,"
+    " placed - (placed - TIMESTAMP '2024-01-01 12:00:00') AS noon FROM orders",
 ]
 
 
 @pytest.mark.parametrize("query", QUERIES)
-def test_oracles_a_and_c(query):
+def test_eval_and_round_trip(query):
     # A: DuckDB on the SQL, and Lean on the lifted plan. C: DuckDB on the
     # plan Lean writes back.
     result = check(query, TABLES)
@@ -111,6 +120,10 @@ def test_the_reference_lift_is_checked_too(query):
     ("query", "message"),
     [
         ("SELECT INTERVAL 2 DAYS AS x", "INTERVAL output column"),
+        # TIMESTAMP - TIMESTAMP is an interval: no output column yet, and only a
+        # timestamp takes one that is not a constant (#342).
+        ("SELECT placed - placed AS d FROM orders", "INTERVAL output column"),
+        ("SELECT day + (placed - placed) AS d FROM orders", "not a constant"),
         ("SELECT date_diff('decade', day, day) FROM orders", "datediff in decade"),
         ("SELECT dayname(customer) FROM orders", "not a date or a timestamp"),
         ("SELECT day + qty FROM orders", "not a constant"),
@@ -331,3 +344,24 @@ def test_date_part_of_a_date_cast_to_a_timestamp(part):
         f"SELECT id, date_part('{part}', CAST(day AS TIMESTAMP)) AS r FROM orders", TABLES
     )
     assert result.ok, f"{result.stage}: {result.detail}"
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "SELECT a - b > INTERVAL 1 MINUTE AS g FROM t",
+        "SELECT c + (a - b) AS x FROM t",
+        "SELECT a + (c - c) AS x FROM t",
+        "SELECT m - m > INTERVAL 1 SECOND AS g FROM t",
+    ],
+)
+def test_an_interval_from_columns_needs_microsecond_timestamps(query):
+    """DuckDB's difference of `TIMESTAMP_NS` truncates to microseconds, and the model
+    holds it as microseconds: other precisions are refused (#323)."""
+    schemas = {
+        "t": ibis.schema(
+            {"a": "timestamp(9)", "b": "timestamp(9)", "c": "timestamp(6)", "m": "timestamp(3)"}
+        )
+    }
+    with pytest.raises(Refused, match="only microsecond timestamps"):
+        lift(query, schemas)

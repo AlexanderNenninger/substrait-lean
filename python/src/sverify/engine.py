@@ -859,6 +859,30 @@ def run_plan(
     )
 
 
+#: The `Rel` kinds of Substrait's protobuf JSON.
+REL_KEYS = frozenset({
+    "read", "filter", "fetch", "aggregate", "sort", "join", "project", "set", "cross",
+    "reference", "window", "extensionSingle", "extensionMulti", "extensionLeaf",
+})  # fmt: skip
+
+
+def _shape(plan_json: str) -> list[tuple[str, int]]:
+    """A plan's relations in order, each with its measures' count: what a
+    plan's marks (`Rel.marks`) are matched against node by node."""
+    out: list[tuple[str, int]] = []
+    stack: list[Any] = [json.loads(plan_json)]
+    while stack:
+        n = stack.pop()
+        if isinstance(n, dict):
+            for k, v in n.items():
+                if k in REL_KEYS:
+                    out.append((k, len(v.get("measures", ())) if isinstance(v, dict) else 0))
+            stack.extend(reversed(list(n.values())))
+        elif isinstance(n, list):
+            stack.extend(reversed(n))
+    return out
+
+
 def _run_plan(
     con: Connection,
     plan_json: str,
@@ -888,13 +912,17 @@ def _run_plan(
         raise _engines.not_installed(engine) or ValueError(
             f"unknown engine {engine!r}; expected one of {ENGINES}"
         )
-    plan_json = writer_plan(plan_json, plugin.dialect() if plugin.dialect is not None else None)
+    written = writer_plan(plan_json, plugin.dialect() if plugin.dialect is not None else None)
     # A session of the caller's (Spark's) runs the plan there; a name, on the
     # engine's own.
     session = None if isinstance(engine, str) else engine
     extra: dict[str, Any] = {"asof": asof} if asof else {}
-    if unchecked is not None:
+    if unchecked is not None and _shape(written) == _shape(plan_json):
+        # The marks are the plan's (`Rel.marks`). Where the checker wrote the
+        # engine's shims into it (`Rel.aggShims`), the plan the writer takes
+        # has other nodes, so it runs with every check written instead.
         extra["unchecked"] = unchecked
+    plan_json = written
     if rows is not None and plugin.rows == "sequence":
         extra["rows"] = rows
     if plugin.credentials or credentials:

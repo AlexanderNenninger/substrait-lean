@@ -76,9 +76,12 @@ def InScope (os : List String) (c : Ctor) (args : List Value)
     ∃ o ∈ gos, o ∈ os ∧ optionScope o c args q = true
 
 /-- No option of `os` is one `AllowedP` reads a choice at: an aggregate's
-(`aggInterpreted`), a sort's or a window sum's. Those must be transferred. -/
+(`aggInterpreted`), a sort's or a window sum's, or one read before a
+measure's NULLs are dropped (`agg_nulls`, `MeasureExtra`). Those must be
+transferred. -/
 def ScopedOnly (os : List String) : Prop :=
-  ∀ o ∈ os, o ∉ aggInterpreted ∧ o ≠ "null_order" ∧ o ≠ "clustered" ∧ o ≠ "window_sum_algo"
+  ∀ o ∈ os, o ∉ aggInterpreted ∧ o ≠ "null_order" ∧ o ≠ "clustered" ∧ o ≠ "window_sum_algo" ∧
+    o ≠ "agg_nulls"
 
 omit [Boxes.Ambient] in
 /-- A read the reference's table is within, with the reference's rows at `os`. -/
@@ -141,6 +144,17 @@ theorem Measure.inputs_eq_of_noHits {bad : Ctor → List Value → Prop} {I : Im
   simp only [hk, List.map_congr_left fun row hrow =>
     Expr.eval_eq_of_leanOff hI (h row (hkr row hrow) m.arg (by simp [Measure.exprs]))]
 
+/-- A table within the reference at a measure's reads off `os` gives it no
+`MeasureExtra`: `agg_nulls` is never in `os`. -/
+theorem MeasureExtra.false_of_scopedOnly {u : ProfileTable} {os : List String} (hos : ScopedOnly os)
+    {m : Measure} (hle : ∀ p ∈ m.reads, p.2.1 ∉ os → u.LeAt Profile.reference.table p)
+    {rows : Relation} {I : Impl} : ¬MeasureExtra u m rows I := by
+  rintro ⟨r, hr, gos, hgos, ho, ⟨b, hb, hn⟩, -⟩
+  have hm : (r.group, "agg_nulls", ([] : List String)) ∈ m.reads :=
+    List.mem_append_right _ (List.mem_append_left _
+      (List.mem_append_left _ (MeasureExtra.mem_ctorReads hr hgos ho)))
+  exact hn ((hle _ hm fun h => (hos _ h).2.2.2.2 rfl).mem (by simp [aggInterpreted]) hb)
+
 /-- A measure with Lean's functions whose inputs are in no unreached scope. -/
 theorem Measure.allowedP_lean_ref_of {u : ProfileTable} {os : List String} (hos : ScopedOnly os)
     {m : Measure} (hle : ∀ p ∈ m.reads, p.2.1 ∉ os → u.LeAt Profile.reference.table p)
@@ -153,9 +167,9 @@ theorem Measure.allowedP_lean_ref_of {u : ProfileTable} {os : List String} (hos 
   · exact List.mem_append_right _ (List.mem_append_right _
       (by simp only [Measure.sortReads, hso, ↓reduceIte]; exact hp))
   · exact sortReads_not_scoped hos p hp
-  · exact AggFn.allowedP_ref_of hos
+  · exact .inl (AggFn.allowedP_ref_of hos
       (fun p hp => hle p (List.mem_append_right _ (List.mem_append_left _ hp)))
-      (hgrp s hs) ha
+      (hgrp s hs) (ha.resolve_right (MeasureExtra.false_of_scopedOnly hos hle)))
 
 theorem Measure.allowedP_ref_of {u : ProfileTable} {os : List String} (hos : ScopedOnly os)
     {I : Impl} (hI : I.LeanOff (InScope os)) {m : Measure}
@@ -164,8 +178,9 @@ theorem Measure.allowedP_ref_of {u : ProfileTable} {os : List String} (hos : Sco
     (hgrp : ∀ s : Relation, s.Perm rows → ¬InScope os (.agg m.fn) (m.inputs s) m.sumDigits)
     {v : Value} (h : m.AllowedP u I rows v) : m.AllowedP Profile.reference.table Impl.lean rows v := by
   obtain ⟨s, hs, hsort, ha⟩ := h
+  have ha := ha.resolve_right (MeasureExtra.false_of_scopedOnly hos hle)
   rw [Measure.inputs_eq_of_noHits hI fun row hr e he => hrow row (hs.mem_iff.mp hr) e he] at ha
-  exact Measure.allowedP_lean_ref_of hos hle hgrp ⟨s, hs, hsort, ha⟩
+  exact Measure.allowedP_lean_ref_of hos hle hgrp ⟨s, hs, hsort, .inl ha⟩
 
 theorem WinFn.allowedP_ref_of {u : ProfileTable} {os : List String} (hos : ScopedOnly os)
     {f : WinFn} (hle : ∀ p ∈ f.reads, p.2.1 ∉ os → u.LeAt Profile.reference.table p)
@@ -186,7 +201,7 @@ theorem WinFn.allowedP_ref_of {u : ProfileTable} {os : List String} (hos : Scope
       · have hp : ("win.agg", "window_sum_algo", ([] : List String)) ∈ (WinFn.agg m sort fr).reads := by
           simp only [WinFn.reads, List.mem_append]
           exact .inr (by simp only [hf, ↓reduceIte]; exact List.mem_singleton_self _)
-        exact .inr ⟨hf, ProfileTable.LeAt.mem (hle _ hp fun h => (hos _ h).2.2.2 rfl)
+        exact .inr ⟨hf, ProfileTable.LeAt.mem (hle _ hp fun h => (hos _ h).2.2.2.1 rfl)
           (by simp [aggInterpreted]) hb⟩
     · rename_i ho
       simp only [ho]

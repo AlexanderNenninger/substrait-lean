@@ -23,7 +23,7 @@ mode that changes the plan (`"apply"` and `"annotate"`; `"refuse"` exports
 * `disagree`: the validator reports an error. Each error is a finding,
   keyed by the validator's code and its message with the plan's own names
   and numbers taken out, and the ledger names its record: the `ST-n` entry
-  of `upstream/bugs/` (the validator's or the spec's), or the issue of a fix
+  of `docs/upstream/bugs/` (the validator's or the spec's), or the issue of a fix
   to sverify's writer.
 
 The validator pins the protobuf bindings of its own Substrait version

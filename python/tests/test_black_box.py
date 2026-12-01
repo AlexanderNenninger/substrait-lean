@@ -4,7 +4,7 @@ with the laws their row declares (`engines/duckdb/Sverify/DuckDB/Boxes.lean`,
 
 Each example, `base64` (a scalar) and `entropy` (an aggregate), is lifted,
 verified with its laws, written back by Lean, and run on DuckDB against
-DuckDB on the SQL (oracle C). The laws are checked on random data, and the
+DuckDB on the SQL (the round-trip check). The laws are checked on random data, and the
 Python table against Lean's."""
 
 import base64
@@ -34,7 +34,7 @@ from sverify_spark.dialect import SPARK
 
 pytestmark = pytest.mark.backend("duckdb")
 
-#: The examples' queries: oracle C for all, oracle A (Lean's evaluator) for
+#: The examples' queries: the round-trip check for all, the eval check (Lean's evaluator) for
 #: `base64`, which Lean evaluates.
 SCALAR = (
     "SELECT id, base64(encode(customer)) AS b, to_base64(encode(customer || 'é')) AS c FROM orders"
@@ -92,7 +92,7 @@ def test_a_black_box_is_under_sverifys_urn():
         assert ("extensionUrnReference" in f) == (name in anchors), name
 
 
-def test_a_scalar_black_box_through_oracles_a_and_c():
+def test_a_scalar_black_box_through_eval_and_round_trip():
     result = check(SCALAR, TABLES)
     assert result.ok, f"{result.stage}: {result.detail}"
 
@@ -100,7 +100,7 @@ def test_a_scalar_black_box_through_oracles_a_and_c():
 @pytest.mark.parametrize("semantics", ["duckdb", "portable"])
 @pytest.mark.parametrize("query", AGGREGATES)
 def test_written_back_it_is_duckdbs_function(query, semantics):
-    # Oracle C: DuckDB on the SQL, and DuckDB on the plan Lean writes back.
+    # The round-trip check: DuckDB on the SQL, and DuckDB on the plan Lean writes back.
     plan = json.dumps(lift(query, SCHEMAS, semantics).plan)
     code, out, err = run_checker((), plan)
     assert code == 0, err or out
@@ -126,14 +126,14 @@ def test_a_refused_call_is_refused_every_time(query, tables):
     # call, not computed once and NULL after (#2154).
     for _ in range(2):
         result = check(query, tables)
-        assert result.stage == "oracle A", result
+        assert result.stage == "eval", result
         assert "black box Lean does not evaluate" in result.detail, result
 
 
 def test_lean_does_not_evaluate_entropy():
     # No evaluator: the checker refuses to print rows rather than print wrong ones.
     result = check(AGGREGATES[0], TABLES)
-    assert result.stage == "oracle A" and "black box Lean does not evaluate" in result.detail
+    assert result.stage == "eval" and "black box Lean does not evaluate" in result.detail
 
 
 def test_a_law_break_is_refused():
@@ -270,7 +270,7 @@ def test_entropy_keeps_its_laws_on_random_data(col, groups):
             assert e is not None and e >= 0.0 and math.copysign(1.0, e) == 1.0
     schemas = {"t": ibis.Schema.from_pyarrow(t.schema)}
     plan = json.dumps(lift(queries[0], schemas).plan)
-    # Oracle C on the random data too.
+    # The round-trip check on the random data too.
     got = duckdb_engine.run(written_plan(plan), {"t": t})
     assert _rows(got) == _rows(duckdb_result(queries[0], {"t": t}))
 
@@ -279,7 +279,7 @@ def test_entropy_keeps_its_laws_on_random_data(col, groups):
 @given(vs=st.lists(st.one_of(st.none(), st.text(max_size=6)), max_size=8))
 def test_base64_keeps_its_laws_on_random_data(vs):
     # `nonNull` where the argument is not NULL, NULL where it is (strict):
-    # the UTF-8 bytes in base64. Lean evaluates it, so oracles A and C both.
+    # the UTF-8 bytes in base64. Lean evaluates it, so the eval and round-trip checks both.
     t = pa.table({"s": pa.array(vs, pa.string())})
     query = "SELECT s, base64(encode(s)) AS b FROM t"
     for r in duckdb_result(query, {"t": t}).to_pylist():
@@ -293,7 +293,7 @@ def test_base64_keeps_its_laws_on_random_data(vs):
 
 # -- #328: scalars -------------------------------------------------------------
 
-#: Lean evaluates these, so oracles A and C: `signbit` at both zeros too
+#: Lean evaluates these, so the eval and round-trip checks: `signbit` at both zeros too
 #: (`signbit(-price)` at a price of 0 is TRUE, #2154); `weekday` is `dayofweek`, exact.
 SCALARS_328 = [
     "SELECT id, octet_length(encode(customer)) AS o, strlen(customer || 'é') AS s FROM orders",
@@ -301,7 +301,7 @@ SCALARS_328 = [
     " FROM orders",
     "SELECT id, signbit(price) AS b, signbit(-price) AS c FROM orders",
 ]
-#: Lean does not evaluate `printf` and `format`: oracle C only.
+#: Lean does not evaluate `printf` and `format`: the round-trip check only.
 FORMATS = [
     "SELECT id, printf('%05d|', amount) AS p, format('{}-', customer) AS f FROM orders",
     "SELECT id, printf('%s!', customer) AS p, format('{:>4}', qty) AS f,"
@@ -310,7 +310,7 @@ FORMATS = [
 
 
 @pytest.mark.parametrize("query", SCALARS_328)
-def test_328_scalars_through_oracles_a_and_c(query):
+def test_328_scalars_through_eval_and_round_trip(query):
     result = check(query, TABLES)
     assert result.ok, f"{result.stage}: {result.detail}"
 
@@ -386,7 +386,7 @@ def test_328_refusals_say_what(query, message):
 @settings(max_examples=40, deadline=None)
 @given(vs=st.lists(st.one_of(st.none(), st.text(max_size=6)), max_size=8))
 def test_byte_lengths_keep_their_laws_on_random_data(vs):
-    # The UTF-8 byte length, NULL for NULL: exact, so oracles A and C.
+    # The UTF-8 byte length, NULL for NULL: exact, so the eval and round-trip checks.
     t = pa.table({"s": pa.array(vs, pa.string())})
     query = "SELECT s, octet_length(encode(s)) AS o, strlen(s) AS n FROM t"
     for r in duckdb_result(query, {"t": t}).to_pylist():
@@ -452,7 +452,7 @@ def test_yearweek_keeps_its_laws_on_random_data(days):
 @settings(max_examples=30, deadline=None)
 @given(days=st.lists(st.one_of(st.none(), st.integers(-719_162, 2_932_896)), max_size=6))
 def test_yearweek_is_leans_on_random_dates(days):
-    # Oracles A and C over the reference's dates, 0001-01-01 to 9999-12-31.
+    # The eval and round-trip checks over the reference's dates, 0001-01-01 to 9999-12-31.
     t = pa.table({"d": pa.array(days, pa.int32()).cast(pa.date32())})
     result = check("SELECT d, yearweek(d) AS y, weekday(d) AS w FROM t", {"t": t})
     assert result.ok, f"{result.stage}: {result.detail}"
@@ -533,14 +533,14 @@ def _nan_rows(t: pa.Table) -> list:
     )
 
 
-#: Oracle C: Lean does not evaluate the vector functions.
+#: The round-trip check: Lean does not evaluate the vector functions.
 VECTORS = [
     "SELECT id, list_cosine_similarity(a, b) AS s, array_cosine_distance(a, b) AS d,"
     " list_distance(a, b) AS e FROM v",
     "SELECT id, list_inner_product(a, b) AS i, array_negative_inner_product(a, b) AS n,"
     " array_cross_product(a, b) AS c FROM v",
 ]
-#: Exact, so oracles A and C: `list_sum` (Lean evaluates it), and DuckDB's
+#: Exact, so the eval and round-trip checks: `list_sum` (Lean evaluates it), and DuckDB's
 #: other names of `l[i]` and `[…]`.
 LISTS = [
     "SELECT id, list_sum(l) AS s FROM v",
@@ -564,7 +564,7 @@ def test_vectors_written_back_are_duckdbs(query, semantics):
 
 
 @pytest.mark.parametrize("query", LISTS)
-def test_327_lists_through_oracles_a_and_c(query):
+def test_327_lists_through_eval_and_round_trip(query):
     # `list_sum` overflows a BIGINT on the last row: drop it.
     tables = {"v": _VECS["v"].slice(0, 4)}
     result = check(query, tables)
@@ -678,7 +678,7 @@ def test_vectors_keep_their_laws_on_random_data(pairs):
     )
 )
 def test_list_sum_keeps_its_laws_on_random_data(ls):
-    # The sum of the values, NULLs skipped, NULL without any: oracles A and C.
+    # The sum of the values, NULLs skipped, NULL without any: the eval and round-trip checks.
     t = pa.table({"l": pa.array(ls, pa.list_(pa.int64()))})
     query = "SELECT l, list_sum(l) AS s FROM t"
     for r in duckdb_result(query, {"t": t}).to_pylist():
@@ -690,7 +690,7 @@ def test_list_sum_keeps_its_laws_on_random_data(ls):
 
 # -- #326: statistical aggregates ----------------------------------------------
 
-#: Oracle C: Lean evaluates none of them. Integers are converted to doubles.
+#: The round-trip check: Lean evaluates none of them. Integers are converted to doubles.
 STATS = [
     "SELECT customer, product(amount) AS p, kahan_sum(price) AS k, fsum(qty) AS f,"
     " favg(price) AS a FROM orders GROUP BY customer",
@@ -713,7 +713,7 @@ def test_statistics_written_back_are_duckdbs(query, semantics):
     assert _nan_rows(got) == _nan_rows(duckdb_result(query, TABLES))
 
 
-def test_bit_count_through_oracles_a_and_c():
+def test_bit_count_through_eval_and_round_trip():
     result = check("SELECT id, bit_count(amount) AS b, bit_count(-amount) AS c FROM orders", TABLES)
     assert result.ok, f"{result.stage}: {result.detail}"
 
@@ -813,7 +813,7 @@ def test_statistics_keep_their_laws_on_random_data(vs, groups):
 @settings(max_examples=40, deadline=None)
 @given(vs=st.lists(st.one_of(st.none(), st.integers(-(2**63), 2**63 - 1)), max_size=8))
 def test_bit_count_keeps_its_laws_on_random_data(vs):
-    # The 1 bits of 64-bit two's complement, NULL for NULL: oracles A and C.
+    # The 1 bits of 64-bit two's complement, NULL for NULL: the eval and round-trip checks.
     t = pa.table({"x": pa.array(vs, pa.int64())})
     query = "SELECT x, bit_count(x) AS b FROM t"
     for r in duckdb_result(query, {"t": t}).to_pylist():
@@ -845,7 +845,7 @@ def _string_split(s: str | None, sep: str | None) -> list[str] | None:
 )
 def test_string_split_is_leans_on_random_data(rows):
     # The pieces left to right, characters for '', `[s]` for a NULL separator
-    # (#808): Python's `str.split`, DuckDB's, and through oracles A and C. The cell
+    # (#808): Python's `str.split`, DuckDB's, and through the eval and round-trip checks. The cell
     # `('', '')` is left out: `['']` at 2.0.0 and `[]` at 2.0.1 (`duckdb-string-split-edges`),
     # which Lean does not evaluate.
     rows = [(s, p) for s, p in rows if (s, p) != ("", "")]

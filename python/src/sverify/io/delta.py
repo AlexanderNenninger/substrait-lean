@@ -204,7 +204,7 @@ def _last_contract(dt: DeltaTable, upto: int | None = None) -> LastRecord[dict[s
     changes no rows (`kept`, `_SAME_ROWS`), so that the table holds the
     state it recorded. `dt` is the latest table: on a table loaded at an
     older version, delta-rs's `history` lists the latest commits under
-    shifted version numbers (upstream/bugs/DL-2.json)."""
+    shifted version numbers (docs/upstream/bugs/DL-2.json)."""
     commits = _history(dt)
     if upto is not None:
         commits = (c for c in commits if c.get("version", -1) <= upto)
@@ -1116,6 +1116,9 @@ class DeltaSink(_TableSink[DeltaTable]):
 
     def _commit_error(self, e: Exception) -> str:
         return f"delta-rs: {first_line(e)}"
+
+    def _schema_of(self, table: DeltaTable) -> pa.Schema:
+        return _arrow_schema(table)
 
     def _create(self, change: SinkChange) -> DeltaTable:
         return DeltaTable.create(

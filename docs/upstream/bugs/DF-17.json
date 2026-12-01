@@ -1,0 +1,45 @@
+{
+  "id": "DF-17",
+  "status": "confirmed",
+  "status_note": "Reproduces on 55.0.0, the latest release, which fails where 51.0.0 gave a wrong date. No open issue: #25129 and #25432 (closed) fixed other `date_trunc` paths. Main not checked.",
+  "title": "`date_trunc` to a month fails on a microsecond timestamp outside ±2⁶³ ns",
+  "summary": "`date_trunc` to a week, month, quarter or year computes in nanoseconds, so a `Timestamp(Microsecond)` outside ±2⁶³ ns (before 1677 or after 2262) gives a wrong date on 51.0.0 and an error on 55.0.0, though Arrow represents it. Timestamp literals are cast to nanoseconds and fail there too.",
+  "repro": [
+    "`select date_trunc('month', arrow_cast('2300-06-15T00:00:00', 'Timestamp(Microsecond, None)'))` gives `1715-11-01` on 51.0.0 and `Timestamp 10428048000000000 out of range` on 55.0.0; `date_part('year', …)` of it is `2300`.",
+    "`select cast('2300-06-15 00:00:00' as timestamp)` fails: `Overflow converting 2300-06-15 00:00:00 to Nanosecond`."
+  ],
+  "handling": "The reference does not follow DataFusion: its calendar covers the years 0001 to 9999 on every engine (D32, `core/Sverify/Core/Time.lean`), and DataFusion is no longer an engine (U-2026-11-09-drop-datafusion).",
+  "files": [
+    "core/Sverify/Core/Time.lean",
+    "engines/polars/src/sverify_polars/engine.py",
+    "python/src/sverify/sql/core/_base.py"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-08",
+      "against": {
+        "datafusion": "51.0.0"
+      },
+      "note": "SQL repros; apache/datafusion searched"
+    },
+    {
+      "checked_at": "2026-11-08",
+      "against": {
+        "datafusion": "55.0.0"
+      },
+      "note": "SQL repros; apache/datafusion searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "datafusion": "55.0.0",
+        "datafusion (Rust)": "56.0.0"
+      },
+      "note": "Reproduces on 55.0.0 (month, and day). On main, hour and day without a time zone truncate in the input's unit (#25498); week, month, quarter and year still convert to nanoseconds and fail. No duplicate; related: #22262."
+    }
+  ],
+  "project": "datafusion",
+  "kind": "bug",
+  "version": "51",
+  "found_by": "audit of DataFusion's limits on the shared path (2026-11-08)"
+}

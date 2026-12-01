@@ -127,6 +127,25 @@ theorem hasMatch_mapExpr {J : Impl} {on on' : Expr} {x : Row} :
 
 /-! ## Aggregates through a lowering -/
 
+/-- A mapped measure keeps the measure's values, NULLs included, where `f` gives its
+argument's and filter's values. -/
+theorem Measure.keptVals_mapExpr {f : Expr → Expr} {J : Impl} {m : Measure} {rows : Relation}
+    (h : ∀ row ∈ rows, ∀ e ∈ m.exprs, (f e).eval row J = e.eval row) :
+    (m.mapExpr f).keptVals rows J = m.keptVals rows Impl.lean := by
+  have hkept : (m.mapExpr f).kept rows J = m.kept rows := by
+    cases hc : m.filter with
+    | none => simp [Measure.kept, Measure.mapExpr, hc]
+    | some c =>
+      simp only [Measure.kept, Measure.mapExpr, hc, Option.map_some]
+      exact List.filter_congr fun row hr => by
+        rw [h row hr c (by simp [Measure.exprs, hc])]
+  have hsub : ∀ row ∈ m.kept rows, row ∈ rows := fun row hr => by
+    unfold Measure.kept at hr; split at hr
+    · exact hr
+    · exact (List.mem_filter.mp hr).1
+  rw [Measure.keptVals, Measure.keptVals, hkept]
+  exact List.map_congr_left fun row hr => h row (hsub row hr) m.arg (by simp [Measure.exprs])
+
 /-- A mapped measure aggregates the measure's values, where `f` gives its argument's and
 filter's values. -/
 theorem Measure.inputs_mapExpr {f : Expr → Expr} {J : Impl} {m : Measure} {rows : Relation}
@@ -177,10 +196,17 @@ theorem aggAllowedP_mapExprs {t : ProfileTable} {J : Impl} {f : Expr → Expr}
   have hm : ∀ m ∈ ms, ∀ sub : Relation, (∀ row ∈ sub, row ∈ rows) → ∀ v,
       (m.mapExpr f).AllowedP t J sub v → m.AllowedP t Impl.lean sub v := by
     intro m hm sub hsub v ⟨s, hp, hs, hf⟩
-    refine ⟨s, hp, hs, AggFn.allowedP_digitsKept hq ?_⟩
-    rw [← Measure.inputs_mapExpr (f := f) (J := J) fun row hr e he =>
-      h row (hsub row (hp.mem_iff.mp hr)) e (List.mem_append_right _ (List.mem_flatMap.mpr ⟨m, hm, he⟩))]
-    exact hf
+    have hs' : ∀ row ∈ s, row ∈ rows := fun row hr => hsub row (hp.mem_iff.mp hr)
+    have he : ∀ row ∈ s, ∀ e ∈ m.exprs, (f e).eval row J = e.eval row := fun row hr e he =>
+      h row (hs' row hr) e (List.mem_append_right _ (List.mem_flatMap.mpr ⟨m, hm, he⟩))
+    refine ⟨s, hp, hs, ?_⟩
+    rcases hf with hf | hf
+    · refine .inl (AggFn.allowedP_digitsKept hq ?_)
+      rw [← Measure.inputs_mapExpr he]
+      exact hf
+    · refine .inr ?_
+      unfold MeasureExtra at hf ⊢
+      rwa [← Measure.keptVals_mapExpr he]
   unfold aggAllowedP at ha ⊢
   have he : (gs.map f).isEmpty = gs.isEmpty := by cases gs <;> rfl
   rw [he] at ha

@@ -235,9 +235,9 @@ theorem dateAdd_agree (x y : Value) :
 
 /-! ## IEEE division from `/`
 
-The reference's `/` raises at a zero divisor of either sign, where IEEE
-division gives `±∞`; elsewhere the two agree. So `/`'s entry, which raises
-there as Spark does under ANSI, is IEEE division's, not exact (ruling 249). -/
+The reference's IEEE division raises where its `/` does, at a zero divisor of
+either sign (D76); elsewhere the two agree. So `/`'s entry, which raises there
+as Spark does under ANSI, is IEEE division's (ruling 249). -/
 
 /-- **The reference's `/` agrees with its IEEE division or raises.** -/
 theorem ref_fdiv_fdivIeee (x y : Value) :
@@ -249,14 +249,12 @@ theorem ref_fdiv_fdivIeee (x y : Value) :
     simp only [BinFn.issue, BinFn.apply]
     by_cases hb : FloatCode.canon b = 0
     · simp [hb, raiseIf, Issue.isError, Outcome.AgreeOrRaises]
-    · have hn : nanCase .fdivIeee a b = nanCase .fdiv a b := by
-        simp [nanCase, hb]
-      have hv : FloatCode.fdiv a (FloatCode.canon b) = FloatCode.fdiv a b := by
+    · have hv : FloatCode.fdiv a (FloatCode.canon b) = FloatCode.fdiv a b := by
         rcases FloatCode.canon_cases b with ⟨_, h⟩ | ⟨rfl, h⟩ | h
         · exact absurd h hb
         · rw [h]; simp [FloatCode.fdiv, FloatCode.divI, FloatCode.isNanCode]
         · rw [h]
-      simp only [hb, ↓reduceIte, nanIssue, hn, hv]
+      simp only [hb, ↓reduceIte, nanIssue, hv]
       split <;> simp [raiseIf, Issue.isError, Outcome.AgreeOrRaises]
   all_goals rfl
 

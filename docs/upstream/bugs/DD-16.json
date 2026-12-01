@@ -1,0 +1,34 @@
+{
+  "id": "DD-16",
+  "project": "duckdb",
+  "kind": "bug",
+  "version": "2.0.1",
+  "status": "confirmed",
+  "status_note": "Reproduces on DuckDB 2.0.1, the latest release. Minor. No upstream issue found.",
+  "title": "A cast of a date-only string with a trailing space to TIMESTAMP fails, though DATE and full timestamps accept it",
+  "summary": "`'2024-01-01 '::DATE` and `'2024-01-01 10:00:00 '::TIMESTAMP` accept a trailing space; `'2024-01-01 '::TIMESTAMP` raises `invalid timestamp field format`.",
+  "repro": "```sql\nSELECT '2024-01-01 '::DATE;            -- 2024-01-01\nSELECT '2024-01-01 10:00:00 '::TIMESTAMP;  -- 2024-01-01 10:00:00\nSELECT '2024-01-01 '::TIMESTAMP;       -- Conversion Error: invalid timestamp field format\n```",
+  "handling": "The SQL lift (`sql_lift/temporal.py`) reads a timestamp literal as DuckDB does, refusing the date-only form with trailing space.",
+  "found_by": "the upstream-bug sweep of 2026-11-29: a comment in python/src/sverify/sql_lift/temporal.py",
+  "files": [
+    "python/src/sverify/sql_lift/temporal.py"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "duckdb": "2.0.1"
+      },
+      "note": "the three casts above"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "duckdb": "2.0.1",
+        "duckdb nightly": "2.0.2.dev2611230823",
+        "duckdb main": "06afe9150a"
+      },
+      "note": "Reproduces on 2.0.1 and both nightlies. No duplicate; related only: #28587, #28703, #28451."
+    }
+  ]
+}

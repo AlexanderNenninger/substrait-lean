@@ -1,6 +1,6 @@
 """DuckDB SQL through sverify's own lift (`sverify.sql_lift`, #239):
 `sv.sql(query, dialect="duckdb", semantics=...)`, its two profiles, its
-refusals, and oracles A and C (`sverify_dev.lift`). This file: logic,
+refusals, and the eval and round-trip checks (`sverify_dev.lift`). This file: logic,
 comparisons, arithmetic, numeric functions and NULLs, and `sv.sql` itself;
 the other areas are in `test_sql_lift_<area>.py`."""
 
@@ -34,7 +34,7 @@ from sverify_duckdb.sql import lift_duckdb as lift
 
 pytestmark = pytest.mark.backend("duckdb")
 
-#: Queries of the subset, each through oracles A and C.
+#: Queries of the subset, each through the eval and round-trip checks.
 QUERIES = [
     "SELECT id, amount * 2 AS a2, qty + 1 AS q1, -amount AS neg FROM orders WHERE amount > 1",
     "SELECT id, amount / 2 AS half, amount // 2 AS q, amount % 3 AS m FROM orders",
@@ -67,18 +67,20 @@ QUERIES = [
     " FROM orders",
     # `radians` and `degrees` multiply by DuckDB's constants (#1938).
     "SELECT id, radians(price) AS r, degrees(price) AS d, radians(qty) AS rq FROM orders",
-    "SELECT id, amount / 0 AS inf, price / 0 AS p FROM orders",
+    # Integer `/` by zero is DuckDB's `±inf` (an integer zero has one sign); a double's
+    # raises under every semantics (D76).
+    "SELECT id, amount / 0 AS inf FROM orders",
     # The written plan's division of two double literals (#96, fixed with #335).
     "SELECT 7 / 2 AS h",
     # Nested double arithmetic: its operands are bound to columns first (#1952),
     # and under a CASE they are not.
-    "SELECT id, price / qty / amount * price - price + qty AS x,"
-    " CASE WHEN qty > 2 THEN price / qty / amount ELSE 0 END AS y FROM orders",
+    "SELECT id, price / NULLIF(qty, 0) / NULLIF(amount, 0) * price - price + qty AS x,"
+    " CASE WHEN qty > 2 THEN price / qty / NULLIF(amount, 0) ELSE 0 END AS y FROM orders",
 ]
 
 
 @pytest.mark.parametrize("query", QUERIES)
-def test_oracles_a_and_c(query):
+def test_eval_and_round_trip(query):
     # A: DuckDB on the SQL, and Lean on the lifted plan. C: DuckDB on the
     # plan Lean writes back.
     result = check(query, TABLES)
@@ -166,8 +168,9 @@ def test_division_states_its_meaning():
 
 
 def test_double_division_states_ieee_under_duckdb():
-    """`/` of doubles keeps `on_division_by_zero = IEEE` under DuckDB's semantics:
-    D76's division half waits for a ruling (#2787)."""
+    """`/` of doubles states `on_division_by_zero = IEEE` under DuckDB's semantics,
+    which raises at a zero divisor as `ERROR` does (D76, #2787); `∞ / ∞` stays
+    DuckDB's NaN there."""
     query = "SELECT CAST(amount AS DOUBLE) / CAST(qty AS DOUBLE) AS r FROM orders"
     duck, ref = (lift(query, SCHEMAS, s).plan for s in ("duckdb", "portable"))
     zero = {"name": "on_division_by_zero"}
@@ -382,8 +385,8 @@ _FLAGS = {
 )
 def test_is_beside_a_comparison_needs_parentheses(condition):
     """SQLGlot binds IS tighter than a comparison, where DuckDB binds it
-    looser (upstream/bugs/SG-14.json): `c = c IS NULL` is `(c = c) IS NULL`
-    to DuckDB. Each was lifted with SQLGlot's reading, and oracle A
+    looser (docs/upstream/bugs/SG-14.json): `c = c IS NULL` is `(c = c) IS NULL`
+    to DuckDB. Each was lifted with SQLGlot's reading, and the eval check
     disagreed on the first and on `a IS DISTINCT FROM b = false`."""
     with pytest.raises(Refused, match="SG-14"):
         lift(f"SELECT {condition} AS r FROM t", {"t": ibis.Schema.from_pyarrow(_FLAGS["t"].schema)})
@@ -409,7 +412,7 @@ def test_is_beside_a_comparison_needs_parentheses(condition):
 )
 def test_is_written_in_parentheses_means_what_duckdb_computes(condition):
     """The forms SG-14's refusal keeps: parenthesised, or read alike by
-    SQLGlot and DuckDB, through oracles A and C."""
+    SQLGlot and DuckDB, through the eval and round-trip checks."""
     result = check(f"SELECT {condition} AS r FROM t", _FLAGS)
     assert result.ok, result.detail
 
@@ -535,15 +538,15 @@ def test_an_unproved_ensures_names_the_condition():
 
 
 def test_the_semantics_changes_what_the_contract_can_prove():
-    # DuckDB's `/` by zero is inf, and `inf / inf` NaN, so neither is an error
-    # there: the lift's `CASE` gives the NaN, and `verify` sees that it guards
-    # the division (#702). The reference raises on both (#257), which `verify`
-    # reports. An overflow to `±inf` is the reference's precondition only
-    # (#575): DuckDB's semantics allows it.
+    # DuckDB's `inf / inf` is NaN, so it is no error there: the lift's `CASE` gives
+    # the NaN, and `verify` sees that it guards the division (#702). A double `/` by
+    # a zero raises under both (D76). The reference raises on `inf / inf` too (#257),
+    # which `verify` reports. An overflow to `±inf` is the reference's precondition
+    # only (#575): DuckDB's semantics allows it.
     t = ibis.table({"a": "float64", "b": "float64"}, name="t")
     duck = sv.sql("SELECT a / b AS ratio FROM t", dialect="duckdb", semantics="duckdb", t=t)
     ref = sv.sql("SELECT a / b AS ratio FROM t", dialect="duckdb", t=t)
-    assert [i.kind for i in sv.verify(duck, on_inferred="off").issues] == []
+    assert {i.kind for i in sv.verify(duck, on_inferred="off").issues} == {"division by zero"}
     assert "domain error" in [i.kind for i in sv.verify(ref, on_inferred="off").issues]
     assert "overflow to infinity" in [i.kind for i in sv.verify(ref, on_inferred="off").issues]
     assert any("zero" in str(i) for i in sv.verify(ref, on_inferred="off").issues)
@@ -578,8 +581,9 @@ def test_verify_states_and_takes_its_semantics():
     duck = sv.verify(sql, tables={"t": t}, semantics="duckdb", on_inferred="off")
     assert (ref.semantics, duck.semantics) == ("portable", "duckdb")
     assert "semantics: portable" in ref.details().splitlines()
+    # A double `/` by a zero raises under both (D76).
     assert any("zero" in str(i) for i in ref.issues)
-    assert not any("zero" in str(i) for i in duck.issues)
+    assert any("zero" in str(i) for i in duck.issues)
     with pytest.raises(ValueError, match="semantics must be"):
         sv.verify(sql, tables={"t": t}, semantics="sparkk")  # type: ignore[arg-type]
     with pytest.raises(ValueError, match="'reference' is called 'portable' since 1.0"):
@@ -626,19 +630,20 @@ def test_a_remainder_of_doubles_runs_with_the_reference_semantics():
     [
         # NaN by zero and of an infinity, as DuckDB computes them.
         "SELECT id, price % 0 AS z, price % qty AS m, 7.5 % price AS r FROM orders",
-        "SELECT id, (price / 0) % 2 AS i, (price / 0) / (price / 0) AS n FROM orders",
+        "SELECT id, (amount / 0) % 2 AS i, (amount / 0) / (amount / 0) AS n FROM orders",
         # `log` of 0 is -inf, of a negative NaN.
         "SELECT id, log(price) AS l, log(qty - 3) AS lq, sign(price) AS s, sign(qty) AS sq"
         " FROM orders",
         "SELECT id, greatest(price, -price, 0.5) AS g, least(amount, id) AS l FROM orders",
-        # IEEE 754's NaN of `inf - inf`, `0 * inf`, `inf / inf` and `0 / 0`,
-        # where the reference raises. The first is `types/float/nan_arithmetic.test:90`.
+        # IEEE 754's NaN of `inf - inf`, `0 * inf` and `inf / inf`, where the reference
+        # raises (a double `0 / 0` raises under every semantics, D76). The first is
+        # `types/float/nan_arithmetic.test:90`.
         "SELECT 'inf'::DOUBLE - 'inf'::DOUBLE ",
         "SELECT 'inf'::DOUBLE - 'inf'::DOUBLE AS s, '-inf'::DOUBLE + 'inf'::DOUBLE AS a,"
         " 'inf'::DOUBLE * 0.0 AS m, 0.0 * '-inf'::DOUBLE AS n,"
-        " 'inf'::DOUBLE / 'inf'::DOUBLE AS d, 0.0::DOUBLE / 0.0::DOUBLE AS z",
-        "SELECT id, price / 0 - price / 0 AS s, price / 0 + -price / 0 AS a,"
-        " (price / 0) * (price - price) AS m, price / 0 + price / 0 AS i FROM orders",
+        " 'inf'::DOUBLE / 'inf'::DOUBLE AS d",
+        "SELECT id, amount / 0 - amount / 0 AS s, amount / 0 + -amount / 0 AS a,"
+        " (amount / 0) * (price - price) AS m, amount / 0 + amount / 0 AS i FROM orders",
     ],
 )
 def test_the_generated_lift_is_duckdbs_with_nan_and_infinities(query):

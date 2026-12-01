@@ -1,6 +1,6 @@
 """A correlated `[NOT] EXISTS` and `[NOT] IN` run on every engine (#345, #1608 item 11).
 
-The lift writes it as a semi or anti join (`sql_lift`, oracles A and C in
+The lift writes it as a semi or anti join (`sql_lift`, the eval and round-trip checks in
 `test_sql_lift_relations.py`); here the verified query runs on each engine
 and gives the rows SQL gives: a NULL key matches nothing, so `EXISTS` is false
 and `NOT EXISTS` true for it."""

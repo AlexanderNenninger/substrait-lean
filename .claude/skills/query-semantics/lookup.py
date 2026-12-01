@@ -14,7 +14,7 @@ and prints:
              allowed behaviours, class, observation q, shim, facts
   facts      engines/<engine>/facts/*.json for those options and
              functions, with evidence level and status
-  ledger     upstream/bugs/*.json linked to those facts or naming the
+  ledger     docs/upstream/bugs/*.json linked to those facts or naming the
              functions: engine bugs and spec gaps (kind "spec-gap")
   parser     frontend/Sverify/Frontend/Parse.lean: how the function is read, or refused
   producer   with --ibis: where the vendored Ibis producer translates each
@@ -416,7 +416,7 @@ def matching_facts(
 
 def ledger_entries(fact_ids: set[str], fns: set[str], words: set[str]) -> list[dict]:
     out = []
-    for f in sorted(ROOT.glob("upstream/bugs/*.json")):
+    for f in sorted(ROOT.glob("docs/upstream/bugs/*.json")):
         d = json.loads(f.read_text())
         text = " ".join(
             str(d.get(k, "")) for k in ("summary", "repro", "handling")
@@ -540,7 +540,7 @@ def print_static(
             "  none: the checklist may miss this (python -m sverify_dev.facts --coverage <engine>)"
         )
 
-    print("\n== upstream ledger (upstream/bugs; ST-* with kind spec-gap)")
+    print("\n== upstream ledger (docs/upstream/bugs; ST-* with kind spec-gap)")
     ids = {d["id"] for _, d in hits}
     for d in ledger_entries(ids, {f.lower() for f in fns}, words):
         kind = d.get("kind", "bug")

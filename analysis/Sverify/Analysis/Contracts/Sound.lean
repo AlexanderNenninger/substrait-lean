@@ -952,7 +952,8 @@ theorem Rel.aeval_sound {cat : Catalog} (hcat : cat.WF) {A : String → List AVa
         fun y hy => ⟨aeval_sound hcat hA hF hT hwf.1 (fun h => (hs h).2) y (hgrp y hy),
           Rel.facts_sound hcat hF hT hwf.1 y (hgrp y hy)⟩
       have hm := EnvMem.measures hall ms (!gs.isEmpty) (fun hg => hne (by simpa using hg))
-        (rows := r.maxRows) (fun n hn => Nat.le_trans hglen (Rel.maxRows_sound hn))
+        (rows := r.maxRowsK cat T)
+        (fun n hn => Nat.le_trans hglen (Rel.maxRowsK_sound_all hcat hT hwf.1 hn (r.eval_orderAllowed cat)))
       rcases hk with ⟨rfl, rfl⟩ | ⟨x, hx, rfl⟩
       · exact EnvMem.append (by intro j; simp [AVal.mem_top]) hm (by simp)
       · exact (EnvMem.mapD (aeval_sound hcat hA hF hT hwf.1 (fun h => (hs h).2) x hx)
@@ -1099,7 +1100,7 @@ theorem Rel.aeval_sound_allSz {cat : Catalog} (hcat : cat.WF) {A : String → Li
         fun y hy => ⟨aeval_sound_allSz hcat hA hF hT hwf.1 (fun h => (hsz h).2) hi y (hgrp y hy),
           Rel.facts_sound_all hcat hF hT hwf.1 hi y (hgrp y hy)⟩
       have hm := EnvMem.measures_all hall hv (!gs.isEmpty) (fun hg => hne (by simpa using hg))
-        (rows := r.maxRows) (fun n hn => Nat.le_trans hglen (Rel.maxRows_sound_all hn hi))
+        (rows := r.maxRowsK cat T) (fun n hn => Nat.le_trans hglen (Rel.maxRowsK_sound_all hcat hT hwf.1 hn hi))
       rcases hk with ⟨rfl, rfl⟩ | ⟨x, hx, he⟩
       · exact EnvMem.append (by intro j; simp [AVal.mem_top]) hm (by simp)
       · exact ((EnvMem.mapD (aeval_sound_allSz hcat hA hF hT hwf.1 (fun h => (hsz h).2) hi x hx)

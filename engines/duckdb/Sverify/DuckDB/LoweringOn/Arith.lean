@@ -232,7 +232,13 @@ theorem Substrait.duckdbOn.fdivIeee_agree : ∀ (x y : Substrait.Value),
     (Substrait.Expr.evalP
       (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true)) [x, y]
       (Substrait.Expr.ifThen
-        (Substrait.Expr.bin Substrait.BinFn.or
+        (Substrait.Expr.bin Substrait.BinFn.and
+          (Substrait.Expr.un (Substrait.UnFn.isNum Substrait.NumKind.float)
+            (Substrait.Expr.field 0))
+          (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
+            (Substrait.Expr.lit (Substrait.Value.float 0))))
+        (Substrait.Expr.un (Substrait.UnFn.raise "division by zero") (Substrait.Expr.field 1))
+        (Substrait.Expr.ifThen
           (Substrait.Expr.bin Substrait.BinFn.and
             (Substrait.Expr.bin Substrait.BinFn.or
               (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 0)
@@ -244,14 +250,9 @@ theorem Substrait.duckdbOn.fdivIeee_agree : ∀ (x y : Substrait.Value),
                 (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.posInf)))
               (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
                 (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.negInf)))))
-          (Substrait.Expr.bin Substrait.BinFn.and
-            (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 0)
-              (Substrait.Expr.lit (Substrait.Value.float 0)))
-            (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
-              (Substrait.Expr.lit (Substrait.Value.float 0)))))
-        (Substrait.Expr.un (Substrait.UnFn.raise "domain error") (Substrait.Expr.field 1))
-        (Substrait.Expr.bin Substrait.BinFn.fdivIeee (Substrait.Expr.field 0)
-          (Substrait.Expr.field 1))))
+          (Substrait.Expr.un (Substrait.UnFn.raise "domain error") (Substrait.Expr.field 1))
+          (Substrait.Expr.bin Substrait.BinFn.fdivIeee (Substrait.Expr.field 0)
+            (Substrait.Expr.field 1)))))
     (Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.fdivIeee x y) := by
   bin_tac
 
@@ -259,7 +260,12 @@ abbrev Substrait.duckdbOn.fdivIeee : Substrait.BinEntry (Substrait.Profile.duckd
   Substrait.BinFn.fdivIeee :=
   Substrait.BinEntry.ofAgree
   (Substrait.Expr.ifThen
-  (Substrait.Expr.bin Substrait.BinFn.or
+  (Substrait.Expr.bin Substrait.BinFn.and
+    (Substrait.Expr.un (Substrait.UnFn.isNum Substrait.NumKind.float) (Substrait.Expr.field 0))
+    (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
+      (Substrait.Expr.lit (Substrait.Value.float 0))))
+  (Substrait.Expr.un (Substrait.UnFn.raise "division by zero") (Substrait.Expr.field 1))
+  (Substrait.Expr.ifThen
     (Substrait.Expr.bin Substrait.BinFn.and
       (Substrait.Expr.bin Substrait.BinFn.or
         (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 0)
@@ -271,13 +277,8 @@ abbrev Substrait.duckdbOn.fdivIeee : Substrait.BinEntry (Substrait.Profile.duckd
           (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.posInf)))
         (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
           (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.negInf)))))
-    (Substrait.Expr.bin Substrait.BinFn.and
-      (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 0)
-        (Substrait.Expr.lit (Substrait.Value.float 0)))
-      (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
-        (Substrait.Expr.lit (Substrait.Value.float 0)))))
-  (Substrait.Expr.un (Substrait.UnFn.raise "domain error") (Substrait.Expr.field 1))
-  (Substrait.Expr.bin Substrait.BinFn.fdivIeee (Substrait.Expr.field 0) (Substrait.Expr.field 1)))
+    (Substrait.Expr.un (Substrait.UnFn.raise "domain error") (Substrait.Expr.field 1))
+    (Substrait.Expr.bin Substrait.BinFn.fdivIeee (Substrait.Expr.field 0) (Substrait.Expr.field 1))))
   (by simp [Substrait.Expr.must]) Substrait.duckdbOn.fdivIeee_agree
 
 set_option maxHeartbeats 3200000 in

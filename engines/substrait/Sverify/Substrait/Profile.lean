@@ -16,7 +16,7 @@ YAMLs (`substrait-extensions` 0.106.0) and its docs state it
 * sverify's own options take what Substrait's docs fix (IEEE 754's two
   zeros and signed NaNs, `sum`'s NULL for no values, `avg` truncating
   integers, 1-based character positions), and are left open where they fix
-  nothing; each such gap is an `ST` entry of `upstream/bugs/`;
+  nothing; each such gap is an `ST` entry of `docs/upstream/bugs/`;
 * a sort key's `UNSPECIFIED` direction leaves the NULL placement open, and
   `CLUSTERED` is the adjacency relation (D6).
 
@@ -136,6 +136,9 @@ def Profile.substrait.table : ProfileTable where
     (none, "distribution", yaml ["SAMPLE", "POPULATION"]),
     -- "The sum of zero elements yields null."
     (none, "empty_group_aggregates", .oneOf ["NULL"]),
+    -- The YAMLs do not say whether `first`, `last` or a list aggregate skips
+    -- a NULL argument (D78).
+    (none, "agg_nulls", openAt "agg_nulls"),
     -- A finite double operation past the largest double (ST-9).
     (none, "float_overflow", openAt "float_overflow"),
     -- A join keeps the rows its condition is true for; `equal` of a NULL is NULL.

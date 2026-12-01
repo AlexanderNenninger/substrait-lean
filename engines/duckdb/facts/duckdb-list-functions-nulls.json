@@ -5,8 +5,12 @@
   "title": "List functions, `list`, `first` and `last`: how they treat NULLs",
   "verdict": "a NULL list is empty to list_prepend and list_concat; list_contains ignores NULL elements; list_position finds NULL; list, first and last keep NULLs",
   "area": "nested",
-  "options": [],
-  "rows": [],
+  "options": [
+    "agg_nulls"
+  ],
+  "rows": [
+    {"group": "agg.first", "option": "agg_nulls", "types": ["any"]}
+  ],
   "constructs": [
     "list_prepend",
     "list_concat",
@@ -61,7 +65,7 @@
           "test": "python/tests/test_sql_lift_nested.py::test_lists_lift_as_duckdb_reads_them"
         },
         {
-          "test": "python/tests/test_sql_lift_aggregates.py::test_oracles_a_and_c"
+          "test": "python/tests/test_sql_lift_aggregates.py::test_eval_and_round_trip"
         }
       ]
     },
