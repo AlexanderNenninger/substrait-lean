@@ -13,5 +13,5 @@
     "F342"
   ],
   "source": "fable-ruling-334-c2b-composition-order.md",
-  "note": "Asked by rerun-1071 through the coordinator."
+  "note": "Asked by rerun-1071 through the coordinator. Ruling 342 corrects O4: Polars's lowerE has 14 non-native entries, so Polars owes the same per-engine obligations as DuckDB and Spark."
 }
