@@ -1,0 +1,19 @@
+{
+  "id": "F338",
+  "date": "2026-11-30",
+  "decided_by": "fable",
+  "scope": "architecture",
+  "status": "in-force",
+  "summary": "C2b peels each written layer (`aggShims`, `writeSorts`) under `u` by its own soundness lemma first, then bases on `r.mapExprs f` (held by the checker); the commutation `(r.enginePlan u cat).mapExprs f = (r.mapExprs f).enginePlan u cat` is a lemma for every `r` (P1); \"f fixes the guards\" moves to C3's per-engine obligations (C3 chain: F338, F340, F342, F343).",
+  "issues": [
+    2539
+  ],
+  "amends": [
+    "F334"
+  ],
+  "amended_by": [
+    "F340"
+  ],
+  "source": "fable-ruling-338-c2b-peel-shims-first.md",
+  "note": "Conditions P1–P4. P2: `aggShimOptions` are set to reference before the basis move, only where a shim of `u` actually covers the measure; a covered option on an uncovered measure still needs its basis, stated with `CoveredBy`. P3: issue analysis runs on `r`; `#print axioms` stays as `allowed_of_basis`'s; no new hypothesis beyond P1's per-engine facts. P4: `Rel.AllowedP.lowered` docstring cites this ruling."
+}
