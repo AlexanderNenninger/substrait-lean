@@ -9,7 +9,8 @@
     2643
   ],
   "amends": [
-    "F336"
+    "F336",
+    "D79"
   ],
   "source": "fable-ruling-344-d79-q98-keyed-bound.md",
   "note": "q03 was already guard-free on Polars (ruling 320); no Spark refusal went away because Spark's writer casts integer constants to BIGINT. Option (B) was rightly rejected: D79 must not cost a catalogue verdict. The keyed join bound (#2943) is a general analysis gain independent of D79, tightening every bound that a keyed join feeds."

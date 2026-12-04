@@ -9,7 +9,8 @@
     2643
   ],
   "amends": [
-    "F336"
+    "F336",
+    "D79"
   ],
   "source": "fable-ruling-339-d79-sink-recompute.md",
   "note": "GENERAL form: not specific to Delta or Iceberg. The narrowing on overwrite is not accepted: a schema change caused by sverify's typing is not a user data change. Function sinks and user Sink subclasses that cannot keep their schema are exceptions, named in the changelog (#2936). A test asserts one recompute and the same rows in a sink created before the change."
