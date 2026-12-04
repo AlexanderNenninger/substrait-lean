@@ -220,10 +220,12 @@ def test_avg_of_doubles_rounds_past_the_values():
 
 
 def test_min_and_max_of_doubles_run_on_polars():
-    # #697: NaN is the greatest double and there is one zero, on both engines.
+    # #697: NaN is the greatest double on both engines. Of two zeros either is
+    # the result (ruling 301): Polars's sign is the platform's
+    # (polars-min-max-zero), so `canonical` compares them as one.
     rows = [(1, 0.5), (1, math.nan), (2, -0.0), (2, 0.0), (3, None), (4, math.nan)]
     got = engine_rows(EXTREMES, F, rows)
-    assert repr(sorted(got["polars"])) == repr(sorted(got["duckdb"]))
+    assert canonical(got["polars"]) == canonical(got["duckdb"])
 
 
 samples = ibis.table({"host": "!string", "cpu": "!float64"}, name="samples")
