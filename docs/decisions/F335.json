@@ -4,7 +4,7 @@
   "decided_by": "fable",
   "scope": "reference-semantics",
   "status": "in-force",
-  "summary": "IEEE division by a zero raises with issue kind `divByZero`, under `on_division_by_zero`; lemmas `fdiv_zero_zero` and `fdiv_nan_of_inf_or_zero` stand as filed; `atan2` raises as `domain` (ruling 302 part 1 unchanged); ruling 302's claim that both use `domain` is withdrawn for division.",
+  "summary": "IEEE division by a zero raises with issue kind `divByZero`, under `on_division_by_zero`; lemmas `fdiv_zero_zero` and `fdiv_nan_of_inf_or_zero` stand as filed; `atan2` raises as `domain` (D76 part 1, unchanged); ruling 302's claim that both use `domain` is withdrawn for division.",
   "issues": [
     2925
   ],

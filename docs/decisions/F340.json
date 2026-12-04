@@ -12,5 +12,5 @@
     "F338"
   ],
   "source": "fable-ruling-340-c2b-side-conditions.md",
-  "note": "Conditions W1–W3 and F1–F3. W3: if `SmallAllI` has no decidable form, derive it from `r`'s smallness plus a per-engine fact that `f` keeps expressions within the bound. F2: `decide` per engine over the table; F3: DuckDB's and Spark's generated tables checked for the four value-blind entries; Polars trivial (`f = id` for value-blind ctors)."
+  "note": "Conditions W1–W3 and F1–F3. W3: if `SmallAllI` has no decidable form, derive it from `r`'s smallness plus a per-engine fact that `f` keeps expressions within the bound. F2: `decide` per engine over the table; F3: DuckDB's and Spark's generated tables checked for the four value-blind entries; Polars's four entries are checked over its table like DuckDB's and Spark's (ruling 342's correction)."
 }
