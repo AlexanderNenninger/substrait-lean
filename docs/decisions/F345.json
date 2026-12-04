@@ -1,0 +1,18 @@
+{
+  "id": "F345",
+  "date": "2026-11-30",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "#1329's bar is met on every benched source kind (the join stores only its output, no sides); J2 moves after 1.0 because it still has readers for copied source kinds (pipeline-owned tables, versioned sources without an `io.Source`, Spark's #2940 fallback); the report names stored join sides per view (P2); if #2940's Spark fallback proves a common path, J2 returns for 1.0 (P3).",
+  "issues": [
+    1329,
+    2941
+  ],
+  "amends": [
+    "F324",
+    "F326"
+  ],
+  "source": "fable-ruling-345-j2-after-1-0.md",
+  "note": "Bench from #2941 (homelab run 1130-182323-888eeb): aggregate 0.0010/0.0003, windowed 0.0001/0.0000, distinct 0.012/0.003, join-then-GROUP-BY 0.0007/0.0002, reduction 8 about 9 rows/group. Ruling 326's condition \"without J2 the join's sides keep whole rows on every source kind\" is false after rulings 328 and 333. P1: PR B is not built for 1.0; #1329 lists J2 as a post-1.0 extension of reduction 2."
+}
