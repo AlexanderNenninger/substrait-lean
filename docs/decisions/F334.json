@@ -8,6 +8,10 @@
   "issues": [
     2539
   ],
+  "amended_by": [
+    "F338",
+    "F342"
+  ],
   "source": "fable-ruling-334-c2b-composition-order.md",
   "note": "Asked by rerun-1071 through the coordinator."
 }

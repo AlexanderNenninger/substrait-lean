@@ -1,0 +1,16 @@
+{
+  "id": "F340",
+  "date": "2026-11-30",
+  "decided_by": "fable",
+  "scope": "architecture",
+  "status": "in-force",
+  "summary": "`WF` and `SmallAllI` on the lowered plan are decided checks in C2b's side condition, stated through decidable forms with `Bool = true`, evaluated by the checker (W1–W3); `NOT`, `IS NULL`, `AND` and `OR` are proved native per engine over `Ctor.valueBlind` as a finite table fact, with one generic lemma in engines-common (F1–F3); both join C3's per-engine obligations beside ruling 334's Lean-exactness and ruling 338's guard facts (C3 chain: F338, F340, F342, F343).",
+  "issues": [
+    2539
+  ],
+  "amends": [
+    "F338"
+  ],
+  "source": "fable-ruling-340-c2b-side-conditions.md",
+  "note": "Conditions W1–W3 and F1–F3. W3: if `SmallAllI` has no decidable form, derive it from `r`'s smallness plus a per-engine fact that `f` keeps expressions within the bound. F2: `decide` per engine over the table; F3: DuckDB's and Spark's generated tables checked for the four value-blind entries; Polars trivial (`f = id` for value-blind ctors)."
+}

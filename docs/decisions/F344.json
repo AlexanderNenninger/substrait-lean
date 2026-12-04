@@ -1,0 +1,16 @@
+{
+  "id": "F344",
+  "date": "2026-11-30",
+  "decided_by": "fable",
+  "scope": "reference-semantics",
+  "status": "in-force",
+  "summary": "D79's condition is met: #2943 (keyed join bound) merged before #2936 (D79); K4 census over 340 catalogue queries and coverage cases across three engines found 0 verdicts changed and 0 routes changed; q98 stays proved with checks and is pinned in `status.json`; K5's margin is 3·10²⁰ against `DECIMAL(21,2)`'s 10²¹; the named gains (q03 on Polars, Spark refusals) did not materialise.",
+  "issues": [
+    2643
+  ],
+  "amends": [
+    "F336"
+  ],
+  "source": "fable-ruling-344-d79-q98-keyed-bound.md",
+  "note": "q03 was already guard-free on Polars (ruling 320); no Spark refusal went away because Spark's writer casts integer constants to BIGINT. Option (B) was rightly rejected: D79 must not cost a catalogue verdict. The keyed join bound (#2943) is a general analysis gain independent of D79, tightening every bound that a keyed join feeds."
+}
