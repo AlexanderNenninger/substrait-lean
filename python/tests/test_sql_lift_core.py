@@ -16,6 +16,8 @@ import ibis.expr.datatypes as dt
 import numpy as np
 import pyarrow as pa
 import pytest
+import sqlglot
+from packaging.version import Version
 
 import sverify as sv
 from _pipelines import arrow_table as table
@@ -382,6 +384,13 @@ _FLAGS = {
         "NULL <> c NOTNULL < c",
         "NOT true <> NULL IS TRUE < false",
     ],
+)
+@pytest.mark.skipif(
+    Version(sqlglot.__version__) >= Version("30.24"),
+    reason=(
+        "SQLGlot 30.24+ fixes SG-14 DuckDB half (tobymao/sqlglot#8676): "
+        "IS predicates now bind looser than a comparison for DuckDB"
+    ),
 )
 def test_is_beside_a_comparison_needs_parentheses(condition):
     """SQLGlot binds IS tighter than a comparison, where DuckDB binds it

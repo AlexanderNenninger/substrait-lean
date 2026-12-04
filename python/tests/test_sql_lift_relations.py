@@ -6,8 +6,10 @@ import json
 
 import ibis
 import pytest
+import sqlglot
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
+from packaging.version import Version
 
 import sverify as sv
 from _sql_lift import SCHEMAS, TABLES
@@ -550,6 +552,10 @@ _SET_ROWS = {"a": [(1,), (1,), (2,), (3,)], "b": [(1,), (2,), (2,)]}
 
 
 @pytest.mark.parametrize("first", ["UNION ALL", "EXCEPT"])
+@pytest.mark.skipif(
+    Version(sqlglot.__version__) >= Version("30.26"),
+    reason="SQLGlot 30.26+ fixes SG-11 (tobymao/sqlglot#8704): INTERSECT binds tighter than UNION",
+)
 def test_intersect_after_union_needs_parentheses(first):
     """SQLGlot reads `a UNION b INTERSECT c` left to right, where DuckDB binds
     INTERSECT first (docs/upstream/bugs/SG-11.json): the lift refuses it."""
@@ -559,6 +565,10 @@ def test_intersect_after_union_needs_parentheses(first):
 
 
 @pytest.mark.parametrize("kind", ["SEMI", "ANTI"])
+@pytest.mark.skipif(
+    Version(sqlglot.__version__) >= Version("30.23"),
+    reason="SQLGlot 30.23+ fixes SG-13 (tobymao/sqlglot#8592): qualify resolves bare USING keys",
+)
 def test_a_semi_join_with_using_is_refused_not_a_crash(kind):
     """SQLGlot's `qualify` fails on `LEFT SEMI JOIN … USING` with the key
     unqualified (docs/upstream/bugs/SG-13.json): the lift refuses it. The forms
