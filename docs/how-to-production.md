@@ -52,10 +52,10 @@ give either zero where the reference leaves the class open
 ([D47](decisions.md#d47-raise-value-or-open-where-engines-differ)), and where its zero can
 change from run to run, a rerun under `zeros="exact"` is refused. That covers `MIN`, `MAX`
 and keys of doubles on every engine, and on Polars also `+` and `-` of doubles, whose
-literal kernels pick the zero by morsel. `zeros="canon"` meets them. A
-tie-down in the plan, such as `CASE WHEN x = 0 THEN 0.0 ELSE x END`, fixes the sign on
-the engine, but the check recognises it only once
-[#2785](https://github.com/AlexanderNenninger/substrait-lean/issues/2785) lands:
+literal kernels pick the zero by morsel. `zeros="canon"` meets them, and `zeros="exact"` does
+once a tie-down above the pick fixes its member on the engine
+([fixing a zero's or a NaN's member](how-to-engines-and-sql.md#fixing-a-zeros-or-a-nans-member)).
+The double sum above, on Polars:
 
 ```python
 from sverify.io import DeltaSink
