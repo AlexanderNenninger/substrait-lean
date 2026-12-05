@@ -19,12 +19,12 @@ namespace Substrait
 
 variable [Boxes.Ambient]
 
-/-- **The checker's decision of branch (i)** (ruling 349 D3): the plan clause and only
-Lean-exact entries reached. -/
+/-- **The checker's decision of branch (i)** (ruling 349 D3): only Lean-exact entries
+reached, and the plan clause. The cheap syntactic test goes first. -/
 def Engine.branchB (E : Engine) {p : Profile} (L : Lowering p) (Fl : L.LeanFlags)
     (cat : Catalog) (A : String → List AVal) (F : String → List Fact) (T : WindowKeys)
     (tk : String → List Kind) (r : Rel) : Bool :=
-  Engine.loweredPlanB E.table cat A F T tk L.lowerE r && r.leanB Fl
+  r.leanB Fl && Engine.loweredPlanB E.table cat A F T tk L.lowerE r
 
 /-- `Engine.branchB` is branch (i)'s decided plan part. -/
 theorem Engine.branchB_iff {E : Engine} {p : Profile} {L : Lowering p} {Fl : L.LeanFlags}
@@ -32,7 +32,8 @@ theorem Engine.branchB_iff {E : Engine} {p : Profile} {L : Lowering p} {Fl : L.L
     {tk : String → List Kind} {r : Rel} :
     E.branchB L Fl cat A F T tk r = true ↔
       Engine.LoweredPlan E.table cat A F T tk L.lowerE r ∧ r.leanB Fl = true := by
-  simp only [Engine.branchB, Bool.and_eq_true, Engine.loweredPlanB_iff]
+  rw [Engine.branchB, Bool.and_eq_true, Engine.loweredPlanB_iff]
+  exact and_comm
 
 /-- **The decided Bool gives branch (i)'s side** (ruling 349 D1, D3): where the checker
 decides branch (i) and the data meets the data part, `Engine.LoweredSide` holds, which
@@ -45,7 +46,7 @@ theorem Engine.loweredSide_of_branchB {E : Engine} {p : Profile} {L : Lowering p
     (hk : cat.HasKinds tk) (hsm : r.SmallAllI E.table.approx cat)
     (hb : E.branchB L Fl cat A F T tk r = true) : Engine.LoweredSide E L Fl cat r := by
   simp only [Engine.branchB, Bool.and_eq_true] at hb
-  exact ⟨A, F, T, tk, hcat, hA, hF, hT, hk, hsm, hb.1, hb.2⟩
+  exact ⟨A, F, T, tk, hcat, hA, hF, hT, hk, hsm, hb.2, hb.1⟩
 
 /-- The name of a function, for the report. -/
 def ctorName (c : Functions.Ctor) : String := ((Functions.rowOf c).map (·.name)).getD "?"

@@ -335,11 +335,12 @@ plan it holds, and reports a failure as it does `Rel.checkWF`'s (ruling 340, W2)
 def Engine.loweredPlanB (u : ProfileTable) (cat : Catalog) (A : String → List AVal)
     (F : String → List Fact) (T : WindowKeys) (tk : String → List Kind) (f : Expr → Expr)
     (r : Rel) : Bool :=
+  let r' := r.mapExprs f
+  let os := r'.untransferredA (u.refSorts.refAt aggShimOptions)
   r.checkWF cat && r.looseSubI && (r.mayIssuesA cat A F T true false).all (·.1.assumed) &&
-    (r.mapExprs f).checkWF cat &&
-    ((r.mapExprs f).untransferredA (u.refSorts.refAt aggShimOptions)).all (fun o =>
-      (((r.mapExprs f).absorbersA cat A F T tk
-        ((r.mapExprs f).untransferredA (u.refSorts.refAt aggShimOptions))).basis o).isSome)
+    r'.checkWF cat &&
+    -- The absorbers once, outside the per-option test.
+    (let a := r'.absorbersA cat A F T tk os; os.all fun o => (a.basis o).isSome)
 
 theorem Engine.loweredPlanB_iff {u : ProfileTable} {cat : Catalog} {A : String → List AVal}
     {F : String → List Fact} {T : WindowKeys} {tk : String → List Kind} {f : Expr → Expr}
