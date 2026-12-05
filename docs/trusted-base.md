@@ -59,6 +59,9 @@ the project's one axiom (the trusted table below).
 | `Engine.spark_sound` | … on the model of Spark, given `SparkSide`: a catalog of doubles, a plan whose constants are doubles (the checker's check), and either `GuardFreeSide` for a plan without IEEE division, whose plan part the checker decides (`Engine.GuardFreePlan`) and whose data part is assumed of the data (`Engine.GuardFreeData`), or `NoRaiseSide`, every guard kept (scalar functions; the model's relational behaviour is the reference's, and that the engine runs it is `Engine.Runs`) | `Spark/Engine.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
 | `Engine.contract_sound_runs` | … on an engine's run, given the engine runs its model (`Engine.Runs`) | `Sound.lean` | propext, Classical.choice, Quot.sound |
 | `Engine.contract_sound_runs_near` | … on an engine's run with open float rows, given `Rel.FloatOpenSafeP` over its table, which `Rel.floatOpenSafeP_aggregate` discharges for a root aggregate's double `SUM` and `AVG`, and `Rel.floatOpenSafeP_of_noDouble` for a closed plan without doubles; other shapes are #929's | `Sound.lean` | propext, Classical.choice, Quot.sound |
+| `Engine.polars_soundRuns` | D77's branch (i) for Polars: a result Polars runs for the plan the checker writes, lowered (`Engine.RunsWritten`), is one its approximate table allows (`ProfileTable.approx`), where the plan clause the checker decides holds (`Engine.loweredPlanB`) and the lowered expressions reach only entries exact under Lean's functions (`Rel.leanB`); joined with `Engine.polars_sound` by `Engine.polars_sound_join` | `Polars/Runs.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
+| `Engine.duckdb_soundRuns` | … for DuckDB (default settings), joined with `Engine.duckdb_sound` by `Engine.duckdb_sound_join` | `DuckDB/Runs.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
+| `Engine.contract_sound_runsWritten` | A proved contract holds on an engine's run on branch (i), given `Engine.RunsWritten`, with no transfer check and the float side condition over the approximate table | `LoweredRuns.lean` | propext, Classical.choice, Quot.sound |
 | `Rel.transfer_of_noDouble` | A result a table allows for a plan without doubles, the reference allows, where the table with the reference's choices at the options only doubles read (`floatOnlyOptions`) transfers (`transferB`) | `NoDouble.lean` | propext, Classical.choice, Quot.sound |
 | `Rel.floatOpenSafeP_of_noDouble` | … and such a plan without open measures is `Rel.FloatOpenSafeP` over the table | `NoDouble.lean` | propext, Classical.choice, Quot.sound |
 | `Rel.eval_sharded` | A linear plan runs shard by shard | `Partition.lean` | propext, Classical.choice, Quot.sound |
@@ -509,8 +512,12 @@ Sverify's words claim no more than these theorems give
      `E.lower` of it;
   3. the runtime checks: the schema read against `E.table`, the session
      pinned to the profile, the engine's version against the tested rows;
-  4. the claim that the engine runs its model (`Engine.Runs`): the engine's
-     actual result is one its table allows. Its evidence is the engine facts
+  4. the claim that the engine runs its model (`Engine.Runs`, branch (ii) of
+     [D77](decisions.md#d77-what-an-engine-runs-and-what-its-soundness-states)): the engine's
+     actual result is one its table allows. On branch (i) the claim is
+     `Engine.RunsWritten`: the result is one the table allows for the plan the
+     checker writes, lowered, with the engine's own functions; the report's branch
+     says which claim a verdict rests on. Its evidence is the engine facts
      and replays behind each tested row of `Engine.Refines`, which the theorem
      does not carry. `Engine.contract_sound_runs` carries the contract to that
      result where `transferB T Profile.reference.table E.table` holds; it

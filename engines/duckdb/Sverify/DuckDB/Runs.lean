@@ -19,8 +19,8 @@ variable [Boxes.Ambient]
 abbrev Lowering.duckdbFlags : Lowering.duckdb.LeanFlags := Lowering.LeanFlags.native _
 
 theorem Lowering.duckdb_blindNative : Lowering.duckdb.BlindNative :=
-  ⟨fun u hu => by cases u <;> simp [Functions.Ctor.valueBlind] at hu <;> decide +kernel,
-    fun b hb => by cases b <;> simp [Functions.Ctor.valueBlind] at hb <;> decide +kernel⟩
+  ⟨fun u hu => by cases u <;> simp [Functions.Ctor.valueBlind] at hu <;> rfl,
+    fun b hb => by cases b <;> simp [Functions.Ctor.valueBlind] at hb <;> rfl⟩
 
 /-- DuckDB's lowering is total, so its `lower` is `lowerRel?`'s. -/
 theorem Engine.duckdb_lower_eq (r : Rel) :
@@ -32,8 +32,12 @@ theorem Engine.duckdb_soundRuns :
     (Engine.duckdb {} rfl).SoundRuns
       (Engine.LoweredSide (Engine.duckdb {} rfl) Lowering.duckdb Lowering.duckdbFlags) :=
   Engine.soundRuns_of_table Engine.duckdb_lower_eq
-    (ProfileTable.honoursNulls_of_honoursNullsB (by decide +kernel)) (by decide +kernel)
-    (by decide +kernel) Lowering.duckdb_blindNative _
+    (ProfileTable.honoursNulls_of_honoursNullsB rfl)
+    (fun b hb => by
+      have h : (Engine.duckdb {} rfl).table.allows "agg.quant" "quantile_interp" [] = ["LINEAR"] := rfl
+      rw [h, List.mem_singleton] at hb
+      simp [hb])
+    rfl Lowering.duckdb_blindNative _
 
 /-- **DuckDB's run, on the branch the checker decides** (ruling 343 J1). -/
 theorem Engine.duckdb_sound_join {cat : Catalog} {r : Rel} (d : Bool)

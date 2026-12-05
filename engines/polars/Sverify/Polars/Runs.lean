@@ -19,15 +19,19 @@ variable [Boxes.Ambient]
 abbrev Lowering.polarsFlags : Lowering.polars.LeanFlags := Lowering.LeanFlags.native _
 
 theorem Lowering.polars_blindNative : Lowering.polars.BlindNative :=
-  ⟨fun u hu => by cases u <;> simp [Functions.Ctor.valueBlind] at hu <;> decide +kernel,
-    fun b hb => by cases b <;> simp [Functions.Ctor.valueBlind] at hb <;> decide +kernel⟩
+  ⟨fun u hu => by cases u <;> simp [Functions.Ctor.valueBlind] at hu <;> rfl,
+    fun b hb => by cases b <;> simp [Functions.Ctor.valueBlind] at hb <;> rfl⟩
 
 /-- **Branch (i) for Polars** (D77). -/
 theorem Engine.polars_soundRuns :
     Engine.polars.SoundRuns (Engine.LoweredSide Engine.polars Lowering.polars Lowering.polarsFlags) :=
   Engine.soundRuns_of_table (fun _ => rfl)
-    (ProfileTable.honoursNulls_of_honoursNullsB (by decide +kernel)) (by decide +kernel)
-    (by decide +kernel) Lowering.polars_blindNative _
+    (ProfileTable.honoursNulls_of_honoursNullsB rfl)
+    (fun b hb => by
+      have h : Engine.polars.table.allows "agg.quant" "quantile_interp" [] = ["LINEAR_DIFF"] := rfl
+      rw [h, List.mem_singleton] at hb
+      simp [hb])
+    rfl Lowering.polars_blindNative _
 
 /-- **Polars's run, on the branch the checker decides** (ruling 343 J1). -/
 theorem Engine.polars_sound_join {cat : Catalog} {r : Rel} (d : Bool)

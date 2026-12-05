@@ -229,6 +229,9 @@ functions where they do not raise (`okImpl`). `Engine.Sound` and
 finding 13). A run that raises returns no result, and `Engine.Runs` speaks of
 a result, so the guarantee to a user is the same.
 
+Amended (2026-12-05) by [D77](#d77-what-an-engine-runs-and-what-its-soundness-states):
+an engine's soundness has a second branch, stated of the plan the engine runs.
+
 ### D17. Changing the reference
 
 While sverify is on 0.x, the reference changes where the design needs it. A
@@ -2345,6 +2348,39 @@ indeterminate zeros, where the reference allows the result for each member; that
 
 Recomputes sinks: no. A plan that reached these inputs raises now, and a stored result computed
 before is not read again.
+
+### D77. What an engine runs, and what its soundness states
+
+Decided 2026-12-05 by the theory advisor (rulings 312, 334, 338, 340, 342 and 343;
+[#2539](https://github.com/AlexanderNenninger/substrait-lean/issues/2539)). Amends
+[D16](#d16-engine-correctness), whose definition of a correct run is unchanged.
+
+An engine runs the plan sverify writes for it: the plan with the aggregate shims of the
+engine's table and each sort key's NULL placement stated (`Rel.enginePlan`), its expressions
+then lowered (`Engine.lower`). The trusted claim about that run is `Engine.RunsWritten`: what
+the engine returns is a result its table allows for that plan, with the engine's own
+functions. It names the engine's functions, where D16's `Engine.Runs` lets any functions the
+table allows stand in, so `trusted-base.md` lists the rows and facts behind them per engine.
+It holds where reached, except at the renderings `trusted-base.md` names
+([#2824](https://github.com/AlexanderNenninger/substrait-lean/issues/2824)).
+
+An engine's soundness has two branches, decided per plan (`Engine.sound_join`):
+
+- Branch (i), `Engine.SoundRuns`: where the plan clause holds (`Engine.loweredPlanB`) and the
+  plan's lowered expressions reach only entries proved exact under Lean's own functions
+  (`Rel.leanB`), every result the engine runs is one its approximate table allows for the
+  plan. That table is the reference's, with the engine's choices at `sum_order`, `stat_algo`,
+  `quantile_interp` and `window_sum_algo` (`ProfileTable.approx`), as
+  `contract_sound_runs_near` already states. Where the plan reads no such option at which the
+  engine moves, the result is one the reference allows.
+- Branch (ii), `Engine.Sound`, unchanged: the model's rows are a result the reference allows,
+  and the run rests on `Engine.Runs`.
+
+Where a plan's lowered expressions reach a correcting entry, or its options lack a basis, the
+engine's statement is the earlier one (`Rel.eval` under the side condition), named in the
+report. `Rel.eval` leaves an engine's statement only on branch (i).
+
+Recomputes sinks: no. No verdict changes: branch (ii) is the earlier statement.
 
 ### D78. A NULL among an aggregate's values: `agg_nulls`
 
