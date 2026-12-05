@@ -14,10 +14,10 @@ sverify-polars = { workspace = true }
 sverify-spark = { workspace = true }
 
 [tool.uv]
-# fakesnow 0.12 needs `sqlglot~=30.22.0`, so development and the main CI
-# run 30.22; the wheel's tests resolve the `<30.18` users get (#442). uv reads
-# overrides from the workspace root only.
-override-dependencies = ["sqlglot~=30.22.0"]
+# fakesnow 0.13 needs `sqlglot~=30.35.0`, so development and the main CI
+# run 30.35; the wheel's tests resolve the `<30.18` users get (#442, #2955).
+# uv reads overrides from the workspace root only.
+override-dependencies = ["sqlglot~=30.35.0"]
 
 # The tasks: `poe` lists them, `poe <task>` runs one, from anywhere in the
 # repository. They run in .venv and never through `uv run`: after a pyproject
