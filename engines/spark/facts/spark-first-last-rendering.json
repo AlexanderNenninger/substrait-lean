@@ -16,7 +16,7 @@
     "try_element_at"
   ],
   "description": [
-    "What `SparkDialect.pick` writes for `AggFn.pick`: without a sort, `first(v, true)` (and `last`), Spark's `ignoreNulls`; with one, the end of the group's non-NULL values sorted by the keys (`try_element_at` of `array_sort`). Spark's default `first` and `last` keep a NULL (spark-first-last), so the writer asks Spark to skip them (D78). Since #2902 the writer reads the checker's plan, which carries the `agg_nulls` shim (`AggShimKind.nulls`) as well, so this filter is redundant there and the row is proved (ruling 331, F3-3)."
+    "What `SparkDialect.pick` writes for `AggFn.pick`: without a sort, `first(v, true)` (and `last`), Spark's `ignoreNulls`; with one, the end of the group's non-NULL values sorted by the keys (`try_element_at` of `array_sort`). Spark's default `first` and `last` keep a NULL (spark-first-last), so the writer asks Spark to skip them (D78). The writer reads the checker's plan, which carries the `agg_nulls` shim (`AggShimKind.nulls`) as well, but it renders that helper's filter as a NULL mask, which `first` keeps: this rendering is what skips the NULLs, so the row is tracked again until the writer writes the helper's filter as a `FILTER` (ruling 348, #2902)."
   ],
   "reference": "`AggFn.pick`: the first or last of the measure's values in its sort order, NULLs skipped (`Measure.inputs`, D78); NULL for no values.",
   "status": "shimmed",

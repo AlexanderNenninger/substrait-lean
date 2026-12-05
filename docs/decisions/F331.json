@@ -13,5 +13,9 @@
     "F330"
   ],
   "source": "fable-ruling-331-nan-scopes-and-f3-writers.md",
-  "note": "Overrules the coordinator's interim R3 reading for DuckDB's and Spark's agg.first rows."
+  "note": "Overrules the coordinator's interim R3 reading for DuckDB's and Spark's agg.first rows.",
+  "amended_by": [
+    "F347",
+    "F348"
+  ]
 }

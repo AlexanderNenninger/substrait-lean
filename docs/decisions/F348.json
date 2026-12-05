@@ -1,0 +1,17 @@
+{
+  "id": "F348",
+  "date": "2026-12-05",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "Until F347's writer fix lands, DuckDB's and Spark's agg.first rows, and DuckDB's agg.list agg_nulls row, are tracked (#2902) rather than proved: labels only; the fix that makes the SQL carry the FILTER restores proved \"Rel.AllowedI.aggShims\" and names the SQL path that carries it.",
+  "issues": [
+    2902
+  ],
+  "amends": [
+    "F331",
+    "F347"
+  ],
+  "source": "Relayed by the coordinator (no ruling file in the notes folder).",
+  "note": "The KEEP choice rows stay: they are engine facts."
+}
