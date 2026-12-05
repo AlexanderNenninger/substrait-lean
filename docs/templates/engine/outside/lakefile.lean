@@ -10,12 +10,12 @@ set to the commit under test. -/
 
 package «dummy-engine»
 
-/-- substrait-lean at a commit; pin a commit or tag. `check_generated` checks
-the proofs of substrait-lean's generated lowering and lift entries, as its CI
-does; without it a cold build is quicker and takes those entries as proved. -/
+/-- substrait-lean at a commit; pin a commit or tag. Its generated lowering
+and lift entries are taken as proved, as in a plain `lake build` of
+substrait-lean; ``with NameMap.empty.insert `check_generated "true"`` checks
+their proofs too, as its CI does, at the cost of most of a cold build. -/
 require «substrait-lean» from git
-  "https://github.com/AlexanderNenninger/substrait-lean" @ "main" with
-  NameMap.empty.insert `check_generated "true"
+  "https://github.com/AlexanderNenninger/substrait-lean" @ "main"
 
 lean_lib DummyEngine
 
