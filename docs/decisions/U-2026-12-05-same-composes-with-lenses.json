@@ -9,6 +9,6 @@
     958,
     2977
   ],
-  "source": "github:#958",
-  "note": "Given in the design of #2977 (sverify-weaver), whose Tests compare an expected and an actual query. The proposed shape, `sv.same(a, b, observe=sv.equivalent(...))` with verdicts monotone in the lens, is in the comment on #958 of 2026-12-05 and is not itself part of the ruling."
+  "source": "weaver-design-decisions.md",
+  "note": "The user's words were given in the design session of #2977 (sverify-weaver) on 2026-12-05 and are quoted verbatim in the coordinator's notes file weaver-design-decisions.md. Issue #958's comment 7444201832 paraphrases them and proposes a shape, `sv.same(a, b, observe=sv.equivalent(...))` with verdicts monotone in the lens; the shape is not itself part of the ruling."
 }
