@@ -535,6 +535,10 @@ def contract (es : List EngineProfile) (input : String) : IO UInt32 := do
         |>.setObjVal! "exact_lowering"
           ((R.transform.map fun T => T.root.exactLoweringJson R.cat R.kenv.cols R.kenv.facts
             (R.kenv.windows R.cat)).getD Lean.Json.null)
+        -- Per engine, the plan's branch of D77 and why it stays on (ii) (#2987, ruling 342 B3).
+        |>.setObjVal! "d77_branch"
+          ((R.transform.map fun T => T.root.d77BranchJson R.cat R.kenv.cols R.kenv.facts
+            (R.kenv.windows R.cat) R.tableKinds).getD Lean.Json.null)
         -- The black boxes the transformation calls, with their laws (#1484).
         |>.setObjVal! "black_boxes"
           ((R.transform.map fun T => blackBoxesOf T.root).getD (Lean.Json.arr #[]))

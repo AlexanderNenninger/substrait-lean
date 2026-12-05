@@ -2380,9 +2380,10 @@ Where a plan's lowered expressions reach a correcting entry, or its options lack
 engine's statement is the earlier one (`Rel.eval` under the side condition), named in the
 report. `Rel.eval` leaves an engine's statement only on branch (i).
 
-No verdict reads branch (i) yet: the checker's per-plan decision, which reports each plan's
-branch, follows ([#2987](https://github.com/AlexanderNenninger/substrait-lean/issues/2987),
-ruling 349).
+The checker decides each plan's branch per engine (`Engine.branchB`: the plan clause and
+only Lean-exact entries reached), and the report's `d77_branch` names it, with the reasons a
+plan stays on (ii) ([#2987](https://github.com/AlexanderNenninger/substrait-lean/issues/2987),
+ruling 349). Spark's branch (i) waits on #2824's S6.
 
 Recomputes sinks: no. No verdict changes: branch (ii) is the earlier statement.
 
