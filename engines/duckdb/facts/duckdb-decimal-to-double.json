@@ -1,0 +1,39 @@
+{
+  "id": "duckdb-decimal-to-double",
+  "engine": "duckdb",
+  "engine_version": "2.0.0",
+  "title": "A decimal's own `CAST` to a double rounds twice at 2.0.0; through its text it does not",
+  "verdict": "at 2.0.0 CAST(dec AS DOUBLE) is not always the nearest double; at 2.0.1 it is; CAST through VARCHAR is at both",
+  "area": "casts",
+  "constructs": [
+    "CAST(dec AS DOUBLE)",
+    "CAST(CAST(dec AS VARCHAR) AS DOUBLE)"
+  ],
+  "settings": {},
+  "description": [
+    "At 2.0.0, `CAST(x AS DOUBLE)` of a `DECIMAL` of 19 digits or more can differ from the nearest double: `-9827240912520305664` as `DECIMAL(19, 0)` gives -9.827240912520305e18, where the nearest double is -9.827240912520307e18. At 2.0.1 it gave the nearest double in every probed case.",
+    "The writer's rendering (`Dialect.decimal_to_float`) is `CAST(CAST(x AS VARCHAR) AS DOUBLE)`, which gives the nearest double at both versions."
+  ],
+  "reference": "`UnFn.dtof`: `FloatCode.ofDecimal`, correctly rounded; one zero.",
+  "status": "open",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-12-05",
+      "method": "probe",
+      "checked_by": "session quantile-2983 (#2824, ruling 314), duckdb 2.0.0 and 2.0.1 Python packages",
+      "evidence": [
+        {
+          "file": "engines/duckdb/tests/test_duckdb_renderings.py",
+          "note": "test_a_decimal_casts_to_the_nearest_double: every precision 1 to 38 at up to five scales, their ends and values beside midpoints, give float's value of the exact decimal."
+        }
+      ],
+      "notes": [
+        "Every type DECIMAL(p, s), 143,550 values (ends, random ones and values beside midpoints between doubles), macOS arm64. CAST(x AS DOUBLE): 583 differences at 2.0.0, none at 2.0.1. Through VARCHAR at 2.0.0: none."
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}

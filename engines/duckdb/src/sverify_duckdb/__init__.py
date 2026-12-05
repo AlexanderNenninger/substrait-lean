@@ -260,8 +260,12 @@ class DuckDBStore(Store[Any]):
         self, plan: str, schema: pa.Schema, a: State, b: State, *, keep: bool
     ) -> State | pa.Table:
         from sverify._store import MERGE_A, MERGE_B
+        from sverify.engine import writer_plan
         from sverify_duckdb import engine as duckdb_engine
 
+        # The checker's engine plan, as every route to the writer takes (#2902):
+        # the writer leaves a NULL-keeping aggregate's skip to the plan (ruling 347).
+        plan = writer_plan(plan, "duckdb")
         tables = {MERGE_A: a, MERGE_B: b}
         if keep:
             return duckdb_engine.run(plan, tables, keep=True)

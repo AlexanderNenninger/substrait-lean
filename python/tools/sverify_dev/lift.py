@@ -75,7 +75,7 @@ def _same(a: pa.Table, b: pa.Table, ordered: bool, fmt: slt.Formatter) -> bool:
 
 def check(query: str, tables: Mapping[str, pa.Table], semantics: str = "duckdb") -> Check:
     """The eval and round-trip checks on `query` over `tables` (Arrow tables by name)."""
-    from sverify.engine import run_checker, written_plan
+    from sverify.engine import run_checker, writer_plan, written_plan
     from sverify.testing import lean_values
     from sverify_duckdb import engine as duckdb_engine
     from sverify_duckdb.sql import lift_duckdb as lift
@@ -108,7 +108,7 @@ def check(query: str, tables: Mapping[str, pa.Table], semantics: str = "duckdb")
         return Check("eval", f"DuckDB {fmt.rows(expected)[:3]} vs Lean {fmt.rows(lean)[:3]}")
 
     try:
-        got = duckdb_engine.run(written_plan(plan), tables)
+        got = duckdb_engine.run(writer_plan(written_plan(plan), "duckdb", stated=True), tables)
     except Exception as e:  # noqa: BLE001 - the renderer or DuckDB refusing
         return Check("round trip", f"{type(e).__name__}: {str(e).splitlines()[0][:200]}")
     if not _same(expected, got, ordered, fmt):

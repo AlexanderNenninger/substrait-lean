@@ -1,0 +1,19 @@
+{
+  "id": "F350",
+  "date": "2026-12-05",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "superseded",
+  "summary": "DuckDB's window first and last keep the writer's FIRST_VALUE(… IGNORE NULLS) as a named rendering of the nulls helper's filter, and DuckDB's agg.first row cites Rel.AllowedI.aggShims.",
+  "issues": [
+    2902
+  ],
+  "source": "fable-ruling-347-filter-rendering-keep.md",
+  "amends": [
+    "F347"
+  ],
+  "superseded_by": [
+    "F351"
+  ],
+  "note": "Withdrawn by F351: the written plan does not carry a window measure's filter (writeWindow), so there is no mask for the rendering to read."
+}

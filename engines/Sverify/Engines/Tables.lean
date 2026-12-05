@@ -74,6 +74,11 @@ otherwise, and tracked by an issue where neither (`tracking`). -/
 def ObsRow.approxWithin (b : String) (ids : List String) : ObsRow :=
   { cls := .approx, q := { floats := .within b }, evidence := .ofIds ids }
 
+/-- The note of Spark's and Polars's `quantile_guard` row: `engine` is the
+possessive name and `fact` its quantile fact. -/
+def ObsRow.quantGuardNote (engine fact : String) : String :=
+  s!"The writer takes the exact neighbours of `(n − 1)·q` from the sorted values (the decimal `q` read exactly, `contNeighbours`) and writes `lo + (hi − lo) · w` as {engine} own `LINEAR_DIFF` ({fact}), kept between the neighbours, which its rounding may leave by an ulp; a `-∞` lower neighbour below an upper one that is not NaN is written as `-∞` (the engine's value is NaN there) and a `+∞` below a finite upper neighbour (the difference overflowed) as the lower neighbour, all between the neighbours whatever the engine computes (`Shim.quant_diff_guard`; `quant_diff_nan_of` and `quant_diff_posInf_of` show these are the only sources of the two values); `-∞` beside `+∞` raises, as the reference does (#561)."
+
 /-- The row, proved by the theorem `thm` (`engines/polars/Sverify/Polars/Shims.lean`),
 whose trusted model rests on the row's facts. -/
 def ObsRow.proved (r : ObsRow) (thm : String) : ObsRow :=

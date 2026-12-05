@@ -196,14 +196,23 @@ def Profile.duckdb.obs : ObsTable := [
   (none, "tie_order", ({ ObsRow.native ["duckdb-sort-ties", "duckdb-mode-ties"] with
     rerun := some { rows := .tiesPermuted, elements := .multiset },
     rerunEvidence := .probed ["duckdb-sort-ties", "duckdb-mode-ties", "duckdb-exec-row-order"] }).tracking 1985),
-  -- Written into the plan by the checker (`Rel.aggShims`, `AggShimKind.nulls`),
-  -- which DuckDB's writer reads (#2902): the measure again with `AND NOT v IS NULL`
-  -- in its filter (ruling 331, F3-3).
+  -- The checker writes the measure again with `AND NOT v IS NULL` in its filter
+  -- (`Rel.aggShims`, `AggShimKind.nulls`). Grouped, the SQL writer writes that filter
+  -- as `first(…) FILTER (WHERE …)` (ruling 347); over a window the written plan
+  -- cannot carry it (`writeWindow`), and the writer's `FIRST_VALUE(v IGNORE NULLS)`
+  -- stands for it, so the row is tracked (rulings 351, 352, #2902).
   (some "agg.first", "agg_nulls",
-    (ObsRow.shimmed "agg_nulls" ["duckdb-list-functions-nulls"]).proved "Rel.AllowedI.aggShims"),
-  -- `array_agg` without its NULLs, written by the checker (`AggShimKind.collect`, ruling 330).
+    (ObsRow.shimmed "agg_nulls" ["duckdb-list-functions-nulls",
+      "../engines/duckdb/tests/test_duckdb_first_nulls.py::test_first_and_last_skip_nulls"]).tracking 2902),
+  -- `array_agg` without its NULLs and NULL for none (`AggShimKind.collect`, ruling 330),
+  -- through the SQL path `list(…) FILTER (WHERE …)`: the writer writes the plan's
+  -- filter as the aggregate's `FILTER` (`Dialect.agg_filter`, ruling 347). No plan
+  -- has a windowed `array_agg` (`parseWindow`; ruling 354, pinned by
+  -- `test_no_plan_reaches_a_window_list`).
   (some "agg.list", "agg_nulls",
-    (ObsRow.shimmed "collect_nulls_empty" ["duckdb-list-functions-nulls"]).proved "Rel.AllowedI.aggShims"),
+    (ObsRow.shimmed "collect_nulls_empty" ["duckdb-list-functions-nulls",
+      "../engines/duckdb/tests/test_duckdb_first_nulls.py::test_filtered_measures_and_lists_skip_nulls"]).proved
+      "Rel.AllowedI.aggShims"),
   (none, "tie_pick", ({ ObsRow.native ["duckdb-mode-ties", "duckdb-arg-min-nulls"] with
     rerun := some { rows := .tiesPermuted },
     rerunEvidence := .probed ["duckdb-mode-ties", "duckdb-exec-row-order"] }).tracking 1985),

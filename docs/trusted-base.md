@@ -59,6 +59,9 @@ the project's one axiom (the trusted table below).
 | `Engine.spark_sound` | … on the model of Spark, given `SparkSide`: a catalog of doubles, a plan whose constants are doubles (the checker's check), and either `GuardFreeSide` for a plan without IEEE division, whose plan part the checker decides (`Engine.GuardFreePlan`) and whose data part is assumed of the data (`Engine.GuardFreeData`), or `NoRaiseSide`, every guard kept (scalar functions; the model's relational behaviour is the reference's, and that the engine runs it is `Engine.Runs`) | `Spark/Engine.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
 | `Engine.contract_sound_runs` | … on an engine's run, given the engine runs its model (`Engine.Runs`) | `Sound.lean` | propext, Classical.choice, Quot.sound |
 | `Engine.contract_sound_runs_near` | … on an engine's run with open float rows, given `Rel.FloatOpenSafeP` over its table, which `Rel.floatOpenSafeP_aggregate` discharges for a root aggregate's double `SUM` and `AVG`, and `Rel.floatOpenSafeP_of_noDouble` for a closed plan without doubles; other shapes are #929's | `Sound.lean` | propext, Classical.choice, Quot.sound |
+| `Engine.polars_soundRuns` | D77's branch (i) for Polars: a result Polars runs for the plan the checker writes, lowered (`Engine.RunsWritten`), is one its approximate table allows (`ProfileTable.approx`), where the plan clause the checker decides holds (`Engine.loweredPlanB`) and the lowered expressions reach only entries exact under Lean's functions (`Rel.leanB`); joined with `Engine.polars_sound` by `Engine.polars_sound_join`. Used by no verdict until the per-plan decision lands ([#2987](https://github.com/AlexanderNenninger/substrait-lean/issues/2987)) | `Polars/Runs.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
+| `Engine.duckdb_soundRuns` | … for DuckDB (default settings), joined with `Engine.duckdb_sound` by `Engine.duckdb_sound_join`. Used by no verdict until the per-plan decision lands (#2987) | `DuckDB/Runs.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
+| `Engine.contract_sound_runsWritten` | A proved contract holds on an engine's run on branch (i), given `Engine.RunsWritten`, with no transfer check and the float side condition over the approximate table. Used by no verdict until the per-plan decision lands (#2987) | `LoweredRuns.lean` | propext, Classical.choice, Quot.sound |
 | `Rel.transfer_of_noDouble` | A result a table allows for a plan without doubles, the reference allows, where the table with the reference's choices at the options only doubles read (`floatOnlyOptions`) transfers (`transferB`) | `NoDouble.lean` | propext, Classical.choice, Quot.sound |
 | `Rel.floatOpenSafeP_of_noDouble` | … and such a plan without open measures is `Rel.FloatOpenSafeP` over the table | `NoDouble.lean` | propext, Classical.choice, Quot.sound |
 | `Rel.eval_sharded` | A linear plan runs shard by shard | `Partition.lean` | propext, Classical.choice, Quot.sound |
@@ -83,7 +86,7 @@ What a test checks and no proof does.
 | Native `Float` arithmetic agrees with the exact definition, the exact result rounded once | `python/tests/test_float_model.py` and the `float-bounds/` project's `NativeLink` |
 | DuckDB's black-box catalogue (`sverify.black_box`, `Boxes.duckdb` in `engines/duckdb/Sverify/DuckDB/Boxes.lean`), and its evaluators against DuckDB's values (`evaluated`) | `python/tests/test_black_box.py` against `substrait-check --black-boxes`, and the samples' `#guard` |
 | DuckDB's black boxes keep their declared laws where the function does not raise (`Boxes.Lawful`; under it the model's value is the function's, `Boxes.Lawful.call`). Where one did not, the model's value is the row's sample, the checker panics and refuses the rows (`BlackBox.Scalar.call`, `runOn`), and D16's claim (`Engine.Runs`) fails for that call (#1484) | `python/tests/test_black_box.py`: the laws on random data, and `test_a_law_break_is_refused` through the compiled checker |
-| The writers' SQL and the Polars translation compute what the lowered plan states | Golden, round-trip and differential tests ([the translations](engine-profiles.md#the-translations-today)) |
+| The writers' SQL and the Polars translation compute what the lowered plan states. A measure's filter is written as a NULL mask on its argument where the engine's function skips NULLs, and as the aggregate's `FILTER (WHERE …)` where its `agg_nulls` row says it keeps them (`Dialect.keeps_nulls`, ruling 347) | Golden, round-trip and differential tests ([the translations](engine-profiles.md#the-translations-today)); the `FILTER` in `engines/duckdb/tests/test_duckdb_first_nulls.py` and `engines/spark/tests/test_spark_first_nulls.py`, the mask in `python/tests/test_backends.py` |
 | A report survives its JSON: `Report.from_json(report.to_json())` | `python/tests/test_formats.py` |
 
 ### Renderings
@@ -107,6 +110,16 @@ decide a midpoint there; elsewhere the entry is DuckDB's own call. Its step to
 |---|---|---|---|---|
 | DuckDB | `BinFn.ddiv` | `decimal_div` | [duckdb-decimal-div-rendering](../engines/duckdb/facts/duckdb-decimal-div-rendering.json) | `engines/duckdb/tests/test_duckdb_decimal_div.py` |
 | DuckDB | `UnFn.froundTo` | `float_round_to` | [duckdb-round-digits-3](../engines/duckdb/facts/duckdb-round-digits-3.json) | `python/tests/test_round_midpoints.py`, at 1 to 22 digits |
+| DuckDB | `BinFn.listFn` | `list_fn` | [duckdb-list-contains-null](../engines/duckdb/facts/duckdb-list-contains-null.json) | `engines/duckdb/tests/test_duckdb_renderings.py` |
+| DuckDB | `BinFn.pair` | `pair` | [duckdb-list-functions-nulls](../engines/duckdb/facts/duckdb-list-functions-nulls.json) | the same |
+| DuckDB | `BinFn.substr` | `substring` | [duckdb-R13](../engines/duckdb/facts/duckdb-R13.json) | the same |
+| DuckDB | `BinFn.eq` | `decimal_compare` | [duckdb-decimal-compare-scale](../engines/duckdb/facts/duckdb-decimal-compare-scale.json) | the same |
+| DuckDB | `BinFn.lt` | `decimal_compare` | [duckdb-decimal-compare-scale](../engines/duckdb/facts/duckdb-decimal-compare-scale.json) | the same |
+| DuckDB | `BinFn.dmul` | `decimal_arith` | [duckdb-decimal-arith](../engines/duckdb/facts/duckdb-decimal-arith.json) | the same |
+| DuckDB | `BinFn.like` | `like_pattern` | [duckdb-string-match-case](../engines/duckdb/facts/duckdb-string-match-case.json) | the same |
+| DuckDB | `UnFn.dtof` | `decimal_to_float` | [duckdb-decimal-to-double](../engines/duckdb/facts/duckdb-decimal-to-double.json) | the same |
+| DuckDB | `UnFn.bucket` | `date_bin` | [duckdb-temporal-renderings](../engines/duckdb/facts/duckdb-temporal-renderings.json) | the same |
+| DuckDB | `UnFn.strftime` | `strftime` | [duckdb-temporal-renderings](../engines/duckdb/facts/duckdb-temporal-renderings.json) | the same |
 | Polars | `BinFn.greatest` | `pick` | [polars-min-max-nan](../engines/polars/facts/polars-min-max-nan.json) | `engines/polars/tests/test_polars_renderings.py` |
 | Polars | `BinFn.least` | `pick` | [polars-min-max-nan](../engines/polars/facts/polars-min-max-nan.json) | the same |
 | Polars | `BinFn.ipow` | `_ipow` | [polars-int-pow-exponent](../engines/polars/facts/polars-int-pow-exponent.json) | the same |
@@ -117,11 +130,22 @@ decide a midpoint there; elsewhere the entry is DuckDB's own call. Its step to
 | Polars | `UnFn.reverse` | `reverse_chars` | [polars-reverse](../engines/polars/facts/polars-reverse.json) | the same |
 | Polars | `UnFn.ascii` | `first_code_point` | [polars-string-functions-missing](../engines/polars/facts/polars-string-functions-missing.json) | the same |
 | Polars | `BinFn.strRepeat` | `string` | [polars-string-functions-missing](../engines/polars/facts/polars-string-functions-missing.json) | the same |
+| Polars | `UnFn.bucket` | `date_bin` | [polars-date-parts](../engines/polars/facts/polars-date-parts.json) | `engines/polars/tests/test_polars_renderings.py` |
 | Spark | `BinFn.ddiv` | `decimal_div` | [spark-decimal-div-rendering](../engines/spark/facts/spark-decimal-div-rendering.json) | `engines/spark/tests/test_spark_renderings.py` |
 | Spark | `UnFn.datePart` | `date_part`, `time_part` | [spark-temporal-renderings](../engines/spark/facts/spark-temporal-renderings.json) | the same |
 | Spark | `UnFn.dateTrunc` | `date_trunc` | [spark-temporal-renderings](../engines/spark/facts/spark-temporal-renderings.json) | the same |
 | Spark | `UnFn.addMonths` | `add_months` | [spark-temporal-renderings](../engines/spark/facts/spark-temporal-renderings.json) | the same |
 | Spark | `UnFn.timeOfDay` | `time_add` | [spark-time-type](../engines/spark/facts/spark-time-type.json) | the same |
+| Spark | `BinFn.ipow` | `int_pow`, `int_pow_var`, `int_product` | [spark-int-pow](../engines/spark/facts/spark-int-pow.json) | `engines/spark/tests/test_spark_renderings.py` |
+| Spark | `UnFn.froundTo` | `float_round_to` | [spark-round](../engines/spark/facts/spark-round.json) | `engines/spark/tests/test_spark_renderings.py` |
+| Spark | `UnFn.upper` | `collated` | [spark-case-collated](../engines/spark/facts/spark-case-collated.json) | `engines/spark/tests/test_spark_renderings.py` |
+| Spark | `UnFn.lower` | `collated` | [spark-case-collated](../engines/spark/facts/spark-case-collated.json) | `engines/spark/tests/test_spark_renderings.py` |
+| Spark | `UnFn.listElement` | `list_element` | [spark-list-index](../engines/spark/facts/spark-list-index.json) | `engines/spark/tests/test_spark_renderings.py` |
+| Spark | `BinFn.pair` | `pair` | [spark-covar](../engines/spark/facts/spark-covar.json) | `engines/spark/tests/test_spark_renderings.py` |
+| Spark | `BinFn.like` | `like_pattern` | [spark-match-functions](../engines/spark/facts/spark-match-functions.json) | `engines/spark/tests/test_spark_renderings.py` |
+| Spark | `BinFn.substr` | `substring` | [spark-substring](../engines/spark/facts/spark-substring.json) | `engines/spark/tests/test_spark_renderings.py` |
+| Spark | `UnFn.bucket` | `date_bin` | [spark-temporal-renderings](../engines/spark/facts/spark-temporal-renderings.json) | `engines/spark/tests/test_spark_renderings.py` |
+| Spark | `UnFn.strftime` | `strftime` | [spark-temporal-renderings](../engines/spark/facts/spark-temporal-renderings.json) | `engines/spark/tests/test_spark_renderings.py` |
 
 ### Named renderings with no lowering row
 
@@ -147,6 +171,26 @@ sum and count. Each is tested like the renderings above, with sums past 2⁶³.
 |---|---|---|---|---|
 | DuckDB | `AggFn.iavg` | `int_avg` | [duckdb-avg-int-rendering](../engines/duckdb/facts/duckdb-avg-int-rendering.json) | `engines/duckdb/tests/test_duckdb_int_avg.py` |
 | Polars | `AggFn.iavg` | `avg_int_declared` | [polars-avg-int-rendering](../engines/polars/facts/polars-avg-int-rendering.json) | `engines/polars/tests/test_polars_shims.py` |
+
+### Aggregates whose NULLs the writer drops
+
+DuckDB's `first`, `last` and `list`, and Spark's `first` and `last`, keep a NULL among a
+group's values, where the reference skips it ([D78](decisions.md#d78-a-null-among-an-aggregates-values-agg_nulls)).
+The writers take the checker's engine plan, whose `nulls` shim (`AggShimKind.nulls`) writes the
+reference's value into the plan as a measure filter. A grouped measure renders that filter as
+`FILTER (WHERE …)` (ruling 347), tested for `first`, `last` and `list` by
+`engines/duckdb/tests/test_duckdb_first_nulls.py::test_filtered_measures_and_lists_skip_nulls`
+and `engines/spark/tests/test_spark_first_nulls.py::test_filtered_first_and_last_skip_nulls`.
+One compensation stays outside every proof (ruling 352):
+
+| Engine | Model function | Writer hook | Fact | Test |
+|---|---|---|---|---|
+| DuckDB | `AggFn.pick`, windowed | `window_pick`, `IGNORE NULLS` | [duckdb-first-last-rendering](../engines/duckdb/facts/duckdb-first-last-rendering.json) | `python/tests/test_sql_lift_windows.py::test_eval_and_round_trip` (the `IGNORE NULLS` queries) |
+
+DuckDB window first/last: the writer adds IGNORE NULLS. It stands for the nulls helper's filter,
+which the written plan cannot carry (writeWindow writes no window filter). It is correct while
+every DuckDB window first/last in a written plan is the reference's (shimmed); tracked in
+[#2902](https://github.com/AlexanderNenninger/substrait-lean/issues/2902).
 
 ## Trusted
 
@@ -509,8 +553,14 @@ Sverify's words claim no more than these theorems give
      `E.lower` of it;
   3. the runtime checks: the schema read against `E.table`, the session
      pinned to the profile, the engine's version against the tested rows;
-  4. the claim that the engine runs its model (`Engine.Runs`): the engine's
-     actual result is one its table allows. Its evidence is the engine facts
+  4. the claim that the engine runs its model (`Engine.Runs`, branch (ii) of
+     [D77](decisions.md#d77-what-an-engine-runs-and-what-its-soundness-states)): the engine's
+     actual result is one its table allows. On branch (i) the claim is
+     `Engine.RunsWritten`: the result is one the table allows for the plan the
+     checker writes, lowered, with the engine's own functions. `Engine.RunsWritten`
+     is used by no verdict until the per-plan decision lands
+     ([#2987](https://github.com/AlexanderNenninger/substrait-lean/issues/2987)); from
+     then on, the report's branch says which claim a verdict rests on. Its evidence is the engine facts
      and replays behind each tested row of `Engine.Refines`, which the theorem
      does not carry. `Engine.contract_sound_runs` carries the contract to that
      result where `transferB T Profile.reference.table E.table` holds; it
