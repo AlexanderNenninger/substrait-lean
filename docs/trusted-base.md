@@ -107,6 +107,16 @@ decide a midpoint there; elsewhere the entry is DuckDB's own call. Its step to
 |---|---|---|---|---|
 | DuckDB | `BinFn.ddiv` | `decimal_div` | [duckdb-decimal-div-rendering](../engines/duckdb/facts/duckdb-decimal-div-rendering.json) | `engines/duckdb/tests/test_duckdb_decimal_div.py` |
 | DuckDB | `UnFn.froundTo` | `float_round_to` | [duckdb-round-digits-3](../engines/duckdb/facts/duckdb-round-digits-3.json) | `python/tests/test_round_midpoints.py`, at 1 to 22 digits |
+| DuckDB | `BinFn.listFn` | `list_fn` | [duckdb-list-contains-null](../engines/duckdb/facts/duckdb-list-contains-null.json) | `engines/duckdb/tests/test_duckdb_renderings.py` |
+| DuckDB | `BinFn.pair` | `pair` | [duckdb-list-functions-nulls](../engines/duckdb/facts/duckdb-list-functions-nulls.json) | the same |
+| DuckDB | `BinFn.substr` | `substring` | [duckdb-R13](../engines/duckdb/facts/duckdb-R13.json) | the same |
+| DuckDB | `BinFn.eq` | `decimal_compare` | [duckdb-decimal-compare-scale](../engines/duckdb/facts/duckdb-decimal-compare-scale.json) | the same |
+| DuckDB | `BinFn.lt` | `decimal_compare` | [duckdb-decimal-compare-scale](../engines/duckdb/facts/duckdb-decimal-compare-scale.json) | the same |
+| DuckDB | `BinFn.dmul` | `decimal_arith` | [duckdb-decimal-arith](../engines/duckdb/facts/duckdb-decimal-arith.json) | the same |
+| DuckDB | `BinFn.like` | `like_pattern` | [duckdb-string-match-case](../engines/duckdb/facts/duckdb-string-match-case.json) | the same |
+| DuckDB | `UnFn.dtof` | `decimal_to_float` | [duckdb-decimal-to-double](../engines/duckdb/facts/duckdb-decimal-to-double.json) | the same |
+| DuckDB | `UnFn.bucket` | `date_bin` | [duckdb-temporal-renderings](../engines/duckdb/facts/duckdb-temporal-renderings.json) | the same |
+| DuckDB | `UnFn.strftime` | `strftime` | [duckdb-temporal-renderings](../engines/duckdb/facts/duckdb-temporal-renderings.json) | the same |
 | Polars | `BinFn.greatest` | `pick` | [polars-min-max-nan](../engines/polars/facts/polars-min-max-nan.json) | `engines/polars/tests/test_polars_renderings.py` |
 | Polars | `BinFn.least` | `pick` | [polars-min-max-nan](../engines/polars/facts/polars-min-max-nan.json) | the same |
 | Polars | `BinFn.ipow` | `_ipow` | [polars-int-pow-exponent](../engines/polars/facts/polars-int-pow-exponent.json) | the same |
@@ -117,11 +127,22 @@ decide a midpoint there; elsewhere the entry is DuckDB's own call. Its step to
 | Polars | `UnFn.reverse` | `reverse_chars` | [polars-reverse](../engines/polars/facts/polars-reverse.json) | the same |
 | Polars | `UnFn.ascii` | `first_code_point` | [polars-string-functions-missing](../engines/polars/facts/polars-string-functions-missing.json) | the same |
 | Polars | `BinFn.strRepeat` | `string` | [polars-string-functions-missing](../engines/polars/facts/polars-string-functions-missing.json) | the same |
+| Polars | `UnFn.bucket` | `date_bin` | [polars-date-parts](../engines/polars/facts/polars-date-parts.json) | `engines/polars/tests/test_polars_renderings.py` |
 | Spark | `BinFn.ddiv` | `decimal_div` | [spark-decimal-div-rendering](../engines/spark/facts/spark-decimal-div-rendering.json) | `engines/spark/tests/test_spark_renderings.py` |
 | Spark | `UnFn.datePart` | `date_part`, `time_part` | [spark-temporal-renderings](../engines/spark/facts/spark-temporal-renderings.json) | the same |
 | Spark | `UnFn.dateTrunc` | `date_trunc` | [spark-temporal-renderings](../engines/spark/facts/spark-temporal-renderings.json) | the same |
 | Spark | `UnFn.addMonths` | `add_months` | [spark-temporal-renderings](../engines/spark/facts/spark-temporal-renderings.json) | the same |
 | Spark | `UnFn.timeOfDay` | `time_add` | [spark-time-type](../engines/spark/facts/spark-time-type.json) | the same |
+| Spark | `BinFn.ipow` | `int_pow`, `int_pow_var`, `int_product` | [spark-int-pow](../engines/spark/facts/spark-int-pow.json) | `engines/spark/tests/test_spark_renderings.py` |
+| Spark | `UnFn.froundTo` | `float_round_to` | [spark-round](../engines/spark/facts/spark-round.json) | `engines/spark/tests/test_spark_renderings.py` |
+| Spark | `UnFn.upper` | `collated` | [spark-case-collated](../engines/spark/facts/spark-case-collated.json) | `engines/spark/tests/test_spark_renderings.py` |
+| Spark | `UnFn.lower` | `collated` | [spark-case-collated](../engines/spark/facts/spark-case-collated.json) | `engines/spark/tests/test_spark_renderings.py` |
+| Spark | `UnFn.listElement` | `list_element` | [spark-list-index](../engines/spark/facts/spark-list-index.json) | `engines/spark/tests/test_spark_renderings.py` |
+| Spark | `BinFn.pair` | `pair` | [spark-covar](../engines/spark/facts/spark-covar.json) | `engines/spark/tests/test_spark_renderings.py` |
+| Spark | `BinFn.like` | `like_pattern` | [spark-match-functions](../engines/spark/facts/spark-match-functions.json) | `engines/spark/tests/test_spark_renderings.py` |
+| Spark | `BinFn.substr` | `substring` | [spark-substring](../engines/spark/facts/spark-substring.json) | `engines/spark/tests/test_spark_renderings.py` |
+| Spark | `UnFn.bucket` | `date_bin` | [spark-temporal-renderings](../engines/spark/facts/spark-temporal-renderings.json) | `engines/spark/tests/test_spark_renderings.py` |
+| Spark | `UnFn.strftime` | `strftime` | [spark-temporal-renderings](../engines/spark/facts/spark-temporal-renderings.json) | `engines/spark/tests/test_spark_renderings.py` |
 
 ### Named renderings with no lowering row
 

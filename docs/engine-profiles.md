@@ -907,7 +907,7 @@ as the reference does. Its translation compensates where DuckDB differs:
 | a result has the plan's `DECIMAL(p, s)` | its own result types | `CAST(… AS DECIMAL(p, s))` around each operation |
 | `×` is exact up to 38 digits | `DECIMAL(15, 2) × DECIMAL(15, 2)` is a `DECIMAL(18, 4)`, which overflows | the left operand is cast to `DECIMAL(38, s)` first |
 | decimal → integer truncates toward zero | rounds half away from zero | `CAST(TRUNC(x) AS BIGINT)` |
-| decimal → double is correctly rounded | converts the unscaled value and divides, which can round twice | `CAST(CAST(x AS VARCHAR) AS DOUBLE)` |
+| decimal → double is correctly rounded | at 2.0.0 its own cast can round twice (2.0.1 does not) | `CAST(CAST(x AS VARCHAR) AS DOUBLE)` |
 | `SUM` has ten more digits | `DECIMAL(38, s)` | cast to `DECIMAL(p + 10, s)` |
 | `AVG` is a `DECIMAL(p + 4, s + 4)`, rounded half away from zero | a `DOUBLE` | `SUM` and `COUNT` divided in `HUGEINT`, rounded half away from zero, cast back to the decimal |
 

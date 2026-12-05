@@ -753,6 +753,10 @@ class SparkDialect(Dialect):
         # Truncates toward zero; ANSI raises outside 64 bits.
         return f"CAST({a} AS BIGINT)"
 
+    def decimal_to_float(self, a: str) -> str:
+        # Correctly rounded (spark-decimal-to-double).
+        return self.cast(a, "float")
+
     def decimal_div(self, a: str, b: str, sa: int, k: Dec) -> str:
         """`a / b`, a decimal of scale `sa` by an integer, at scale `k.s`, half
         away from zero (`roundDivInt?`), NULL for `b = 0`. Spark's own quotient
