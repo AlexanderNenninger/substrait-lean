@@ -1,7 +1,7 @@
 {
   "id": "polars-collect-empty",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "A list aggregate of no values is `[]` on the streaming engine",
   "verdict": "`implode` and a `group_by` list of no values (no rows, NULLs dropped, a filter that keeps none): `[]`, `ZERO`; NULLs are kept (`KEEP`) unless dropped",
   "area": "aggregates",
@@ -53,6 +53,17 @@
         }
       ],
       "notes": "Observed: implode with NULLs kept [None, None], group_by with NULLs kept (1, [None, None]) (2, [5]); implode of no rows [], implode of NULLs dropped [], group_by NULLs dropped (1, []) (2, [5]), group_by with a filter keeping none (1, []) (2, []). Polars 2.1.0, `collect(engine=\"streaming\")`, macOS arm64."
+    },
+    {
+      "checked_at": "2026-12-05",
+      "method": "probe",
+      "checked_by": "Claude session for #2900 (Polars 2.2 profile): polars 2.2.0 from PyPI, macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/collect_empty_streaming.py"
+        }
+      ],
+      "notes": "Polars 2.2.0 gives what 2.1.0 gave: implode of no rows [], implode of NULLs dropped [], group_by NULLs dropped (1, []) (2, [5]), implode with NULLs kept [None, None], group_by with NULLs kept (1, [None, None]) (2, [5]), group_by with a filter keeping none (1, []) (2, []), `collect(engine=\"streaming\")`."
     }
   ]
 }

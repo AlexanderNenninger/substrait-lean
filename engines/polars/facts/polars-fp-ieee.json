@@ -1,7 +1,7 @@
 {
   "id": "polars-fp-ieee",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "`Float32` and `Float64` arithmetic: IEEE 754 between columns",
   "verdict": "IEEE 754 rounding for `+ - *`, and for `/` between two columns",
   "area": "doubles",
@@ -9,8 +9,22 @@
     "rounding"
   ],
   "rows": [
-    {"group": "fp.arith", "option": "rounding", "types": ["fp32", "fp64"]},
-    {"group": "fp.div", "option": "rounding", "types": ["fp32", "fp64"]}
+    {
+      "group": "fp.arith",
+      "option": "rounding",
+      "types": [
+        "fp32",
+        "fp64"
+      ]
+    },
+    {
+      "group": "fp.div",
+      "option": "rounding",
+      "types": [
+        "fp32",
+        "fp64"
+      ]
+    }
   ],
   "constructs": [
     "+",
@@ -81,6 +95,18 @@
         "Corrects the `/` claim: IEEE only when both sides are columns of equal length (or both have length 1). With a length-1 divisor against a longer side, `x / c` is `x * (1 / c)`, which can miss by an ulp (`49.0 / 49.0` is 0.9999999999999999). Title, verdict and description now say so and link polars-double-scalar-divisor (PL-3).",
         "Read at tag py-2.1.0 (commit 7f902bd3)."
       ]
+    },
+    {
+      "checked_at": "2026-12-05",
+      "method": "source-reading",
+      "checked_by": "Claude session for #2900 (Polars 2.2 profile): polars 2.2.0 from PyPI, macOS arm64",
+      "evidence": [
+        {
+          "url": "https://github.com/pola-rs/polars/compare/py-2.1.0...py-2.2.0",
+          "note": "each cited file read at both tags"
+        }
+      ],
+      "notes": "Every cited range of py-2.1.0 is the same at py-2.2.0, but `polars-stream/src/expression.rs`, whose change is one comment's spelling."
     }
   ]
 }

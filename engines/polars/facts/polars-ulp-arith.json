@@ -1,7 +1,7 @@
 {
   "id": "polars-ulp-arith",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "`+ - * /` round once; `/` by a literal and `x ** n` round more",
   "verdict": "column ops ≤ 0.5 ulp; `x / c` < 1.5 ulp (1.2 seen); `x ** n` for literal n in 3..9 up to n − 1 ulp (3.8 seen)",
   "area": "doubles",

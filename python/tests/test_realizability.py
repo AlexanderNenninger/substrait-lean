@@ -144,10 +144,11 @@ def test_shim_counts(table):
     DuckDB's and Polars's `round: 0.0 for a negative value that rounds to zero`, and
     ruling 301 Polars's `one_zero`. Ruling 329 named DuckDB's `int_avg`, the integer
     `AVG` as `SUM // COUNT`. D78 named each engine's `first` and `last` without
-    NULLs, the checker's `agg_nulls`."""
+    NULLs, the checker's `agg_nulls`. Polars 2.2 dropped Polars's `nan_through`, its variance of one
+    non-finite value (ruling 332)."""
     assert {k: len(e["shims"]) for k, e in table.items()} == {
         "duckdb": 12,
-        "polars": 16,
+        "polars": 15,
         "spark": 9,
     }
 

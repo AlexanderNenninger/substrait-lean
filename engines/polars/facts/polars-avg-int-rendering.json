@@ -1,7 +1,7 @@
 {
   "id": "polars-avg-int-rendering",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "`avg_int_declared`: an integer `AVG` as the Int128 sum truncated toward zero by the count",
   "verdict": "The rendering gives `AggFn.iavg`'s exact mean, truncated toward zero, on every case probed, with sums past 2^63 in both directions, a negative sum with a remainder and a group without values (NULL)",
   "area": "aggregates",
@@ -44,6 +44,18 @@
       "notes": [
         "Polars 2.1.0 (Python), macOS arm64."
       ]
+    },
+    {
+      "checked_at": "2026-12-05",
+      "method": "probe",
+      "checked_by": "Claude session for #2900 (Polars 2.2 profile): polars 2.2.0 from PyPI, macOS arm64",
+      "evidence": [
+        {
+          "test": "engines/polars/tests/test_polars_shims.py::test_avg_of_integers_in_the_declared_type_matches_lean",
+          "note": "Passes on Polars 2.2.0 with #2991's checker (homelab, 582 of 583 Polars tests passed; the other was the probes recording, since regenerated)."
+        }
+      ],
+      "notes": "The rendering gives `AggFn.iavg`'s mean on every case on Polars 2.2.0, as on 2.1.0."
     }
   ],
   "issues": [

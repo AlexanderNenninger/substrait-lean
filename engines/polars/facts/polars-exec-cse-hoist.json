@@ -1,7 +1,7 @@
 {
   "id": "polars-exec-cse-hoist",
   "engine": "polars",
-  "engine_version": "2.1.0",
+  "engine_version": "2.2.0",
   "title": "CSE hoists a cast shared by `when/then` branches onto every row",
   "verdict": "deviation: a guarded strict cast raises when two branches share it (PL-6)",
   "area": "execution",
