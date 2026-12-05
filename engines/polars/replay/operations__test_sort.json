@@ -4,10 +4,10 @@
   "license": "MIT",
   "module": "operations__test_sort",
   "summary": {
-    "agree": 82,
+    "agree": 79,
     "disagree": 0,
     "unattributed": 0,
-    "refused": 23,
+    "refused": 26,
     "unproved": 1,
     "skipped": 147
   },
@@ -319,7 +319,8 @@
       "reason": "raises"
     },
     "test_sort_by_multiple_nested_keys[key0]": {
-      "outcome": "agree",
+      "outcome": "refused",
+      "construct": "run: sort keys with lists are not supported on Polars (#3004); run it with engine=… (see #2540, ",
       "collects": 6
     },
     "test_sort_by_multiple_nested_keys[key1]": {
@@ -850,7 +851,8 @@
       "collects": 1
     },
     "test_sort_maintain_order_nested_keys_28586[key0]": {
-      "outcome": "agree",
+      "outcome": "refused",
+      "construct": "run: sort keys with lists are not supported on Polars (#3004); run it with engine=… (see #2540, ",
       "collects": 2
     },
     "test_sort_maintain_order_nested_keys_28586[key1]": {
@@ -892,7 +894,8 @@
       "collects": 2
     },
     "test_sort_nested_multi_column": {
-      "outcome": "agree",
+      "outcome": "refused",
+      "construct": "run: sort keys with lists are not supported on Polars (#3004); run it with engine=… (see #2540, ",
       "collects": 1
     },
     "test_sort_reverse_head_returns_top_values_not_nulls_27917": {
