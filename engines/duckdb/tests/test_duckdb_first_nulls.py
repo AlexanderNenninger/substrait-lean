@@ -97,3 +97,20 @@ def test_the_filter_is_written_as_filter() -> None:
     sql = to_sql(json.loads(writer_plan(plan, DUCKDB, stated=True)), DUCKDB)
     filters = re.findall(r"FILTER \(WHERE ([^)]*)\)", sql)
     assert filters and all(re.fullmatch(r'\w+\."f\d+"', f) for f in filters), filters
+
+
+def test_no_plan_reaches_a_window_list() -> None:
+    """DuckDB's `agg.list` row is proved through the grouped `FILTER` alone
+    because no plan has a windowed `array_agg` (ruling 354 L1): the checker's
+    parser builds none (`parseWindow`), and a window's filter is not written
+    (`writeWindow`, #2902). If it ever builds one, this fails, and the row is
+    looked at again."""
+    con = connect("duckdb")
+    w = ibis.window(group_by=T.k, order_by=T.o)
+    plan = json.loads(written_plan(plan_json(con, T.mutate(f=T.x.first().over(w)))))
+    for ext in plan.get("extensions", []):
+        fn = ext.get("extensionFunction", {})
+        if fn.get("name", "").split(":")[0] == "first":
+            fn["name"] = "array_agg:any"
+    with pytest.raises(Exception, match="unsupported window function: array_agg"):
+        written_plan(json.dumps(plan))
