@@ -8,6 +8,7 @@ compared with `Rel.eval`)."""
 
 from __future__ import annotations
 
+import itertools
 import json
 import math
 import subprocess
@@ -39,6 +40,7 @@ TABLES = {
             "p": pa.array([True, False, None, True, False], pa.bool_()),
             "d": pa.array([1.5, -0.0, math.nan, math.inf, None], pa.float64()),
             "e": pa.array([0.5, -math.inf, 2.0, math.inf, 4.0], pa.float64()),
+            "f": pa.array([1.9, -1.9, -0.0, 2.0**62, None], pa.float64()),
         }
     ),
     "u": pa.table({"k": pa.array([1, 2, 2, None], pa.int64()), "v": ["one", "two", "deux", "n"]}),
@@ -103,6 +105,10 @@ GENERATED = {
     "Div": "SELECT a, d / e AS r, a / c AS s FROM t WHERE c <> 0",
     "Mod": "SELECT a, d % e AS r FROM t",
     "Literal": "SELECT a, 1e0 AS r, d, d * 1e0 AS s FROM t",
+    "Cast": "SELECT a, CAST(f AS BIGINT) AS r FROM t",
+    "Sum": "SELECT 0 AS a, sum(d) AS r, sum(e) AS s, sum(f) AS u FROM t",
+    "Avg": "SELECT 0 AS a, avg(d) AS r, avg(f) AS s, avg(a) AS u, avg(c) AS w FROM t",
+    "Sum grouped": "SELECT b AS a, sum(e) AS r, avg(e) AS s, avg(c) AS u FROM t GROUP BY b",
 }
 
 #: Queries Spark raises on, with ANSI mode: the reference raises too.
@@ -160,7 +166,9 @@ def test_the_report_names_every_setting_the_reading_assumes() -> None:
         assert f"{s.name}=" in ASSUMES
 
 
-@pytest.mark.parametrize("query", [GENERATED[k] for k in ("Add", "Sub", "Mul", "Div", "Mod")])
+@pytest.mark.parametrize(
+    "query", [GENERATED[k] for k in ("Add", "Sub", "Mul", "Div", "Mod", "Cast", "Sum", "Avg")]
+)
 def test_portable_refuses_the_generated_constructs(query: str) -> None:
     """H5: Spark's generated table is proved under Spark's semantics only, so
     the reference's reading of Spark's SQL refuses its constructs, naming
@@ -209,7 +217,6 @@ def test_portable_refuses_the_generated_constructs(query: str) -> None:
         "SELECT -d AS r FROM t",
         "SELECT abs(d) AS r FROM t",
         "SELECT min(d) AS r FROM t",
-        "SELECT sum(d) AS r FROM t",
         "SELECT d IS NULL AS r FROM t",
         "SELECT if(p, d, e) AS r FROM t",
         "SELECT coalesce(d, e) AS r FROM t",
@@ -217,7 +224,9 @@ def test_portable_refuses_the_generated_constructs(query: str) -> None:
         "SELECT power(d, e) AS r FROM t",
         "SELECT log(10, d) AS r FROM t",
         "SELECT CAST(a AS DOUBLE) AS r FROM t",
-        "SELECT CAST(d AS BIGINT) AS r FROM t",
+        "SELECT CAST(f AS INT) AS r FROM t",
+        "SELECT TRY_CAST(f AS BIGINT) AS r FROM t",
+        "SELECT CAST(round(f) AS BIGINT) AS r FROM t",
         "SELECT 1.5D AS r FROM t",
     ],
 )
@@ -227,6 +236,62 @@ def test_refused(query: str) -> None:
     order no fact states, a narrow integer and a unary plus."""
     with pytest.raises(Unsupported):
         lift_spark(query, {**SCHEMAS, "s": ibis.schema({"n": "int8"})})
+
+
+def _spark_rows(spark, query: str, tables: dict[str, pa.Table]) -> list[tuple]:
+    spark.put_tables(tables)
+    try:
+        return spark.query(query)
+    finally:
+        spark.put_tables(TABLES)
+
+
+def _lean_rows(query: str, tables: dict[str, pa.Table]) -> list[tuple]:
+    schemas = {n: ibis.Schema.from_pyarrow(t.schema) for n, t in tables.items()}
+    rows = {n: [tuple(r.values()) for r in t.to_pylist()] for n, t in tables.items()}
+    plan = lift_spark(query, schemas).plan
+    return lean_values(json.dumps(with_tables(plan, rows)))
+
+
+def test_avg_of_bigints_is_the_avg_of_their_doubles(spark) -> None:
+    """Ruling 304 C2, C3: `avg(BIGINT)` converts each value to a double and sums
+    the doubles (spark-avg-int), the lifted `avg(CAST(x AS DOUBLE))`: `2⁵³ + 1`
+    twice is `2⁵³`, two BIGINT maxima `9.223372036854776E18`, no overflow."""
+    for xs, want in (([2**53 + 1] * 2, 2.0**53), ([2**63 - 1] * 2, 2.0**63)):
+        tables = {"t": pa.table({"x": pa.array(xs, pa.int64())})}
+        q = "SELECT avg(x) AS r FROM t"
+        assert _spark_rows(spark, q, tables) == [(want,)]
+        assert _lean_rows(q, tables) == [(want,)]
+
+
+def test_sum_of_doubles_is_an_order_of_additions(spark) -> None:
+    """Ruling 304 C1, C3: Spark's `sum` adds in the order rows arrive
+    (spark-sum-double), which `sum_order` holds: the lifted plan states the
+    exact sum, rounded once, and Spark's value is one an order of additions gives."""
+    xs = [1e16, 1.0, -1e16, 1.0]
+    tables = {"t": pa.table({"x": pa.array(xs, pa.float64())})}
+    q = "SELECT sum(x) AS r FROM t"
+    ((got,),) = _spark_rows(spark, q, tables)
+    orders = set()
+    for perm in itertools.permutations(xs):
+        acc = 0.0
+        for v in perm:
+            acc += v
+        orders.add(acc)
+    assert got in orders
+    assert _lean_rows(q, tables) == [(2.0,)]
+
+
+def test_the_cast_at_2_63_raises_in_the_model_where_spark_saturates(spark) -> None:
+    """Ruling 304: Spark's `CAST(2⁶³ AS BIGINT)` is `2⁶³ - 1`, where the reference
+    raises (`Spark.ftoiExcepted`), so the plan's inferred preconditions rule the
+    double out and wherever the plan gives a value, it is Spark's
+    (`SparkFn.castDoubleBigint_not_excepted`)."""
+    tables = {"t": pa.table({"x": pa.array([2.0**63], pa.float64())})}
+    q = "SELECT CAST(x AS BIGINT) AS r FROM t"
+    assert _spark_rows(spark, q, tables) == [(2**63 - 1,)]
+    with pytest.raises(LeanRaised):
+        _lean_rows(q, tables)
 
 
 #: SG-14's IS half, each with Spark's reading: SQLGlot before 30.24 binds IS
