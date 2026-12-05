@@ -16,7 +16,7 @@
     "ORDER BY"
   ],
   "description": [
-    "What `Dialect.pick` and `Dialect.collect` write for `AggFn.pick` and `AggFn.collect` on DuckDB, grouped: `first(v ORDER BY …) FILTER (WHERE keep)` (and `last`, and `list`), where `keep` is the measure's filter in the checker's plan, which skips the NULLs (`AggShimKind.nulls`, `AggShimKind.collect`). DuckDB's own `first`, `last` and `list` keep a NULL (duckdb-list-functions-nulls), so the writer writes the filter as the aggregate's `FILTER`, not as a NULL mask (ruling 347). Over a window, where the written plan cannot carry the filter, the writer's `FIRST_VALUE(v IGNORE NULLS)` stands for it (ruling 352, #2902)."
+    "What `Dialect.pick` and `Dialect.collect` write for `AggFn.pick` and `AggFn.collect` on DuckDB, grouped: `first(v ORDER BY …) FILTER (WHERE keep)` (and `last`, and `list`), where `keep` is the measure's filter in the checker's plan, which skips the NULLs (`AggShimKind.nulls`, `AggShimKind.collect`). DuckDB's own `first`, `last` and `list` keep a NULL (duckdb-list-functions-nulls), so the writer writes the filter as the aggregate's `FILTER`, not as a NULL mask (ruling 347). Over a window, the written plan states the filter as the window function's `null_handling: IGNORE_NULLS` (ruling 353), and the writer renders it as `FIRST_VALUE(v IGNORE NULLS)`, only where the plan states it (engines/duckdb/tests/test_duckdb_window_first_nulls.py, #2902)."
   ],
   "reference": "`AggFn.pick`: the first or last of the measure's values in its sort order, NULLs skipped (`Measure.inputs`, D78); NULL for no values.",
   "status": "shimmed",

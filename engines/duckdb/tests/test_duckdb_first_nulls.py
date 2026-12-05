@@ -3,8 +3,9 @@ which skips NULLs (`Measure.inputs`, D78). DuckDB's own functions keep them
 (duckdb-list-functions-nulls): the checker's plan filters them out
 (`AggShimKind.nulls`, `AggShimKind.collect`), and the writer writes a measure's
 filter as the aggregate's `FILTER (WHERE …)`, not as a NULL mask the function
-would keep (ruling 347). Over a window the writer's `IGNORE NULLS` stands for the
-filter, which the written plan cannot carry (ruling 352, #2902)."""
+would keep (ruling 347). Over a window the plan states the filter as
+`null_handling: IGNORE_NULLS` (ruling 353), which `test_duckdb_window_first_nulls.py`
+tests."""
 
 from __future__ import annotations
 
@@ -103,8 +104,8 @@ def test_the_filter_is_written_as_filter() -> None:
 def test_no_plan_reaches_a_window_list() -> None:
     """DuckDB's `agg.list` row is proved through the grouped `FILTER` alone
     because no plan has a windowed `array_agg` (ruling 354 L1): the checker's
-    parser builds none (`parseWindow`), and a window's filter is not written
-    (`writeWindow`, #2902). If it ever builds one, this fails, and the row is
+    parser builds none (`parseWindow`), so the window skip `null_handling: IGNORE_NULLS`
+    (ruling 353) never meets a list. If it ever builds one, this fails, and the row is
     looked at again."""
     con = connect("duckdb")
     w = ibis.window(group_by=T.k, order_by=T.o)

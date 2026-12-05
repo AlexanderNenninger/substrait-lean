@@ -1,0 +1,19 @@
+{
+  "id": "F353",
+  "date": "2026-12-05",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "A window measure's filter is written as the window function's own null_handling option: the nulls helper's NOT arg IS NULL is written as null_handling IGNORE_NULLS and read back as that filter; Write refuses any other window filter, never dropping it. The Python writer renders IGNORE NULLS only from the option (route-correct), DuckDB's window rendering becomes a named rendering, and DuckDB's agg.first row moves to proved.",
+  "issues": [
+    2902
+  ],
+  "source": "fable-ruling-353-window-filter-encoding.md",
+  "amends": [
+    "F351"
+  ],
+  "supersedes": [
+    "F352"
+  ],
+  "note": "No D-number: sverify's own plan uses an existing Substrait option. Recommended follow-up, not 1.0: fold agg_nulls (SKIP/KEEP) and null_handling (IGNORE_NULLS/ACCEPT_NULLS), one concept under two names, as a D78 amendment."
+}
