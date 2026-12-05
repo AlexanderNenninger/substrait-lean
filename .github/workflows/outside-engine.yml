@@ -18,11 +18,11 @@ name: Outside engine
 # only what changed since that cache is rebuilt, and saves nothing. The
 # lakefile takes the generated entries as proved, as main's cache has them
 # (CI's `lean` job checks them); checking them here rebuilt every generated
-# module and took 12 minutes in place of TBD.
+# module and took 12 minutes in place of 1 (#2978).
 
 on:
   push:
-    branches: [main, claude/outside-engine-2978-1012c1]  # TEMP: register the workflow
+    branches: [main]
     paths:
       - "**/*.lean"
       - "**/lakefile.toml"
