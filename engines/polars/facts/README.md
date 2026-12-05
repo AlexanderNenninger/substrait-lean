@@ -79,7 +79,7 @@ untriaged collect or a test that no longer agrees, as `duckdb-replay` does for D
 below is rewritten on main from the ledgers (`--write-summary`).
 
 <!-- replay:start -->
-Totals over 14804 tests of Polars's `py-2.2.0` suite: 1162 agree, 0 disagree, 5 unattributed, 1108 refused, 58 unproved, 12471 skipped.
+Totals over 14804 tests of Polars's `py-2.2.0` suite: 1157 agree, 0 disagree, 5 unattributed, 1113 refused, 58 unproved, 12471 skipped.
 
 | Module | Agree | Disagree | Unattributed | Refused | Unproved | Skipped |
 |---|---:|---:|---:|---:|---:|---:|
@@ -130,7 +130,7 @@ Totals over 14804 tests of Polars's `py-2.2.0` suite: 1162 agree, 0 disagree, 5 
 | [operations/aggregation/test_aggregations](../replay/operations__aggregation__test_aggregations.json) | 23 | 0 | 0 | 39 | 4 | 1187 |
 | [operations/aggregation/test_folds](../replay/operations__aggregation__test_folds.json) | 0 | 0 | 0 | 0 | 0 | 4 |
 | [operations/aggregation/test_horizontal](../replay/operations__aggregation__test_horizontal.json) | 26 | 0 | 0 | 2 | 2 | 66 |
-| [operations/aggregation/test_implode](../replay/operations__aggregation__test_implode.json) | 2 | 0 | 0 | 0 | 0 | 3 |
+| [operations/aggregation/test_implode](../replay/operations__aggregation__test_implode.json) | 1 | 0 | 0 | 1 | 0 | 3 |
 | [operations/aggregation/test_quantile](../replay/operations__aggregation__test_quantile.json) | 24 | 0 | 0 | 0 | 0 | 108 |
 | [operations/aggregation/test_vertical](../replay/operations__aggregation__test_vertical.json) | 4 | 0 | 0 | 1 | 0 | 11 |
 | [operations/arithmetic/test_arithmetic](../replay/operations__arithmetic__test_arithmetic.json) | 32 | 0 | 0 | 27 | 5 | 400 |
@@ -154,7 +154,7 @@ Totals over 14804 tests of Polars's `py-2.2.0` suite: 1162 agree, 0 disagree, 5 
 | [operations/test_drop_nulls](../replay/operations__test_drop_nulls.json) | 0 | 0 | 0 | 0 | 0 | 6 |
 | [operations/test_fill_null](../replay/operations__test_fill_null.json) | 2 | 0 | 0 | 0 | 0 | 16 |
 | [operations/test_filter](../replay/operations__test_filter.json) | 9 | 0 | 0 | 2 | 1 | 2832 |
-| [operations/test_group_by](../replay/operations__test_group_by.json) | 106 | 0 | 2 | 28 | 12 | 542 |
+| [operations/test_group_by](../replay/operations__test_group_by.json) | 105 | 0 | 2 | 29 | 12 | 542 |
 | [operations/test_has_nulls](../replay/operations__test_has_nulls.json) | 6 | 0 | 0 | 0 | 0 | 5 |
 | [operations/test_inequality_join](../replay/operations__test_inequality_join.json) | 87 | 0 | 0 | 302 | 0 | 231 |
 | [operations/test_is_in](../replay/operations__test_is_in.json) | 0 | 0 | 0 | 0 | 0 | 690 |
@@ -173,7 +173,7 @@ Totals over 14804 tests of Polars's `py-2.2.0` suite: 1162 agree, 0 disagree, 5 
 | [operations/test_sets](../replay/operations__test_sets.json) | 0 | 0 | 0 | 1 | 0 | 17 |
 | [operations/test_shift](../replay/operations__test_shift.json) | 0 | 0 | 0 | 0 | 0 | 33 |
 | [operations/test_slice](../replay/operations__test_slice.json) | 3 | 0 | 0 | 0 | 1 | 225 |
-| [operations/test_sort](../replay/operations__test_sort.json) | 85 | 0 | 2 | 23 | 1 | 162 |
+| [operations/test_sort](../replay/operations__test_sort.json) | 82 | 0 | 2 | 26 | 1 | 162 |
 | [operations/test_statistics](../replay/operations__test_statistics.json) | 3 | 0 | 0 | 0 | 1 | 44 |
 | [operations/test_top_k](../replay/operations__test_top_k.json) | 10 | 0 | 0 | 0 | 0 | 31 |
 | [operations/test_window](../replay/operations__test_window.json) | 6 | 0 | 1 | 5 | 3 | 116 |
