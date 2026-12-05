@@ -309,8 +309,11 @@ class DuckDBDialect(Dialect):
         # values are not gathered into a list (4x faster on 5M rows, #810).
         return f"{fn}({v}{_order_by(order)}) FILTER (WHERE {v} IS NOT NULL)"
 
-    def window_pick(self, fn: str, v: str, w: str) -> str:
-        return f"{'FIRST' if fn == 'first' else 'LAST'}_VALUE({v} IGNORE NULLS) {w}"
+    def window_pick(self, fn: str, v: str, w: str, ignore_nulls: bool) -> str:
+        # `IGNORE NULLS` only where the plan states the skip (ruling 353); without it,
+        # DuckDB's own `FIRST_VALUE` keeps a NULL (agg_nulls KEEP).
+        skip = " IGNORE NULLS" if ignore_nulls else ""
+        return f"{'FIRST' if fn == 'first' else 'LAST'}_VALUE({v}{skip}) {w}"
 
     def window_string_agg(self, v: str, sep: str, order: Sequence[str], w: str) -> str:
         # Its own ORDER BY: DuckDB orders an aggregate's inputs only then.

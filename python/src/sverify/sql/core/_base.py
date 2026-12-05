@@ -993,10 +993,11 @@ class Dialect:
         skipped, in the order `order`; NULL without values."""
         raise self.refused(fn)
 
-    def window_pick(self, fn: str, v: str, w: str) -> str:
-        """`AggFn.pick` over the frame `w` (#811): the frame's first or last
-        non-NULL value of `v` in the window's order, NULL without one
-        (`FIRST_VALUE(v IGNORE NULLS)`). New on DuckDB only (#271)."""
+    def window_pick(self, fn: str, v: str, w: str, ignore_nulls: bool) -> str:
+        """`AggFn.pick` over the frame `w` (#811): the frame's first or last value of
+        `v` in the window's order. With `ignore_nulls`, which the plan states by
+        `null_handling: IGNORE_NULLS` (ruling 353), its first or last non-NULL value,
+        NULL without one (`FIRST_VALUE(v IGNORE NULLS)`). New on DuckDB only (#271)."""
         raise self.to_duckdb(f"{fn} over a window is not supported on {self.name}")
 
     def window_string_agg(self, v: str, sep: str, order: Sequence[str], w: str) -> str:
@@ -3248,6 +3249,18 @@ class _Parser:
                     raise Unsupported(
                         "window aggregates of expressions are not supported; use a column"
                     )
+                # `null_handling: IGNORE_NULLS` is the checker's `NOT arg IS NULL` filter, the
+                # one a window measure carries (`Parse.parseWindow`, ruling 353).
+                match _option(w, "null_handling", "ACCEPT_NULLS"):
+                    case "IGNORE_NULLS":
+                        m = replace(m, filter=_skip_nulls(m.arg))
+                    case "ACCEPT_NULLS":
+                        pass
+                    case other:
+                        raise WriterUnsupported(
+                            f"{name}: null_handling {other} is not supported",
+                            hint=MALFORMED_PLAN,
+                        )
                 return part, sort, WinFn("agg", measure=m, frame=self.frame(w, cols, sort))
         raise WriterUnsupported(
             f"unsupported window function: {name}",
@@ -4159,6 +4172,12 @@ def _coalesce(a: Expr, rest: list[Expr]) -> Expr:
     if not rest:
         return a
     return If(Un("not", Un("is_null", a)), a, _coalesce(rest[0], rest[1:]))
+
+
+def _skip_nulls(arg: Expr) -> Expr:
+    """`NOT arg IS NULL`: the filter of the checker's `nulls` and `collect` shims, the one a
+    window measure carries (ruling 353)."""
+    return Un("not", Un("is_null", arg))
 
 
 def _option(f: dict, name: str, default: str) -> str:
@@ -5821,6 +5840,11 @@ class _Writer:
         (`frame_moves`); `keys`: the window's sort keys."""
         d = self.d
         v = self.expr(m.arg, col, ks, None)
+        # A window measure's only filter is `NOT arg IS NULL` (ruling 353): a no-op for the
+        # aggregates that skip NULLs, and `IGNORE NULLS` for `first` and `last`.
+        skip = m.filter is not None
+        if skip and m.filter != _skip_nulls(m.arg):
+            raise WriterUnsupported("a window measure's filter other than NOT arg IS NULL")
         match m.fn:
             case "count":
                 return f"COUNT({v}) {w}"
@@ -5853,7 +5877,7 @@ class _Writer:
                     nan_free=self.no_nan(v, w),
                 )
             case "first" | "last":
-                return d.window_pick(m.fn, v, w)
+                return d.window_pick(m.fn, v, w, ignore_nulls=skip)
             case "string_agg":
                 return d.window_string_agg(v, d.str_lit(m.sep), keys, w)
         f = "MIN" if m.fn == "min" else "MAX"
