@@ -342,6 +342,19 @@ def test_a_plan_without_a_decimal_product_runs_guard_free_on_polars(guard_free_c
     assert guard_free_calls == ["polars"]
 
 
+def test_a_decimal_avg_runs_guard_free_on_polars(guard_free_calls) -> None:
+    """A decimal `AVG` is `SUM · 10⁴ ÷ COUNT` in the plan, a product no bound on a
+    column covers. Polars divides first, as the plan its table lowers does
+    (`Polars.divideFirst`, `Rel.polars_sound_divided`), so it runs guard-free."""
+    report, con = _decimal_report(lambda t: t.aggregate(m=t.a.mean(), n=t.a.count()))
+    assert report._exact_lowering is not None
+    assert report._exact_lowering.get("polars") is True
+    out = report.run(con, "polars")
+    assert report.routes["polars"].taken == "translated", report.routes["polars"]
+    assert out.to_pylist() == [{"m": D("6.150000"), "n": 2}]
+    assert guard_free_calls == ["polars"]
+
+
 def test_without_exact_lowering_polars_keeps_its_guards(guard_free_calls) -> None:
     """The gate fails closed: a report whose checker wrote no `exact_lowering`
     (an older one) runs with its guards on Polars, even for a plan without

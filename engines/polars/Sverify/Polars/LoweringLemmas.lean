@@ -1354,6 +1354,13 @@ theorem dmul_agree_of_bound {x y : Value} {i j : Int} (hx : x.unscaled? = some i
     polars_dmul]
   exact Outcome.agree_refl _
 
+/-- A `NULL` times `10⁴` is `NULL`, the guard not raising. -/
+theorem dmul_agree_null :
+    (dmulTemplate.evalP Profile.polars [.null, .int 10000]).Agree
+      (Profile.reference.bin .dmul .null (.int 10000)) := by
+  have h : dmulTemplate.evalP Profile.polars [.null, .int 10000] = .ok .null := rfl
+  rw [h]; exact Outcome.agree_refl _
+
 /-- **P2 (ruling 290)**: the decimals whose unscaled product Polars's `Int128` `*`
 does not give exactly: past `2¹²⁷`, where it wraps (`wrap128`, polars-int-arith). The
 profile takes the exact product (`BinFn.dmul`), which is Polars's off this set. -/
