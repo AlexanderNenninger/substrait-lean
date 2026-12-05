@@ -21,7 +21,7 @@ name: Outside engine
 
 on:
   push:
-    branches: [main]
+    branches: [main, claude/outside-engine-2978-1012c1]  # TEMP: register the workflow
     paths:
       - "**/*.lean"
       - "**/lakefile.toml"
