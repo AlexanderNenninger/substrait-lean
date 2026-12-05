@@ -7,9 +7,10 @@ with NULLs, CDF, schema changes and more. Every case and version is read
 with `DeltaSource.snapshot` and compared with the expected rows.
 
 The release declares no license, so it is not vendored: the test downloads
-it at its pinned hash into `~/.cache/sverify/dat` and skips offline. A case
-sverify does not read goes into `KNOWN` with the reason; none does at
-v0.0.3."""
+it at its pinned hash into `~/.cache/sverify/dat` and skips offline. Its
+cases and versions are listed in `VERSIONS`, so collection reads nothing and
+every xdist worker collects the same tests (#2969). A case sverify does not
+read goes into `KNOWN` with the reason; none does at v0.0.3."""
 
 from __future__ import annotations
 
@@ -34,6 +35,29 @@ SHA256 = "19c045bc6f4e8531d1985d0f7bb156d788e65078b435d613c8e4a9c753b4a982"
 CACHE = Path(os.environ.get("SVERIFY_DAT", Path.home() / ".cache" / "sverify" / "dat"))
 #: Cases (and versions) sverify does not read as DAT expects, with why.
 KNOWN: dict[str, str] = {}
+#: The expected versions of each case in `RELEASE`.
+VERSIONS: dict[str, str] = {
+    "all_primitive_types": "latest",
+    "basic_append": "latest v0 v1",
+    "basic_partitioned": "latest v0 v1",
+    "cdf": "latest",
+    "check_constraints": "latest",
+    "column_mapping": "latest",
+    "deletion_vectors": "latest",
+    "generated_columns": "latest",
+    "iceberg_compat_v1": "latest",
+    "multi_partitioned": "latest v0 v1 v2",
+    "multi_partitioned_2": "latest",
+    "nested_types": "latest",
+    "no_replay": "latest",
+    "no_stats": "latest",
+    "partitioned_with_null": "latest v0 v1",
+    "stats_as_struct": "latest",
+    "timestamp_ntz": "latest",
+    "with_checkpoint": "latest",
+    "with_schema_change": "latest v1",
+}
+PAIRS = [(case, v) for case, versions in VERSIONS.items() for v in versions.split()]
 
 
 def _cases() -> Path:
@@ -64,24 +88,16 @@ def _cases() -> Path:
     return generated
 
 
-def _versions() -> list[tuple[str, str]]:
-    """(case, expected version) pairs, as `pytest` ids; read after download."""
-    try:
-        cases = _cases()
-    except pytest.skip.Exception:
-        return []
-    return [
-        (case.name, exp.name)
-        for case in sorted(cases.iterdir())
-        for exp in sorted((case / "expected").iterdir())
-    ]
-
-
 def _rows(table) -> list[tuple]:
     return sorted((tuple(sorted(r.items())) for r in table.to_pylist()), key=repr)
 
 
-@pytest.mark.parametrize(("case", "expected"), _versions(), ids="/".join)
+def test_the_listed_versions_are_the_releases() -> None:
+    found = {(p.parent.parent.name, p.name) for p in _cases().glob("*/expected/*")}
+    assert set(PAIRS) == found
+
+
+@pytest.mark.parametrize(("case", "expected"), PAIRS, ids=[f"{c}/{v}" for c, v in PAIRS])
 def test_deltasource_reads_what_dat_expects(case: str, expected: str) -> None:
     if (why := KNOWN.get(f"{case}/{expected}") or KNOWN.get(case)) is not None:
         pytest.xfail(why)
