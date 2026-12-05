@@ -7,11 +7,12 @@
   "summary": "What an engine runs and what its soundness states: the engine runs the plan the checker writes for its table (aggregate shims, stated sort placements), lowered by its translation; the trusted claim Engine.RunsWritten names the engine's functions; branch (i) proves such a result is one the engine's approximate table allows (Engine.SoundRuns). Where a plan's lowered expressions reach a correcting entry, or its options lack a basis, the engine's statement is the earlier one (branch (ii), Engine.Sound), named in the report. D16's definition of correct is unchanged.",
   "issues": [
     2539,
-    2824
+    2824,
+    2987
   ],
   "amends": [
     "D16"
   ],
   "source": "docs/decisions.md",
-  "note": "Rulings 312 (W1-W4, R1/R2), 334, 338, 340, 342 (B1-B6) and 343 (J1-J5). Engine.Runs stays for branch (ii) until its last plan moves to (i) (ruling 343 J4)."
+  "note": "Rulings 312 (W1-W4, R1/R2), 334, 338, 340, 342 (B1-B6) and 343 (J1-J5). Engine.Runs stays for branch (ii) until its last plan moves to (i) (ruling 343 J4). Ruling 349: no verdict reads branch (i) until the checker's per-plan decision lands (#2987)."
 }

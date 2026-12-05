@@ -2380,6 +2380,10 @@ Where a plan's lowered expressions reach a correcting entry, or its options lack
 engine's statement is the earlier one (`Rel.eval` under the side condition), named in the
 report. `Rel.eval` leaves an engine's statement only on branch (i).
 
+No verdict reads branch (i) yet: the checker's per-plan decision, which reports each plan's
+branch, follows ([#2987](https://github.com/AlexanderNenninger/substrait-lean/issues/2987),
+ruling 349).
+
 Recomputes sinks: no. No verdict changes: branch (ii) is the earlier statement.
 
 ### D78. A NULL among an aggregate's values: `agg_nulls`

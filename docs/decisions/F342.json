@@ -13,7 +13,8 @@
     "F334"
   ],
   "amended_by": [
-    "F343"
+    "F343",
+    "F349"
   ],
   "source": "fable-ruling-342-c3-statement.md",
   "note": "Correction: ruling 334's claim that Polars is trivial (`f = id`) was wrong; Polars's `lowerE` has 14 non-native entries and owes the same as DuckDB and Spark. B2: one theorem, one disjunction, decided per plan. B3: report names branch per plan. B4: PR body has a census per engine. B5: D77 fallback sentence lands with C3. DuckDB plans proved through `NoRaiseSide` stay on branch (ii); a NoRaise form of the lowering peel is after 1.0. Spark's S5 and S6 are R1 before C3 states anything for Spark."
