@@ -366,6 +366,14 @@ _FLAGS = {
 }
 
 
+#: The SG-14 conditions whose DuckDB reading compares an integer with a
+#: boolean, `a IS DISTINCT FROM (b = false)`, with the comparison's name.
+_INT_BESIDE_A_BOOLEAN = {
+    "a IS DISTINCT FROM b = false": "equal",
+    "a IS NOT DISTINCT FROM b < c": "lt",
+}
+
+
 @pytest.mark.parametrize(
     "condition",
     [
@@ -401,10 +409,14 @@ def test_is_beside_a_comparison_needs_parentheses(condition):
             lift(query, {"t": ibis.Schema.from_pyarrow(_FLAGS["t"].schema)})
     else:
         result = check(query, _FLAGS)
-        # DuckDB's `a IS DISTINCT FROM (b = false)` compares an integer with
-        # a boolean, which the lift refuses however it is written.
-        mixed = result.stage == "lift" and "of int64, boolean is not supported" in result.detail
-        assert result.ok or mixed, result.detail
+        if condition in _INT_BESIDE_A_BOOLEAN:
+            # DuckDB's reading compares an integer with a boolean, which the
+            # lift refuses however it is written.
+            assert result.stage == "lift", result.detail
+            op = _INT_BESIDE_A_BOOLEAN[condition]
+            assert f"{op} of int64, boolean is not supported" in result.detail
+        else:
+            assert result.ok, result.detail
 
 
 @pytest.mark.parametrize(

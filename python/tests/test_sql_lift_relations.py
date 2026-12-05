@@ -5,6 +5,7 @@ round-trip checks, and the refusals."""
 import json
 
 import ibis
+import pyarrow as pa
 import pytest
 import sqlglot
 from hypothesis import HealthCheck, given, settings
@@ -551,32 +552,44 @@ _SETS = {"a": ibis.schema({"x": "int32"}), "b": ibis.schema({"x": "int32"})}
 _SET_ROWS = {"a": [(1,), (1,), (2,), (3,)], "b": [(1,), (2,), (2,)]}
 
 
+#: The same rows as Arrow tables, for `check`.
+_SET_TABLES = {
+    n: pa.table({"x": pa.array([r[0] for r in rows], pa.int32())}) for n, rows in _SET_ROWS.items()
+}
+
+
 @pytest.mark.parametrize("first", ["UNION ALL", "EXCEPT"])
-@pytest.mark.skipif(
-    Version(sqlglot.__version__) >= Version("30.26"),
-    reason="SQLGlot 30.26+ fixes SG-11 (tobymao/sqlglot#8704): INTERSECT binds tighter than UNION",
-)
 def test_intersect_after_union_needs_parentheses(first):
-    """SQLGlot reads `a UNION b INTERSECT c` left to right, where DuckDB binds
-    INTERSECT first (docs/upstream/bugs/SG-11.json): the lift refuses it."""
+    """SQLGlot before 30.26 reads `a UNION b INTERSECT c` left to right, where
+    DuckDB binds INTERSECT first (docs/upstream/bugs/SG-11.json): the lift
+    refuses it. From 30.26 SQLGlot binds it as DuckDB does
+    (tobymao/sqlglot#8704), and the lift means what DuckDB computes."""
     q = f"SELECT x FROM a {first} SELECT x FROM b INTERSECT ALL SELECT x FROM a"
-    with pytest.raises(Refused, match="SG-11"):
-        lift(q, _SETS)
+    if Version(sqlglot.__version__) < Version("30.26"):
+        with pytest.raises(Refused, match="SG-11"):
+            lift(q, _SETS)
+    else:
+        result = check(q, _SET_TABLES)
+        assert result.ok, result.detail
 
 
 @pytest.mark.parametrize("kind", ["SEMI", "ANTI"])
-@pytest.mark.skipif(
-    Version(sqlglot.__version__) >= Version("30.23"),
-    reason="SQLGlot 30.23+ fixes SG-13 (tobymao/sqlglot#8592): qualify resolves bare USING keys",
-)
 def test_a_semi_join_with_using_is_refused_not_a_crash(kind):
-    """SQLGlot's `qualify` fails on `LEFT SEMI JOIN … USING` with the key
-    unqualified (docs/upstream/bugs/SG-13.json): the lift refuses it. The forms
-    `qualify` resolves still lift (the DuckDB replay's semijoin.test:82)."""
-    with pytest.raises(Refused, match="USING"):
-        lift(f"SELECT x FROM a LEFT {kind} JOIN b USING (x)", _SETS)
+    """SQLGlot's `qualify` before 30.23 fails on `SEMI JOIN … USING` with the
+    key unqualified (docs/upstream/bugs/SG-13.json): the lift refuses it.
+    From 30.23 `qualify` resolves it (tobymao/sqlglot#8592), and the lift
+    means what DuckDB computes. The forms `qualify` always resolved mean it
+    either way (the DuckDB replay's semijoin.test:82)."""
+    q = f"SELECT x FROM a {kind} JOIN b USING (x)"
+    if Version(sqlglot.__version__) < Version("30.23"):
+        with pytest.raises(Refused, match="USING"):
+            lift(q, _SETS)
+    else:
+        result = check(q, _SET_TABLES)
+        assert result.ok, result.detail
     for cols in ("*", "a.x"):
-        lift(f"SELECT {cols} FROM a LEFT {kind} JOIN b USING (x)", _SETS)
+        result = check(f"SELECT {cols} FROM a {kind} JOIN b USING (x)", _SET_TABLES)
+        assert result.ok, result.detail
 
 
 @pytest.mark.parametrize(
