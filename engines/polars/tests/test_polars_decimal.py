@@ -299,7 +299,7 @@ def guard_free_calls(monkeypatch) -> list[str]:
     return calls
 
 
-def _decimal_report(query):
+def _decimal_report(query, verdict=sv.Verdict.PROVED):
     con = sv.connect()
     con.put(
         "t",
@@ -311,7 +311,7 @@ def _decimal_report(query):
         ),
     )
     report = sv.verify(query(con.table("t")))
-    assert report.verdict == sv.Verdict.PROVED, str(report)
+    assert report.verdict == verdict, str(report)
     assert report._guard_free, str(report)
     return report, con
 
@@ -339,6 +339,22 @@ def test_a_plan_without_a_decimal_product_runs_guard_free_on_polars(guard_free_c
     out = report.run(con, "polars")
     assert report.routes["polars"].taken == "translated", report.routes["polars"]
     assert out.column("r").to_pylist() == [D("24.70"), D("-0.10"), None]
+    assert guard_free_calls == ["polars"]
+
+
+def test_a_decimal_avg_runs_guard_free_on_polars(guard_free_calls) -> None:
+    """A decimal `AVG` is `SUM · 10⁴ ÷ COUNT` in the plan, a product no bound on a
+    column covers. Polars divides first, as the plan its table lowers does
+    (`Polars.divideFirst`, `Rel.polars_sound_divided`), so it runs guard-free. The
+    `SUM`'s overflow stays a run-time check."""
+    report, con = _decimal_report(
+        lambda t: t.aggregate(m=t.a.mean(), n=t.a.count()), sv.Verdict.PROVED_WITH_CHECKS
+    )
+    assert report._exact_lowering is not None
+    assert report._exact_lowering.get("polars") is True
+    out = report.run(con, "polars")
+    assert report.routes["polars"].taken == "translated", report.routes["polars"]
+    assert out.to_pylist() == [{"m": D("6.150000"), "n": 2}]
     assert guard_free_calls == ["polars"]
 
 

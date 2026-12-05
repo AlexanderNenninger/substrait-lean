@@ -33,7 +33,7 @@ docstring names the sharper theorem.
 | `Rel.Allowed`, `Rel.OrderAllowed` | The reference's results, every choice it leaves open | the specification | `Rel.eval_allowed`, `Rel.eval_orderAllowed` |
 | `Rel.eval` | One result the reference allows | no | `Rel.eval_allowed` |
 | `r'.eval cat (Engine.duckdb {} rfl).impl` | DuckDB's model: its profile's functions over the reference's relational evaluator | the model's relational part (`trusted-base.md`) | `Engine.duckdb_sound` |
-| `r'.eval cat Engine.polars.impl` | Polars's model: its profile's functions, its own on the error side, over the plan its table lowers | as above | `Engine.polars_sound` |
+| `r'.eval cat Engine.polars.impl` | Polars's model: its profile's functions, its own on the error side, over the plan its table lowers, decimal `AVG`s divided first (`Polars.divideFirst`) | as above | `Engine.polars_sound` |
 | `r'.eval cat Engine.spark.impl` | Spark's model: its profile's functions where they do not raise, over the plan its table lowers | as above | `Engine.spark_sound` |
 | the compiled checker | `check`, run natively | the compiler, as every report is | the `#guard`s below |
 | the engines themselves | the run | D16's claim (`Engine.Runs`), facts and tests | none |
@@ -140,7 +140,7 @@ sharper `check_proved_on_polars` does not need. -/
 theorem verified_holds_polars {input : Json} {R : Request} {rep : Report} {T : Plan} {k : Nat}
     {p : Post} (h : Verified input R rep T k p) (hE : Verified.GuardFree rep) {data : Catalog}
     (hD : DataAssumed R data T) (hx : T.root.ExactOnB Lowering.polars = true) {r' : Rel}
-    (hr : Lowering.polars.lowerRel? T.root = .ok r') :
+    (hr : Engine.polars.lower T.root = some r') :
     p.HoldsOn (r'.eval data Engine.polars.impl) :=
   check_proved_on_polars h.parsed h.checked hD.meets h.transform h.post h.proved hE.1 hD.small hE.2
     hx hr
@@ -214,10 +214,9 @@ theorem verified_holds_run_plan_polars {input : Json} {R : Request} {rep : Repor
     {k : Nat} {p : Post} (h : Verified input R rep T k p) (hE : Verified.GuardFree rep)
     {data : Catalog} (hD : DataAssumed R data T) {s : Rel}
     (hs : R.runPlanIn R.kenv = .ok s) (hx : s.ExactOnB Lowering.polars = true) {s' : Rel}
-    (hr : Lowering.polars.lowerRel? s = .ok s') :
+    (hr : Engine.polars.lower s = some s') :
     p.HoldsOn (s'.eval data Engine.polars.impl) :=
-  verified_holds_run_plan h hE.1 hD.meets hs Engine.polars_sound
-    (by simp [Engine.polars, hr, Except.toOption])
+  verified_holds_run_plan h hE.1 hD.meets hs Engine.polars_sound hr
     (Engine.polarsSide_of (.inl ⟨hx, run_plan_guardFreeSide h.toChecked hD.meets hs hD.small hE.2⟩))
 
 /-- **A verified postcondition holds on Spark's model of the plan to run**
