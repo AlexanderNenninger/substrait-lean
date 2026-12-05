@@ -1,7 +1,7 @@
 {
   "id": "polars-opaque-carry",
   "engine": "polars",
-  "engine_version": "2.1.0",
+  "engine_version": "2.2.0",
   "title": "A binary or map column is carried unchanged through project, filter, join, sort, UNION ALL and LIMIT",
   "verdict": "values and types arrive as read; IS NULL is exact",
   "area": "nested",

@@ -63,6 +63,11 @@ theorem Rel.polars_sound {cat : Catalog} (hcat : cat.WF) {A : String → List AV
   cannot fire (`Polars.dmulSafe`). Any other plan with a decimal product keeps
   its guards on Polars, and `Rel.polars_sound_or_raises` covers it: the
   lowered plan gives the reference's rows wherever it does not raise.
+  The engine lowers the plan with its decimal `AVG`s divided first
+  (`Polars.divideFirst`), as Polars computes them, and
+  `Rel.polars_sound_divided` states this theorem for that plan, with
+  `Rel.ExactOnDiv` in place of `Rel.ExactOnAB`: an `AVG` needs only that its
+  argument be bounded.
 - The conclusion: evaluating the lowered plan with Polars's functions
   (`Polars.impl`: its profile's values, and its own where the profile raises)
   gives the same rows as the reference's `Rel.eval`.

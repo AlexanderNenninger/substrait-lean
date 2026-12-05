@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_is_in.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/test_is_in.py",
   "license": "MIT",
   "module": "operations__test_is_in",
   "summary": {
@@ -9,7 +9,7 @@
     "unattributed": 0,
     "refused": 0,
     "unproved": 0,
-    "skipped": 687
+    "skipped": 690
   },
   "results": {
     "test_cat_is_in_from_str[Categorical]": {
@@ -2198,19 +2198,19 @@
     },
     "test_is_in_needle_cast_evaluates_the_needle_once[temporal-arr.contains]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_is_in_needle_cast_evaluates_the_needle_once[temporal-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_is_in_needle_cast_evaluates_the_needle_once[temporal-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_is_in_needle_cast_evaluates_the_needle_once[temporal-list.contains]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_is_in_needle_cast_masks_with_the_evaluated_container[False-arr.contains]": {
       "outcome": "skipped",
@@ -2652,6 +2652,10 @@
       "outcome": "skipped",
       "reason": "raises"
     },
+    "test_is_in_row_wise_series_is_not_elementwise": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+    },
     "test_is_in_series": {
       "outcome": "skipped",
       "reason": "raises"
@@ -2671,6 +2675,10 @@
     "test_is_in_shows_the_needle_cast_on_the_function[list.contains]": {
       "outcome": "skipped",
       "reason": "collects nothing"
+    },
+    "test_is_in_single_row_series_over_groups_23995": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_is_in_struct": {
       "outcome": "skipped",
@@ -2751,6 +2759,10 @@
     "test_null_propagate_all_paths_cat[True]": {
       "outcome": "skipped",
       "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_single_value_list_agg_state_edge_cases_23995": {
+      "outcome": "skipped",
+      "reason": "translator: Filter"
     },
     "test_struct_logical_is_in": {
       "outcome": "skipped",

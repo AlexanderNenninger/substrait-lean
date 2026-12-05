@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_drop.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/test_drop.py",
   "license": "MIT",
   "module": "operations__test_drop",
   "summary": {
@@ -14,7 +14,7 @@
   "results": {
     "test_drop": {
       "outcome": "agree",
-      "collects": 4
+      "collects": 3
     },
     "test_drop_columns": {
       "outcome": "agree",

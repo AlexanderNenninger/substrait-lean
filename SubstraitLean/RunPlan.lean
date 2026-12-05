@@ -179,7 +179,8 @@ private def nearAll (r : Rel) : Bool :=
 #guard nearAll (.filter (.read "t") (.bin .lt (.field 0) (.lit (.int 1))))
 -- An integer `MAX` transfers at DuckDB only: `MIN` and `MAX` read `list_null_order` by their
 -- group (`Rel.reads` does not see the argument's kind, though the option's scope is a list
--- argument, #2439), and Polars's and Spark's tables leave the reference's `GREATEST` there.
+-- argument, #2439), and there Polars's table says `LEAST` (polars-list-order-2) and Spark's
+-- leaves the reference's `GREATEST` open.
 #guard (builtinEngines.filter fun e =>
     !transferB (.aggregate (.read "t") [] [{ fn := .max, arg := .field 0 }])
       Profile.reference.table (e.table.refAt floatOnlyOptions)).map (·.name) == ["polars", "spark"]
@@ -498,15 +499,15 @@ def runPlanIn (K : KnowledgeEnv) : Except RunGate Rel :=
 
 /-- Per engine whose generated table has a one-sided entry, whether `r`'s
 expressions are lowered by exact entries (`Rel.ExactOnB`, ruling 277 Q2 and
-ruling 282 Q2), and for Polars also by entries exact where the inputs' descriptions
-`A`, `F` and `T` bound their operands (`Rel.ExactOnAB` with `Polars.dmulSafe`, ruling
-296): the report's `exact_lowering` of the plan as written and
+ruling 282 Q2), and for Polars also, decimal `AVG`s divided first, by entries exact where
+the inputs' descriptions `A`, `F` and `T` bound their operands (`Rel.ExactOnDiv`, rulings
+296 and 355): the report's `exact_lowering` of the plan as written and
 `run_exact_lowering` of the plan to run. A guard-free run on Polars needs it
 (`Engine.PolarsSide`), and Spark's first branch (`Engine.SparkSide`). -/
 def _root_.Substrait.Rel.exactLoweringJson (r : Rel) (cat : Catalog) (A : String → List AVal)
     (F : String → List Fact) (T : WindowKeys) : Json :=
   Json.mkObj [("polars", Lean.toJson (r.ExactOnB Lowering.polars ||
-      r.ExactOnAB Lowering.polars Polars.dmulSafe cat A F T)),
+      r.ExactOnDiv cat A F T)),
     ("spark", Lean.toJson (r.ExactOnB Lowering.spark))]
 
 /-- The report's `run_plan` (the plan in the writer's JSON, or null),

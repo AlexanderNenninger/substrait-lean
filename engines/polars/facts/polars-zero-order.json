@@ -1,7 +1,7 @@
 {
   "id": "polars-zero-order",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "`-0.0` equals `0.0` in comparisons, sorts, grouping and joins",
   "verdict": "one zero for equality and order; which zero a group or `unique` keeps depends on `maintain_order`",
   "area": "doubles",

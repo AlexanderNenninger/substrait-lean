@@ -1,7 +1,7 @@
 {
   "id": "polars-nan-is-null",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "`IS NULL`, `NOT`, `AND` and `OR` of a NaN: value-blind",
   "verdict": "`NaN IS NULL` is false; `NOT`, `AND` and `OR` over it give the reference's booleans",
   "area": "nulls",
@@ -46,6 +46,18 @@
       "notes": [
         "Polars 2.1.0 (Python), streaming engine, macOS arm64."
       ]
+    },
+    {
+      "checked_at": "2026-12-05",
+      "method": "probe",
+      "checked_by": "Claude session for #2900 (Polars 2.2 profile): polars 2.2.0 from PyPI, macOS arm64",
+      "evidence": [
+        {
+          "sql": "pl.LazyFrame({'x': [nan, -nan, None, 1.0]}).select(x, x.is_null(), ~x.is_null(), x.is_null() & True, x.is_null() | False).collect(engine='streaming')",
+          "observed": "[(nan, False, True, False, False), (nan, False, True, False, False), (None, True, False, True, True), (1.0, False, True, False, False)]"
+        }
+      ],
+      "notes": "Polars 2.2.0 gives what 2.1.0 gave."
     }
   ],
   "issues": [

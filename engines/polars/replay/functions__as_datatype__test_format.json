@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/functions/as_datatype/test_format.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/functions/as_datatype/test_format.py",
   "license": "MIT",
   "module": "functions__as_datatype__test_format",
   "summary": {
@@ -9,12 +9,252 @@
     "unattributed": 0,
     "refused": 0,
     "unproved": 0,
-    "skipped": 1
+    "skipped": 61
   },
   "results": {
     "test_format": {
       "outcome": "skipped",
       "reason": "translator: Function Format"
+    },
+    "test_format_empty_chunks_25525": {
+      "outcome": "skipped",
+      "reason": "translator: Function Format"
+    },
+    "test_format_spec_dtype_errors[+-String-a sign is not allowed]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_format_spec_dtype_errors[+c-Int64-format code 'c' does not allow a sign]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_format_spec_dtype_errors[+s-Int32-a sign is not allowed in a format specifier for i32]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_format_spec_dtype_errors[,x-Int64-',' is not allowed with format code 'x']": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_format_spec_dtype_errors[.2d-Int64-a precision is not allowed]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_format_spec_dtype_errors[=5-Date-'=' alignment is not allowed]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_format_spec_dtype_errors[d-Float64-format code 'd' is not supported for f64]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_format_spec_dtype_errors[f-String-format code 'f' is not supported for str]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_format_spec_edge_cases": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_engines": {
+      "outcome": "skipped",
+      "reason": "translator: Function Format"
+    },
+    "test_format_spec_float[#.0e]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_float[#.0f]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_float[#g]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_float[%]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_float[+.1f]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_float[,.2f]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_float[.0f]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_float[.1%]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_float[.2f]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_float[.3E]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_float[.3]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_float[.3g]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_float[010.3f]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_float[F]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_float[G]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_float[^+14.2e]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_float[e]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_float[f]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_float[g]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_int[ d]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_int[#010b]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_int[#X]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_int[#_x]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_int[*^9]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_int[+]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_int[,]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_int[.2f]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_int[012,]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_int[08]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_int[5]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_int[<6]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_int[=+8]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_int[_]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_int[_o]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_int[d]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_int[e]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_int[x]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_invalid_code_point": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_format_spec_null_rows[in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Format"
+    },
+    "test_format_spec_null_rows[streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Format"
+    },
+    "test_format_spec_other_dtypes": {
+      "outcome": "skipped",
+      "reason": "translator: Function Format"
+    },
+    "test_format_spec_parse_errors[.2147483648g-number too large]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_format_spec_parse_errors[.f-missing precision in format specifier '.f']": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_format_spec_parse_errors[5.2fx-invalid format specifier '5.2fx']": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_format_spec_parse_errors[99999999999999999999999-number too large]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_format_spec_parse_errors[y-invalid format specifier 'y']": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_format_spec_placeholders": {
+      "outcome": "skipped",
+      "reason": "translator: Function Format"
+    },
+    "test_format_spec_s_any_dtype": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_format_spec_str": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
     }
   }
 }

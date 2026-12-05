@@ -1,0 +1,17 @@
+{
+  "id": "F365",
+  "date": "2026-12-05",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "#2998's pruning also drops the collect shim's unused `array_agg` measure, since its guard never reads it; it prunes by construction with one block of measures per shimmed measure and no case per kind, so only `empty` keeps the native measure, and the block design is accepted.",
+  "issues": [
+    2998
+  ],
+  "amends": [
+    "F347",
+    "F356"
+  ],
+  "source": "fable-ruling-347-filter-rendering-keep.md",
+  "note": "Windows prune the same way. `Rel.AllowedI.aggShimsWith` and the registry theorem keep their statements; no D-number."
+}

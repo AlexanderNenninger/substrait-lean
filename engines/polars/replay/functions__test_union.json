@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/functions/test_union.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/functions/test_union.py",
   "license": "MIT",
   "module": "functions__test_union",
   "summary": {
@@ -122,7 +122,7 @@
     },
     "test_union_lazyframe_horizontal": {
       "outcome": "agree",
-      "collects": 5
+      "collects": 4
     },
     "test_union_lazyframe_horizontal_extend": {
       "outcome": "agree",

@@ -13,10 +13,10 @@ hence `Allowed_polars ⊆ Allowed_core`. The machinery is engines-common
 
 namespace Substrait
 
-/-- Polars 2.1.0 (its Python API). -/
+/-- Polars 2.2.0 (its Python API). -/
 def Profile.polars.table : ProfileTable where
   name := "polars"
-  version := "2.1.0"
+  version := "2.2.0"
   choices := [
     (none, "overflow", .oneOf ["SILENT"]),
     (none, "on_division_by_zero", .oneOf ["NULL"]),
@@ -60,9 +60,12 @@ def Profile.polars.table : ProfileTable where
     -- `min` and `max` skip NaN unless every value is NaN (polars-min-max-nan).
     (some "agg.order", "nan_order", .oneOf ["IGNORED"]),
     (none, "nan_equality", .oneOf ["NAN_IS_NAN"]),
-    -- Left open until the scope narrows to list arguments (ruling 171): a refused row for the
-    -- facts' LEAST (spark-list-order, polars-list-order) would refuse every MIN and MAX, integer ones too.
+    -- A NULL element sorts least, in sorts and in `min` and `max` of lists and structs,
+    -- grouped and ungrouped, on both engines (polars-list-order-2, ruling 332); `<` of
+    -- lists raises. No other group reads the option.
     (none, "list_null_order", .loose ["NULL", "GREATEST", "LEAST"]),
+    (some "list.order", "list_null_order", .oneOf ["LEAST"]),
+    (some "agg.order", "list_null_order", .oneOf ["LEAST"]),
     -- Streaming, the engine sverify runs (polars-sum-float-streaming): grouped,
     -- `+=` per value with pipelines merged by `+`; ungrouped, pairwise morsel
     -- sums added in scheduling order. No Kahan: that is the in-memory engine's
@@ -71,7 +74,9 @@ def Profile.polars.table : ProfileTable where
     -- What Polars computes for the operations the lowering emits
     -- (polars-window-agg): a frame from UNBOUNDED PRECEDING reads
     -- `cum_sum().over(partition)` at its last row, a sequential `+=` from 0.0
-    -- with no compensation (polars-cum-sum-float), so `RUNNING_ADD`; any
+    -- with no compensation, so `RUNNING_ADD`; without a partition the streaming
+    -- `cum_sum` adds each block's running sum to the earlier blocks' total, a
+    -- tree over the frame's values, so `TREE` (polars-cum-sum-float-2, ruling 332); any
     -- other frame adds blocks of 2ᵏ rows with explicit IEEE `+`, each a
     -- balanced tree (polars-fp-ieee), so `TREE`. Not Polars's `sum`
     -- aggregate (Kahan in memory) and not `rolling_sum`, a sliding Kahan sum
@@ -99,7 +104,8 @@ def Profile.polars.table : ProfileTable where
     (none, "negative_start", .asked ["WRAP_FROM_END"] ["WRAP_FROM_END"]),
     (none, "case_sensitivity", .asked ["CASE_SENSITIVE"] ["CASE_SENSITIVE"]),
     (some "str.sub", "string_positions", .oneOf ["ZERO_BASED_CHARS"]),
-    (some "str.match", "string_positions", .oneOf ["ZERO_BASED_BYTES"]),
+    -- `str.find` counts characters from 0 (polars-strpos-2), which the lowering never calls.
+    (some "str.match", "string_positions", .oneOf ["ZERO_BASED_CHARS"]),
     (none, "null_join_keys", .oneOf ["NO_MATCH"]),
     -- Decimals are `Decimal(38, max(s₁, s₂))`: they raise past 38 digits, and
     -- round a product, a quotient and a rescale half to even
@@ -174,26 +180,24 @@ def Profile.polars.obs : ObsTable := [
   -- A sequential sum in row order, and blocks of 2^k rows in frame order: the same on
   -- every run once the rows' order is (ruling 291).
   (none, "window_sum_algo", ({ ObsRow.approxWithin "plan"
-    ["polars-window-agg", "polars-cum-sum-float", "polars-fp-ieee"] with
+    ["polars-window-agg", "polars-cum-sum-float-2", "polars-fp-ieee"] with
     rerun := some Obs.exact }).tracking 2544),
   -- This row holds for `COVAR_*` and `CORR` (`agg.stat`): `float-bounds` proves
   -- `COVAR_*` within `StatTol.sg` (`core_cov_polars`) and `PearsonState`'s `CORR`,
   -- `dp_xy / √(dp_xx · dp_yy)`, within `corrErr` (`core_corr_polars`), for two-pass
   -- blocks, single pairs and Schubert and Gertz's merge in any tree (ruling 271,
   -- #1808). `VAR_*` and `STDDEV_*` read the `agg.var` row below.
-  (none, "stat_algo", ({ ObsRow.approxWithin "plan" ["polars-var-std-streaming", "polars-cov", "polars-corr", "polars-var-bound"] with
+  (none, "stat_algo", ({ ObsRow.approxWithin "plan" ["polars-var-std-streaming", "polars-cov", "polars-corr-2", "polars-var-bound"] with
     rerun := some { floats := .within "plan" } }).proved "FloatBounds.StdModel.core_cov_polars"),
   -- Two-pass blocks, Welford's update and Schubert and Gertz's merge in any
   -- tree meet `StatProps`: `float-bounds` proves `VAR_*` within `varTol`
   -- (`core_var_polars`, #1808), the fuzz (polars-var-bound) two orders of
-  -- magnitude inside it. A one-row frame's streaming `group_by` gives 0 for a
-  -- NaN (polars-var-pop-one-nan), where the reference gives NaN; the run returns
-  -- NaN for a NaN among the values, as DuckDB's SQL does (`Stat.nanGuard_varStat`).
+  -- magnitude inside it. A NaN or an infinity among the values gives NaN, the
+  -- reference's, a one-row streaming `group_by` included (polars-var-pop-one-nan-2).
   (some "agg.var", "stat_algo", ({ ObsRow.approxWithin "plan"
-      ["polars-var-std-streaming", "polars-var-bound", "polars-var-pop-one-nan"] with
-    shim := some "nan_through",
+      ["polars-var-std-streaming", "polars-var-bound", "polars-var-pop-one-nan-2"] with
     rerun := some { floats := .within "plan" },
-    note := "Two-pass blocks of at most 128 values (CHUNK_SIZE in crates/polars-compute/src/moment.rs at py-2.1.0, a hypothesis of the theorem), Welford's update and Schubert and Gertz's merge, over every partition of the values into blocks, every summation order and every merge tree, meet StatProps on finite values (FloatBounds.StdModel.core_var_polars, #1808; polars-var-bound fuzzes it); Polars's streaming group_by of a one-row frame gives VAR and STDDEV 0 for NaN (polars-var-pop-one-nan), so the run returns NaN where a value is NaN (_polars_shims.nan_through, the guard Stat.nanGuard_varStat proves)." }).proved
+    note := "Two-pass blocks of at most 128 values (CHUNK_SIZE in crates/polars-compute/src/moment.rs, unchanged from py-2.1.0 to py-2.2.0, a hypothesis of the theorem), Welford's update and Schubert and Gertz's merge, over every partition of the values into blocks, every summation order and every merge tree, meet StatProps on finite values (FloatBounds.StdModel.core_var_polars, #1808; polars-var-bound fuzzes it); VAR and STDDEV of a NaN or an infinity are NaN on every path, the one-row streaming group_by included (polars-var-pop-one-nan-2), as the reference gives." }).proved
     "FloatBounds.StdModel.core_var_polars"),
   -- `lo + (hi - lo) · w`: with an infinite neighbour `hi - lo` is infinite and the
   -- result a NaN where `lo` is `-∞` and `+∞` where `hi - lo` overflows
@@ -208,6 +212,16 @@ def Profile.polars.obs : ObsTable := [
   (some "agg.order", "nan_order", ({ ObsRow.shimmed "max_nan_greatest" ["polars-min-max-nan"] with
     note := "MIN and MAX; QUANTILE_DISC sorts its values, NaN last (polars-nan-order)." }).proved
     "Polars.max_nan_greatest"),
+  -- A NULL element sorts least in Polars's sorts and in `min` and `max` of lists and structs
+  -- (polars-list-order-2), where the reference's `<` gives NULL and its `MIN` and `MAX` order
+  -- it greatest: no shim yet, so the translation refuses both where a NULL element can
+  -- decide, and Polars raises on `<` of lists (ruling 332).
+  (some "list.order", "list_null_order", ({ ObsRow.native ["polars-list-order-2"] with
+    cls := .refused
+    note := "Polars orders a NULL element least (polars-list-order-2) and raises on `<` of lists; the reference's `<` gives NULL. Refused where a list or struct may hold a NULL element; a shim is after 1.0." }).tracking 2544),
+  (some "agg.order", "list_null_order", ({ ObsRow.native ["polars-list-order-2"] with
+    cls := .refused
+    note := "`min` and `max` of lists and structs order a NULL element least on Polars 2.2 (polars-list-order-2), where the reference orders it greatest (`GREATEST`). Refused where a NULL element can decide, until a shim is proved (ruling 332)." }).tracking 2544),
   -- `min`/`max` of `-0.0` and `0.0`: either zero, up to one zero (`Polars.min_ignore_nan`).
   (some "agg.order", "zero_sign", ({ ObsRow.native
     ["polars-zero-order", "polars-min-max-zero"] with
@@ -281,9 +295,9 @@ def Profile.polars.obs : ObsTable := [
   -- `substring` from Polars's `str.slice`, code points from 0 (ruling 286 B).
   (some "str.sub", "string_positions", (ObsRow.shimmed "substring from the slice" ["polars-substring"]).proved
     "Polars.substrWrap_agree"),
-  -- `strpos` from the split, without `str.find`'s bytes (ruling 286).
+  -- `strpos` from the split, without `str.find`'s 0-based positions (ruling 286, ruling 332).
   (some "str.match", "string_positions", (ObsRow.shimmed "strpos from the split"
-    ["polars-strpos", "polars-split-first"]).proved "Polars.strpos_agree"),
+    ["polars-strpos-2", "polars-split-first"]).proved "Polars.strpos_agree"),
   (none, "null_join_keys", (ObsRow.native ["polars-null-keys"]).tracking 2539),
   -- Past 38 digits, where the reference raises past the result's precision,
   -- which the translation checks (`fit_decimal`).
@@ -331,7 +345,7 @@ def Profile.polars.shimCosts : List (String × ShimCost) :=
    ("avg_int_declared", .expression), ("strpos from the split", .expression),
    ("substring from the slice", .expression),
    ("decimal_round_half_away", .expression), ("decimal_div_half_away", .expression),
-   ("max_nan_greatest", .expression), ("nan_through", .expression), ("agg_nulls", .expression),
+   ("max_nan_greatest", .expression), ("agg_nulls", .expression),
    ("sort on the keys", .sort), ("quantile_guard", .sort)]
 
 theorem Profile.polars_leB : Profile.polars.table.leB Profile.core.table = true := by

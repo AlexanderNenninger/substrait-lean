@@ -1,7 +1,7 @@
 {
   "id": "polars-substring-range",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "`str.slice` takes any 64-bit offset",
   "verdict": "computes for offsets past 32 bits; a negative length raises",
   "area": "strings",

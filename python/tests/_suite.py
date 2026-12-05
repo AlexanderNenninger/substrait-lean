@@ -253,7 +253,7 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 def _polars_plans_stream(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest) -> None:
     """Every plan the tests run on Polars runs on the streaming engine with no
     node on the in-memory engine but those `ALLOWED_FALLBACKS` lists, each
-    an operation Polars 2.1.0 cannot stream (#444). A new fallback fails the
+    an operation Polars 2.2.0 cannot stream (#444). A new fallback fails the
     test that meets it, and so does a plan Polars cannot describe, except in
     a test marked `polars_uninspectable` (#2801)."""
     try:

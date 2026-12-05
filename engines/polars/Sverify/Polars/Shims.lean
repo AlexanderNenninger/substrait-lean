@@ -7,7 +7,7 @@ import Sverify.Engines.Shims
 /-!
 # The reference on Polars: the shims, proved (#444)
 
-The translation from the reference to Polars 2.1.0 writes one small shim per
+The translation from the reference to Polars 2.2.0 writes one small shim per
 value choice Polars makes differently (`engines/polars/src/sverify_polars/shims.py`,
 its `SHIMS`), and checks the preconditions it cannot drop on the data (its
 `GUARDS`). This module states what Polars does natively for each of them, as
@@ -282,13 +282,13 @@ theorem decimal_div_half_away {n : Int} (hn : n ≠ 0) (x : Int) (k : Nat) :
 /-! ## Strings: `string_positions` -/
 
 /-- Does `t` occur in `cs`? What `str.find` being not NULL says
-(polars-strpos). -/
+(polars-strpos-2). -/
 def occurs (t : List Char) : List Char → Bool
   | [] => t.isPrefixOf []
   | c :: cs => t.isPrefixOf (c :: cs) || occurs t cs
 
 /-- The characters of the first part of `s.str.split(t)`: those before the
-first `t`, or all of them (polars-strpos). -/
+first `t`, or all of them (polars-strpos-2). -/
 def splitFirstLen (t : List Char) : List Char → Nat
   | [] => 0
   | c :: cs => if t.isPrefixOf (c :: cs) then 0 else splitFirstLen t cs + 1

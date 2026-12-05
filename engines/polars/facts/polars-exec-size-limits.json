@@ -1,7 +1,7 @@
 {
   "id": "polars-exec-size-limits",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "Size limits: decimal precision 38; strings 4 GiB - 1 (panic past it); rows 2^32 - 1 by default",
   "verdict": "Decimal: at most 38 digits; a string or binary over u32::MAX bytes panics; the default runtime caps a frame at 2^32 - 1 rows",
   "area": "execution",
@@ -14,7 +14,12 @@
     "Binary",
     "List"
   ],
-  "settings": {"engine": ["in-memory", "streaming"]},
+  "settings": {
+    "engine": [
+      "in-memory",
+      "streaming"
+    ]
+  },
   "description": [
     "`Decimal` is a 128-bit type with at most 38 digits of precision (also the default when the precision is not given) and a non-negative scale. The page does not say what an overflow does; Polars's tests pin that it raises `ComputeError: overflow in decimal …`.",
     "Source at py-2.1.0: strings and binaries are binary views whose `length` is a `u32`. The builder asserts `bytes.len() <= u32::MAX` (`push_value_into_buffer`), so a longer value panics (a `PanicException` in Python) where it would be an error elsewhere. Lists are `ListArray<i64>`, with 64-bit offsets checked on push (`Offsets::try_push` returns an `overflow` error). Row indices are `IdxSize`, a `u32` in the default `polars-runtime-32` that `pip install polars` brings; `polars[rt64]` switches to `u64` (`bigidx`). Past 2^32 - 1 rows the default runtime reports \"Polars' maximum length reached. Consider installing 'polars[rt64]'.\", as an error at most sites and a panic at some (`expect(LENGTH_LIMIT_MSG)`).",
@@ -101,6 +106,18 @@
           "note": "row count 2^32 raises ComputeError with the rt64 hint (default runtime). No test of over-long strings or list offset overflow"
         }
       ]
+    },
+    {
+      "checked_at": "2026-12-05",
+      "method": "source-reading",
+      "checked_by": "Claude session for #2900 (Polars 2.2 profile): polars 2.2.0 from PyPI, macOS arm64",
+      "evidence": [
+        {
+          "url": "https://github.com/pola-rs/polars/compare/py-2.1.0...py-2.2.0",
+          "note": "each cited file read at both tags"
+        }
+      ],
+      "notes": "Every cited range of py-2.1.0 is the same at py-2.2.0 or moved (`datatypes/mod.rs` L251, `polars-python/Cargo.toml` L355, `test_decimal.py` L1124 and L1389, `test_iceberg.py` L8033), but two: `binview/mutable.rs` gains an `#[inline]`, its assert `bytes.len() <= u32::MAX` now at L302, and `py-polars/pyproject.toml` pins `polars-runtime-32 == 2.2.0`, with `rt64` still an extra."
     }
   ]
 }

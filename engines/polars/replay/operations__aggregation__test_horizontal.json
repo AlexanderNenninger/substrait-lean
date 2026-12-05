@@ -1,15 +1,15 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/aggregation/test_horizontal.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/aggregation/test_horizontal.py",
   "license": "MIT",
   "module": "operations__aggregation__test_horizontal",
   "summary": {
-    "agree": 23,
+    "agree": 26,
     "disagree": 0,
     "unattributed": 0,
-    "refused": 4,
+    "refused": 2,
     "unproved": 2,
-    "skipped": 60
+    "skipped": 66
   },
   "results": {
     "test_all_any_accept_expr": {
@@ -30,7 +30,11 @@
     },
     "test_cum_sum_horizontal": {
       "outcome": "skipped",
-      "reason": "translator: no JSON plan"
+      "reason": "translator: Function CumSumHorizontal"
+    },
+    "test_cum_sum_horizontal_literal_and_agg": {
+      "outcome": "skipped",
+      "reason": "translator: Function CumSumHorizontal"
     },
     "test_empty_all_any_horizontally": {
       "outcome": "skipped",
@@ -160,14 +164,12 @@
       "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
       "collects": 2
     },
-    "test_horizontal_sum_with_null_col_ignore_strategy[UInt8-UInt8-False]": {
-      "outcome": "refused",
-      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+    "test_horizontal_sum_with_null_col_ignore_strategy[UInt8-Int64-False]": {
+      "outcome": "agree",
       "collects": 2
     },
-    "test_horizontal_sum_with_null_col_ignore_strategy[UInt8-UInt8-True]": {
-      "outcome": "refused",
-      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+    "test_horizontal_sum_with_null_col_ignore_strategy[UInt8-Int64-True]": {
+      "outcome": "agree",
       "collects": 2
     },
     "test_horizontal_sum_with_null_col_ignore_strategy[dtype_in5-dtype_out5-False]": {
@@ -243,6 +245,10 @@
       "reason": "collects nothing"
     },
     "test_mean_horizontal_no_rows": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_mean_horizontal_small_int_21515": {
       "outcome": "agree",
       "collects": 2
     },
@@ -360,7 +366,27 @@
     },
     "test_sum_dtype_12028": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_sum_horizontal_decimal_21515": {
+      "outcome": "skipped",
+      "reason": "translator: Function SumHorizontal"
+    },
+    "test_sum_horizontal_small_int_upcast_21515[Int16-32767]": {
+      "outcome": "skipped",
+      "reason": "translator: Function SumHorizontal"
+    },
+    "test_sum_horizontal_small_int_upcast_21515[Int8-127]": {
+      "outcome": "skipped",
+      "reason": "translator: Function SumHorizontal"
+    },
+    "test_sum_horizontal_small_int_upcast_21515[UInt16-65535]": {
+      "outcome": "skipped",
+      "reason": "translator: Function SumHorizontal"
+    },
+    "test_sum_horizontal_small_int_upcast_21515[UInt8-255]": {
+      "outcome": "skipped",
+      "reason": "translator: Function SumHorizontal"
     },
     "test_sum_max_min": {
       "outcome": "skipped",

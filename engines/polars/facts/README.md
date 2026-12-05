@@ -10,10 +10,12 @@ them). They are the evidence `Profile.polars`
 profile](../../../docs/engine-profiles.md#polars-as-a-profile)) and its row of the
 realizability table are built from.
 
-Polars here is version 2.1.0, the version `uv.lock` pins: the Python
-package `polars` 2.1.0 and its Rust crates at tag
-[`py-2.1.0`](https://github.com/pola-rs/polars/tree/py-2.1.0) (commit
-`7f902bd3`). The facts' `engine_version` is `py-2.1.0`. What is probed is
+Polars here is version 2.2.0, the version `uv.lock` pins: the Python
+package `polars` 2.2.0 and its Rust crates at tag
+[`py-2.2.0`](https://github.com/pola-rs/polars/tree/py-2.2.0) (commit
+`08b2814c`). Each fact has a `py-2.2.0` provenance entry, and a fact that
+changed from `py-2.1.0` has a successor whose `engine_version` is `py-2.2.0`
+(`superseded_by`); the 2.1.0 facts stay as history. What is probed is
 Polars's expression API (`pl.col(...)`, `DataFrame.select`, `group_by`,
 `sort`, `join`), which `sverify_polars.engine` writes plans to; Polars's
 SQL interface (`pl.SQLContext`) is out of scope.
@@ -59,7 +61,7 @@ arithmetic creates is the platform's, so no observation depends on either.
 ## Polars's own tests
 
 `python -m sverify_dev.polars_tests` (`python/tools/sverify_dev/polars_tests.py`, #2615)
-replays a slice of Polars's Python unit tests at `py-2.1.0` (MIT,
+replays a slice of Polars's Python unit tests at `py-2.2.0` (MIT,
 [LICENSE-polars](../replay/LICENSE-polars)): each query a passing test collects is
 translated to Ibis, verified under `semantics="polars"`, and compared three ways: the
 model, sverify's run on Polars, and Polars's own result on its developers' inputs. A
@@ -77,7 +79,7 @@ untriaged collect or a test that no longer agrees, as `duckdb-replay` does for D
 below is rewritten on main from the ledgers (`--write-summary`).
 
 <!-- replay:start -->
-Totals over 13000 tests of Polars's `py-2.1.0` suite: 1061 agree, 0 disagree, 3 unattributed, 995 refused, 48 unproved, 10893 skipped.
+Totals over 14804 tests of Polars's `py-2.2.0` suite: 1162 agree, 0 disagree, 5 unattributed, 1108 refused, 58 unproved, 12471 skipped.
 
 | Module | Agree | Disagree | Unattributed | Refused | Unproved | Skipped |
 |---|---:|---:|---:|---:|---:|---:|
@@ -87,101 +89,104 @@ Totals over 13000 tests of Polars's `py-2.1.0` suite: 1061 agree, 0 disagree, 3 
 | [expr/test_dunders](../replay/expr__test_dunders.json) | 2 | 0 | 0 | 0 | 0 | 0 |
 | [expr/test_expr_apply_eval](../replay/expr__test_expr_apply_eval.json) | 1 | 0 | 0 | 0 | 0 | 0 |
 | [expr/test_expr_multi_cols](../replay/expr__test_expr_multi_cols.json) | 0 | 0 | 0 | 0 | 0 | 5 |
-| [expr/test_exprs](../replay/expr__test_exprs.json) | 7 | 0 | 0 | 1 | 1 | 131 |
+| [expr/test_exprs](../replay/expr__test_exprs.json) | 7 | 0 | 0 | 1 | 1 | 192 |
 | [expr/test_is_sorted](../replay/expr__test_is_sorted.json) | 0 | 0 | 0 | 0 | 0 | 17 |
 | [expr/test_literal](../replay/expr__test_literal.json) | 0 | 0 | 0 | 0 | 0 | 47 |
-| [expr/test_meta](../replay/expr__test_meta.json) | 0 | 0 | 0 | 0 | 0 | 4 |
+| [expr/test_meta](../replay/expr__test_meta.json) | 0 | 0 | 0 | 0 | 0 | 27 |
 | [expr/test_pipe_with_dtype](../replay/expr__test_pipe_with_dtype.json) | 0 | 0 | 0 | 0 | 0 | 14 |
+| [expr/test_scalar_arguments](../replay/expr__test_scalar_arguments.json) | 0 | 0 | 0 | 0 | 0 | 249 |
 | [expr/test_serde](../replay/expr__test_serde.json) | 0 | 0 | 0 | 0 | 0 | 13 |
 | [expr/test_udfs](../replay/expr__test_udfs.json) | 0 | 0 | 0 | 0 | 0 | 8 |
 | [functions/as_datatype/test_concat_arr](../replay/functions__as_datatype__test_concat_arr.json) | 0 | 0 | 0 | 0 | 0 | 10 |
-| [functions/as_datatype/test_concat_list](../replay/functions__as_datatype__test_concat_list.json) | 1 | 0 | 0 | 0 | 0 | 17 |
+| [functions/as_datatype/test_concat_list](../replay/functions__as_datatype__test_concat_list.json) | 1 | 0 | 0 | 0 | 0 | 33 |
 | [functions/as_datatype/test_concat_str](../replay/functions__as_datatype__test_concat_str.json) | 0 | 0 | 0 | 0 | 0 | 16 |
 | [functions/as_datatype/test_datetime](../replay/functions__as_datatype__test_datetime.json) | 0 | 0 | 0 | 0 | 0 | 23 |
 | [functions/as_datatype/test_duration](../replay/functions__as_datatype__test_duration.json) | 0 | 0 | 0 | 0 | 0 | 15 |
-| [functions/as_datatype/test_format](../replay/functions__as_datatype__test_format.json) | 0 | 0 | 0 | 0 | 0 | 1 |
+| [functions/as_datatype/test_format](../replay/functions__as_datatype__test_format.json) | 0 | 0 | 0 | 0 | 0 | 61 |
 | [functions/as_datatype/test_struct](../replay/functions__as_datatype__test_struct.json) | 0 | 0 | 0 | 128 | 0 | 43 |
 | [functions/as_datatype/test_time](../replay/functions__as_datatype__test_time.json) | 0 | 0 | 0 | 0 | 0 | 1 |
 | [functions/range/test_date_range](../replay/functions__range__test_date_range.json) | 0 | 0 | 0 | 0 | 0 | 15 |
 | [functions/range/test_date_ranges](../replay/functions__range__test_date_ranges.json) | 0 | 0 | 0 | 0 | 0 | 13 |
-| [functions/range/test_datetime_range](../replay/functions__range__test_datetime_range.json) | 0 | 0 | 0 | 0 | 0 | 38 |
+| [functions/range/test_datetime_range](../replay/functions__range__test_datetime_range.json) | 0 | 0 | 0 | 1 | 0 | 37 |
 | [functions/range/test_datetime_ranges](../replay/functions__range__test_datetime_ranges.json) | 0 | 0 | 0 | 0 | 0 | 94 |
 | [functions/range/test_int_range](../replay/functions__range__test_int_range.json) | 1 | 0 | 0 | 0 | 0 | 32 |
 | [functions/range/test_linear_space](../replay/functions__range__test_linear_space.json) | 9 | 0 | 0 | 121 | 0 | 212 |
 | [functions/range/test_time_range](../replay/functions__range__test_time_range.json) | 0 | 0 | 0 | 0 | 0 | 18 |
-| [functions/test_business_day_count](../replay/functions__test_business_day_count.json) | 0 | 0 | 0 | 0 | 0 | 10 |
+| [functions/test_business_day_count](../replay/functions__test_business_day_count.json) | 0 | 0 | 0 | 0 | 0 | 16 |
 | [functions/test_col](../replay/functions__test_col.json) | 3 | 0 | 0 | 0 | 0 | 3 |
-| [functions/test_concat](../replay/functions__test_concat.json) | 24 | 0 | 0 | 0 | 0 | 31 |
+| [functions/test_concat](../replay/functions__test_concat.json) | 24 | 0 | 0 | 0 | 0 | 33 |
 | [functions/test_cum_count](../replay/functions__test_cum_count.json) | 0 | 0 | 0 | 0 | 0 | 6 |
-| [functions/test_cumulative_eval](../replay/functions__test_cumulative_eval.json) | 0 | 0 | 0 | 0 | 0 | 6 |
+| [functions/test_cumulative_eval](../replay/functions__test_cumulative_eval.json) | 0 | 0 | 0 | 0 | 0 | 15 |
+| [functions/test_date_diff](../replay/functions__test_date_diff.json) | 0 | 0 | 0 | 0 | 0 | 9 |
 | [functions/test_ewm_by](../replay/functions__test_ewm_by.json) | 0 | 0 | 0 | 0 | 0 | 3 |
-| [functions/test_functions](../replay/functions__test_functions.json) | 11 | 0 | 0 | 0 | 2 | 63 |
+| [functions/test_functions](../replay/functions__test_functions.json) | 11 | 0 | 0 | 0 | 2 | 65 |
 | [functions/test_horizontal](../replay/functions__test_horizontal.json) | 0 | 0 | 0 | 0 | 0 | 5 |
 | [functions/test_lit](../replay/functions__test_lit.json) | 0 | 0 | 0 | 0 | 0 | 43 |
 | [functions/test_nth](../replay/functions__test_nth.json) | 4 | 0 | 0 | 0 | 0 | 1 |
 | [functions/test_repeat](../replay/functions__test_repeat.json) | 0 | 0 | 0 | 0 | 0 | 68 |
 | [functions/test_union](../replay/functions__test_union.json) | 19 | 0 | 0 | 0 | 0 | 14 |
-| [functions/test_when_then](../replay/functions__test_when_then.json) | 175 | 0 | 0 | 127 | 2 | 414 |
+| [functions/test_when_then](../replay/functions__test_when_then.json) | 175 | 0 | 0 | 135 | 4 | 434 |
 | [functions/test_wildcard_expansion](../replay/functions__test_wildcard_expansion.json) | 0 | 0 | 0 | 0 | 0 | 10 |
-| [operations/aggregation/test_aggregations](../replay/operations__aggregation__test_aggregations.json) | 17 | 0 | 0 | 6 | 3 | 1015 |
+| [operations/aggregation/test_aggregations](../replay/operations__aggregation__test_aggregations.json) | 23 | 0 | 0 | 39 | 4 | 1187 |
 | [operations/aggregation/test_folds](../replay/operations__aggregation__test_folds.json) | 0 | 0 | 0 | 0 | 0 | 4 |
-| [operations/aggregation/test_horizontal](../replay/operations__aggregation__test_horizontal.json) | 23 | 0 | 0 | 4 | 2 | 60 |
-| [operations/aggregation/test_implode](../replay/operations__aggregation__test_implode.json) | 1 | 0 | 0 | 1 | 0 | 3 |
+| [operations/aggregation/test_horizontal](../replay/operations__aggregation__test_horizontal.json) | 26 | 0 | 0 | 2 | 2 | 66 |
+| [operations/aggregation/test_implode](../replay/operations__aggregation__test_implode.json) | 2 | 0 | 0 | 0 | 0 | 3 |
+| [operations/aggregation/test_quantile](../replay/operations__aggregation__test_quantile.json) | 24 | 0 | 0 | 0 | 0 | 108 |
 | [operations/aggregation/test_vertical](../replay/operations__aggregation__test_vertical.json) | 4 | 0 | 0 | 1 | 0 | 11 |
-| [operations/arithmetic/test_arithmetic](../replay/operations__arithmetic__test_arithmetic.json) | 29 | 0 | 0 | 26 | 3 | 283 |
+| [operations/arithmetic/test_arithmetic](../replay/operations__arithmetic__test_arithmetic.json) | 32 | 0 | 0 | 27 | 5 | 400 |
 | [operations/arithmetic/test_array](../replay/operations__arithmetic__test_array.json) | 0 | 0 | 0 | 0 | 0 | 117 |
 | [operations/arithmetic/test_list](../replay/operations__arithmetic__test_list.json) | 0 | 0 | 0 | 6 | 0 | 154 |
 | [operations/arithmetic/test_neg](../replay/operations__arithmetic__test_neg.json) | 8 | 0 | 0 | 2 | 1 | 2 |
 | [operations/arithmetic/test_pos](../replay/operations__arithmetic__test_pos.json) | 1 | 0 | 0 | 0 | 0 | 2 |
 | [operations/arithmetic/test_pow](../replay/operations__arithmetic__test_pow.json) | 0 | 0 | 0 | 0 | 0 | 1 |
-| [operations/namespaces/string/test_string](../replay/operations__namespaces__string__test_string.json) | 8 | 0 | 0 | 1 | 1 | 181 |
-| [operations/namespaces/temporal/test_datetime](../replay/operations__namespaces__temporal__test_datetime.json) | 1 | 0 | 0 | 1 | 0 | 339 |
+| [operations/namespaces/string/test_string](../replay/operations__namespaces__string__test_string.json) | 10 | 0 | 0 | 1 | 1 | 209 |
+| [operations/namespaces/temporal/test_datetime](../replay/operations__namespaces__temporal__test_datetime.json) | 1 | 0 | 0 | 2 | 0 | 349 |
 | [operations/namespaces/temporal/test_truncate](../replay/operations__namespaces__temporal__test_truncate.json) | 0 | 0 | 0 | 0 | 0 | 35 |
-| [operations/rolling/test_rolling](../replay/operations__rolling__test_rolling.json) | 19 | 0 | 0 | 28 | 0 | 181 |
+| [operations/rolling/test_rolling](../replay/operations__rolling__test_rolling.json) | 29 | 0 | 0 | 28 | 0 | 293 |
 | [operations/test_abs](../replay/operations__test_abs.json) | 8 | 0 | 0 | 6 | 1 | 5 |
 | [operations/test_bitwise](../replay/operations__test_bitwise.json) | 3 | 0 | 0 | 0 | 0 | 132 |
 | [operations/test_cast](../replay/operations__test_cast.json) | 4 | 0 | 0 | 25 | 10 | 926 |
 | [operations/test_clip](../replay/operations__test_clip.json) | 4 | 0 | 0 | 0 | 0 | 9 |
-| [operations/test_comparison](../replay/operations__test_comparison.json) | 207 | 0 | 0 | 146 | 1 | 266 |
+| [operations/test_comparison](../replay/operations__test_comparison.json) | 217 | 0 | 0 | 146 | 1 | 590 |
 | [operations/test_cross_join](../replay/operations__test_cross_join.json) | 5 | 0 | 0 | 0 | 0 | 4 |
 | [operations/test_diff](../replay/operations__test_diff.json) | 0 | 0 | 0 | 0 | 0 | 2 |
 | [operations/test_drop](../replay/operations__test_drop.json) | 6 | 0 | 0 | 0 | 0 | 11 |
 | [operations/test_drop_nulls](../replay/operations__test_drop_nulls.json) | 0 | 0 | 0 | 0 | 0 | 6 |
 | [operations/test_fill_null](../replay/operations__test_fill_null.json) | 2 | 0 | 0 | 0 | 0 | 16 |
-| [operations/test_filter](../replay/operations__test_filter.json) | 9 | 0 | 0 | 2 | 1 | 2830 |
-| [operations/test_group_by](../replay/operations__test_group_by.json) | 66 | 0 | 2 | 12 | 7 | 508 |
+| [operations/test_filter](../replay/operations__test_filter.json) | 9 | 0 | 0 | 2 | 1 | 2832 |
+| [operations/test_group_by](../replay/operations__test_group_by.json) | 106 | 0 | 2 | 28 | 12 | 542 |
 | [operations/test_has_nulls](../replay/operations__test_has_nulls.json) | 6 | 0 | 0 | 0 | 0 | 5 |
-| [operations/test_inequality_join](../replay/operations__test_inequality_join.json) | 87 | 0 | 0 | 248 | 0 | 155 |
-| [operations/test_is_in](../replay/operations__test_is_in.json) | 0 | 0 | 0 | 0 | 0 | 687 |
+| [operations/test_inequality_join](../replay/operations__test_inequality_join.json) | 87 | 0 | 0 | 302 | 0 | 231 |
+| [operations/test_is_in](../replay/operations__test_is_in.json) | 0 | 0 | 0 | 0 | 0 | 690 |
 | [operations/test_is_null](../replay/operations__test_is_null.json) | 1 | 0 | 0 | 0 | 1 | 1 |
-| [operations/test_join](../replay/operations__test_join.json) | 84 | 0 | 0 | 52 | 2 | 437 |
-| [operations/test_join_asof](../replay/operations__test_join_asof.json) | 17 | 0 | 0 | 1 | 0 | 201 |
+| [operations/test_join](../replay/operations__test_join.json) | 93 | 0 | 0 | 52 | 2 | 449 |
+| [operations/test_join_asof](../replay/operations__test_join_asof.json) | 17 | 0 | 0 | 1 | 0 | 203 |
 | [operations/test_join_right](../replay/operations__test_join_right.json) | 0 | 0 | 0 | 0 | 0 | 5 |
-| [operations/test_over](../replay/operations__test_over.json) | 1 | 0 | 0 | 0 | 0 | 35 |
+| [operations/test_over](../replay/operations__test_over.json) | 1 | 0 | 0 | 2 | 0 | 41 |
 | [operations/test_queries](../replay/operations__test_queries.json) | 5 | 0 | 0 | 9 | 0 | 16 |
 | [operations/test_rank](../replay/operations__test_rank.json) | 2 | 0 | 0 | 0 | 0 | 6 |
 | [operations/test_rename](../replay/operations__test_rename.json) | 6 | 0 | 0 | 0 | 0 | 5 |
-| [operations/test_replace](../replay/operations__test_replace.json) | 4 | 0 | 0 | 0 | 0 | 28 |
-| [operations/test_rolling](../replay/operations__test_rolling.json) | 10 | 0 | 0 | 9 | 0 | 69 |
+| [operations/test_replace](../replay/operations__test_replace.json) | 4 | 0 | 0 | 0 | 0 | 38 |
+| [operations/test_rolling](../replay/operations__test_rolling.json) | 9 | 0 | 0 | 10 | 0 | 82 |
 | [operations/test_scalar](../replay/operations__test_scalar.json) | 27 | 0 | 0 | 0 | 2 | 31 |
 | [operations/test_select](../replay/operations__test_select.json) | 2 | 0 | 0 | 0 | 0 | 6 |
 | [operations/test_sets](../replay/operations__test_sets.json) | 0 | 0 | 0 | 1 | 0 | 17 |
-| [operations/test_shift](../replay/operations__test_shift.json) | 0 | 0 | 0 | 0 | 0 | 21 |
-| [operations/test_slice](../replay/operations__test_slice.json) | 4 | 0 | 0 | 0 | 1 | 184 |
-| [operations/test_sort](../replay/operations__test_sort.json) | 82 | 0 | 0 | 23 | 1 | 147 |
-| [operations/test_statistics](../replay/operations__test_statistics.json) | 3 | 0 | 0 | 0 | 1 | 40 |
-| [operations/test_top_k](../replay/operations__test_top_k.json) | 19 | 0 | 0 | 0 | 0 | 22 |
-| [operations/test_window](../replay/operations__test_window.json) | 6 | 0 | 1 | 5 | 3 | 111 |
+| [operations/test_shift](../replay/operations__test_shift.json) | 0 | 0 | 0 | 0 | 0 | 33 |
+| [operations/test_slice](../replay/operations__test_slice.json) | 3 | 0 | 0 | 0 | 1 | 225 |
+| [operations/test_sort](../replay/operations__test_sort.json) | 85 | 0 | 2 | 23 | 1 | 162 |
+| [operations/test_statistics](../replay/operations__test_statistics.json) | 3 | 0 | 0 | 0 | 1 | 44 |
+| [operations/test_top_k](../replay/operations__test_top_k.json) | 10 | 0 | 0 | 0 | 0 | 31 |
+| [operations/test_window](../replay/operations__test_window.json) | 6 | 0 | 1 | 5 | 3 | 116 |
 | [operations/test_with_columns](../replay/operations__test_with_columns.json) | 3 | 0 | 0 | 0 | 0 | 5 |
-| [operations/unique/test_is_unique](../replay/operations__unique__test_is_unique.json) | 1 | 0 | 0 | 0 | 0 | 10 |
-| [operations/unique/test_n_unique](../replay/operations__unique__test_n_unique.json) | 0 | 0 | 0 | 2 | 0 | 9 |
+| [operations/unique/test_is_unique](../replay/operations__unique__test_is_unique.json) | 1 | 0 | 0 | 0 | 0 | 11 |
+| [operations/unique/test_n_unique](../replay/operations__unique__test_n_unique.json) | 1 | 0 | 0 | 1 | 0 | 9 |
 | [operations/unique/test_unique](../replay/operations__unique__test_unique.json) | 6 | 0 | 0 | 0 | 2 | 35 |
 | [operations/unique/test_unique_counts](../replay/operations__unique__test_unique_counts.json) | 0 | 0 | 0 | 0 | 0 | 5 |
 <!-- replay:end -->
 
 ## The Polars diff, as a table
 
-How Polars 2.1.0 compares with the reference, option by option. "Native"
+How Polars 2.2.0 compares with the reference, option by option. "Native"
 means Polars's own expression gives the reference result.
 
 | Function (types) | Option | Reference | Polars | Fact |
@@ -214,7 +219,7 @@ means Polars's own expression gives the reference result.
 | doubles | `nan_kind` | `ONE_NAN` | the sign survives | [nan-sign](polars-nan-sign.json) |
 | `sum`, `avg`, `variance`, `std_dev` over ±inf | `nan_creation` | raise | NaN | [nonfinite-aggregates](polars-nonfinite-aggregates.json) |
 | `sum`, `avg` (`fp64`) | `sum_order` | any order, within #85's bound | streaming: pairwise per morsel, in turn when grouped, varying between runs; in memory: pairwise, Kahan when grouped | [sum-float-streaming](polars-sum-float-streaming.json), [mean-float-streaming](polars-mean-float-streaming.json) |
-| `variance`, `std_dev`, `covar_*`, `corr` | `stat_algo`, `stat_degenerate` | generic properties; NULL for `corr` of one pair | two-pass blocks or Welford by path; NaN for degenerate `corr`; `Decimal` raises on streaming ([PL-5](../../../docs/upstream/bugs/PL-5.json)) | [var-std-streaming](polars-var-std-streaming.json), [cov](polars-cov.json), [corr](polars-corr.json) |
+| `variance`, `std_dev`, `covar_*`, `corr` | `stat_algo`, `stat_degenerate` | generic properties; NULL for `corr` of one pair | two-pass blocks or Welford by path; NaN for `corr` of one pair or a constant side, NULL for no pairs; NaN for the variance of a NaN or an infinity; `Decimal` raises on streaming ([PL-5](../../../docs/upstream/bugs/PL-5.json)) | [var-std-streaming](polars-var-std-streaming.json), [cov](polars-cov.json), [corr](polars-corr-2.json), [var-pop-one-nan](polars-var-pop-one-nan-2.json) |
 | `quantile_disc`, `quantile_cont`, `median` | `quantile_interp` | a value of the input; any double between neighbours | `nearest` by default; `linear` for `median` | [quantile](polars-quantile.json) |
 | decimals | result type | the YAML's (`multiply`: s₁ + s₂) | `Decimal(38, max(s₁, s₂))` | [decimal-arith](polars-decimal-arith.json) |
 | | `decimal_rescale` | `TIE_AWAY_FROM_ZERO` | `TIE_TO_EVEN` ([ST-8](../../../docs/upstream/bugs/ST-8.json)) | |
@@ -245,7 +250,7 @@ means Polars's own expression gives the reference result.
 | Function (types) | Option | Reference | Polars | Fact |
 |---|---|---|---|---|
 | `substring` | `negative_start` | `WRAP_FROM_END`, 1-based | `str.slice`, 0-based, `WRAP_FROM_END` | [substring](polars-substring.json) |
-| `strpos` | | 1-based characters, 0 when absent | `str.find`: 0-based bytes, NULL when absent | [strpos](polars-strpos.json) |
+| `strpos` | | 1-based characters, 0 when absent | `str.find`: 0-based characters, NULL when absent | [strpos](polars-strpos-2.json) |
 | `upper`, `lower` | `char_set` | `UTF8` (Rust's mappings) | native | [case](polars-case.json) |
 | `character_length` | | code points | native | [length](polars-length.json) |
 | `reverse` | | code points | grapheme clusters | [reverse](polars-reverse.json) |
@@ -269,7 +274,7 @@ means Polars's own expression gives the reference result.
 
 | Function (types) | Option | Reference | Polars | Fact |
 |---|---|---|---|---|
-| `ORDER BY` of lists, `<` of lists | `list_null_order` | NULL in `<`, `GREATEST` in sorts | `LEAST` in sorts; `<`, `min`, `max` of lists raise | [list-order](polars-list-order.json) |
+| `ORDER BY` of lists, `<` of lists | `list_null_order` | NULL in `<`, `GREATEST` in sorts | `LEAST` in sorts and in `min` and `max` of lists and structs; `<` of lists raises | [list-order](polars-list-order-2.json) |
 | `list_extract` | indexing | 1-based | `list.get`: 0-based, negative from the end, raises out of range | [list-index](polars-list-index.json) |
 | `=` on lists and structs | | structural, NULLs equal | native | [nested-equality](polars-nested-equality.json) |
 | `UNNEST` | NULL and empty lists | no row | a NULL row for a NULL list, none for an empty one; native with `keep_nulls=False` | [explode](polars-explode.json) |
