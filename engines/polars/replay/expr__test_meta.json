@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/expr/test_meta.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/expr/test_meta.py",
   "license": "MIT",
   "module": "expr__test_meta",
   "summary": {
@@ -9,7 +9,7 @@
     "unattributed": 0,
     "refused": 0,
     "unproved": 0,
-    "skipped": 4
+    "skipped": 27
   },
   "results": {
     "test_expression_hash_set": {
@@ -24,7 +24,99 @@
       "outcome": "skipped",
       "reason": "collects nothing"
     },
+    "test_meta_is_row_separable[expr0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Filter"
+    },
+    "test_meta_is_row_separable[expr1-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Filter"
+    },
+    "test_meta_is_row_separable[expr10-False]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_meta_is_row_separable[expr11-False]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_meta_is_row_separable[expr12-False]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_meta_is_row_separable[expr13-False]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_meta_is_row_separable[expr14-False]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_meta_is_row_separable[expr15-False]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_meta_is_row_separable[expr16-False]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_meta_is_row_separable[expr17-False]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_meta_is_row_separable[expr18-False]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_meta_is_row_separable[expr2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Filter"
+    },
+    "test_meta_is_row_separable[expr3-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Filter"
+    },
+    "test_meta_is_row_separable[expr4-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Filter"
+    },
+    "test_meta_is_row_separable[expr5-False]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_meta_is_row_separable[expr6-False]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_meta_is_row_separable[expr7-False]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_meta_is_row_separable[expr8-False]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_meta_is_row_separable[expr9-False]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_meta_is_row_separable_is_in_list_column": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
     "test_meta_properties": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_meta_properties_schema": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_meta_struct_fields_without_schema[expr0]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_meta_struct_fields_without_schema[expr1]": {
       "outcome": "skipped",
       "reason": "collects nothing"
     }

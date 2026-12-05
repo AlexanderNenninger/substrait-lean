@@ -76,8 +76,8 @@ LEDGERS = ROOT / "engines" / "polars" / "replay"
 TRIAGE = LEDGERS / "triage.json"
 REPO = "https://github.com/pola-rs/polars"
 #: The Polars release `uv.lock` pins, and its commit.
-TAG = "py-2.1.0"
-COMMIT = "7f902bd3ffd27ff82d14278a09a295ff2f7aed92"
+TAG = "py-2.2.0"
+COMMIT = "08b2814ce6386c0efe0fea512912353f42a8b7b6"
 TESTS = "py-polars/tests"
 CACHE = Path(
     os.environ.get("SVERIFY_POLARS_TESTS", Path.home() / ".cache" / "sverify" / "polars-tests")
