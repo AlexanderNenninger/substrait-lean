@@ -1,0 +1,20 @@
+{
+  "id": "F361",
+  "date": "2026-12-05",
+  "decided_by": "fable",
+  "scope": "architecture",
+  "status": "in-force",
+  "summary": "The no-list basis over a table is the general lemma with three decided hypotheses (the table opens no `AggExtra`, no `MeasureExtra`, and no window measure is a `SlidingSum` under it), `Rel.noLists_of_allowed` becoming its reference instance.",
+  "issues": [
+    2987
+  ],
+  "amends": [
+    "F357"
+  ],
+  "source": "fable-ruling-361-nolist-general-form.md",
+  "note": "H3 is replaced by F363's H3′. No D-number.",
+  "amended_by": [
+    "F363",
+    "F364"
+  ]
+}

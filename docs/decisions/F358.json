@@ -1,0 +1,23 @@
+{
+  "id": "F358",
+  "date": "2026-12-05",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "Spark's ordered `first`, `last` and ordered collect (S6) are a named exception (R2): trusted-base.md states that the written sort returns each group's rows in the reference's order, the rows stop calling them native, and a differential test in Spark's CI job checks membership in what the reference allows.",
+  "issues": [
+    2824
+  ],
+  "amends": [
+    "F312",
+    "F314",
+    "F319",
+    "F342"
+  ],
+  "source": "fable-ruling-358-s6-named-exception.md",
+  "note": "The R1 list is then F3, S5 and P9. Amended by F359 and F360: list-typed keys are outside the claim. No D-number.",
+  "amended_by": [
+    "F359",
+    "F360"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "F360",
+  "date": "2026-12-05",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "#3004 is fixed by the Polars and Spark writers refusing list-typed sort keys, plus a checker refusal under `semantics=\"polars\"` or `\"spark\"`, with no change to `sortReads`; the trust text and S6's trusted-base row name the exclusion.",
+  "issues": [
+    3004
+  ],
+  "amends": [
+    "F358",
+    "F359"
+  ],
+  "source": "fable-ruling-360-list-sort-keys-writers-refuse.md",
+  "note": "Replaces F359's F1 and F2. The checker refusal (A4) is widened by F362.",
+  "amended_by": [
+    "F362"
+  ]
+}

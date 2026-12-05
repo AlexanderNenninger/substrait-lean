@@ -1,0 +1,16 @@
+{
+  "id": "F362",
+  "date": "2026-12-05",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "No typed sort read for 1.0: the checker refuses a plan with a list-typed sort key under every profile whose `agg.order` `list_null_order` row is not exactly the reference's `GREATEST`, read from the table with no list of engine names.",
+  "issues": [
+    3004
+  ],
+  "amends": [
+    "F360"
+  ],
+  "source": "fable-ruling-360-list-sort-keys-writers-refuse.md",
+  "note": "Today that refuses under Polars, Spark and Substrait, and keeps the plan under the reference and DuckDB. Typed reads are after 1.0."
+}
