@@ -1,0 +1,19 @@
+{
+  "id": "F349",
+  "date": "2026-12-05",
+  "decided_by": "fable",
+  "scope": "architecture",
+  "status": "in-force",
+  "summary": "#2986 (C3) may merge with the per-plan decision deferred: the join links the deciding Bool to branch (i)'s side (D1); nothing claims branch (i) is in use, in the PR body, trusted-base.md and D77 (D2); the follow-up sets d := loweredPlanB && leanB in the checker, reports the branch per plan and adds the catalogue census (D3, a 1.0 item); the per-entry census stays as the interim figure (D4). The agg_nulls writer compensation (DuckDB's and Spark's first, last and list) is named in trusted-base.md's renderings, citing #2902.",
+  "issues": [
+    2539,
+    2987,
+    2902
+  ],
+  "amends": [
+    "F342",
+    "F343"
+  ],
+  "source": "fable-ruling-349-c3-deferral.md",
+  "note": "Amends ruling 342 B4 (the census per plan moves to the follow-up) and ruling 343 J1 (the join's Bool must imply branch (i)'s side). No D-number."
+}

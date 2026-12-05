@@ -194,12 +194,13 @@ def Profile.spark.obs : ObsTable := [
     rerun := some { rows := .tiesPermuted, elements := .multiset },
     rerunEvidence := .probed ["spark-sort-stability", "spark-exec-parallel"] }).tracking 2539),
   -- The checker writes the measure again with `AND NOT v IS NULL` in its filter
-  -- (`Rel.aggShims`, `AggShimKind.nulls`), but the SQL writer renders a measure's
-  -- filter as a NULL mask, which Spark's `first` keeps: the NULLs are skipped by the
-  -- writer's own `first(v, true)` or sorted non-NULL list, so the row is tracked until
-  -- the writer writes the filter as a `FILTER` (ruling 348, #2902).
+  -- (`Rel.aggShims`, `AggShimKind.nulls`), and the SQL path carries it: `first(v)
+  -- FILTER (WHERE …)`, or the end of `collect_list(…) FILTER (WHERE …)` sorted
+  -- (`Dialect.agg_filter`, ruling 347). Spark refuses `first` over a window, so the
+  -- grouped aggregate is the row's only context (ruling 351).
   (some "agg.first", "agg_nulls",
-    (ObsRow.shimmed "agg_nulls" ["spark-first-last", "spark-first-last-rendering"]).tracking 2902),
+    (ObsRow.shimmed "agg_nulls" ["spark-first-last", "spark-first-last-rendering"]).proved
+      "Rel.AllowedI.aggShims"),
   (none, "tie_pick", ({ ObsRow.native ["spark-first-last"] with
     rerun := some { rows := .tiesPermuted },
     rerunEvidence := .probed ["spark-first-last", "spark-exec-parallel"] }).tracking 2539),
@@ -224,7 +225,7 @@ def Profile.spark.obs : ObsTable := [
     "FloatBounds.StdModel.core_var_chan"),
   -- `lo + (hi - lo) · w`, as Polars's: NaN with a `-∞` lower neighbour, `+∞` where `hi - lo` overflows (spark-quantile).
   (none, "quantile_interp", ({ ObsRow.shimmed "quantile_guard" ["spark-quantile"] with
-    note := "The writer takes the exact neighbours of `(n − 1)·q` from the sorted values (the decimal `q` read exactly, `contNeighbours`) and writes `lo + (hi − lo) · w` as Spark's own `LINEAR_DIFF` (spark-quantile), kept between the neighbours, which its rounding may leave by an ulp; a NaN at a `-∞` lower neighbour is written as `-∞` and a `+∞` below a finite upper neighbour (the difference overflowed) as the lower neighbour, all between the neighbours whatever the engine computes (`Shim.quant_diff_guard`; `quant_diff_nan_of` and `quant_diff_posInf_of` show these are the only sources of the two values); `-∞` beside `+∞` raises, as the reference does (#561)." }).proved
+    note := ObsRow.quantGuardNote "Spark's" "spark-quantile" }).proved
     "Shim.quant_diff_guard"),
   (none, "decimal_rescale", (ObsRow.native ["spark-decimal-arith"]).tracking 2544),
   -- A double to a decimal: the native cast rounds the shortest decimal text

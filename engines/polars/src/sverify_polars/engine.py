@@ -2368,8 +2368,9 @@ class Measure:
             # The exact position `(n − 1)·q` in integers: the neighbours at its
             # floor and the next (`contNeighbours`), the weight its fraction;
             # `lo + (hi − lo)·w` as Polars's own (polars-quantile), corrected
-            # where it leaves the neighbours (`Shim.quant_diff_guard`): a NaN at
-            # a `-∞` lower neighbour is `-∞`, a `+∞` below a finite upper one
+            # where it leaves the neighbours (`Shim.quant_diff_guard`): above a
+            # `-∞` lower neighbour, where it is NaN, `-∞` unless the upper one is
+            # NaN (kept, as DuckDB gives it, #2983), a `+∞` below a finite upper one
             # (the difference overflowed) is `lo`; equal neighbours are the value, and
             # the sum is kept between the neighbours, which rounding may leave.
             lo, hi, rest = self.neighbours(values)
@@ -2380,7 +2381,7 @@ class Measure:
                 .then(None)
                 .when((rest == 0) | (lo == hi) | (lo.is_nan() & hi.is_nan()))
                 .then(lo)
-                .when(raw.is_nan() & (lo == -inf))
+                .when((lo == -inf) & ~hi.is_nan())
                 .then(-inf)
                 .when((raw == inf) & ~(hi == inf))
                 .then(lo)
