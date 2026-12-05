@@ -14,7 +14,8 @@
   "amended_by": [
     "F348",
     "F350",
-    "F351"
+    "F351",
+    "F356"
   ],
   "source": "fable-ruling-347-filter-rendering-keep.md",
   "note": "Found in #2982: the nulls kind's helper filter reaches the SQL as a NULL mask, which DuckDB's and Spark's first keep, so only the writers' own filters skip the NULLs."
