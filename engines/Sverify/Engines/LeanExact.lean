@@ -275,6 +275,7 @@ theorem Lowering.blindHom_lowerEC {p : Profile} {L : Lowering p} (h : L.BlindNat
   ⟨fun u a hu => Lowering.lowerEC_un_native (h.1 u hu) a,
     fun b x y hb => Lowering.lowerEC_bin_native (h.2 b hb) x y⟩
 
+omit [Boxes.Ambient] in
 /-- A plan maps alike under two functions that agree on its mapped expressions. -/
 theorem Rel.mapExprs_congr {f g : Expr → Expr} :
     ∀ {r : Rel}, (∀ e ∈ r.mappedExprs, f e = g e) → r.mapExprs f = r.mapExprs g

@@ -34,7 +34,8 @@ def Engine.RunsWritten (E : Engine) (cat : Catalog) (r : Rel) (out : Relation) :
 /-- A table with a native `=` lowers the empty kind's guard to itself. -/
 theorem Lowering.lowerEC_emptyGuard {p : Profile} {L : Lowering p} (heq : L.nativeBin .eq = true)
     (v n : Nat) : L.lowerEC (emptyGuard v n) = emptyGuard v n := by
-  simp only [emptyGuard, Lowering.lowerEC, Lowering.lowerEC_bin_native heq]
+  rw [emptyGuard, Lowering.lowerEC, Lowering.lowerEC_bin_native heq]
+  rfl
 
 /-- Every shim kind's guard is lowered to itself, where `=` is native (ruling 338 P1). -/
 theorem Lowering.lowerEC_shimGuards {p : Profile} {L : Lowering p} (heq : L.nativeBin .eq = true) :
