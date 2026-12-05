@@ -418,8 +418,10 @@ theorem Rel.anyValueIn_of_free (t : ProfileTable) :
 theorem Rel.anyValueIn_reference : ∀ r : Rel, r.anyValueIn Profile.reference.table = false := by
   have ha : ∀ f : AggFn, f.anyValueIn Profile.reference.table = false := by
     intro f; cases f <;> (try rename_i c _ _; cases c) <;> rfl
+  have hsl : (Profile.reference.table.allows "win.agg" "window_sum_algo" []).contains "SLIDING" =
+      false := rfl
   have hw : ∀ f : WinFn, f.anyValueIn Profile.reference.table = false := by
-    intro f; cases f <;> simp [WinFn.anyValueIn, ha] <;> rfl
+    intro f; cases f <;> simp [WinFn.anyValueIn, ha, hsl]
   intro r
   induction r <;> simp_all [Rel.anyValueIn]
 
@@ -532,12 +534,17 @@ theorem WinFn.AllowedP.mayList {t : ProfileTable} (h1 : ∀ f q vs, ¬AggExtra t
     split at h
     · rcases h with h | ⟨hs, hsl⟩
       · exact h.mayList h1 h2 hf ha.1 (hr.sub fun _ h => Frame.mem_rows h)
-      · have : (m.fn == .fsum || m.fn == .avg) = true := by
+      · have hb : (m.fn == .fsum || m.fn == .avg) = true := by
           rcases hs with hs | hs <;> simp [hs]
-        simp [this, List.contains_iff_mem.mpr hsl] at ha
+        have hc : (t.allows "win.agg" "window_sum_algo" []).contains "SLIDING" = true :=
+          List.contains_iff_mem.mpr hsl
+        have h2' := ha.2
+        rw [hb, hc] at h2'
+        exact absurd h2' (by decide)
     · exact WinFn.Allowed.mayList hf hr h
   | _ => exact WinFn.Allowed.mayList hf hr h
 
+omit [Boxes.Ambient] in
 /-- Window rows whose functions give no lists, over rows without lists, hold none. -/
 theorem windowRowsWith_noLists {A : List Row → Row → List Row → WinFn → Value → Prop}
     {part : List Nat} {fns : List WinFn}
