@@ -87,11 +87,13 @@ class SparkBackend(Backend):
         return self.spark.read.parquet(*[p.path for p in parts]).select(*schema.names)
 
     def run(self, plan: str, schema: pa.Schema, a: Any, b: Any) -> Any:
-        from sverify.engine import _rename_tables
+        from sverify.engine import _rename_tables, writer_plan
         from sverify_spark import engine
 
         names = {MERGE_A: "__sverify_a", MERGE_B: "__sverify_b"}
-        p = json.loads(plan)
+        # The checker's engine plan, with the shims Spark's writer relies on
+        # (`Rel.aggShims`), as every other route to the writer takes (#2902).
+        p = json.loads(writer_plan(plan, "spark"))
         _rename_tables(p, names)
         tables = {names[MERGE_A]: Lazy(a, schema, self), names[MERGE_B]: Lazy(b, schema, self)}
         return engine.run_df(p, tables, self.spark).toDF(*schema.names)

@@ -1,8 +1,8 @@
 """`array_agg` of no values on Spark is the reference's NULL (rulings 316, 330, #2824 S5).
 
 Spark's `collect_list` gives `[]` there (spark-collect-empty). The checker's engine plan
-writes a `COUNT` beside it and NULL where that is 0 (`AggShimKind.collect`), and the
-writer keeps its own guard for the routes that do not read the engine plan yet."""
+writes a `COUNT` beside it and NULL where that is 0 (`AggShimKind.collect`); every route
+to the writer reads that plan (`writer_plan`, #2971), so the writer has no guard of its own."""
 
 import ibis
 import pyarrow as pa

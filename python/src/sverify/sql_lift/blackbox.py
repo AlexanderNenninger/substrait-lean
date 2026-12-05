@@ -81,6 +81,11 @@ REFUSED = {
 }
 
 
+#: SQLGlot reads DuckDB's `printf` as a `Format` too (30.35 on), which
+#: then marks `format` with `is_fmt`; before, `printf` was `Anonymous`.
+_PRINTF_IS_FORMAT = "is_fmt" in sge.Format.arg_types
+
+
 def _accepts(ty: str, t: Any) -> bool:
     return (
         t.is_null()
@@ -144,8 +149,11 @@ def _call(n: sge.Expr) -> sge.Expr:
         # SQLGlot's `string_split(s, sep)` (also `str_split`, `string_to_array`).
         return BlackBoxCall(this="string_split", expressions=[n.this, n.expression])
     if isinstance(n, sge.Format):
-        # SQLGlot's `format(fmt, …)`.
-        return BlackBoxCall(this="format", expressions=[n.this, *n.expressions])
+        # SQLGlot's `format(fmt, …)`, and from 30.35 also `printf(fmt, …)`:
+        # there `is_fmt` marks `format`'s `{}` style (`_PRINTF_IS_FORMAT`).
+        printf = _PRINTF_IS_FORMAT and not n.args.get("is_fmt")
+        name = "printf" if printf else "format"
+        return BlackBoxCall(this=name, expressions=[n.this, *n.expressions])
     if type(n) is not sge.Anonymous:
         return n
     name = n.name.lower()
