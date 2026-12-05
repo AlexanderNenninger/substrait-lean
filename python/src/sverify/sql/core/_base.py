@@ -989,13 +989,13 @@ class Dialect:
         return None
 
     def keeps_nulls(self, fn: str) -> bool:
-        """Does the engine's own `fn` keep a NULL value (`sverify.engine.keeps_nulls`)?
+        """Does the engine's own `fn` keep a NULL value (`sverify._checker.keeps_nulls`)?
         Only a writer of the checker's plan (`engine_plan`) asks: that plan's filter
         skips the NULLs (`AggShimKind.nulls`), so the writer writes the filter as a
         `FILTER` (ruling 347)."""
         if not self.engine_plan:
             return False
-        from sverify.engine import keeps_nulls
+        from sverify._checker import keeps_nulls
 
         return keeps_nulls(self.name, fn)
 
@@ -1007,7 +1007,7 @@ class Dialect:
     def pick(self, fn: str, v: str, order: Sequence[str], keep: str | None = None) -> str:
         """`AggFn.pick` (#55): the first or last value of the column `v` in the
         order `order`; NULL without values. Where the engine skips NULLs
-        (`sverify.engine.keeps_nulls`), the measure's filter reaches `v` as a NULL
+        (`sverify._checker.keeps_nulls`), the measure's filter reaches `v` as a NULL
         mask; where it keeps them, `keep` is the filter's column, written as the
         aggregate's `FILTER`, and the plan's filter skips the NULLs
         (`AggShimKind.nulls`, ruling 347)."""

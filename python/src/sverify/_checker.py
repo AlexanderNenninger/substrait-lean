@@ -373,10 +373,8 @@ NEG_ZERO = -(2 * NAN_MAG + 2)
 
 
 @functools.cache
-def observations() -> dict[str, list[dict]]:
-    """Each engine profile's observation rows (`--options`, "observations"):
-    `{"group", "option", "row": {"shim", "evidence", ...}}`. Empty when no
-    checker answers, so callers fall back to the core's choice."""
+def _options() -> dict:
+    """The checker's choices tables (`--options`); empty when no checker answers."""
     try:
         out = subprocess.run(
             [str(checker_path()), "--options"],
@@ -385,10 +383,40 @@ def observations() -> dict[str, list[dict]]:
             check=True,
             timeout=60,
         ).stdout
-        found = json.loads(out).get("observations")
+        found = json.loads(out)
     except (OSError, subprocess.SubprocessError, ValueError, SverifyError):
         found = None
     return found if isinstance(found, dict) else {}
+
+
+def observations() -> dict[str, list[dict]]:
+    """Each engine profile's observation rows (`--options`, "observations"):
+    `{"group", "option", "row": {"shim", "evidence", ...}}`. Empty when no
+    checker answers, so callers fall back to the core's choice."""
+    found = _options().get("observations")
+    return found if isinstance(found, dict) else {}
+
+
+#: The function group of each function whose `agg_nulls` row a writer reads.
+_NULLS_GROUPS = {"first": "agg.first", "last": "agg.first", "collect": "agg.list"}
+
+
+@functools.cache
+def keeps_nulls(engine: str, fn: str) -> bool:
+    """Does `engine`'s own `fn` (`first`, `last`, `collect`) keep a NULL value,
+    as its `agg_nulls` row in the checker's choices tables (`--options`) states?
+    A writer then writes a measure's filter as the aggregate's `FILTER`, since a
+    NULL mask would be kept (ruling 347). False without the tables, for an engine
+    they don't have and for a function without such a row: the mask, which a
+    function that skips NULLs reads as the filter."""
+    group = _NULLS_GROUPS.get(fn)
+    rows = (_options().get("choices") or {}).get(engine) or []
+    return any(
+        r.get("group") == group
+        and r.get("option") == "agg_nulls"
+        and "KEEP" in ((r.get("choice") or {}).get("behaviours") or [])
+        for r in rows
+    )
 
 
 def decode_double(code: int) -> float:

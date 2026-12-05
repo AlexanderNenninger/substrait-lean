@@ -643,25 +643,6 @@ def _shims_open(engine: str) -> bool:
 
 #: The group of the choices tables whose `agg_nulls` row says what an aggregate
 #: function does with a NULL value (D78).
-_NULLS_GROUPS = {"first": "agg.first", "last": "agg.first", "collect": "agg.list"}
-
-
-@functools.cache
-def keeps_nulls(engine: str, fn: str) -> bool:
-    """Does `engine`'s own `fn` (`first`, `last`, `collect`) keep a NULL value,
-    as its `agg_nulls` row in the checker's choices tables (`--options`) states?
-    A writer then writes a measure's filter as the aggregate's `FILTER`, since a
-    NULL mask would be kept (ruling 347). False without the tables, for an engine
-    they don't have and for a function without such a row: the mask, which a
-    function that skips NULLs reads as the filter."""
-    group = _NULLS_GROUPS.get(fn)
-    rows = (options_table().get("choices") or {}).get(engine) or []
-    return any(
-        r.get("group") == group
-        and r.get("option") == "agg_nulls"
-        and "KEEP" in ((r.get("choice") or {}).get("behaviours") or [])
-        for r in rows
-    )
 
 
 @functools.lru_cache(maxsize=256)
