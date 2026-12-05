@@ -2,7 +2,7 @@ import Lean
 import Sverify.Frontend.Parse
 import Sverify.Frontend.SubstraitJson
 import Sverify.DuckDB.SQL
-import Sverify.DuckDB.SumGuard
+import Sverify.Engines.SumGuard
 import Sverify.DuckDB.Boxes
 import Sverify.Engines.LiftSearch
 
@@ -119,6 +119,10 @@ expression over their results (fields `0`, `1`, …) that finishes it, with the
 proof that, on every group, this is what DuckDB's aggregate gives
 (`LiftSurface.AggEntry`). -/
 abbrev AggEntry (s : Semantics) (g : DuckAgg) := duckSurface.AggEntry (boxes := inferInstance) s g
+
+/-- A value of DuckDB's `DOUBLE` is one `SumGuard` sums (`SumGuard.Has`). -/
+theorem DuckType.has_double (v : Value) (h : DuckType.double.Has v) : SumGuard.Has v := by
+  cases v <;> simp_all [DuckType.Has, SumGuard.Has, SumGuard.Valid]
 
 /-- A lift table: an entry for each function and aggregate under the
 semantics, or none. -/
@@ -237,8 +241,8 @@ def aggTac (_defs : Array Name) : TermElabM Syntax := do
     -- `SUM` and `AVG` of doubles from the guarded measure and the extremes (`SumGuard`).
     | (intro vs hvs
        first
-       | exact SumGuard.agree .fsum (Or.inl rfl) vs hvs
-       | exact SumGuard.agree .avg (Or.inr rfl) vs hvs
+       | exact SumGuard.agree .fsum (Or.inl rfl) vs fun v h => DuckType.has_double v (hvs v h)
+       | exact SumGuard.agree .avg (Or.inr rfl) vs fun v h => DuckType.has_double v (hvs v h)
        -- The reference's entry: the plain `SUM` or `AVG`.
        | exact SumGuard.agree_plain .fsum (Or.inl rfl) vs
        | exact SumGuard.agree_plain .avg (Or.inr rfl) vs)
@@ -275,8 +279,8 @@ def noNanTac : TermElabM Syntax :=
     intro hs vs hvs
     first
     | exact absurd hs (by decide)
-    | exact SumGuard.noNan_all .fsum (Or.inl rfl) vs hvs
-    | exact SumGuard.noNan_all .avg (Or.inr rfl) vs hvs
+    | exact SumGuard.noNan_all .fsum (Or.inl rfl) vs fun v h => DuckType.has_double v (hvs v h)
+    | exact SumGuard.noNan_all .avg (Or.inr rfl) vs fun v h => DuckType.has_double v (hvs v h)
     | simp [List.all, AggFn.makesNan, AggFn.nanCase]))
 
 open Tactic in

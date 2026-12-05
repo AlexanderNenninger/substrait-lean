@@ -23,7 +23,8 @@
     "`date_trunc` stays in `TIMESTAMP_NTZ` and `DATE` (Spark's own `date_trunc` returns `TIMESTAMP_LTZ`): a day as `CAST(CAST(ts AS DATE) AS TIMESTAMP_NTZ)`, a week from `dayofweek`, a month, quarter or year by `trunc` of the date, and the hour, minute, second and millisecond by subtracting `make_dt_interval` of the parts below.",
     "`add_months` of a timestamp is `ts + make_ym_interval(0, m)`, which clamps to a shorter month's end and keeps the time of day; of a date, `add_months`.",
     "The renderings read no session time zone: under `America/Los_Angeles` and `Asia/Kolkata` they give the same values. The guard of the reference's range of timestamps reads the instant through `TIMESTAMP_LTZ`, and so the zone; sverify refuses a session whose zone is not UTC (`check_pinned`, spark-time-zones).",
-    "The probe of #2824 S8 (`temporal_hooks.py`) found the plain builtins agree with the hooks for `second` and `millisecond` without a `FLOOR`, which the writer no longer writes."
+    "The probe of #2824 S8 (`temporal_hooks.py`) found the plain builtins agree with the hooks for `second` and `millisecond` without a `FLOOR`, which the writer no longer writes.",
+    "The writer's rendering of the time bucket (`date_bin`) takes the timestamp's microseconds and subtracts `((us - origin) % k + k) % k`, a floor for negative offsets too, and raises outside the reference's timestamps. The writer's rendering of `strftime` (`Writer.strftime`) concatenates the format's fields from the date parts, each padded with zeros and the year to four digits, and is NULL for a NULL timestamp (#2837)."
   ],
   "reference": "`UnFn.datePart`, `UnFn.dateTrunc` and `UnFn.addMonths` (`Time.addMonths`: the same day of the month, clamped to its end), raising outside 0001-01-01 to 9999-12-31 (D32).",
   "status": "shimmed",
@@ -45,6 +46,14 @@
       ],
       "notes": [
         "Spark 4.3.0 (pyspark 4.3.0), Java 21, macOS arm64, local session with sverify's SPARK_CONF."
+      ]
+    },
+    {
+      "checked_at": "2026-12-05",
+      "method": "probe",
+      "checked_by": "session quantile-2983 (#2824, ruling 314)",
+      "evidence": [
+        {"file": "engines/spark/tests/test_spark_renderings.py", "note": "test_a_bucket_floors_before_the_epoch_too and test_strftime_is_written_from_the_date_parts: the ends of the reference's timestamps, instants either side of the epoch and of a 15-minute boundary, and NULL, equal the reference."}
       ]
     }
   ],

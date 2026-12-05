@@ -61,6 +61,8 @@ theorem Lowering.lower_isSome_of_lowerRel? {p : Profile} {L : Lowering p} {r r' 
 /-- **Branch (i) of an engine's soundness** (D77, ruling 342 B2): for an engine whose
 lowering is the table `L`, a result it runs for `r` (`Engine.RunsWritten`) is one its
 approximate table allows for `r` with Lean's functions, where
+* `E` lowers `r`'s written plan by `L` (`hE`; where the plan reaches only Lean-exact entries is
+  enough, ruling 355 S5);
 * `E`'s table keeps a key's stated placement and interpolates quantiles as modelled
   (decided of the table);
 * `L`'s `=` is native, so it keeps the shims' guards (ruling 338 P1), and its value-blind
@@ -69,7 +71,7 @@ approximate table allows for `r` with Lean's functions, where
 * the plan's lowered expressions reach only Lean-exact entries (`Rel.leanB`, ruling 342 B1);
 * the catalog meets the preconditions and `r` the size hypothesis (the data part). -/
 theorem Engine.runsWritten_approx {E : Engine} {p : Profile} {L : Lowering p}
-    (hE : ∀ r, E.lower r = (L.lowerRel? r).toOption) (hn : E.table.HonoursNulls)
+    (hn : E.table.HonoursNulls)
     (hq : ∀ b ∈ E.table.allows "agg.quant" "quantile_interp" [],
       b = "BETWEEN" ∨ b = "LINEAR" ∨ b = "LINEAR_DIFF")
     (heq : L.nativeBin .eq = true) (hbn : L.BlindNative) (Fl : L.LeanFlags)
@@ -77,7 +79,9 @@ theorem Engine.runsWritten_approx {E : Engine} {p : Profile} {L : Lowering p}
     (hA : ∀ tb, ∀ row ∈ (cat tb).rows, EnvMem (A tb) row)
     (hF : ∀ tb, ∀ row ∈ (cat tb).rows, FactsHold (F tb) row) {T : WindowKeys}
     (hT : T.SoundAllI E.table.approx cat) {tk : String → List Kind} (hk : cat.HasKinds tk)
-    {r : Rel} (hsm : r.SmallAllI E.table.approx cat)
+    {r : Rel} (hE : E.lower (r.enginePlan E.table cat) =
+      (L.lowerRel? (r.enginePlan E.table cat)).toOption)
+    (hsm : r.SmallAllI E.table.approx cat)
     (hp : Engine.LoweredPlan E.table cat A F T tk L.lowerE r) (hl : r.leanB Fl = true)
     {out : Relation} (h : E.RunsWritten cat r out) :
     r.AllowedI E.table.approx Impl.lean cat out := by
@@ -128,14 +132,15 @@ def Engine.LoweredSide (E : Engine) {p : Profile} (L : Lowering p) (Fl : L.LeanF
 /-- **Branch (i) holds for an engine whose lowering is a table**, given the table's
 decided facts: stated NULL placement kept, quantiles interpolated as modelled, `=` and the
 value-blind entries native. Each engine instantiates it in one line. -/
-theorem Engine.soundRuns_of_table {E : Engine} {p : Profile} {L : Lowering p}
-    (hE : ∀ r, E.lower r = (L.lowerRel? r).toOption) (hn : E.table.HonoursNulls)
+theorem Engine.soundRuns_of_table {E : Engine} {p : Profile} {L : Lowering p} (hn : E.table.HonoursNulls)
     (hq : ∀ b ∈ E.table.allows "agg.quant" "quantile_interp" [],
       b = "BETWEEN" ∨ b = "LINEAR" ∨ b = "LINEAR_DIFF")
-    (heq : L.nativeBin .eq = true) (hbn : L.BlindNative) (Fl : L.LeanFlags) :
+    (heq : L.nativeBin .eq = true) (hbn : L.BlindNative) (Fl : L.LeanFlags)
+    (hE : ∀ (r : Rel) (cat : Catalog), r.leanB Fl = true →
+      E.lower (r.enginePlan E.table cat) = (L.lowerRel? (r.enginePlan E.table cat)).toOption) :
     E.SoundRuns (Engine.LoweredSide E L Fl) :=
   fun ⟨_, _, _, _, hcat, hA, hF, hT, hk, hsm, hp, hl⟩ hrun =>
-    Engine.runsWritten_approx hE hn hq heq hbn Fl hcat hA hF hT hk hsm
+    Engine.runsWritten_approx hn hq heq hbn Fl hcat hA hF hT hk (hE _ _ hl) hsm
       (Engine.loweredPlanB_iff.mp hp) hl hrun
 
 /-- What branch `d` concludes for `r`: on (i) (`d = true`) every run's result is one the

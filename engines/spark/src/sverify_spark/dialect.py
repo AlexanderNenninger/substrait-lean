@@ -376,18 +376,22 @@ class SparkDialect(Dialect):
         # the window's order, which is `order` (spark-string-agg).
         return f"string_agg({v}, {sep}) {w}"
 
-    def collect(self, v: str, order: Sequence[str]) -> str:
+    def collect(self, v: str, order: Sequence[str], keep: str | None = None) -> str:
         # `collect_list` skips NULLs and gives `[]` for no values (spark-collect-empty). The
         # engine plan every route takes (`writer_plan`) writes the reference's NULL there
-        # (`AggShimKind.collect`, ruling 330).
-        return f"transform({_sorted(v, order)}, s -> s.v)" if order else f"collect_list({v})"
-
-    def pick(self, fn: str, v: str, order: Sequence[str]) -> str:
-        # `first` and `last` without an order take the rows as they arrive, any
-        # row of a tie (spark-first-last); with one, the ends of the sorted list.
+        # (`AggShimKind.collect`, ruling 330). Sorted, its structs are never NULL, so
+        # they skip `v`'s NULLs as `collect_list` does.
         if not order:
-            return f"{fn}({v}, true)"
-        return f"try_element_at({_sorted(v, order)}, {1 if fn == 'first' else -1}).v"
+            return f"collect_list({v}){self.agg_filter(keep)}"
+        return f"transform({_sorted(v, order, keep or f'{v} IS NOT NULL')}, s -> s.v)"
+
+    def pick(self, fn: str, v: str, order: Sequence[str], keep: str | None = None) -> str:
+        # Spark's `first` and `last` keep NULLs (spark-first-last): the plan's filter
+        # skips them (ruling 347). Without an order they take the rows as they
+        # arrive, any row of a tie; with one, the ends of the sorted list.
+        if not order:
+            return f"{fn}({v}){self.agg_filter(keep)}"
+        return f"try_element_at({_sorted(v, order, keep)}, {1 if fn == 'first' else -1}).v"
 
     def quantile(self, cont: bool, v: str, q: str) -> str:
         # The values sorted, NaN last (spark-nan-order), and the positions in
@@ -756,6 +760,10 @@ class SparkDialect(Dialect):
         # Truncates toward zero; ANSI raises outside 64 bits.
         return f"CAST({a} AS BIGINT)"
 
+    def decimal_to_float(self, a: str) -> str:
+        # Correctly rounded (spark-decimal-to-double).
+        return self.cast(a, "float")
+
     def decimal_div(self, a: str, b: str, sa: int, k: Dec) -> str:
         """`a / b`, a decimal of scale `sa` by an integer, at scale `k.s`, half
         away from zero (`roundDivInt?`), NULL for `b = 0`. Spark's own quotient
@@ -873,11 +881,11 @@ class SparkDialect(Dialect):
 SPARK: Dialect = SparkDialect("spark")
 
 
-def _sorted(v: str, order: Sequence[str]) -> str:
-    """The non-NULL values of `v` as structs `(v, k0, k1, …)` sorted by the
-    keys `order` (`expr ASC|DESC NULLS FIRST|LAST`), each with its own
-    direction and NULLs' place: `array_sort` with a comparator, a stable sort
-    (`sortLe`; spark-first-last)."""
+def _sorted(v: str, order: Sequence[str], keep: str | None = None) -> str:
+    """The values of `v` in the rows where `keep` holds (every row without it),
+    as structs `(v, k0, k1, …)` sorted by the keys `order` (`expr ASC|DESC NULLS
+    FIRST|LAST`), each with its own direction and NULLs' place: `array_sort`
+    with a comparator, a stable sort (`sortLe`; spark-first-last)."""
     keys = [term.rsplit(" ", 3) for term in order]
     fields = ", ".join([f"'v', {v}", *(f"'k{i}', {e}" for i, (e, _, _, _) in enumerate(keys))])
     cmp = "0"
@@ -891,5 +899,5 @@ def _sorted(v: str, order: Sequence[str]) -> str:
             f" WHEN {b} IS NULL AND {a} IS NOT NULL THEN {null_hi}"
             f" WHEN {a} < {b} THEN {lo} WHEN {a} > {b} THEN {hi} ELSE {cmp} END"
         )
-    collected = f"collect_list(named_struct({fields})) FILTER (WHERE {v} IS NOT NULL)"
+    collected = f"collect_list(named_struct({fields})){Dialect.agg_filter(keep)}"
     return f"array_sort({collected}, (sv_l, sv_r) -> {cmp})"

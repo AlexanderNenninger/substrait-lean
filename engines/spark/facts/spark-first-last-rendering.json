@@ -16,7 +16,7 @@
     "try_element_at"
   ],
   "description": [
-    "What `SparkDialect.pick` writes for `AggFn.pick`: without a sort, `first(v, true)` (and `last`), Spark's `ignoreNulls`; with one, the end of the group's non-NULL values sorted by the keys (`try_element_at` of `array_sort`). Spark's default `first` and `last` keep a NULL (spark-first-last), so the writer asks Spark to skip them (D78). The writer reads the checker's plan, which carries the `agg_nulls` shim (`AggShimKind.nulls`) as well, but it renders that helper's filter as a NULL mask, which `first` keeps: this rendering is what skips the NULLs, so the row is tracked again until the writer writes the helper's filter as a `FILTER` (ruling 348, #2902)."
+    "What `SparkDialect.pick` writes for `AggFn.pick`: without a sort, `first(v) FILTER (WHERE keep)` (and `last`); with one, the end of `collect_list(…) FILTER (WHERE keep)` sorted by the keys (`try_element_at` of `array_sort`). `keep` is the measure's filter in the checker's plan, which skips the NULLs (`AggShimKind.nulls`). Spark's `first` and `last` keep a NULL (spark-first-last), so the writer writes the filter as the aggregate's `FILTER`, not as a NULL mask (ruling 347)."
   ],
   "reference": "`AggFn.pick`: the first or last of the measure's values in its sort order, NULLs skipped (`Measure.inputs`, D78); NULL for no values.",
   "status": "shimmed",
@@ -43,6 +43,20 @@
       ],
       "notes": [
         "Spark 4.3.0 (Python), macOS arm64."
+      ]
+    },
+    {
+      "checked_at": "2026-12-05",
+      "method": "probe",
+      "checked_by": "session suspicious-matsumoto (ruling 347, #2902; homelab-run 1205-132627-b19cb6)",
+      "evidence": [
+        {
+          "file": "engines/spark/tests/test_spark_first_nulls.py",
+          "note": "As before, plus a user's filter beside the NULLs on ordered and unordered first and last, against the reference (`lean_rows`)."
+        }
+      ],
+      "notes": [
+        "Spark 4.3.0 (Python, uv.lock), Linux x86_64 (homelab)."
       ]
     }
   ],

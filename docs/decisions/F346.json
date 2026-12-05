@@ -1,0 +1,16 @@
+{
+  "id": "F346",
+  "date": "2026-12-05",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "A ruling on Snowflake's out-of-tree profile, details in the private evidence; its public parts are the engine-agnostic hooks for engines from outside (#2978-#2981), and that after #2539's C3 an outside engine must provide `Engine.Sound` while `SoundRuns` is optional.",
+  "issues": [
+    2978,
+    2979,
+    2980,
+    2981
+  ],
+  "source": "fable-ruling-346-snowflake-parity.md",
+  "note": "No D-number."
+}

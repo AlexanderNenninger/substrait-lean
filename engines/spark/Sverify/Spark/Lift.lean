@@ -16,6 +16,6 @@ namespace Substrait
 (`LiftSurface.Table.rows`), under semantics `"spark"`. -/
 def SparkLift.rows : List (List Lean.Json × List Lean.Json) :=
   [LiftSurface.Table.rows liftSpark SparkSem.spark.name SparkFn.all SparkFn.sql
-    (SparkFn.refused .spark) [] SparkAgg.sql]
+    (SparkFn.refused .spark) SparkAgg.all SparkAgg.sql]
 
 end Substrait

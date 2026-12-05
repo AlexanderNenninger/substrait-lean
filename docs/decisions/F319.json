@@ -13,5 +13,8 @@
     "F312"
   ],
   "source": "fable-ruling-319-quantile-cont-r2.md",
-  "note": "A core rank aggregate (option a) would be new semantics with a D-number; it comes back to the advisor after 1.0, only if wanted."
+  "note": "A core rank aggregate (option a) would be new semantics with a D-number; it comes back to the advisor after 1.0, only if wanted.",
+  "amended_by": [
+    "F358"
+  ]
 }
