@@ -646,10 +646,12 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
             f"{s.title} runs it, or write the step in Ibis",
             construct="SQL SYNTAX",
         ) from e
-    if s.rules is not None:
-        _check_rules(s, tree)
+    # The dialect's rewrites first: they settle what a node means (Spark's
+    # `CAST` arrives as SQLGlot's `TryCast`), so the rules judge the tree as read.
     for rewrite in s.rewrites:
         tree = rewrite(tree)
+    if s.rules is not None:
+        _check_rules(s, tree)
     for rewrite in PARSE_REWRITES:
         tree = rewrite(tree)
     for node in tree.find_all(*_NONDETERMINISTIC):

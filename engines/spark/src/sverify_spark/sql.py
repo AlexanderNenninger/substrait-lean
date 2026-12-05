@@ -124,7 +124,8 @@ RULES: Mapping[str, str] = {
 }
 
 #: The node classes with no meaning of their own: names, aliases, the clauses
-#: that hold the others, parentheses, `*` and CTEs (inlined).
+#: that hold the others, parentheses, `*`, CTEs (inlined) and a `CAST`'s type
+#: (the cast's signature is checked in `values`).
 SYNTAX = frozenset(
     {
         "Select",
@@ -138,6 +139,7 @@ SYNTAX = frozenset(
         "Paren",
         "With",
         "CTE",
+        "DataType",
     }
 )
 
