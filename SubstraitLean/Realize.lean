@@ -130,10 +130,10 @@ def planProved (ds : List Dep) (rows : List (Dep × ObsRow)) : Bool :=
 /-- The theorem by which each engine's translation runs a plan whose report
 is `guard_free` without its other guards, keeping the assumed issues'. An
 engine not listed keeps every guard. -/
-def guardFreeTheorems : List (String × String) := [("polars", "Rel.polars_sound")]
+def guardFreeTheorems : List (String × String) := [("polars", "Rel.polars_sound_divided")]
 
 /-- The names in `guardFreeTheorems` are theorems. -/
-example := @Rel.polars_sound
+example := @Rel.polars_sound_divided
 
 /-- The theorem by which each engine's translation runs the expressions the
 checker marked (`Rel.marks`) without their checks, the one against `±∞`

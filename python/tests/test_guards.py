@@ -158,7 +158,7 @@ def test_run_drops_the_discharged_checks(monkeypatch, engine):
     """`Report.run` runs a guard-free plan without its per-row checks on an
     engine whose writer a theorem covers without them, as the checker names it
     (`"guard_free_theorem"`, #1166), once the preconditions are checked on the
-    data: Polars (`Rel.polars_sound`). DuckDB keeps every check until its
+    data: Polars (`Rel.polars_sound_divided`). DuckDB keeps every check until its
     writer's theorem lands (#1169); so does a run without the precondition
     check, and a plan that is not guard-free."""
     from sverify import report as report_module
@@ -198,4 +198,4 @@ def test_no_writer_runs_without_guards_unless_a_theorem_covers_it():
     for engine, theorem in [("duckdb", "Rel.duckdb_guardFree_sound"), ("polars", "Rel.other")]:
         with pytest.raises(ValueError, match="no theorem covers"):
             run_guard_free(con, p, engine, theorem)
-    assert run_guard_free(con, p, "polars", "Rel.polars_sound").num_rows == 1
+    assert run_guard_free(con, p, "polars", "Rel.polars_sound_divided").num_rows == 1
