@@ -2135,7 +2135,9 @@ class _Lift:
                     )
             out = dt.float64
         else:
-            if not isinstance(node, sge.Count) and node.expressions:
+            # DuckDB's `min(x, n)`: SQLGlot from 30.35 puts `n` in `count`.
+            more = node.expressions or node.args.get("count") is not None
+            if not isinstance(node, sge.Count) and more:
                 raise SqlUnsupported(
                     f"{_shown(node)} takes one argument",
                     hint="call it with one argument",
