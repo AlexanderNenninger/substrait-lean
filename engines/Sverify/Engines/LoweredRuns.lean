@@ -112,6 +112,31 @@ def Engine.SoundRuns (E : Engine) (side₁ : Catalog → Rel → Prop) : Prop :=
   ∀ {cat : Catalog} {r : Rel} {out : Relation}, side₁ cat r → E.RunsWritten cat r out →
     r.AllowedI E.table.approx Impl.lean cat out
 
+/-- **Branch (i)'s side** for an engine whose lowering is the table `L` with flags `Fl`: the
+data part (the catalog's preconditions, `r`'s size hypothesis over the approximate table),
+and the plan part the checker decides (`Engine.loweredPlanB`, and `Rel.leanB`: only
+Lean-exact entries reached). -/
+def Engine.LoweredSide (E : Engine) {p : Profile} (L : Lowering p) (Fl : L.LeanFlags)
+    (cat : Catalog) (r : Rel) : Prop :=
+  ∃ (A : String → List AVal) (F : String → List Fact) (T : WindowKeys) (tk : String → List Kind),
+    cat.WF ∧ (∀ tb, ∀ row ∈ (cat tb).rows, EnvMem (A tb) row) ∧
+    (∀ tb, ∀ row ∈ (cat tb).rows, FactsHold (F tb) row) ∧ T.SoundAllI E.table.approx cat ∧
+    cat.HasKinds tk ∧ r.SmallAllI E.table.approx cat ∧
+    Engine.loweredPlanB E.table cat A F T tk L.lowerE r = true ∧ r.leanB Fl = true
+
+/-- **Branch (i) holds for an engine whose lowering is a table**, given the table's
+decided facts: stated NULL placement kept, quantiles interpolated as modelled, `=` and the
+value-blind entries native. Each engine instantiates it in one line. -/
+theorem Engine.soundRuns_of_table {E : Engine} {p : Profile} {L : Lowering p}
+    (hE : ∀ r, E.lower r = (L.lowerRel? r).toOption) (hn : E.table.HonoursNulls)
+    (hq : ∀ b ∈ E.table.allows "agg.quant" "quantile_interp" [],
+      b = "BETWEEN" ∨ b = "LINEAR" ∨ b = "LINEAR_DIFF")
+    (heq : L.nativeBin .eq = true) (hbn : L.BlindNative) (Fl : L.LeanFlags) :
+    E.SoundRuns (Engine.LoweredSide E L Fl) :=
+  fun ⟨_, _, _, _, hcat, hA, hF, hT, hk, hsm, hp, hl⟩ hrun =>
+    Engine.runsWritten_approx hE hn hq heq hbn Fl hcat hA hF hT hk hsm
+      (Engine.loweredPlanB_iff.mp hp) hl hrun
+
 /-- What branch `d` concludes for `r`: on (i) (`d = true`) every run's result is one the
 approximate table allows; on (ii) the model's rows are a result the reference allows
 (`Engine.Sound`). -/

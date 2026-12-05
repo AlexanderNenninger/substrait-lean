@@ -280,32 +280,49 @@ theorem Rel.mapExprs_congr {f g : Expr → Expr} :
     ∀ {r : Rel}, (∀ e ∈ r.mappedExprs, f e = g e) → r.mapExprs f = r.mapExprs g
   | .read _, _ | .values _ _, _ => rfl
   | .filter r c, h => by
-    simp only [Rel.mapExprs, h c (by simp [Rel.mappedExprs]),
-      Rel.mapExprs_congr (r := r) fun e he => h e (by simp [Rel.mappedExprs, he])]
+    have hc : f c = g c := h c List.mem_cons_self
+    have hr := Rel.mapExprs_congr (r := r) fun e (he : e ∈ r.mappedExprs) =>
+      h e (List.mem_cons_of_mem _ he)
+    simp only [Rel.mapExprs, hc, hr]
   | .project r es, h => by
-    simp only [Rel.mapExprs, Rel.mapExprs_congr (r := r) fun e he => h e (by simp [Rel.mappedExprs, he]),
-      List.map_congr_left fun e he => h e (by simp [Rel.mappedExprs, he])]
+    have hes : es.map f = es.map g := List.map_congr_left fun e (he : e ∈ es) =>
+      h e (List.mem_append_left _ he)
+    have hr := Rel.mapExprs_congr (r := r) fun e (he : e ∈ r.mappedExprs) =>
+      h e (List.mem_append_right _ he)
+    simp only [Rel.mapExprs, hes, hr]
   | .emit r _, h | .fetch r _ _, h | .orderBy r _, h | .distinct r, h | .unnest r _, h
   | .window r _ _ _, h => by
-    simp only [Rel.mapExprs, Rel.mapExprs_congr (r := r) fun e he => h e (by simpa [Rel.mappedExprs] using he)]
+    have hr := Rel.mapExprs_congr (r := r) fun e (he : e ∈ r.mappedExprs) => h e he
+    simp only [Rel.mapExprs, hr]
   | .cross a b, h | .unionAll a b, h => by
-    simp only [Rel.mapExprs, Rel.mapExprs_congr (r := a) fun e he => h e (by simp [Rel.mappedExprs, he]),
-      Rel.mapExprs_congr (r := b) fun e he => h e (by simp [Rel.mappedExprs, he])]
+    have ha := Rel.mapExprs_congr (r := a) fun e (he : e ∈ a.mappedExprs) =>
+      h e (List.mem_append_left _ he)
+    have hb := Rel.mapExprs_congr (r := b) fun e (he : e ∈ b.mappedExprs) =>
+      h e (List.mem_append_right _ he)
+    simp only [Rel.mapExprs, ha, hb]
   | .join a b _ on, h | .semi a b _ on, h => by
-    simp only [Rel.mapExprs, h on (by simp [Rel.mappedExprs]),
-      Rel.mapExprs_congr (r := a) fun e he => h e (by simp [Rel.mappedExprs, he]),
-      Rel.mapExprs_congr (r := b) fun e he => h e (by simp [Rel.mappedExprs, he])]
+    have ho : f on = g on := h on List.mem_cons_self
+    have ha := Rel.mapExprs_congr (r := a) fun e (he : e ∈ a.mappedExprs) =>
+      h e (List.mem_cons_of_mem _ (List.mem_append_left _ he))
+    have hb := Rel.mapExprs_congr (r := b) fun e (he : e ∈ b.mappedExprs) =>
+      h e (List.mem_cons_of_mem _ (List.mem_append_right _ he))
+    simp only [Rel.mapExprs, ho, ha, hb]
   | .aggregate r gs ms, h => by
+    have hme : ∀ m ∈ ms, ∀ e ∈ m.exprs, f e = g e := fun m hm e he =>
+      h e (List.mem_append_left _ (List.mem_append_right _ (List.mem_flatMap.mpr ⟨m, hm, he⟩)))
     have hm : ∀ m ∈ ms, m.mapExpr f = m.mapExpr g := fun m hm => by
-      have harg := h m.arg (by simp [Rel.mappedExprs, Measure.exprs]; exact .inl (.inr ⟨m, hm, .inl rfl⟩))
+      have harg : f m.arg = g m.arg := hme m hm m.arg (by simp [Measure.exprs])
       have hfil : m.filter.map f = m.filter.map g := by
         cases hc : m.filter with
         | none => rfl
         | some c =>
           simp only [Option.map_some, Option.some.injEq]
-          exact h c (by simp [Rel.mappedExprs, Measure.exprs]; exact .inl (.inr ⟨m, hm, .inr (.inl hc)⟩))
+          exact hme m hm c (by simp [Measure.exprs, hc])
       simp only [Measure.mapExpr, harg, hfil]
-    simp only [Rel.mapExprs, Rel.mapExprs_congr (r := r) fun e he => h e (by simp [Rel.mappedExprs, he]),
-      List.map_congr_left fun e he => h e (by simp [Rel.mappedExprs, he]), List.map_congr_left hm]
+    have hgs : gs.map f = gs.map g := List.map_congr_left fun e (he : e ∈ gs) =>
+      h e (List.mem_append_left _ (List.mem_append_left _ he))
+    have hr := Rel.mapExprs_congr (r := r) fun e (he : e ∈ r.mappedExprs) =>
+      h e (List.mem_append_right _ he)
+    simp only [Rel.mapExprs, hgs, hr, List.map_congr_left hm]
 
 end Substrait
