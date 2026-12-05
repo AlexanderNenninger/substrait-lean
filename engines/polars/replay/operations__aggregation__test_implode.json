@@ -4,16 +4,17 @@
   "license": "MIT",
   "module": "operations__aggregation__test_implode",
   "summary": {
-    "agree": 1,
+    "agree": 0,
     "disagree": 0,
     "unattributed": 0,
-    "refused": 1,
+    "refused": 2,
     "unproved": 0,
     "skipped": 3
   },
   "results": {
     "test_implode_22192_22191": {
-      "outcome": "agree",
+      "outcome": "refused",
+      "construct": "run: sort keys with lists are not supported on Polars (#3004); run it with engine=… (see #2540, ",
       "collects": 3
     },
     "test_implode_agg_lit": {
