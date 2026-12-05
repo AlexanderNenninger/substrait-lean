@@ -176,6 +176,7 @@ ROOT_THEOREMS = {
     "Statements": "imports ProvedOn",
     "IssuesAll": "a theorem about the checker's verdict: imports ContractCheck",
     "RunPlan": "the plan an engine runs (#1787): imports ContractCheck and DuckDB's Engine module",
+    "EngineBranch": "each plan's D77 branch (#2987): imports ContractCheck and the Runs modules",
 }
 
 
