@@ -1,0 +1,16 @@
+{
+  "id": "F355",
+  "date": "2026-12-05",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "The divide-first pass is 1.0 work in M2, off the release's critical path: `Engine.polars.lower` runs `Polars.divideFirst` before the table lowering, the per-plan statements take the lowered plan's name, exactness reads the rewritten plan only, and `Engine.soundRuns_of_table`'s lowering hypothesis narrows to the plans on the side.",
+  "issues": [
+    2643
+  ],
+  "amends": [
+    "F323"
+  ],
+  "source": "fable-ruling-355-divide-first-statements.md",
+  "note": "No new axiom, core operation or D-number."
+}

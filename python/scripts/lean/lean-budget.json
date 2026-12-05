@@ -677,7 +677,7 @@
    "cpu_s": 30,
    "rss_mb": 1536
   },
-  "Sverify.DuckDB.SumGuard": {
+  "Sverify.Engines.SumGuard": {
    "cpu_s": 30,
    "rss_mb": 1536
   },

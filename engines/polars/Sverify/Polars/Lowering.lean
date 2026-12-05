@@ -153,7 +153,8 @@ def Lowering.polarsRenderings : List Rendering :=
     { construct := "UnFn.ascii", hook := "first_code_point",
       facts := ["polars-string-functions-missing"], test },
     { construct := "BinFn.strRepeat", hook := "string",
-      facts := ["polars-string-functions-missing"], test } ]
+      facts := ["polars-string-functions-missing"], test },
+    { construct := "UnFn.bucket", hook := "date_bin", facts := ["polars-date-parts"], test } ]
 
 #guard Rendering.onNative Lowering.polarsRenderings polarsOn.coverage
 

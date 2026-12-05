@@ -1,0 +1,40 @@
+{
+  "id": "duckdb-temporal-renderings",
+  "engine": "duckdb",
+  "engine_version": "2.0.1",
+  "title": "The time bucket and `strftime` sverify composes give the reference's values",
+  "verdict": "native",
+  "area": "temporal",
+  "constructs": [
+    "epoch_us",
+    "make_timestamp",
+    "%",
+    "date_part",
+    "lpad",
+    "||"
+  ],
+  "settings": {},
+  "description": [
+    "The writer's rendering of the time bucket (`date_bin`) takes the timestamp's microseconds and subtracts `((us - origin) % k + k) % k`, a floor for negative offsets too, and raises outside the reference's timestamps.",
+    "The writer's rendering of `strftime` (`Writer.strftime`) concatenates the format's fields from the date parts, each padded with zeros and the year to four digits, and is NULL for a NULL timestamp (#2837)."
+  ],
+  "reference": "`UnFn.bucket` (`Time.bucket`) and `UnFn.strftime` (`Time.strftime`).",
+  "status": "no-finding",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-12-05",
+      "method": "probe",
+      "checked_by": "session quantile-2983 (#2824, ruling 314)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/tests/test_duckdb_renderings.py",
+          "note": "test_a_bucket_floors_before_the_epoch_too and test_strftime_is_written_from_the_date_parts: the ends of the reference's timestamps, instants either side of the epoch and of a 15-minute boundary, and NULL, equal the reference."
+        }
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}

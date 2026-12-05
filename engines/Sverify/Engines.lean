@@ -31,6 +31,7 @@ import Sverify.Engines.LoweredRuns
 import Sverify.Engines.Rewrite
 import Sverify.Engines.Shims
 import Sverify.Engines.Sound
+import Sverify.Engines.SumGuard
 import Sverify.Engines.Tables
 import Sverify.Engines.Transfer
 

@@ -641,6 +641,10 @@ def _shims_open(engine: str) -> bool:
     return at(engine) != at("reference")
 
 
+#: The group of the choices tables whose `agg_nulls` row says what an aggregate
+#: function does with a NULL value (D78).
+
+
 @functools.lru_cache(maxsize=256)
 def engine_plan(plan_json: str, engine: str) -> str:
     """The plan `engine`'s runner runs: `plan_json` with the aggregate shims

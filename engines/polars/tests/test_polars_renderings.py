@@ -14,7 +14,8 @@ row 86's entry, with its fact.
   polars-string-functions-missing)
 - P10 `any_match`/`all_match`, Kleene (polars-list-any-null)
 - P11 a double to a decimal, half away from zero (polars-decimal-casts)
-- P12 `abs` of a double, `-0.0` kept (polars-abs-zero)"""
+- P12 `abs` of a double, `-0.0` kept (polars-abs-zero)
+- a time bucket in integer microseconds (polars-date-parts)"""
 
 import json
 import math
@@ -25,6 +26,7 @@ import pyarrow as pa
 import pytest
 
 from sverify.engine import connect, plan_json, put_table, run_plan, substrait_json, written_plan
+from sverify.ibis_substrait import to_substrait_json
 from sverify.incremental import arrow_rows
 from sverify.testing import inline_tables, lean_values
 
@@ -237,3 +239,20 @@ def test_p11_nan_and_a_decimal_too_small_raise():
         )
         with pytest.raises(Exception, match=message):
             run_plan(con, plan, "polars")
+
+
+#: The ends of the reference's timestamps (D32), and instants around the epoch
+#: and around a 15-minute boundary, before it and after.
+TIMES = [None, -62135596800000000, -62135596799999999, -900_000_001, -900_000_000, -1, 0, 1,
+         899_999_999, 900_000_000, 1_609_650_367_123_456, 253402300799999999]  # fmt: skip
+
+
+@pytest.mark.parametrize("width", [{"seconds": 1}, {"minutes": 15}, {"days": 1}])
+def test_a_bucket_floors_before_the_epoch_too(width):
+    r = ibis.table({"ts": "timestamp"}, name="r")
+    plan = written_plan(to_substrait_json(r.select(o=r.ts.bucket(**width))))
+    lean = lean_values(json.dumps(inline_tables(json.loads(plan), {"r": [(v,) for v in TIMES]})))
+    con = connect()
+    put_table(con, "r", pa.table({"ts": pa.array(TIMES, pa.timestamp("us"))}))
+    column = run_plan(con, plan, "polars").column("o")
+    assert column.cast(pa.int64()).to_pylist() == [row[0] for row in lean]
