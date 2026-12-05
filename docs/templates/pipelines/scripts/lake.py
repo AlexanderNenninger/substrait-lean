@@ -2,6 +2,7 @@
 run the same steps.
 
     python scripts/lake.py check   [--require-proved] [--out check.json] [--comment comment.md] [--plans DIR]
+                                   [--annotate]
     python scripts/lake.py refresh [--out refresh.json] [--alert alert.md] [--check check.json]
     python scripts/lake.py catalog --out site [--check check.json] [--refresh refresh.json]
                                    [--data auto|snapshot|none|link:<url>] [--stage production]
@@ -11,8 +12,9 @@ run the same steps.
 
 `check` runs `sverify check --format json` on every pipeline file (`pipelines/*.py`
 but helpers starting with `_`) and writes the plain-language contract as
-Markdown for the PR comment. The findings on a pull request's lines come from
-the sverify action in `check.yml`, not from here.
+Markdown for the PR comment. With `--annotate` it prints each finding as a
+GitHub annotation, for a run whose findings do not go to code scanning
+(`check.yml`).
 With `--plans`, each proved node is also exported to Substrait in that folder
 and proved again from the export, for a consumer that runs the plan itself.
 `refresh` runs `sverify refresh --format json` on each node `pipelines.toml` lists
@@ -115,6 +117,15 @@ def pipeline_files() -> list[str]:
     )
 
 
+def def_line(file: str, name: str) -> int:
+    """The line of `def name(` in `file`, for annotations; 1 if not found."""
+    pattern = re.compile(rf"^\s*def {re.escape(name)}\(")
+    for i, line in enumerate((ROOT / file).read_text().splitlines(), 1):
+        if pattern.match(line):
+            return i
+    return 1
+
+
 def annotate(level: str, file: str, line: int, title: str, message: str) -> None:
     message = message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
     print(f"::{level} file={file},line={line},title={title}::{message}")
@@ -214,6 +225,14 @@ def cmd_check(args: argparse.Namespace) -> int:
         doc.setdefault("file", file)
         docs.append(doc)
         codes.append(code)
+        if not args.annotate:
+            continue
+        for p in doc.get("findings", []):
+            line = p.get("line") or def_line(file, p["item"])
+            level = {"note": "notice"}.get(p["level"], p["level"])
+            annotate(level, file, line, f"sverify [{p['code']}]", p["message"])
+        if err := doc.get("error"):
+            annotate("error", file, 1, f"sverify [{err['code']}]", err["message"])
     code = worst(codes)
     if args.plans and code == 0:
         for file in pipeline_files():
@@ -288,7 +307,9 @@ def cmd_refresh(args: argparse.Namespace) -> int:
     if args.check:
         # The check first, in this process: the refresh reuses its proofs.
         cmd_check(
-            argparse.Namespace(out=args.check, comment=None, plans=None, require_proved=False)
+            argparse.Namespace(
+                out=args.check, comment=None, plans=None, require_proved=False, annotate=True
+            )
         )
     runs, codes = [], []
     for p in config().get("pipeline", []):
@@ -871,6 +892,7 @@ def main(argv: list[str] | None = None) -> int:
         help="fail a node whose postconditions are only checked on the data",
     )
     c.add_argument("--comment")
+    c.add_argument("--annotate", action="store_true")
     c.add_argument("--plans", help="write each proved node's Substrait plan here and read it back")
     c.set_defaults(run=cmd_check)
     r = sub.add_parser("refresh")

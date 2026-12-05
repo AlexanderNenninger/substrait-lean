@@ -8,6 +8,7 @@ No network: `EUROSTAT_FIXTURES` points the sources at tests/fixtures/.
 
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import json
 import os
@@ -82,6 +83,23 @@ def test_the_check_action_takes_the_files_lake_py_checks():
     pattern = re.search(r"^ +targets: (.+)$", workflow, re.MULTILINE).group(1)
     files = sorted(str(p.relative_to(ROOT)) for p in ROOT.glob(pattern))
     assert files == lake_module().pipeline_files()
+
+
+def test_check_annotates_the_findings_only_when_asked(monkeypatch, capsys):
+    finding = {"item": "gdp", "code": "needs", "level": "note", "message": "m", "line": 3}
+    doc = {"status": "not_proved", "items": [], "findings": [finding]}
+    lake_py = lake_module()
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    monkeypatch.setattr(lake_py, "pipeline_files", lambda: ["pipelines/gdp.py"])
+    monkeypatch.setattr(lake_py, "sverify", lambda *args: (1, dict(doc)))
+    for annotate in (False, True):
+        lake_py.cmd_check(
+            argparse.Namespace(
+                out=None, comment=None, plans=None, require_proved=True, annotate=annotate
+            )
+        )
+        line = "::notice file=pipelines/gdp.py,line=3,title=sverify [needs]::m"
+        assert (line in capsys.readouterr().out) is annotate
 
 
 def test_check_exports_each_node_as_a_plan_that_proves_again(env, tmp_path):
