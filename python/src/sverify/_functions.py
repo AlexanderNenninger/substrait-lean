@@ -88,9 +88,8 @@ OPTIONS: Mapping[str, Option] = MappingProxyType(
             Option("char_set", "char_set", ("UTF8", "ASCII_ONLY")),
             Option("null_handling", "null_handling", ("IGNORE_NULLS", "ACCEPT_NULLS")),
             Option("string_positions", None,
-                   ("ONE_BASED_CHARS", "ZERO_BASED_CHARS", "ZERO_BASED_BYTES"),
-                   (("ZERO_BASED_CHARS", "polars-substring"),
-                    ("ZERO_BASED_BYTES", "polars-strpos"))),
+                   ("ONE_BASED_CHARS", "ZERO_BASED_CHARS"),
+                   (("ZERO_BASED_CHARS", "polars-substring"),)),
         )
     }
 )  # fmt: skip

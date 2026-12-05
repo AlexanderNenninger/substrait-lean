@@ -149,7 +149,7 @@ def test_options_rows_for_python():
         [str(checker_path()), "--options"], capture_output=True, text=True, check=True
     )
     tables = json.loads(out.stdout)
-    assert tables["profiles"]["polars"]["versions"] == ["2.1.0"]
+    assert tables["profiles"]["polars"]["versions"] == ["2.2.0"]
     assert {m["function"] for m in tables["profiles"]["polars"]["missing"]} >= {"md5"}
     rows = {(r["group"], r["option"]): r for r in tables["choices"]["polars"]}
     mod = rows[("int.mod", "division_type")]

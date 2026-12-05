@@ -1,15 +1,15 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_join.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/test_join.py",
   "license": "MIT",
   "module": "operations__test_join",
   "summary": {
-    "agree": 84,
+    "agree": 93,
     "disagree": 0,
     "unattributed": 0,
     "refused": 52,
     "unproved": 2,
-    "skipped": 437
+    "skipped": 449
   },
   "results": {
     "test_array_explode_join_19763": {
@@ -58,12 +58,12 @@
     },
     "test_empty_join_result_with_array_15474": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/Alexan",
+      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 1
     },
     "test_empty_join_result_with_chunked_array_29093": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/Alexan",
+      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 1
     },
     "test_empty_outer_join_22206": {
@@ -79,6 +79,14 @@
       "reason": "raises"
     },
     "test_full_join_coalesce_empty_suffix_succeeds_27368": {
+      "outcome": "skipped",
+      "reason": "translator: Join Full"
+    },
+    "test_full_join_filter_rewrite_suffix_collision[in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Full"
+    },
+    "test_full_join_filter_rewrite_suffix_collision[streaming]": {
       "outcome": "skipped",
       "reason": "translator: Join Full"
     },
@@ -152,7 +160,7 @@
     },
     "test_join_chunks_alignment_4720": {
       "outcome": "agree",
-      "collects": 4
+      "collects": 3
     },
     "test_join_coalesce[inner]": {
       "outcome": "agree",
@@ -398,7 +406,7 @@
     },
     "test_join_key_downgrade_follows_pushdown_through_projections": {
       "outcome": "refused",
-      "construct": "ProducerUnsupported: WindowFunction is not supported yet (see #60, https://github.com/AlexanderNenninger/substrait-lean/issues/N)",
+      "construct": "ProducerUnsupported: WindowFunction is not supported yet (see #60, ",
       "collects": 8
     },
     "test_join_key_downgrade_ignores_the_unreachable_join_side": {
@@ -493,6 +501,10 @@
       "outcome": "agree",
       "collects": 1
     },
+    "test_join_multiple_keys_right_chunks_differ_from_key": {
+      "outcome": "agree",
+      "collects": 2
+    },
     "test_join_negative_integers": {
       "outcome": "agree",
       "collects": 8
@@ -503,7 +515,7 @@
     },
     "test_join_nested_key_nulls_not_equal_28584[dtype1-present1-None-inner_null1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/Alexan",
+      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 8
     },
     "test_join_nested_key_nulls_not_equal_28584[dtype2-present2-None-inner_null2]": {
@@ -984,7 +996,7 @@
     },
     "test_join_numeric_key_upcast_order": {
       "outcome": "refused",
-      "construct": "run: add of Int64 and Int16; run it with engine=… (see #2540, https://github.com/AlexanderNenninger/substrait-lean/issues/N)",
+      "construct": "run: add of Int64 and Int16; run it with engine=… (see #2540, ",
       "collects": 8
     },
     "test_join_on_and_left_right_on[on_args0]": {
@@ -1281,6 +1293,10 @@
       "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_maintain_order_negative_offset_overshoot_28538": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_slice_maintain_order_unordered_consumer_30668": {
       "outcome": "skipped",
       "reason": "translator: IR"
     },
@@ -2148,9 +2164,33 @@
       "outcome": "skipped",
       "reason": "translator: IR"
     },
+    "test_join_sorted_fast_paths_nan_30076[Float32]": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_join_sorted_fast_paths_nan_30076[Float64]": {
+      "outcome": "agree",
+      "collects": 8
+    },
     "test_join_sorted_fast_paths_null_8269": {
       "outcome": "agree",
       "collects": 6
+    },
+    "test_join_struct_null_count_multi_chunk_side_30672[left]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_join_struct_null_count_multi_chunk_side_30672[right]": {
+      "outcome": "skipped",
+      "reason": "translator: Function FillNullWithStrategy"
+    },
+    "test_join_suffixed_output_named_like_right_key_30329[in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_join_suffixed_output_named_like_right_key_30329[streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
     },
     "test_join_validation": {
       "outcome": "agree",
@@ -2216,6 +2256,10 @@
       "outcome": "skipped",
       "reason": "translator: Slice without a Sort below it"
     },
+    "test_left_join_struct_null_count_multi_chunk_left_30672": {
+      "outcome": "agree",
+      "collects": 2
+    },
     "test_merge_join_coalesce_right_payload_name_collision[False-full]": {
       "outcome": "skipped",
       "reason": "translator: IR"
@@ -2256,9 +2300,41 @@
       "outcome": "agree",
       "collects": 3
     },
+    "test_null_rejecting_string_filter_downgrades_left_join[predicate0-True]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_null_rejecting_string_filter_downgrades_left_join[predicate1-True]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_null_rejecting_string_filter_downgrades_left_join[predicate2-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Contains"
+    },
+    "test_null_rejecting_string_filter_downgrades_left_join[predicate3-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Contains"
+    },
+    "test_null_rejecting_string_filter_downgrades_left_join[predicate4-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function LenBytes"
+    },
+    "test_null_rejecting_string_filter_downgrades_left_join[predicate5-True]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_null_rejecting_string_filter_downgrades_left_join[predicate6-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Slice"
+    },
+    "test_null_rejecting_string_filter_downgrades_left_join[predicate7-False]": {
+      "outcome": "agree",
+      "collects": 2
+    },
     "test_redundant_join_key_filter_does_not_filter_anti_join_21710": {
       "outcome": "agree",
-      "collects": 3
+      "collects": 2
     },
     "test_redundant_join_key_filter_does_not_filter_preserved_side_21710[full]": {
       "outcome": "skipped",
@@ -2312,6 +2388,14 @@
       "outcome": "skipped",
       "reason": "translator: IR"
     },
+    "test_right_join_filter_rewrite_suffix_collision[in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Right"
+    },
+    "test_right_join_filter_rewrite_suffix_collision[streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Join Right"
+    },
     "test_right_join_schema_maintained_22516": {
       "outcome": "agree",
       "collects": 3
@@ -2350,7 +2434,7 @@
     },
     "test_semi_join_projection_pushdown_6455": {
       "outcome": "agree",
-      "collects": 2
+      "collects": 1
     },
     "test_sorted_merge_joins[False]": {
       "outcome": "refused",

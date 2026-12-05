@@ -1,0 +1,20 @@
+{
+  "id": "F357",
+  "date": "2026-12-05",
+  "decided_by": "fable",
+  "scope": "architecture",
+  "status": "in-force",
+  "summary": "For #2987, no entry is made Lean-exact for its own sake and bases are the lever: the no-list basis over the approximate table is carried over where the per-option census shows `list_null_order` holding plans on branch (ii), as one general lemma; any other basis is after 1.0.",
+  "issues": [
+    2987,
+    2539
+  ],
+  "amends": [
+    "F342"
+  ],
+  "source": "fable-ruling-357-b6-bases-not-entries.md",
+  "note": "Decides F342's B6 by the census. No D-number.",
+  "amended_by": [
+    "F361"
+  ]
+}

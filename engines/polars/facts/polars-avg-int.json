@@ -1,7 +1,7 @@
 {
   "id": "polars-avg-int",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "`mean` and `median` of integers: `Float64`",
   "verdict": "a double: the `Float64` sum over the count",
   "area": "aggregates",

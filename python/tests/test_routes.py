@@ -336,7 +336,7 @@ def test_the_class_and_the_refusals_are_the_checker_s(con) -> None:
     r = _on_polars(report, cls="shim", evidence="tested", shims=[shim], facts=["polars-b"])
     assert (r.taken, r.cls, r.evidence, r.shims) == ("translated", "shim", "tested", ("b: CASE",))
     assert str(r).startswith("shim (") and str(r).endswith(
-        "; evidence tested at 2.1.0 (facts polars-b)"
+        "; evidence tested at 2.2.0 (facts polars-b)"
     )
     refused = {"code": "option_refused", "group": "", "option": "b", "facts": ["polars-b"]}
     r = _on_polars(report, cls="refused", problems=[refused])

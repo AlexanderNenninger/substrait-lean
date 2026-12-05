@@ -1,0 +1,52 @@
+{
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/functions/test_date_diff.py",
+  "license": "MIT",
+  "module": "functions__test_date_diff",
+  "summary": {
+    "agree": 0,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 0,
+    "unproved": 0,
+    "skipped": 9
+  },
+  "results": {
+    "test_date_diff_broadcast_and_group_by": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_date_diff_dates": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_date_diff_datetimes[ms]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_date_diff_datetimes[ns]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_date_diff_datetimes[us]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_date_diff_errors": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_date_diff_mixed_dtypes": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_date_diff_time_zones": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_date_diff_times": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    }
+  }
+}

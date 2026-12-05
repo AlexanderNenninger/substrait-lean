@@ -807,9 +807,8 @@ def test_aggregates_group_by_computed_keys():
 )
 def test_variance_of_a_nan_through_the_written_plan(xs):
     """A group whose values hold a NaN: the population variance and deviation
-    are NaN, as `varOf` gives. Polars's streaming `group_by` over a one-row
-    frame gives 0.0 (polars-var-pop-one-nan); `_polars_shims.nan_through`
-    returns NaN, and a sample of one stays NULL."""
+    are NaN, as `varOf` gives, from Polars's own `var` and `std`
+    (polars-var-pop-one-nan-2), and a sample of one stays NULL."""
     con = connect()
     t = pa.table({"g": pa.array([1] * len(xs), pa.int64()), "x": pa.array(xs, pa.float64())})
     put_table(con, "t", t)

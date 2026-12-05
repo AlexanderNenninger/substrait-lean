@@ -460,7 +460,7 @@ theorem Lowering.polars_no_fmod {r r' : Rel} (hr : Lowering.polars.lowerRel? r =
 /-- **Polars's lowering calls no `str.find`** (ruling 290, P1): `strpos` is the split's
 template (`Polars.strposTemplate`) and no template calls Polars's own, so no
 expression of a plan it lowers does. The profile's `strpos` is the reference's at
-every input (`polars-strpos`), and no run reaches Polars's. -/
+every input (`polars-strpos-2`), and no run reaches Polars's. -/
 theorem Lowering.polars_no_strpos {r r' : Rel} (hr : Lowering.polars.lowerRel? r = .ok r') :
     ∀ e ∈ r'.mappedExprs, Functions.Ctor.bin .strpos ∉ e.ctors := fun e' he' => by
   obtain ⟨e, t, ht, rfl⟩ := Lowering.mem_lowerRel? hr he'

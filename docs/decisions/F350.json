@@ -15,5 +15,8 @@
   "superseded_by": [
     "F351"
   ],
-  "note": "Withdrawn by F351: the written plan does not carry a window measure's filter (writeWindow), so there is no mask for the rendering to read."
+  "note": "Withdrawn by F351: the written plan does not carry a window measure's filter (writeWindow), so there is no mask for the rendering to read. Its finding that the dead measure's pruning moves the shared layout (V4) still stands (F356).",
+  "amended_by": [
+    "F356"
+  ]
 }

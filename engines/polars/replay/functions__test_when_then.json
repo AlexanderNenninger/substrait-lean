@@ -1,15 +1,15 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/functions/test_when_then.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/functions/test_when_then.py",
   "license": "MIT",
   "module": "functions__test_when_then",
   "summary": {
     "agree": 175,
     "disagree": 0,
     "unattributed": 0,
-    "refused": 127,
-    "unproved": 2,
-    "skipped": 414
+    "refused": 135,
+    "unproved": 4,
+    "skipped": 434
   },
   "results": {
     "test_chained_when_no_subclass_17142": {
@@ -26,7 +26,7 @@
     },
     "test_list_zip_with_logical_type": {
       "outcome": "agree",
-      "collects": 4
+      "collects": 2
     },
     "test_nested_when_then_and_wildcard_expansion_6284": {
       "outcome": "skipped",
@@ -38,7 +38,7 @@
     },
     "test_predicate_broadcast": {
       "outcome": "skipped",
-      "reason": "translator: SignatureValidationError: Aggregate(<ibis.expr.operations.relations.DatabaseTable object at 0x74334c75fd10>, {…: <ibis.expr.operations.relations.Fie"
+      "reason": "translator: SignatureValidationError: Aggregate(<ibis.expr.operations.relations.DatabaseTable object at 0x79e0d4171a30>, {…: <ibis.expr.operations.relations.Fie"
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr0-mask_expr0]": {
       "outcome": "agree",
@@ -62,17 +62,17 @@
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr0-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr0-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr0-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr1-mask_expr0]": {
@@ -97,57 +97,57 @@
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr1-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr1-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr1-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr2-mask_expr0]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr2-mask_expr1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr2-mask_expr2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr2-mask_expr3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr2-mask_expr4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr2-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr2-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr2-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr0-mask_expr0]": {
@@ -172,17 +172,17 @@
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr0-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr0-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr0-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr1-mask_expr0]": {
@@ -207,177 +207,177 @@
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr1-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr1-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr1-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr2-mask_expr0]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr2-mask_expr1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr2-mask_expr2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr2-mask_expr3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr2-mask_expr4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr2-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr2-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr2-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr0-mask_expr0]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr0-mask_expr1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr0-mask_expr2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr0-mask_expr3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr0-mask_expr4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr0-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr0-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr0-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr1-mask_expr0]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr1-mask_expr1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr1-mask_expr2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr1-mask_expr3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr1-mask_expr4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr1-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr1-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr1-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr2-mask_expr0]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr2-mask_expr1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr2-mask_expr2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr2-mask_expr3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr2-mask_expr4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr2-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr2-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr2-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr0-mask_expr0]": {
@@ -402,17 +402,17 @@
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr0-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr0-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr0-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr1-mask_expr0]": {
@@ -437,57 +437,57 @@
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr1-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr1-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr1-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr2-mask_expr0]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr2-mask_expr1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr2-mask_expr2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr2-mask_expr3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr2-mask_expr4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr2-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr2-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr2-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr0-mask_expr0]": {
@@ -512,17 +512,17 @@
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr0-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr0-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr0-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr1-mask_expr0]": {
@@ -547,177 +547,177 @@
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr1-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr1-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr1-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr2-mask_expr0]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr2-mask_expr1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr2-mask_expr2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr2-mask_expr3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr2-mask_expr4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr2-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr2-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr2-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr0-mask_expr0]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr0-mask_expr1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr0-mask_expr2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr0-mask_expr3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr0-mask_expr4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr0-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr0-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr0-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr1-mask_expr0]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr1-mask_expr1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr1-mask_expr2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr1-mask_expr3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr1-mask_expr4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr1-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr1-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr1-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr2-mask_expr0]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr2-mask_expr1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr2-mask_expr2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr2-mask_expr3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr2-mask_expr4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr2-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr2-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr2-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 7
     },
     "test_struct_when_then_broadcasting_combinations_19122[values0]": {
@@ -1228,6 +1228,18 @@
       "outcome": "agree",
       "collects": 4
     },
+    "test_when_then_elementwise_udf_gets_no_made_up_nulls_29005[1]": {
+      "outcome": "skipped",
+      "reason": "translator: no JSON plan"
+    },
+    "test_when_then_elementwise_udf_gets_no_made_up_nulls_29005[2]": {
+      "outcome": "skipped",
+      "reason": "translator: no JSON plan"
+    },
+    "test_when_then_elementwise_udf_gets_no_made_up_nulls_29005[7]": {
+      "outcome": "skipped",
+      "reason": "translator: no JSON plan"
+    },
     "test_when_then_else_struct_18961": {
       "outcome": "skipped",
       "reason": "translator: Agg First"
@@ -1235,6 +1247,56 @@
     "test_when_then_empty_list_5547": {
       "outcome": "skipped",
       "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_when_then_filtered_cse_column_height_mismatch[a0]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_when_then_filtered_cse_column_height_mismatch[a1]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_when_then_filtered_cse_column_height_mismatch[a2]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_when_then_filtered_cse_column_on_empty_frame[predicate0-None-expected0]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_when_then_filtered_cse_column_on_empty_frame[predicate1-None-expected1]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_when_then_filtered_cse_column_on_empty_frame[predicate2-7-expected2]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_when_then_filtered_list_item_struct_30252[in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Eval"
+    },
+    "test_when_then_filtered_list_item_struct_30252[streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Eval"
+    },
+    "test_when_then_filters_multichunk_struct_29799[in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Function AsStruct"
+    },
+    "test_when_then_filters_multichunk_struct_29799[streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Function AsStruct"
+    },
+    "test_when_then_guards_fallible_arm_on_dense_condition[in-memory]": {
+      "outcome": "unproved",
+      "reason": "VARCHAR_BIGINT(s)",
+      "collects": 1
+    },
+    "test_when_then_guards_fallible_arm_on_dense_condition[streaming]": {
+      "outcome": "unproved",
+      "reason": "VARCHAR_BIGINT(s)",
+      "collects": 1
     },
     "test_when_then_implicit_none": {
       "outcome": "agree",
@@ -1248,14 +1310,6 @@
       "outcome": "skipped",
       "reason": "collects nothing"
     },
-    "test_when_then_masks_multichunk_struct_29799[in-memory]": {
-      "outcome": "skipped",
-      "reason": "translator: Function AsStruct"
-    },
-    "test_when_then_masks_multichunk_struct_29799[streaming]": {
-      "outcome": "skipped",
-      "reason": "translator: Function AsStruct"
-    },
     "test_when_then_nested_non_unit_literal_predicate_agg_broadcast_12242": {
       "outcome": "agree",
       "collects": 2
@@ -1263,6 +1317,14 @@
     "test_when_then_nested_null_28941": {
       "outcome": "agree",
       "collects": 1
+    },
+    "test_when_then_nested_strict_enum_cast_30663[in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Cast to {…: {…: {…: [N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N"
+    },
+    "test_when_then_nested_strict_enum_cast_30663[streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Cast to {…: {…: {…: [N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N"
     },
     "test_when_then_non_unit_literal_predicate_agg_broadcast_12382": {
       "outcome": "skipped",
@@ -1330,17 +1392,17 @@
     },
     "test_when_then_parametric[broadcast0-IntArray-100]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/Alexan",
+      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 8
     },
     "test_when_then_parametric[broadcast0-IntArray-10]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/Alexan",
+      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 8
     },
     "test_when_then_parametric[broadcast0-IntArray-1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/Alexan",
+      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 8
     },
     "test_when_then_parametric[broadcast0-IntArray-500]": {
@@ -1381,17 +1443,17 @@
     },
     "test_when_then_parametric[broadcast0-StrArray-100]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(String, shape=(N,)), the plan expects List(String); run it with engine=… (see #2540, https://github.com/Alex",
+      "construct": "run: polars_input_0 column N: column has type Array(String, shape=(N,)), the plan expects List(String); run it with engine=… (see #2540, ",
       "collects": 8
     },
     "test_when_then_parametric[broadcast0-StrArray-10]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(String, shape=(N,)), the plan expects List(String); run it with engine=… (see #2540, https://github.com/Alex",
+      "construct": "run: polars_input_0 column N: column has type Array(String, shape=(N,)), the plan expects List(String); run it with engine=… (see #2540, ",
       "collects": 8
     },
     "test_when_then_parametric[broadcast0-StrArray-1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(String, shape=(N,)), the plan expects List(String); run it with engine=… (see #2540, https://github.com/Alex",
+      "construct": "run: polars_input_0 column N: column has type Array(String, shape=(N,)), the plan expects List(String); run it with engine=… (see #2540, ",
       "collects": 8
     },
     "test_when_then_parametric[broadcast0-StrArray-500]": {
@@ -1416,17 +1478,17 @@
     },
     "test_when_then_parametric[broadcast0-Struct-100]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32, …: String}), the plan expects Struct({…: Int64, …: String}); run it with engine=… (see #2540, ht",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32, …: String}), the plan expects Struct({…: Int64, …: String}); run it with engine=… (see #2540, ",
       "collects": 8
     },
     "test_when_then_parametric[broadcast0-Struct-10]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32, …: String}), the plan expects Struct({…: Int64, …: String}); run it with engine=… (see #2540, ht",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32, …: String}), the plan expects Struct({…: Int64, …: String}); run it with engine=… (see #2540, ",
       "collects": 8
     },
     "test_when_then_parametric[broadcast0-Struct-1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32, …: String}), the plan expects Struct({…: Int64, …: String}); run it with engine=… (see #2540, ht",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32, …: String}), the plan expects Struct({…: Int64, …: String}); run it with engine=… (see #2540, ",
       "collects": 8
     },
     "test_when_then_parametric[broadcast0-Struct-500]": {
@@ -2965,19 +3027,19 @@
       "outcome": "skipped",
       "reason": "collects nothing"
     },
-    "test_when_then_scalar_condition_masks_unselected_branch[in-memory]": {
-      "outcome": "refused",
-      "construct": "run: refused on polars: the black box varchar_bigint is not yet supported on polars; run it with engine=… (see #2540, https://github.com/AlexanderNenninger/subs",
-      "collects": 1
-    },
-    "test_when_then_scalar_condition_masks_unselected_branch[streaming]": {
-      "outcome": "refused",
-      "construct": "run: refused on polars: the black box varchar_bigint is not yet supported on polars; run it with engine=… (see #2540, https://github.com/AlexanderNenninger/subs",
-      "collects": 1
-    },
     "test_when_then_scalar_condition_on_empty_frame_with_cse": {
       "outcome": "skipped",
       "reason": "translator: Function CumSum"
+    },
+    "test_when_then_scalar_condition_skips_unselected_branch[in-memory]": {
+      "outcome": "refused",
+      "construct": "run: refused on polars: the black box varchar_bigint is not yet supported on polars; run it with engine=… (see #2540, ",
+      "collects": 1
+    },
+    "test_when_then_scalar_condition_skips_unselected_branch[streaming]": {
+      "outcome": "refused",
+      "construct": "run: refused on polars: the black box varchar_bigint is not yet supported on polars; run it with engine=… (see #2540, ",
+      "collects": 1
     },
     "test_when_then_scalar_condition_with_cse_scalar_branch[0]": {
       "outcome": "unproved",
@@ -2997,9 +3059,73 @@
       "outcome": "agree",
       "collects": 3
     },
+    "test_when_then_strict_cast_after_fill_null_30663[1-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
+    },
+    "test_when_then_strict_cast_after_fill_null_30663[1-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
+    },
+    "test_when_then_strict_cast_after_fill_null_30663[2-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
+    },
+    "test_when_then_strict_cast_after_fill_null_30663[2-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
+    },
+    "test_when_then_strict_cast_after_fill_null_30663[7-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
+    },
+    "test_when_then_strict_cast_after_fill_null_30663[7-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
+    },
+    "test_when_then_strict_cast_after_fill_null_30663[8-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
+    },
+    "test_when_then_strict_cast_after_fill_null_30663[8-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
+    },
     "test_when_then_string_literal_categorical_join_29816": {
       "outcome": "skipped",
       "reason": "translator: IR"
+    },
+    "test_when_then_struct_field_and_column_in_with_fields[1-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: StructEval"
+    },
+    "test_when_then_struct_field_and_column_in_with_fields[1-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: StructEval"
+    },
+    "test_when_then_struct_field_and_column_in_with_fields[2-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: StructEval"
+    },
+    "test_when_then_struct_field_and_column_in_with_fields[2-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: StructEval"
+    },
+    "test_when_then_struct_field_and_column_in_with_fields[5-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: StructEval"
+    },
+    "test_when_then_struct_field_and_column_in_with_fields[5-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: StructEval"
     },
     "test_when_then_supertype_15975": {
       "outcome": "skipped",
@@ -3008,6 +3134,10 @@
     "test_when_then_supertype_15975_comment": {
       "outcome": "agree",
       "collects": 1
+    },
+    "test_when_then_supertype_dyn_int_unsigned_30674": {
+      "outcome": "skipped",
+      "reason": "translator: a select of aggregates and columns (a broadcast)"
     },
     "test_when_then_to_decimal_18375": {
       "outcome": "skipped",

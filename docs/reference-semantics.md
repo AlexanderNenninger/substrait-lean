@@ -707,7 +707,7 @@ the first column are the names the tables below use.
 | `null_handling` (`concat`) | `IGNORE_NULLS`, `ACCEPT_NULLS` | the two | `ACCEPT_NULLS`; the other refused | `ACCEPT_NULLS` for `\|\|`; `concat` skips NULLs ([null-concat](../engines/duckdb/facts/duckdb-null-concat.json)) |
 | `date_range` (sverify's: date arithmetic past 0001-01-01 … 9999-12-31) | raise, compute | no limit | raise | wider dates, to 5881580 AD; the written plan guards ([date-range](../engines/duckdb/facts/duckdb-date-range.json)) |
 | `time_interval_months` (sverify's: `TIME ± INTERVAL` with months) | drop the months, raise | not specified | refused | drops them ([time-plus-interval](../engines/duckdb/facts/duckdb-time-plus-interval.json)) |
-| `string_positions` (sverify's: what a string position counts) | characters from 1, characters from 0, bytes from 0 | characters from 1 | characters from 1 | characters from 1 (no fact); Polars's `substring` counts characters from 0 and `strpos` bytes from 0 ([polars-substring](../engines/polars/facts/polars-substring.json), [polars-strpos](../engines/polars/facts/polars-strpos.json)) |
+| `string_positions` (sverify's: what a string position counts) | characters from 1, characters from 0 | characters from 1 | characters from 1 | characters from 1 (no fact); Polars's `substring` and `strpos` count characters from 0 ([polars-substring](../engines/polars/facts/polars-substring.json), [polars-strpos-2](../engines/polars/facts/polars-strpos-2.json)) |
 | `list_null_order` (sverify's: a NULL element deciding `<` of lists) | `NULL`, `GREATEST`, `LEAST` | `lt` of lists not defined | `NULL` in `<`, `GREATEST` in `ORDER BY` | `GREATEST` in both; shimmed ([R11](../engines/duckdb/facts/duckdb-R11.json)) |
 
 ### Aggregates, windows and relations

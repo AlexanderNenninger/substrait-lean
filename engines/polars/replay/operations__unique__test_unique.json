@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/unique/test_unique.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/unique/test_unique.py",
   "license": "MIT",
   "module": "operations__unique__test_unique",
   "summary": {
@@ -95,7 +95,7 @@
     "test_unique_column_subset_25233": {
       "outcome": "unproved",
       "reason": "overflow",
-      "collects": 5
+      "collects": 3
     },
     "test_unique_empty": {
       "outcome": "skipped",

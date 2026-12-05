@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_join_asof.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/test_join_asof.py",
   "license": "MIT",
   "module": "operations__test_join_asof",
   "summary": {
@@ -9,12 +9,12 @@
     "unattributed": 0,
     "refused": 1,
     "unproved": 0,
-    "skipped": 201
+    "skipped": 203
   },
   "results": {
     "test_asof_join_by_logical_types": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_asof_join_by_schema": {
       "outcome": "skipped",
@@ -90,7 +90,7 @@
     },
     "test_join_asof_by_argument_parsing": {
       "outcome": "agree",
-      "collects": 6
+      "collects": 3
     },
     "test_join_asof_by_null_right_keys_in_group[backward-in-memory]": {
       "outcome": "skipped",
@@ -116,6 +116,14 @@
       "outcome": "refused",
       "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
       "collects": 3
+    },
+    "test_join_asof_categorical_key_lexical_order_30540[None]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
+    },
+    "test_join_asof_categorical_key_lexical_order_30540[g]": {
+      "outcome": "skipped",
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_floats": {
       "outcome": "skipped",
@@ -215,11 +223,11 @@
     },
     "test_join_asof_key_filter_pushdown_calendar_range[Date-value0-2147463648-backward]": {
       "outcome": "agree",
-      "collects": 5
+      "collects": 4
     },
     "test_join_asof_key_filter_pushdown_calendar_range[Date-value0-2147463648-forward]": {
       "outcome": "agree",
-      "collects": 5
+      "collects": 4
     },
     "test_join_asof_key_filter_pushdown_calendar_range[dtype1-value1-4611686018427387904-backward]": {
       "outcome": "skipped",
@@ -267,7 +275,7 @@
     },
     "test_join_asof_key_filter_pushdown_dtypes[dtype5-left_t5-right_t5-2ms-predicate5-FILTER col(\"t\") >= 3ms]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_join_asof_key_filter_pushdown_hive_pruning": {
       "outcome": "skipped",
@@ -767,11 +775,11 @@
     },
     "test_join_asof_on_cast_expr_24999[None]": {
       "outcome": "agree",
-      "collects": 4
+      "collects": 2
     },
     "test_join_asof_on_cast_expr_24999[one]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_planner_schema_24000": {
       "outcome": "skipped",
@@ -843,7 +851,7 @@
     },
     "test_join_asof_tolerance_forward": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: MapFunction Hint"
     },
     "test_join_asof_tolerance_normalized[Int16--1.7-expected4-in-memory]": {
       "outcome": "skipped",

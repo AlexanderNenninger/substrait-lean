@@ -1,24 +1,24 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/namespaces/temporal/test_datetime.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/namespaces/temporal/test_datetime.py",
   "license": "MIT",
   "module": "operations__namespaces__temporal__test_datetime",
   "summary": {
     "agree": 1,
     "disagree": 0,
     "unattributed": 0,
-    "refused": 1,
+    "refused": 2,
     "unproved": 0,
-    "skipped": 339
+    "skipped": 349
   },
   "results": {
     "test_agg_mean_expr": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Unsupported: column time: times in nanoseconds (time64[ns]) are not supported; cast them to microseconds (time64[us])"
     },
     "test_agg_median_expr": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Unsupported: column time: times in nanoseconds (time64[ns]) are not supported; cast them to microseconds (time64[us])"
     },
     "test_base_utc_offset[ms]": {
       "outcome": "skipped",
@@ -38,11 +38,15 @@
     },
     "test_base_utc_offset_lazy_schema": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_cast_time_unit_overflow_22878": {
       "outcome": "skipped",
       "reason": "raises"
+    },
+    "test_cast_time_unit_rounding": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
     },
     "test_cast_time_units[microseconds]": {
       "outcome": "skipped",
@@ -100,13 +104,33 @@
       "outcome": "skipped",
       "reason": "translator: Agg Median"
     },
-    "test_date_time_combine[None-None]": {
+    "test_date_parts_match_python[None]": {
       "outcome": "skipped",
       "reason": "translator: Function TemporalExpr"
     },
+    "test_date_parts_match_python[ms]": {
+      "outcome": "skipped",
+      "reason": "inputs: a plan over 256 KB"
+    },
+    "test_date_parts_match_python[ns]": {
+      "outcome": "skipped",
+      "reason": "inputs: a plan over 256 KB"
+    },
+    "test_date_parts_match_python[us]": {
+      "outcome": "skipped",
+      "reason": "inputs: a plan over 256 KB"
+    },
+    "test_date_parts_out_of_range": {
+      "outcome": "skipped",
+      "reason": "translator: Unsupported:  holds dates outside N–N (N, e.g. <value out of range: -N>); the reference's calendar covers N–N. Filter them, or read the column as te"
+    },
+    "test_date_time_combine[None-None]": {
+      "outcome": "skipped",
+      "reason": "translator: Unsupported: column tm: times in nanoseconds (time64[ns]) are not supported; cast them to microseconds (time64[us])"
+    },
     "test_date_time_combine[tzinfo1-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Unsupported: column tm: times in nanoseconds (time64[ns]) are not supported; cast them to microseconds (time64[us])"
     },
     "test_datetime_mean_with_tu[ms-None_dt]": {
       "outcome": "skipped",
@@ -114,7 +138,7 @@
     },
     "test_datetime_mean_with_tu[ms-spread_skewed_dt]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_datetime_mean_with_tu[ns-None_dt]": {
       "outcome": "skipped",
@@ -122,7 +146,7 @@
     },
     "test_datetime_mean_with_tu[ns-spread_skewed_dt]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_datetime_mean_with_tu[us-None_dt]": {
       "outcome": "skipped",
@@ -130,7 +154,7 @@
     },
     "test_datetime_mean_with_tu[us-spread_skewed_dt]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_datetime_median_with_tu[ms-None_dt]": {
       "outcome": "skipped",
@@ -138,7 +162,7 @@
     },
     "test_datetime_median_with_tu[ms-spread_skewed_dt]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_datetime_median_with_tu[ns-None_dt]": {
       "outcome": "skipped",
@@ -146,7 +170,7 @@
     },
     "test_datetime_median_with_tu[ns-spread_skewed_dt]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_datetime_median_with_tu[us-None_dt]": {
       "outcome": "skipped",
@@ -154,7 +178,7 @@
     },
     "test_datetime_median_with_tu[us-spread_skewed_dt]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_days_in_month[start_ymd0-end_ymd0-28-date-None-None]": {
       "outcome": "skipped",
@@ -286,7 +310,7 @@
     },
     "test_dst_offset_lazy_schema": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_dt_date_and_time[date-expected0-Asia/Kathmandu]": {
       "outcome": "skipped",
@@ -520,13 +544,17 @@
       "outcome": "skipped",
       "reason": "translator: Function TemporalExpr"
     },
+    "test_duration_extract_times_overflow_16057": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
     "test_duration_mean_with_tu[ms-None_dur]": {
       "outcome": "skipped",
       "reason": "collects nothing"
     },
     "test_duration_mean_with_tu[ms-spread_skewed_dur]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_duration_mean_with_tu[ns-None_dur]": {
       "outcome": "skipped",
@@ -534,7 +562,7 @@
     },
     "test_duration_mean_with_tu[ns-spread_skewed_dur]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_duration_mean_with_tu[us-None_dur]": {
       "outcome": "skipped",
@@ -542,7 +570,7 @@
     },
     "test_duration_mean_with_tu[us-spread_skewed_dur]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_duration_median_with_tu[ms-None_dur]": {
       "outcome": "skipped",
@@ -550,7 +578,7 @@
     },
     "test_duration_median_with_tu[ms-spread_skewed_dur]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_duration_median_with_tu[ns-None_dur]": {
       "outcome": "skipped",
@@ -558,7 +586,7 @@
     },
     "test_duration_median_with_tu[ns-spread_skewed_dur]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_duration_median_with_tu[us-None_dur]": {
       "outcome": "skipped",
@@ -566,15 +594,16 @@
     },
     "test_duration_median_with_tu[us-spread_skewed_dur]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_epoch_invalid": {
       "outcome": "skipped",
       "reason": "raises"
     },
     "test_epoch_matches_timestamp": {
-      "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: unsupported cast from Substrait.Kind.date to Substrait.Kind.int. Lean's model does not cover it y",
+      "collects": 7
     },
     "test_is_leap_year[date_range-date-kwargs6]": {
       "outcome": "skipped",
@@ -638,7 +667,7 @@
     },
     "test_literal_from_date[value0-dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_literal_from_date[value0-dtype2]": {
       "outcome": "skipped",
@@ -646,7 +675,7 @@
     },
     "test_literal_from_date[value0-dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_literal_from_date[value0-dtype4]": {
       "outcome": "skipped",
@@ -654,7 +683,7 @@
     },
     "test_literal_from_date[value0-dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_literal_from_date[value0-dtype6]": {
       "outcome": "skipped",
@@ -666,7 +695,7 @@
     },
     "test_literal_from_date[value1-dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_literal_from_date[value1-dtype2]": {
       "outcome": "skipped",
@@ -674,7 +703,7 @@
     },
     "test_literal_from_date[value1-dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_literal_from_date[value1-dtype4]": {
       "outcome": "skipped",
@@ -682,7 +711,7 @@
     },
     "test_literal_from_date[value1-dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_literal_from_date[value1-dtype6]": {
       "outcome": "skipped",
@@ -694,7 +723,7 @@
     },
     "test_literal_from_date[value2-dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_literal_from_date[value2-dtype2]": {
       "outcome": "skipped",
@@ -702,7 +731,7 @@
     },
     "test_literal_from_date[value2-dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_literal_from_date[value2-dtype4]": {
       "outcome": "skipped",
@@ -710,7 +739,7 @@
     },
     "test_literal_from_date[value2-dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_literal_from_date[value2-dtype6]": {
       "outcome": "skipped",
@@ -722,7 +751,7 @@
     },
     "test_literal_from_datetime[value0-dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_literal_from_datetime[value0-dtype2]": {
       "outcome": "skipped",
@@ -730,7 +759,7 @@
     },
     "test_literal_from_datetime[value0-dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_literal_from_datetime[value0-dtype4]": {
       "outcome": "skipped",
@@ -738,7 +767,7 @@
     },
     "test_literal_from_datetime[value0-dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_literal_from_datetime[value0-dtype6]": {
       "outcome": "skipped",
@@ -778,7 +807,7 @@
     },
     "test_literal_from_datetime[value2-dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_literal_from_datetime[value2-dtype2]": {
       "outcome": "skipped",
@@ -786,7 +815,7 @@
     },
     "test_literal_from_datetime[value2-dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_literal_from_datetime[value2-dtype4]": {
       "outcome": "skipped",
@@ -794,7 +823,7 @@
     },
     "test_literal_from_datetime[value2-dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_literal_from_datetime[value2-dtype6]": {
       "outcome": "skipped",
@@ -834,7 +863,7 @@
     },
     "test_literal_from_datetime[value4-dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_literal_from_datetime[value4-dtype2]": {
       "outcome": "skipped",
@@ -842,7 +871,7 @@
     },
     "test_literal_from_datetime[value4-dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_literal_from_datetime[value4-dtype4]": {
       "outcome": "skipped",
@@ -850,7 +879,7 @@
     },
     "test_literal_from_datetime[value4-dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_literal_from_datetime[value4-dtype6]": {
       "outcome": "skipped",
@@ -1018,7 +1047,7 @@
     },
     "test_mean[single_datetime]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_mean[single_duration]": {
       "outcome": "skipped",
@@ -1034,7 +1063,7 @@
     },
     "test_mean[spread_even_datetime]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_mean[spread_even_duration]": {
       "outcome": "skipped",
@@ -1050,7 +1079,7 @@
     },
     "test_mean[spread_skewed_datetime]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_mean[spread_skewed_duration]": {
       "outcome": "skipped",
@@ -1074,7 +1103,7 @@
     },
     "test_median[single_datetime]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_median[single_dur]": {
       "outcome": "skipped",
@@ -1090,7 +1119,7 @@
     },
     "test_median[spread_even_datetime]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_median[spread_even_dur]": {
       "outcome": "skipped",
@@ -1106,7 +1135,7 @@
     },
     "test_median[spread_skewed_datetime]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_median[spread_skewed_dur]": {
       "outcome": "skipped",
@@ -1265,6 +1294,22 @@
       "reason": "translator: Function TemporalExpr"
     },
     "test_offset_by_truncate_sorted_flag": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_null_out_of_range_payload[base_utc_offset-ms]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_null_out_of_range_payload[base_utc_offset-us]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_null_out_of_range_payload[dst_offset-ms]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TemporalExpr"
+    },
+    "test_offset_null_out_of_range_payload[dst_offset-us]": {
       "outcome": "skipped",
       "reason": "translator: Function TemporalExpr"
     },

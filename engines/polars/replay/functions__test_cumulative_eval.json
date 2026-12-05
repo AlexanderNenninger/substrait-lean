@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/functions/test_cumulative_eval.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/functions/test_cumulative_eval.py",
   "license": "MIT",
   "module": "functions__test_cumulative_eval",
   "summary": {
@@ -9,9 +9,17 @@
     "unattributed": 0,
     "refused": 0,
     "unproved": 0,
-    "skipped": 6
+    "skipped": 15
   },
   "results": {
+    "test_cumulative_eval_columns[0]": {
+      "outcome": "skipped",
+      "reason": "translator: Eval"
+    },
+    "test_cumulative_eval_columns[2]": {
+      "outcome": "skipped",
+      "reason": "translator: Eval"
+    },
     "test_cumulative_eval_deny_non_scalar": {
       "outcome": "skipped",
       "reason": "raises"
@@ -27,6 +35,34 @@
     "test_cumulative_eval_length_preserving_streaming_25293": {
       "outcome": "skipped",
       "reason": "translator: no JSON plan"
+    },
+    "test_cumulative_eval_min_samples_zero_30625[1]": {
+      "outcome": "skipped",
+      "reason": "translator: Eval"
+    },
+    "test_cumulative_eval_min_samples_zero_30625[2]": {
+      "outcome": "skipped",
+      "reason": "translator: Eval"
+    },
+    "test_cumulative_eval_min_samples_zero_30625[3]": {
+      "outcome": "skipped",
+      "reason": "translator: Eval"
+    },
+    "test_cumulative_eval_min_samples_zero_30625[4]": {
+      "outcome": "skipped",
+      "reason": "translator: Eval"
+    },
+    "test_cumulative_eval_min_samples_zero_30625[5]": {
+      "outcome": "skipped",
+      "reason": "translator: Eval"
+    },
+    "test_cumulative_eval_min_samples_zero_group_by_30625": {
+      "outcome": "skipped",
+      "reason": "translator: Eval"
+    },
+    "test_cumulative_eval_nested_eval_columns": {
+      "outcome": "skipped",
+      "reason": "translator: Eval"
     },
     "test_cumulative_eval_samples": {
       "outcome": "skipped",

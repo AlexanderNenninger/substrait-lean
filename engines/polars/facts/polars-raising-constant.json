@@ -1,7 +1,7 @@
 {
   "id": "polars-raising-constant",
   "engine": "polars",
-  "engine_version": "2.1.0",
+  "engine_version": "2.2.0",
   "title": "A raising constant raises in any `when/then` branch, on any data, an empty frame included",
   "verdict": "agrees with the reference: a constant subexpression that raises raises the whole query",
   "area": "errors",

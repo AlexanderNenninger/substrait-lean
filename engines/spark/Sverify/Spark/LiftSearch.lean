@@ -1,6 +1,7 @@
 import Lean
 import Sverify.Spark.SQL
 import Sverify.Engines.LiftSearch
+import Sverify.Engines.SumGuard
 import Sverify.Spark.LiftCache
 
 /-!
@@ -23,6 +24,10 @@ Spark has no black boxes: the proofs read the reference's evaluator with
 namespace Substrait
 
 attribute [local instance] Boxes.Ambient.none
+
+/-- A value of Spark's `BIGINT` is `NULL` or an integer. -/
+theorem SparkType.has_bigint (v : Value) (h : SparkType.bigint.Has v) : v = .null ∨ ∃ i, v = .int i := by
+  cases v <;> simp_all [SparkType.Has]
 
 namespace SparkLiftSearch
 
@@ -82,6 +87,10 @@ abbrev SparkAggEntry (s : SparkSem) (g : SparkAgg) := sparkSurface.AggEntry (box
 /-- Spark's lift table (`LiftSurface.Table`). -/
 abbrev SparkLift (s : SparkSem) := sparkSurface.Table (boxes := inferInstance) s
 
+/-- A value of Spark's `DOUBLE` is one `SumGuard` sums (`SumGuard.Has`). -/
+theorem SparkType.has_double (v : Value) (h : SparkType.double.Has v) : SumGuard.Has v := by
+  cases v <;> simp_all [SparkType.Has, SumGuard.Has, SumGuard.Valid]
+
 namespace SparkLiftSearch
 
 open Lean Meta Elab Command Term
@@ -92,9 +101,7 @@ def parse (f : SparkFn) (j : Json) : Option Substrait.Expr := sparkSurface.parse
 deriving instance Lean.ToExpr for SparkType
 deriving instance Lean.ToExpr for SparkSem
 
-instance : ToExpr SparkAgg where
-  toExpr g := nomatch g
-  toTypeExpr := Lean.mkConst ``SparkAgg
+deriving instance Lean.ToExpr for SparkAgg
 
 unsafe def evalSparkSemImpl (e : Lean.Expr) : TermElabM SparkSem :=
   Meta.evalExpr SparkSem (Lean.mkConst ``SparkSem) e
@@ -103,6 +110,10 @@ unsafe def evalSparkSemImpl (e : Lean.Expr) : TermElabM SparkSem :=
 unsafe def evalSparkFnImpl (e : Lean.Expr) : TermElabM SparkFn :=
   Meta.evalExpr SparkFn (Lean.mkConst ``SparkFn) e
 @[implemented_by evalSparkFnImpl] opaque evalSparkFn (e : Lean.Expr) : TermElabM SparkFn
+
+unsafe def evalSparkAggImpl (e : Lean.Expr) : TermElabM SparkAgg :=
+  Meta.evalExpr SparkAgg (Lean.mkConst ``SparkAgg) e
+@[implemented_by evalSparkAggImpl] opaque evalSparkAgg (e : Lean.Expr) : TermElabM SparkAgg
 
 /-! ## Proving -/
 
@@ -168,16 +179,57 @@ check in parallel, each in a process of its own. -/
 def areaOf (c : Name) : String :=
   match c.componentsRev.head!.toString with
   | "elementary" => "Math"
-  | "castBigintDouble" => "Casts"
+  | "castBigintDouble" | "castDoubleBigint" => "Casts"
   | _ => "Arith"
 
 syntax (name := sparkLiftTemplateTac) "spark_lift_template " num " [" ident,* "]" : tactic
+syntax (name := sparkLiftAggTac) "spark_lift_agg" : tactic
+syntax (name := sparkLiftNoNanTac) "spark_lift_noNan" : tactic
 
 open Tactic in
 @[tactic sparkLiftTemplateTac] def evalSparkLiftTemplate : Tactic := fun stx => do
   Generated.proveOrAdmit do
     let extra ← stx[3].getSepArgs.mapM fun i => realizeGlobalConstNoOverloadWithInfo i
     evalTactic (← LiftGen.liftTac lemmas stx[1].isNatLit?.get! extra)
+
+/-- The proof tactic for an aggregate (DuckDB's `LiftSearch.aggTac` without its exact integer
+sum): `SUM` and `AVG` of doubles from the guarded measure and the extremes (`SumGuard`), or the
+measures computed on the group's rows. -/
+def aggTac : TermElabM Syntax :=
+  `(tactic| first
+    | (intro vs hvs
+       first
+       | exact SumGuard.agree .fsum (Or.inl rfl) vs fun v h => SparkType.has_double v (hvs v h)
+       | exact SumGuard.agree .avg (Or.inr rfl) vs fun v h => SparkType.has_double v (hvs v h)
+       | exact SumGuard.agree_plain .fsum (Or.inl rfl) vs
+       | exact SumGuard.agree_plain .avg (Or.inr rfl) vs)
+    | (intro vs hvs
+       simp only [List.map_cons, List.map_nil, Measure.eval, Measure.inputs, Measure.kept,
+         List.map_map, Function.comp_def, Substrait.Expr.eval, List.getD_cons_zero, List.map_id',
+         SparkAgg.eval, Bool.false_eq_true, ite_false]
+       simp only [Substrait.Expr.evalP, List.getD_cons_zero, List.getD_cons_succ, Outcome.ok_bind]
+       exact Outcome.agree_refl _))
+
+open Tactic in
+@[tactic sparkLiftAggTac] def evalSparkLiftAgg : Tactic := fun _ => do
+  Generated.proveOrAdmit do evalTactic (← aggTac)
+
+/-- No measure of an entry has a domain error under Spark's semantics: the guarded sum and the
+extremes by `SumGuard.noNan`; a sum of converted `BIGINT`s by `SumGuard.noNan_itof`; any other
+aggregate's measures are not sums of doubles. -/
+def noNanTac : TermElabM Syntax :=
+  `(tactic| (
+    intro _ vs hvs
+    first
+    | exact SumGuard.noNan_all .fsum (Or.inl rfl) vs fun v h => SparkType.has_double v (hvs v h)
+    | exact SumGuard.noNan_all .avg (Or.inr rfl) vs fun v h => SparkType.has_double v (hvs v h)
+    | exact SumGuard.noNan_itof .avg (Or.inr rfl) vs fun v h => SparkType.has_bigint v (hvs v h)
+    | exact SumGuard.noNan_itof .fsum (Or.inl rfl) vs fun v h => SparkType.has_bigint v (hvs v h)
+    | simp [List.all, AggFn.makesNan, AggFn.nanCase]))
+
+open Tactic in
+@[tactic sparkLiftNoNanTac] def evalSparkLiftNoNan : Tactic := fun _ => do
+  Generated.proveOrAdmit do evalTactic (← noNanTac)
 
 /-- Spark's surface, for the generator. -/
 def spec : LiftGen.Spec SparkFn SparkType SparkAgg SparkSem where
@@ -202,7 +254,7 @@ def spec : LiftGen.Spec SparkFn SparkType SparkAgg SparkSem where
   eqns := [``BinFn.apply, ``BinFn.issue, ``UnFn.apply, ``UnFn.issue, ``SparkFn.eval, ``sparkBin,
     ``sparkUn, ``nanCase]
   evalFn := evalSparkFn
-  evalAgg := fun _ => throwError "Spark's lift has no aggregates yet"
+  evalAgg := evalSparkAgg
   evalSem := evalSparkSem
   tyE := toExpr
   aggE := toExpr
@@ -213,15 +265,15 @@ def spec : LiftGen.Spec SparkFn SparkType SparkAgg SparkSem where
   fnSql := SparkFn.sql
   aggSql := SparkAgg.sql
   liftTac := LiftGen.liftTac lemmas
-  aggTac := `(tactic| fail "Spark's lift has no aggregates yet")
-  noNanTac := `(tactic| fail "Spark's lift has no aggregates yet")
+  aggTac := aggTac
+  noNanTac := noNanTac
   areaOf := areaOf
   generator := "engines/spark/Sverify/Spark/LiftSearch.lean"
   searchModule := "Sverify.Spark.LiftSearch"
   opens := "attribute [local instance] Substrait.Boxes.Ambient.none\n\n"
   templateTac := "spark_lift_template"
-  aggTacSrc := "fail"
-  noNanTacSrc := "fail"
+  aggTacSrc := "spark_lift_agg"
+  noNanTacSrc := "spark_lift_noNan"
 
 syntax (name := generateSparkLift) "generate_spark_lift " ident " : " term " using " "[" ident,* "]"
   " cache " ident (" writing " str)? : command

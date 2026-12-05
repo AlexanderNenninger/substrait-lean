@@ -1,0 +1,1012 @@
+{
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/expr/test_scalar_arguments.py",
+  "license": "MIT",
+  "module": "expr__test_scalar_arguments",
+  "summary": {
+    "agree": 0,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 0,
+    "unproved": 0,
+    "skipped": 249
+  },
+  "results": {
+    "test_get_index_must_be_scalar": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_missing_scalar_argument_raises": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[approx_quantile-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[approx_quantile-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[approx_quantile-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[arr.count_matches-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[arr.count_matches-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[arr.count_matches-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[bottom_k-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[bottom_k-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[bottom_k-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[bottom_k_by-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[bottom_k_by-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[bottom_k_by-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[date_range-start-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[date_range-start-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[date_range-start-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[diff-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[diff-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[diff-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[extend_constant-n-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[extend_constant-n-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[extend_constant-n-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[extend_constant-value-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[extend_constant-value-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[extend_constant-value-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[get-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[get-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[get-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[head-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[head-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[head-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[index_of-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[index_of-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[index_of-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[int_range-end-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[int_range-end-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[int_range-end-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[int_range-start-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[int_range-start-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[int_range-start-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[linear_space-num_samples-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[linear_space-num_samples-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[linear_space-num_samples-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[list.count_matches-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[list.count_matches-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[list.count_matches-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[pct_change-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[pct_change-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[pct_change-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[quantile-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[quantile-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[quantile-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[repeat-n-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[repeat-n-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[repeat-n-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[repeat-value-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[repeat-value-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[repeat-value-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[replace-old-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[replace-old-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[replace-old-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[replace_strict-new-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[replace_strict-new-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[replace_strict-new-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[sample-fraction-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[sample-fraction-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[sample-fraction-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[sample-n-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[sample-n-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[sample-n-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[shift-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[shift-fill_value-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[shift-fill_value-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[shift-fill_value-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[shift-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[shift-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[slice-length-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[slice-length-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[slice-length-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[slice-offset-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[slice-offset-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[slice-offset-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[str.contains_any-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[str.contains_any-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[str.contains_any-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[str.replace_many-patterns-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[str.replace_many-patterns-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[str.replace_many-patterns-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[str.replace_many-replace_with-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[str.replace_many-replace_with-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[str.replace_many-replace_with-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[tail-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[tail-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[tail-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[top_k-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[top_k-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[top_k-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[top_k_by-column]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[top_k_by-head]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_non_scalar_argument_raises_at_planning[top_k_by-series]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_replace_strict_with_column_default_is_not_scalar": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_with_lookup_lists_is_scalar": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_row_index_in_nested_list_eval": {
+      "outcome": "skipped",
+      "reason": "translator: Eval"
+    },
+    "test_scalar_argument[approx_quantile-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[approx_quantile-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[approx_quantile-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ApproxQuantile"
+    },
+    "test_scalar_argument[approx_quantile-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[arr.count_matches-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Cast to {…: {…: […, N]}}"
+    },
+    "test_scalar_argument[arr.count_matches-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Cast to {…: {…: […, N]}}"
+    },
+    "test_scalar_argument[arr.count_matches-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Cast to {…: {…: […, N]}}"
+    },
+    "test_scalar_argument[arr.count_matches-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Cast to {…: {…: […, N]}}"
+    },
+    "test_scalar_argument[bottom_k-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[bottom_k-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[bottom_k-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TopK"
+    },
+    "test_scalar_argument[bottom_k-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[bottom_k_by-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[bottom_k_by-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[bottom_k_by-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TopKBy"
+    },
+    "test_scalar_argument[bottom_k_by-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[date_range-start-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[date_range-start-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[date_range-start-python]": {
+      "outcome": "skipped",
+      "reason": "translator: a select of literals only: one row in Polars"
+    },
+    "test_scalar_argument[date_range-start-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[diff-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[diff-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[diff-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Diff"
+    },
+    "test_scalar_argument[diff-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[extend_constant-n-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[extend_constant-n-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[extend_constant-n-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ExtendConstant"
+    },
+    "test_scalar_argument[extend_constant-n-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[extend_constant-value-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[extend_constant-value-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[extend_constant-value-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ExtendConstant"
+    },
+    "test_scalar_argument[extend_constant-value-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[get-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_scalar_argument[get-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_scalar_argument[get-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_scalar_argument[get-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_scalar_argument[head-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_scalar_argument[head-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_scalar_argument[head-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_scalar_argument[head-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_scalar_argument[index_of-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[index_of-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[index_of-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IndexOf"
+    },
+    "test_scalar_argument[index_of-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[int_range-end-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[int_range-end-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[int_range-end-python]": {
+      "outcome": "skipped",
+      "reason": "translator: a select of literals only: one row in Polars"
+    },
+    "test_scalar_argument[int_range-end-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[int_range-start-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[int_range-start-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[int_range-start-python]": {
+      "outcome": "skipped",
+      "reason": "translator: a select of literals only: one row in Polars"
+    },
+    "test_scalar_argument[int_range-start-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[linear_space-num_samples-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[linear_space-num_samples-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[linear_space-num_samples-python]": {
+      "outcome": "skipped",
+      "reason": "translator: a select of literals only: one row in Polars"
+    },
+    "test_scalar_argument[linear_space-num_samples-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[list.count_matches-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[list.count_matches-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[list.count_matches-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ListExpr"
+    },
+    "test_scalar_argument[list.count_matches-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[pct_change-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[pct_change-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[pct_change-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Function PctChange"
+    },
+    "test_scalar_argument[pct_change-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[quantile-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[quantile-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[quantile-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Quantile"
+    },
+    "test_scalar_argument[quantile-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[repeat-n-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[repeat-n-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[repeat-n-python]": {
+      "outcome": "skipped",
+      "reason": "translator: a select of literals only: one row in Polars"
+    },
+    "test_scalar_argument[repeat-n-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[repeat-value-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[repeat-value-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[repeat-value-python]": {
+      "outcome": "skipped",
+      "reason": "translator: a select of literals only: one row in Polars"
+    },
+    "test_scalar_argument[repeat-value-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[replace-old-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[replace-old-implode]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_scalar_argument[replace-old-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[replace-old-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[replace_strict-new-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[replace_strict-new-implode]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_scalar_argument[replace_strict-new-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[replace_strict-new-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[sample-fraction-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[sample-fraction-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[sample-fraction-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Random"
+    },
+    "test_scalar_argument[sample-fraction-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[sample-n-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[sample-n-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[sample-n-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Random"
+    },
+    "test_scalar_argument[sample-n-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[shift-fill_value-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[shift-fill_value-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[shift-fill_value-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ShiftAndFill"
+    },
+    "test_scalar_argument[shift-fill_value-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[shift-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[shift-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[shift-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Shift"
+    },
+    "test_scalar_argument[shift-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[slice-length-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_scalar_argument[slice-length-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_scalar_argument[slice-length-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_scalar_argument[slice-length-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_scalar_argument[slice-offset-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_scalar_argument[slice-offset-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_scalar_argument[slice-offset-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_scalar_argument[slice-offset-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_scalar_argument[str.contains_any-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[str.contains_any-implode]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_scalar_argument[str.contains_any-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[str.contains_any-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_scalar_argument[str.contains_any-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[str.replace_many-patterns-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[str.replace_many-patterns-implode]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_scalar_argument[str.replace_many-patterns-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[str.replace_many-patterns-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_scalar_argument[str.replace_many-patterns-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[str.replace_many-replace_with-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_scalar_argument[str.replace_many-replace_with-implode]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_scalar_argument[str.replace_many-replace_with-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_scalar_argument[str.replace_many-replace_with-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_scalar_argument[str.replace_many-replace_with-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_scalar_argument[tail-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_scalar_argument[tail-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_scalar_argument[tail-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_scalar_argument[tail-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_scalar_argument[top_k-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[top_k-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[top_k-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TopK"
+    },
+    "test_scalar_argument[top_k-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[top_k_by-first]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_scalar_argument[top_k_by-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument[top_k_by-python]": {
+      "outcome": "skipped",
+      "reason": "translator: Function TopKBy"
+    },
+    "test_scalar_argument[top_k_by-series-item]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_scalar_argument_after_type_coercion": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_scalar_argument_from_field_of_scalar_struct": {
+      "outcome": "skipped",
+      "reason": "translator: StructEval"
+    },
+    "test_scalar_argument_in_unique_subset": {
+      "outcome": "skipped",
+      "reason": "translator: Distinct with a subset or a keep strategy"
+    },
+    "test_scalar_argument_per_group": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Function"
+    },
+    "test_search_sorted_field_of_struct[in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: StructEval"
+    },
+    "test_search_sorted_field_of_struct[streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: StructEval"
+    },
+    "test_search_sorted_per_group_schema[in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Function SearchSorted"
+    },
+    "test_search_sorted_per_group_schema[streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Function SearchSorted"
+    },
+    "test_search_sorted_with_one_key_is_scalar": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_series_method_with_series_argument": {
+      "outcome": "skipped",
+      "reason": "raises"
+    }
+  }
+}

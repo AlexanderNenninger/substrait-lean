@@ -416,16 +416,16 @@ def degenerateFacts : List (String × AggFn × List Value × Bool × Bool) :=
     -- `CORR` is NaN for one pair or a constant side, where the reference is NULL.
     ("duckdb-corr", .corr, [p 1 2], true, true),
     ("duckdb-corr", .corr, [p 1 2, p 1 3], true, true),
-    ("polars-corr", .corr, [p 1 2], true, true),
-    ("polars-corr", .corr, [p 1 2, p 1 3], true, true),
+    ("polars-corr-2", .corr, [p 1 2], true, true),
+    ("polars-corr-2", .corr, [p 1 2, p 1 3], true, true),
     ("polars-corr-degenerate-ungrouped", .corr, [p 1 2, p 1 3, p 1 5], true, true),
     -- `cov` of no pairs or one pair matches the reference.
     ("polars-corr-degenerate-ungrouped", .cov true, [], true, false),
     ("polars-corr-degenerate-ungrouped", .cov true, [p 1 2], true, false),
-    -- Streaming over a one-row input: 0 for one NaN or ±∞, NaN elsewhere.
-    ("polars-var-pop-one-nan", .var false false, [nan], true, true),
-    ("polars-var-pop-one-nan", .var false false, [inf], true, true),
-    ("polars-var-pop-one-nan", .var false false, [nan, d 1], false, false),
+    -- NaN for one NaN or ±∞, a one-row streaming input included, as in the reference.
+    ("polars-var-pop-one-nan-2", .var false false, [nan], true, false),
+    ("polars-var-pop-one-nan-2", .var false false, [inf], true, false),
+    ("polars-var-pop-one-nan-2", .var false false, [nan, d 1], false, false),
     -- A sample of one is NULL, as in the reference.
     ("polars-var-std", .var true false, [d 3], true, false),
     -- Spark: NaN for one NaN, NULL for one pair or a constant side, as in the reference.

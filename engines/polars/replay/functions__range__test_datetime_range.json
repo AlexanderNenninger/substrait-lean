@@ -1,15 +1,15 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/functions/range/test_datetime_range.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/functions/range/test_datetime_range.py",
   "license": "MIT",
   "module": "functions__range__test_datetime_range",
   "summary": {
     "agree": 0,
     "disagree": 0,
     "unattributed": 0,
-    "refused": 0,
+    "refused": 1,
     "unproved": 0,
-    "skipped": 38
+    "skipped": 37
   },
   "results": {
     "test_datetime_range": {
@@ -18,19 +18,19 @@
     },
     "test_datetime_range_end_of_month_5441[both-expected_values3]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_datetime_range_end_of_month_5441[left-expected_values1]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_datetime_range_end_of_month_5441[none-expected_values2]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_datetime_range_end_of_month_5441[right-expected_values0]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_datetime_range_expr_scalar[Date]": {
       "outcome": "skipped",
@@ -70,39 +70,40 @@
     },
     "test_datetime_range_invalid_time_unit": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_datetime_range_invalid_time_zone": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_datetime_range_lazy_time_zones": {
-      "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: timestamps with the time zone Asia/Kathmandu are not supported yet (#1725): a timestamp with a time zone can be read, compared with ",
+      "collects": 5
     },
     "test_datetime_range_output_ns_due_to_interval": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_datetime_range_precision[None-986759]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_datetime_range_precision[ms-986000]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_datetime_range_precision[ns-986759]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_datetime_range_precision[us-986759]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_datetime_range_specifying_ambiguous_11713": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_datetime_range_start_end_interval_forwards[Date]": {
       "outcome": "skipped",
@@ -150,19 +151,19 @@
     },
     "test_tzaware_datetime_range_crossing_dst_daily": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_tzaware_datetime_range_crossing_dst_hourly": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_tzaware_datetime_range_crossing_dst_monthly": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_tzaware_datetime_range_crossing_dst_weekly": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     }
   }
 }

@@ -1,7 +1,7 @@
 {
   "id": "polars-double-modulus",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "Double `%`: `x - y·floor(x / y)`",
   "verdict": "floor remainder; NaN for `x % 0` and for finite `x % ±inf`",
   "area": "doubles",

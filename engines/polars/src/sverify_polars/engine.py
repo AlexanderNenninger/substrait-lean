@@ -2523,14 +2523,14 @@ class Measure:
             ddof = 1 if self.fn.endswith("_samp") else 0
             agg = v.std(ddof=ddof) if self.fn.startswith("std") else v.var(ddof=ddof)
             # Aggregated once, and read: D30's clamp shim, at least 0 with NaN
-            # kept (`Stat.clamp_near`, `FloatMoments.lean`), and NaN for a
-            # group with a NaN (`nan_through`, polars-var-pop-one-nan).
-            bad, fin, nan = f"{name}_bad", f"{name}_fin", f"{name}_nan"
+            # kept (`Stat.clamp_near`, `FloatMoments.lean`). A group with a NaN
+            # is NaN natively, one-row streaming groups included
+            # (polars-var-pop-one-nan-2).
+            bad, fin = f"{name}_bad", f"{name}_fin"
             clamped = pl.when(r.is_nan()).then(r).otherwise(r.clip(lower_bound=0.0))
             return NativeAgg(
-                {name: agg, bad: v.is_infinite().any(), fin: v.is_finite().all(),
-                 nan: v.is_nan().any()},
-                shims.nan_through(clamped, pl.col(nan)),
+                {name: agg, bad: v.is_infinite().any(), fin: v.is_finite().all()},
+                clamped,
                 ((pl.col(bad), DomainError, f"{self.fn} of an infinity would make a NaN"),
                  # `agg_makes_infinite`, its two halves read after the aggregation.
                  (pl.col(fin) & r.is_infinite(), InfiniteAggregate,
@@ -2755,7 +2755,7 @@ class Windows:
         nonempty = w > 0
         if lo_b[0] == "unbounded":
             # A running fold over the partition from its first row. (Polars
-            # 2.1.0 streams no reverse running fold, so a frame that ends at
+            # 2.2.0 streams no reverse running fold, so a frame that ends at
             # the partition's last row takes blocks.)
             run = {"sum": x.cum_sum(), "min": x.cum_min(), "max": x.cum_max()}[op]
             if op != "sum":
@@ -3772,7 +3772,7 @@ def to_lazy(
 
 def collect_streaming(lf: pl.LazyFrame, **kwargs: Any) -> pl.DataFrame:
     """`lf.collect` on Polars's streaming engine, named explicitly: with
-    `engine="streaming"`, Polars 2.1.0 ignores `pl.Config.set_engine_affinity`,
+    `engine="streaming"`, Polars 2.2.0 ignores `pl.Config.set_engine_affinity`,
     `POLARS_ENGINE_AFFINITY`, `POLARS_FORCE_STREAMING` and
     `POLARS_AUTO_STREAMING` (`LazyFrame::collect_with_engine`). Operators the
     streaming engine lacks still run on the in-memory engine inside the
@@ -3797,7 +3797,7 @@ _OPTIMIZATIONS = pl.QueryOptFlags(predicate_pushdown=False, comm_subexpr_elim=Fa
 @dataclass(frozen=True)
 class Fallback:
     """An allowed node of a streaming plan that runs on the in-memory engine:
-    an operation Polars 2.1.0 cannot stream, or sverify does not yet."""
+    an operation Polars 2.2.0 cannot stream, or sverify does not yet."""
 
     name: str
     kind: str
@@ -3812,12 +3812,12 @@ class Fallback:
 #: (`tests/conftest.py` checks every plan the Polars tests run).
 ALLOWED_FALLBACKS: tuple[Fallback, ...] = (
     Fallback("ordered list", "in-memory-map", r"\.implode\(",
-             "an order-keeping list per group (`ARRAY_AGG`): Polars 2.1.0 has no streaming "
+             "an order-keeping list per group (`ARRAY_AGG`): Polars 2.2.0 has no streaming "
              "reduction for `implode` with `maintain_order` (`lower_group_by.rs`)",
              "polars-exec-streaming-fallback"),
     Fallback("RANGE frame bounds", "columnar-function", r"search_sorted\(",
              "a RANGE frame with offsets and no PARTITION BY: each row's bound is a "
-             "`search_sorted` over the whole sorted key, which Polars 2.1.0 runs on the "
+             "`search_sorted` over the whole sorted key, which Polars 2.2.0 runs on the "
              "in-memory engine unless it runs per partition (`over`)",
              "polars-exec-streaming-fallback"),
 )  # fmt: skip

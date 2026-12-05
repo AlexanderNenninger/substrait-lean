@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_replace.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/test_replace.py",
   "license": "MIT",
   "module": "operations__test_replace",
   "summary": {
@@ -9,7 +9,7 @@
     "unattributed": 0,
     "refused": 0,
     "unproved": 0,
-    "skipped": 28
+    "skipped": 38
   },
   "results": {
     "test_replace_cat_to_cat": {
@@ -92,6 +92,42 @@
       "outcome": "skipped",
       "reason": "raises"
     },
+    "test_replace_list_input_with_column_values": {
+      "outcome": "skipped",
+      "reason": "translator: Function Replace"
+    },
+    "test_replace_list_of_values_per_row_raises[values0-1]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_replace_list_of_values_per_row_raises[values0-3]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_replace_list_of_values_per_row_raises[values1-1]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_replace_list_of_values_per_row_raises[values1-3]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_replace_list_of_values_per_row_raises[values2-1]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_replace_list_of_values_per_row_raises[values2-3]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_replace_list_of_values_per_row_raises[values3-1]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_replace_list_of_values_per_row_raises[values3-3]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
     "test_replace_mapping_different_dtype_map_none": {
       "outcome": "skipped",
       "reason": "translator: Literal {…: {…: [N, N, N, N,"
@@ -139,6 +175,10 @@
     "test_replace_str_to_str_replace_all": {
       "outcome": "skipped",
       "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_replace_strict_list_input_infers_dtype_from_new": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
     }
   }
 }
