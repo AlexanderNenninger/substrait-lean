@@ -1,11 +1,11 @@
-import Sverify.DuckDB.SQL
 import Sverify.Analysis.Safety
 import Sverify.Engines.Lowering
+import Sverify.Engines.LiftLemmas
 
 /-!
-# DuckDB's `SUM` and `AVG` of doubles, from three measures (#341)
+# `SUM` and `AVG` of doubles, from three measures (#341)
 
-DuckDB's `sum` and `avg` of doubles give NaN for `+∞` and `-∞` together, a NaN
+The lifted `sum` and `avg` of doubles (DuckDB's and Spark's, `LiftGen`) give NaN for `+∞` and `-∞` together, a NaN
 among the values, and `±∞` for one kind of infinity. The reference's `SUM`
 agrees (`AggFn.apply .fsum`), but a `sum` measure over values that may hold
 both infinities makes a NaN, which the checker reports as a domain error
@@ -35,9 +35,17 @@ def SumGuard.below : Value → Bool
   | .float c => decide (canon c < posInf)
   | _ => false
 
-/-- A double of DuckDB's `DOUBLE`: what `DuckType.Has` says. -/
+/-- A double of a SQL `DOUBLE`: every finite double, `±∞`, `-0.0` and both NaNs
+(D31), by code. -/
 def SumGuard.Valid (c : Int) : Prop :=
   ((negInf ≤ c ∧ c ≤ posInf) ∨ c = nan) ∨ c = negZero ∨ c = negNan
+
+/-- A value of a SQL `DOUBLE` column: `NULL` or a double (`SumGuard.Valid`). A surface's
+`DOUBLE` (`DuckType.Has .double`, `SparkType.Has .double`) is this one. -/
+def SumGuard.Has : Value → Prop
+  | .null => True
+  | .float c => SumGuard.Valid c
+  | _ => False
 
 omit [Boxes.Ambient] in
 theorem SumGuard.canon_valid {c : Int} (h : SumGuard.Valid c) :
@@ -182,7 +190,7 @@ theorem SumGuard.apply_nonFinite (f : AggFn) (hf : f = .fsum ∨ f = .avg) (ws :
     rcases hf with rfl | rfl <;> simp [AggFn.apply, floatSumCR, floatAvgCR, hk]
 
 theorem SumGuard.agree (f : AggFn) (hf : f = .fsum ∨ f = .avg) (vs : List Value)
-    (hv : ∀ v ∈ vs, DuckType.double.Has v) :
+    (hv : ∀ v ∈ vs, SumGuard.Has v) :
     (SumGuard.finish.evalP Profile.reference
       [Measure.eval (vs.map ([·])) (SumGuard.meas f SumGuard.arg),
        Measure.eval (vs.map ([·])) (SumGuard.meas .max),
@@ -192,14 +200,14 @@ theorem SumGuard.agree (f : AggFn) (hf : f = .fsum ∨ f = .avg) (vs : List Valu
       g ≠ .collect ∧ (∀ b, g ≠ .pick b) ∧ (∀ s, g ≠ .concat s) ∧ g ≠ .mode := by
     intro g hg; rcases hg with rfl | rfl | rfl | rfl <;> simp
   have hvn : ∀ v ∈ vs, v = .null ∨ ∃ c, v = .float c := fun v hm => by
-    have := hv v hm; cases v <;> simp_all [DuckType.Has]
+    have := hv v hm; cases v <;> simp_all [SumGuard.Has]
   have hfn' := hfn f (by rcases hf with h | h <;> simp [h])
   rw [SumGuard.eval_guard f hfn' vs hvn, SumGuard.eval_plain .max (hfn _ (by simp)) vs,
     SumGuard.eval_plain .min (hfn _ (by simp)) vs]
   generalize hws : vs.filter (· != .null) = ws
   have hw : ∀ w ∈ ws, ∃ c, w = .float c ∧ SumGuard.Valid c := by
     intro w hmem; rw [← hws, List.mem_filter] at hmem; obtain ⟨hm, hne⟩ := hmem
-    have := hv w hm; cases w <;> simp_all [DuckType.Has, SumGuard.Valid]
+    have := hv w hm; cases w <;> simp_all [SumGuard.Has]
   by_cases hnil : ws = []
   · subst hnil
     rcases hf with rfl | rfl <;>
@@ -246,11 +254,11 @@ theorem SumGuard.inputs_meas_guard (fn : AggFn) (vs : List Value)
 /-- **No measure of the entry has a domain error** on any group (`AggFn.makesNan`): the guarded one
 has no `+∞` among its inputs, the others are not sums. Overflow to `±∞` is not a domain error. -/
 theorem SumGuard.noNan (f : AggFn) (hf : f = .fsum ∨ f = .avg) (vs : List Value)
-    (hv : ∀ v ∈ vs, DuckType.double.Has v) :
+    (hv : ∀ v ∈ vs, SumGuard.Has v) :
     ∀ m ∈ [SumGuard.meas f SumGuard.arg, SumGuard.meas .max, SumGuard.meas .min],
       m.fn.makesNan (m.inputs (vs.map ([·]))) = false := by
   have hvn : ∀ v ∈ vs, v = .null ∨ ∃ c, v = .float c := fun v hm => by
-    have := hv v hm; cases v <;> simp_all [DuckType.Has]
+    have := hv v hm; cases v <;> simp_all [SumGuard.Has]
   intro m hm
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
   rcases hm with rfl | rfl | rfl
@@ -261,11 +269,28 @@ theorem SumGuard.noNan (f : AggFn) (hf : f = .fsum ∨ f = .avg) (vs : List Valu
   · simp [SumGuard.meas, AggFn.makesNan, AggFn.nanCase]
 
 theorem SumGuard.noNan_all (f : AggFn) (hf : f = .fsum ∨ f = .avg) (vs : List Value)
-    (hv : ∀ v ∈ vs, DuckType.double.Has v) :
+    (hv : ∀ v ∈ vs, SumGuard.Has v) :
     [SumGuard.meas f SumGuard.arg, SumGuard.meas .max, SumGuard.meas .min].all
       (fun m => !m.fn.makesNan (m.inputs (vs.map ([·])))) = true := by
   simp only [List.all_eq_true, Bool.not_eq_true']
   exact SumGuard.noNan f hf vs hv
+
+/-- `SUM` and `AVG` of integers converted to doubles make no NaN: a converted integer is finite
+(`FloatCode.ofInt_ne_posInf`), so no input is `+∞`. -/
+theorem SumGuard.noNan_itof (f : AggFn) (hf : f = .fsum ∨ f = .avg) (vs : List Value)
+    (hv : ∀ v ∈ vs, v = .null ∨ ∃ i, v = .int i) :
+    [SumGuard.meas f (.un .itof (.field 0))].all
+      (fun m => !m.fn.makesNan (m.inputs (vs.map ([·])))) = true := by
+  have hc : Value.float posInf ∉ (SumGuard.meas f (.un .itof (.field 0))).inputs (vs.map ([·])) := by
+    intro h
+    simp only [SumGuard.meas, Measure.inputs, Measure.kept, Bool.false_eq_true, ↓reduceIte,
+      List.mem_filter, List.map_map, List.mem_map, Function.comp_def] at h
+    obtain ⟨⟨v, hv', he⟩, -⟩ := h
+    rcases hv v hv' with rfl | ⟨i, rfl⟩
+    · simp [Expr.eval, UnFn.apply] at he
+    · simp [Expr.eval, UnFn.apply, FloatCode.ofInt_ne_posInf i] at he
+  rcases hf with rfl | rfl <;>
+    (dsimp only [SumGuard.meas] at hc ⊢; simp [AggFn.makesNan, AggFn.nanCase, hc])
 
 /-- The reference's own entry: the plain measure, whose value is `AggFn.apply`. -/
 theorem SumGuard.agree_plain (f : AggFn) (hf : f = .fsum ∨ f = .avg) (vs : List Value) :

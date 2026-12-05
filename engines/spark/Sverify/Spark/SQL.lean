@@ -1,4 +1,5 @@
 import Sverify.Spark.Profile
+import Sverify.Spark.LoweringLemmas
 import Sverify.Engines.LiftLemmas
 
 /-!
@@ -11,10 +12,9 @@ Spark 4.3.0 computes for them under `SPARK_CONF` (ANSI on): the expression
 by Spark's profile and its facts (ruling 288 F1). Lifted Spark SQL means
 Spark's value (D54, D73).
 
-The first slice: the double arithmetic, `/` of `BIGINT`s, the elementary
-functions, `power` and `CAST(BIGINT AS DOUBLE)`. `CAST(DOUBLE AS BIGINT)`,
-`sign`, `greatest`, `least` and the aggregates wait for their facts or rulings
-(`866-C-spark-lean-lift-plan.md`); the lift refuses them under Spark.
+The double arithmetic, `/` of `BIGINT`s, the elementary functions, `power`, the
+casts between `BIGINT` and `DOUBLE`, and `sum` and `avg` of doubles and `avg` of
+`BIGINT`s (ruling 304). `sign`, `greatest` and `least` wait for their facts.
 -/
 
 namespace Substrait
@@ -72,11 +72,16 @@ inductive SparkFn where
   | power
   /-- `CAST(x AS DOUBLE)` of a `BIGINT`: the nearest double (spark-bigint-to-double). -/
   | castBigintDouble
+  /-- `CAST(x AS BIGINT)` of a `DOUBLE`: truncated, and raising outside `BIGINT`, NaN and
+  `±∞` (spark-cast-double-to-int). Spark saturates the double `2⁶³` to `2⁶³ - 1`, where the
+  reference raises (`Spark.ftoiExcepted`): the lifted cast gives a value only where Spark's
+  is the reference's (`SparkFn.castDoubleBigint_not_excepted`, ruling 304). -/
+  | castDoubleBigint
   deriving Repr, DecidableEq, Inhabited
 
 def SparkFn.all : List SparkFn :=
   [.divInt, .divDouble, .modDouble, .addDouble, .subDouble, .mulDouble] ++
-    FMath.all.map .elementary ++ [.power, .castBigintDouble]
+    FMath.all.map .elementary ++ [.power, .castBigintDouble, .castDoubleBigint]
 
 theorem SparkFn.mem_all (f : SparkFn) : f ∈ SparkFn.all := by
   cases f
@@ -93,14 +98,16 @@ def SparkFn.sql : SparkFn → String
   | .elementary f => s!"{f.name}(DOUBLE)"
   | .power => "power(DOUBLE, DOUBLE)"
   | .castBigintDouble => "CAST(BIGINT AS DOUBLE)"
+  | .castDoubleBigint => "CAST(DOUBLE AS BIGINT)"
 
 def SparkFn.args : SparkFn → List SparkType
   | .divInt => [.bigint, .bigint]
   | .divDouble | .modDouble | .addDouble | .subDouble | .mulDouble | .power => [.double, .double]
-  | .elementary _ => [.double]
+  | .elementary _ | .castDoubleBigint => [.double]
   | .castBigintDouble => [.bigint]
 
 def SparkFn.result : SparkFn → SparkType
+  | .castDoubleBigint => .bigint
   | _ => .double
 
 /-- Functions the model cannot state under the semantics, and why: none of
@@ -120,6 +127,7 @@ def SparkFn.meaning : SparkFn → Expr
   | .elementary f => .un (.fmath f) (.field 0)
   | .power => .bin .fpow (.field 0) (.field 1)
   | .castBigintDouble => .un .itof (.field 0)
+  | .castDoubleBigint => .un .ftoi (.field 0)
 
 variable [Boxes.Ambient]
 
@@ -128,20 +136,67 @@ profile. -/
 def SparkFn.eval (_ : SparkSem) (f : SparkFn) (xs : List Value) : Outcome :=
   f.meaning.evalP Profile.spark xs
 
+/-- **Ruling 304: the lifted `CAST(DOUBLE AS BIGINT)` gives a value only where Spark's
+is the reference's.** Where the cast gives a value under `Profile.spark`, its argument is
+not the double `2⁶³`, where Spark saturates (`Spark.ftoiExcepted`): there the reference's
+`ftoi` raises (`badCast`), so a plan whose cast runs without error never reaches it, and the
+preconditions inferred for it rule it out. -/
+theorem SparkFn.castDoubleBigint_not_excepted {v x : Value}
+    (h : SparkFn.eval .spark .castDoubleBigint [v] = .ok x) : Spark.ftoiExcepted v = false := by
+  cases v
+  case float c =>
+    cases hb : (FloatCode.canon c == Spark.code2_63)
+    · simp [Spark.ftoiExcepted, hb]
+    · have hc : FloatCode.canon c = Spark.code2_63 := beq_iff_eq.mp hb
+      simp only [SparkFn.eval, SparkFn.meaning, Expr.evalP, List.getD_cons_zero, Outcome.ok_bind,
+        Spark.spark_ftoi, Profile.reference, UnFn.issue, raiseIf, hc, Spark.toInt?_code2_63] at h
+      simp [inI64, between, FloatCode.minI64, FloatCode.maxI64, Issue.isError] at h
+  all_goals rfl
+
 /-! ## Aggregates
 
-None in this slice: Spark's `sum` and `avg` of doubles, and its `avg` of
-integers, sum in double in the order rows arrive (spark-avg-int,
-spark-avg-double), so they wait for a ruling on the set they give. -/
+Spark's `sum` and `avg` of doubles add in the order the rows reach a task, with partial sums
+merged plainly (spark-sum-double, spark-avg-double): an order of additions, which
+`sum_order` holds (D34, ruling 304), so they lift to the reference's `SUM` and `AVG`. Its
+`avg` of `BIGINT`s converts each value to a double and sums the doubles (spark-avg-int): the
+`avg` of `CAST(x AS DOUBLE)`, the conversion spark-bigint-to-double's. No entry carries a
+D52 mark. -/
 
-/-- A Spark aggregate at one signature: none yet. -/
+/-- A Spark aggregate at one signature. -/
 inductive SparkAgg where
+  /-- `sum(x)` of a `DOUBLE` (spark-sum-double). -/
+  | sumDouble
+  /-- `avg(x)` of a `DOUBLE` (spark-avg-double). -/
+  | avgDouble
+  /-- `avg(x)` of a `BIGINT`: a `DOUBLE`, the average of the values as doubles (spark-avg-int). -/
+  | avgBigint
+  deriving Repr, DecidableEq, Inhabited
 
-def SparkAgg.sql : SparkAgg → String := fun g => nomatch g
-def SparkAgg.arg : SparkAgg → SparkType := fun g => nomatch g
-def SparkAgg.result : SparkAgg → SparkType := fun g => nomatch g
-def SparkAgg.eval : SparkSem → SparkAgg → List Value → Value := fun _ g => nomatch g
-def SparkAgg.mark : SparkSem → SparkAgg → Option Nat := fun _ g => nomatch g
+def SparkAgg.all : List SparkAgg := [.sumDouble, .avgDouble, .avgBigint]
+
+def SparkAgg.sql : SparkAgg → String
+  | .sumDouble => "sum(DOUBLE)"
+  | .avgDouble => "avg(DOUBLE)"
+  | .avgBigint => "avg(BIGINT)"
+
+def SparkAgg.arg : SparkAgg → SparkType
+  | .sumDouble | .avgDouble => .double
+  | .avgBigint => .bigint
+
+def SparkAgg.result : SparkAgg → SparkType
+  | _ => .double
+
+/-- What the aggregate gives for its argument's values on a group's rows: the reference's
+`SUM` and `AVG` of the non-`NULL` values (of their conversions to doubles for `BIGINT`),
+`NULL` without values. -/
+def SparkAgg.eval : SparkSem → SparkAgg → List Value → Value
+  | _, .sumDouble, vs => AggFn.apply .fsum (vs.filter (· != .null))
+  | _, .avgDouble, vs => AggFn.apply .avg (vs.filter (· != .null))
+  | _, .avgBigint, vs => AggFn.apply .avg ((vs.map (UnFn.apply .itof)).filter (· != .null))
+
+/-- No Spark aggregate carries a D52 mark (ruling 304). -/
+def SparkAgg.mark : SparkSem → SparkAgg → Option Nat
+  | _, _ => none
 
 /-! ## What Spark's profile gives, for the lift's proofs
 

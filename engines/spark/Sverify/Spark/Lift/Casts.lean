@@ -33,7 +33,24 @@ abbrev Substrait.liftSpark.castBigintDouble : Substrait.SparkLiftEntry Substrait
   ⟨"{\"cast\":{\"failureBehavior\":\"FAILURE_BEHAVIOR_THROW_EXCEPTION\",\"input\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}},\"type\":{\"fp64\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}", Substrait.Expr.un Substrait.UnFn.itof (Substrait.Expr.field 0),
     Substrait.SparkLiftEntry.of₁ rfl Substrait.liftSpark.castBigintDouble_agree⟩
 
+set_option maxHeartbeats 800000 in
+theorem Substrait.liftSpark.castDoubleBigint_agree : ∀ (x : Substrait.Value),
+  Substrait.SparkType.Has Substrait.SparkType.double x →
+    Substrait.Outcome.Agree
+      (Substrait.Expr.evalP Substrait.Profile.reference [x]
+        (Substrait.Expr.un Substrait.UnFn.ftoi (Substrait.Expr.field 0)))
+      (Substrait.SparkFn.eval Substrait.SparkSem.spark Substrait.SparkFn.castDoubleBigint [x]) := by
+  lift_tac1
+
+abbrev Substrait.liftSpark.castDoubleBigint : Substrait.SparkLiftEntry Substrait.SparkSem.spark Substrait.SparkFn.castDoubleBigint :=
+  ⟨"{\"cast\":{\"failureBehavior\":\"FAILURE_BEHAVIOR_THROW_EXCEPTION\",\"input\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}},\"type\":{\"i64\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}", Substrait.Expr.un Substrait.UnFn.ftoi (Substrait.Expr.field 0),
+    Substrait.SparkLiftEntry.of₁ rfl Substrait.liftSpark.castDoubleBigint_agree⟩
+
 #guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.castBigintDouble)
   ((Lean.Json.parse (Substrait.liftSpark.castBigintDouble).json).toOption.getD Lean.Json.null) ==
     some (Substrait.liftSpark.castBigintDouble).tmpl
+
+#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.castDoubleBigint)
+  ((Lean.Json.parse (Substrait.liftSpark.castDoubleBigint).json).toOption.getD Lean.Json.null) ==
+    some (Substrait.liftSpark.castDoubleBigint).tmpl
 
