@@ -402,8 +402,9 @@ class SparkDialect(Dialect):
         # The exact position `(n − 1)·q`: the neighbours at its floor and the
         # next (`contNeighbours`), the weight its fraction. `lo + (hi − lo)·w`
         # as Spark's own (spark-quantile), corrected where it leaves the
-        # neighbours (`Shim.quant_diff_guard`): a NaN at a `-∞` lower neighbour
-        # is `-∞`, a `+∞` below a finite upper one (the difference overflowed)
+        # neighbours (`Shim.quant_diff_guard`): above a `-∞` lower neighbour,
+        # where it is NaN, `-∞` unless the upper one is NaN (kept, as DuckDB
+        # gives it, #2983), a `+∞` below a finite upper one (the difference overflowed)
         # is `lo`, and the sum is kept between the neighbours, which rounding
         # may leave. `-∞` beside `+∞` makes a NaN, which the reference raises
         # (#561). The sorted values and the count are bound once, as a lambda's
@@ -422,7 +423,7 @@ class SparkDialect(Dialect):
             f"({rest} = 0 OR {lo} = {hi})",
             lo,
             self.case_when(
-                f"({self.is_nan(raw)} AND {lo} = {neg})",
+                f"({lo} = {neg} AND NOT {self.is_nan(hi)})",
                 neg,
                 self.case_when(
                     f"({raw} = {inf} AND NOT ({hi} = {inf}))",
