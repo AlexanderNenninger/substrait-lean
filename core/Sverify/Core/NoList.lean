@@ -420,8 +420,13 @@ theorem Rel.anyValueIn_reference : ∀ r : Rel, r.anyValueIn Profile.reference.t
     intro f; cases f <;> (try rename_i c _ _; cases c) <;> rfl
   have hsl : (Profile.reference.table.allows "win.agg" "window_sum_algo" []).contains "SLIDING" =
       false := rfl
+  have hsl' : "SLIDING" ∉ Profile.reference.table.allows "win.agg" "window_sum_algo" [] := by
+    intro h
+    have h' := List.contains_iff_mem.mpr h
+    rw [hsl] at h'
+    exact Bool.false_ne_true h'
   have hw : ∀ f : WinFn, f.anyValueIn Profile.reference.table = false := by
-    intro f; cases f <;> simp [WinFn.anyValueIn, ha, hsl]
+    intro f; cases f <;> simp [WinFn.anyValueIn, ha, hsl']
   intro r
   induction r <;> simp_all [Rel.anyValueIn]
 
