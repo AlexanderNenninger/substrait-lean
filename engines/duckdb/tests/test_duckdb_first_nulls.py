@@ -108,10 +108,9 @@ def test_no_plan_reaches_a_window_list() -> None:
     looked at again."""
     con = connect("duckdb")
     w = ibis.window(group_by=T.k, order_by=T.o)
-    plan = json.loads(written_plan(plan_json(con, T.mutate(f=T.x.first().over(w)))))
-    for ext in plan.get("extensions", []):
-        fn = ext.get("extensionFunction", {})
-        if fn.get("name", "").split(":")[0] == "first":
-            fn["name"] = "array_agg:any"
+    plan = json.loads(plan_json(con, T.mutate(f=T.x.first().over(w))))
+    # The plan's one function is the window's `first_value`.
+    for ext in plan["extensions"]:
+        ext["extensionFunction"]["name"] = "array_agg:any"
     with pytest.raises(Exception, match="unsupported window function: array_agg"):
         written_plan(json.dumps(plan))
