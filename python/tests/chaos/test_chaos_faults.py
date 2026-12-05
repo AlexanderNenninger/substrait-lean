@@ -91,7 +91,7 @@ def params():
                             )
 
 
-@pytest.mark.parametrize(("setup", "how", "point", "at", "when", "recovery"), params())
+@pytest.mark.parametrize(("setup", "how", "point", "at", "when", "recovery"), list(params()))
 def test_a_fault_is_recovered(
     tmp_path, monkeypatch, scenario, setup, how, point, at, when, recovery
 ):
