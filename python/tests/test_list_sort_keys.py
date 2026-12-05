@@ -1,0 +1,99 @@
+"""A sort on a key that holds a list (#3004). Polars and Spark order a NULL
+element lowest (polars-list-order-2, spark-list-order), the reference greatest
+(#209), so their writers refuse the key. DuckDB orders as the reference."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import ibis
+import pyarrow as pa
+import pytest
+
+import sverify as sv
+from sverify.engine import written_plan
+from sverify.ibis_substrait import to_substrait_json
+from sverify.testing import inline_tables, lean_rows
+
+T = ibis.table({"x": "string", "k": "array<int64>"}, name="t")
+ROWS = [("null-element", [None]), ("plain", [0])]
+
+QUERIES = {
+    "limit": T.order_by(T.k).limit(1).select("x"),
+    "limit-desc": T.order_by(T.k.desc()).limit(1).select("x"),
+    "first": T.aggregate(f=T.x.first(order_by=T.k)),
+    "collect": T.aggregate(a=T.x.collect(order_by=T.k)),
+    "rank": T.select("x", n=ibis.rank().over(ibis.window(order_by=T.k))),
+    "row_number": T.select("x", n=ibis.row_number().over(ibis.window(order_by=T.k))),
+}
+
+
+def table() -> pa.Table:
+    keys = pa.array([r[1] for r in ROWS], pa.list_(pa.int64()))
+    return pa.table({"x": [r[0] for r in ROWS], "k": keys})
+
+
+def write(report: Any, engine: str) -> None:
+    """Write the plan for `engine`: Spark's SQL, or a run on Polars."""
+    pytest.importorskip(f"sverify_{engine}")
+    if engine == "spark":
+        report.to_sql("spark")
+        return
+    con = sv.connect()
+    con.put("t", table())
+    report.run(con, engine)
+
+
+@pytest.mark.parametrize("engine", ["polars", "spark"])
+@pytest.mark.parametrize("name", list(QUERIES))
+def test_a_sort_on_a_list_key_is_refused(name: str, engine: str) -> None:
+    report = sv.verify(QUERIES[name], counterexamples=0)
+    with pytest.raises(sv.errors.UnsupportedError, match="#3004"):
+        write(report, engine)
+
+
+@pytest.mark.parametrize("name", list(QUERIES))
+def test_duckdb_runs_it_as_the_reference(name: str) -> None:
+    query = QUERIES[name]
+    plan = json.loads(written_plan(to_substrait_json(query)))
+    want = lean_rows(json.dumps(inline_tables(plan, {"t": ROWS})))
+    con = sv.connect()
+    con.put("t", table())
+    got = sv.verify(query, counterexamples=0).run(con, "duckdb").to_pylist()
+    assert sorted(map(repr, (tuple(r.values()) for r in got))) == sorted(map(repr, want))
+
+
+@pytest.mark.parametrize("engine", ["polars", "spark"])
+def test_a_scalar_key_beside_a_list_column_is_written(engine: str) -> None:
+    """Only the key's kind counts, not the other columns'."""
+    report = sv.verify(T.order_by(T.x).limit(1), counterexamples=0)
+    write(report, engine)
+
+
+def test_polars_refuses_a_struct_key_that_holds_a_list() -> None:
+    pytest.importorskip("sverify_polars")
+    t = ibis.table({"s": "struct<a: array<int64>>"}, name="t")
+    report = sv.verify(t.order_by(t.s).limit(1), counterexamples=0)
+    con = sv.connect()
+    kind = pa.struct([("a", pa.list_(pa.int64()))])
+    con.put("t", pa.table({"s": pa.array([{"a": [None]}, {"a": [0]}], kind)}))
+    with pytest.raises(sv.errors.UnsupportedError, match="#3004"):
+        report.run(con, "polars")
+
+
+@pytest.mark.parametrize("engine", ["polars", "spark"])
+def test_the_engines_semantics_does_not_prove_it(engine: str) -> None:
+    """`semantics=engine` runs nothing, so the checker refuses the plan itself."""
+    pytest.importorskip(f"sverify_{engine}")
+    listed = sv.verify(QUERIES["limit"], semantics=engine, counterexamples=0).meaning
+    assert listed is not None and not listed.proved and "list_null_order" in listed.open
+    scalar = sv.verify(T.order_by(T.x).limit(1), semantics=engine, counterexamples=0).meaning
+    assert scalar is not None and "list_null_order" not in scalar.open
+
+
+def test_substrait_does_not_prove_it() -> None:
+    """Substrait leaves the order of lists open, and nothing reads it at a sort."""
+    report = sv.verify(QUERIES["limit"], semantics="substrait", counterexamples=0)
+    assert report.verdict == sv.Verdict.UNPROVED
+    assert any(f["option"] == "list_null_order" for f in report._transfer or ())

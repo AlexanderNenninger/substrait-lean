@@ -187,6 +187,10 @@ class Dialect:
     `<` and sort keys are the engine's own; else NaN is ranked apart
     (`float_rank`)."""
 
+    list_sort_keys: ClassVar[bool] = True
+    """The engine orders lists as `Value.le` does, a NULL element greatest
+    (#209). Without it the writer refuses a sort key that holds a list (#3004)."""
+
     name: str
     guards: bool = True
     """Write the run-time checks of `analysis/Sverify/Analysis/Safety.lean`'s issues:
@@ -1131,6 +1135,8 @@ class Dialect:
     def sort_key(self, expr: str, desc: bool, nulls_first: bool, kind: Kind | None = None) -> str:
         """One ORDER BY key; `kind` is what `expr` is (a double's sort is
         already split into rank and value keys)."""
+        if isinstance(kind, Lst) and not self.list_sort_keys:
+            raise self.not_written("sort keys with lists", "#3004")
         return f"{expr} {'DESC' if desc else 'ASC'} NULLS {'FIRST' if nulls_first else 'LAST'}"
 
     def over(self, partition: Sequence[str], order: Sequence[str]) -> str:
@@ -5666,7 +5672,8 @@ class _Writer:
                     peers.append(d.sort_key(x, k.desc, k.nulls_first, kind))
             if copies:
                 # Any order numbers the copies (some dialects need one).
-                return partition, peers, [d.sort_key(col(p), False, False, ks[p]) for p in part]
+                # No kind: these are not keys of the plan.
+                return partition, peers, [d.sort_key(col(p), False, False) for p in part]
             if self.stable:
                 # Lean sorts with a stable merge sort: ties keep their input order.
                 return partition, peers, peers + [self.asc(self.ordinal(a))]

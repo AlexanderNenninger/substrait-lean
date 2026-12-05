@@ -1333,6 +1333,34 @@ def mayListKind : Kind → Bool
   | .list _ | .struct _ | .other => true
   | _ => false
 
+/-- Does the plan sort by a key that may hold a list (`mayListKind`): in an
+`ORDER BY`, a window's order or an ordered measure? A sort reads no option, so the
+transfer check does not see that an engine may order such a key otherwise than the
+reference (#3004). -/
+def listSortKey (schemas : Write.Schemas) (cat : Catalog) : Rel → Bool
+  | .read _ | .values _ _ => false
+  | .filter r _ | .project r _ | .emit r _ | .fetch r _ _ | .distinct r | .unnest r _ =>
+    listSortKey schemas cat r
+  | .orderBy r ks => keyed r ks || listSortKey schemas cat r
+  | .window r _ ks fns =>
+    keyed r (ks ++ fns.flatMap fun | .agg m _ _ => m.sort | _ => []) || listSortKey schemas cat r
+  | .aggregate r _ ms => keyed r (ms.flatMap (·.sort)) || listSortKey schemas cat r
+  | .cross a b | .unionAll a b | .join a b _ _ | .semi a b _ _ =>
+    listSortKey schemas cat a || listSortKey schemas cat b
+where
+  keyed (r : Rel) (ks : List SortKey) : Bool :=
+    let cols := (Write.relKinds schemas cat r).map Write.WKind.toKind
+    ks.any fun k => mayListKind (cols.getD k.col .other)
+
+-- A sort on an `array_agg` is refused, one on the integer column it collects is not.
+#guard letI := Boxes.Ambient.none
+  let schemas : Write.Schemas := ⟨fun _ n => Write.placeholderSchema n, false⟩
+  let cat : Catalog := fun _ => ⟨1, []⟩
+  let t : Rel := .orderBy (.read "t") [{ col := 0 }]
+  let lists : Rel := .orderBy (.aggregate (.read "t") [] [{ fn := .collect, arg := .field 0 }])
+    [{ col := 0 }]
+  listSortKey schemas cat lists && !listSortKey schemas cat t
+
 /-- Does a call that reads `list_null_order` (`ctorReads`: `MIN`, `MAX`, `list_lt`, …)
 take an argument that may be a list? Its scalar calls are found in `exprs` (each with its
 input's kinds), and its measures, a window's among them, in `aggNodes`. Where none does,

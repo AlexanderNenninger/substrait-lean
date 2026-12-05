@@ -543,6 +543,7 @@ def Profile.reference.table : ProfileTable where
     (none, "time_interval_months", .oneOf []),
     -- `NULL` in `<` of lists, last in `ORDER BY`, `MIN` and `MAX` (#207).
     (none, "list_null_order", .oneOf ["NULL"]),
+    -- The comparison `MIN`, `MAX` and every sort use (`Value.le`, #3004).
     (some "agg.order", "list_null_order", .oneOf ["GREATEST"]),
     -- D25: the exact sum rounded once; engines add in their own order.
     (none, "sum_order", .oneOf ["EXACT"]),
