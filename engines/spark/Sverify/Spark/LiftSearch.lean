@@ -25,6 +25,10 @@ namespace Substrait
 
 attribute [local instance] Boxes.Ambient.none
 
+/-- A value of Spark's `BIGINT` is `NULL` or an integer. -/
+theorem SparkType.has_bigint (v : Value) (h : SparkType.bigint.Has v) : v = .null ∨ ∃ i, v = .int i := by
+  cases v <;> simp_all [SparkType.Has]
+
 namespace SparkLiftSearch
 
 /-! ## Samples -/
@@ -211,13 +215,16 @@ open Tactic in
   Generated.proveOrAdmit do evalTactic (← aggTac)
 
 /-- No measure of an entry has a domain error under Spark's semantics: the guarded sum and the
-extremes by `SumGuard.noNan`; any other aggregate's measures are not sums of doubles. -/
+extremes by `SumGuard.noNan`; a sum of converted `BIGINT`s by `SumGuard.noNan_itof`; any other
+aggregate's measures are not sums of doubles. -/
 def noNanTac : TermElabM Syntax :=
   `(tactic| (
     intro _ vs hvs
     first
     | exact SumGuard.noNan_all .fsum (Or.inl rfl) vs fun v h => SparkType.has_double v (hvs v h)
     | exact SumGuard.noNan_all .avg (Or.inr rfl) vs fun v h => SparkType.has_double v (hvs v h)
+    | exact SumGuard.noNan_itof .avg (Or.inr rfl) vs fun v h => SparkType.has_bigint v (hvs v h)
+    | exact SumGuard.noNan_itof .fsum (Or.inl rfl) vs fun v h => SparkType.has_bigint v (hvs v h)
     | simp [List.all, AggFn.makesNan, AggFn.nanCase]))
 
 open Tactic in

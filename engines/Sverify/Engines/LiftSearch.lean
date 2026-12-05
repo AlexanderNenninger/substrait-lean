@@ -720,7 +720,6 @@ def liftAgg (tbl : Name) (s : Sem) (sE : Lean.Expr) (c : Name) (g : Agg)
       if ty.hasMVar then return none
       let some pf ← prove ty (← S.aggTac) | return none
       let agreeName := tbl ++ short.appendAfter "_agree"
-      addDecl <| .thmDecl { name := agreeName, levelParams := [], type := ty, value := pf }
       let qty ← Term.elabType (← `(($(← Term.exprToSyntax sE) = $(mkIdent S.nativeName)) →
         ∀ vs : List Value, (∀ v ∈ vs, ($argF $(← Term.exprToSyntax gT)).Has v) →
           (($(← Term.exprToSyntax mTerm) : List Measure).all
@@ -728,6 +727,9 @@ def liftAgg (tbl : Name) (s : Sem) (sE : Lean.Expr) (c : Name) (g : Agg)
       Term.synthesizeSyntheticMVarsNoPostponing
       let qty ← instantiateMVars qty
       let some qpf ← prove qty (← S.noNanTac) | return none
+      -- Both theorems are declared once both are proved: a candidate whose `_noNan`
+      -- fails leaves no `_agree` behind for the next candidate's to collide with.
+      addDecl <| .thmDecl { name := agreeName, levelParams := [], type := ty, value := pf }
       let noNanName := tbl ++ short.appendAfter "_noNan"
       addDecl <| .thmDecl { name := noNanName, levelParams := [], type := qty, value := qpf }
       let json := Json.mkObj [("measures", Json.arr ms.toArray), ("finish", fin)]

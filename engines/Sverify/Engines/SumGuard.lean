@@ -275,6 +275,24 @@ theorem SumGuard.noNan_all (f : AggFn) (hf : f = .fsum ∨ f = .avg) (vs : List 
   simp only [List.all_eq_true, Bool.not_eq_true']
   exact SumGuard.noNan f hf vs hv
 
+/-- `SUM` and `AVG` of integers converted to doubles make no NaN: a converted integer is finite
+(`FloatCode.ofInt_ne_posInf`), so no input is `+∞`. -/
+theorem SumGuard.noNan_itof (f : AggFn) (hf : f = .fsum ∨ f = .avg) (vs : List Value)
+    (hv : ∀ v ∈ vs, v = .null ∨ ∃ i, v = .int i) :
+    [SumGuard.meas f (.un .itof (.field 0))].all
+      (fun m => !m.fn.makesNan (m.inputs (vs.map ([·])))) = true := by
+  have hc : Value.float posInf ∉ (SumGuard.meas f (.un .itof (.field 0))).inputs (vs.map ([·])) := by
+    intro h
+    simp only [SumGuard.meas, Measure.inputs, Measure.kept, Bool.false_eq_true, ↓reduceIte,
+      List.mem_filter, List.map_map, List.mem_map, Function.comp_apply, Function.comp_def] at h
+    obtain ⟨⟨v, hv', he⟩, -⟩ := h
+    rcases hv v hv' with rfl | ⟨i, rfl⟩
+    · simp [Expr.eval, UnFn.apply] at he
+    · simp [Expr.eval, UnFn.apply, FloatCode.ofInt_ne_posInf i,
+        (FloatCode.ofInt_ne_posInf i).symm] at he
+  rcases hf with rfl | rfl <;>
+    (dsimp only [SumGuard.meas] at hc ⊢; simp [AggFn.makesNan, AggFn.nanCase, hc])
+
 /-- The reference's own entry: the plain measure, whose value is `AggFn.apply`. -/
 theorem SumGuard.agree_plain (f : AggFn) (hf : f = .fsum ∨ f = .avg) (vs : List Value) :
     ((Expr.field 0).evalP Profile.reference
