@@ -1,3 +1,0 @@
-### SQL: IS beside a comparison is refused without parentheses
-
-`sv.sql` refused nothing where SQLGlot and the engine group an `IS` predicate differently: `c = c IS NULL` is `(c = c) IS NULL` to DuckDB and Spark, and the lift read `c = (c IS NULL)`, so a verified plan could compute other rows than the query. The lift now refuses an unparenthesised `IS [NOT] NULL`, `IS [NOT] TRUE`/`FALSE` or `IS [NOT] DISTINCT FROM` beside a comparison, and in Spark's SQL `IN`, `BETWEEN`, `LIKE`, `ILIKE` and `RLIKE` too. Parentheses say which reading is meant ([#2663](https://github.com/AlexanderNenninger/substrait-lean/issues/2663)).

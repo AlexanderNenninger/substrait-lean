@@ -1,3 +1,0 @@
-### A pipeline reads in-memory sources in place
-
-A pipeline no longer keeps its own copy of a `StaticSource`'s table, or of a `sverify.io` source's (`from_frame`, `from_query`, `from_files`, `FlightSource` and your own). It reads the source's table at the version it consumed, whose deletes the source already checked against the table it holds, and after a `replace`, or once the source's log has dropped the batches in between, it diffs the new table against that version. A refresh whose change does not start at the version the pipeline holds is refused. Each source's line in the refresh report now says how the pipeline holds it (read in place, read as its files, or kept as an input copy) and why ([#1329](https://github.com/AlexanderNenninger/substrait-lean/issues/1329)).
