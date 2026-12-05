@@ -179,7 +179,8 @@ private def nearAll (r : Rel) : Bool :=
 #guard nearAll (.filter (.read "t") (.bin .lt (.field 0) (.lit (.int 1))))
 -- An integer `MAX` transfers at DuckDB only: `MIN` and `MAX` read `list_null_order` by their
 -- group (`Rel.reads` does not see the argument's kind, though the option's scope is a list
--- argument, #2439), and Polars's and Spark's tables leave the reference's `GREATEST` there.
+-- argument, #2439), and there Polars's table says `LEAST` (polars-list-order-2) and Spark's
+-- leaves the reference's `GREATEST` open.
 #guard (builtinEngines.filter fun e =>
     !transferB (.aggregate (.read "t") [] [{ fn := .max, arg := .field 0 }])
       Profile.reference.table (e.table.refAt floatOnlyOptions)).map (·.name) == ["polars", "spark"]

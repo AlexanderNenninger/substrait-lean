@@ -1,7 +1,7 @@
 {
   "id": "polars-int-arith",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "Integer `+ - *`, unary `-` and `**`: wrap at the column's width",
   "verdict": "matches `overflow: SILENT` at every width",
   "area": "integers",

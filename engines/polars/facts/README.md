@@ -10,10 +10,12 @@ them). They are the evidence `Profile.polars`
 profile](../../../docs/engine-profiles.md#polars-as-a-profile)) and its row of the
 realizability table are built from.
 
-Polars here is version 2.1.0, the version `uv.lock` pins: the Python
-package `polars` 2.1.0 and its Rust crates at tag
-[`py-2.1.0`](https://github.com/pola-rs/polars/tree/py-2.1.0) (commit
-`7f902bd3`). The facts' `engine_version` is `py-2.1.0`. What is probed is
+Polars here is version 2.2.0, the version `uv.lock` pins: the Python
+package `polars` 2.2.0 and its Rust crates at tag
+[`py-2.2.0`](https://github.com/pola-rs/polars/tree/py-2.2.0) (commit
+`08b2814c`). Each fact has a `py-2.2.0` provenance entry, and a fact that
+changed from `py-2.1.0` has a successor whose `engine_version` is `py-2.2.0`
+(`superseded_by`); the 2.1.0 facts stay as history. What is probed is
 Polars's expression API (`pl.col(...)`, `DataFrame.select`, `group_by`,
 `sort`, `join`), which `sverify_polars.engine` writes plans to; Polars's
 SQL interface (`pl.SQLContext`) is out of scope.
@@ -59,7 +61,7 @@ arithmetic creates is the platform's, so no observation depends on either.
 ## Polars's own tests
 
 `python -m sverify_dev.polars_tests` (`python/tools/sverify_dev/polars_tests.py`, #2615)
-replays a slice of Polars's Python unit tests at `py-2.1.0` (MIT,
+replays a slice of Polars's Python unit tests at `py-2.2.0` (MIT,
 [LICENSE-polars](../replay/LICENSE-polars)): each query a passing test collects is
 translated to Ibis, verified under `semantics="polars"`, and compared three ways: the
 model, sverify's run on Polars, and Polars's own result on its developers' inputs. A
@@ -181,7 +183,7 @@ Totals over 13000 tests of Polars's `py-2.1.0` suite: 1061 agree, 0 disagree, 3 
 
 ## The Polars diff, as a table
 
-How Polars 2.1.0 compares with the reference, option by option. "Native"
+How Polars 2.2.0 compares with the reference, option by option. "Native"
 means Polars's own expression gives the reference result.
 
 | Function (types) | Option | Reference | Polars | Fact |
@@ -214,7 +216,7 @@ means Polars's own expression gives the reference result.
 | doubles | `nan_kind` | `ONE_NAN` | the sign survives | [nan-sign](polars-nan-sign.json) |
 | `sum`, `avg`, `variance`, `std_dev` over ±inf | `nan_creation` | raise | NaN | [nonfinite-aggregates](polars-nonfinite-aggregates.json) |
 | `sum`, `avg` (`fp64`) | `sum_order` | any order, within #85's bound | streaming: pairwise per morsel, in turn when grouped, varying between runs; in memory: pairwise, Kahan when grouped | [sum-float-streaming](polars-sum-float-streaming.json), [mean-float-streaming](polars-mean-float-streaming.json) |
-| `variance`, `std_dev`, `covar_*`, `corr` | `stat_algo`, `stat_degenerate` | generic properties; NULL for `corr` of one pair | two-pass blocks or Welford by path; NaN for degenerate `corr`; `Decimal` raises on streaming ([PL-5](../../../docs/upstream/bugs/PL-5.json)) | [var-std-streaming](polars-var-std-streaming.json), [cov](polars-cov.json), [corr](polars-corr.json) |
+| `variance`, `std_dev`, `covar_*`, `corr` | `stat_algo`, `stat_degenerate` | generic properties; NULL for `corr` of one pair | two-pass blocks or Welford by path; NaN for `corr` of one pair or a constant side, NULL for no pairs; NaN for the variance of a NaN or an infinity; `Decimal` raises on streaming ([PL-5](../../../docs/upstream/bugs/PL-5.json)) | [var-std-streaming](polars-var-std-streaming.json), [cov](polars-cov.json), [corr](polars-corr-2.json), [var-pop-one-nan](polars-var-pop-one-nan-2.json) |
 | `quantile_disc`, `quantile_cont`, `median` | `quantile_interp` | a value of the input; any double between neighbours | `nearest` by default; `linear` for `median` | [quantile](polars-quantile.json) |
 | decimals | result type | the YAML's (`multiply`: s₁ + s₂) | `Decimal(38, max(s₁, s₂))` | [decimal-arith](polars-decimal-arith.json) |
 | | `decimal_rescale` | `TIE_AWAY_FROM_ZERO` | `TIE_TO_EVEN` ([ST-8](../../../docs/upstream/bugs/ST-8.json)) | |
@@ -245,7 +247,7 @@ means Polars's own expression gives the reference result.
 | Function (types) | Option | Reference | Polars | Fact |
 |---|---|---|---|---|
 | `substring` | `negative_start` | `WRAP_FROM_END`, 1-based | `str.slice`, 0-based, `WRAP_FROM_END` | [substring](polars-substring.json) |
-| `strpos` | | 1-based characters, 0 when absent | `str.find`: 0-based bytes, NULL when absent | [strpos](polars-strpos.json) |
+| `strpos` | | 1-based characters, 0 when absent | `str.find`: 0-based characters, NULL when absent | [strpos](polars-strpos-2.json) |
 | `upper`, `lower` | `char_set` | `UTF8` (Rust's mappings) | native | [case](polars-case.json) |
 | `character_length` | | code points | native | [length](polars-length.json) |
 | `reverse` | | code points | grapheme clusters | [reverse](polars-reverse.json) |
@@ -269,7 +271,7 @@ means Polars's own expression gives the reference result.
 
 | Function (types) | Option | Reference | Polars | Fact |
 |---|---|---|---|---|
-| `ORDER BY` of lists, `<` of lists | `list_null_order` | NULL in `<`, `GREATEST` in sorts | `LEAST` in sorts; `<`, `min`, `max` of lists raise | [list-order](polars-list-order.json) |
+| `ORDER BY` of lists, `<` of lists | `list_null_order` | NULL in `<`, `GREATEST` in sorts | `LEAST` in sorts and in `min` and `max` of lists and structs; `<` of lists raises | [list-order](polars-list-order-2.json) |
 | `list_extract` | indexing | 1-based | `list.get`: 0-based, negative from the end, raises out of range | [list-index](polars-list-index.json) |
 | `=` on lists and structs | | structural, NULLs equal | native | [nested-equality](polars-nested-equality.json) |
 | `UNNEST` | NULL and empty lists | no row | a NULL row for a NULL list, none for an empty one; native with `keep_nulls=False` | [explode](polars-explode.json) |

@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_cast.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/test_cast.py",
   "license": "MIT",
   "module": "operations__test_cast",
   "summary": {
@@ -1711,11 +1711,11 @@
     },
     "test_cast_temporal_in_range_keeps_sorted_flag_30077[values1-from_dtype1-to_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_cast_temporal_in_range_keeps_sorted_flag_30077[values2-from_dtype2-Date]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_cast_temporal_overflow_unsets_sorted_flag_30077[values0-Date-to_dtype0-expected0]": {
       "outcome": "skipped",
@@ -1723,7 +1723,7 @@
     },
     "test_cast_temporal_overflow_unsets_sorted_flag_30077[values1-from_dtype1-to_dtype1-expected1]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_cast_temporal_overflow_unsets_sorted_flag_30077[values2-from_dtype2-Date-expected2]": {
       "outcome": "skipped",
@@ -1895,7 +1895,7 @@
     },
     "test_err_on_invalid_time_zone_cast": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_err_on_time_datetime_cast": {
       "outcome": "skipped",
@@ -3830,12 +3830,12 @@
     "test_strict_cast_temporal[value10-from_dtype10-Int64-True-1000000]": {
       "outcome": "refused",
       "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
-      "collects": 4
+      "collects": 2
     },
     "test_strict_cast_temporal[value11-from_dtype11-Int64-True-1000000000]": {
       "outcome": "refused",
       "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
-      "collects": 4
+      "collects": 2
     },
     "test_strict_cast_temporal[value12-Time-to_dtype12-True-expected_value12]": {
       "outcome": "skipped",
@@ -3871,16 +3871,16 @@
     },
     "test_strict_cast_temporal[value3-from_dtype3-Date-True-expected_value3]": {
       "outcome": "agree",
-      "collects": 5
+      "collects": 2
     },
     "test_strict_cast_temporal[value4-from_dtype4-Date-True-expected_value4]": {
       "outcome": "agree",
-      "collects": 5
+      "collects": 2
     },
     "test_strict_cast_temporal[value5-from_dtype5-Date-True-expected_value5]": {
       "outcome": "refused",
       "construct": "UnsupportedError: substrait-check --contract refuses the plan: a cast to or from a timestamp in nanoseconds is not supported: a timestamp in nanoseconds (N-N-N ",
-      "collects": 5
+      "collects": 2
     },
     "test_strict_cast_temporal[value6-from_dtype6-Time-True-expected_value6]": {
       "outcome": "skipped",
@@ -3897,7 +3897,7 @@
     "test_strict_cast_temporal[value9-from_dtype9-Int32-True-1000]": {
       "outcome": "refused",
       "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
-      "collects": 4
+      "collects": 2
     },
     "test_strict_struct_cast_field_count_mismatch": {
       "outcome": "skipped",

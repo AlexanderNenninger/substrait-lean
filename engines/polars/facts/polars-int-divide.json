@@ -1,7 +1,7 @@
 {
   "id": "polars-int-divide",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "Integer `//` floors, `truncdiv` truncates; NULL for a zero divisor",
   "verdict": "`//` floors, `truncdiv` truncates; `x // 0` is NULL; `MIN // -1` wraps",
   "area": "integers",

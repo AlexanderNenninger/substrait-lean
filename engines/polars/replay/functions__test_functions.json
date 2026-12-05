@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/functions/test_functions.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/functions/test_functions.py",
   "license": "MIT",
   "module": "functions__test_functions",
   "summary": {
@@ -9,7 +9,7 @@
     "unattributed": 0,
     "refused": 0,
     "unproved": 2,
-    "skipped": 63
+    "skipped": 65
   },
   "results": {
     "test_align_frames": {
@@ -116,6 +116,14 @@
       "outcome": "skipped",
       "reason": "translator: inputs: ArrowInvalid"
     },
+    "test_approx_n_unique_empty[in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ApproxNUnique"
+    },
+    "test_approx_n_unique_empty[streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ApproxNUnique"
+    },
     "test_approx_n_unique_null": {
       "outcome": "skipped",
       "reason": "translator: Function ApproxNUnique"
@@ -154,7 +162,7 @@
     },
     "test_concat_align": {
       "outcome": "agree",
-      "collects": 5
+      "collects": 4
     },
     "test_concat_align_no_common_cols[align]": {
       "outcome": "skipped",

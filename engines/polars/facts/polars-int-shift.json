@@ -1,7 +1,7 @@
 {
   "id": "polars-int-shift",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "No bit-shift expressions",
   "verdict": "no `<<` or `>>` on expressions",
   "area": "integers",

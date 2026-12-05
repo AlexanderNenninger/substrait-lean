@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_window.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/test_window.py",
   "license": "MIT",
   "module": "operations__test_window",
   "summary": {
@@ -9,7 +9,7 @@
     "unattributed": 1,
     "refused": 5,
     "unproved": 3,
-    "skipped": 111
+    "skipped": 116
   },
   "results": {
     "test_aggregate_gather_over_dtype_24632[query0-explode]": {
@@ -201,6 +201,18 @@
       "outcome": "agree",
       "collects": 3
     },
+    "test_over_literal_function_and_partition_31006[expr0-expected0]": {
+      "outcome": "skipped",
+      "reason": "translator: a select of literals only: one row in Polars"
+    },
+    "test_over_literal_function_and_partition_31006[expr1-expected1]": {
+      "outcome": "skipped",
+      "reason": "translator: a select of literals only: one row in Polars"
+    },
+    "test_over_literal_function_and_partition_31006[expr2-expected2]": {
+      "outcome": "skipped",
+      "reason": "translator: Over of Literal"
+    },
     "test_over_literal_or_scalar_24756[over0-expr0]": {
       "outcome": "skipped",
       "reason": "translator: Over of Column"
@@ -313,13 +325,21 @@
       "outcome": "skipped",
       "reason": "translator: an aggregate outside group_by"
     },
+    "test_over_literal_partition_error_31006": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_over_multiple_keys_non_numeric_output": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
     "test_quantile_as_window": {
       "outcome": "skipped",
       "reason": "translator: Over of Function"
     },
     "test_quantile_as_window_date": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_quantile_as_window_datetime[Asia/Tokyo-ms]": {
       "outcome": "skipped",
@@ -335,27 +355,27 @@
     },
     "test_quantile_as_window_datetime[None-ms]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_quantile_as_window_datetime[None-ns]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_quantile_as_window_datetime[None-us]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_quantile_as_window_duration[ms]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_quantile_as_window_duration[ns]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_quantile_as_window_duration[us]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_quantile_as_window_time": {
       "outcome": "skipped",
@@ -434,7 +454,7 @@
     "test_window_5868": {
       "outcome": "unattributed",
       "reason": "8 rows, Polars 8",
-      "plan": "668b3636613baffb",
+      "plan": "bc8a0c061ea9b10a",
       "triaged": {
         "as": "fact",
         "fact": "polars-sum-int",

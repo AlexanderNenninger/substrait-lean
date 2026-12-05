@@ -1,7 +1,7 @@
 {
   "id": "polars-rank",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "`rank`: `average` by default; NULL ranks are NULL",
   "verdict": "`rank('min')` is `RANK`, `'dense'` is `DENSE_RANK`, `'ordinal'` is `ROW_NUMBER`",
   "area": "windows",

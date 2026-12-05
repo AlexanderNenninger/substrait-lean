@@ -1,7 +1,7 @@
 {
   "id": "polars-mean-float-streaming",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "`mean` of floats on the streaming engine: varies between runs when grouped",
   "verdict": "f64 sum / n; grouped, the order of the additions varies between runs",
   "area": "aggregates",

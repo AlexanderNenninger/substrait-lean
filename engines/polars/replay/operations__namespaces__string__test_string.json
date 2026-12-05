@@ -1,15 +1,15 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/namespaces/string/test_string.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/namespaces/string/test_string.py",
   "license": "MIT",
   "module": "operations__namespaces__string__test_string",
   "summary": {
-    "agree": 8,
+    "agree": 10,
     "disagree": 0,
     "unattributed": 0,
     "refused": 1,
     "unproved": 1,
-    "skipped": 181
+    "skipped": 209
   },
   "results": {
     "test_base64_decode_return_dtype": {
@@ -38,15 +38,15 @@
     },
     "test_contains_any[pattern3-False-True]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Agg Implode"
     },
     "test_contains_any[pattern4-False-False]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Agg Implode"
     },
     "test_contains_any[pattern5-True-True]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Agg Implode"
     },
     "test_contains_any[pattern6-False-True]": {
       "outcome": "skipped",
@@ -64,6 +64,18 @@
       "outcome": "skipped",
       "reason": "raises"
     },
+    "test_contains_any_replace_many_imploded_patterns": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_contains_any_replace_many_patterns_per_row_raises[1]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_contains_any_replace_many_patterns_per_row_raises[3]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
     "test_contains_dotall_literal_chain": {
       "outcome": "skipped",
       "reason": "translator: Function Contains"
@@ -71,6 +83,10 @@
     "test_contains_expr": {
       "outcome": "skipped",
       "reason": "raises"
+    },
+    "test_contains_leading_trailing_repetitions": {
+      "outcome": "skipped",
+      "reason": "translator: Function Contains"
     },
     "test_count_match_literal": {
       "outcome": "skipped",
@@ -123,6 +139,10 @@
     "test_extract_regex": {
       "outcome": "skipped",
       "reason": "translator: Function Extract"
+    },
+    "test_find_many_null_patterns_broadcast": {
+      "outcome": "agree",
+      "collects": 2
     },
     "test_find_many_raises": {
       "outcome": "skipped",
@@ -208,6 +228,14 @@
       "outcome": "skipped",
       "reason": "translator: Function Replace"
     },
+    "test_replace_column_pattern[in-memory]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_replace_column_pattern[streaming]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
     "test_replace_expressions": {
       "outcome": "skipped",
       "reason": "translator: Agg First"
@@ -246,7 +274,7 @@
     },
     "test_replace_many[pattern10-replacement10-True-False-Tell you what me want]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Agg Implode"
     },
     "test_replace_many[pattern11-replacement11-False-False-Text me what you want]": {
       "outcome": "skipped",
@@ -286,7 +314,7 @@
     },
     "test_replace_many[pattern9-replacement9-False-False-Tell you what you want]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Agg Implode"
     },
     "test_replace_many_flat_dtype_invalid": {
       "outcome": "skipped",
@@ -345,6 +373,10 @@
       "reason": "translator: Function Replace"
     },
     "test_replace_plain_pattern_expands_references": {
+      "outcome": "skipped",
+      "reason": "translator: Function Replace"
+    },
+    "test_replace_regex_zero_count": {
       "outcome": "skipped",
       "reason": "translator: Function Replace"
     },
@@ -412,6 +444,10 @@
       "outcome": "skipped",
       "reason": "translator: Function Find"
     },
+    "test_str_find_char_offsets": {
+      "outcome": "skipped",
+      "reason": "translator: Function Find"
+    },
     "test_str_find_escaped_chars": {
       "outcome": "refused",
       "construct": "Unsupported: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
@@ -420,6 +456,10 @@
     "test_str_find_invalid_regex": {
       "outcome": "skipped",
       "reason": "raises"
+    },
+    "test_str_find_many_char_offsets": {
+      "outcome": "skipped",
+      "reason": "translator: Function FindMany"
     },
     "test_str_find_wrong_length": {
       "outcome": "skipped",
@@ -472,6 +512,26 @@
     "test_str_head_expr": {
       "outcome": "skipped",
       "reason": "translator: Function Head"
+    },
+    "test_str_head_tail_extreme_count[-9223372036854775808--]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Head"
+    },
+    "test_str_head_tail_extreme_count[9223372036854775807-a\\xfc-a\\xfc]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Head"
+    },
+    "test_str_head_tail_extreme_count[n2-a\\xfc-a\\xfc]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Head"
+    },
+    "test_str_head_tail_extreme_count[n3-a\\xfc-a\\xfc]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Head"
+    },
+    "test_str_head_tail_repeated_count": {
+      "outcome": "agree",
+      "collects": 4
     },
     "test_str_head_wrong_length": {
       "outcome": "skipped",
@@ -533,6 +593,10 @@
       "outcome": "skipped",
       "reason": "raises"
     },
+    "test_str_slice_min_offset": {
+      "outcome": "skipped",
+      "reason": "translator: Function Slice"
+    },
     "test_str_slice_multibyte": {
       "outcome": "skipped",
       "reason": "translator: Function Slice"
@@ -582,6 +646,14 @@
       "reason": "translator: Function SplitRegex"
     },
     "test_str_split_self_broadcast": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+    },
+    "test_str_split_self_broadcast_empty_separator[False]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+    },
+    "test_str_split_self_broadcast_empty_separator[True]": {
       "outcome": "skipped",
       "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
@@ -737,6 +809,54 @@
     "test_string_extract_groups_lazy_schema_10305": {
       "outcome": "skipped",
       "reason": "collects nothing"
+    },
+    "test_string_from_code_point[Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function FromCodePoint"
+    },
+    "test_string_from_code_point[Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function FromCodePoint"
+    },
+    "test_string_from_code_point[Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function FromCodePoint"
+    },
+    "test_string_from_code_point[UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function FromCodePoint"
+    },
+    "test_string_from_code_point[UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function FromCodePoint"
+    },
+    "test_string_from_code_point_beyond_int64": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_string_from_code_point_invalid[-1]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_string_from_code_point_invalid[1114112]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_string_from_code_point_invalid[55296]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_string_from_code_point_invalid[57343]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_string_from_code_point_non_integer": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_string_from_code_point_unicode": {
+      "outcome": "skipped",
+      "reason": "translator: Function FromCodePoint"
     },
     "test_string_normalize[NFC-expected_data0]": {
       "outcome": "skipped",

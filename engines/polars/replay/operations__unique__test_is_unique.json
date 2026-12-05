@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/unique/test_is_unique.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/unique/test_is_unique.py",
   "license": "MIT",
   "module": "operations__unique__test_is_unique",
   "summary": {
@@ -9,7 +9,7 @@
     "unattributed": 0,
     "refused": 0,
     "unproved": 0,
-    "skipped": 10
+    "skipped": 11
   },
   "results": {
     "test_is_duplicated_df": {
@@ -53,6 +53,10 @@
       "reason": "translator: Function IsDuplicated"
     },
     "test_is_unique_struct": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsDuplicated"
+    },
+    "test_is_unique_struct_outer_null_30599": {
       "outcome": "skipped",
       "reason": "translator: Function IsDuplicated"
     }

@@ -1,7 +1,7 @@
 {
   "id": "polars-sum-float-streaming",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "`sum` of floats on the streaming engine: in turn per group, scheduling-dependent",
   "verdict": "grouped: plain left-to-right; ungrouped: pairwise per morsel, grouping varies between runs",
   "area": "aggregates",
