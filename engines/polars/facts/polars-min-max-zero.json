@@ -1,7 +1,7 @@
 {
   "id": "polars-min-max-zero",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "`min` and `max` of ±0: the sign is the platform's",
   "verdict": "`f64::min`/`simd_min` pick the zero; -0.0 for `min` on arm64",
   "area": "aggregates",

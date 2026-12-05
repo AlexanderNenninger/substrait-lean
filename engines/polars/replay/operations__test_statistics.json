@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_statistics.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/test_statistics.py",
   "license": "MIT",
   "module": "operations__test_statistics",
   "summary": {
@@ -9,12 +9,20 @@
     "unattributed": 0,
     "refused": 0,
     "unproved": 1,
-    "skipped": 40
+    "skipped": 44
   },
   "results": {
     "test_corr": {
       "outcome": "skipped",
       "reason": "collects nothing"
+    },
+    "test_corr_broadcast_no_complete_pair": {
+      "outcome": "skipped",
+      "reason": "translator: Function Correlation"
+    },
+    "test_corr_cov_lit_broadcast": {
+      "outcome": "skipped",
+      "reason": "translator: Function Correlation"
     },
     "test_corr_cov_lit_produces_zero_nan_26633": {
       "outcome": "skipped",
@@ -24,13 +32,21 @@
       "outcome": "skipped",
       "reason": "translator: Function Correlation"
     },
-    "test_correction_shape_mismatch_22080": {
+    "test_corr_no_complete_pair[pearson]": {
       "outcome": "skipped",
-      "reason": "raises"
+      "reason": "translator: Function Correlation"
+    },
+    "test_corr_no_complete_pair[spearman]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Correlation"
     },
     "test_correlation_cast_supertype": {
       "outcome": "agree",
       "collects": 2
+    },
+    "test_correlation_shape_mismatch_22080": {
+      "outcome": "skipped",
+      "reason": "raises"
     },
     "test_count": {
       "outcome": "unproved",
@@ -151,11 +167,11 @@
     },
     "test_quantile_list_schema_29030": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Agg Implode"
     },
     "test_quantile_schema_dtypes_29030[values0-quantile_input0-expected_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Agg Implode"
     },
     "test_quantile_schema_dtypes_29030[values1-0.5-Float64]": {
       "outcome": "skipped",
@@ -163,11 +179,11 @@
     },
     "test_quantile_schema_dtypes_29030[values2-quantile_input2-expected_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Agg Implode"
     },
     "test_quantile_schema_dtypes_29030[values3-quantile_input3-expected_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Agg Implode"
     },
     "test_skew_streaming_matches_in_memory[False]": {
       "outcome": "skipped",

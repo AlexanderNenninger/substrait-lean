@@ -1,7 +1,7 @@
 {
   "id": "polars-round-digits",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "`round(d)`: `op(x · 10ᵈ) / 10ᵈ`, no negative `d`",
   "verdict": "matches the reference for 0 ≤ d ≤ 22, where 10^d is exact, and d ≥ 326; between, it agrees where `powi(10, d)` is `pow(10, d)`, which depends on the platform (to 32 on macOS arm64, not at 23 on Linux x86-64); `d < 0` refused",
   "area": "doubles",

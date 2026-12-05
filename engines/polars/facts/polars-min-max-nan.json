@@ -1,7 +1,7 @@
 {
   "id": "polars-min-max-nan",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "`min`, `max` and `max_horizontal` skip NaN",
   "verdict": "NaN is ignored unless every value is NaN; `nan_max` propagates it",
   "area": "aggregates",

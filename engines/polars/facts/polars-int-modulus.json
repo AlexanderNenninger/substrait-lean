@@ -1,7 +1,7 @@
 {
   "id": "polars-int-modulus",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "Integer `%`: the floor remainder, NULL for a zero divisor",
   "verdict": "`division_type: FLOOR`; `x % 0` is NULL; `MIN % -1` is 0",
   "area": "integers",

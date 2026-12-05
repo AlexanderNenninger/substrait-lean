@@ -1,20 +1,19 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/aggregation/test_implode.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/aggregation/test_implode.py",
   "license": "MIT",
   "module": "operations__aggregation__test_implode",
   "summary": {
-    "agree": 0,
+    "agree": 2,
     "disagree": 0,
     "unattributed": 0,
-    "refused": 2,
+    "refused": 0,
     "unproved": 0,
     "skipped": 3
   },
   "results": {
     "test_implode_22192_22191": {
-      "outcome": "refused",
-      "construct": "run: sort keys with lists are not supported on Polars (#3004); run it with engine=… (see #2540, ",
+      "outcome": "agree",
       "collects": 3
     },
     "test_implode_agg_lit": {
@@ -30,8 +29,7 @@
       "reason": "translator: Explode"
     },
     "test_implode_unordered": {
-      "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Struct({…: Int64, …: Int64})), the plan expects List(Struct({…: Int64, …: Int64})); run it with engine=… (see",
+      "outcome": "agree",
       "collects": 4
     }
   }

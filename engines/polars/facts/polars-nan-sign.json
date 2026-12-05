@@ -1,7 +1,7 @@
 {
   "id": "polars-nan-sign",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "A NaN's sign survives",
   "verdict": "`-NaN` keeps its sign bit",
   "area": "doubles",

@@ -183,11 +183,11 @@ def options : List OptionSpec := [
     extra := [("INFINITY", "polars-double-arith")] },
   -- NULL keys in a join's equality: no match (SQL's `=`), or a match.
   { id := "null_join_keys", substrait := none, core := ["NO_MATCH", "MATCH"] },
-  -- What a string position counts: characters from 1 (the YAML's), characters
-  -- from 0, or bytes from 0.
+  -- What a string position counts: characters from 1 (the YAML's), or
+  -- characters from 0.
   { id := "string_positions", substrait := none,
-    core := ["ONE_BASED_CHARS", "ZERO_BASED_CHARS", "ZERO_BASED_BYTES"],
-    extra := [("ZERO_BASED_CHARS", "polars-substring"), ("ZERO_BASED_BYTES", "polars-strpos")] }]
+    core := ["ONE_BASED_CHARS", "ZERO_BASED_CHARS"],
+    extra := [("ZERO_BASED_CHARS", "polars-substring")] }]
 
 def OptionSpec.find? (id : String) : Option OptionSpec := options.find? (·.id == id)
 

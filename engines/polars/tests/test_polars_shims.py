@@ -499,6 +499,24 @@ def test_avg_of_integers_in_the_declared_type_matches_lean():
     assert dict(polars)[5] == MIN + 1
 
 
+# --- Variances: one NaN or infinity ----------------------------------------------
+
+
+@pytest.mark.parametrize("mode", ["streaming", "in-memory"])
+@pytest.mark.parametrize("grouped", [True, False], ids=["grouped", "ungrouped"])
+@pytest.mark.parametrize("x", [math.nan, math.inf, -math.inf], ids=["nan", "inf", "-inf"])
+def test_polars_variance_of_one_nonfinite_value_is_nan(x, grouped, mode):
+    """polars-var-pop-one-nan-2: `var(ddof=0)` and `std(ddof=0)` of one NaN or
+    infinity are NaN, the reference's `varOf`, on both engines, grouped and
+    ungrouped, the one-row streaming `group_by` of PL-14 included. Polars
+    2.1.0 gave 0.0 there, which the guard `nan_through` covered until 2.2."""
+    lf = pl.LazyFrame({"g": [1], "x": [x]}, schema={"g": pl.Int64, "x": pl.Float64})
+    aggs = [pl.col("x").var(ddof=0).alias("v"), pl.col("x").std(ddof=0).alias("s")]
+    q = lf.group_by("g").agg(aggs) if grouped else lf.select(aggs)
+    out = q.collect(engine=mode)
+    assert math.isnan(out["v"][0]) and math.isnan(out["s"][0]), out
+
+
 # --- Strings: positions in characters, from 1 -----------------------------------
 
 STRINGS = ibis.schema({"g": "int64", "s": "string", "t": "string"})
@@ -508,16 +526,18 @@ TEXTS = [(0, "héllo", "l"), (1, "日本語本", "本"), (2, "", ""), (3, "", "a
          (5, "abcabc", "bc"), (6, "abc", "z"), (7, None, "a"), (8, "a", None)]  # fmt: skip
 
 
-def test_polars_finds_bytes_from_zero_and_the_template_characters_from_one():
-    """`str.find` counts bytes from 0 (polars-strpos); the generated table's
-    template (`Polars.strposTemplate`, ruling 286) counts characters from 1,
-    from the split, and never calls `str.find`."""
+def test_polars_finds_characters_from_zero_and_the_template_from_one():
+    """`str.find` counts characters from 0, NULL where `t` is absent
+    (polars-strpos-2); the generated table's template (`Polars.strposTemplate`,
+    ruling 286) counts characters from 1, from the split, and never calls
+    `str.find`."""
     df = pl.DataFrame({"s": [s for _, s, _ in TEXTS], "t": [t for _, _, t in TEXTS]})
     s, t = pl.col("s"), pl.col("t")
     want = [
         (None,) if a is None or b is None else (a.find(b) + 1,) for _, a, b in TEXTS
     ]  # `Text.strpos`, as Python's `find`
-    assert native(df, s.str.find(t, literal=True)) != want
+    found = [(None if p is None or p == 0 else p - 1,) for (p,) in want]
+    assert native(df, s.str.find(t, literal=True)) == found
     out = lowering.render("Substrait.BinFn.strpos", [s, t])
     assert out is not None and "find" not in str(out)
     assert native(df, out) == want

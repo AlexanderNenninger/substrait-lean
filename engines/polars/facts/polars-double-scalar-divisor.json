@@ -1,7 +1,7 @@
 {
   "id": "polars-double-scalar-divisor",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "Dividing by a literal multiplies by its reciprocal",
   "verdict": "`x / c` is `x * (1 / c)`: not correctly rounded, NaN or inf for a subnormal `c`; `49.0 % 49.0` is 49.0",
   "area": "doubles",

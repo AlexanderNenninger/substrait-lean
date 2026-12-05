@@ -1,7 +1,7 @@
 {
   "id": "polars-math-domain",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "Elementary functions: NaN outside the domain, -inf for `log(0)`",
   "verdict": "`on_domain_error: NAN`; `on_log_zero: MINUS_INFINITY`",
   "area": "doubles",

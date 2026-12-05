@@ -1,7 +1,7 @@
 {
   "id": "polars-datetime-zone",
   "engine": "polars",
-  "engine_version": "2.1.0",
+  "engine_version": "2.2.0",
   "title": "`dt.offset_by` on a zoned `Datetime` follows the column's time zone",
   "verdict": "a day added across a DST change keeps the wall clock of the column's zone",
   "area": "temporal",

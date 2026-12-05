@@ -1,7 +1,7 @@
 {
   "id": "polars-calendar-range",
   "engine": "polars",
-  "engine_version": "2.1.0",
+  "engine_version": "2.2.0",
   "title": "Calendar parts and truncations agree with the reference from 0001 to 9999",
   "verdict": "native in 0001-01-01 … 9999-12-31 on Datetime(\"us\"); the translation raises outside",
   "area": "temporal",

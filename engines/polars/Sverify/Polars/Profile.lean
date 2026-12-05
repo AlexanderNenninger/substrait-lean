@@ -5,7 +5,7 @@ import Sverify.Polars.Shims
 # Polars as a profile (#444)
 
 `Profile.polars` is the semantics a plan verified with
-`verify(semantics="polars")` is checked under: what Polars 2.1.0's streaming
+`verify(semantics="polars")` is checked under: what Polars 2.2.0's streaming
 engine computes, as its facts record it (`engines/polars/facts/`),
 on the options where sverify models Polars's own choice, and the reference
 elsewhere. Per option (D21, `docs/engine-profiles.md`, "Polars as a profile"):
@@ -149,8 +149,8 @@ def UnFn.polarsTmpl : UnFn → Option Expr
 /-- The functions where Polars's profile differs from the reference: its
 template, in the reference's operations. Two functions keep the reference's value
 where Polars computes another, which the lowering never reaches (ruling 290, "true
-where reached"): `strpos`, as Polars's `str.find` counts bytes from 0
-(polars-strpos), which the lowering never calls (`Polars.strposTemplate`), and
+where reached"): `strpos`, as Polars's `str.find` counts characters from 0
+(polars-strpos-2), which the lowering never calls (`Polars.strposTemplate`), and
 `sverify_split_first` of a string and an empty pattern, which Polars splits into
 code points (`Lowering.splitExcepted`, polars-split-first). -/
 def BinFn.polarsTmpl : BinFn → Option Expr

@@ -40,7 +40,7 @@ the tables only. The shim count per engine is D9's measure of few shims.
 | Engine | Version | Sound by | Under | Shims | native | observed | observed (tolerance) | precondition | refused | not characterized | Refused functions |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | DuckDB | 2.0.0 | `Engine.duckdb_sound` | `Engine.NoRaiseSide` | 12 | 29 | 1 | 4 | 6 | 0 | 16 | 0 |
-| Polars | 2.1.0 | `Engine.polars_sound` | `Engine.PolarsSide` | 16 | 22 | 1 | 6 | 10 | 1 | 18 | 5 |
+| Polars | 2.2.0 | `Engine.polars_sound` | `Engine.PolarsSide` | 15 | 22 | 1 | 7 | 10 | 3 | 17 | 5 |
 | Spark | 4.3.0 | `Engine.spark_sound` | `Engine.SparkSide` | 9 | 32 | 1 | 7 | 5 | 5 | 17 | 0 |
 
 Rows per evidence level:
@@ -48,7 +48,7 @@ Rows per evidence level:
 | Engine | proof | fuzz | probe | engine_test | source | docs | missing |
 |---|---|---|---|---|---|---|---|
 | DuckDB | 30 | 1 | 22 | 0 | 0 | 0 | 16 |
-| Polars | 45 | 0 | 14 | 0 | 0 | 0 | 18 |
+| Polars | 45 | 0 | 16 | 0 | 0 | 0 | 17 |
 | Spark | 42 | 8 | 9 | 0 | 0 | 0 | 17 |
 
 ## Shims
@@ -73,7 +73,6 @@ Rows per evidence level:
 | Polars | `decimal_div_half_away` | expression | dec.div: `decimal_rescale` |
 | Polars | `round_half_away` | argument | fp.round: `rounding` |
 | Polars | `max_nan_greatest` | expression | agg.order: `nan_order` |
-| Polars | `nan_through` | expression | agg.var: `stat_algo` |
 | Polars | `avg_int_declared` | expression | `avg_int_result` |
 | Polars | `quantile_guard` | sort | `quantile_interp` |
 | Polars | `null_order` | argument | `null_order` |
@@ -169,9 +168,9 @@ Rows per evidence level:
 | every | `null_join_keys` | choose | `NO_MATCH` | `NO_MATCH` | native | probe | tested: [duckdb-null-keys](../engines/duckdb/facts/duckdb-null-keys.json) |
 | every | `string_positions` | choose | `ONE_BASED_CHARS` | `ONE_BASED_CHARS` | native | proof | proved `Lowering.duckdb_exact`; [duckdb-string-match-case](../engines/duckdb/facts/duckdb-string-match-case.json), [duckdb-R13](../engines/duckdb/facts/duckdb-R13.json) |
 
-## Polars 2.1.0
+## Polars 2.2.0
 
-16 shims (2 argument, 12 expression, 2 sort). Its run is proved sound by `Engine.polars_sound`, under `Engine.PolarsSide`.
+15 shims (2 argument, 11 expression, 2 sort). Its run is proved sound by `Engine.polars_sound`, under `Engine.PolarsSide`.
 
 | Group | Option | Reference's tool | Reference | Polars | Case | Level | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -223,11 +222,12 @@ Rows per evidence level:
 | every | `date_range` | raise | `ERROR` | `ERROR`, `COMPUTE` | not characterized | missing |  |
 | every | `time_interval_months` | raise | none | `DROP_MONTHS`, `ERROR` | not characterized | missing |  |
 | every | `list_null_order` | choose | `NULL` | `NULL`, `GREATEST`, `LEAST` | not characterized | missing |  |
-| agg.order | `list_null_order` | choose | `GREATEST` | `NULL`, `GREATEST`, `LEAST` | not characterized | missing |  |
+| agg.order | `list_null_order` | choose | `GREATEST` | `LEAST` | refused | probe | tested: [polars-list-order-2](../engines/polars/facts/polars-list-order-2.json) |
+| list.order | `list_null_order` | choose | `NULL` | `LEAST` | refused | probe | tested: [polars-list-order-2](../engines/polars/facts/polars-list-order-2.json) |
 | every | `sum_order` | choose | `EXACT` | `SEQUENTIAL`, `ANY` | observed: within the plan's bound | proof | proved `FloatBounds.StdModel.epsilon_sum_cr`; [polars-sum-float-streaming](../engines/polars/facts/polars-sum-float-streaming.json), [polars-mean-float-streaming](../engines/polars/facts/polars-mean-float-streaming.json) |
-| every | `stat_algo` | choose | `EXACT` | `SCHUBERT_GERTZ` | observed: within the plan's bound | proof | proved `FloatBounds.StdModel.core_cov_polars`; [polars-var-std-streaming](../engines/polars/facts/polars-var-std-streaming.json), [polars-cov](../engines/polars/facts/polars-cov.json), [polars-corr](../engines/polars/facts/polars-corr.json), [polars-var-bound](../engines/polars/facts/polars-var-bound.json) |
-| agg.var | `stat_algo` | choose | `EXACT` | `SCHUBERT_GERTZ` | shim `nan_through` (expression) | proof | proved `FloatBounds.StdModel.core_var_polars`; [polars-var-std-streaming](../engines/polars/facts/polars-var-std-streaming.json), [polars-var-bound](../engines/polars/facts/polars-var-bound.json), [polars-var-pop-one-nan](../engines/polars/facts/polars-var-pop-one-nan.json) |
-| every | `window_sum_algo` | choose | `RECOMPUTE` | `RUNNING_ADD`, `TREE` | observed: within the plan's bound | probe | tested: [polars-window-agg](../engines/polars/facts/polars-window-agg.json), [polars-cum-sum-float](../engines/polars/facts/polars-cum-sum-float.json), [polars-fp-ieee](../engines/polars/facts/polars-fp-ieee.json) |
+| every | `stat_algo` | choose | `EXACT` | `SCHUBERT_GERTZ` | observed: within the plan's bound | proof | proved `FloatBounds.StdModel.core_cov_polars`; [polars-var-std-streaming](../engines/polars/facts/polars-var-std-streaming.json), [polars-cov](../engines/polars/facts/polars-cov.json), [polars-corr-2](../engines/polars/facts/polars-corr-2.json), [polars-var-bound](../engines/polars/facts/polars-var-bound.json) |
+| agg.var | `stat_algo` | choose | `EXACT` | `SCHUBERT_GERTZ` | observed: within the plan's bound | proof | proved `FloatBounds.StdModel.core_var_polars`; [polars-var-std-streaming](../engines/polars/facts/polars-var-std-streaming.json), [polars-var-bound](../engines/polars/facts/polars-var-bound.json), [polars-var-pop-one-nan-2](../engines/polars/facts/polars-var-pop-one-nan-2.json) |
+| every | `window_sum_algo` | choose | `RECOMPUTE` | `RUNNING_ADD`, `TREE` | observed: within the plan's bound | probe | tested: [polars-window-agg](../engines/polars/facts/polars-window-agg.json), [polars-cum-sum-float-2](../engines/polars/facts/polars-cum-sum-float-2.json), [polars-fp-ieee](../engines/polars/facts/polars-fp-ieee.json) |
 | every | `stat_degenerate` | choose | `NULL` | `NULL`, `NAN`, `ERROR` | not characterized | missing |  |
 | every | `avg_int_result` | choose | `DECLARED_TYPE` | `FP64` | shim `avg_int_declared` (expression) | proof | proved `Polars.avg_int_declared`; [polars-avg-int](../engines/polars/facts/polars-avg-int.json), [polars-avg-int-rendering](../engines/polars/facts/polars-avg-int-rendering.json) |
 | every | `quantile_interp` | open | `BETWEEN` | `LINEAR_DIFF` | shim `quantile_guard` (sort) | proof | proved `Shim.quant_diff_guard`; [polars-quantile](../engines/polars/facts/polars-quantile.json) |
@@ -251,7 +251,7 @@ Rows per evidence level:
 | every | `null_join_keys` | choose | `NO_MATCH` | `NO_MATCH` | native | probe | tested: [polars-null-keys](../engines/polars/facts/polars-null-keys.json) |
 | every | `string_positions` | choose | `ONE_BASED_CHARS` | none | not characterized | missing |  |
 | str.sub | `string_positions` | choose | `ONE_BASED_CHARS` | `ZERO_BASED_CHARS` | shim `substring from the slice` (expression) | proof | proved `Polars.substrWrap_agree`; [polars-substring](../engines/polars/facts/polars-substring.json) |
-| str.match | `string_positions` | choose | `ONE_BASED_CHARS` | `ZERO_BASED_BYTES` | shim `strpos from the split` (expression) | proof | proved `Polars.strpos_agree`; [polars-strpos](../engines/polars/facts/polars-strpos.json), [polars-split-first](../engines/polars/facts/polars-split-first.json) |
+| str.match | `string_positions` | choose | `ONE_BASED_CHARS` | `ZERO_BASED_CHARS` | shim `strpos from the split` (expression) | proof | proved `Polars.strpos_agree`; [polars-strpos-2](../engines/polars/facts/polars-strpos-2.json), [polars-split-first](../engines/polars/facts/polars-split-first.json) |
 
 Refused on Polars, with no expression there:
 

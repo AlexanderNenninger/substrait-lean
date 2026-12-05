@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_clip.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/test_clip.py",
   "license": "MIT",
   "module": "operations__test_clip",
   "summary": {
@@ -22,7 +22,7 @@
     },
     "test_clip_datetime": {
       "outcome": "agree",
-      "collects": 8
+      "collects": 2
     },
     "test_clip_decimal": {
       "outcome": "skipped",

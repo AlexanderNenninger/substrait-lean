@@ -1,7 +1,7 @@
 {
   "id": "polars-var-std-streaming",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "`var`/`std` on the streaming engine: ungrouped result varies between runs",
   "verdict": "Chan merge of per-morsel blocks (ungrouped, run-dependent); Welford per value (grouped)",
   "area": "aggregates",

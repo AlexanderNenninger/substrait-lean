@@ -1,5 +1,5 @@
 {
- "polars": "2.1.0",
+ "polars": "2.2.0",
  "probes": [
   {
    "construct": "Int8 + Int8",
@@ -3699,7 +3699,7 @@
    "construct": "corr-degenerate",
    "area": "aggregates",
    "code": "df(x=[1.0, 1.0], y=[1.0, 2.0]).select(pl.corr('x', 'y').alias('const'), pl.corr(pl.col('x').head(1), pl.col('y').head(1)).alias('one'), pl.corr(pl.col('x').head(0), pl.col('y').head(0)).alias('none')).rows()",
-   "observed": "[(nan, nan, nan)]"
+   "observed": "[(nan, nan, None)]"
   },
   {
    "construct": "quantile-methods",
@@ -3969,7 +3969,7 @@
    "construct": "find-bytes",
    "area": "strings",
    "code": "df(s=['h\u00e9llo', 'hello', 'xyz', '']).select(pl.col('s').str.find('l', literal=True).alias('find'), pl.col('s').str.find('', literal=True).alias('empty')).rows()",
-   "observed": "[(3, 0), (2, 0), (None, 0), (None, 0)]"
+   "observed": "[(2, 0), (2, 0), (None, 0), (None, 0)]"
   },
   {
    "construct": "len-chars-bytes",
@@ -4245,7 +4245,7 @@
    "construct": "list-min",
    "area": "nested",
    "code": "df(l=[[1], [2]]).select(pl.col('l').min()).item()",
-   "observed": "error InvalidOperationError: `min` operation not supported for dtype `list[i64]`"
+   "observed": "shape: (1,)\nSeries: '' [i64]\n[\n\t1\n]"
   },
   {
    "construct": "list-equality",
@@ -4323,7 +4323,7 @@
    "construct": "io-functions",
    "area": "io",
    "code": "([n for n in dir(pl) if n.startswith('scan_')], [n for n in dir(pl.DataFrame) if n.startswith('write_')], [n for n in dir(pl.LazyFrame) if n.startswith('sink_')], hasattr(pl, 'Catalog'), [p for p in ('storage_options', 'credential_provider') if p in __import__('inspect').signature(pl.scan_parquet).parameters])",
-   "observed": "(['scan_arrow_c_stream', 'scan_csv', 'scan_delta', 'scan_external_reader', 'scan_iceberg', 'scan_ipc', 'scan_lance', 'scan_lines', 'scan_ndjson', 'scan_parquet', 'scan_pyarrow_dataset'], ['write_avro', 'write_clipboard', 'write_csv', 'write_database', 'write_delta', 'write_excel', 'write_iceberg', 'write_ipc', 'write_ipc_stream', 'write_json', 'write_ndjson', 'write_parquet'], ['sink_batches', 'sink_csv', 'sink_delta', 'sink_iceberg', 'sink_ipc', 'sink_ndjson', 'sink_parquet'], True, ['storage_options', 'credential_provider'])"
+   "observed": "(['scan_arrow_c_stream', 'scan_csv', 'scan_database', 'scan_delta', 'scan_external_reader', 'scan_iceberg', 'scan_ipc', 'scan_lance', 'scan_lines', 'scan_ndjson', 'scan_parquet', 'scan_pyarrow_dataset'], ['write_avro', 'write_clipboard', 'write_csv', 'write_database', 'write_delta', 'write_excel', 'write_iceberg', 'write_ipc', 'write_ipc_stream', 'write_json', 'write_ndjson', 'write_parquet'], ['sink_batches', 'sink_csv', 'sink_delta', 'sink_iceberg', 'sink_ipc', 'sink_ndjson', 'sink_parquet'], True, ['storage_options', 'credential_provider'])"
   }
  ]
 }
