@@ -1,5 +1,5 @@
-# Prove every pipeline on each pull request and comment the contract in
-# plain words. Make `check` a required status check of `main` (README,
+# Prove every pipeline on each pull request, put the findings on its lines
+# through code scanning and comment the contract in plain words. Make `check` a required status check of `main` (README,
 # "Protect main"): merging is the approval.
 name: check
 
@@ -11,6 +11,9 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  # Code scanning takes the findings (`actions: read` for a private repository).
+  security-events: write
+  actions: read
 
 concurrency:
   group: check-${{ github.ref }}
@@ -22,9 +25,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      # Annotations on the transforms that are not proved, the contract on
-      # the job's summary page, and comment.md for the pull request.
-      - run: python scripts/lake.py check --require-proved --out check.json --comment comment.md --plans plans
+      # `sverify check` on every pipeline (not the `_` helpers), with the
+      # sverify the setup installed; its SARIF goes to code scanning. A pull
+      # request from a fork has no token to upload with.
+      - uses: AlexanderNenninger/substrait-lean/distribution/github-action@v0.10.0
+        with:
+          targets: pipelines/[!_]*.py
+          require-proved: "true"
+          upload: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+      # The contract on the job's summary page, comment.md for the pull
+      # request and each node as a Substrait plan, also after a failed check.
+      # Its proofs come from the proof cache the check filled.
+      - if: success() || failure()
+        run: python scripts/lake.py check --require-proved --out check.json --comment comment.md --plans plans
       - if: always() && github.event_name == 'pull_request' && hashFiles('comment.md') != ''
         # A pull request from a fork gets a read-only token: no comment there.
         continue-on-error: true

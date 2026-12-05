@@ -5,6 +5,7 @@ lake/
 _data/
 site/
 check.json
+sverify.sarif
 refresh.json
 comment.md
 alert.md

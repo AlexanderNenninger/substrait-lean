@@ -42,7 +42,10 @@ row per country, age, sex, unit and year." Claude probes the source, writes
 pull request. On the pull request:
 
 - `check` comments the contract in plain words: what the output guarantees,
-  what each refresh checks on the data, and what is not proved;
+  what each refresh checks on the data, and what is not proved. The findings
+  also go to code scanning, which marks them on the pull request's lines. A
+  private repository needs GitHub Code Security for that; without it, set
+  `upload: "false"` in [`check.yml`](.github/workflows/check.yml);
 - `preview` runs the pipeline on the real source into `staging/pr-<n>/` and
   links a preview catalog. Its data goes when the pull request closes.
 

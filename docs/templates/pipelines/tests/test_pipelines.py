@@ -11,6 +11,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import UTC, datetime
@@ -31,6 +32,14 @@ def lake(*args: str, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
         text=True,
         check=False,
     )
+
+
+def lake_module():
+    spec = importlib.util.spec_from_file_location("lake", ROOT / "scripts" / "lake.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def writes_of(doc: dict) -> dict[str, dict]:
@@ -66,6 +75,13 @@ def test_check_proves_every_pipeline(env, tmp_path):
     comment = (tmp_path / "comment.md").read_text()
     assert comment.startswith("<!-- sverify-check -->")
     assert "no two rows share (geo, unit, na_item, time)" in comment
+
+
+def test_the_check_action_takes_the_files_lake_py_checks():
+    workflow = (ROOT / ".github" / "workflows" / "check.yml").read_text()
+    pattern = re.search(r"^ +targets: (.+)$", workflow, re.MULTILINE).group(1)
+    files = sorted(str(p.relative_to(ROOT)) for p in ROOT.glob(pattern))
+    assert files == lake_module().pipeline_files()
 
 
 def test_check_exports_each_node_as_a_plan_that_proves_again(env, tmp_path):
@@ -197,10 +213,7 @@ def test_data_that_breaks_the_contract_fails_the_refresh(env, tmp_path):
 
 
 def test_next_run_reads_the_refresh_schedule():
-    spec = importlib.util.spec_from_file_location("lake", ROOT / "scripts" / "lake.py")
-    assert spec and spec.loader
-    lake_py = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(lake_py)
+    lake_py = lake_module()
     now = datetime(2026, 11, 21, 6, 0, tzinfo=UTC)  # a Saturday
     assert lake_py.next_run("17 5 * * *", now) == datetime(2026, 11, 22, 5, 17, tzinfo=UTC)
     assert lake_py.next_run("*/15 * * * *", now) == datetime(2026, 11, 21, 6, 15, tzinfo=UTC)
