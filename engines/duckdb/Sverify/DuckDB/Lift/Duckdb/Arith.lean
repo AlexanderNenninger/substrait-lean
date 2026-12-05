@@ -87,23 +87,17 @@ theorem Substrait.liftDuckDB.divDouble_agree : ∀ (x y : Substrait.Value),
       Substrait.Outcome.Agree
         (Substrait.Expr.evalP Substrait.Profile.reference [x, y]
           (Substrait.Expr.ifThen
-            (Substrait.Expr.bin Substrait.BinFn.or
-              (Substrait.Expr.bin Substrait.BinFn.and
-                (Substrait.Expr.bin Substrait.BinFn.or
-                  (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 0)
-                    (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.posInf)))
-                  (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 0)
-                    (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.negInf))))
-                (Substrait.Expr.bin Substrait.BinFn.or
-                  (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
-                    (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.posInf)))
-                  (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
-                    (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.negInf)))))
-              (Substrait.Expr.bin Substrait.BinFn.and
+            (Substrait.Expr.bin Substrait.BinFn.and
+              (Substrait.Expr.bin Substrait.BinFn.or
                 (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 0)
-                  (Substrait.Expr.lit (Substrait.Value.float 0)))
+                  (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.posInf)))
+                (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 0)
+                  (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.negInf))))
+              (Substrait.Expr.bin Substrait.BinFn.or
                 (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
-                  (Substrait.Expr.lit (Substrait.Value.float 0)))))
+                  (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.posInf)))
+                (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
+                  (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.negInf)))))
             (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.nan))
             (Substrait.Expr.bin Substrait.BinFn.fdivIeee (Substrait.Expr.field 0)
               (Substrait.Expr.field 1))))
@@ -111,24 +105,18 @@ theorem Substrait.liftDuckDB.divDouble_agree : ∀ (x y : Substrait.Value),
   lift_tac2
 
 abbrev Substrait.liftDuckDB.divDouble : Substrait.LiftEntry Substrait.Semantics.duckdb Substrait.DuckFn.divDouble :=
-  ⟨"{\"ifThen\":{\"else\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}},{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":1}},\"rootReference\":{}}}}],\"functionReference\":2,\"options\":[{\"name\":\"on_division_by_zero\",\"preference\":[\"IEEE\"]}],\"outputType\":{\"fp64\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}},\"ifs\":[{\"if\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}},{\"value\":{\"literal\":{\"fp64\":\"inf\"}}}],\"functionReference\":29,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}},{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}},{\"value\":{\"literal\":{\"fp64\":\"-inf\"}}}],\"functionReference\":29,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}}],\"functionReference\":35,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}},{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":1}},\"rootReference\":{}}}},{\"value\":{\"literal\":{\"fp64\":\"inf\"}}}],\"functionReference\":29,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}},{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":1}},\"rootReference\":{}}}},{\"value\":{\"literal\":{\"fp64\":\"-inf\"}}}],\"functionReference\":29,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}}],\"functionReference\":35,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}}],\"functionReference\":34,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}},{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}},{\"value\":{\"literal\":{\"fp64\":0}}}],\"functionReference\":29,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}},{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":1}},\"rootReference\":{}}}},{\"value\":{\"literal\":{\"fp64\":0}}}],\"functionReference\":29,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}}],\"functionReference\":34,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}}],\"functionReference\":35,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}},\"then\":{\"literal\":{\"fp64\":\"nan\"}}}]}}", Substrait.Expr.ifThen
-  (Substrait.Expr.bin Substrait.BinFn.or
-    (Substrait.Expr.bin Substrait.BinFn.and
-      (Substrait.Expr.bin Substrait.BinFn.or
-        (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 0)
-          (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.posInf)))
-        (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 0)
-          (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.negInf))))
-      (Substrait.Expr.bin Substrait.BinFn.or
-        (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
-          (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.posInf)))
-        (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
-          (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.negInf)))))
-    (Substrait.Expr.bin Substrait.BinFn.and
+  ⟨"{\"ifThen\":{\"else\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}},{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":1}},\"rootReference\":{}}}}],\"functionReference\":2,\"options\":[{\"name\":\"on_division_by_zero\",\"preference\":[\"IEEE\"]}],\"outputType\":{\"fp64\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}},\"ifs\":[{\"if\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}},{\"value\":{\"literal\":{\"fp64\":\"inf\"}}}],\"functionReference\":29,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}},{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}},{\"value\":{\"literal\":{\"fp64\":\"-inf\"}}}],\"functionReference\":29,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}}],\"functionReference\":35,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}},{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":1}},\"rootReference\":{}}}},{\"value\":{\"literal\":{\"fp64\":\"inf\"}}}],\"functionReference\":29,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}},{\"value\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":1}},\"rootReference\":{}}}},{\"value\":{\"literal\":{\"fp64\":\"-inf\"}}}],\"functionReference\":29,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}}],\"functionReference\":35,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}}],\"functionReference\":34,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}},\"then\":{\"literal\":{\"fp64\":\"nan\"}}}]}}", Substrait.Expr.ifThen
+  (Substrait.Expr.bin Substrait.BinFn.and
+    (Substrait.Expr.bin Substrait.BinFn.or
       (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 0)
-        (Substrait.Expr.lit (Substrait.Value.float 0)))
+        (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.posInf)))
+      (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 0)
+        (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.negInf))))
+    (Substrait.Expr.bin Substrait.BinFn.or
       (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
-        (Substrait.Expr.lit (Substrait.Value.float 0)))))
+        (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.posInf)))
+      (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 1)
+        (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.negInf)))))
   (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.nan))
   (Substrait.Expr.bin Substrait.BinFn.fdivIeee (Substrait.Expr.field 0) (Substrait.Expr.field 1)),
     Substrait.LiftEntry.of₂ rfl Substrait.liftDuckDB.divDouble_agree⟩

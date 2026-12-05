@@ -54,6 +54,7 @@ contract's preconditions.
 | … and every result an engine's approximate table allows, with `approx := true` (#2539 C1) | `AllowedI` | `Rel.aeval_sound_approx`, `Rel.facts_sound_allI`, `Rel.maxRows_sound_allI` | `Contracts/Approx.lean` |
 | The relational facts derived through a plan hold of its rows | `eval`, `OrderAllowed` | `Rel.facts_sound`, `Rel.facts_sound_all` | `Contracts/Facts.lean` |
 | A plan's row bound holds | `eval`, `OrderAllowed` | `Rel.maxRows_sound`, `Rel.maxRows_sound_all` | `Contracts/Plan.lean` |
+| A join whose condition determines a key of its right side has at most its left side's rows, and the abstract interpreter bounds an aggregate's input so (#2643, ruling 344) | `OrderAllowed` | `Rel.maxRowsK_sound_all`, `partners_le_one` | `Contracts/Plan.lean`, `Contracts/JoinCols.lean` |
 | A foreign-key match the optimizer relies on holds: every row of the child has a parent row the join condition accepts (a rewrite's side condition; `references` as a precondition has no theorem of its own) | `eval` | `Rel.fkMatch_sound` | `Semantic.lean` |
 | A derived key holds on the output | `eval`, `OrderAllowed` | [`Rel.keys_sound`](theorems/keys_sound.md), `Rel.keys_sound_all` | `Keys.lean` |
 | A derived functional dependency holds on the output, and a key it leads to is a key: a key a join or a `GROUP BY` loses survives as a dependency, so grouping by a key and its attributes keeps the key (#1993, rulings 194 and 196) | `eval`, `OrderAllowed` | `Rel.keysFds_sound_all`, `Rel.fds_sound`, `KeyOn.of_fd`, `closeKeys_sound` | `Keys.lean`, `FunctionalDeps.lean` |
@@ -221,6 +222,7 @@ declares no instance. An engine's theorems name the instance: DuckDB's is
 | `Robust.lean` | Postconditions robust under an observation, and narrowing a comparison by a tolerance |
 | `AllowedNear.lean` | Allowed results close to an order's: every order of a double `SUM` or `AVG` among them |
 | `NoDouble.lean` | Where a double may occur (`Rel.mayDouble`): functions without doubles make none, and the options only doubles read (`floatOnlyOptions`) are out of scope without one |
+| `NoList.lean` | Where a list or struct may occur (`Rel.mayList`): the reference's results of a plan without one hold none (`Rel.noLists_of_allowed`), so `list_null_order` is out of scope |
 | `Profile.lean` | Engine profiles as outcomes per function; the reference is one |
 | `Check.lean` | `checkWF`, the executable well-formedness check |
 | `Rewrites.lean` | Plan rewrites that keep a plan's meaning |
@@ -252,11 +254,12 @@ as the guard. Engines-common and the modules below import it as
 | `Contracts/TransferSound.lean` | Its soundness, `Expr.abs_sound` |
 | `Contracts/Refine.lean` | Refinement by filter conditions; `Expr.refine_sound` |
 | `Contracts/Facts.lean` | Relational facts through a plan; `Rel.facts_sound` |
-| `Contracts/Plan.lean` | Abstract plan evaluation: `Rel.maxRows`, `Rel.aeval` and its one pass, `Rel.lane` |
+| `Contracts/JoinCols.lean` | Join conditions that determine columns: `Expr.eqCols`, `determinedCol`, `partners_le_one` |
+| `Contracts/Plan.lean` | Abstract plan evaluation: `Rel.maxRows`, `Rel.maxRowsK`, `Rel.aeval` and its one pass, `Rel.lane` |
 | `Contracts/Sound.lean` | `Rel.aeval_sound`, `contract_sound` |
 | `Contracts/Approx.lean` | The analysis over an engine's approximate choices (`approx := true`): `ProfileTable.Approx`, `Rel.aeval_sound_approx` over `AllowedI` |
 | `ApproxIssues.lean` | The issues on an engine's approximate results: `Rel.HasIssueAllI` (an approximate `SUM`'s `±∞`, `Measure.MakesInfI`), `Rel.mayIssuesA_sound`; `Rel.mayIssuesA_false` |
-| `ApproxGuards.lean` | Guard elimination over an engine's approximate results: `Rel.looseSubI` (no `DISTINCT`), `Rel.AllowedI.evalI`, `Rel.AllowedI.guardFree` |
+| `ApproxGuards.lean` | Guard elimination over an engine's approximate results, through a lowering exact where no unassumed issue (`Expr.MapExact`): `Rel.looseSubI` (no `DISTINCT`), `Rel.AllowedI.mapExprs`, its instance `Rel.AllowedI.evalI`, `Rel.SmallAllI.mapExprs`, `Rel.AllowedI.guardFree` |
 | `Safety.lean` | Runtime errors and overflow; `Rel.mayIssues_sound`, and `Rel.mayIssues_sound_all` on every order |
 | `AssumedCheck.lean` | The check of the assumed issues as a plan whose one row is the verdict (`assumedCheck`, #2018): `Expr.assumedFlag` mirrors `Expr.issues`, `Rel.assumedSites` mirrors `Rel.HasIssue`; no theorem yet |
 | `FiniteSum.lean` | A finite double sum has finite addends, for the summation orders with a shape (`SumOrder.isFinCode`: `ANY`, `PAIRWISE`, `SEQUENTIAL`, `EXACT`); the writer's two-stage `SUM` and `AVG` reads it (ruling 212) |
@@ -335,8 +338,15 @@ the guard. The modules below it import it as
 | `AggShims.lean` | Aggregate shims on the plan (#2539 B2): the kinds the checker writes (`aggShimKinds`, one line each), and their soundness, the rewritten plan allowing only what the engine's table with the reference's behaviour at the kinds' options allows for the plan (`Rel.AllowedI.aggShims`) |
 | `AggShims/Kind.lean` | An aggregate shim kind (`AggShimKind`: helper measures, a guard and its soundness for one measure) and the rewrite over any list of kinds, proved once for covered, well-formed plans (`Rel.AllowedI.aggShimsWith`, with `Rel.AllowedI.arity` in `AllowedP.lean`) |
 | `AggShims/Empty.lean` | The `empty_group_aggregates` kind: where an engine's table opens it, a `SUM` or `AVG`, grouped or over a window's frame, gets its `COUNT` beside it and is read as NULL where that is 0 (`AggShimKind.empty`) |
+| `AggShims/Nulls.lean` | The `agg_nulls` kind (D78): where an engine's table keeps a NULL in `first` or `last`, the measure is read again with `AND NOT v IS NULL` in its filter, a no-op under the reference; the filter's calls are value-blind, so exact under every table (`AggShimKind.nulls`, `Impl.Within.un_valueBlind`) |
+| `AggShims/Collect.lean` | The `array_agg` kind (rulings 316, 330): where an engine's table opens `empty_group_aggregates` or `agg_nulls` at it, the list is read again with `AND NOT v IS NULL` in its filter, beside its `COUNT`, and is NULL where that is 0 (`AggShimKind.collect`) |
 | `ProfileReport.lean` | The engine's own report (#2545): where every option a plan reads is transferred or unreached (`Rel.HitsAll`), the engine's table allows only reference results (`Rel.allowed_of_unreached`) |
-| `ProfileReportCases.lean` | Which options a plan leaves unreached: issue options where the issue analysis reports none, double options without doubles, empty groups where none is empty; the checker's decision (`Rel.allowed_of_basis`), `contract_sound_profile` and `keys_sound_profile` |
+| `ProfileReportCases.lean` | Which options a plan leaves unreached: issue options where the issue analysis reports none, double options without doubles, list options without lists, empty groups where none is empty; the checker's decision (`Rel.allowed_of_basis`), `contract_sound_profile` and `keys_sound_profile` |
+| `ProfileReportAssumed.lean` | Assumed issues under an engine's profile (ruling 341): on a plan without choices, a call in an issue option's scope is an issue `Rel.HasIssue` reports, so data that passes the assumed checks leaves it unreached; `contract_sound_profile_assumed` and `keys_sound_profile_assumed` |
+| `ApproxBasis.lean` | `ProfileReport.lean`'s unreached options toward any table that is the reference's at them (#2539 C2b): `ProfileTable.RefAt`, `ProfileTable.ExtraFree`, `Rel.HitsAllI`, `Rel.allowedI_target_of_unreached` |
+| `ApproxTable.lean` | An engine's approximate table (`ProfileTable.approx u`): the reference with the engine's algorithms at `sum_order`, `stat_algo`, `quantile_interp` and `window_sum_algo`; it is `ProfileTable.Approx` (`ProfileTable.approx_approx`) |
+| `ApproxBases.lean` | The bases over the approximate table's results (issues, no double, non-empty) and the checker's decision toward it (`Rel.allowedI_approx_of_basis`) |
+| `WrittenPlan.lean` | The plan the checker writes for an engine (`Rel.enginePlan`), peeled: aggregate shims then stated sort placements (`Rel.AllowedI.written`); it commutes with a lowering that keeps the shims' guards (`Rel.enginePlan_mapExprs`, `Lowering.lowerE_emptyGuard`); the lowered plan an engine runs, back to the plan under its approximate table, under the decidable plan clause `Engine.LoweredPlan` (`Rel.AllowedP.lowered`, rulings 334, 338 and 340) |
 | `RelShims.lean` | Relational shims on the plan (#2539): on an engine that keeps a key's stated placement (`ProfileTable.HonoursNulls`), the plan with its sorts written allows only what the engine's table with the reference's sort choices allows for the plan (`Rel.AllowedI.writeSorts`) |
 | `NoDouble.lean` | A plan without doubles transfers to the reference past `floatOnlyOptions` (`Rel.transfer_of_noDouble`, ruling 154) |
 | `OpenSums.lean` | An engine's double `SUM` and `AVG` at a root aggregate (#1484, #929): `ProfileTable.refSums`, `Rel.SumsNear`, `Rel.floatOpenSafeP_aggregate`; the checker's tolerance covers D35's sum (`SumTolCovers`, decided; `SumOrder.near_tol`, `Measure.sumNear_of_tol`; for an `AVG`, `SumNear` stays a hypothesis, ruling 146) |
@@ -486,7 +496,7 @@ build as the guard.
 | `Examples.lean` | Concrete plans checked with `#guard`, and `#print axioms` |
 | `Main.lean` | The `substrait-check` CLI: `checkerMain` over `builtinEngines` |
 | `SubstraitCheck.lean` | `Checker.checkerMain`, the CLI over a list of engine profiles, which a package with a profile of its own builds on ([engine profiles from outside](engine-profiles.md#engine-profiles-from-outside)) |
-| `SubstraitCheckExamples/DummyEngine.lean` | The template a package with an engine of its own copies, and its test: `Engine.dummy`, proved sound, its entry by `engine_entry%`, checked with `#check_engine_profiles` |
+| `docs/templates/engine/SubstraitCheckExamples/DummyEngine.lean` | The template a package with an engine of its own copies, and its test: `Engine.dummy`, proved sound, its entry by `engine_entry%`, checked with `#check_engine_profiles` |
 | `python/scripts/lean/RegenLowering.lean`, `python/scripts/lean/RegenLift.lean` | The drivers of `poe regen-lowering` and `poe regen-lift` |
 
 ### `float-bounds/`

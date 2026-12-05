@@ -1,0 +1,53 @@
+{
+  "id": "spark-first-last-rendering",
+  "engine": "spark",
+  "engine_version": "4.3.0",
+  "title": "`pick`: `first(v, true)`, and the sorted list's end without NULLs",
+  "verdict": "The rendering gives the reference's first and last non-NULL value, and NULL for a group of only NULLs and for no rows, on every case probed",
+  "area": "aggregates",
+  "options": [
+    "agg_nulls"
+  ],
+  "constructs": [
+    "first",
+    "last",
+    "ignoreNulls",
+    "array_sort",
+    "try_element_at"
+  ],
+  "description": [
+    "What `SparkDialect.pick` writes for `AggFn.pick`: without a sort, `first(v, true)` (and `last`), Spark's `ignoreNulls`; with one, the end of the group's non-NULL values sorted by the keys (`try_element_at` of `array_sort`). Spark's default `first` and `last` keep a NULL (spark-first-last), so the writer asks Spark to skip them (D78). The writer reads the checker's plan, which carries the `agg_nulls` shim (`AggShimKind.nulls`) as well, but it renders that helper's filter as a NULL mask, which `first` keeps: this rendering is what skips the NULLs, so the row is tracked again until the writer writes the helper's filter as a `FILTER` (ruling 348, #2902)."
+  ],
+  "reference": "`AggFn.pick`: the first or last of the measure's values in its sort order, NULLs skipped (`Measure.inputs`, D78); NULL for no values.",
+  "status": "shimmed",
+  "evidence": "probe",
+  "rows": [
+    {
+      "group": "agg.first",
+      "option": "agg_nulls",
+      "types": [
+        "any"
+      ]
+    }
+  ],
+  "provenance": [
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "session parity-2539 (#2824 F3, rulings 329 and 330)",
+      "evidence": [
+        {
+          "file": "engines/spark/tests/test_spark_first_nulls.py",
+          "note": "Groups with NULLs before and after the first value in the order, a group of only NULLs (NULL), a group with one value among NULLs (unordered `first` and `last`), first and last in both directions, and an ungrouped first over no rows (NULL), against the reference (`lean_rows`)."
+        }
+      ],
+      "notes": [
+        "Spark 4.3.0 (Python), macOS arm64."
+      ]
+    }
+  ],
+  "issues": [
+    2824,
+    2902
+  ]
+}

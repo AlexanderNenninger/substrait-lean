@@ -1,0 +1,90 @@
+name: Outside engine
+
+# An engine from outside (docs/engine-profiles.md, "Engine profiles from
+# outside"; #2978): the engine template built as a Lake package of its own,
+# outside this workspace. The package is `docs/templates/engine/outside/`
+# (its lakefile and `Main.lean`) with the template's module
+# (`SubstraitCheckExamples/DummyEngine.lean`) copied in as `DummyEngine.lean`.
+# Its lakefile requires substrait-lean by git, set here to the commit under
+# test, and builds `dummy-check`, `checkerMain` over `builtinEntries ++
+# [dummy]`. Inside the root package every module resolves; outside it only
+# what substrait-lean's packages export does, so this job is the guard that an
+# outside engine still builds.
+#
+# It runs on pushes to main that change a Lean input, the template or this
+# workflow, once a week, and by hand (`gh workflow run outside-engine.yml
+# --ref <branch>`), never on pull requests: it is a full build of the
+# dependency. It restores main's lake cache into the cloned dependency, so
+# only what changed since that cache is rebuilt, and saves nothing. The
+# lakefile takes the generated entries as proved, as main's cache has them
+# (CI's `lean` job checks them); checking them here rebuilt every generated
+# module and took 12 minutes in place of 1 (#2978).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**/*.lean"
+      - "**/lakefile.toml"
+      - "**/lake-manifest.json"
+      - lean-toolchain
+      - docs/templates/engine/**
+      - .github/workflows/outside-engine.yml
+      - .github/actions/setup-lean/**
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: outside-engine-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-lean
+        with:
+          save: "false"
+      - name: Lay out the outside package
+        env:
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          pkg="$RUNNER_TEMP/outside"
+          mkdir -p "$pkg"
+          cp docs/templates/engine/outside/lakefile.lean docs/templates/engine/outside/Main.lean lean-toolchain "$pkg/"
+          cp docs/templates/engine/SubstraitCheckExamples/DummyEngine.lean "$pkg/"
+          # The commit under test, from this repository (a fork's run reads its own).
+          sed -i -e "s|@ \"main\"|@ \"$SHA\"|" \
+            -e "s|\"https://github.com/AlexanderNenninger/substrait-lean\"|\"$REPO\"|" "$pkg/lakefile.lean"
+          grep -qF "\"$REPO\" @ \"$SHA\"" "$pkg/lakefile.lean"
+          echo "PKG=$pkg" >> "$GITHUB_ENV"
+      # Clone substrait-lean at that commit; its packages (core, analysis,
+      # frontend, the engines) come with it as path dependencies.
+      - run: lake update
+        working-directory: ${{ env.PKG }}
+      - name: Reuse the warm lake build
+        run: |
+          dep="$PKG/.lake/packages/substrait-lean"
+          test "$(git -C "$dep" rev-parse HEAD)" = "$GITHUB_SHA"
+          for d in .lake core/.lake analysis/.lake frontend/.lake engines/.lake engines/polars/.lake engines/spark/.lake engines/duckdb/.lake engines/substrait/.lake; do
+            # Into the directory, which `lake update` may have made already.
+            if [ -d "$d" ]; then mkdir -p "$dep/$d" && cp -a "$d/." "$dep/$d/"; fi
+          done
+      - run: lake build --wfail
+        working-directory: ${{ env.PKG }}
+      # The checker lists `dummy` beside the built-in engines and checks a plan.
+      - name: Run the outside checker
+        run: |
+          bin="$PKG/.lake/build/bin/dummy-check"
+          "$bin" --options | jq -e '.profiles.dummy and .choices.dummy' > /dev/null
+          "$bin" --realizability | jq -e '.dummy.theorem == "DummyEngine.Engine.dummy_sound"' > /dev/null
+          "$bin" --rows tests/fixtures/filter_project.json

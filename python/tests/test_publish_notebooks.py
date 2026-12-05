@@ -9,7 +9,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "python" / "scripts" / "release" / "publish_notebooks.py"
-NOTEBOOKS = ROOT / "notebooks"
+NOTEBOOKS = ROOT / "docs" / "notebooks"
 
 #: The Wheels workflow runs these tests against the installed wheel, with only
 #: `python/tests` copied out: there the notebooks and the script are not here.
@@ -51,11 +51,12 @@ def test_extras_are_kept_and_only_the_header_changes(script):
 # ]
 #
 # [tool.uv.sources]
-# sverify = { path = "../python", editable = true }
+# sverify = { path = "../../python", editable = true }
 # ///
 
 "sverify"  # not the header
-mo.md("[catalogue](../catalogue/INDEX.md), [chapter 5](05_keys.py)")
+mo.md("[catalogue](../../catalogue/INDEX.md), [chapter 5](05_keys.py)")
+mo.md("[the guide](../how-to-nodes.md)")
 """
     assert (
         script.rewrite(nb, "0.2.0")
@@ -69,6 +70,7 @@ mo.md("[catalogue](../catalogue/INDEX.md), [chapter 5](05_keys.py)")
 
 "sverify"  # not the header
 mo.md("[catalogue]({script.REPO}/blob/v0.2.0/catalogue/INDEX.md), [chapter 5](05_keys.py)")
+mo.md("[the guide]({script.REPO}/blob/v0.2.0/docs/how-to-nodes.md)")
 """
     )
 
@@ -78,7 +80,7 @@ def test_other_sources_are_kept(script):
 # dependencies = ["sverify", "other"]
 #
 # [tool.uv.sources]
-# sverify = { path = "../python", editable = true }
+# sverify = { path = "../../python", editable = true }
 # other = { git = "https://example.com/other" }
 # ///
 """
@@ -99,8 +101,8 @@ def test_sverify_dbt_is_pinned_with_sverify(script):
 # ]
 #
 # [tool.uv.sources]
-# sverify = { path = "../python", editable = true }
-# sverify-dbt = { path = "../dbt", editable = true }
+# sverify = { path = "../../python", editable = true }
+# sverify-dbt = { path = "../../dbt", editable = true }
 # ///
 """
     assert script.header(script.rewrite(nb, "0.2.0"))["dependencies"] == [

@@ -19,6 +19,7 @@ from typing import Any
 import pyarrow as pa
 
 from sverify._parts import Backend, Lazy, Part, PartsStore
+from sverify._scan import Scan, local_path
 from sverify._store import MERGE_A, MERGE_B
 from sverify._weighted import WEIGHT
 
@@ -86,11 +87,13 @@ class SparkBackend(Backend):
         return self.spark.read.parquet(*[p.path for p in parts]).select(*schema.names)
 
     def run(self, plan: str, schema: pa.Schema, a: Any, b: Any) -> Any:
-        from sverify.engine import _rename_tables
+        from sverify.engine import _rename_tables, writer_plan
         from sverify_spark import engine
 
         names = {MERGE_A: "__sverify_a", MERGE_B: "__sverify_b"}
-        p = json.loads(plan)
+        # The checker's engine plan, with the shims Spark's writer relies on
+        # (`Rel.aggShims`), as every other route to the writer takes (#2902).
+        p = json.loads(writer_plan(plan, "spark"))
         _rename_tables(p, names)
         tables = {names[MERGE_A]: Lazy(a, schema, self), names[MERGE_B]: Lazy(b, schema, self)}
         return engine.run_df(p, tables, self.spark).toDF(*schema.names)
@@ -165,3 +168,16 @@ class SparkStore(PartsStore):
         from sverify_spark import engine
 
         return SparkBackend(engine.session())
+
+    def reads(self, scan: Scan, engine: object) -> bool:
+        """The session the view runs on (`engine`, or sverify's own session for
+        the name "spark") reads a `Scan` of local files itself
+        (`sverify_spark.scan`) when it shares the driver's filesystem: a
+        classic session with a local master. Elsewhere, and for files in an
+        object store, the pipeline keeps its store copy."""
+        from sverify_spark import _is_session
+        from sverify_spark import engine as spark
+        from sverify_spark.scan import shares_filesystem
+
+        local = scan.storage is None and all(local_path(f) is not None for f in scan.files)
+        return local and shares_filesystem(engine if _is_session(engine) else spark.session())

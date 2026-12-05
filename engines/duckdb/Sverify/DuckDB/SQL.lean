@@ -18,7 +18,7 @@ as doubles, `log` is base 10.
 
 Trusted, as a profile is: that this is what DuckDB computes. It follows
 `engines/duckdb/facts/` and the choices of `sql_lift`'s
-hand-written `DUCKDB` profile it replaces; oracle A (#242) tests it against
+hand-written `DUCKDB` profile it replaces; the DuckDB replay (#242) tests it against
 the engine. With `semantics="reference"` a function means the reference's
 function at the same types (an error where DuckDB would give `±∞` or NaN).
 
@@ -498,13 +498,33 @@ def DuckFn.evalOwn : Semantics → DuckFn → List Value → Outcome
   | _, .castBigintDouble, [.int a] => .ok (.float (FloatCode.ofInt a))
   | _, _, _ => .ok .null
 
-/-- What the function gives for its arguments, under the semantics: its
-meaning under the semantics' profile, else `DuckFn.evalOwn`. `NULL` in, `NULL`
-out, but for `greatest` and `least`, which skip `NULL`s. -/
+/-- **The lift's precondition** (U-2026-11-29-d76-division-nonzero, D76): the
+arguments at which a lifted function requires what the reference requires, under
+DuckDB's semantics too. A double divided by a zero gives DuckDB's `±∞`, where the
+reference raises (D76); the lift means DuckDB's value wherever the reference gives
+one (D54), so there the meaning is the reference's division by zero. -/
+def DuckFn.excepted : DuckFn → List Value → Bool
+  | .divDouble, [.float _, .float b] => FloatCode.canon b == 0
+  | _, _ => false
+
+/-- What the function gives for its arguments, under the semantics: the
+reference's division by zero where `DuckFn.excepted` holds, else its meaning
+under the semantics' profile, else `DuckFn.evalOwn`. `NULL` in, `NULL` out, but
+for `greatest` and `least`, which skip `NULL`s. -/
 def DuckFn.eval (s : Semantics) (f : DuckFn) (xs : List Value) : Outcome :=
+  if f.excepted xs then .error .divByZero else
   match f.meaning with
   | some e => e.evalP s.profile xs
   | none => DuckFn.evalOwn s f xs
+
+-- The precondition is where the reference's IEEE division raises by a zero, of
+-- either zero, and nowhere else on DuckDB's division (D76).
+#guard letI := Boxes.Ambient.none
+  [(0 : Int), FloatCode.negZero, FloatCode.one, FloatCode.negOne, FloatCode.posInf,
+    FloatCode.nan].all fun a => [(0 : Int), FloatCode.negZero, FloatCode.one, FloatCode.negInf,
+    FloatCode.nan].all fun b =>
+  DuckFn.excepted .divDouble [.float a, .float b] ==
+    (BinFn.issue .fdivIeee (.float a) (.float b) == some Issue.divByZero)
 
 /-! ## Aggregates -/
 

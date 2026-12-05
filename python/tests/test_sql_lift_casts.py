@@ -1,5 +1,5 @@
 """Casts in DuckDB SQL through sverify's own lift (`sverify.sql_lift`):
-oracles A and C, the semantics' casts, and the refusals."""
+the eval and round-trip checks, the semantics' casts, and the refusals."""
 
 import datetime as dt_
 import json
@@ -18,7 +18,7 @@ from sverify_duckdb.sql import lift_duckdb as lift
 
 pytestmark = pytest.mark.backend("duckdb")
 
-#: Queries of the subset, each through oracles A and C.
+#: Queries of the subset, each through the eval and round-trip checks.
 QUERIES = [
     "SELECT id, CAST(qty AS DOUBLE) / 4 AS x, CAST(amount AS INTEGER) AS i,"
     " CAST(qty AS BIGINT) AS b FROM orders",
@@ -54,7 +54,7 @@ QUERIES = [
 
 
 @pytest.mark.parametrize("query", QUERIES)
-def test_oracles_a_and_c(query):
+def test_eval_and_round_trip(query):
     # A: DuckDB on the SQL, and Lean on the lifted plan. C: DuckDB on the
     # plan Lean writes back.
     result = check(query, TABLES)
@@ -186,7 +186,7 @@ _TIMESTAMPS = st.builds(
     )
 )
 def test_casts_from_varchar_on_random_strings(vs):
-    """`TRY_CAST` of strings to each type through oracles A and C (#806):
+    """`TRY_CAST` of strings to each type through the eval and round-trip checks (#806):
     DuckDB on the SQL, Lean's evaluators on the plan, DuckDB on the plan Lean
     writes back."""
     t = pa.table({"s": pa.array(vs, pa.string())})
@@ -246,7 +246,7 @@ ROUNDED_RAISING = [float("nan"), float("inf"), float("-inf"), 2.0**63]
 @pytest.mark.parametrize("x", ROUNDED_FINITE)
 def test_a_cast_of_a_rounded_double_lifts_as_duckdb_computes_it(fn, x):
     """The argument is integral, so DuckDB's cast has no tie to break:
-    oracles A and C agree at the halves and at `-0.0`."""
+    the eval and round-trip checks agree at the halves and at `-0.0`."""
     result = check(f"SELECT CAST({fn}(x) AS BIGINT) AS b FROM t", {"t": pa.table({"x": [x]})})
     assert result.ok, f"{result.stage}: {result.detail}"
 

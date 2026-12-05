@@ -14,6 +14,7 @@ from sverify_dev.coverage_cases._common import (
     V,
     X,
     case,
+    sql_view,
     t,
 )
 
@@ -150,6 +151,27 @@ CASES: list[Case] = [
         "between_time",
         X,
         lambda: t.filter(t.ts.time().between(dt.time(9), dt.time(17))),
+    ),
+    # DuckDB SQL's TIMESTAMP - TIMESTAMP, an interval from columns (#342):
+    # sessionization's gap, and the difference added back to a timestamp.
+    case(
+        "time",
+        "sql timestamp gap",
+        V,
+        lambda: sql_view(
+            t,
+            "SELECT id, ts - lag(ts) OVER (ORDER BY ts, id) > INTERVAL 30 MINUTE AS gap FROM v",
+        ),
+    ),
+    case(
+        "time",
+        "sql timestamp - timestamp",
+        V,
+        lambda: sql_view(
+            t,
+            "SELECT id, ts + (ts - TIMESTAMP '2024-01-01') AS x FROM v"
+            " WHERE ts - TIMESTAMP '2024-01-01' > INTERVAL '5 minutes'",
+        ),
     ),
 ]
 

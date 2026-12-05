@@ -1265,7 +1265,7 @@ differences: `variance` and `std_dev` of integers now accept `rounding`
 `avg` of integers would accept `overflow` (`ERROR`) as `sum` does, which
 no plan reaches: `parseMeasure` reads `avg`'s options as of doubles; and
 `divide` and `modulus` of integers accept `division_type: FLOOR` (Polars's), and `divide` `TRUNCATE`, how it rounds the
-quotient (`characterization/areas.json`). -/
+quotient (`engines/areas.json`). -/
 
 private def optionAcceptsBefore (base : String) (float : Bool) : String → Option (Option (List String))
   -- Integer overflow raises at the declared width (#202). `+`, `-`, `×` and
@@ -1784,14 +1784,23 @@ def mkFloatCall : String → List Expr → J Expr
 def upscale (k : Nat) (x : Expr) : Expr :=
   if k = 0 then x else .bin .dmul x (.lit (.int (10 ^ k)))
 
-/-- The decimal type an argument is computed at: its own, a 64-bit integer's
-`DECIMAL(19, 0)` (which holds every `BIGINT`), and the narrowest for `NULL`. -/
+/-- The decimal type an argument is computed at: its own, an integer literal's
+own digits (D79: `DECIMAL(max 1 (digits |v|), 0)`, as the engines and both
+frontends type it), any other integer's `DECIMAL(19, 0)` (which holds every
+`BIGINT`), and the narrowest for `NULL`. A negated literal is a literal: the
+parser folds it (`foldCoreCall`). -/
 def decType? (cols : List Kind) : Expr → Option (Nat × Nat)
   | .lit .null => some (1, 0)
+  | .lit (.int v) => some ((Nat.toDigits 10 v.natAbs).length, 0)
   | e => match e.kind cols with
     | .dec p s => some (p, s)
     | .int => some (19, 0)
     | _ => none
+
+#guard letI := Boxes.Ambient.none; decType? [] (.lit (.int 1)) == some (1, 0)
+#guard letI := Boxes.Ambient.none; decType? [] (.lit (.int (-100))) == some (3, 0)
+#guard letI := Boxes.Ambient.none; decType? [] (.lit (.int 0)) == some (1, 0)
+#guard letI := Boxes.Ambient.none; decType? [.int] (.field 0) == some (19, 0)
 
 /-- Functions the integer path computes on decimals of one scale, keeping
 their type (`COALESCE(a, b)`). -/

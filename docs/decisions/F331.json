@@ -1,0 +1,21 @@
+{
+  "id": "F331",
+  "date": "2026-11-30",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "One predicate for the value-blind functions (not, is_null, and, or), read by zero_sign, nan_equality, nan_order and nan_kind, backed by facts that NaN IS NULL is false on DuckDB, Polars and Spark; no per-table hypothesis on Rel.AllowedI.aggShims. F3: Polars is proved through the agg_nulls kind; DuckDB's and Spark's KEEP rows mark the writer's FILTER as R2 until their writers take engine_plan (#2902, in 1.0), and C3 may state D77 for Polars first.",
+  "issues": [
+    2824,
+    2902
+  ],
+  "amends": [
+    "F330"
+  ],
+  "source": "fable-ruling-331-nan-scopes-and-f3-writers.md",
+  "note": "Overrules the coordinator's interim R3 reading for DuckDB's and Spark's agg.first rows.",
+  "amended_by": [
+    "F347",
+    "F348"
+  ]
+}

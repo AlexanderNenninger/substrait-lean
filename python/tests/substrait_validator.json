@@ -8,53 +8,54 @@
   },
   "sverify_substrait": "0.106.0",
   "summary": {
-    "agree": 333,
-    "disagree": 9,
+    "agree": 356,
+    "disagree": 12,
     "refused": 190,
-    "skipped": 146
+    "skipped": 144
   },
   "refusals": {
     "date_part is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instead": 18,
     "date_trunc is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instead": 16,
     "no impl of add in Substrait's YAMLs takes (date, interval_compound); cast the arguments to the types of one of its impls": 16,
-    "refused for Substrait: agg.order'…'annotate' to ship it as an assumption; change what the reasons name, or report.to_sql(dialect) writes the proved plan for an ": 10,
-    "no impl of min in Substrait's YAMLs takes (string); cast the arguments to the types of one of its impls": 8,
+    "first is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instead": 10,
     "date_diff is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instead": 8,
-    "first is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instead": 8,
-    "no impl of lag in Substrait's YAMLs takes (precision_timestamp<N>, i64); cast the arguments to the types of one of its impls": 6,
-    "no impl of subtract in Substrait's YAMLs takes (i64, decimal<N, N>); cast the arguments to the types of one of its impls": 6,
+    "no impl of lag in Substrait's YAMLs takes (precision_timestamp<N>, i64); cast the arguments to the types of one of its impls": 8,
+    "no impl of min in Substrait's YAMLs takes (string); cast the arguments to the types of one of its impls": 8,
+    "the plan has a extensionSingle relation, which to_substrait does not write for other consumers yet; report.to_sql(dialect) writes the proved plan for an engine ": 6,
     "no impl of substring in Substrait's YAMLs takes (string, i64, i64); cast the arguments to the types of one of its impls": 6,
     "date_bin is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instead": 6,
+    "no impl of lt in Substrait's YAMLs takes (precision_timestamp<N>, date); cast the arguments to the types of one of its impls": 6,
+    "no impl of subtract in Substrait's YAMLs takes (i64, decimal<N, N>); cast the arguments to the types of one of its impls": 6,
     "refused for Substrait: dec.arith'…'annotate' to ship it as an assumption; change what the reasons name, or report.to_sql(dialect) writes the proved plan for an ": 5,
-    "no impl of regexp_replace in Substrait's YAMLs takes (string, string, string, string); cast the arguments to the types of one of its impls": 4,
-    "no impl of lag in Substrait's YAMLs takes (i64, i64); cast the arguments to the types of one of its impls": 4,
-    "no impl of lead in Substrait's YAMLs takes (precision_timestamp<N>, i64); cast the arguments to the types of one of its impls": 4,
-    "md5 is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instead": 4,
-    "no impl of lt in Substrait's YAMLs takes (precision_timestamp<N>, date); cast the arguments to the types of one of its impls": 4,
     "array_agg is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instead": 4,
-    "the plan has a extensionSingle relation, which to_substrait does not write for other consumers yet; report.to_sql(dialect) writes the proved plan for an engine ": 4,
+    "no impl of lag in Substrait's YAMLs takes (i64, i64); cast the arguments to the types of one of its impls": 4,
     "no impl of substring in Substrait's YAMLs takes (string, i64); cast the arguments to the types of one of its impls": 4,
-    "refused for Substrait: cmp'…'annotate'…'s nan_order: Substrait allows UNORDERED where the proof uses GREATEST (ST-N, upstream/bugs/ST-N.json); no shim writes it": 3,
+    "no impl of regexp_replace in Substrait's YAMLs takes (string, string, string, string); cast the arguments to the types of one of its impls": 4,
+    "md5 is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instead": 4,
+    "no impl of lead in Substrait's YAMLs takes (precision_timestamp<N>, i64); cast the arguments to the types of one of its impls": 4,
     "refused for Substrait: str.concat'…'annotate' to ship it as an assumption; change what the reasons name, or report.to_sql(dialect) writes the proved plan for an": 3,
-    "no impl of lag in Substrait's YAMLs takes (string, i64); cast the arguments to the types of one of its impls": 2,
+    "no impl of max in Substrait's YAMLs takes (boolean); cast the arguments to the types of one of its impls": 2,
+    "bit_and is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instead": 2,
+    "no impl of nth_value in Substrait's YAMLs takes (i64, i64); cast the arguments to the types of one of its impls": 2,
+    "no impl of round in Substrait's YAMLs takes (fp64, i64); cast the arguments to the types of one of its impls": 2,
+    "upper maps non-ASCII text by a rule Substrait leaves open (ST-N, docs/upstream/bugs/ST-N.json); report.to_sql(dialect) writes the proved plan for an engine inst": 2,
+    "regexp_match is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instea": 2,
+    "ilike is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instead": 2,
+    "ascii is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instead": 2,
+    "levenshtein is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instead": 2,
+    "regexp_extract is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine inst": 2,
+    "no impl of add in Substrait's YAMLs takes (precision_timestamp<N>, i64); cast the arguments to the types of one of its impls": 2,
+    "sverify_raise is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine inste": 2,
+    "no impl of add in Substrait's YAMLs takes (precision_time<N>, interval_day<N>); cast the arguments to the types of one of its impls": 2,
+    "no impl of subtract in Substrait's YAMLs takes (precision_timestamp<N>, precision_timestamp<N>); cast the arguments to the types of one of its impls": 2,
+    "try_varchar_bigint is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine ": 2,
+    "quantile_cont is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine inste": 2,
     "no impl of lag in Substrait's YAMLs takes (boolean, i64); cast the arguments to the types of one of its impls": 2,
+    "no impl of lag in Substrait's YAMLs takes (string, i64); cast the arguments to the types of one of its impls": 2,
     "no impl of lag in Substrait's YAMLs takes (fp64, i64); cast the arguments to the types of one of its impls": 2,
     "no impl of equal in Substrait's YAMLs takes (date, precision_timestamp<N>); cast the arguments to the types of one of its impls": 2,
     "no impl of multiply in Substrait's YAMLs takes (decimal<N, N>, i64); cast the arguments to the types of one of its impls": 2,
-    "no impl of max in Substrait's YAMLs takes (boolean); cast the arguments to the types of one of its impls": 2,
-    "bit_and is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instead": 2,
-    "try_varchar_bigint is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine ": 2,
-    "no impl of round in Substrait's YAMLs takes (fp64, i64); cast the arguments to the types of one of its impls": 2,
-    "ascii is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instead": 2,
-    "ilike is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instead": 2,
-    "levenshtein is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instead": 2,
-    "regexp_extract is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine inst": 2,
-    "regexp_match is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instea": 2,
-    "upper maps non-ASCII text by a rule Substrait leaves open (ST-N, upstream/bugs/ST-N.json); report.to_sql(dialect) writes the proved plan for an engine instead": 2,
-    "sverify_raise is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine inste": 2,
-    "no impl of add in Substrait's YAMLs takes (precision_time<N>, interval_day<N>); cast the arguments to the types of one of its impls": 2,
-    "no impl of add in Substrait's YAMLs takes (precision_timestamp<N>, i64); cast the arguments to the types of one of its impls": 2,
-    "no impl of nth_value in Substrait's YAMLs takes (i64, i64); cast the arguments to the types of one of its impls": 2,
+    "refused for Substrait: dec.mod'…'annotate'…'s decimal_rescale: Substrait allows TIE_AWAY_FROM_ZERO, TIE_TO_EVEN, TRUNCATE where the proof uses TIE_AWAY_FROM_ZER": 1,
     "refused for Substrait: agg.stat'…'annotate'…'s pow_one_inf: Substrait allows ONE, NAN where the proof uses ONE; no shim writes it for this plan: export with shi": 1
   },
   "findings": {
@@ -63,7 +64,7 @@
       "record": "ST-19"
     },
     "0001 not yet implemented: PrecisionTimestamp literals are not yet implemented": {
-      "plans": 7,
+      "plans": 10,
       "record": "ST-19"
     }
   },
@@ -72,8 +73,7 @@
       "outcome": "agree"
     },
     "catalogue/clickbench-q06 [apply]": {
-      "outcome": "refused",
-      "reason": "refused for Substrait: agg.order'…'annotate' to ship it as an assumption; change what the reasons name, or report.to_sql(dialect) writes the proved plan for an "
+      "outcome": "agree"
     },
     "catalogue/clickbench-q09 [annotate]": {
       "outcome": "agree"
@@ -123,9 +123,17 @@
     "catalogue/dbt-accepted-values-test [apply]": {
       "outcome": "agree"
     },
-    "catalogue/dbt-generate-date-spine": {
-      "outcome": "skipped",
-      "reason": "FROM UNNEST(GENERATE_SERIES(CAST('…' AS TIMESTAMP), C... is not supported; write this step in Ibis"
+    "catalogue/dbt-generate-date-spine [annotate]": {
+      "outcome": "disagree",
+      "findings": [
+        "0001 not yet implemented: PrecisionTimestamp literals are not yet implemented"
+      ]
+    },
+    "catalogue/dbt-generate-date-spine [apply]": {
+      "outcome": "disagree",
+      "findings": [
+        "0001 not yet implemented: PrecisionTimestamp literals are not yet implemented"
+      ]
     },
     "catalogue/dbt-mrr-movements [annotate]": {
       "outcome": "refused",
@@ -297,8 +305,7 @@
       "outcome": "agree"
     },
     "catalogue/fin-rfm [apply]": {
-      "outcome": "refused",
-      "reason": "refused for Substrait: agg.order'…'annotate' to ship it as an assumption; change what the reasons name, or report.to_sql(dialect) writes the proved plan for an "
+      "outcome": "agree"
     },
     "catalogue/fin-running-balance [annotate]": {
       "outcome": "agree"
@@ -355,19 +362,18 @@
       "outcome": "agree"
     },
     "catalogue/h2o-groupby-q6 [annotate]": {
-      "outcome": "skipped",
-      "reason": "not verified: may fail: domain error: std(v3); fix what it names and verify again"
+      "outcome": "refused",
+      "reason": "quantile_cont is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine inste"
     },
     "catalogue/h2o-groupby-q6 [apply]": {
-      "outcome": "skipped",
-      "reason": "not verified: may fail: domain error: std(v3); fix what it names and verify again"
+      "outcome": "refused",
+      "reason": "quantile_cont is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine inste"
     },
     "catalogue/h2o-groupby-q7 [annotate]": {
       "outcome": "agree"
     },
     "catalogue/h2o-groupby-q7 [apply]": {
-      "outcome": "refused",
-      "reason": "refused for Substrait: agg.order'…'annotate' to ship it as an assumption; change what the reasons name, or report.to_sql(dialect) writes the proved plan for an "
+      "outcome": "agree"
     },
     "catalogue/h2o-groupby-q8 [annotate]": {
       "outcome": "agree"
@@ -475,8 +481,10 @@
       ]
     },
     "catalogue/iot-silent-devices [apply]": {
-      "outcome": "refused",
-      "reason": "refused for Substrait: agg.order'…'annotate' to ship it as an assumption; change what the reasons name, or report.to_sql(dialect) writes the proved plan for an "
+      "outcome": "disagree",
+      "findings": [
+        "0001 not yet implemented: PrecisionTimestamp literals are not yet implemented"
+      ]
     },
     "catalogue/iot-time-in-state [annotate]": {
       "outcome": "refused",
@@ -550,8 +558,7 @@
       "outcome": "agree"
     },
     "catalogue/pa-funnel-ordered [apply]": {
-      "outcome": "refused",
-      "reason": "refused for Substrait: agg.order'…'annotate' to ship it as an assumption; change what the reasons name, or report.to_sql(dialect) writes the proved plan for an "
+      "outcome": "agree"
     },
     "catalogue/pa-histogram [annotate]": {
       "outcome": "skipped",
@@ -670,8 +677,7 @@
       "outcome": "agree"
     },
     "catalogue/tpcds-q51 [apply]": {
-      "outcome": "refused",
-      "reason": "refused for Substrait: agg.order'…'annotate' to ship it as an assumption; change what the reasons name, or report.to_sql(dialect) writes the proved plan for an "
+      "outcome": "agree"
     },
     "catalogue/tpcds-q89 [annotate]": {
       "outcome": "skipped",
@@ -682,12 +688,12 @@
       "reason": "not verified: may fail: overflow: DECIMAL_22_6(IF (DECIMAL_22_6(((sum_sales * N) - avg_monthly_sales)) < N.N) THEN (N.N - DECIMAL_22_6(((sum_sales * N) - avg_mo"
     },
     "catalogue/tpcds-q98 [annotate]": {
-      "outcome": "skipped",
-      "reason": "not verified: may fail: division by zero: (DECIMAL_TO_DOUBLE_2(DECIMAL_37_2(($N * N))) /. DECIMAL_TO_DOUBLE_2($N)); fix what it names and verify again"
+      "outcome": "refused",
+      "reason": "no impl of lt in Substrait's YAMLs takes (precision_timestamp<N>, date); cast the arguments to the types of one of its impls"
     },
     "catalogue/tpcds-q98 [apply]": {
-      "outcome": "skipped",
-      "reason": "not verified: may fail: division by zero: (DECIMAL_TO_DOUBLE_2(DECIMAL_37_2(($N * N))) /. DECIMAL_TO_DOUBLE_2($N)); fix what it names and verify again"
+      "outcome": "refused",
+      "reason": "no impl of lt in Substrait's YAMLs takes (precision_timestamp<N>, date); cast the arguments to the types of one of its impls"
     },
     "catalogue/tpch-q01 [annotate]": {
       "outcome": "refused",
@@ -701,8 +707,7 @@
       "outcome": "agree"
     },
     "catalogue/tpch-q02 [apply]": {
-      "outcome": "refused",
-      "reason": "refused for Substrait: agg.order'…'annotate' to ship it as an assumption; change what the reasons name, or report.to_sql(dialect) writes the proved plan for an "
+      "outcome": "agree"
     },
     "catalogue/tpch-q03 [annotate]": {
       "outcome": "refused",
@@ -914,8 +919,7 @@
       "outcome": "agree"
     },
     "catalogue/ts-pack-intervals [apply]": {
-      "outcome": "refused",
-      "reason": "refused for Substrait: agg.order'…'annotate' to ship it as an assumption; change what the reasons name, or report.to_sql(dialect) writes the proved plan for an "
+      "outcome": "agree"
     },
     "catalogue/ts-resample-15min [annotate]": {
       "outcome": "skipped",
@@ -969,8 +973,7 @@
       "outcome": "agree"
     },
     "catalogue/win-above-group-average [apply]": {
-      "outcome": "refused",
-      "reason": "refused for Substrait: cmp'…'annotate'…'s nan_order: Substrait allows UNORDERED where the proof uses GREATEST (ST-N, upstream/bugs/ST-N.json); no shim writes it"
+      "outcome": "agree"
     },
     "catalogue/win-dedup-latest [annotate]": {
       "outcome": "agree"
@@ -1081,6 +1084,14 @@
     "coverage/aggregation/approx_nunique": {
       "outcome": "skipped",
       "reason": "approx_nunique is not supported: its value is each engine's own estimate; use nunique() for the exact count"
+    },
+    "coverage/aggregation/arbitrary [annotate]": {
+      "outcome": "refused",
+      "reason": "first is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instead"
+    },
+    "coverage/aggregation/arbitrary [apply]": {
+      "outcome": "refused",
+      "reason": "first is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instead"
     },
     "coverage/aggregation/argmin, argmax [annotate]": {
       "outcome": "refused",
@@ -1208,22 +1219,37 @@
     "coverage/aggregation/mode [apply]": {
       "outcome": "agree"
     },
+    "coverage/aggregation/mode of an expression [annotate]": {
+      "outcome": "agree"
+    },
+    "coverage/aggregation/mode of an expression [apply]": {
+      "outcome": "agree"
+    },
     "coverage/aggregation/nunique [annotate]": {
       "outcome": "agree"
     },
     "coverage/aggregation/nunique [apply]": {
       "outcome": "agree"
     },
-    "coverage/aggregation/quantile of several": {
+    "coverage/aggregation/nunique of rows [annotate]": {
+      "outcome": "agree"
+    },
+    "coverage/aggregation/nunique of rows [apply]": {
+      "outcome": "agree"
+    },
+    "coverage/aggregation/quantile of several [annotate]": {
       "outcome": "skipped",
-      "reason": "quantile() of several fractions is not supported; take one at a time"
+      "reason": "not verified: may fail: domain error: $N; fix what it names and verify again"
+    },
+    "coverage/aggregation/quantile of several [apply]": {
+      "outcome": "skipped",
+      "reason": "not verified: may fail: domain error: $N; fix what it names and verify again"
     },
     "coverage/aggregation/scalar subquery [annotate]": {
       "outcome": "agree"
     },
     "coverage/aggregation/scalar subquery [apply]": {
-      "outcome": "refused",
-      "reason": "refused for Substrait: cmp'…'annotate'…'s nan_order: Substrait allows UNORDERED where the proof uses GREATEST (ST-N, upstream/bugs/ST-N.json); no shim writes it"
+      "outcome": "agree"
     },
     "coverage/aggregation/std [annotate]": {
       "outcome": "skipped",
@@ -1301,7 +1327,7 @@
     },
     "coverage/joins/correlated scalar subquery": {
       "outcome": "skipped",
-      "reason": "column name refers to a relation outside its input (correlated subqueries are only supported in EXISTS)"
+      "reason": "column name refers to a relation outside its input (correlated subqueries are only supported in EXISTS); rewrite it with a supported operation or column type"
     },
     "coverage/joins/cross join [annotate]": {
       "outcome": "agree"
@@ -1459,9 +1485,13 @@
       "outcome": "refused",
       "reason": "the plan has a extensionSingle relation, which to_substrait does not write for other consumers yet; report.to_sql(dialect) writes the proved plan for an engine "
     },
-    "coverage/lists/unnest keep_empty": {
-      "outcome": "skipped",
-      "reason": "unnest(keep_empty=True) is not supported; rewrite it with a supported operation or column type"
+    "coverage/lists/unnest keep_empty [annotate]": {
+      "outcome": "refused",
+      "reason": "the plan has a extensionSingle relation, which to_substrait does not write for other consumers yet; report.to_sql(dialect) writes the proved plan for an engine "
+    },
+    "coverage/lists/unnest keep_empty [apply]": {
+      "outcome": "refused",
+      "reason": "the plan has a extensionSingle relation, which to_substrait does not write for other consumers yet; report.to_sql(dialect) writes the proved plan for an engine "
     },
     "coverage/math/atan2 [annotate]": {
       "outcome": "skipped",
@@ -1539,8 +1569,7 @@
       "outcome": "agree"
     },
     "coverage/math/sign [apply]": {
-      "outcome": "refused",
-      "reason": "refused for Substrait: cmp'…'annotate'…'s nan_order: Substrait allows UNORDERED where the proof uses GREATEST (ST-N, upstream/bugs/ST-N.json); no shim writes it"
+      "outcome": "agree"
     },
     "coverage/math/sqrt [annotate]": {
       "outcome": "skipped",
@@ -1551,10 +1580,12 @@
       "reason": "not verified: may fail: domain error: SQRT(qty); fix what it names and verify again"
     },
     "coverage/math/trigonometry [annotate]": {
-      "outcome": "agree"
+      "outcome": "skipped",
+      "reason": "not verified: may fail: division by zero: N.N  TAN(amount); fix what it names and verify again"
     },
     "coverage/math/trigonometry [apply]": {
-      "outcome": "agree"
+      "outcome": "skipped",
+      "reason": "not verified: may fail: division by zero: N.N  TAN(amount); fix what it names and verify again"
     },
     "coverage/nulls/coalesce [annotate]": {
       "outcome": "agree"
@@ -1588,6 +1619,18 @@
     "coverage/numbers/abs [apply]": {
       "outcome": "agree"
     },
+    "coverage/numbers/cast boolean → string [annotate]": {
+      "outcome": "agree"
+    },
+    "coverage/numbers/cast boolean → string [apply]": {
+      "outcome": "agree"
+    },
+    "coverage/numbers/cast date → string [annotate]": {
+      "outcome": "agree"
+    },
+    "coverage/numbers/cast date → string [apply]": {
+      "outcome": "agree"
+    },
     "coverage/numbers/cast double → int [annotate]": {
       "outcome": "agree"
     },
@@ -1619,6 +1662,13 @@
     },
     "coverage/numbers/clip [apply]": {
       "outcome": "agree"
+    },
+    "coverage/numbers/decimal mod [annotate]": {
+      "outcome": "agree"
+    },
+    "coverage/numbers/decimal mod [apply]": {
+      "outcome": "refused",
+      "reason": "refused for Substrait: dec.mod'…'annotate'…'s decimal_rescale: Substrait allows TIE_AWAY_FROM_ZERO, TIE_TO_EVEN, TRUNCATE where the proof uses TIE_AWAY_FROM_ZER"
     },
     "coverage/numbers/float division [annotate]": {
       "outcome": "agree"
@@ -2011,11 +2061,11 @@
     },
     "coverage/strings/upper [annotate]": {
       "outcome": "refused",
-      "reason": "upper maps non-ASCII text by a rule Substrait leaves open (ST-N, upstream/bugs/ST-N.json); report.to_sql(dialect) writes the proved plan for an engine instead"
+      "reason": "upper maps non-ASCII text by a rule Substrait leaves open (ST-N, docs/upstream/bugs/ST-N.json); report.to_sql(dialect) writes the proved plan for an engine inst"
     },
     "coverage/strings/upper [apply]": {
       "outcome": "refused",
-      "reason": "upper maps non-ASCII text by a rule Substrait leaves open (ST-N, upstream/bugs/ST-N.json); report.to_sql(dialect) writes the proved plan for an engine instead"
+      "reason": "upper maps non-ASCII text by a rule Substrait leaves open (ST-N, docs/upstream/bugs/ST-N.json); report.to_sql(dialect) writes the proved plan for an engine inst"
     },
     "coverage/time/between_time": {
       "outcome": "skipped",
@@ -2059,9 +2109,13 @@
     "coverage/time/constant interval arithmetic [apply]": {
       "outcome": "agree"
     },
-    "coverage/time/date + column months": {
+    "coverage/time/date + column months [annotate]": {
       "outcome": "skipped",
-      "reason": "a column's count of months or years is not supported; rewrite it with a supported operation or column type"
+      "reason": "not verified: may fail: overflow: N + DAYS ((((((((((((((DAY_PART_year(DATE(ts)) * N) + (DAY_PART_month(DATE(ts)) - N)) + qty) - ((((((DAY_PART_year(DATE(ts)) *"
+    },
+    "coverage/time/date + column months [apply]": {
+      "outcome": "skipped",
+      "reason": "not verified: may fail: overflow: N + DAYS ((((((((((((((DAY_PART_year(DATE(ts)) * N) + (DAY_PART_month(DATE(ts)) - N)) + qty) - ((((((DAY_PART_year(DATE(ts)) *"
     },
     "coverage/time/date + days [annotate]": {
       "outcome": "skipped",
@@ -2221,6 +2275,22 @@
     "coverage/time/rolling sum by time [apply]": {
       "outcome": "agree"
     },
+    "coverage/time/sql timestamp - timestamp [annotate]": {
+      "outcome": "refused",
+      "reason": "no impl of subtract in Substrait's YAMLs takes (precision_timestamp<N>, precision_timestamp<N>); cast the arguments to the types of one of its impls"
+    },
+    "coverage/time/sql timestamp - timestamp [apply]": {
+      "outcome": "refused",
+      "reason": "no impl of subtract in Substrait's YAMLs takes (precision_timestamp<N>, precision_timestamp<N>); cast the arguments to the types of one of its impls"
+    },
+    "coverage/time/sql timestamp gap [annotate]": {
+      "outcome": "refused",
+      "reason": "no impl of lag in Substrait's YAMLs takes (precision_timestamp<N>, i64); cast the arguments to the types of one of its impls"
+    },
+    "coverage/time/sql timestamp gap [apply]": {
+      "outcome": "refused",
+      "reason": "no impl of lag in Substrait's YAMLs takes (precision_timestamp<N>, i64); cast the arguments to the types of one of its impls"
+    },
     "coverage/time/strftime [annotate]": {
       "outcome": "agree"
     },
@@ -2347,6 +2417,12 @@
     "coverage/windows/first [apply]": {
       "outcome": "agree"
     },
+    "coverage/windows/group_concat over a window [annotate]": {
+      "outcome": "agree"
+    },
+    "coverage/windows/group_concat over a window [apply]": {
+      "outcome": "agree"
+    },
     "coverage/windows/lag [annotate]": {
       "outcome": "refused",
       "reason": "no impl of lag in Substrait's YAMLs takes (i64, i64); cast the arguments to the types of one of its impls"
@@ -2367,15 +2443,13 @@
       "outcome": "agree"
     },
     "coverage/windows/max, count over frame [apply]": {
-      "outcome": "refused",
-      "reason": "refused for Substrait: agg.order'…'annotate' to ship it as an assumption; change what the reasons name, or report.to_sql(dialect) writes the proved plan for an "
+      "outcome": "agree"
     },
     "coverage/windows/min over a sliding frame [annotate]": {
       "outcome": "agree"
     },
     "coverage/windows/min over a sliding frame [apply]": {
-      "outcome": "refused",
-      "reason": "refused for Substrait: agg.order'…'annotate' to ship it as an assumption; change what the reasons name, or report.to_sql(dialect) writes the proved plan for an "
+      "outcome": "agree"
     },
     "coverage/windows/ntile [annotate]": {
       "outcome": "agree"
@@ -2457,6 +2531,12 @@
       "outcome": "agree"
     },
     "coverage/windows/sum over group [apply]": {
+      "outcome": "agree"
+    },
+    "coverage/windows/window over expressions [annotate]": {
+      "outcome": "agree"
+    },
+    "coverage/windows/window over expressions [apply]": {
       "outcome": "agree"
     },
     "coverage/windows/window sum of an expression [annotate]": {

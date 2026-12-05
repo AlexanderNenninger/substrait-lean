@@ -39,7 +39,7 @@ Names are verb-object, grouped by their first word:
 | `lint`, `fmt`, `typecheck` | ruff and pyrefly over python/, the notebooks and the engine packages | Seconds | Laptop, before every push |
 | `regen-*` | `regen-lowering`, `regen-lift`, `regen-trusted-base`, `regen-tables` | The lowering and lift searches cap Lean at 8 GB | Homelab (`homelab-run --detach`) |
 | `bench*` | `bench NAME`, `bench-lean`, `bench-checker`, `bench-memory` | Minutes to hours | Homelab, `--exclusive` |
-| `oracle-a`, `replay-*`, `fuzz-*` | `replay-spark`, `replay-ibis`, `replay-substrait`, `fuzz-queries`, `fuzz-duckdb` | Many checker calls, whose memory grows past the laptop's | CI or homelab |
+| `replay-*`, `fuzz-*` | `replay-duckdb`, `replay-spark`, `replay-ibis`, `replay-substrait`, `fuzz-queries`, `fuzz-duckdb` | Many checker calls, whose memory grows past the laptop's | CI or homelab |
 | `docs-*` | `docs-pages`, `docs-build`, `docs-preview` | Needs [Quarto](https://quarto.org) and `uv sync --group docs` | Laptop |
 | `release-*` | `release-set-version`, `release-pin-links`, `release-notebooks`, `release-wheel-notebooks`, `release-check-packages`, `release-check-wheel` | Seconds | The release branch ([the release skill](../.claude/skills/release-sverify/SKILL.md)) |
 | `qa` | `check-proofs`, `build-checker`, `lint`, `typecheck`, `test-golden`, `test-all`, `test-notebooks` in order | All of the above | Homelab (`qa-homelab BRANCH`) or CI |
@@ -75,7 +75,7 @@ directories. For development:
 | `python/tools/sverify_dev/` | The development package: coverage, catalogue, replays, fuzzers, the ledger checkers |
 | `.github/workflows/` | CI (`ci.yml`), the wheels, the docs site, the generated tables |
 | `.claude/skills/` | The task recipes the agents follow, linked below |
-| `decisions/` | One JSON document per decision; [ledger.md](ledger.md) lists them |
+| `docs/decisions/` | One JSON document per decision; [ledger.md](ledger.md) lists them |
 
 ## How CI picks jobs
 
@@ -83,7 +83,7 @@ On a pull request, the `changes` job of [ci.yml](../.github/workflows/ci.yml)
 reads the changed files and runs the jobs that can read one of them. One job
 builds `substrait-check` and the others download it. The generated proofs are
 checked only when a Lean input changes. A pull request that changes only
-docs, facts, probes or `upstream/` runs `static` and a `ledger` job. A merge
+docs, facts, probes or `docs/upstream/` runs `static` and a `ledger` job. A merge
 batch (`batch/*`), main and the release branches run everything. A pull request
 into another branch (a stack) runs `static` only. The header of `ci.yml` has
 the paths of each job.
@@ -97,7 +97,7 @@ branch only when it conflicts.
 The `Generated files` workflow rewrites these on main after every merge, so a
 feature branch never commits them (`poe regen-tables` writes them locally):
 the coverage table in [coverage.md](coverage.md), the catalogue's stats
-tables, [realizability.md](realizability.md), `upstream/REPORT.md`,
+tables, [realizability.md](realizability.md), `docs/upstream/REPORT.md`,
 [ledger.md](ledger.md) and the replay summaries of DuckDB and Polars.
 
 The generated Lean modules (the DuckDB, Polars and Spark lowerings, and the
@@ -128,7 +128,7 @@ has the workflow.
 
 - A function, a coverage case or a lift rule: [the add-function skill](../.claude/skills/add-function/SKILL.md).
 - An engine's behaviour, probed or read: [the engine-fact skill](../.claude/skills/engine-fact/SKILL.md),
-  and [characterization/README.md](../characterization/README.md) for how facts are judged.
+  and [engines/README.md](../engines/README.md) for how facts are judged.
 - A workaround for another project's bug: [the upstream-bug skill](../.claude/skills/upstream-bug/SKILL.md).
 - An engine: a package in `engines/<engine>/` with its profile, facts and
   lowering ([engine-profiles.md](engine-profiles.md)), and its tests as a

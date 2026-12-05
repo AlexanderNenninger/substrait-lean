@@ -65,7 +65,7 @@ def _fact_link(engine: str, ident: str) -> str:
     return f"[{ident}](../{path.relative_to(ROOT).as_posix()})"
 
 
-#: Evidence levels, weakest first, as `characterization/fact.schema.json`'s
+#: Evidence levels, weakest first, as `engines/fact.schema.json`'s
 #: `evidence` (#601): `docs` < `source` < `engine_test` < `probe` < `fuzz` <
 #: `proof`; `missing` where no fact covers the row.
 LEVELS = ("missing", "docs", "source", "engine_test", "probe", "fuzz", "proof")

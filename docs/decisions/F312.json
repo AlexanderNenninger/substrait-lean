@@ -1,0 +1,19 @@
+{
+  "id": "F312",
+  "date": "2026-11-29",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "D77, amending D16 for #2539's C3, is a correction: Engine.Runs moves to the lowered plan with the engine's own functions and Engine.Sound states every such result is one E.approxTable allows; D16's definition of correct is unchanged. Conditions W1-W4 (wording, the larger trusted claim listed per engine, every catalogue verdict unchanged, ledger links). Before C3, each #2824 rendering is resolved in Lean (R1) or named in the trusted base (R2).",
+  "issues": [
+    2539,
+    2824
+  ],
+  "source": "fable-ruling-312-d77-amending-d16.md",
+  "note": "If any catalogue verdict changes, D77 goes to the maintainer first. The maintainer is told in one line: D77 restates engine soundness over the lowered plan; no verdict changes. D77 itself amends D16 when C3 files it. Related: F308 (its V1 keeps runs on the reference until an engine runs natively, which C3 moves toward); not an amendment of it.",
+  "amended_by": [
+    "F314",
+    "F319",
+    "F342"
+  ]
+}

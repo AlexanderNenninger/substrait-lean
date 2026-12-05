@@ -1,0 +1,54 @@
+{
+  "id": "duckdb-nan-is-null",
+  "engine": "duckdb",
+  "engine_version": "2.0.1",
+  "title": "`IS NULL`, `NOT`, `AND` and `OR` of a NaN: value-blind",
+  "verdict": "`NaN IS NULL` is false; `NOT`, `AND` and `OR` over it give the reference's booleans",
+  "area": "nulls",
+  "options": [
+    "nan_equality",
+    "nan_order",
+    "nan_kind"
+  ],
+  "description": [
+    "`x IS NULL` of a NaN is false, as of every other double, and `NOT`, `AND` and `OR` over it read only that boolean: none of them compares, orders or shows the NaN (ruling 331, as ruling 305 for the zero's sign). So the scopes of `nan_equality`, `nan_order` and `nan_kind` leave out these value-blind functions (`Ctor.valueBlind`)."
+  ],
+  "reference": "`UnFn.isNull`: true only of NULL; `not`, `and3`, `or3` on booleans (`core/Sverify/Core/Expr.lean`).",
+  "status": "no-finding",
+  "evidence": "probe",
+  "rows": [
+    {
+      "group": "cmp",
+      "option": "nan_equality",
+      "types": [
+        "fp64"
+      ]
+    },
+    {
+      "group": "cmp",
+      "option": "nan_order",
+      "types": [
+        "fp64"
+      ]
+    }
+  ],
+  "provenance": [
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "session parity-2539 (ruling 331, V2)",
+      "evidence": [
+        {
+          "sql": "SELECT x, x IS NULL, NOT (x IS NULL), (x IS NULL) AND true, (x IS NULL) OR false FROM (VALUES ('NaN'::DOUBLE), ('-NaN'::DOUBLE), (NULL::DOUBLE), (1.0::DOUBLE)) t(x)",
+          "observed": "[[NaN, false, true, false, false], [NaN, false, true, false, false], [NULL, true, false, true, true], [1.0, false, true, false, false]]"
+        }
+      ],
+      "notes": [
+        "DuckDB 2.0.1 (Python), macOS arm64."
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}

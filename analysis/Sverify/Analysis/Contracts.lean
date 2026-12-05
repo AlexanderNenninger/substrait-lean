@@ -3,6 +3,7 @@ import Sverify.Analysis.Contracts.Transfer
 import Sverify.Analysis.Contracts.TransferSound
 import Sverify.Analysis.Contracts.Refine
 import Sverify.Analysis.Contracts.Facts
+import Sverify.Analysis.Contracts.JoinCols
 import Sverify.Analysis.Contracts.Plan
 import Sverify.Analysis.Contracts.Sound
 

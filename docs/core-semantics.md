@@ -300,7 +300,7 @@ in `int.arith`, `fp.arith`, `dec.arith` and `time.arith`).
 | core | `fp.div` | `divide` on doubles | `rounding`, `on_division_by_zero`, `on_domain_error`, `nan_creation`, `zero_sign`, `float_overflow` |
 | core | `fp.mod` | `modulus` on doubles, `sverify_fmod` (C's `fmod`, exact) | `division_type`, `on_division_by_zero` (`ERROR`, `NULL`), `nan_creation`, `zero_sign` |
 | core | `fp.pow` | `power` on doubles | `rounding`, `on_domain_error`, `pow_one_inf`, `zero_sign` |
-| core | `fp.atan2` | `atan2` | `rounding`, `on_domain_error`, `zero_sign` (`atan2` of `-0.0`) |
+| core | `fp.atan2` | `atan2` | `rounding`, `on_domain_error`, `zero_sign` (`atan2` of `-0.0`), `round_zero_sign` (which zero `atan2` of a zero gives) |
 | core | `fp.elem` | `sqrt`, `exp`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan` | `rounding`, `on_domain_error`, `zero_sign` |
 | core | `fp.log` | `ln`, `log10`, `log2`, `logb` | `rounding`, `on_domain_error`, `on_log_zero` |
 | core | `fp.round` | `round` | `rounding`, `round_zero_sign`, `float_to_int` (where `round` returns a `BIGINT`) |
@@ -324,8 +324,10 @@ in `int.arith`, `fp.arith`, `dec.arith` and `time.arith`).
 | aggregates | `agg.stat` | `covar_samp`, `covar_pop`, `corr` | `stat_algo`, `nan_creation`, `stat_degenerate`, `float_overflow` |
 | aggregates | `agg.order` | `min`, `max`, `quantile_disc`, `median` of non-numbers | `nan_order`, `zero_sign`, `list_null_order` (of lists only, [#2439](https://github.com/AlexanderNenninger/substrait-lean/issues/2439)) |
 | aggregates | `agg.quant` | `quantile_cont`, `median` | `quantile_interp`, `nan_creation`, `nan_order` |
-| aggregates | `agg.pick` | `first`, `last`, `arg_min`, `arg_max`, `mode` | `tie_pick` |
-| aggregates | `agg.seq` | `string_agg`, `array_agg` | `tie_order` |
+| aggregates | `agg.pick` | `arg_min`, `arg_max`, `mode` | `tie_pick` |
+| aggregates | `agg.first` | `first`, `last` | `tie_pick`, `agg_nulls` ([D78](decisions.md#d78-a-null-among-an-aggregates-values-agg_nulls)) |
+| aggregates | `agg.list` | `array_agg` | `tie_order`, `empty_group_aggregates` (`ZERO` is `[]`), `agg_nulls` |
+| aggregates | `agg.seq` | `string_agg` | `tie_order` |
 | aggregates | `agg.plain` | `count`, `bit_and`, `bit_or`, `bit_xor` | none (`count`'s `overflow` is out of reach by the size hypothesis) |
 | windows | `win.rank` | `row_number`, `rank`, `dense_rank`, `percent_rank`, `cume_dist` | `tie_order` |
 | windows | `win.ntile` | `ntile` | `ntile_spread`, `tie_order` |
@@ -338,14 +340,14 @@ in `int.arith`, `fp.arith`, `dec.arith` and `time.arith`).
 | relations | `rel.join` | joins | `null_join_keys`, and the keys' (`rel.keys`) |
 
 `cast.num` holds `ftoi`, `ftoiOrNull` and `dtrunc` (`Functions.casts`): Substrait leaves
-the rounding of these casts open ([ST-6](../upstream/bugs/ST-6.json)), and the
+the rounding of these casts open ([ST-6](upstream/bugs/ST-6.json)), and the
 reference truncates. Integer narrowing (`narrow`, `narrowOrNull`) reads no option: a
 value that fits is exact. Where a cast fails, `CAST` raises and `TRY_CAST` gives NULL, two
 constructors, so neither reads `cast_failure`; the writer states the cast's
 `failureBehavior` ([#2438](https://github.com/AlexanderNenninger/substrait-lean/issues/2438)).
 `cast.dec` holds `dround`, a decimal brought to a smaller scale, which the
 reference rounds half away from zero; Substrait leaves that rounding open
-([ST-8](../upstream/bugs/ST-8.json), ruling 273). It also holds `ftod`, a double to a
+([ST-8](upstream/bugs/ST-8.json), ruling 273). It also holds `ftod`, a double to a
 decimal of scale `s`: the reference rounds the double product `x · 10ˢ` half away
 from zero, and Substrait leaves open both which value is rounded and how (ST-8,
 ruling 278). Each engine's profile states its own: Polars rounds the product half
@@ -598,13 +600,13 @@ runs.
 
 ### Where the evidence lives
 
-- The characterization checklist, [characterization/areas.json](../characterization/areas.json):
+- The characterization checklist, [engines/areas.json](../engines/areas.json):
   the areas and items a characterization covers, each item an option of
   the catalogue or a point the options do not reach.
 - The facts, `engines/<engine>/facts/`, each naming the items it
   settles in its `options` field; `python -m sverify_dev.facts --coverage
   <engine>` lists, per item, the facts that settle it or `missing`.
-- The upstream ledger, [Upstream bugs](../upstream/README.md): spec gaps
+- The upstream ledger, [Upstream bugs](upstream/README.md): spec gaps
   as `ST-<n>` entries with `kind: "spec-gap"` (D3), engine bugs under their
   project's prefix.
 
@@ -673,11 +675,11 @@ the engines' tables:
   declared type, positions counting characters from 1, `MIN % -1` as `0`;
 - every other option is the core's (`loose` over its behaviours), each such
   gap an `ST` entry ([D3](decisions.md#d3-behaviours-outside-the-yaml)): `nan_creation`
-  ([ST-5](../upstream/bugs/ST-5.json)), `float_overflow`
-  ([ST-9](../upstream/bugs/ST-9.json)), the statistical aggregates
-  ([ST-3](../upstream/bugs/ST-3.json)), NaN in grouping and sorts
-  ([ST-4](../upstream/bugs/ST-4.json)), casts
-  ([ST-6](../upstream/bugs/ST-6.json));
+  ([ST-5](upstream/bugs/ST-5.json)), `float_overflow`
+  ([ST-9](upstream/bugs/ST-9.json)), the statistical aggregates
+  ([ST-3](upstream/bugs/ST-3.json)), NaN in grouping and sorts
+  ([ST-4](upstream/bugs/ST-4.json)), casts
+  ([ST-6](upstream/bugs/ST-6.json));
 - a sort key's `UNSPECIFIED` direction leaves the NULL placement open, and
   `CLUSTERED` is the adjacency relation
   ([D6](decisions.md#d6-sort-keys-without-a-null-order)).
@@ -754,13 +756,14 @@ is a choice that accepts every value the plan states.
 | `float_to_int` | all others | `TRUNCATE`, `TIE_AWAY_FROM_ZERO`, `TIE_TO_EVEN` | `TRUNCATE` | choose |
 | `cast_failure` | all others | `THROW_EXCEPTION`, `RETURN_NULL` | `THROW_EXCEPTION`, `RETURN_NULL`; `THROW_EXCEPTION` by default | raise |
 | `distribution` | all others | `SAMPLE`, `POPULATION` | `SAMPLE`, `POPULATION`; `SAMPLE` by default | choose |
+| `agg_nulls` | all others | `SKIP`, `KEEP` | `SKIP` | choose |
 | `float_overflow` | all others | `ERROR`, `INFINITY` | `ERROR` | raise |
 <!-- substrait-diff:end -->
 
 Three options are the same in the reference and in `Profile.substrait`, so
 the table omits them: `null_join_keys` (`NO_MATCH`: a `NULL` key matches
 nothing, SQL's `=`), `string_positions` (`ONE_BASED_CHARS`: characters from
-1, the YAML's) and `empty_group_aggregates` (`NULL`: a `SUM` of no values is
+1, the YAML's) and `empty_group_aggregates` (`NULL`: a `SUM` or `array_agg` of no values is
 `NULL`, the YAML's `sum`; `sum0` is `0`). The reference's value for each is
 recorded in [D42](decisions.md#d42-the-references-value-of-the-options-no-earlier-decision-states).
 
@@ -782,7 +785,7 @@ A case agrees when every accepted run gives its result, is refused when
 sverify accepts none (a function, an option value or a type it does not
 model), and disagrees otherwise. A case that states an option or a value its
 YAML does not list disagrees before it runs. The ledger
-[`upstream/substrait-cases.json`](../upstream/substrait-cases.json) keeps the
+[`upstream/substrait-cases.json`](upstream/substrait-cases.json) keeps the
 totals per area, the refusals' reasons with their counts, and each
 disagreement with its triage: `profile` (the two profiles differ at an
 option; counted as refused), `model` (a bug of sverify's, with its issue),
@@ -793,10 +796,10 @@ ledger does not triage and on a stale ledger.
 Of the 1,317 cases, 631 agree, 625 are refused and 61 disagree. Every
 disagreement is a test case at fault, and all are still on Substrait's
 `main`: wrong expected values for `variance`, `std_dev`, `multiply` and
-`shift_left` ([ST-13](../upstream/bugs/ST-13.json)), `logb`'s arguments in
-the order opposite to its YAML ([ST-14](../upstream/bugs/ST-14.json)), and
+`shift_left` ([ST-13](upstream/bugs/ST-13.json)), `logb`'s arguments in
+the order opposite to its YAML ([ST-14](upstream/bugs/ST-14.json)), and
 options no YAML defines (`lookaround`, `spaces_only`, `full_unicode`) or
-values their option does not list ([ST-15](../upstream/bugs/ST-15.json)).
+values their option does not list ([ST-15](upstream/bugs/ST-15.json)).
 The replay found four bugs of sverify's parser, fixed with it: `negate` of
 the least integer of its width folded past the width, a list literal
 argument stopped constant folding with an error, `variance` and `std_dev`
@@ -1077,7 +1080,7 @@ component, with its default and the reason (#1285):
 | `rows` | `multiset` | SQL gives no order without an `ORDER BY`, so the order of rows is never observed. An `ORDER BY` in the plan does not raise the level: `sequence` is the contract's own request, and the checker proves it only for a result sorted on columns that contain a key of the sort's input (`sequence_determined`, `check_sequence_determined_sound`); a sort on a non-key leaves its ties open, and a run that needs the sequence refuses it. |
 | `elements` | `multiset` | The order of a list's elements is never observed, as the order of rows is not: SQL gives none without an `ORDER BY`. It counts with `elements="sequence"`, and an `ORDER BY` inside the aggregate is what makes it determined there; it does not raise the level ([#1285](https://github.com/AlexanderNenninger/substrait-lean/issues/1285)). An unordered `collect` is then no tie place once the checker reads it. An unordered `string_agg` is one at every level, since its value is a string. |
 | `floats` | `plan` | Doubles are equal within the bound the checker computes for the plan (the bound `report.lenses` prints, [Float error bounds](float-bounds.md)), since engines sum in their own order. A column with no bound is exact. |
-| `zeros` | `canon` | `-0.0` equals `0.0` and every NaN equals every other, as the doubles' bound already reads them ([D48](decisions.md#d48-a-result-is-determined-up-to-the-classes-its-observation-reads)); `zeros="exact"` observes the signs, which an engine may pick at an open place (D47 rule 1, as amended): a rerun there is refused until the check recognises a tie-down ([#2785](https://github.com/AlexanderNenninger/substrait-lean/issues/2785)). |
+| `zeros` | `canon` | `-0.0` equals `0.0` and every NaN equals every other, as the doubles' bound already reads them ([D48](decisions.md#d48-a-result-is-determined-up-to-the-classes-its-observation-reads)); `zeros="exact"` observes the signs, which an engine may pick at an open place (D47 rule 1, as amended): a rerun there is refused unless a tie-down above the pick fixes the member ([#2785](https://github.com/AlexanderNenninger/substrait-lean/issues/2785)). |
 | `timestamps` | `ns` | Every digit. The reference's timestamps are microseconds and DuckDB and Polars hold at least that; Spark drops the digits past the sixth without an error ([`spark-timestamp-precision`](../engines/spark/facts/spark-timestamp-precision.json)), which a coarser default would hide. |
 | `strings` | `exact` | A difference in non-ASCII text is observed. The reference raises where `UPPER`, `LOWER` and the regular expression classes differ on non-ASCII text ([D51](decisions.md#d51-case-mapping-has-the-value-the-engines-agree-on)); ignoring it is a choice for the contract, the levels of `strings` ([What the string levels hide](#what-the-string-levels-hide)). |
 | `decimals` | `exact` | The scale of a decimal is part of its type, and `decimal_rescale` pins it on every engine ([`polars-decimal-arith`](../engines/polars/facts/polars-decimal-arith.json), [`spark-decimal-arith`](../engines/spark/facts/spark-decimal-arith.json)). |

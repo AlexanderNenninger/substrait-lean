@@ -1,0 +1,62 @@
+{
+  "id": "DD-9",
+  "project": "duckdb",
+  "kind": "bug",
+  "version": "2.0.0",
+  "status": "filed",
+  "status_note": "Filed as [duckdb/duckdb-web#7936](https://github.com/duckdb/duckdb-web/issues/7936) on 2026-11-30, one issue with DD-8; this entry is its part on the `**`/`pow` result type. Reproduces on 2.0.1 and the 2.0.2 and 2.1.0 nightlies; the page is unchanged on duckdb-web main (940c8fb5c3).",
+  "title": "Docs: the `pow` and `**` examples show integers, and the result is always `DOUBLE`",
+  "summary": [
+    "The documentation, not the engine: the numeric functions page (https://duckdb.org/docs/2.0/sql/functions/numeric.html, the operator table and the `pow`/`power` entries) shows `3 ** 4` → `81`, `3 ^ 4` → `81`, `pow(2, 3)` → `8` and `power(2, 3)` → `8`, and never states the result type. The result is always DOUBLE: the function has one signature, `(DOUBLE, DOUBLE) -> DOUBLE` (https://github.com/duckdb/duckdb/blob/v2.0.0/extension/core_functions/scalar/math/numeric.cpp#L1402-L1408). The same page prints DOUBLE results as `1.0` (`fmod(5, 2)`), so the integer-looking examples suggest an integer power.",
+    "Suggested fix: show `81.0` and `8.0`, and say the result is DOUBLE: integer arguments convert, so a BIGINT above 2^53 loses digits and nothing checks integer overflow."
+  ],
+  "repro": "`SELECT 3 ** 4, typeof(3 ** 4), pow(2, 3), typeof(pow(2, 3))` gives `81.0, DOUBLE, 8.0, DOUBLE`.",
+  "handling": "No effect on sverify's results: its DuckDB SQL never calls `POWER` for an integer power and writes it out as checked BIGINT multiplication (duckdb-int-pow).",
+  "found_by": "characterization pipeline reverse pass (#444): the docs read against duckdb-int-pow",
+  "issues": [
+    444
+  ],
+  "files": [
+    "engines/duckdb/src/sverify_duckdb/dialect.py"
+  ],
+  "facts": [
+    "duckdb-int-pow"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-04",
+      "against": {
+        "duckdb": "2.0.0"
+      },
+      "note": "probe on the pinned release and the 2.0 docs; main and the nightly docs not checked"
+    },
+    {
+      "checked_at": "2026-11-07",
+      "against": {
+        "duckdb": "2.0.0",
+        "duckdb-web main": "cab31bd0"
+      },
+      "note": "triage: repro run on 2.0.0; docs source read on main"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "duckdb": "2.0.1",
+        "duckdb-web main": "940c8fb5"
+      },
+      "note": "Reproduces on 2.0.1 and both nightlies; the page still shows `81` and `8` with no result type. No issue found."
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "duckdb": "2.0.1",
+        "duckdb nightly": "2.1.0.dev2611161157",
+        "duckdb-web main": "940c8fb5c3"
+      },
+      "note": "Report drafted and filed (duckdb-web#7936); repro `repros/DD-8-9.py` run on 2.0.1, 2.0.2.dev2611230823 and 2.1.0.dev2611161157."
+    }
+  ],
+  "upstream": [
+    "https://github.com/duckdb/duckdb-web/issues/7936"
+  ]
+}

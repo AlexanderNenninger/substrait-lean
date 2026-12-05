@@ -3,7 +3,7 @@
 What open-source Spark does at each of the core's options
 ([core-semantics.md](../../../docs/core-semantics.md)), recorded as facts, one
 JSON document each in [facts/](./), in the format of
-[fact.schema.json](../../../characterization/fact.schema.json) (`python -m sverify_dev.facts` checks
+[fact.schema.json](../../fact.schema.json) (`python -m sverify_dev.facts` checks
 them). They are the evidence `Profile.spark`
 (`engines/spark/Sverify/Spark/Profile.lean`, the profile `verify(semantics="spark")`
 checks under; [Spark as a
@@ -18,14 +18,14 @@ The facts' `engine_version` is `4.3.0`. What is probed is Spark SQL, which
 session.
 
 Each fact names the items of the characterization checklist
-([areas.json](../../../characterization/areas.json)) it settles; `python -m sverify_dev.facts
+([areas.json](../../areas.json)) it settles; `python -m sverify_dev.facts
 --coverage spark` lists them, and the rows of the engine choice tables each
 fact settles. Every row and item is settled.
 
 ## How the facts are judged
 
 The facts are judged as every engine's are
-([../README.md](../../../characterization/README.md#how-the-facts-are-judged)). A fact's `status` is `open` where Spark differs from the reference and
+([../README.md](../../README.md#how-the-facts-are-judged)). A fact's `status` is `open` where Spark differs from the reference and
 the profile has not decided how to bridge it, and `no-finding` where Spark
 gives the reference natively under the settings it records.
 
@@ -70,8 +70,8 @@ that arithmetic creates takes the CPU's sign, so their last bit and that sign
 are the platform's ([exec-platform](spark-exec-platform.json)).
 
 Most facts also cite Spark's docs or its source at `v4.3.0`. Seven findings are upstream bugs, SP-1 to SP-7 in
-[upstream/bugs](../../../upstream/bugs/), and one a spec gap,
-[ST-16](../../../upstream/bugs/ST-16.json).
+[upstream/bugs](../../../docs/upstream/bugs/), and one a spec gap,
+[ST-16](../../../docs/upstream/bugs/ST-16.json).
 
 ## Spark's tests
 
@@ -206,7 +206,7 @@ Spark. The fuzzing corrected four facts first:
 - `-x` of a decimal past 34 digits rounds half to even (`DECIMAL128`), and
   `abs` rounds only a negative value
   ([decimal-negate](spark-decimal-negate.json),
-  [SP-1](../../../upstream/bugs/SP-1.json)); `0 - x` keeps the scale only up to
+  [SP-1](../../../docs/upstream/bugs/SP-1.json)); `0 - x` keeps the scale only up to
   6, so the workaround SP-1 proposes loses a digit past it;
 - `pmod` on doubles adds the divisor only to a negative remainder
   ([double-modulus](spark-double-modulus.json));
@@ -239,7 +239,7 @@ Spark's own SQL gives the reference result.
 | `sum`, `avg` (all) | no values | NULL | native | sum-int, [sum-double](spark-sum-double.json) |
 | `avg` (integers) | `avg_int_result` | the declared type | `DOUBLE`, summed in double | [avg-int](spark-avg-int.json) |
 | decimals | result type, `decimal_rescale`, `overflow` | the YAML's, `TIE_AWAY_FROM_ZERO`, `ERROR` | native; off: NULL on overflow | [decimal-arith](spark-decimal-arith.json) |
-| `negate`, `abs` (decimals) | | exact | rounds past 34 digits half to even, raises at 10³⁸ - 1 ([SP-1](../../../upstream/bugs/SP-1.json)) | [decimal-negate](spark-decimal-negate.json) |
+| `negate`, `abs` (decimals) | | exact | rounds past 34 digits half to even, raises at 10³⁸ - 1 ([SP-1](../../../docs/upstream/bugs/SP-1.json)) | [decimal-negate](spark-decimal-negate.json) |
 | `add` `subtract` `multiply` (`fp32`, `fp64`) | `rounding` | `TIE_TO_EVEN` | native | [double-arith](spark-double-arith.json) |
 | | `nan_creation`, `float_overflow` | raise | NaN, `±inf`, in both modes | |
 | `divide` (`fp32`, `fp64`) | `on_division_by_zero` | `ERROR` | native; off: NULL, never `±inf` | [double-divide](spark-double-divide.json) |
@@ -247,12 +247,12 @@ Spark's own SQL gives the reference result.
 | `modulus` (`fp64`) | | `fmod`, zero divisor raises | native but the zero's sign; off: NULL for zero | [double-modulus](spark-double-modulus.json) |
 | doubles | `zero_sign` | `ONE_ZERO` | two zeros in arithmetic; a `-0.0` literal is a decimal 0.0 | [zero-sign](spark-zero-sign.json) |
 | `sqrt`, `asin`, `acos`, `power`, trig of ±inf | `on_domain_error` | `ERROR` | NaN | [math-domain](spark-math-domain.json) |
-| `ln`, `log10`, `log2`, `logb` | `on_domain_error`, `on_log_zero` | `ERROR` | NULL for x ≤ 0 ([ST-16](../../../upstream/bugs/ST-16.json)) | math-domain |
+| `ln`, `log10`, `log2`, `logb` | `on_domain_error`, `on_log_zero` | `ERROR` | NULL for x ≤ 0 ([ST-16](../../../docs/upstream/bugs/ST-16.json)) | math-domain |
 | `atan2` | `(0, 0)` (ST-2) | raise | 0; the zeros' signs dropped | math-domain |
 | elementary functions | last bits | the platform's libm | `StrictMath` for exp, logs, `pow`; `Math` for the rest; `log2` two roundings | [elem-rounding](spark-elem-rounding.json) |
 | `round` | `rounding` | `TIE_AWAY_FROM_ZERO` | native | [round](spark-round.json) |
 | `round` to `d` digits | | on the binary value | on the shortest decimal text: `round(2.675, 2)` is 2.68 | round |
-| `floor`, `ceil` (`fp64`) | | a double | `BIGINT`; ±inf raises, NaN is 0 ([SP-5](../../../upstream/bugs/SP-5.json)) | round |
+| `floor`, `ceil` (`fp64`) | | a double | `BIGINT`; ±inf raises, NaN is 0 ([SP-5](../../../docs/upstream/bugs/SP-5.json)) | round |
 | `fp32` arithmetic | | refused (#417) | native single precision; aggregates and math functions widen | [fp32](spark-fp32.json) |
 | `sum`, `avg` (`fp64`) | `sum_order` | any order, within #85's bound | in arrival order per partition, merged by task | [sum-double](spark-sum-double.json), [avg-double](spark-avg-double.json) |
 | `sum`, `avg`, `variance` over ±inf, NaN | `nan_creation` | raise | NaN, `±inf` | [nonfinite-aggregates](spark-nonfinite-aggregates.json) |
@@ -293,7 +293,7 @@ Spark's own SQL gives the reference result.
 | `str_concat` | `null_handling` | `ACCEPT_NULLS` | native; `concat_ws` skips NULLs | [concat](spark-concat.json) |
 | `regexp_extract`, `regexp_replace` | `regex_dialect` | RE2; `''` without a match | `java.util.regex`, ASCII classes, `$1`; `''` without a match | [regex](spark-regex.json) |
 | `md5`, `sha256` | `digests` | hex of the UTF-8 bytes | native (`sha2(s, 256)`) | [digests](spark-digests.json) |
-| date and timestamp arithmetic | `date_range` | raise outside 0001 … 9999 | computes past them; `date_add` wraps at 2³¹ days ([SP-2](../../../upstream/bugs/SP-2.json)); a bare `long overflow` at the end of the timestamp range ([SP-3](../../../upstream/bugs/SP-3.json)) | [date-range](spark-date-range.json) |
+| date and timestamp arithmetic | `date_range` | raise outside 0001 … 9999 | computes past them; `date_add` wraps at 2³¹ days ([SP-2](../../../docs/upstream/bugs/SP-2.json)); a bare `long overflow` at the end of the timestamp range ([SP-3](../../../docs/upstream/bugs/SP-3.json)) | [date-range](spark-date-range.json) |
 | `TIME ± INTERVAL` | `time_interval_months` | refused | `TIME` off by default; with it, raises past midnight | [time-type](spark-time-type.json) |
 | timestamps | precision | microseconds | native | [timestamp-precision](spark-timestamp-precision.json) |
 | time zones | | outside the model | session zone; gaps forward, overlaps earlier | [time-zones](spark-time-zones.json) |

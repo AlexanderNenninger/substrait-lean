@@ -5,7 +5,7 @@
 While the flag file exists, the proxy closes every connection, new and
 open, as a store that went away does; once it is removed, it forwards
 again. It runs as its own process: delta-rs blocks the interpreter that
-calls it (`upstream/LEDGER.md` DL-1), so a proxy thread in the test's
+calls it (`docs/upstream/LEDGER.md` DL-1), so a proxy thread in the test's
 process would stall with it.
 """
 

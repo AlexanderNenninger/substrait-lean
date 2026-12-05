@@ -16,7 +16,7 @@ reference, is retired: what the reference computes is in
 [docs/reference-semantics.md](../docs/reference-semantics.md) and
 [docs/core-semantics.md](../docs/core-semantics.md), what each engine does
 is in its facts under `engines/<engine>/facts/`
-([how facts are judged](../characterization/README.md)), and the cross-engine pitfalls are in [pitfalls.toml](pitfalls.toml) and
+([how facts are judged](../engines/README.md)), and the cross-engine pitfalls are in [pitfalls.toml](pitfalls.toml) and
 [docs/tasks.md](../docs/tasks.md).
 
 How to read the tables:
@@ -45,13 +45,13 @@ How to read the tables:
 | iot | 12 | 12 | 0 | 0 | 0 | 12 | 11 | 12 | 10 |
 | job | 3 | 3 | 0 | 0 | 0 | 3 | 3 | 3 | 3 |
 | modelling | 14 | 13 | 0 | 1 | 0 | 14 | 12 | 13 | 12 |
-| product | 13 | 13 | 0 | 0 | 0 | 13 | 12 | 13 | 10 |
+| product | 13 | 13 | 0 | 0 | 0 | 13 | 13 | 13 | 10 |
 | ssb | 4 | 4 | 0 | 0 | 0 | 4 | 4 | 4 | 4 |
 | timeseries | 15 | 14 | 0 | 1 | 0 | 15 | 14 | 14 | 14 |
 | tpcds | 8 | 8 | 0 | 0 | 0 | 8 | 8 | 8 | 0 |
 | tpch | 22 | 22 | 0 | 0 | 0 | 22 | 22 | 22 | 6 |
 | windows | 13 | 13 | 0 | 0 | 0 | 13 | 13 | 13 | 10 |
-| **all** | 139 | 137 | 0 | 2 | 0 | 137 | 132 | 137 | 89 |
+| **all** | 139 | 137 | 0 | 2 | 0 | 137 | 133 | 137 | 89 |
 
 ### Feature frequency
 
@@ -165,9 +165,9 @@ Over the 137 queries that verify (some only as DOUBLE):
 | snowflake: refused: std() over a window (SQL stddev_samp, stddev_pop OVER) runs on duckdb, polars and spark only: run it  | 2 |
 | snowflake: refused: MAX of doubles is not yet supported on snowflake: run it with engine='duckdb' (Snowflake is out of tr | 2 |
 | snowflake: refused: Snowflake's LN is not documented to be C's libm, which the Lean model uses; rewrite this step | 2 |
-| polars: refused: median() or quantile() (SQL median, quantile_cont) runs on duckdb only: run it with engine='duckdb' ( | 2 |
-| snowflake: refused: median() or quantile() (SQL median, quantile_cont) runs on duckdb only: run it with engine='duckdb' ( | 2 |
+| snowflake: refused: median() or quantile() (SQL median, quantile_cont) runs on duckdb, polars and spark only: run it with | 2 |
 | snowflake: refused: re_replace() (SQL regexp_replace) runs on duckdb, polars and spark only: run it with engine='duckdb'  | 1 |
+| polars: refused: std_samp of doubles beside a list in one Polars grouping, which Polars runs on the in-memory engine ( | 1 |
 | polars: refused: corr runs on duckdb and spark only: run it with engine='duckdb' (Polars does not run it yet; see #254 | 1 |
 | snowflake: refused: corr runs on duckdb and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowf | 1 |
 | polars: refused: avg of doubles beside a list in one Polars grouping, which Polars runs on the in-memory engine (polar | 1 |

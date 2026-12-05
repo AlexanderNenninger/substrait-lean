@@ -19,8 +19,8 @@
     "`*` adds the precisions, but where both operands have at most 18 digits the result stays at DECIMAL(18, s₁+s₂) and raises past it: `d * 1`, `100 * d` are DECIMAL(18,2), `d * (1 - d)` DECIMAL(18,4), which raises `Overflow in multiplication of DECIMAL(18)` for d = -9999999999999.99. `e * 100` is DECIMAL(15,2) and `e * e` DECIMAL(10,4) (the sums, under 18).",
     "A literal with a point is a decimal of its own digits: `d - 1.5` is DECIMAL(16,2), `e - 1.5` DECIMAL(6,2)."
   ],
-  "reference": "The reference types a decimal `+`, `-` and `*` by D-rules on the operands' kinds, and an integer operand as DECIMAL(19,0) (the Lean parser's `Expr.kind` of an i64; the Ibis producer writes an integer literal as an i64): from the Ibis producer, `1 - d` is DECIMAL(22,2), `100 * d` DECIMAL(35,2), `d * (1 - d)` DECIMAL(38,4) and `d - 1.5` DECIMAL(16,2), for `d DECIMAL(15,2)`. The SQL lift (DuckDB SQL, semantics `duckdb` and `portable`) types the same expressions as DuckDB does (16,2), (18,4), (18,2), (16,2), and `d * (1 - d)` raises on a 15-digit `d` there as on DuckDB. Each writer casts to the plan's type, so the values agree where the plan's type holds them. Ruling 296 (Fable) decides how many digits the reference counts an integer literal at.",
-  "status": "open",
+  "reference": "D79 (ruling 336): the reference types a decimal `+`, `-`, `*` and `%` with an integer literal counted at its own digits, DECIMAL(max(1, digits |v|), 0), and any other integer operand as DECIMAL(19,0). For `d DECIMAL(15,2)`, `1 - d` is DECIMAL(16,2), `100 * d` DECIMAL(19,2), `d * (1 - d)` DECIMAL(32,4) and `d - 1.5` DECIMAL(16,2), from the Ibis producer and the SQL lift alike. Each writer casts to the plan's type, so the values agree where the plan's type holds them. Spark's writer casts every integer constant to BIGINT, a DECIMAL(20,0) there (`CAST(1 AS BIGINT) - d`), and its refusals read that type.",
+  "status": "decided",
   "evidence": "probe",
   "provenance": [
     {

@@ -1,0 +1,50 @@
+{
+  "id": "DD-24",
+  "project": "duckdb",
+  "kind": "bug",
+  "version": "2.0.0–2.0.1",
+  "status": "filed",
+  "status_note": "Filed as [duckdb#29616](https://github.com/duckdb/duckdb/issues/29616) on 2026-11-30. Reproduces on 2.0.1 and the 2.0.2 and 2.1.0 nightlies. Two optimizer passes each push the raising conjunct into the join input's scan: `filter_pushdown` and `join_order`; with both disabled the queries return no rows. DuckDB fixed the same pattern for aggregates (#28568, by #28573).",
+  "title": "A raising filter pushed into one join input raises even when the other input is empty and the join returns no rows",
+  "summary": "The optimizer pushes a `WHERE` conjunct that references one side of an inner join (or of a left join the filter makes inner) into that side's scan, with no `CanThrow` test. When the other input is empty the join has no rows, yet the pushed filter still runs on every row of its side and raises: `10 // a.x` raises `Division by zero` and `a.s::INTEGER` a conversion error. With a non-empty other input the dynamic join filter removes the unmatched rows in the scan first, and nothing raises.",
+  "repro": "```sql\nCREATE TABLE a AS SELECT * FROM (VALUES (1, 0, 'x'), (2, 5, '7')) t(k, x, s);\nCREATE TABLE b (k INTEGER);\nSELECT * FROM a JOIN b ON a.k = b.k WHERE 10 // a.x > 1;       -- Division by zero\nSELECT * FROM a JOIN b ON a.k = b.k WHERE a.s::INTEGER > 1;    -- Conversion Error\nSELECT * FROM b LEFT JOIN a ON a.k = b.k WHERE 10 // a.x > 1;  -- Division by zero\nINSERT INTO b VALUES (2);\nSELECT * FROM a JOIN b ON a.k = b.k WHERE 10 // a.x > 1;       -- [(2, 5, '7', 2)]\n```",
+  "handling": "The engine fact records it as open. The reference's issue analysis evaluates filters on `Rel.loose` (filters removed, inner joins widened to cross joins), which covers every row except where the other input is empty; that case is outside the reference's model.",
+  "found_by": "the upstream-bug sweep of 2026-11-29: engine fact duckdb-exec-filter-pushdown",
+  "files": [
+    "engines/duckdb/facts/duckdb-exec-filter-pushdown.json",
+    "python/tools/sverify_dev/slt.py"
+  ],
+  "facts": [
+    "duckdb-exec-filter-pushdown"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "duckdb": "2.0.1"
+      },
+      "note": "the repro above"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "duckdb": "2.0.1",
+        "duckdb nightly": "2.0.2.dev2611230823",
+        "duckdb main": "06afe9150a"
+      },
+      "note": "Reproduces on 2.0.1 and both nightlies. No duplicate; the same class was fixed for aggregates (#28568, by #28573). Not run on a build of main after the pushdown PRs #29578 and #29520."
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "duckdb": "2.0.1",
+        "duckdb nightly": "2.1.0.dev2611161157",
+        "duckdb main": "06afe9150a"
+      },
+      "note": "Report drafted and filed (duckdb#29616); `repros/DD-24.py` run on 2.0.1, 2.0.2.dev2611230823 and 2.1.0.dev2611161157: both `filter_pushdown` and `join_order` push the filter; main's pushdown code read, no `CanThrow` check for joins."
+    }
+  ],
+  "upstream": [
+    "https://github.com/duckdb/duckdb/issues/29616"
+  ]
+}

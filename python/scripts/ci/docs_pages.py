@@ -11,9 +11,9 @@ files"):
   (`DOC_SECTIONS`), with GitHub's heading anchors. Links between pages the
   site has stay on the site; links to other files of the repository point at
   GitHub.
-- `ledgers/`: the upstream ledger (`upstream/bugs/*.json`, bugs and spec
+- `ledgers/`: the upstream ledger (`docs/upstream/bugs/*.json`, bugs and spec
   gaps), each engine's facts (`engines/<engine>/facts/`),
-  the checklist's coverage per engine (`characterization/areas.json`) and the
+  the checklist's coverage per engine (`engines/areas.json`) and the
   realizability table (`docs/realizability.md`). Each entry is a heading with
   its id as the anchor, so search finds it by id, engine, function, option
   and text; the index page lists every entry with a filter.
@@ -40,7 +40,7 @@ REPO = "https://github.com/AlexanderNenninger/substrait-lean"
 BLOB = f"{REPO}/blob/main"
 ISSUE = f"{REPO}/issues"
 
-# The evidence levels of a fact, weakest first (characterization/fact.schema.json).
+# The evidence levels of a fact, weakest first (engines/fact.schema.json).
 EVIDENCE = ["docs", "source", "engine_test", "probe", "fuzz", "proof"]
 PROJECTS = {
     "duckdb": "DuckDB",
@@ -201,7 +201,7 @@ def strip_title(text: str) -> str:
 
 
 def load_bugs(root: Path) -> dict[str, dict]:
-    docs = [_load(p) for p in sorted((root / "upstream/bugs").glob("*.json"))]
+    docs = [_load(p) for p in sorted((root / "docs/upstream/bugs").glob("*.json"))]
     return {d["id"]: d for d in sorted(docs, key=_id_key)}
 
 
@@ -279,7 +279,7 @@ def _pr(p: Any) -> str:
 def load_facts(root: Path) -> dict[str, dict]:
     from sverify_dev import facts
 
-    docs = [_load(p) for p in sorted(facts.load(root / "characterization"))]
+    docs = [_load(p) for p in sorted(facts.load(root / "engines"))]
     return {d["id"]: d for d in sorted(docs, key=lambda d: (d["engine"], d["area"], d["id"]))}
 
 
@@ -369,8 +369,8 @@ def facts_page(
         front(title, f"{len(facts)} facts: what the engine does, with provenance"),
         "Each fact records what the engine does at a pinned version, what the reference "
         "semantics does, and the checks behind it, from "
-        f"[`characterization/`]({REPO}/tree/main/characterization) "
-        f"([the format]({BLOB}/characterization/fact.schema.json)). "
+        f"[`engines/<engine>/facts/`]({REPO}/tree/main/engines) "
+        f"([the format]({BLOB}/engines/fact.schema.json)). "
         "Evidence runs from `docs` to `source`, `engine_test`, `probe`, `fuzz` and `proof`.",
         "",
     ]
@@ -398,8 +398,8 @@ def coverage_page(areas: list[dict], facts: list[dict]) -> str:
             by_engine[f["engine"]].setdefault(item, []).append(f)
     out = [
         front("Coverage", "The characterization checklist, item by item, per engine"),
-        "The checklist of [`characterization/areas.json`]"
-        f"({BLOB}/characterization/areas.json): for each item, the facts that settle it on "
+        "The checklist of [`engines/areas.json`]"
+        f"({BLOB}/engines/areas.json): for each item, the facts that settle it on "
         "each engine and the strongest evidence among them, or `missing`. "
         "`python -m sverify_dev.facts --coverage <engine>` prints the same.",
         "",
@@ -477,7 +477,7 @@ def index_page(bugs: Mapping[str, dict], facts: Mapping[str, dict]) -> str:
         "",
         f"- [Upstream bugs](upstream-bugs.md): {len(real)} bugs found in SQLGlot, the engines, "
         "Ibis, delta-rs and Substrait's tooling, each with a reproduction and how sverify "
-        f"handles it ([`upstream/`]({REPO}/tree/main/upstream)).",
+        f"handles it ([`docs/upstream/`]({REPO}/tree/main/docs/upstream)).",
         f"- [Spec gaps](spec-gaps.md): {len(gaps)} behaviours Substrait's extension YAMLs "
         "leave unspecified though Substrait could express them.",
         f"- [DuckDB facts](duckdb-facts.md) ({counts['duckdb']}) and "
@@ -682,7 +682,7 @@ def relative(names: Mapping[str, tuple[str, str]], section: str) -> dict[str, st
 def write(out: Path, root: Path = ROOT) -> None:
     bugs = load_bugs(root)
     facts = load_facts(root)
-    areas = json.loads((root / "characterization/areas.json").read_text())["areas"]
+    areas = json.loads((root / "engines/areas.json").read_text())["areas"]
     engines = {f["id"]: f["engine"] for f in facts.values()}
 
     ledgers = out / "ledgers"
@@ -698,9 +698,9 @@ def write(out: Path, root: Path = ROOT) -> None:
     (ledgers / "01-upstream-bugs.md").write_text(
         front("Upstream bugs", f"{len(real)} bugs found upstream, with how sverify handles each")
         + "Bugs and surprising behaviours sverify found in the projects it builds on, from "
-        f"[`upstream/bugs/`]({REPO}/tree/main/upstream/bugs) "
-        f"([the format]({BLOB}/upstream/bug.schema.json), "
-        f"[the prefixes]({BLOB}/upstream/README.md)).\n\n" + bugs_by_project(real, engines)
+        f"[`docs/upstream/bugs/`]({REPO}/tree/main/docs/upstream/bugs) "
+        f"([the format]({BLOB}/docs/upstream/bug.schema.json), "
+        f"[the prefixes]({BLOB}/docs/upstream/README.md)).\n\n" + bugs_by_project(real, engines)
     )
     (ledgers / "02-spec-gaps.md").write_text(
         front("Spec gaps", f"{len(gaps)} behaviours Substrait could express and leaves open")

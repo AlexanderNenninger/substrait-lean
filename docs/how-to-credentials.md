@@ -4,7 +4,7 @@ A pipeline names its credentials and holds no value.
 The store's default chain comes first: with no options, delta-rs finds
 environment variables, `~/.aws` profiles, instance or pod roles, or the
 short-lived keys a CI job got through OIDC (the
-[pipeline template](../templates/pipelines/docs/for-enterprise.md) does
+[pipeline template](templates/pipelines/docs/for-enterprise.md) does
 that): on S3 it builds the
 [AWS SDK's credential provider chain](https://docs.aws.amazon.com/sdk-for-rust/latest/dg/credproviders.html)
 ([delta-rs's `resolve_credentials`](https://github.com/delta-io/delta-rs/blob/python-v1.6.6/crates/aws/src/credentials.rs#L267-L268)). Where a credential has to be fetched, a `sverify.io.Secret` says

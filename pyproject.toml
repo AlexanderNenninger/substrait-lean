@@ -14,10 +14,10 @@ sverify-polars = { workspace = true }
 sverify-spark = { workspace = true }
 
 [tool.uv]
-# fakesnow 0.12 needs `sqlglot~=30.22.0`, so development and the main CI
-# run 30.22; the wheel's tests resolve the `<30.18` users get (#442). uv reads
-# overrides from the workspace root only.
-override-dependencies = ["sqlglot~=30.22.0"]
+# fakesnow 0.13 needs `sqlglot~=30.35.0`, so development and the main CI
+# run 30.35; the wheel's tests resolve the `<30.18` users get (#442, #2955).
+# uv reads overrides from the workspace root only.
+override-dependencies = ["sqlglot~=30.35.0"]
 
 # The tasks: `poe` lists them, `poe <task>` runs one, from anywhere in the
 # repository. They run in .venv and never through `uv run`: after a pyproject
@@ -30,7 +30,7 @@ executor = { type = "virtualenv", location = ".venv" }
 # The directories outside python/ that the Python tasks read, relative to
 # this one. A directory that moves changes here.
 [tool.poe.env]
-NOTEBOOKS = "notebooks"
+NOTEBOOKS = "docs/notebooks"
 CATALOGUE_NOTEBOOK = "catalogue/backend_semantics.py"
 # What lint and fmt check, relative to python/, where ruff runs.
 LINT_PATHS = ". ../${NOTEBOOKS} ../engines/polars ../engines/spark ../engines/duckdb"
@@ -215,12 +215,12 @@ cmd = "python -m sverify_dev.facts --strict"
 cwd = "python"
 
 [tool.poe.groups.python.tasks.check-decisions]
-help = "Check the decision ledger (decisions/*.json): ids, scopes, supersession"
+help = "Check the decision ledger (docs/decisions/*.json): ids, scopes, supersession"
 cmd = "python -m sverify_dev.decisions"
 cwd = "python"
 
 [tool.poe.groups.python.tasks.check-bugs]
-help = "Check the upstream bug records (upstream/bugs/*.json)"
+help = "Check the upstream bug records (docs/upstream/bugs/*.json)"
 cmd = "python -m sverify_dev.bugs"
 cwd = "python"
 
@@ -236,9 +236,9 @@ cwd = "python"
 [tool.poe.groups.replay]
 heading = "Replays and fuzzing (CI or homelab)"
 
-[tool.poe.groups.replay.tasks.oracle-a]
-help = "Oracle A: the lift against DuckDB on the benchmarks and the replay's decided files, against the ledgers"
-cmd = "python -m sverify_dev.oracle --jobs 4"
+[tool.poe.groups.replay.tasks.replay-duckdb]
+help = "The lift against DuckDB on the benchmarks and the replay's decided files, against the ledgers"
+cmd = "python -m sverify_dev.duckdb_replay --jobs 4"
 cwd = "python"
 
 [tool.poe.groups.replay.tasks.replay-spark]
@@ -330,7 +330,7 @@ cmd = "python scripts/release/pin_readme_links.py"
 cwd = "python"
 
 [tool.poe.groups.release.tasks.release-notebooks]
-help = "Rewrite the notebooks' headers for a release: `poe release-notebooks 0.9.0 ../notebooks OUT`"
+help = "Rewrite the notebooks' headers for a release: `poe release-notebooks 0.9.0 ../docs/notebooks OUT`"
 cmd = "python scripts/release/publish_notebooks.py"
 cwd = "python"
 

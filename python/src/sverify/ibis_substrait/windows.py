@@ -114,7 +114,7 @@ def _bound(op: Any, b: Any) -> Json:
         return {"currentRow": {}}
     # A negative offset counts the other way, as Ibis's signed offsets mean
     # (`following=-1` is `1 PRECEDING`); Ibis's own SQL writes it as given,
-    # which DuckDB refuses (upstream/bugs/IB-4.json).
+    # which DuckDB refuses (docs/upstream/bugs/IB-4.json).
     side = "preceding" if b.preceding == (k > 0) else "following"
     return {side: {"offset": str(abs(k))}}
 

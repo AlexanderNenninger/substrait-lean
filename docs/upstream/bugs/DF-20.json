@@ -1,0 +1,43 @@
+{
+  "id": "DF-20",
+  "status": "confirmed",
+  "status_note": "Reproduces on 55.0.0, the latest release (`not implemented`). `cardinality` of an empty list is fixed by 55.0.0 (`0`). No upstream issue found. Main not checked.",
+  "title": "The Substrait consumer has no `ListElement` reference",
+  "summary": "The Substrait consumer refuses a `ListElement` direct reference (`Direct reference with types other than StructField is not supported`), so a plan cannot index a list; and on 51.0.0 `cardinality([])` is NULL, where the reference (and 55.0.0) give 0.",
+  "repro": [
+    "The Substrait plan (Lean's `--write`) of `select [k, x][2] from a` fails: `This feature is not implemented: Direct reference with types other than StructField is not supported` (51.0.0 and 55.0.0).",
+    "`select cardinality(make_array())` gives NULL on 51.0.0, `0` on 55.0.0."
+  ],
+  "handling": "None: sverify no longer runs DataFusion. The entry records the bug.",
+  "issues": [
+    94
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-08",
+      "against": {
+        "datafusion": "51.0.0"
+      },
+      "note": "consumer and SQL repros; apache/datafusion searched"
+    },
+    {
+      "checked_at": "2026-11-08",
+      "against": {
+        "datafusion": "55.0.0"
+      },
+      "note": "consumer and SQL repros; apache/datafusion searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "datafusion": "55.0.0",
+        "datafusion (Rust)": "56.0.0"
+      },
+      "note": "Not re-run; main's `consumer/expr/field_reference.rs` still handles only `StructField`. No duplicate. The `cardinality([])` half is gone: 55.0.0 returns 0."
+    }
+  ],
+  "project": "datafusion",
+  "kind": "bug",
+  "version": "51",
+  "found_by": "audit of DataFusion's limits on the shared path (2026-11-08)"
+}

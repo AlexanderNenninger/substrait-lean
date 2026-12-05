@@ -771,8 +771,6 @@ def nan_case(name: str, x: pl.Expr, y: pl.Expr) -> pl.Expr:
         return ((x == 0.0) & y.is_infinite()) | (x.is_infinite() & (y == 0.0))
     if name == "divide":
         return x.is_infinite() & y.is_infinite()
-    if name == "divide_ieee":
-        return (x.is_infinite() & y.is_infinite()) | ((x == 0.0) & (y == 0.0))
     if name == "modulus":
         return x.is_infinite() & ~y.is_nan()
     # `power`: a negative base, finite or `-inf` (`negInfPow`: IEEE's `+inf`
@@ -1209,12 +1207,14 @@ class Exprs:
             for o in f.get("options", []):
                 # Lean's written plans spell the other modes as a `CASE`
                 # (`Parse.divByZero`), but for IEEE division of doubles
-                # (`BinFn.fdivIeee`, D39), which is Polars's own `/`.
+                # (`BinFn.fdivIeee`, D39), which raises where `/` does (D76).
                 prefs = o.get("preference") or ["ERROR"]
-                if o.get("name") == "on_division_by_zero" and prefs[0] != "ERROR":
-                    if prefs[0] != "IEEE" or name != "divide":
-                        raise Unsupported(f"on_division_by_zero = {prefs}")
-                    name = "divide_ieee"
+                if (
+                    o.get("name") == "on_division_by_zero"
+                    and prefs[0] != "ERROR"
+                    and (prefs[0] != "IEEE" or name != "divide")
+                ):
+                    raise Unsupported(f"on_division_by_zero = {prefs}")
                 # Wrap-around and clamping run on DuckDB only so far (#241).
                 if o.get("name") == "overflow" and prefs[0] != "ERROR":
                     raise Unsupported(f"overflow = {prefs}")
@@ -1861,7 +1861,7 @@ class Exprs:
 
             out = lowered(f"bit:{name}", x, y, raise_=raised).cast(pl.Int64)
             return Val(out, pl.Int64, (*issues(a, b), *errs))
-        floats = ("add", "subtract", "multiply", "divide", "divide_ieee", "modulus", "power")
+        floats = ("add", "subtract", "multiply", "divide", "modulus", "power")
         if name in floats and pl.Float64 in (ta, tb):
             if unify(ta, tb, name) != pl.Float64:
                 raise Unsupported(f"{name} of {ta} and {tb}")
@@ -1880,7 +1880,7 @@ class Exprs:
             # two rows or more (polars-zero-sign-streaming), and `x ** 0.5` as
             # `sqrt(x)`: a zero result is a member of IEEE's class (D47 rule 1).
             ops = {"add": x + y, "subtract": x - y, "multiply": x * y,
-                   "divide": fdiv(x, y), "divide_ieee": fdiv(x, y),
+                   "divide": fdiv(x, y),
                    "power": x.pow(y)}  # fmt: skip
             nan = issue(nan_case(name, x, y), DomainError, f"{name} would make a NaN")
             inf = (
@@ -1890,11 +1890,8 @@ class Exprs:
             tiny = (
                 (issue(x.is_not_null() & subnormal_divisor(y), SubnormalDivisor,
                        "divide by a subnormal double"),)
-                if name in ("divide", "divide_ieee") else ()
+                if name == "divide" else ()
             )  # fmt: skip
-            if name == "divide_ieee":
-                # IEEE division (D39): `±∞` by a zero, NaN for `0 / 0` too.
-                return Val(ops[name], pl.Float64, (*issues(a, b), *tiny, nan, *inf))
             if name != "divide":
                 return Val(ops[name], pl.Float64, (*issues(a, b), nan, *inf))
             # `on_division_by_zero` = ERROR (`BinFn.issue`), for `fdiv`;
@@ -2292,12 +2289,7 @@ def _fraction(j: dict) -> tuple[int, int]:
         f = Fraction(v[1])
     else:
         raise Unsupported("a quantile needs a constant decimal fraction")
-    if f.denominator > 10**18:
-        raise Unsupported(
-            f"quantile fraction {f}: Polars's quantile takes at most 18 decimals; "
-            "write the fraction with at most 18 decimals"
-        )
-    return f.numerator, f.denominator
+    return _plan_read.quantile_fraction(f, "Polars", Unsupported)
 
 
 def _by_value(m: dict, arg: dict) -> bool:
@@ -2349,7 +2341,7 @@ class Measure:
             p, s = self.arg.dtype.precision, self.arg.dtype.scale  # pyrefly: ignore
             rule = _decimals.sum_of if self.fn == "dsum" else _decimals.avg_of
             return pl.Decimal(*rule((p, s)))
-        if self.fn in ("fsum", "avg", "fmin", "fmax"):
+        if self.fn in ("fsum", "avg", "fmin", "fmax", "qcont"):
             return pl.Float64
         return materialize(self.arg.dtype)
 
@@ -2372,6 +2364,33 @@ class Measure:
         first) of the sorted values, or the smallest of the most frequent. NULL
         for no values (Polars's list is empty). Every other measure is
         `native`'s."""
+        if self.fn == "qcont":
+            # The exact position `(n − 1)·q` in integers: the neighbours at its
+            # floor and the next (`contNeighbours`), the weight its fraction;
+            # `lo + (hi − lo)·w` as Polars's own (polars-quantile), corrected
+            # where it leaves the neighbours (`Shim.quant_diff_guard`): a NaN at
+            # a `-∞` lower neighbour is `-∞`, a `+∞` below a finite upper one
+            # (the difference overflowed) is `lo`; equal neighbours are the value, and
+            # the sum is kept between the neighbours, which rounding may leave.
+            lo, hi, rest = self.neighbours(values)
+            raw = lo + (hi - lo) * (rest.cast(pl.Float64) / float(self.q[1]))
+            inf = float("inf")
+            return (
+                pl.when(values.list.len() == 0)
+                .then(None)
+                .when((rest == 0) | (lo == hi) | (lo.is_nan() & hi.is_nan()))
+                .then(lo)
+                .when(raw.is_nan() & (lo == -inf))
+                .then(-inf)
+                .when((raw == inf) & ~(hi == inf))
+                .then(lo)
+                # Rounding may take the sum an ulp past `hi`: kept between the neighbours.
+                .when(raw < lo)
+                .then(lo)
+                .when(raw > hi)
+                .then(hi)
+                .otherwise(raw)
+            )
         if self.fn == "qdisc":
             # `quantile` reads the values as doubles (polars-quantile): the
             # index is taken in integers, the sort puts NaN last (polars-nan-order).
@@ -2391,6 +2410,25 @@ class Measure:
         assert self.fn in ("collect", "concat"), self.fn
         out = values if self.fn == "collect" else values.list.join(self.sep)
         return pl.when(values.list.len() == 0).then(None).otherwise(out)
+
+    def neighbours(self, values: pl.Expr) -> tuple[pl.Expr, pl.Expr, pl.Expr]:
+        """`qcont`'s neighbours in its group's doubles, which `aggregate` sorts
+        (NaN last, polars-nan-order), and the remainder of `(n − 1)·num` by `den`."""
+        num, den = self.q
+        s = values  # sorted doubles (`aggregate`)
+        p = (values.list.len().cast(pl.Int128) - 1).clip(lower_bound=0) * num
+        k = (p // den).cast(pl.Int64)
+        lo = s.list.get(k, null_on_oob=True)
+        return lo, s.list.get(k + 1, null_on_oob=True), p % den
+
+    def flags(self, values: pl.Expr) -> tuple[tuple[pl.Expr, type[RuntimeIssue], str], ...]:
+        """The issues of a measure read from its group's list: `qcont` between
+        `-∞` and `+∞`, whose NaN the reference raises (#561)."""
+        if self.fn != "qcont":
+            return ()
+        lo, hi, rest = self.neighbours(values)
+        both = (rest != 0) & (lo == float("-inf")) & (hi == float("inf"))
+        return ((both, DomainError, "quantile_cont of -inf and +inf would make a NaN"),)
 
     def native(self, name: str) -> NativeAgg | None:
         """The measure as Polars's own aggregation of the column `name` (the
@@ -2510,7 +2548,7 @@ class Measure:
 #: only (`sum_order`, `stat_algo`): refused beside a list in one grouping,
 #: which Polars runs on the in-memory engine.
 #: The measures read from the group's list of values (`Measure.result`).
-_LISTED = frozenset({"collect", "concat", "first", "last", "qdisc", "mode"})
+_LISTED = frozenset({"collect", "concat", "first", "last", "qdisc", "qcont", "mode"})
 #: The variances `Windows.framewise` computes.
 _WINDOW_VARS = frozenset({"var_samp", "var_pop", "std_samp", "std_pop"})
 _STREAMED_ONLY = frozenset({"fsum", "avg", "var_samp", "var_pop", "std_samp", "std_pop"})
@@ -3355,6 +3393,9 @@ class Translator:
                 # The first of equal values, in order (`dedup`).
                 key = _float_key(v) if m.arg.dtype == pl.Float64 else v
                 v = key.unique(maintain_order=True)
+            if m.fn == "qcont":
+                # Sorted once here, NaN last (polars-nan-order): `neighbours` reads it.
+                v = v.cast(pl.Float64).sort()
             values.append(v)
         if groups and values and (bad := [m.fn for m in ms if m.fn in _STREAMED_ONLY]):
             # A list per group puts the whole grouping on the in-memory engine
@@ -3378,6 +3419,11 @@ class Translator:
         out = self.guard(out, [
             Val(pl.lit(None), pl.Null, tuple(issue(f, k, msg) for f, k, msg in nat.flags))
             for nat in natives if nat is not None
+        ] + [
+            Val(pl.lit(None), pl.Null, tuple(
+                issue(f, k, msg) for f, k, msg in m.flags(pl.col(f"__sv_m{j}"))
+            ))
+            for j, (m, nat) in enumerate(zip(ms, natives, strict=True)) if nat is None
         ])  # fmt: skip
         out = out.select(
             [
@@ -3430,8 +3476,10 @@ class Translator:
             if sep is None:
                 raise Unsupported("string_agg needs a constant separator")
         q = (0, 1)
-        if name == "quantile_disc" and len(args) == 2:
+        if name in ("quantile_disc", "quantile_cont") and len(args) == 2:
             q = _fraction(args.pop())
+        elif name == "median":
+            q = (1, 2)
         if len(args) != 1:
             raise Unsupported(f"{name} takes one argument in Lean's written form")
         if name == "mode" and not _by_value(m, args[0]):
@@ -3481,6 +3529,8 @@ class Translator:
             fn = name
         elif name in ("quantile_disc", "mode") and sortable:
             fn = "qdisc" if name == "quantile_disc" else name
+        elif name in ("quantile_cont", "median") and t in (pl.Int64, pl.Float64):
+            fn = "qcont"
         if fn is None:
             raise Unsupported(f"unsupported aggregate {name} of {t}")
         sorts = [

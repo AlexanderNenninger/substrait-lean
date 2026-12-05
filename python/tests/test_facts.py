@@ -12,7 +12,7 @@ pytest.importorskip("jsonschema")
 from sverify_dev import facts  # noqa: E402
 
 pytestmark = pytest.mark.skipif(
-    not facts.SCHEMA.is_file(), reason="characterization/ of the repository is not here"
+    not facts.SCHEMA.is_file(), reason="engines/ of the repository is not here"
 )
 
 
@@ -23,7 +23,7 @@ def test_facts_are_well_formed():
 
 
 def test_validate_finds_problems(tmp_path):
-    root = tmp_path / "characterization"
+    root = tmp_path / "engines"
     (root / "duckdb" / "facts").mkdir(parents=True)
     (root / "fact.schema.json").write_text(facts.SCHEMA.read_text())
     (root / "areas.json").write_text(facts.AREAS.read_text())
@@ -80,11 +80,11 @@ def test_checklist_items_are_unique_and_cover_the_core_options():
     assert found["execution"][0] == "evaluation_order"
     areas = json.loads(facts.AREAS.read_text())["areas"]
     options = [i["id"] for a in areas for i in a["items"] if i["kind"] == "option"]
-    assert len(options) == 44
+    assert len(options) == 45
 
 
 def test_coverage_lists_facts_per_item(tmp_path):
-    root = tmp_path / "characterization"
+    root = tmp_path / "engines"
     (root / "polars" / "facts").mkdir(parents=True)
     (root / "areas.json").write_text(facts.AREAS.read_text())
     docs = {
@@ -111,7 +111,7 @@ def test_coverage_lists_facts_per_item(tmp_path):
     assert found["integers"]["division_type"] == []
     text = facts.report(found)
     assert "  division_type: missing" in text
-    assert text.endswith("2/74 items covered; gaps in: " + ", ".join(found))
+    assert text.endswith("2/75 items covered; gaps in: " + ", ".join(found))
     rows = facts.row_coverage(docs, "polars", root)
     assert rows[("int.arith", "overflow", "i64")] == [("polars-a", "source")]
     assert rows[("int.arith", "overflow", "i8")] == []

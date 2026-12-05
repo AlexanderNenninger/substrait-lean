@@ -60,7 +60,7 @@ this model (`docs/proofs.md`, "What is trusted"). `Rel.HasIssue` assumes:
   an empty table (D21, `Rel.constIssues`), which covers Polars evaluating a
   constant branch once for the query
   (`engines/polars/facts/polars-raising-constant.json`) and DuckDB 2.0.0
-  folding a raising `WHEN` while planning (`upstream/bugs/DD-7.json`, fixed
+  folding a raising `WHEN` while planning (`docs/upstream/bugs/DD-7.json`, fixed
   in 2.0.1).
 
 The engines' behaviour is recorded as facts in
@@ -269,8 +269,7 @@ def BinFn.mayNan (f : BinFn) (aa ab : AVal) : Bool :=
   | .fsub => (aa.has FloatCode.posInf && ab.has FloatCode.posInf) ||
       (aa.has FloatCode.negInf && ab.has FloatCode.negInf)
   | .fmul => (aa.has 0 && inf ab) || (inf aa && ab.has 0)
-  | .fdiv => inf aa && inf ab
-  | .fdivIeee => (inf aa && inf ab) || (aa.has 0 && ab.has 0)
+  | .fdiv | .fdivIeee => inf aa && inf ab
   | .fmod => inf aa
   -- An integer exponent (`x ** 2`) is fine.
   | .fpow => aa.negFinite && !(ab.int.any fun b => b.point.any fun k => FloatCode.floor k == k)
@@ -351,11 +350,9 @@ theorem BinFn.mayNan_sound {f : BinFn} {aa ab : AVal} {a b : Int} (ha : aa.Mem (
   · obtain ⟨h1 | h1, h2 | h2⟩ := h
     all_goals exact ⟨by first | exact .inl (hAp h1) | exact .inr (hAn h1),
       by first | exact .inl (hBp h2) | exact .inr (hBn h2)⟩
-  · rcases h with h | ⟨h1, h2⟩
-    · obtain ⟨h1 | h1, h2 | h2⟩ := h
-      all_goals exact .inl ⟨by first | exact .inl (hAp h1) | exact .inr (hAn h1),
-        by first | exact .inl (hBp h2) | exact .inr (hBn h2)⟩
-    · exact .inr ⟨by rw [h1] at hA'; exact hA', by rw [h2] at hB'; exact hB'⟩
+  · obtain ⟨h1 | h1, h2 | h2⟩ := h
+    all_goals exact ⟨by first | exact .inl (hAp h1) | exact .inr (hAn h1),
+      by first | exact .inl (hBp h2) | exact .inr (hBn h2)⟩
   · obtain ⟨h1 | h1, _⟩ := h
     · exact .inl (hAp h1)
     · exact .inr (hAn h1)
@@ -415,12 +412,11 @@ def BinFn.mayIssue : BinFn → AVal → AVal → AVal → Bool → Option Nat �
   -- A decimal divisor of any scale (D62): by its interval alone, since `nz`
   -- speaks of integers (`BinFn.divKind`).
   | .dmod, _, ab, _, _, _ => if ab.int.all (!·.has0) then [] else [.divByZero]
-  | .fdiv, aa, ab, _, nz, _ =>
+  -- IEEE division raises where `/` does (D76).
+  | .fdiv, aa, ab, _, nz, _ | .fdivIeee, aa, ab, _, nz, _ =>
     (if nz then [] else [.divByZero]) ++ (if BinFn.mayNan .fdiv aa ab then [.domain] else [])
   | .fmod, aa, ab, _, nz, _ =>
     (if nz then [] else [.divByZero]) ++ (if BinFn.mayNan .fmod aa ab then [.domain] else [])
-  -- IEEE by a zero (D39): only `±∞ / ±∞` and `0 / 0` raise (D37).
-  | .fdivIeee, aa, ab, _, _, _ => if BinFn.mayNan .fdivIeee aa ab then [.domain] else []
   | .fadd, aa, ab, _, _, _ => if BinFn.mayNan .fadd aa ab then [.domain] else []
   | .fsub, aa, ab, _, _, _ => if BinFn.mayNan .fsub aa ab then [.domain] else []
   | .fmul, aa, ab, _, _, _ => if BinFn.mayNan .fmul aa ab then [.domain] else []
@@ -458,9 +454,9 @@ def Expr.nonZero (env : List AVal) (fs : List Fact) (ks : Assumptions) (k : NumK
   | .un .itof a => k == .float && a.nonZero env fs ks .int
   | _ => false
 
-/-- The kind of a division's divisor: a double for `fdiv` and `fmod`. -/
+/-- The kind of a division's divisor: a double for `fdiv`, `fdivIeee` and `fmod`. -/
 def BinFn.divKind : BinFn → NumKind
-  | .fdiv | .fmod => .float
+  | .fdiv | .fdivIeee | .fmod => .float
   | _ => .int
 
 /-- May `a` be a finite double? -/
@@ -707,8 +703,8 @@ theorem BinFn.mayInf_sound (f : BinFn) {aa ab : AVal} {v w : Value} {k : Issue} 
     split at hk
     · rename_i hc
       simp only [Bool.and_eq_true] at hc
-      simp [BinFn.mayInf, hc.1.1.1.1, AVal.mayFinite_of_mem ha hc.1.1.1.2, AVal.mayFinite_of_mem hb hc.1.1.2,
-        BinFn.finiteResult_false f ha hb hc.1.1.1.2 hc.1.1.2 heq hc.1.2]
+      simp [BinFn.mayInf, hc.1.1.1, AVal.mayFinite_of_mem ha hc.1.1.2, AVal.mayFinite_of_mem hb hc.1.2,
+        BinFn.finiteResult_false f ha hb hc.1.1.2 hc.1.2 heq hc.2]
     · simp at hk
   · simp at hk
 
@@ -810,7 +806,7 @@ theorem decQuotFinite_sound {s : Nat} {aa ab : AVal} {a i : Int} {k : Issue}
   split at hk
   · rename_i hc
     simp only [Bool.and_eq_true] at hc
-    have hinf := hc.1.2
+    have hinf := hc.2
     simp only [isInfCode, Bool.or_eq_true, beq_iff_eq] at hinf
     have hcr : FloatCode.canon (FloatCode.fdiv a (FloatCode.ofDecimal i s)) =
         FloatCode.fdiv a (FloatCode.ofDecimal i s) := by
@@ -868,9 +864,9 @@ theorem BinFn.fdiv_ofInt_infIssue {v : Value} {i : Int}
     split
     · rename_i hc
       simp only [Bool.and_eq_true, decide_eq_true_eq, isFiniteCode] at hc
-      have hf := FloatCode.fdiv_ofInt_fin (a := FloatCode.canon a) ⟨hc.1.1.1.2.1, hc.1.1.1.2.2⟩ hi0
+      have hf := FloatCode.fdiv_ofInt_fin (a := FloatCode.canon a) ⟨hc.1.1.2.1, hc.1.1.2.2⟩ hi0
       rw [FloatCode.fdiv_canon_left] at hf
-      have hr := hc.1.2
+      have hr := hc.2
       simp only [isInfCode, Bool.or_eq_true, beq_iff_eq] at hr
       rcases hr with e | e <;> rw [e] at hf
       · rw [FloatCode.canon_posInf] at hf; exact absurd hf.2 (Int.lt_irrefl _)
@@ -935,7 +931,9 @@ theorem BinFn.nanCase_of_issue {f : BinFn} (hf : f.nanOnly = true) {v w : Value}
   cases f <;> simp only [BinFn.nanOnly, Bool.false_eq_true] at hf <;>
     cases v <;> cases w <;> simp only [BinFn.issue, reduceCtorEq] at h <;>
     (try split at h) <;> simp_all [nanIssue] <;>
-    (split at h <;> simp_all)
+    (try (split at h <;> simp_all)) <;>
+    -- IEEE division's NaN case is `/`'s (D76), within its own.
+    simp_all [nanCase]
 
 /-- `BinFn.mayNan` of the operations `nanOnly` names, where `pa k` and `pb k`
 say whether each input may be the code `k`. -/
@@ -947,8 +945,7 @@ def BinFn.mayNanBy (f : BinFn) (pa pb : Int → Bool) : Bool :=
   | .fsub => (pa FloatCode.posInf && pb FloatCode.posInf) ||
       (pa FloatCode.negInf && pb FloatCode.negInf)
   | .fmul => (pa 0 && inf pb) || (inf pa && pb 0)
-  | .fdiv => inf pa && inf pb
-  | .fdivIeee => (inf pa && inf pb) || (pa 0 && pb 0)
+  | .fdiv | .fdivIeee => inf pa && inf pb
   | .fmod => inf pa
   | _ => true
 
@@ -992,11 +989,9 @@ theorem BinFn.mayNanBy_sound {f : BinFn} {pa pb : Int → Bool} {a b : Int}
   · obtain ⟨h1 | h1, h2 | h2⟩ := h
     all_goals exact ⟨by first | exact .inl (hAp h1) | exact .inr (hAn h1),
       by first | exact .inl (hBp h2) | exact .inr (hBn h2)⟩
-  · rcases h with h | ⟨h1, h2⟩
-    · obtain ⟨h1 | h1, h2 | h2⟩ := h
-      all_goals exact .inl ⟨by first | exact .inl (hAp h1) | exact .inr (hAn h1),
-        by first | exact .inl (hBp h2) | exact .inr (hBn h2)⟩
-    · exact .inr ⟨by rw [h1] at ha; exact ha, by rw [h2] at hb; exact hb⟩
+  · obtain ⟨h1 | h1, h2 | h2⟩ := h
+    all_goals exact ⟨by first | exact .inl (hAp h1) | exact .inr (hAn h1),
+      by first | exact .inl (hBp h2) | exact .inr (hBn h2)⟩
   · obtain ⟨h1 | h1, _⟩ := h
     · exact .inl (hAp h1)
     · exact .inr (hAn h1)
@@ -1620,7 +1615,7 @@ theorem BinFn.mayIssue_sound (f : BinFn) {aa ab ar : AVal} {v w : Value} {nz : B
       simp only [BinFn.divKind, NumKind.norm_int] at this
       exact absurd hj this
     · simp
-  case fdiv.float.float i j | fmod.float.float i j =>
+  case fdiv.float.float i j | fdivIeee.float.float i j | fmod.float.float i j =>
     simp only [BinFn.mayIssue, List.mem_append]
     split at hk
     · rename_i hj; simp only [Option.some.injEq] at hk; subst hk
@@ -1635,7 +1630,7 @@ theorem BinFn.mayIssue_sound (f : BinFn) {aa ab ar : AVal} {v w : Value} {nz : B
       subst hk
       rename_i hn
       right; simp [BinFn.mayNan_sound ha hb hn]
-  case fadd.float.float i j | fsub.float.float i j | fmul.float.float i j | fdivIeee.float.float i j =>
+  case fadd.float.float i j | fsub.float.float i j | fmul.float.float i j =>
     simp only [BinFn.mayIssue]
     simp only [nanIssue] at hk
     split at hk <;> simp only [Option.some.injEq, reduceCtorEq] at hk

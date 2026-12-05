@@ -59,6 +59,9 @@ def Profile.duckdb.table (s : DuckDBSettings) : ProfileTable where
     (none, "float_overflow", .oneOf ["INFINITY"]),
     (none, "zero_sign", .oneOf ["ONE_ZERO"]),
     (none, "round_zero_sign", .oneOf ["IEEE"]),
+    -- `atan2(-0.0, 1)` is `-0.0`, the reference's member, and an underflow keeps its sign
+    -- (duckdb-R15-atan2, rulings 317, 318).
+    (some "fp.atan2", "round_zero_sign", .oneOf ["ANY"]),
     -- C's `pow`: `power(1, ±∞)` is 1 (D40).
     (none, "pow_one_inf", .oneOf ["ONE"]),
     (none, "nan_kind", .oneOf ["IEEE"]),
@@ -75,6 +78,10 @@ def Profile.duckdb.table (s : DuckDBSettings) : ProfileTable where
     (none, "clustered", .oneOf ["ADJACENT"]),
     (none, "tie_order", .oneOf ["ANY"]),
     (none, "tie_pick", .oneOf ["FIRST_READ"]),
+    -- `first` and `last` keep a NULL (duckdb-list-functions-nulls, D78).
+    (some "agg.first", "agg_nulls", .oneOf ["KEEP"]),
+    -- `list` keeps a NULL too (duckdb-list-functions-nulls, ruling 330).
+    (some "agg.list", "agg_nulls", .oneOf ["KEEP"]),
     (none, "negative_start", .asked ["WRAP_FROM_END"] ["WRAP_FROM_END"]),
     (none, "case_sensitivity", .asked ["CASE_SENSITIVE"] ["CASE_SENSITIVE"]),
     (none, "string_positions", .oneOf ["ONE_BASED_CHARS"]),
@@ -189,15 +196,27 @@ def Profile.duckdb.obs : ObsTable := [
   (none, "tie_order", ({ ObsRow.native ["duckdb-sort-ties", "duckdb-mode-ties"] with
     rerun := some { rows := .tiesPermuted, elements := .multiset },
     rerunEvidence := .probed ["duckdb-sort-ties", "duckdb-mode-ties", "duckdb-exec-row-order"] }).tracking 1985),
+  -- The checker writes the measure again with `AND NOT v IS NULL` in its filter
+  -- (`Rel.aggShims`, `AggShimKind.nulls`), but the SQL writer renders a measure's
+  -- filter as a NULL mask, which DuckDB's `first` keeps: the NULLs are skipped by the
+  -- writer's own `FILTER (WHERE v IS NOT NULL)`, so the row is tracked until the
+  -- writer writes the filter as a `FILTER` (ruling 348, #2902).
+  (some "agg.first", "agg_nulls",
+    (ObsRow.shimmed "agg_nulls" ["duckdb-list-functions-nulls",
+      "../engines/duckdb/tests/test_duckdb_first_nulls.py::test_first_and_last_skip_nulls"]).tracking 2902),
+  -- `array_agg` without its NULLs (`AggShimKind.collect`, ruling 330): as `agg.first`,
+  -- the NULLs are skipped by the writer's own `list(...) FILTER`, so tracked (ruling 348).
+  (some "agg.list", "agg_nulls",
+    (ObsRow.shimmed "collect_nulls_empty" ["duckdb-list-functions-nulls"]).tracking 2902),
   (none, "tie_pick", ({ ObsRow.native ["duckdb-mode-ties", "duckdb-arg-min-nulls"] with
     rerun := some { rows := .tiesPermuted },
     rerunEvidence := .probed ["duckdb-mode-ties", "duckdb-exec-row-order"] }).tracking 1985),
   -- `round(x, d)` is 2.0.0's `round(x · 10^d) / 10^d`. At 2.0.1 and `1 ≤ d ≤ 22` the
   -- exact product decides a midpoint (duckdb-round-digits-3, #2825), which the profile
-  -- does not state yet: the writer writes the formula there, and `semantics="duckdb"`
-  -- refuses those digits (`sverify.sql.lowering.ROUND_MIDPOINT_DIGITS`).
+  -- does not state yet: the writer writes the formula there (a rendering,
+  -- `Lowering.duckdbRenderings`), and `semantics="duckdb"` refuses those digits.
   (some "fp.round", "rounding", ({ ObsRow.native ["duckdb-R15-round", "duckdb-round-digits-3"] with
-    note := "round(x, d) holds at 2.0.0 only: at 2.0.1 and 1 <= d <= 22 the exact product decides a midpoint (duckdb-round-digits-3). The writer writes round(x * 10^d) / 10^d there, a step trusted, not proved (docs/trusted-base.md), and semantics='duckdb' refuses those digits (#2825)." }).proved "Lowering.duckdb_exact"),
+    note := "round(x, d) holds at 2.0.0 only: at 2.0.1 and 1 <= d <= 22 the exact product decides a midpoint (duckdb-round-digits-3). The writer writes round(x * 10^d) / 10^d there, a rendering tested against the reference (Lowering.duckdbRenderings, docs/trusted-base.md), and semantics='duckdb' refuses those digits (#2825)." }).proved "Lowering.duckdb_exact"),
   -- A double or decimal to integer cast: DuckDB's `CAST` rounds, so the
   -- lowering writes `trunc` first (duckdb-R9, ruling 273).
   (some "cast.num", "float_to_int", (ObsRow.shimmed "trunc before the cast" ["duckdb-R9"]).proved
@@ -260,16 +279,6 @@ def Profile.duckdb.reruns : RerunTable := [
   rerunExactOn (some "str.ascii") "non_ascii_text" ["duckdb-ascii"],
   rerunExactOn (some "str.sub") "substring_range" ["duckdb-substring-range"]]
 
--- While 2.0.1 is probed, the `fp.round` row names its `round(x, d)` at 1 to 22 digits,
--- which the profile does not state (duckdb-round-digits-3, #2825), and the writer's
--- `ROUND_MIDPOINT_DIGITS` keeps the native call from those digits.
-#guard !((Profile.duckdb.table {}).alsoProbed.contains "2.0.1") ||
-  match Profile.duckdb.obs.row? "fp.round" "rounding" with
-  | some r => match r.evidence with
-    | .proved _ facts => facts.contains "duckdb-round-digits-3"
-    | _ => false
-  | none => false
-
 -- No decimal row is proved: `Profile.duckdb` states decimals as the printer
 -- writes them, not DuckDB's own functions (ruling 185, #1985).
 #guard Profile.duckdb.obs.all fun (g, _, r) =>
@@ -281,7 +290,7 @@ def Profile.duckdb.shimCosts : List (String × ShimCost) :=
    ("ORDER BY the keys", .sort), ("nan_through", .expression), ("quantile_guard", .expression),
    ("null_order", .argument), ("list_lt", .expression), ("log(b, x) domain guard", .expression),
    ("integer power as checked products", .expression), ("trunc before the cast", .expression),
-   ("int_avg", .expression)]
+   ("int_avg", .expression), ("agg_nulls", .expression), ("collect_nulls_empty", .expression)]
 
 /-- The table's test against the core (`ProfileTable.leB`), decided once in
 the kernel for every setting. -/
