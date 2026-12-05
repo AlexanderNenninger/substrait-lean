@@ -16,7 +16,7 @@
     "ORDER BY"
   ],
   "description": [
-    "What `Dialect.pick` writes for `AggFn.pick` on DuckDB: `first(v ORDER BY …) FILTER (WHERE v IS NOT NULL)` (and `last`). DuckDB's own `first` and `last` keep a NULL (duckdb-list-functions-nulls), so the writer filters the measure's NULLs out first (D78). Since #2902 the writer reads the checker's plan, which carries the `agg_nulls` shim (`AggShimKind.nulls`) as well, so this filter is redundant there and the row is proved (ruling 331, F3-3)."
+    "What `Dialect.pick` writes for `AggFn.pick` on DuckDB: `first(v ORDER BY …) FILTER (WHERE v IS NOT NULL)` (and `last`). DuckDB's own `first` and `last` keep a NULL (duckdb-list-functions-nulls), so the writer filters the measure's NULLs out first (D78). The writer reads the checker's plan, which carries the `agg_nulls` shim (`AggShimKind.nulls`) as well, but it renders that helper's filter as a NULL mask, which `first` keeps: this filter is what skips the NULLs, so the row is tracked again until the writer writes the helper's filter as a `FILTER` (ruling 348, #2902)."
   ],
   "reference": "`AggFn.pick`: the first or last of the measure's values in its sort order, NULLs skipped (`Measure.inputs`, D78); NULL for no values.",
   "status": "shimmed",

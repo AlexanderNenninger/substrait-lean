@@ -193,11 +193,13 @@ def Profile.spark.obs : ObsTable := [
   (none, "tie_order", ({ ObsRow.native ["spark-sort-stability", "spark-window-values", "spark-rank"] with
     rerun := some { rows := .tiesPermuted, elements := .multiset },
     rerunEvidence := .probed ["spark-sort-stability", "spark-exec-parallel"] }).tracking 2539),
-  -- Written into the plan by the checker (`Rel.aggShims`, `AggShimKind.nulls`),
-  -- which Spark's writer reads (#2902): the measure again with `AND NOT v IS NULL`
-  -- in its filter (ruling 331, F3-3).
+  -- The checker writes the measure again with `AND NOT v IS NULL` in its filter
+  -- (`Rel.aggShims`, `AggShimKind.nulls`), but the SQL writer renders a measure's
+  -- filter as a NULL mask, which Spark's `first` keeps: the NULLs are skipped by the
+  -- writer's own `first(v, true)` or sorted non-NULL list, so the row is tracked until
+  -- the writer writes the filter as a `FILTER` (ruling 348, #2902).
   (some "agg.first", "agg_nulls",
-    (ObsRow.shimmed "agg_nulls" ["spark-first-last"]).proved "Rel.AllowedI.aggShims"),
+    (ObsRow.shimmed "agg_nulls" ["spark-first-last", "spark-first-last-rendering"]).tracking 2902),
   (none, "tie_pick", ({ ObsRow.native ["spark-first-last"] with
     rerun := some { rows := .tiesPermuted },
     rerunEvidence := .probed ["spark-first-last", "spark-exec-parallel"] }).tracking 2539),
