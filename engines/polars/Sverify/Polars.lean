@@ -1,3 +1,4 @@
+import Sverify.Polars.DivideFirst
 import Sverify.Polars.Engine
 import Sverify.Polars.Lowering
 import Sverify.Polars.LoweringLemmas

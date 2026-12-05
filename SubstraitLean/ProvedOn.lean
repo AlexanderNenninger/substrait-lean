@@ -143,16 +143,15 @@ theorem check_proved_on_polars {input : Json} {R : Request} {rep : Report}
     (hproved : ∀ e ∈ rep.ensures.getD k [], e.2.1 = true) (hclosed : rep.closed = true)
     (hsm : T.root.Small data) (hg : rep.guardFree = true)
     (hx : T.root.ExactOnB Lowering.polars = true) {r' : Rel}
-    (hr : Lowering.polars.lowerRel? T.root = .ok r') :
+    (hr : Engine.polars.lower T.root = some r') :
     ∀ row ∈ postRows p.exprs p.mapping (r'.eval data Engine.polars.impl),
       ∀ v ∈ row, v = .bool true :=
   check_proved_on Engine.polars_sound hR hc hD hT hp hproved hclosed
-    (by simp [Engine.polars, hr, Except.toOption])
-    (Engine.polarsSide_of (.inl ⟨hx, check_guardFreeSide hR hc hD hT hsm hg⟩))
+    hr (Engine.polarsSide_of (.inl ⟨hx, check_guardFreeSide hR hc hD hT hsm hg⟩))
 
 /-- **A proved postcondition holds on Polars's model** for a plan whose decimal products'
-operands the request's descriptions of its inputs bound (`Rel.ExactOnAB` with
-`Polars.dmulSafe`, ruling 296): `check_proved_on_polars` with that check in place of
+operands the request's descriptions of its inputs bound, decimal `AVG`s divided first
+(`Rel.ExactOnDiv`, rulings 296 and 355): `check_proved_on_polars` with that check in place of
 `Rel.ExactOnB`, on the descriptions `Request.guardFreeParts` names. -/
 theorem check_proved_on_polars_bounds {input : Json} {R : Request} {rep : Report}
     (hR : parse input = .ok R) (hc : check input = .ok rep)
@@ -160,13 +159,11 @@ theorem check_proved_on_polars_bounds {input : Json} {R : Request} {rep : Report
     {T : Plan} (hT : R.transform = some T) {k : Nat} {p : Post} (hp : R.posts[k]? = some p)
     (hproved : ∀ e ∈ rep.ensures.getD k [], e.2.1 = true) (hclosed : rep.closed = true)
     (hsm : T.root.Small data) (hg : rep.guardFree = true)
-    (hx : T.root.ExactOnAB Lowering.polars Polars.dmulSafe data R.kenv.cols R.kenv.facts
-      (R.kenv.windows data) = true) {r' : Rel}
-    (hr : Lowering.polars.lowerRel? T.root = .ok r') :
+    (hx : T.root.ExactOnDiv data R.kenv.cols R.kenv.facts (R.kenv.windows data) = true)
+    {r' : Rel} (hr : Engine.polars.lower T.root = some r') :
     ∀ row ∈ postRows p.exprs p.mapping (r'.eval data Engine.polars.impl),
       ∀ v ∈ row, v = .bool true :=
-  check_proved_on Engine.polars_sound hR hc hD hT hp hproved hclosed
-    (by simp [Engine.polars, hr, Except.toOption])
+  check_proved_on Engine.polars_sound hR hc hD hT hp hproved hclosed hr
     (let h := R.guardFreeParts hD hT hsm
       (by rwa [(Request.check_ok (check_parse hR hc)).guardFree] at hg)
     .inl ⟨_, _, _, h.1, h.2, .inr hx⟩)
@@ -180,12 +177,11 @@ theorem check_proved_on_polars_or_raises {input : Json} {R : Request} {rep : Rep
     {data : Catalog} (hD : DataMeets R data)
     {T : Plan} (hT : R.transform = some T) {k : Nat} {p : Post} (hp : R.posts[k]? = some p)
     (hproved : ∀ e ∈ rep.ensures.getD k [], e.2.1 = true) (hclosed : rep.closed = true) {r' : Rel}
-    (hr : Lowering.polars.lowerRel? T.root = .ok r') (hn : ¬r'.Raises Profile.polars data) :
+    (hr : Engine.polars.lower T.root = some r') (hn : ¬r'.Raises Profile.polars data) :
     ∀ row ∈ postRows p.exprs p.mapping (r'.eval data Engine.polars.impl),
       ∀ v ∈ row, v = .bool true :=
-  check_proved_on Engine.polars_sound hR hc hD hT hp hproved hclosed
-    (by simp [Engine.polars, hr, Except.toOption])
-    (.inr fun r'' hl => by rw [Engine.polars_lower hl] at hr; cases hr; exact hn)
+  check_proved_on Engine.polars_sound hR hc hD hT hp hproved hclosed hr
+    (.inr fun r'' hl => by rw [hr] at hl; cases hl; exact hn)
 
 /-- **A proved postcondition holds on Spark's model**: proved, closed and
 guard-free in the report, on a catalog of doubles, for a plan whose constants
