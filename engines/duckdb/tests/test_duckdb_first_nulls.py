@@ -3,7 +3,8 @@ which skips NULLs (`Measure.inputs`, D78). DuckDB's own functions keep them
 (duckdb-list-functions-nulls): the checker's plan filters them out
 (`AggShimKind.nulls`, `AggShimKind.collect`), and the writer writes a measure's
 filter as the aggregate's `FILTER (WHERE …)`, not as a NULL mask the function
-would keep (ruling 347)."""
+would keep (ruling 347). Over a window the writer's `IGNORE NULLS` stands for the
+filter, which the written plan cannot carry (ruling 352, #2902)."""
 
 from __future__ import annotations
 

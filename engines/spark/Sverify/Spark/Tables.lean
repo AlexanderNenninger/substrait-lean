@@ -193,11 +193,14 @@ def Profile.spark.obs : ObsTable := [
   (none, "tie_order", ({ ObsRow.native ["spark-sort-stability", "spark-window-values", "spark-rank"] with
     rerun := some { rows := .tiesPermuted, elements := .multiset },
     rerunEvidence := .probed ["spark-sort-stability", "spark-exec-parallel"] }).tracking 2539),
-  -- Written into the plan by the checker (`Rel.aggShims`, `AggShimKind.nulls`),
-  -- which Spark's writer reads (#2902): the measure again with `AND NOT v IS NULL`
-  -- in its filter (ruling 331, F3-3).
+  -- The checker writes the measure again with `AND NOT v IS NULL` in its filter
+  -- (`Rel.aggShims`, `AggShimKind.nulls`), and the SQL path carries it: `first(v)
+  -- FILTER (WHERE …)`, or the end of `collect_list(…) FILTER (WHERE …)` sorted
+  -- (`Dialect.agg_filter`, ruling 347). Spark refuses `first` over a window, so the
+  -- grouped aggregate is the row's only context (ruling 351).
   (some "agg.first", "agg_nulls",
-    (ObsRow.shimmed "agg_nulls" ["spark-first-last"]).proved "Rel.AllowedI.aggShims"),
+    (ObsRow.shimmed "agg_nulls" ["spark-first-last", "spark-first-last-rendering"]).proved
+      "Rel.AllowedI.aggShims"),
   (none, "tie_pick", ({ ObsRow.native ["spark-first-last"] with
     rerun := some { rows := .tiesPermuted },
     rerunEvidence := .probed ["spark-first-last", "spark-exec-parallel"] }).tracking 2539),

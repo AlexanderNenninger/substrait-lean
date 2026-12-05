@@ -82,7 +82,7 @@ def test_the_profile_is_the_checkers(tables: dict) -> None:
         "decimal_negate_sub",
         "decimal_cast",
         "quantile_guard",
-        # `first` and `last` without NULLs, written into the plan (D78).
+        # `first` and `last` without NULLs (D78), tracked until #2902 (ruling 348).
         "agg_nulls",
         "collect_nulls_empty",
     }
