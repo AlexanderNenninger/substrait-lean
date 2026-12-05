@@ -110,7 +110,6 @@ decide a midpoint there; elsewhere the entry is DuckDB's own call. Its step to
 |---|---|---|---|---|
 | DuckDB | `BinFn.ddiv` | `decimal_div` | [duckdb-decimal-div-rendering](../engines/duckdb/facts/duckdb-decimal-div-rendering.json) | `engines/duckdb/tests/test_duckdb_decimal_div.py` |
 | DuckDB | `UnFn.froundTo` | `float_round_to` | [duckdb-round-digits-3](../engines/duckdb/facts/duckdb-round-digits-3.json) | `python/tests/test_round_midpoints.py`, at 1 to 22 digits |
-| DuckDB | `AggFn.pick`, windowed | `window_pick`, `IGNORE NULLS` where the plan states `null_handling: IGNORE_NULLS` | [duckdb-first-last-rendering](../engines/duckdb/facts/duckdb-first-last-rendering.json) | `engines/duckdb/tests/test_duckdb_window_first_nulls.py` |
 | DuckDB | `BinFn.listFn` | `list_fn` | [duckdb-list-contains-null](../engines/duckdb/facts/duckdb-list-contains-null.json) | `engines/duckdb/tests/test_duckdb_renderings.py` |
 | DuckDB | `BinFn.pair` | `pair` | [duckdb-list-functions-nulls](../engines/duckdb/facts/duckdb-list-functions-nulls.json) | the same |
 | DuckDB | `BinFn.substr` | `substring` | [duckdb-R13](../engines/duckdb/facts/duckdb-R13.json) | the same |
