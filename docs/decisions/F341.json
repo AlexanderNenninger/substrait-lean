@@ -1,0 +1,14 @@
+{
+  "id": "F341",
+  "date": "2026-11-30",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "A1 over assumed issues is stated as a sibling theorem `contract_sound_profile_assumed`, taking `T.AssumedHold cat` (A2: `T` is the reference verdict's assumed set, one list, checked in the same run on the rows the plan reads) and `detPlan` (A5) as hypotheses; the verdict is PROVED_WITH_CHECKS, never PROVED; with #2938, Polars reaches 23/54, passing ruling 310's gate.",
+  "issues": [
+    2545,
+    2938
+  ],
+  "source": "fable-ruling-341-assumed-sibling.md",
+  "note": "Ruling 309 S3 already said assumed issues count as unreached under the same preconditions. `contract_sound_profile` and `keys_sound_profile` keep their statements (A1). A3: assumed checks take ruling 320 G1's standard path. A4: basis label reads \"unreached: <issue> (assumed, checked on the data)\". A5: tpcds-q03 stays unproved on Polars, naming the open choice that blocks it. The PR body reports the count per absorber."
+}
