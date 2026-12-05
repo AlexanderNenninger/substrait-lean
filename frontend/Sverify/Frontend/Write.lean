@@ -983,6 +983,29 @@ def measureArg (cols : List WKind) (m : Measure) : Json :=
     else writeExpr cols (wkind cols m.arg) m.arg
   | _, _ => writeExpr cols (wkind cols m.arg) m.arg
 
+/-- Does a window measure skip its NULLs (ruling 353)? A window measure's only filter is
+the `nulls` and `collect` shims' `NOT arg IS NULL` (Substrait's `WindowFunction` has no
+filter, so the parser builds none other): `some true` for that filter, which is written
+as `null_handling: IGNORE_NULLS`; `some false` for none; `none` for any other filter,
+which the window cannot carry (`Rel.windowFiltersWritable`). -/
+def windowSkip? (m : Measure) : Option Bool :=
+  match m.filter with
+  | none => some false
+  | some (.un .not (.un .isNull a)) => if a == m.arg then some true else none
+  | some _ => none
+
+/-- Does every window measure of the plan carry its filter in the written plan
+(`windowSkip?`)? The checker refuses to write a plan where one does not (ruling 353 N1):
+it never drops a filter. -/
+def _root_.Substrait.Rel.windowFiltersWritable : Rel → Bool
+  | .read _ | .values _ _ => true
+  | .filter r _ | .project r _ | .emit r _ | .fetch r _ _ | .orderBy r _ | .distinct r
+  | .unnest r _ | .aggregate r _ _ => r.windowFiltersWritable
+  | .cross a b | .unionAll a b | .join a b _ _ | .semi a b _ _ =>
+    a.windowFiltersWritable && b.windowFiltersWritable
+  | .window r _ _ fns => r.windowFiltersWritable &&
+    fns.all fun | .agg m _ _ => (windowSkip? m).isSome | _ => true
+
 /-- A window function over input columns of kinds `cols`. -/
 def writeWindow (cols : List WKind) (part : List Nat) (sort : List SortKey) (f : WinFn) : Json :=
   let col (i : Nat) := writeExpr cols .other (.field i)
@@ -1012,12 +1035,17 @@ def writeWindow (cols : List WKind) (part : List Nat) (sort : List SortKey) (f :
     ("boundsType", if fr.range then "BOUNDS_TYPE_RANGE" else "BOUNDS_TYPE_ROWS")] ++
     -- An integer `AVG` says so by its output type (`AggFn.iavg`), and a
     -- variance whether it is of a sample or of a population.
+    -- A measure that skips its NULLs says so by `null_handling` (ruling 353).
     (match f with
-      | .agg m _ _ => match m.fn with
-        | .iavg => [("outputType", i64Type)]
-        | .var sample _ => [("options", Json.arr #[obj [("name", "distribution"),
-            ("preference", Json.arr #[if sample then "SAMPLE" else "POPULATION"])]])]
-        | _ => []
+      | .agg m _ _ =>
+        let skip : List Json := if windowSkip? m == some true then
+          [obj [("name", "null_handling"), ("preference", Json.arr #["IGNORE_NULLS"])]] else []
+        let opts : List Json := (match m.fn with
+          | .var sample _ => [obj [("name", "distribution"),
+              ("preference", Json.arr #[if sample then "SAMPLE" else "POPULATION"])]]
+          | _ => []) ++ skip
+        (match m.fn with | .iavg => [("outputType", i64Type)] | _ => []) ++
+          (if opts.isEmpty then [] else [("options", Json.arr opts.toArray)])
       | _ => [])))]
 
 /-- An `AggregateRel` measure over input columns of kinds `cols`. -/
@@ -1291,5 +1319,33 @@ def writeDeltaPlan (p : Parse.Plan) (d : Rel) : Json :=
     let c := deltaCatalog p t
     if isDeltaName t then ⟨c.arity + 1, []⟩ else c
   writePlan schemas engineCat (d.weighted (deltaCatalog p) isDeltaName) (p.names ++ ["__weight"])
+
+/-! ### A window measure's filter, written and read back (ruling 353 N3) -/
+
+section WindowFilter
+open Lean (Json)
+
+/-- A window measure written and parsed back. -/
+private def windowBack (f : WinFn) : Parse.J (List WinFn) := do
+  let some w := (writeWindow [.int] [] [] f).getObjVal? "windowFunction" |>.toOption
+    | throw "no windowFunction"
+  let (_, _, fs, _) ← Parse.parseWindow functions [.int] [] w
+  return fs
+
+private def skipped (fn : AggFn) : Measure :=
+  { fn, arg := .field 0, filter := some (.un .not (.un .isNull (.field 0))) }
+
+-- `first` and `last` with the shims' filter come back with it, and unfiltered without one. (No
+-- window `list` parses, so none is written.)
+#guard letI := Boxes.Ambient.none; [AggFn.pick false, .pick true].all fun fn =>
+  windowBack (.agg (skipped fn) [] .all) == .ok [.agg (skipped fn) [] .all] &&
+    windowBack (.agg { skipped fn with filter := none } [] .all) ==
+      .ok [.agg { skipped fn with filter := none } [] .all]
+-- Another filter is not written: the checker refuses the plan (`windowFiltersWritable`).
+#guard letI := Boxes.Ambient.none
+  !(Rel.window (.read "t") [] [] [.agg { skipped (.pick false) with filter := some (.field 0) } [] .all]).windowFiltersWritable &&
+    (Rel.window (.read "t") [] [] [.agg (skipped (.pick false)) [] .all]).windowFiltersWritable
+
+end WindowFilter
 
 end Substrait.Write
