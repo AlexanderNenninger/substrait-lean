@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/functions/test_repeat.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/functions/test_repeat.py",
   "license": "MIT",
   "module": "functions__test_repeat",
   "summary": {
@@ -118,7 +118,7 @@
     },
     "test_repeat[value14-3-Datetime-Datetime]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_repeat[value16-2-dtype16-expected_dtype16]": {
       "outcome": "skipped",
@@ -126,7 +126,7 @@
     },
     "test_repeat[value9-3-None-Datetime]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_repeat_by_arr": {
       "outcome": "skipped",

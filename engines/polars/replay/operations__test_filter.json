@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_filter.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/test_filter.py",
   "license": "MIT",
   "module": "operations__test_filter",
   "summary": {
@@ -9,12 +9,12 @@
     "unattributed": 0,
     "refused": 2,
     "unproved": 1,
-    "skipped": 2830
+    "skipped": 2832
   },
   "results": {
     "test_agg_function_of_filter_10565": {
       "outcome": "refused",
-      "construct": "ProducerUnsupported: WindowFunction is not supported yet (see #60, https://github.com/AlexanderNenninger/substrait-lean/issues/N)",
+      "construct": "ProducerUnsupported: WindowFunction is not supported yet (see #60, ",
       "collects": 3
     },
     "test_binary_simplification_5971": {
@@ -11353,6 +11353,14 @@
     "test_filter_on_empty[dtype4]": {
       "outcome": "agree",
       "collects": 1
+    },
+    "test_filter_short_run_does_not_keep_input": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_filter_short_run_shares_string_data": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
     },
     "test_filter_wide_frame_single_chunk": {
       "outcome": "skipped",

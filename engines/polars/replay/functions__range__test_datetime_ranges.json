@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/functions/range/test_datetime_ranges.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/functions/range/test_datetime_ranges.py",
   "license": "MIT",
   "module": "functions__range__test_datetime_ranges",
   "summary": {
@@ -14,7 +14,7 @@
   "results": {
     "test_datetime_ranges_broadcasting": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Literal {…: {…: [N"
     },
     "test_datetime_ranges_lazy_with_expressions[high1-low1]": {
       "outcome": "skipped",
@@ -38,7 +38,7 @@
     },
     "test_datetime_ranges_no_alias_schema_9037": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_datetime_ranges_null_lit_combinations_start_end_interval": {
       "outcome": "skipped",

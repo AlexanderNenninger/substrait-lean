@@ -68,7 +68,7 @@ theorem Lowering.polars_exact_except :
     [-1, 23].all (fun d => (Lowering.polars.un (.froundTo d)).isNone)
 
 -- `strpos` is the template over the split (ruling 286), not Polars's `str.find`, which
--- counts bytes, and the split's entry passes an empty pattern through (ruling 290): a
+-- counts characters from 0 (polars-strpos-2), and the split's entry passes an empty pattern through (ruling 290): a
 -- regeneration that drops `excluding [.., BinFn.strpos]` fails here. No other entry calls
 -- either natively (`Polars/Engine.lean`).
 #guard letI := Boxes.Ambient.none

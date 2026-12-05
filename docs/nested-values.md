@@ -169,9 +169,10 @@ its list's or struct's description, and a cardinality by its length.
 Sverify refuses a cast to a type that holds a struct, a struct or a list of
 structs (`casts of structs are not supported`). The core cannot build a
 struct from expressions, and the three engines pair a struct cast's fields
-differently: DuckDB and Polars by name, Spark by position
+differently: DuckDB by name, Polars by position with the same names in the
+same order, Spark by position
 ([DuckDB](../engines/duckdb/facts/duckdb-struct-cast-by-name.json),
-[Polars](../engines/polars/facts/polars-struct-cast-by-name.json),
+[Polars](../engines/polars/facts/polars-struct-cast-by-name-2.json),
 [Spark](../engines/spark/facts/spark-struct-cast-by-position.json)). To
 change a struct's field types, cast its fields and read them with `s.a`, or
 build the struct in SQL, `{'a': CAST(s.a AS BIGINT), 'b': s.b}`. Pairing a

@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_with_columns.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/test_with_columns.py",
   "license": "MIT",
   "module": "operations__test_with_columns",
   "summary": {
@@ -18,7 +18,7 @@
     },
     "test_with_columns": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_with_columns_empty": {
       "outcome": "agree",

@@ -1,20 +1,20 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_rolling.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/test_rolling.py",
   "license": "MIT",
   "module": "operations__test_rolling",
   "summary": {
-    "agree": 10,
+    "agree": 9,
     "disagree": 0,
     "unattributed": 0,
-    "refused": 9,
+    "refused": 10,
     "unproved": 0,
-    "skipped": 69
+    "skipped": 82
   },
   "results": {
     "test_multiple_rolling_in_single_expression": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Rolling"
     },
     "test_negative_zero_offset_16168": {
       "outcome": "agree",
@@ -77,12 +77,13 @@
       "reason": "translator: Function Strptime"
     },
     "test_rolling_by_": {
-      "outcome": "agree",
-      "collects": 8
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 7
     },
     "test_rolling_by_ordering": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
     },
     "test_rolling_by_temporal_null_min_samples_27661": {
       "outcome": "skipped",
@@ -90,11 +91,11 @@
     },
     "test_rolling_duplicates": {
       "outcome": "agree",
-      "collects": 3
+      "collects": 2
     },
     "test_rolling_duplicates_11281": {
       "outcome": "agree",
-      "collects": 4
+      "collects": 3
     },
     "test_rolling_dynamic_sortedness_check": {
       "outcome": "skipped",
@@ -159,15 +160,63 @@
     },
     "test_rolling_negative_offset_3914": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
     },
     "test_rolling_negative_offset_crossing_dst[America/Chicago]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
     },
     "test_rolling_negative_offset_crossing_dst[None]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_rolling_nested_in_rolling_30328[in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_rolling_nested_in_rolling_30328[streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_rolling_nested_in_slice_groups_30328[group_by_dynamic-kwargs2-expected2-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_rolling_nested_in_slice_groups_30328[group_by_dynamic-kwargs2-expected2-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_rolling_nested_in_slice_groups_30328[group_by_dynamic-kwargs3-expected3-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_rolling_nested_in_slice_groups_30328[group_by_dynamic-kwargs3-expected3-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_rolling_nested_in_slice_groups_30328[group_by_dynamic-kwargs4-expected4-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_rolling_nested_in_slice_groups_30328[group_by_dynamic-kwargs4-expected4-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_rolling_nested_in_slice_groups_30328[rolling-kwargs0-expected0-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_rolling_nested_in_slice_groups_30328[rolling-kwargs0-expected0-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_rolling_nested_in_slice_groups_30328[rolling-kwargs1-expected1-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_rolling_nested_in_slice_groups_30328[rolling-kwargs1-expected1-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
     },
     "test_rolling_non_aggregation_24012": {
       "outcome": "skipped",
@@ -175,71 +224,75 @@
     },
     "test_rolling_non_negative_offset_9077[0d-both-expected_values2-America/Chicago]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
     },
     "test_rolling_non_negative_offset_9077[0d-both-expected_values2-None]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
     },
     "test_rolling_non_negative_offset_9077[0d-left-expected_values0-America/Chicago]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
     },
     "test_rolling_non_negative_offset_9077[0d-left-expected_values0-None]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
     },
     "test_rolling_non_negative_offset_9077[0d-none-expected_values3-America/Chicago]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
     },
     "test_rolling_non_negative_offset_9077[0d-none-expected_values3-None]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
     },
     "test_rolling_non_negative_offset_9077[0d-right-expected_values1-America/Chicago]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
     },
     "test_rolling_non_negative_offset_9077[0d-right-expected_values1-None]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
     },
     "test_rolling_non_negative_offset_9077[1d-both-expected_values6-America/Chicago]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
     },
     "test_rolling_non_negative_offset_9077[1d-both-expected_values6-None]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
     },
     "test_rolling_non_negative_offset_9077[1d-left-expected_values4-America/Chicago]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
     },
     "test_rolling_non_negative_offset_9077[1d-left-expected_values4-None]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
     },
     "test_rolling_non_negative_offset_9077[1d-none-expected_values7-America/Chicago]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
     },
     "test_rolling_non_negative_offset_9077[1d-none-expected_values7-None]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
     },
     "test_rolling_non_negative_offset_9077[1d-right-expected_values5-America/Chicago]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
     },
     "test_rolling_non_negative_offset_9077[1d-right-expected_values5-None]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
     },
     "test_rolling_on_expressions": {
       "outcome": "skipped",
       "reason": "translator: Rolling"
+    },
+    "test_rolling_per_row_with_per_group_scalar": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
     },
     "test_rolling_positive_offset_window_26717[1--1]": {
       "outcome": "skipped",
@@ -327,7 +380,7 @@
     },
     "test_rolling_sorted_empty_groups_16145": {
       "outcome": "agree",
-      "collects": 4
+      "collects": 3
     },
     "test_rolling_unsupported_22065": {
       "outcome": "skipped",

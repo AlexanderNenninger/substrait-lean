@@ -1,0 +1,544 @@
+{
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/aggregation/test_quantile.py",
+  "license": "MIT",
+  "module": "operations__aggregation__test_quantile",
+  "summary": {
+    "agree": 24,
+    "disagree": 0,
+    "unattributed": 0,
+    "refused": 0,
+    "unproved": 0,
+    "skipped": 108
+  },
+  "results": {
+    "test_quantile_floats_total_order[higher]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_floats_total_order[lower]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_group_by_fixed[dtype0-equiprobable]": {
+      "outcome": "agree",
+      "collects": 5
+    },
+    "test_quantile_group_by_fixed[dtype0-higher]": {
+      "outcome": "agree",
+      "collects": 5
+    },
+    "test_quantile_group_by_fixed[dtype0-linear]": {
+      "outcome": "agree",
+      "collects": 5
+    },
+    "test_quantile_group_by_fixed[dtype0-lower]": {
+      "outcome": "agree",
+      "collects": 5
+    },
+    "test_quantile_group_by_fixed[dtype0-midpoint]": {
+      "outcome": "agree",
+      "collects": 5
+    },
+    "test_quantile_group_by_fixed[dtype0-nearest]": {
+      "outcome": "agree",
+      "collects": 5
+    },
+    "test_quantile_group_by_fixed[dtype1-equiprobable]": {
+      "outcome": "agree",
+      "collects": 5
+    },
+    "test_quantile_group_by_fixed[dtype1-higher]": {
+      "outcome": "agree",
+      "collects": 5
+    },
+    "test_quantile_group_by_fixed[dtype1-linear]": {
+      "outcome": "agree",
+      "collects": 5
+    },
+    "test_quantile_group_by_fixed[dtype1-lower]": {
+      "outcome": "agree",
+      "collects": 5
+    },
+    "test_quantile_group_by_fixed[dtype1-midpoint]": {
+      "outcome": "agree",
+      "collects": 5
+    },
+    "test_quantile_group_by_fixed[dtype1-nearest]": {
+      "outcome": "agree",
+      "collects": 5
+    },
+    "test_quantile_group_by_large_group[equiprobable]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_quantile_group_by_large_group[higher]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_quantile_group_by_large_group[linear]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_quantile_group_by_large_group[lower]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_quantile_group_by_large_group[midpoint]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_quantile_group_by_large_group[nearest]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_quantile_group_by_random[equiprobable]": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_quantile_group_by_random[higher]": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_quantile_group_by_random[linear]": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_quantile_group_by_random[lower]": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_quantile_group_by_random[midpoint]": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_quantile_group_by_random[nearest]": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_quantile_group_by_sorted_values[False-False-equiprobable]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_group_by_sorted_values[False-False-higher]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_group_by_sorted_values[False-False-linear]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_group_by_sorted_values[False-False-lower]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_group_by_sorted_values[False-False-midpoint]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_group_by_sorted_values[False-False-nearest]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_group_by_sorted_values[False-True-equiprobable]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_group_by_sorted_values[False-True-higher]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_group_by_sorted_values[False-True-linear]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_group_by_sorted_values[False-True-lower]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_group_by_sorted_values[False-True-midpoint]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_group_by_sorted_values[False-True-nearest]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_group_by_sorted_values[True-False-equiprobable]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_group_by_sorted_values[True-False-higher]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_group_by_sorted_values[True-False-linear]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_group_by_sorted_values[True-False-lower]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_group_by_sorted_values[True-False-midpoint]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_group_by_sorted_values[True-False-nearest]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_group_by_sorted_values[True-True-equiprobable]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_group_by_sorted_values[True-True-higher]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_group_by_sorted_values[True-True-linear]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_group_by_sorted_values[True-True-lower]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_group_by_sorted_values[True-True-midpoint]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_group_by_sorted_values[True-True-nearest]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_quantile_large_floats_matches_sorted[equiprobable]": {
+      "outcome": "skipped",
+      "reason": "inputs: a plan over 256 KB"
+    },
+    "test_quantile_large_floats_matches_sorted[higher]": {
+      "outcome": "skipped",
+      "reason": "inputs: a plan over 256 KB"
+    },
+    "test_quantile_large_floats_matches_sorted[linear]": {
+      "outcome": "skipped",
+      "reason": "inputs: a plan over 256 KB"
+    },
+    "test_quantile_large_floats_matches_sorted[lower]": {
+      "outcome": "skipped",
+      "reason": "inputs: a plan over 256 KB"
+    },
+    "test_quantile_large_floats_matches_sorted[midpoint]": {
+      "outcome": "skipped",
+      "reason": "inputs: a plan over 256 KB"
+    },
+    "test_quantile_large_floats_matches_sorted[nearest]": {
+      "outcome": "skipped",
+      "reason": "inputs: a plan over 256 KB"
+    },
+    "test_quantile_large_matches_sorted[equiprobable]": {
+      "outcome": "skipped",
+      "reason": "inputs: a plan over 256 KB"
+    },
+    "test_quantile_large_matches_sorted[higher]": {
+      "outcome": "skipped",
+      "reason": "inputs: a plan over 256 KB"
+    },
+    "test_quantile_large_matches_sorted[linear]": {
+      "outcome": "skipped",
+      "reason": "inputs: a plan over 256 KB"
+    },
+    "test_quantile_large_matches_sorted[lower]": {
+      "outcome": "skipped",
+      "reason": "inputs: a plan over 256 KB"
+    },
+    "test_quantile_large_matches_sorted[midpoint]": {
+      "outcome": "skipped",
+      "reason": "inputs: a plan over 256 KB"
+    },
+    "test_quantile_large_matches_sorted[nearest]": {
+      "outcome": "skipped",
+      "reason": "inputs: a plan over 256 KB"
+    },
+    "test_quantile_large_single_matches_sorted[constant-equiprobable]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_large_single_matches_sorted[constant-higher]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_large_single_matches_sorted[constant-linear]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_large_single_matches_sorted[constant-lower]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_large_single_matches_sorted[constant-midpoint]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_large_single_matches_sorted[constant-nearest]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_large_single_matches_sorted[heavy-equiprobable]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_large_single_matches_sorted[heavy-higher]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_large_single_matches_sorted[heavy-linear]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_large_single_matches_sorted[heavy-lower]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_large_single_matches_sorted[heavy-midpoint]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_large_single_matches_sorted[heavy-nearest]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_large_single_matches_sorted[mostly_null-equiprobable]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_large_single_matches_sorted[mostly_null-higher]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_large_single_matches_sorted[mostly_null-linear]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_large_single_matches_sorted[mostly_null-lower]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_large_single_matches_sorted[mostly_null-midpoint]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_large_single_matches_sorted[mostly_null-nearest]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_large_single_matches_sorted[two_values-equiprobable]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_large_single_matches_sorted[two_values-higher]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_large_single_matches_sorted[two_values-linear]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_large_single_matches_sorted[two_values-lower]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_large_single_matches_sorted[two_values-midpoint]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_large_single_matches_sorted[two_values-nearest]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_many_ranks_match_sort[constant-higher]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_many_ranks_match_sort[constant-lower]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_many_ranks_match_sort[descending-higher]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_many_ranks_match_sort[descending-lower]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_many_ranks_match_sort[few_distinct-higher]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_many_ranks_match_sort[few_distinct-lower]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_many_ranks_match_sort[floats-higher]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_many_ranks_match_sort[floats-lower]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_many_ranks_match_sort[random-higher]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_many_ranks_match_sort[random-lower]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[None-dtype0-equiprobable]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[None-dtype0-higher]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[None-dtype0-linear]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[None-dtype0-lower]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[None-dtype0-midpoint]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[None-dtype0-nearest]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[None-dtype1-equiprobable]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[None-dtype1-higher]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[None-dtype1-linear]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[None-dtype1-lower]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[None-dtype1-midpoint]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[None-dtype1-nearest]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[asc-dtype0-equiprobable]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[asc-dtype0-higher]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[asc-dtype0-linear]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[asc-dtype0-lower]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[asc-dtype0-midpoint]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[asc-dtype0-nearest]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[asc-dtype1-equiprobable]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[asc-dtype1-higher]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[asc-dtype1-linear]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[asc-dtype1-lower]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[asc-dtype1-midpoint]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[asc-dtype1-nearest]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[desc-dtype0-equiprobable]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[desc-dtype0-higher]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[desc-dtype0-linear]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[desc-dtype0-lower]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[desc-dtype0-midpoint]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[desc-dtype0-nearest]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[desc-dtype1-equiprobable]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[desc-dtype1-higher]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[desc-dtype1-linear]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[desc-dtype1-lower]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[desc-dtype1-midpoint]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_methods[desc-dtype1-nearest]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    }
+  }
+}
