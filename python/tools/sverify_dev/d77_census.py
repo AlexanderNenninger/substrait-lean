@@ -17,17 +17,24 @@ from sverify_dev.catalogue import build, contract, load_queries, load_schemas, t
 
 def branches(report: sverify.Report) -> dict[str, dict]:
     """Per engine, the plan's branch of D77 and why it stays on (ii): the report's
-    contract checked again with `"d77_branch": true`, the request that asks for it."""
+    contract checked again with `"d77_branch": true`, the request that asks for it.
+    The key adds that field and changes nothing else (ruling 366, O3): the output
+    without it is checked to be the same, less `d77_branch`."""
     from sverify._checker import run_checker
 
     if report._contract is None:
         raise ValueError("the report keeps no contract")
-    code, out, err = run_checker(
-        ("--contract",), json.dumps({**report._contract, "d77_branch": True})
-    )
-    if code not in (0, 4):
-        raise RuntimeError(f"the checker failed: {err.strip()}")
-    return json.loads(out).get("d77_branch") or {}
+    outs = []
+    for extra in ({}, {"d77_branch": True}):
+        code, out, err = run_checker(("--contract",), json.dumps({**report._contract, **extra}))
+        if code not in (0, 4):
+            raise RuntimeError(f"the checker failed: {err.strip()}")
+        outs.append(json.loads(out))
+    plain, asked = outs
+    got = asked.pop("d77_branch", None)
+    if "d77_branch" in plain or asked != plain:
+        raise AssertionError("the d77_branch key changed the report beyond its field")
+    return got or {}
 
 
 def census() -> dict:
@@ -52,8 +59,12 @@ def census() -> dict:
                 contract(q, schemas, "native") if q.requires is not None else (None, [])
             )
             report = sverify.verify(query, requires=requires, ensures=ensures, tables=inputs)
-            got = branches(report)
         except Exception as e:  # noqa: BLE001 - a census counts every outcome
+            skipped[type(e).__name__] += 1
+            continue
+        try:
+            got = branches(report)
+        except (ValueError, RuntimeError) as e:  # a report without a contract, a failed check
             skipped[type(e).__name__] += 1
             continue
         for e, b in got.items():

@@ -1,6 +1,6 @@
 ### The checker names each plan's branch of D77
 
-`substrait-check --contract` reports `d77_branch` where the request asks for it
+`substrait-check --contract` reports `d77_branch` when the request asks for it
 (`"d77_branch": true`): per engine, whether a plan takes D77's
 branch (i), the run over the engine's approximate table, or branch (ii), the earlier
 statement over its model, with the reasons a plan stays on (ii)
