@@ -37,7 +37,8 @@
     ]
   },
   "description": [
-    "`substring(s, pos, len)` counts code points from 1. A negative `pos` counts from the end (`substring('héllo', -3, 2)` is `ll`), and a window that starts before the string is cut at its start (`substring('héllo', -6, 2)` is `h`, `(-10, 3)` empty). A `pos` of 0 reads as 1: `substring('héllo', 0, 2)` is `hé`, two characters. A negative or zero `len` gives the empty string. Neither mode raises."
+    "`substring(s, pos, len)` counts code points from 1. A negative `pos` counts from the end (`substring('héllo', -3, 2)` is `ll`), and a window that starts before the string is cut at its start (`substring('héllo', -6, 2)` is `h`, `(-10, 3)` empty). A `pos` of 0 reads as 1: `substring('héllo', 0, 2)` is `hé`, two characters. A negative or zero `len` gives the empty string. Neither mode raises.",
+    "The writer's rendering of the reference's substring (`Writer.substring`) calls `substring` with starts of at least 1 only: from a start below 1 it takes the characters from 1 to `a + n - 1`, and without a length the whole string."
   ],
   "reference": "`substring(s, start, length)`, 1-based, `negative_start: WRAP_FROM_END` (#209), the window cut at the string's ends. A start of 0 covers positions 0 and 1 of a length-2 window, so `substring('héllo', 0, 2)` is `h`. Spark agrees but at a start of 0, where it returns one character more; a writer maps a start of 0 (and a negative start that reaches before the string) to the reference's window.",
   "status": "open",
@@ -110,9 +111,18 @@
         "substring[0]: 300 rows, `substring(s, p, l)`, 1200 of 1200 results as the fact says.",
         "Spark 4.3.0, Java 21.0.12.1, Linux amd64, local[2], session time zone UTC."
       ]
+    },
+    {
+      "checked_at": "2026-12-05",
+      "method": "probe",
+      "checked_by": "session quantile-2983 (#2824, ruling 314)",
+      "evidence": [
+        {"file": "engines/spark/tests/test_spark_renderings.py", "note": "test_substring_from_a_start_below_one: starts from -2^31 to 2^31 - 1, below and past the string, by lengths 0, 1, 3, 10 and none, equal the reference."}
+      ]
     }
   ],
   "issues": [
-    209
+    209,
+    2824
   ]
 }

@@ -28,7 +28,8 @@
   "description": [
     "`element_at(a, i)` counts from 1 and a negative `i` from the end (`element_at([10, 20, 30], -1)` is 30). An index of 0 raises `INVALID_INDEX_OF_ZERO` in both modes. Past either end it raises `INVALID_ARRAY_INDEX_IN_ELEMENT_AT` under ANSI and is NULL without it; `try_element_at` gives NULL out of range, but raises `INVALID_INDEX_OF_ZERO` at 0 too.",
     "`a[i]` counts from 0 and has no negative indexes: `a[5]` and `a[-1]` raise `INVALID_ARRAY_INDEX` under ANSI and are NULL without it. `get(a, i)` is 0-based and NULL out of range in both modes.",
-    "`size(NULL)` and `cardinality(NULL)` are NULL under ANSI and -1 without it (`spark.sql.legacy.sizeOfNull` follows ANSI); `array_size(NULL)` is NULL in both."
+    "`size(NULL)` and `cardinality(NULL)` are NULL under ANSI and -1 without it (`spark.sql.legacy.sizeOfNull` follows ANSI); `array_size(NULL)` is NULL in both.",
+    "The writer's rendering of the reference's list element (`SparkDialect.list_element`) is `try_element_at` at the 1-based offset, or the negative one from the end."
   ],
   "reference": "`list_extract(l, i)` (reference-semantics.md, Nested) counts from 1, as DuckDB's does. `element_at` matches it for positive indexes; a writer guards 0 and out-of-range indexes.",
   "status": "open",
@@ -169,6 +170,15 @@
         "list_index[0]: 300 rows, `element_at(a, i)`, `a[i]`, `get(a, i)`, `try_element_at(a, i)`, `size(a)`, `array_size(a)`, 6326 of 6326 results as the fact says (raised: INVALID_ARRAY_INDEX 30, INVALID_ARRAY_INDEX_IN_ELEMENT_AT 28, INVALID_INDEX_OF_ZERO 92).",
         "Spark 4.3.0, Java 21.0.12.1, Linux amd64, local[2], session time zone UTC."
       ]
+    },
+    {
+      "checked_at": "2026-12-05",
+      "method": "probe",
+      "checked_by": "session quantile-2983 (#2824, ruling 314)",
+      "evidence": [
+        {"file": "engines/spark/tests/test_spark_renderings.py", "note": "test_a_list_element_past_either_end_is_null: offsets -4 to 3 over NULL, empty and short lists equal the reference."}
+      ]
     }
-  ]
+  ],
+  "issues": [2824]
 }

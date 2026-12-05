@@ -53,7 +53,23 @@ for these native entries, each tested against the reference. `round(x, d)` at 1
 to 22 digits is `round(x * 10^d) / 10^d`, since DuckDB 2.0.1's own call lets the
 exact product decide a midpoint there (duckdb-round-digits-3, #2825). -/
 def Lowering.duckdbRenderings : List Rendering :=
-  [ { construct := "BinFn.ddiv", hook := "decimal_div", facts := ["duckdb-decimal-div-rendering"],
+  let test := "engines/duckdb/tests/test_duckdb_renderings.py"
+  [ { construct := "BinFn.listFn", hook := "list_fn", facts := ["duckdb-list-contains-null"], test },
+    { construct := "BinFn.pair", hook := "pair", facts := ["duckdb-list-functions-nulls"], test },
+    { construct := "BinFn.substr", hook := "substring", facts := ["duckdb-R13"], test },
+    { construct := "BinFn.eq", hook := "decimal_compare",
+      facts := ["duckdb-decimal-compare-scale"], test },
+    { construct := "BinFn.lt", hook := "decimal_compare",
+      facts := ["duckdb-decimal-compare-scale"], test },
+    { construct := "BinFn.dmul", hook := "decimal_arith", facts := ["duckdb-decimal-arith"], test },
+    { construct := "BinFn.like", hook := "like_pattern",
+      facts := ["duckdb-string-match-case"], test },
+    { construct := "UnFn.dtof", hook := "decimal_to_float",
+      facts := ["duckdb-decimal-to-double"], test },
+    { construct := "UnFn.bucket", hook := "date_bin", facts := ["duckdb-temporal-renderings"], test },
+    { construct := "UnFn.strftime", hook := "strftime",
+      facts := ["duckdb-temporal-renderings"], test },
+    { construct := "BinFn.ddiv", hook := "decimal_div", facts := ["duckdb-decimal-div-rendering"],
       test := "engines/duckdb/tests/test_duckdb_decimal_div.py" },
     { construct := "UnFn.froundTo", hook := "float_round_to", facts := ["duckdb-round-digits-3"],
       test := "python/tests/test_round_midpoints.py", params := some (1, 22) } ]

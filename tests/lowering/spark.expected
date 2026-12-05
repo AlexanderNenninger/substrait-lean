@@ -7,7 +7,7 @@ UnFn.ffloor	hand-built entry: Substrait.Spark.ffloorEntry
 UnFn.fceil	hand-built entry: Substrait.Spark.fceilEntry
 UnFn.fround	native
 UnFn.froundEven	native
-UnFn.froundTo	native
+UnFn.froundTo	rendered: float_round_to (spark-round)
 UnFn.ftoi	hand-built entry: Substrait.Spark.ftoiEntry
 UnFn.narrow	native
 UnFn.ftoiOrNull	hand-built entry: Substrait.Spark.ftoiOrNullEntry
@@ -19,8 +19,8 @@ UnFn.dtextFull	native
 UnFn.dwiden	native
 UnFn.widen	native
 UnFn.atUtc	native
-UnFn.upper	native
-UnFn.lower	native
+UnFn.upper	rendered: collated (spark-case-collated)
+UnFn.lower	rendered: collated (spark-case-collated)
 UnFn.length	native
 UnFn.reverse	native
 UnFn.ascii	native
@@ -40,8 +40,8 @@ UnFn.timeOfDay	rendered: time_add (spark-time-type)
 UnFn.asTime	native
 UnFn.dateTime	native
 UnFn.epochUs	native
-UnFn.strftime	native
-UnFn.bucket	native
+UnFn.strftime	rendered: strftime (spark-temporal-renderings)
+UnFn.bucket	rendered: date_bin (spark-temporal-renderings)
 UnFn.fmath .sqrt	hand-written schema: CASE WHEN #0 < lo(sqrt) THEN error('domain error', #0) ELSE fmath(#0) END
 UnFn.fmath .exp	fmath(#0)
 UnFn.fmath .ln	CASE WHEN (#0 = 0 OR #0 < 0) THEN error('domain error', #0) ELSE fmath(#0) END
@@ -60,7 +60,7 @@ UnFn.dtrunc	native
 UnFn.ftod	refused
 UnFn.dtof	native
 UnFn.structField	native
-UnFn.listElement	native
+UnFn.listElement	rendered: list_element (spark-list-index)
 UnFn.cardinality	native
 UnFn.raise	native
 UnFn.fit	native
@@ -83,14 +83,14 @@ BinFn.fdivIeee	derived from fdiv: Substrait.Spark.ref_fdiv_fdivIeee
 BinFn.fmod	hand-written schema: CASE WHEN ((#0 = 'inf' OR #0 = '-inf') AND NOT (#1 = 'nan')) THEN error('domain error', #1) ELSE fmod(#0, #1) END
 BinFn.idiv	native
 BinFn.imod	native
-BinFn.ipow	native
+BinFn.ipow	rendered: int_pow, int_pow_var, int_product (spark-int-pow)
 BinFn.fpow	refused
 BinFn.concat	native
 BinFn.strpos	native
 BinFn.startsWith	native
 BinFn.endsWith	native
-BinFn.like	native
-BinFn.substr	native
+BinFn.like	rendered: like_pattern (spark-match-functions)
+BinFn.substr	rendered: substring (spark-substring)
 BinFn.trim	native
 BinFn.strRepeat	native
 BinFn.ilike	native
@@ -110,7 +110,7 @@ BinFn.dmul	native
 BinFn.ddiv	rendered: decimal_div (spark-decimal-div-rendering)
 BinFn.dmod	native
 BinFn.splitFirst	refused
-BinFn.pair	native
+BinFn.pair	rendered: pair (spark-covar)
 BinFn.greatest	native
 BinFn.least	native
 BinFn.bbox2	native
