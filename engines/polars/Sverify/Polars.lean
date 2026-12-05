@@ -11,6 +11,7 @@ import Sverify.Polars.OpenSums
 import Sverify.Polars.Profile
 import Sverify.Polars.Shims
 import Sverify.Polars.Tables
+import Sverify.Polars.Runs
 
 /-! Polars's Lean half (#1189, step 5): its table, its shims, its profile and
 its `Engine` value. It imports only the core, the analysis and

@@ -26,6 +26,8 @@ import Sverify.Engines.ApproxBasis
 import Sverify.Engines.ApproxBases
 import Sverify.Engines.ApproxTable
 import Sverify.Engines.WrittenPlan
+import Sverify.Engines.LeanExact
+import Sverify.Engines.LoweredRuns
 import Sverify.Engines.Rewrite
 import Sverify.Engines.Shims
 import Sverify.Engines.Sound
