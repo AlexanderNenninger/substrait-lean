@@ -1089,7 +1089,7 @@ def _cont(engine: str, xs: list, q: float = 0.5) -> float:
         ([1.0, 2.0, 4.0], 0.25, 1.5),
         ([1.0, 2.0, 4.0], 0.75, 3.0),
         ([3.0], 0.3, 3.0),
-        # A `-∞` lower neighbour: the engine's NaN is `-∞` (`Shim.quant_diff_guard`).
+        # A `-∞` lower neighbour: the engine's NaN is written as `-∞` (`Shim.quant_diff_guard`).
         ([-math.inf, 1.0], 0.5, -math.inf),
         # A difference that overflows: the engine's `+∞` is the lower neighbour.
         ([-1e308, 1e308], 0.5, -1e308),
@@ -1098,6 +1098,10 @@ def _cont(engine: str, xs: list, q: float = 0.5) -> float:
         ([math.inf, math.inf], 0.5, math.inf),
         # A NaN upper neighbour is a value between the neighbours too.
         ([1.0, math.nan], 0.5, math.nan),
+        # Also above a `-∞` lower neighbour, where the `-∞` correction is not
+        # taken (#2983): DuckDB and the reference's evaluator give NaN there.
+        ([-math.inf, math.nan], 0.5, math.nan),
+        ([-math.inf, math.nan], 0.9, math.nan),
     ],
 )
 def test_a_continuous_quantile_lies_between_its_neighbours(engine, xs, q, want):

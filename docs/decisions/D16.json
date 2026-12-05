@@ -12,7 +12,8 @@
     562
   ],
   "amended_by": [
-    "F32"
+    "F32",
+    "D77"
   ],
-  "note": "Amended 2026-11-08 (Engine.contract_sound, #900) and 2026-11-17 (Engine.NoRaiseSide)."
+  "note": "Amended 2026-11-08 (Engine.contract_sound, #900) and 2026-11-17 (Engine.NoRaiseSide). Amended 2026-12-05 by D77 (what an engine runs; branch (i) over the approximate table)."
 }

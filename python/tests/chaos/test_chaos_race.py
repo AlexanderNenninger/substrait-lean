@@ -52,7 +52,7 @@ def until(cond, what: str, timeout: float = 120) -> None:
         time.sleep(0.05)
 
 
-@pytest.mark.parametrize(("point", "when", "native", "inputs"), params())
+@pytest.mark.parametrize(("point", "when", "native", "inputs"), list(params()))
 def test_a_refresh_held_while_another_commits(
     tmp_path, monkeypatch, scenario, point, when, native, inputs
 ):

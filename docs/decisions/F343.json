@@ -12,5 +12,8 @@
     "F342"
   ],
   "source": "fable-ruling-343-c3-shape.md",
-  "note": "Conditions J1–J5. J1: each engine instantiates the combinator in one line. J2: `contract_sound` stays for branch (ii); the run-side contract theorem for branch (i) takes no transfer hypothesis; J3: branch (i) rests on `Engine.RunsWritten`, branch (ii) on today's `Engine.Runs`; `RunsWritten` is a new name for a new claim with D77's text as its docstring (J4). J5: `#print axioms` standard on the join, the combinator and both contract theorems."
+  "note": "Conditions J1–J5. J1: each engine instantiates the combinator in one line. J2: `contract_sound` stays for branch (ii); the run-side contract theorem for branch (i) takes no transfer hypothesis; J3: branch (i) rests on `Engine.RunsWritten`, branch (ii) on today's `Engine.Runs`; `RunsWritten` is a new name for a new claim with D77's text as its docstring (J4). J5: `#print axioms` standard on the join, the combinator and both contract theorems.",
+  "amended_by": [
+    "F349"
+  ]
 }

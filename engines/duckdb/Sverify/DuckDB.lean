@@ -36,6 +36,7 @@ import Sverify.DuckDB.SQL
 import Sverify.DuckDB.SumGuard
 import Sverify.DuckDB.Tables
 import Sverify.DuckDB.VarcharCasts
+import Sverify.DuckDB.Runs
 
 /-! DuckDB's Lean half (#1189, step 5): its functions under its settings, the
 SQL printer's model and its soundness, the black boxes, its table, its

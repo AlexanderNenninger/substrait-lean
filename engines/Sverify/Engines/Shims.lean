@@ -210,14 +210,16 @@ theorem makes_infinite (f : BinFn) (hf : f.makesInf = true) (a b : Int) :
 /-! ## Continuous quantiles: `quantile_interp` = `LINEAR_DIFF` -/
 
 /-- The correction of `lo + (hi − lo)·w`'s value `r` (`LINEAR_DIFF`,
-spark-quantile, polars-quantile) at the neighbours `l` and `h`: `-∞` for a NaN
-at a `-∞` lower neighbour, `l` for a `+∞` below a finite upper one (the
+spark-quantile, polars-quantile) at the neighbours `l` and `h`: `-∞` at a `-∞`
+lower neighbour below an upper one that is not NaN (the engine's value is NaN
+there; a NaN upper neighbour keeps it, as the reference's evaluator and DuckDB
+give it, #2983), `l` for a `+∞` below a finite upper one (the
 difference overflowed), and `r` kept between `l` and `h` elsewhere. The writers
 write it
 (`SparkDialect.quantile`, Polars's `qcont`); where `l` is `-∞` and `h` is
 `+∞` they raise first, as the reference does (`AggFn.makesNan`, #561). -/
 def quantDiffCorrect (l h r : Int) : Int :=
-  if r = FloatCode.nan ∧ l = FloatCode.negInf then FloatCode.negInf
+  if l = FloatCode.negInf ∧ FloatCode.canon h ≠ FloatCode.nan then FloatCode.negInf
   else if r = FloatCode.posInf ∧ h ≠ FloatCode.posInf then l
   -- Rounding may take `lo + (hi − lo)·w` an ulp past `hi` (`hi − lo` rounds up):
   -- kept between the neighbours, in the order of canonical codes (`ORDER BY`'s).
@@ -234,7 +236,7 @@ theorem quant_diff_guard (l h w r : Int) :
   unfold quantDiffCorrect
   split
   · rename_i h1
-    exact ⟨_, rfl, .inl h1.2.symm⟩
+    exact ⟨_, rfl, .inl h1.1.symm⟩
   split
   · exact ⟨l, rfl, .inl rfl⟩
   split
@@ -244,9 +246,12 @@ theorem quant_diff_guard (l h w r : Int) :
   rename_i h3 h4
   exact ⟨r, rfl, .inr (.inr ⟨Int.not_lt.mp h3, Int.not_lt.mp h4⟩)⟩
 
+-- #2983: a NaN upper neighbour stays above `-∞`.
+#guard quantDiffCorrect FloatCode.negInf FloatCode.nan FloatCode.nan = FloatCode.nan
+
 omit [Boxes.Ambient] in
-/-- **Detecting the NaN is exact**: a NaN from `LINEAR_DIFF` where neither
-neighbour is NaN has a `-∞` lower neighbour. -/
+/-- **The `-∞` branch covers every such NaN**: a NaN from `LINEAR_DIFF` where
+neither neighbour is NaN has a `-∞` lower neighbour. -/
 theorem quant_diff_nan_of {l h w : Int}
     (hq : contAllowedOf (some (l, h, w)) (.float FloatCode.nan) ∨
       contDiffExtra (some (l, h, w)) (.float FloatCode.nan))
