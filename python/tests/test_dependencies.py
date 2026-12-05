@@ -14,7 +14,7 @@ from packaging.version import Version
 
 @pytest.mark.skipif(
     Version(sqlglot.__version__) >= Version("30.18"),
-    reason="development runs SQLGlot 30.22 for fakesnow; the wheel's tests run the pinned one",
+    reason="development runs SQLGlot 30.35 for fakesnow; the wheel's tests run the pinned one",
 )
 def test_ibis_duckdb_creates_tables():
     # SQLGlot 30.18 and later write Ibis 12's `DROP VIEW IF EXISTS` without

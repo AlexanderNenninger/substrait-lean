@@ -41,7 +41,7 @@
     "The aggregate is `Collect`, whose `defaultResult` is the empty array and which is not nullable; `update` skips a NULL value.",
     "`collect_list` and `array_agg` skip NULLs (`Collect.update` appends only a non-NULL value), as the reference's `array_agg` does (`agg_nulls` SKIP, D78)."
   ],
-  "reference": "The reference's `array_agg` of no values is NULL (`AggFn.apply`); `ZERO`, the empty fold's value, is Spark's `[]` (ruling 316). Spark's table states `(agg.list, empty_group_aggregates) = ZERO`, and the SQL writer writes NULL through a count (`SparkDialect.collect`: `CASE WHEN COUNT(v) = 0 THEN NULL`). #2824 S5.",
+  "reference": "The reference's `array_agg` of no values is NULL (`AggFn.apply`); `ZERO`, the empty fold's value, is Spark's `[]` (ruling 316). Spark's table states `(agg.list, empty_group_aggregates) = ZERO`, and the checker's engine plan writes NULL through a count (`AggShimKind.collect`, row `collect_nulls_empty`), which every route to Spark's writer reads (`writer_plan`, #2971). #2824 S5.",
   "status": "shimmed",
   "evidence": "probe",
   "provenance": [

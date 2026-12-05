@@ -46,6 +46,14 @@
         "sqlglot main": "cce8bd3bf7"
       },
       "note": "Report drafted and filed (sqlglot#9428); repro in the reports folder, run on 30.35.0 and main."
+    },
+    {
+      "checked_at": "2026-12-05",
+      "against": {
+        "sqlglot": "30.35.0",
+        "sqlglot (pinned)": "30.22.0"
+      },
+      "note": "30.35.0 reads the Spark IS predicates as Spark does too (`p = p IS NULL` as `(p = p) IS NULL`), so the lift keeps them there; IN, BETWEEN and LIKE are still read tighter and refused (`test_is_beside_a_comparison_is_refused_or_read_as_spark_does`)."
     }
   ],
   "upstream": [

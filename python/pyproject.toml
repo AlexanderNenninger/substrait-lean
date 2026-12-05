@@ -26,8 +26,10 @@ dependencies = [
     # sverify's SQL lift is built on SQLGlot. From 30.18, SQLGlot reads a
     # DROP's names from `expressions`, so Ibis 12's DuckDB `create_table`
     # writes `DROP VIEW IF EXISTS` without one and fails (#442,
-    # docs/upstream/bugs/SG-7.json). The lift's tests pass from 30.8, the one
-    # SQLMesh 0.235 and later pin (#1485, 16).
+    # docs/upstream/bugs/SG-7.json). The fix landed in ibis main (ibis#12104,
+    # 2026-11-02) but is not yet in any ibis-framework release; the cap stays
+    # until the release after ibis 12.0.0. The lift's tests pass from 30.8,
+    # the one SQLMesh 0.235 and later pin (#1485, 16).
     "sqlglot>=30.8.0,<30.18",
     "substrait>=0.37.0",
 ]
@@ -163,7 +165,7 @@ exclude = ["build", "src/sverify/_bin"]
 [dependency-groups]
 dev = [
     "sverify[all]",
-    "fakesnow>=0.12.1",
+    "fakesnow>=0.13.0",
     "hypothesis>=6.170.14",
     # Checks the engine facts against engines/fact.schema.json,
     # and the upstream bugs against docs/upstream/bug.schema.json.

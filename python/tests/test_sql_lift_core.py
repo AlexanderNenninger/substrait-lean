@@ -16,6 +16,8 @@ import ibis.expr.datatypes as dt
 import numpy as np
 import pyarrow as pa
 import pytest
+import sqlglot
+from packaging.version import Version
 
 import sverify as sv
 from _pipelines import arrow_table as table
@@ -342,6 +344,9 @@ def test_duckdb_types_literals_and_decimals_its_own_way():
         ("SELEC id FROM orders", "cannot parse"),
         # `IN` over a map, not a list of values (#626): it was FALSE.
         ("SELECT 'my_key' IN map(['my_key'], ['my_value']) AS res", "a list or map"),
+        # DuckDB's top-n `min(x, n)`, a list: SQLGlot 30.35 reads `n` as `count`.
+        ("SELECT min(id, 2) FROM orders", "takes one argument"),
+        ("SELECT max(id, 2) FROM orders", "takes one argument"),
     ],
 )
 def test_refusals_say_what(query, message):
@@ -358,6 +363,14 @@ _FLAGS = {
             "c": pa.array([True, False, None]),
         }
     )
+}
+
+
+#: The SG-14 conditions whose DuckDB reading compares an integer with a
+#: boolean, `a IS DISTINCT FROM (b = false)`, with the comparison's name.
+_INT_BESIDE_A_BOOLEAN = {
+    "a IS DISTINCT FROM b = false": "equal",
+    "a IS NOT DISTINCT FROM b < c": "lt",
 }
 
 
@@ -384,12 +397,26 @@ _FLAGS = {
     ],
 )
 def test_is_beside_a_comparison_needs_parentheses(condition):
-    """SQLGlot binds IS tighter than a comparison, where DuckDB binds it
-    looser (docs/upstream/bugs/SG-14.json): `c = c IS NULL` is `(c = c) IS NULL`
-    to DuckDB. Each was lifted with SQLGlot's reading, and the eval check
-    disagreed on the first and on `a IS DISTINCT FROM b = false`."""
-    with pytest.raises(Refused, match="SG-14"):
-        lift(f"SELECT {condition} AS r FROM t", {"t": ibis.Schema.from_pyarrow(_FLAGS["t"].schema)})
+    """SQLGlot before 30.24 binds IS tighter than a comparison, where DuckDB
+    binds it looser (docs/upstream/bugs/SG-14.json): `c = c IS NULL` is
+    `(c = c) IS NULL` to DuckDB. Each was lifted with SQLGlot's reading, and
+    the eval check disagreed on the first and on `a IS DISTINCT FROM b = false`,
+    so the lift refuses it. From 30.24 SQLGlot reads it as DuckDB does
+    (tobymao/sqlglot#8676), and the lift means what DuckDB computes."""
+    query = f"SELECT {condition} AS r FROM t"
+    if Version(sqlglot.__version__) < Version("30.24"):
+        with pytest.raises(Refused, match="SG-14"):
+            lift(query, {"t": ibis.Schema.from_pyarrow(_FLAGS["t"].schema)})
+    else:
+        result = check(query, _FLAGS)
+        if condition in _INT_BESIDE_A_BOOLEAN:
+            # DuckDB's reading compares an integer with a boolean, which the
+            # lift refuses however it is written.
+            assert result.stage == "lift", result.detail
+            op = _INT_BESIDE_A_BOOLEAN[condition]
+            assert f"{op} of int64, boolean is not supported" in result.detail
+        else:
+            assert result.ok, result.detail
 
 
 @pytest.mark.parametrize(
