@@ -21,6 +21,11 @@ def census() -> dict:
     schemas = load_schemas()
     branches = {e: Counter() for e in ENGINES}
     reasons = {e: Counter() for e in ENGINES}
+    #: Per engine, each moved option's plans without its basis, and those it alone holds
+    #: on (ii); and the plans correcting entries alone hold (ruling 357 E2).
+    unbased = {e: Counter() for e in ENGINES}
+    alone = {e: Counter() for e in ENGINES}
+    entries_alone = Counter()
     skipped = Counter()
     for q in load_queries():
         if q.not_expressible is not None:
@@ -42,9 +47,24 @@ def census() -> dict:
             branches[e][b["branch"]] += 1
             for r in b["reasons"]:
                 reasons[e][r.split(":")[0]] += 1
+            options = [
+                o.strip()
+                for r in b["reasons"]
+                if r.startswith("no basis:")
+                for o in r.removeprefix("no basis:").split(",")
+            ]
+            for o in options:
+                unbased[e][o] += 1
+            if len(b["reasons"]) == 1 and len(options) == 1:
+                alone[e][options[0]] += 1
+            if len(b["reasons"]) == 1 and b["reasons"][0].startswith("correcting entries"):
+                entries_alone[e] += 1
     return {
         "branches": {e: dict(c) for e, c in branches.items()},
         "reasons": {e: dict(c.most_common()) for e, c in reasons.items()},
+        "unbased": {e: dict(c.most_common()) for e, c in unbased.items()},
+        "held_alone_by_option": {e: dict(c.most_common()) for e, c in alone.items()},
+        "held_by_entries_alone": dict(entries_alone),
         "skipped": dict(skipped),
     }
 
