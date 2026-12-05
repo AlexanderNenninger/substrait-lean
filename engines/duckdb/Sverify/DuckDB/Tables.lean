@@ -198,12 +198,14 @@ def Profile.duckdb.obs : ObsTable := [
     rerunEvidence := .probed ["duckdb-sort-ties", "duckdb-mode-ties", "duckdb-exec-row-order"] }).tracking 1985),
   -- The checker writes the measure again with `AND NOT v IS NULL` in its filter
   -- (`Rel.aggShims`, `AggShimKind.nulls`). Grouped, the SQL writer writes that filter
-  -- as `first(…) FILTER (WHERE …)` (ruling 347); over a window the written plan
-  -- cannot carry it (`writeWindow`), and the writer's `FIRST_VALUE(v IGNORE NULLS)`
-  -- stands for it, so the row is tracked (rulings 351, 352, #2902).
+  -- as `first(…) FILTER (WHERE …)` (ruling 347); over a window the written plan states
+  -- it as `null_handling: IGNORE_NULLS` (`Write.windowSkip?`, ruling 353), which the
+  -- writer renders as `FIRST_VALUE(v IGNORE NULLS)`, and only from it.
   (some "agg.first", "agg_nulls",
     (ObsRow.shimmed "agg_nulls" ["duckdb-list-functions-nulls",
-      "../engines/duckdb/tests/test_duckdb_first_nulls.py::test_first_and_last_skip_nulls"]).tracking 2902),
+      "../engines/duckdb/tests/test_duckdb_first_nulls.py::test_first_and_last_skip_nulls",
+      "../engines/duckdb/tests/test_duckdb_window_first_nulls.py::test_first_and_last_skip_nulls"]).proved
+      "Rel.AllowedI.aggShims"),
   -- `array_agg` without its NULLs and NULL for none (`AggShimKind.collect`, ruling 330),
   -- through the SQL path `list(…) FILTER (WHERE …)`: the writer writes the plan's
   -- filter as the aggregate's `FILTER` (`Dialect.agg_filter`, ruling 347). No plan

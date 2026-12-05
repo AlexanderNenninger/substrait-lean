@@ -110,6 +110,7 @@ decide a midpoint there; elsewhere the entry is DuckDB's own call. Its step to
 |---|---|---|---|---|
 | DuckDB | `BinFn.ddiv` | `decimal_div` | [duckdb-decimal-div-rendering](../engines/duckdb/facts/duckdb-decimal-div-rendering.json) | `engines/duckdb/tests/test_duckdb_decimal_div.py` |
 | DuckDB | `UnFn.froundTo` | `float_round_to` | [duckdb-round-digits-3](../engines/duckdb/facts/duckdb-round-digits-3.json) | `python/tests/test_round_midpoints.py`, at 1 to 22 digits |
+| DuckDB | `AggFn.pick`, windowed | `window_pick`, `IGNORE NULLS` where the plan states `null_handling: IGNORE_NULLS` | [duckdb-first-last-rendering](../engines/duckdb/facts/duckdb-first-last-rendering.json) | `engines/duckdb/tests/test_duckdb_window_first_nulls.py` |
 | DuckDB | `BinFn.listFn` | `list_fn` | [duckdb-list-contains-null](../engines/duckdb/facts/duckdb-list-contains-null.json) | `engines/duckdb/tests/test_duckdb_renderings.py` |
 | DuckDB | `BinFn.pair` | `pair` | [duckdb-list-functions-nulls](../engines/duckdb/facts/duckdb-list-functions-nulls.json) | the same |
 | DuckDB | `BinFn.substr` | `substring` | [duckdb-R13](../engines/duckdb/facts/duckdb-R13.json) | the same |
@@ -181,16 +182,12 @@ reference's value into the plan as a measure filter. A grouped measure renders t
 `FILTER (WHERE …)` (ruling 347), tested for `first`, `last` and `list` by
 `engines/duckdb/tests/test_duckdb_first_nulls.py::test_filtered_measures_and_lists_skip_nulls`
 and `engines/spark/tests/test_spark_first_nulls.py::test_filtered_first_and_last_skip_nulls`.
-One compensation stays outside every proof (ruling 352):
-
-| Engine | Model function | Writer hook | Fact | Test |
-|---|---|---|---|---|
-| DuckDB | `AggFn.pick`, windowed | `window_pick`, `IGNORE NULLS` | [duckdb-first-last-rendering](../engines/duckdb/facts/duckdb-first-last-rendering.json) | `python/tests/test_sql_lift_windows.py::test_eval_and_round_trip` (the `IGNORE NULLS` queries) |
-
-DuckDB window first/last: the writer adds IGNORE NULLS. It stands for the nulls helper's filter,
-which the written plan cannot carry (writeWindow writes no window filter). It is correct while
-every DuckDB window first/last in a written plan is the reference's (shimmed); tracked in
-[#2902](https://github.com/AlexanderNenninger/substrait-lean/issues/2902).
+Over a window, the written plan states the same filter as the window function's own
+`null_handling: IGNORE_NULLS` option (`Write.windowSkip?`, ruling 353), and DuckDB's writer
+renders it as `FIRST_VALUE`/`LAST_VALUE(v IGNORE NULLS)`, only where the plan states it. That
+is a named rendering (ruling 350's equivalence, row by row), tested by
+`engines/duckdb/tests/test_duckdb_window_first_nulls.py`: NULLs at a frame's start and end, a
+frame of only NULLs, `LAST_VALUE`'s default frame, and ties in the window's order.
 
 ## Trusted
 

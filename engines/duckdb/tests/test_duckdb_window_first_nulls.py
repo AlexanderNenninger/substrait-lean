@@ -14,8 +14,6 @@ import pytest
 from sverify.engine import connect, engine_plan, plan_json, put_table, run_plan, written_plan
 from sverify.testing import inline_tables, lean_rows
 
-pytestmark = pytest.mark.backend("duckdb")
-
 #: Partition 1: NULLs before and after the first value in `o`'s order; 2: only
 #: NULLs; 3: one value among NULLs; 4: no NULL.
 ROWS = [
