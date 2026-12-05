@@ -9,22 +9,21 @@ branch (ii) (the earlier statement), and why plans stay on (ii) (the report's
 from __future__ import annotations
 
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 
 import sverify
 from sverify_dev.catalogue import build, contract, load_queries, load_schemas, tables
 
-ENGINES = ("duckdb", "polars", "spark")
-
 
 def census() -> dict:
     schemas = load_schemas()
-    branches = {e: Counter() for e in ENGINES}
-    reasons = {e: Counter() for e in ENGINES}
+    # The engines are the report's own (`d77_branch`'s keys), not a list kept here.
+    branches: defaultdict[str, Counter] = defaultdict(Counter)
+    reasons: defaultdict[str, Counter] = defaultdict(Counter)
     #: Per engine, each moved option's plans without its basis, and those it alone holds
     #: on (ii); and the plans correcting entries alone hold (ruling 357 E2).
-    unbased = {e: Counter() for e in ENGINES}
-    alone = {e: Counter() for e in ENGINES}
+    unbased: defaultdict[str, Counter] = defaultdict(Counter)
+    alone: defaultdict[str, Counter] = defaultdict(Counter)
     entries_alone = Counter()
     skipped = Counter()
     for q in load_queries():
@@ -42,8 +41,7 @@ def census() -> dict:
             skipped[type(e).__name__] += 1
             continue
         got = report._d77_branch or {}
-        for e in ENGINES:
-            b = got.get(e) or {"branch": "none", "reasons": []}
+        for e, b in got.items():
             branches[e][b["branch"]] += 1
             for r in b["reasons"]:
                 reasons[e][r.split(":")[0]] += 1
