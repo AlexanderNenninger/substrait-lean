@@ -317,6 +317,17 @@ Sverify's words claim no more than these theorems give
   sign-sensitive expression, or an `ORDER BY` has a clustered key), so a
   rejection is a false alarm at worst.
 
+- An engine's sort. `Shim.sortWith` models Polars's and Spark's comparator
+  with `Value.le`, which is theirs for sort keys without lists. Both order a
+  NULL element of a list lowest
+  ([Polars](../engines/polars/facts/polars-list-order-2.json),
+  [Spark](../engines/spark/facts/spark-list-order.json)), the reference
+  greatest, so their writers refuse a sort key that holds a list, in an
+  `ORDER BY`, a window's order or an ordered aggregate
+  ([#3004](https://github.com/AlexanderNenninger/substrait-lean/issues/3004)).
+  Under `semantics="polars"` or `"spark"`, where nothing runs, the checker
+  proves nothing of such a plan (`Epsilon.listSortKey`).
+
 - The size hypothesis. Every string has fewer than 2³² characters
   (`Text.sizeCap`, as DuckDB's strings hold fewer than 2³² bytes), every
   relation a window reads fewer than 2⁶² rows (`Rel.Small`), and every relation an

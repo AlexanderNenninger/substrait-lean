@@ -355,7 +355,10 @@ open Lean (Json toJson) in
 reference has a basis (`Rel.allowed_of_basis`, `contract_sound_profile`). Each
 option says its basis: `unreached: issue` (the issue analysis reports none),
 `no double`, `non-empty`, `no list`, or `null` where none applies, which
-unproves them. An option `AllowedP` does not model is never absorbed (`ProfileTable.unmodelled`). -/
+unproves them. An option `AllowedP` does not model is never absorbed
+(`ProfileTable.unmodelled`). A sort on a key that may hold a list
+(`Epsilon.listSortKey`) leaves them unproved too, where the table leaves the
+reference's order of lists (#3004). -/
 def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String)
     (report : Json) : Json := Id.run do
   let some p := R.transform | return Json.null
@@ -372,7 +375,11 @@ def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String
   let assumed := !ok0 && R.assumedChecked R.kenv &&
     T.assumedAbsorbs R.cat R.kenv.cols R.kenv.facts (R.kenv.windows R.cat) R.kenv.keys os
   let basis (g : String) (o : String) : Option String := a.readBasisAssumed u assumed g o
-  let ok := reads.all fun (g, o, _) => (basis g o).isSome
+  -- The engine's order of lists, where it is not the reference's: no sort reads it.
+  let lists : Read := ("agg.order", "list_null_order", [])
+  let listSort := !u.leAtB Profile.reference.table lists &&
+    Epsilon.listSortKey (Write.planSchemas p) R.cat T
+  let ok := !listSort && reads.all fun (g, o, _) => (basis g o).isSome
   -- An option whose scope is every call, which the table opens (ruling 295 W), is any
   -- value at the group's every call: never absorbed, and labelled (ruling 315 P3).
   let anyValue := u.anyValueReads
@@ -381,6 +388,11 @@ def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String
       ("reference", toJson (Profile.reference.table.allows g o ps)),
       ("basis", match basis g o with | some b => toJson b | none => Json.null)] ++
       if anyValue.contains (g, o) then [("open_scope", toJson openScopeLabel)] else [])
+  let sortRow := Json.mkObj [("group", "rel.sort"), ("option", toJson lists.2.1),
+    ("preferences", toJson lists.2.2), (name, toJson (u.allows lists.1 lists.2.1 lists.2.2)),
+    ("reference", toJson (Profile.reference.table.allows lists.1 lists.2.1 lists.2.2)),
+    ("basis", Json.null)]
+  let rows := if listSort then rows ++ [sortRow] else rows
   let mark (k : String) (also : Bool) : Json :=
     match report.getObjValAs? (Array Json) k with
     | .ok xs => Json.arr (xs.map fun x =>

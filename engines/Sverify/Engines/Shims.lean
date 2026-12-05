@@ -171,7 +171,12 @@ def nullsLast (k : SortKey) : Bool := if k.nullsOpen then true else !k.nullsFirs
 /-- An engine's sort comparator for keys with their direction and NULL
 placement written per key: NULLs first unless last, the values by `Value.le`
 (polars-null-order, spark-null-order; NaN greatest, polars-nan-order,
-spark-nan-order). -/
+spark-nan-order).
+
+This is the engine's order for keys without lists only: Polars and Spark order a
+NULL element of a list lowest (polars-list-order-2, spark-list-order), the
+reference greatest, and their writers refuse a sort key that holds a list
+(#3004). -/
 def sortWith (ks : List (SortKey × Bool)) : Row → Row → Bool :=
   sortLeWith Value.le (ks.map fun (k, last) => (k, !last))
 
