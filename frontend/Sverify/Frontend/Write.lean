@@ -1337,10 +1337,13 @@ private def skipped (fn : AggFn) : Measure :=
 
 -- `first` and `last` with the shims' filter come back with it, and unfiltered without one. (No
 -- window `list` parses, so none is written.)
+private def comesBack (f : WinFn) : Bool :=
+  match windowBack f with
+  | .ok fs => fs == [f]
+  | .error _ => false
+
 #guard letI := Boxes.Ambient.none; [AggFn.pick false, .pick true].all fun fn =>
-  windowBack (.agg (skipped fn) [] .all) == .ok [.agg (skipped fn) [] .all] &&
-    windowBack (.agg { skipped fn with filter := none } [] .all) ==
-      .ok [.agg { skipped fn with filter := none } [] .all]
+  comesBack (.agg (skipped fn) [] .all) && comesBack (.agg { skipped fn with filter := none } [] .all)
 -- Another filter is not written: the checker refuses the plan (`windowFiltersWritable`).
 #guard letI := Boxes.Ambient.none
   !(Rel.window (.read "t") [] [] [.agg { skipped (.pick false) with filter := some (.field 0) } [] .all]).windowFiltersWritable &&
