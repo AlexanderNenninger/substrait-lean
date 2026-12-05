@@ -2829,18 +2829,30 @@ def parseWindow (fns : List (Nat × String)) (cols : List Kind) (bits : List Nat
         "string_agg"].contains n
       then
         throw s!"unsupported window function: {n}"
+      -- `null_handling: IGNORE_NULLS` is the `nulls` shim's filter, `NOT arg IS NULL`, the
+      -- one filter a window measure carries (ruling 353); `ACCEPT_NULLS` or none is no filter.
+      let wopts ← arrD w "options"
+      let isNH (o : Json) : Bool := field? o "name" == some (.str "null_handling")
+      let skip ← match wopts.filter isNH with
+        | [] => pure false
+        | [o] => match (← arrD o "preference").head? with
+          | some (.str "IGNORE_NULLS") => pure true
+          | some (.str "ACCEPT_NULLS") | none => pure false
+          | some p => throw s!"{n}: null_handling {p.compress} is not supported"
+        | _ => throw s!"{n}: null_handling is given twice"
       -- The window's own sort keys order the frame, not the aggregate.
       let (m, decAvg) ← parseMeasure fns cols bits (Json.mkObj [("measure", Json.mkObj [
         ("functionReference", (field? w "functionReference").getD .null),
         ("arguments", (field? w "arguments").getD (.arr #[])),
         ("outputType", (field? w "outputType").getD .null),
-        ("options", (field? w "options").getD (.arr #[]))])])
+        ("options", Json.arr (wopts.filter (!isNH ·)).toArray)])])
       if m.distinct then throw "DISTINCT window aggregates are not supported"
       -- A decimal `SUM` (and the `SUM` of a decimal `AVG`) takes its column
       -- bare: the sum of the unscaled values is the decimal's (#27).
       let m := match m.fn, m.arg with
         | .sum, .un (.decimal _ _) x => if issueFree x then { m with arg := x } else m
         | _, _ => m
+      let m := if skip then { m with filter := some (.un .not (.un .isNull m.arg)) } else m
       -- An argument that is an expression is computed under the window
       -- (`parseWindowProject`).
       let fr ← parseFrame cols sort w

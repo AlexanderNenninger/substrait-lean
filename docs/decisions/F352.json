@@ -3,7 +3,7 @@
   "date": "2026-12-05",
   "decided_by": "fable",
   "scope": "engines",
-  "status": "in-force",
+  "status": "superseded",
   "summary": "trusted-base records DuckDB's window IGNORE NULLS as a compensation: it stands for the nulls helper's filter, which the written plan cannot carry, and is correct only while every DuckDB window first or last in a written plan is the reference's. The window-filter fix lands before 308 D3 as well as 349 D3.",
   "issues": [
     2902
@@ -11,5 +11,8 @@
   "source": "fable-ruling-347-filter-rendering-keep.md",
   "amends": [
     "F351"
+  ],
+  "superseded_by": [
+    "F353"
   ]
 }

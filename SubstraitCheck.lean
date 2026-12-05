@@ -344,8 +344,13 @@ def writeEngine (es : List EngineProfile) (input : String) : IO UInt32 := do
       return (plan, e) : Except String _) with
   | .error e => IO.eprintln s!"error: {e}"; return 1
   | .ok (plan, e) =>
-    IO.println (Write.writePlan (Write.planSchemas plan) plan.catalog
-      (plan.root.aggShims e.table plan.catalog).writeSorts plan.names).compress
+    let root := (plan.root.aggShims e.table plan.catalog).writeSorts
+    -- A window measure whose filter the written plan cannot carry is refused, never
+    -- written without it (ruling 353 N1).
+    if !root.windowFiltersWritable then
+      IO.eprintln "error: a window measure's filter cannot be written (ruling 353)"
+      return 1
+    IO.println (Write.writePlan (Write.planSchemas plan) plan.catalog root plan.names).compress
     return 0
 
 /-- A profile's comparison of lists, which its sorts use too (ruling 362). -/
