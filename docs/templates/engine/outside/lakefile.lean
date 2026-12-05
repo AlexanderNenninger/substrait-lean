@@ -1,0 +1,25 @@
+import Lake
+open Lake DSL
+
+/-! An engine from outside, as a package of its own: it requires substrait-lean
+by git, holds its engine's module (`DummyEngine.lean`, the template
+`SubstraitCheckExamples/DummyEngine.lean` copied), and builds a checker over
+`builtinEntries ++ [its entry]`. The `Outside engine` workflow
+(`.github/workflows/outside-engine.yml`) builds this file with the revision
+set to the commit under test. -/
+
+package «dummy-engine»
+
+/-- substrait-lean at a commit; pin a commit or tag. Its generated lowering
+and lift entries are taken as proved, as in a plain `lake build` of
+substrait-lean; ``with NameMap.empty.insert `check_generated "true"`` checks
+their proofs too, as its CI does, at the cost of most of a cold build. -/
+require «substrait-lean» from git
+  "https://github.com/AlexanderNenninger/substrait-lean" @ "main"
+
+lean_lib DummyEngine
+
+/-- The checker: `substrait-check` with the engine added. -/
+@[default_target]
+lean_exe «dummy-check» where
+  root := `Main
