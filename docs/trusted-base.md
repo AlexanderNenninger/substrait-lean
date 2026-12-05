@@ -155,16 +155,21 @@ sum and count. Each is tested like the renderings above, with sums past 2⁶³.
 
 DuckDB's `first`, `last` and `list`, and Spark's `first` and `last`, keep a NULL among a
 group's values, where the reference skips it ([D78](decisions.md#d78-a-null-among-an-aggregates-values-agg_nulls)).
-The writers drop it themselves, outside every proof (ruling 348, R2): the shim that writes the
-reference's value into the plan (`AggShimKind.nulls`) reaches these writers once they take the
-checker's engine plan ([#2902](https://github.com/AlexanderNenninger/substrait-lean/issues/2902)),
-and that change removes these rows.
+The writers take the checker's engine plan, whose `nulls` shim (`AggShimKind.nulls`) writes the
+reference's value into the plan as a measure filter. A grouped measure renders that filter as
+`FILTER (WHERE …)` (ruling 347), tested for `first`, `last` and `list` by
+`engines/duckdb/tests/test_duckdb_first_nulls.py::test_filtered_measures_and_lists_skip_nulls`
+and `engines/spark/tests/test_spark_first_nulls.py::test_filtered_first_and_last_skip_nulls`.
+One compensation stays outside every proof (ruling 352):
 
 | Engine | Model function | Writer hook | Fact | Test |
 |---|---|---|---|---|
-| DuckDB | `AggFn.pick` | `pick`, `FILTER (WHERE v IS NOT NULL)` | [duckdb-first-last-rendering](../engines/duckdb/facts/duckdb-first-last-rendering.json) | `engines/duckdb/tests/test_duckdb_first_nulls.py` |
-| DuckDB | `AggFn.collect` | `collect`, `FILTER (WHERE v IS NOT NULL)` | [duckdb-list-functions-nulls](../engines/duckdb/facts/duckdb-list-functions-nulls.json) | the same |
-| Spark | `AggFn.pick` | `pick`, `first(v, true)` | [spark-first-last-rendering](../engines/spark/facts/spark-first-last-rendering.json) | `engines/spark/tests/test_spark_first_nulls.py` |
+| DuckDB | `AggFn.pick`, windowed | `window_pick`, `IGNORE NULLS` | [duckdb-first-last-rendering](../engines/duckdb/facts/duckdb-first-last-rendering.json) | `python/tests/test_sql_lift_windows.py::test_eval_and_round_trip` (the `IGNORE NULLS` queries) |
+
+DuckDB window first/last: the writer adds IGNORE NULLS. It stands for the nulls helper's filter,
+which the written plan cannot carry (writeWindow writes no window filter). It is correct while
+every DuckDB window first/last in a written plan is the reference's (shimmed); tracked in
+[#2902](https://github.com/AlexanderNenninger/substrait-lean/issues/2902).
 
 ## Trusted
 
