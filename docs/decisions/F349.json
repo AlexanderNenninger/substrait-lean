@@ -14,6 +14,9 @@
     "F342",
     "F343"
   ],
+  "amended_by": [
+    "F366"
+  ],
   "source": "fable-ruling-349-c3-deferral.md",
   "note": "Amends ruling 342 B4 (the census per plan moves to the follow-up) and ruling 343 J1 (the join's Bool must imply branch (i)'s side). No D-number."
 }

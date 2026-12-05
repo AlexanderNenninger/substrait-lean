@@ -2377,12 +2377,13 @@ An engine's soundness has two branches, decided per plan (`Engine.sound_join`):
   and the run rests on `Engine.Runs`.
 
 Where a plan's lowered expressions reach a correcting entry, or its options lack a basis, the
-engine's statement is the earlier one (`Rel.eval` under the side condition), named in the
-report. `Rel.eval` leaves an engine's statement only on branch (i).
+engine's statement is the earlier one (`Rel.eval` under the side condition). `Rel.eval` leaves an engine's statement only on branch (i).
 
-No verdict reads branch (i) yet: the checker's per-plan decision, which reports each plan's
-branch, follows ([#2987](https://github.com/AlexanderNenninger/substrait-lean/issues/2987),
-ruling 349).
+The checker decides a plan's branch per engine on request (`Engine.branchB`: only Lean-exact
+entries reached, and the plan clause): the contract request's key `"d77_branch": true` adds
+the report's `d77_branch`, with the reasons a plan stays on (ii). A default check decides
+branch (ii) only ([#2987](https://github.com/AlexanderNenninger/substrait-lean/issues/2987),
+rulings 349 and 366). Spark's branch (i) waits on #2824's S6.
 
 Recomputes sinks: no. No verdict changes: branch (ii) is the earlier statement.
 

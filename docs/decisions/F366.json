@@ -1,0 +1,18 @@
+{
+  "id": "F366",
+  "date": "2026-12-05",
+  "decided_by": "fable",
+  "scope": "architecture",
+  "status": "in-force",
+  "summary": "The checker decides a plan's D77 branch only on request: the contract request's key \"d77_branch\": true (O1), so a default check costs what main's does (O2). The key adds the field and changes nothing else, which the census asserts per catalogue plan (O3). D77's summary, trusted-base.md and the changelog say the branch is decided on request and a default verdict rests on branch (ii) (O4). On by default is after 1.0, and returns with a reader that needs it on every check and its cost on the 56-plan bench.",
+  "issues": [
+    2987,
+    2539
+  ],
+  "amends": [
+    "F342",
+    "F349"
+  ],
+  "source": "fable-ruling-366-d77-branch-on-request.md",
+  "note": "Amends ruling 342 B3 and 349 D3 from \"the report names the branch\" to \"on request\"; B4's census is unchanged. No statement changes, no D-number: no report named the branch yet. Measured: the 56 catalogue plans took 12.32 s cold on main and 20.05 s with the branch always on (homelab); test (polars snowflake) timed out twice on CI."
+}
