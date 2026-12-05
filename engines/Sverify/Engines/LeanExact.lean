@@ -1,5 +1,6 @@
 import Sverify.Engines.Lowering
 import Sverify.Analysis.ApproxGuards
+import Sverify.Engines.WrittenPlan
 
 /-!
 # Lean-exact lowering entries (#2539 C3, ruling 342 B1)
@@ -203,5 +204,108 @@ theorem Lowering.mapExact_of_leanB {p : Profile} {L : Lowering p} (F : L.LeanFla
   obtain ⟨t, ht⟩ := Option.isSome_iff_exists.mp h'.1
   simp only [Lowering.lowerE, ht, Option.getD_some]
   exact Lowering.lower_eval_lean F ht h'.2 hi
+
+/-! ## The lowering, compositional
+
+`L.lowerE` leaves an expression as it is where the table cannot lower some part of it, so it
+commutes with a native call only where every argument lowers. `Lowering.lowerEC` lowers each
+call that has an entry and keeps the others, part by part. It agrees with `L.lowerE`
+wherever the table lowers the expression (`Lowering.lowerEC_of_lower`), so on a plan
+`lowerRel?` lowers, and it commutes with every native call (`Lowering.lowerEC_un_native`). -/
+
+/-- Each call with an entry replaced by its template, the others kept, part by part. -/
+def Lowering.lowerEC {p : Profile} (L : Lowering p) : Expr → Expr
+  | .lit v => .lit v
+  | .field i => .field i
+  | .un f a => match L.un f with
+    | some e => e.tmpl.subst [L.lowerEC a]
+    | none => .un f (L.lowerEC a)
+  | .bin f a b => match L.bin f with
+    | some e => e.tmpl.subst [L.lowerEC a, L.lowerEC b]
+    | none => .bin f (L.lowerEC a) (L.lowerEC b)
+  | .ifThen c t e => .ifThen (L.lowerEC c) (L.lowerEC t) (L.lowerEC e)
+  | .hof f l b => .hof f (L.lowerEC l) (L.lowerEC b)
+
+theorem Lowering.lowerEC_of_lower {p : Profile} {L : Lowering p} :
+    ∀ {e t : Expr}, L.lower e = some t → L.lowerEC e = t
+  | .lit _, _, h | .field _, _, h => by
+    simp [Lowering.lower, Lowering.lowerWith] at h; subst h; rfl
+  | .un f a, _, h => by
+    obtain ⟨e, a', he, ha, rfl⟩ := Lowering.lower_un_inv h
+    simp only [Lowering.lowerEC, he, Lowering.lowerEC_of_lower ha]
+  | .bin f a b, _, h => by
+    obtain ⟨e, a', b', he, ha, hb, rfl⟩ := Lowering.lower_bin_inv h
+    simp only [Lowering.lowerEC, he, Lowering.lowerEC_of_lower ha, Lowering.lowerEC_of_lower hb]
+  | .ifThen c u v, _, h => by
+    obtain ⟨c', u', v', hc, hu, hv, rfl⟩ := Lowering.lower_ifThen_inv h
+    simp only [Lowering.lowerEC, Lowering.lowerEC_of_lower hc, Lowering.lowerEC_of_lower hu,
+      Lowering.lowerEC_of_lower hv]
+  | .hof f l b, _, h => by
+    obtain ⟨l', b', hl, hb, rfl⟩ := Lowering.lower_hof_inv h
+    simp only [Lowering.lowerEC, Lowering.lowerEC_of_lower hl, Lowering.lowerEC_of_lower hb]
+
+theorem Lowering.lowerEC_eq_lowerE {p : Profile} {L : Lowering p} {e : Expr}
+    (h : (L.lower e).isSome) : L.lowerEC e = L.lowerE e := by
+  obtain ⟨t, ht⟩ := Option.isSome_iff_exists.mp h
+  rw [Lowering.lowerEC_of_lower ht, Lowering.lowerE, ht, Option.getD_some]
+
+theorem Lowering.lowerEC_un_native {p : Profile} {L : Lowering p} {f : UnFn}
+    (hn : L.nativeUn f = true) (a : Expr) : L.lowerEC (.un f a) = .un f (L.lowerEC a) := by
+  simp only [Lowering.nativeUn, Option.any_eq_true, beq_iff_eq] at hn
+  obtain ⟨e, he, ht⟩ := hn
+  simp [Lowering.lowerEC, he, ht, Expr.subst]
+
+theorem Lowering.lowerEC_bin_native {p : Profile} {L : Lowering p} {f : BinFn}
+    (hn : L.nativeBin f = true) (a b : Expr) :
+    L.lowerEC (.bin f a b) = .bin f (L.lowerEC a) (L.lowerEC b) := by
+  simp only [Lowering.nativeBin, Option.any_eq_true, beq_iff_eq] at hn
+  obtain ⟨e, he, ht⟩ := hn
+  simp [Lowering.lowerEC, he, ht, Expr.subst]
+
+/-- **Every value-blind call's entry is native** (ruling 340 F1): `NOT`, `IS NULL`, `AND`
+and `OR` (`Ctor.valueBlind`). Decided per engine over its table. -/
+def Lowering.BlindNative {p : Profile} (L : Lowering p) : Prop :=
+  (∀ u, (Functions.Ctor.un u).valueBlind = true → L.nativeUn u = true) ∧
+    ∀ b, (Functions.Ctor.bin b).valueBlind = true → L.nativeBin b = true
+
+/-- **A table whose value-blind entries are native lowers compositionally as a
+homomorphism at those calls** (ruling 340 F2). -/
+theorem Lowering.blindHom_lowerEC {p : Profile} {L : Lowering p} (h : L.BlindNative) :
+    Expr.BlindHom L.lowerEC :=
+  ⟨fun u a hu => Lowering.lowerEC_un_native (h.1 u hu) a,
+    fun b x y hb => Lowering.lowerEC_bin_native (h.2 b hb) x y⟩
+
+/-- A plan maps alike under two functions that agree on its mapped expressions. -/
+theorem Rel.mapExprs_congr {f g : Expr → Expr} :
+    ∀ {r : Rel}, (∀ e ∈ r.mappedExprs, f e = g e) → r.mapExprs f = r.mapExprs g
+  | .read _, _ | .values _ _, _ => rfl
+  | .filter r c, h => by
+    simp only [Rel.mapExprs, h c (by simp [Rel.mappedExprs]),
+      Rel.mapExprs_congr (r := r) fun e he => h e (by simp [Rel.mappedExprs, he])]
+  | .project r es, h => by
+    simp only [Rel.mapExprs, Rel.mapExprs_congr (r := r) fun e he => h e (by simp [Rel.mappedExprs, he]),
+      List.map_congr_left fun e he => h e (by simp [Rel.mappedExprs, he])]
+  | .emit r _, h | .fetch r _ _, h | .orderBy r _, h | .distinct r, h | .unnest r _, h
+  | .window r _ _ _, h => by
+    simp only [Rel.mapExprs, Rel.mapExprs_congr (r := r) fun e he => h e (by simpa [Rel.mappedExprs] using he)]
+  | .cross a b, h | .unionAll a b, h => by
+    simp only [Rel.mapExprs, Rel.mapExprs_congr (r := a) fun e he => h e (by simp [Rel.mappedExprs, he]),
+      Rel.mapExprs_congr (r := b) fun e he => h e (by simp [Rel.mappedExprs, he])]
+  | .join a b _ on, h | .semi a b _ on, h => by
+    simp only [Rel.mapExprs, h on (by simp [Rel.mappedExprs]),
+      Rel.mapExprs_congr (r := a) fun e he => h e (by simp [Rel.mappedExprs, he]),
+      Rel.mapExprs_congr (r := b) fun e he => h e (by simp [Rel.mappedExprs, he])]
+  | .aggregate r gs ms, h => by
+    have hm : ∀ m ∈ ms, m.mapExpr f = m.mapExpr g := fun m hm => by
+      have harg := h m.arg (by simp [Rel.mappedExprs, Measure.exprs]; exact .inl (.inr ⟨m, hm, .inl rfl⟩))
+      have hfil : m.filter.map f = m.filter.map g := by
+        cases hc : m.filter with
+        | none => rfl
+        | some c =>
+          simp only [Option.map_some, Option.some.injEq]
+          exact h c (by simp [Rel.mappedExprs, Measure.exprs]; exact .inl (.inr ⟨m, hm, .inr (.inl hc)⟩))
+      simp only [Measure.mapExpr, harg, hfil]
+    simp only [Rel.mapExprs, Rel.mapExprs_congr (r := r) fun e he => h e (by simp [Rel.mappedExprs, he]),
+      List.map_congr_left fun e he => h e (by simp [Rel.mappedExprs, he]), List.map_congr_left hm]
 
 end Substrait
