@@ -1,0 +1,19 @@
+{
+  "id": "F359",
+  "date": "2026-12-05",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "A sort with a list-typed key on Polars or Spark, which orders a NULL element opposite to the reference, is a bug (#3004): those plans are not `exact` and do not run unverified, DuckDB keeps them, and tests and a changelog fragment pin the fix.",
+  "issues": [
+    3004
+  ],
+  "amends": [
+    "F358"
+  ],
+  "source": "fable-ruling-359-list-sort-key-read.md",
+  "note": "F1 and F2 (`sortReads` reads `list_null_order`, and tables state it at the sort) are withdrawn by F360, which replaces them; F3's DuckDB outcome, F4's tests, F5 and the after-1.0 note stand. No D-number.",
+  "amended_by": [
+    "F360"
+  ]
+}
