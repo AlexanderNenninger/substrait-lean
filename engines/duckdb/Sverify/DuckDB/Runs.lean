@@ -31,13 +31,13 @@ theorem Engine.duckdb_lower_eq (r : Rel) :
 theorem Engine.duckdb_soundRuns :
     (Engine.duckdb {} rfl).SoundRuns
       (Engine.LoweredSide (Engine.duckdb {} rfl) Lowering.duckdb Lowering.duckdbFlags) :=
-  Engine.soundRuns_of_table Engine.duckdb_lower_eq
+  Engine.soundRuns_of_table
     (ProfileTable.honoursNulls_of_honoursNullsB rfl)
     (fun b hb => by
       have h : (Engine.duckdb {} rfl).table.allows "agg.quant" "quantile_interp" [] = ["LINEAR"] := rfl
       rw [h, List.mem_singleton] at hb
       simp [hb])
-    rfl Lowering.duckdb_blindNative _
+    rfl Lowering.duckdb_blindNative _ fun _ _ _ => Engine.duckdb_lower_eq _
 
 /-- **DuckDB's run, on the branch the checker decides** (ruling 343 J1). -/
 theorem Engine.duckdb_sound_join {cat : Catalog} {r : Rel} (d : Bool)
