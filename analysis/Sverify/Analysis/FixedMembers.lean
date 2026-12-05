@@ -267,6 +267,29 @@ theorem Expr.fixedIn_eval {env : List AVal} {f : Nat → Bool} {x y : Row} (hx :
     intro zs ns hs
     simp [Expr.fixedIn] at hs
 
+/-! ## Conditions -/
+
+/-- Does the condition `c` give one value on rows of one view (`Row.view f`),
+where `env` describes the rows? It reads them only up to the class
+(`Expr.canonSafe`), or its member is fixed (`Expr.fixedIn`: a comparison of two
+columns that hold no double, as a join's keys do). -/
+def Expr.readsView (env : List AVal) (f : Nat → Bool) (c : Expr) : Bool :=
+  c.canonSafe || c.fixedIn env f [] []
+
+theorem Row.view_view (f : Nat → Bool) (x : Row) : Row.view f (Row.view f x) = Row.view f x := by
+  apply List.ext_getElem (by simp [Row.view])
+  intro j _ _
+  by_cases hf : f j <;> simp [Row.view, hf, Value.canonV_idem]
+
+/-- A condition that reads its rows through their view has one value on a row and
+on its view. -/
+theorem Expr.eval_view {env : List AVal} {f : Nat → Bool} {c : Expr}
+    (h : c.readsView env f = true) {x : Row} (hx : EnvMem env x) :
+    c.eval (Row.view f x) = c.eval x := by
+  rcases Bool.or_eq_true_iff.mp h with hs | hf
+  · exact Expr.canonSafe_eval (Row.canon_view f x) c hs
+  · exact (Expr.fixedIn_eval hx (Row.view_view f x).symm c [] [] hf (by simp) (by simp)).symm
+
 /-! ## Which columns of a relation have one member -/
 
 /-- A projection's flags: its input's, then one for each expression that is
@@ -284,6 +307,24 @@ the left having `n` columns. -/
 def Rel.crossFlags (n : Nat) (fa fb : Nat → Bool) : Nat → Bool :=
   fun j => if j < n then fa j else fb (j - n)
 
+/-- The flags of the pairs of two inputs' rows, where each input is determined up
+to the class and the condition reads the pairs through their view, `env`
+describing them; the left input has `n` columns (#2785). -/
+def Rel.pairFlags (env : List AVal) (n : Nat) (on : Expr) (oa ob : Option (Nat → Bool)) :
+    Option (Nat → Bool) :=
+  oa.bind fun fa => ob.bind fun fb =>
+    if on.readsView env (Rel.crossFlags n fa fb) then some (Rel.crossFlags n fa fb) else none
+
+theorem Rel.pairFlags_some {env : List AVal} {n : Nat} {on : Expr} {oa ob : Option (Nat → Bool)}
+    {f : Nat → Bool} (h : Rel.pairFlags env n on oa ob = some f) :
+    ∃ fa fb, oa = some fa ∧ ob = some fb ∧ on.readsView env (Rel.crossFlags n fa fb) = true ∧
+      Rel.crossFlags n fa fb = f := by
+  simp only [Rel.pairFlags, Option.bind_eq_some_iff] at h
+  obtain ⟨fa, ha, fb, hb, h⟩ := h
+  split at h
+  · next hc => exact ⟨fa, fb, ha, hb, hc, Option.some.inj h⟩
+  · cases h
+
 /-- The flags of a relation the analysis knows no more of: every column where it
 is determined exactly (`Rel.detPlan`); none where it is determined up to the
 class (`Rel.detClass`); otherwise what its operator gives (`o`). -/
@@ -298,13 +339,13 @@ def Rel.fixedOr (cat : Catalog) (A : String → List AVal) (F : String → List 
 301): `none` where `r` is not determined up to the class; `some f` where every
 allowed result is `Rel.eval`'s up to row order and up to the class on each
 column `j` with `f j` false (`Rel.allowed_view_perm`). A filter whose condition
-reads its input up to the class or is fixed keeps its input's flags, as an
-`ORDER BY` does; a projection appends one flag per expression, where each
+reads its input through its view (`Expr.readsView`) keeps its input's flags, as an
+`ORDER BY` does; a cross product and a join carry their inputs' (`Rel.pairFlags`); a projection appends one flag per expression, where each
 expression is fixed or class-congruent; an `emit` selects flags. -/
 def Rel.fixedCols (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
     (K : TableCond) : Rel → Option (Nat → Bool)
   | .filter r c => Rel.fixedOr cat A F K (.filter r c) ((r.fixedCols cat A F K).bind fun f =>
-      if c.canonSafe || c.fixedIn (r.aeval cat A F .none) f [] [] then some f else none)
+      if c.readsView (r.aeval cat A F .none) f then some f else none)
   | .project r es => Rel.fixedOr cat A F K (.project r es) ((r.fixedCols cat A F K).bind fun f =>
       if es.all (fun e => e.fixedIn (r.aeval cat A F .none) f [] [] || e.classCongr) then
         some (Rel.projectFlags (r.aeval cat A F .none) (r.arity cat) f es)
@@ -312,23 +353,22 @@ def Rel.fixedCols (cat : Catalog) (A : String → List AVal) (F : String → Lis
   | .emit r m => Rel.fixedOr cat A F K (.emit r m)
       ((r.fixedCols cat A F K).map fun f => Rel.emitFlags f m)
   | .orderBy r keys => Rel.fixedOr cat A F K (.orderBy r keys) (r.fixedCols cat A F K)
-  -- A cross product, and an inner join whose condition reads its rows up to the
-  -- class: each input's flags (#2785).
   | .cross a b => Rel.fixedOr cat A F K (.cross a b)
       ((a.fixedCols cat A F K).bind fun fa => (b.fixedCols cat A F K).map fun fb =>
         Rel.crossFlags (a.arity cat) fa fb)
+  -- An inner and a left join whose condition reads the pairs through their view
+  -- (#2785); a padded row's NULLs are their own class.
   | .join a b .inner on => Rel.fixedOr cat A F K (.join a b .inner on)
-      (if on.canonSafe then (a.fixedCols cat A F K).bind fun fa => (b.fixedCols cat A F K).map fun fb =>
-        Rel.crossFlags (a.arity cat) fa fb else none)
-  -- A left join, where the condition reads its rows up to the class: a padded row's
-  -- NULLs are their own class.
+      (Rel.pairFlags ((Rel.cross a b).aeval cat A F .none) (a.arity cat) on
+        (a.fixedCols cat A F K) (b.fixedCols cat A F K))
   | .join a b .left on => Rel.fixedOr cat A F K (.join a b .left on)
-      (if on.canonSafe then (a.fixedCols cat A F K).bind fun fa => (b.fixedCols cat A F K).map fun fb =>
-        Rel.crossFlags (a.arity cat) fa fb else none)
-  -- A semi or anti join keeps the left input's rows: its flags, where the condition
-  -- reads the rows up to the class and the right input is determined up to it.
+      (Rel.pairFlags ((Rel.cross a b).aeval cat A F .none) (a.arity cat) on
+        (a.fixedCols cat A F K) (b.fixedCols cat A F K))
+  -- A semi or anti join keeps the left input's rows, so its flags, where the
+  -- condition reads the pairs through their view.
   | .semi a b anti on => Rel.fixedOr cat A F K (.semi a b anti on)
-      (if on.canonSafe && (b.fixedCols cat A F K).isSome then a.fixedCols cat A F K else none)
+      ((Rel.pairFlags ((Rel.cross a b).aeval cat A F .none) (a.arity cat) on
+        (a.fixedCols cat A F K) (b.fixedCols cat A F K)).bind fun _ => a.fixedCols cat A F K)
   | r => Rel.fixedOr cat A F K r none
 
 /-- Does every column of `r` have one member on every allowed result? -/
@@ -439,20 +479,16 @@ theorem crossRows_map_view {n : Nat} {fa fb : Nat → Bool} {xs : Relation} (ys 
     exact List.map_congr_left fun y _ => by
       simp [Row.view_cross (hx x List.mem_cons_self)]
 
-omit [Boxes.Ambient] in
-/-- A filter whose condition reads its rows only through their view keeps two
-lists equal up to the view. -/
-theorem filter_view_perm {f : Nat → Bool} {p : Row → Bool}
-    (hp : ∀ x y, Row.view f x = Row.view f y → p x = p y) {l l' : Relation}
-    (h : (l.map (Row.view f)).Perm (l'.map (Row.view f))) :
-    ((l.filter p).map (Row.view f)).Perm ((l'.filter p).map (Row.view f)) := by
-  have e : ∀ m : Relation, (m.filter p).map (Row.view f) =
-      m.filterMap fun x => if p x then some (Row.view f x) else none := fun m => by
-    induction m with
-    | nil => rfl
-    | cons x m ih => by_cases hx : p x <;> simp [hx, ih]
-  rw [e, e]
-  exact perm_filterMap_of_perm_map (fun x y hxy => by rw [hp x y hxy, hxy]) h
+/-- A filter whose condition reads its rows through their view commutes with the
+view. -/
+theorem filter_map_view {env : List AVal} {f : Nat → Bool} {on : Expr}
+    (hon : on.readsView env f = true) {l : Relation} (hl : ∀ x ∈ l, EnvMem env x) :
+    (l.filter fun row => (on.eval row).isTrue).map (Row.view f) =
+      (l.map (Row.view f)).filter fun row => (on.eval row).isTrue := by
+  rw [List.filter_map]
+  congr 1
+  exact List.filter_congr fun x hx => by
+    simp only [Function.comp_apply, Expr.eval_view hon (hl x hx)]
 
 omit [Boxes.Ambient] in
 /-- Rows of a list equal up to the view to rows of length `n` have length `n`. -/
@@ -463,14 +499,6 @@ theorem length_of_view_perm {f : Nat → Bool} {n : Nat} {l l' : Relation}
   rw [← Row.length_view f x, ← hxy, Row.length_view, hl' y hy]
 
 omit [Boxes.Ambient] in
-/-- Lists equal up to the view are equal up to the class. -/
-theorem canon_perm_of_view_perm {f : Nat → Bool} {l l' : Relation}
-    (h : (l.map (Row.view f)).Perm (l'.map (Row.view f))) :
-    (l.map Row.canon).Perm (l'.map Row.canon) := by
-  have := h.map Row.canon
-  simpa [List.map_map, Function.comp_def, Row.canon_view] using this
-
-omit [Boxes.Ambient] in
 /-- A row of NULLs is its own view. -/
 theorem Row.view_nulls (f : Nat → Bool) (k : Nat) :
     Row.view f (List.replicate k Value.null) = List.replicate k Value.null := by
@@ -478,25 +506,19 @@ theorem Row.view_nulls (f : Nat → Bool) (k : Nat) :
   intro j _ _
   by_cases hf : f j <;> simp [Row.view, hf, Value.canonV]
 
-/-- The views of a left join of one row: the left join of the views, where the
-condition reads its rows up to the class (`Row.view_cross`). -/
-theorem leftJoinRow_map_view {on : Expr} (hs : on.canonSafe = true) {n k : Nat}
-    {fa fb : Nat → Bool} (ys : Relation) {x : Row} (hx : x.length = n) :
+/-- The views of a left join of one row: the left join of the views
+(`filter_map_view`, `Row.view_cross`). -/
+theorem leftJoinRow_map_view {env : List AVal} {on : Expr} {n k : Nat} {fa fb : Nat → Bool}
+    (hon : on.readsView env (Rel.crossFlags n fa fb) = true) {ys : Relation} {x : Row}
+    (hx : x.length = n) (hl : ∀ y ∈ ys, EnvMem env (x ++ y)) :
     (leftJoinRow on k ys x).map (Row.view (Rel.crossFlags n fa fb)) =
       leftJoinRow on k (ys.map (Row.view fb)) (Row.view fa x) := by
-  have hp : ∀ y : Row, (on.eval (x ++ y)).isTrue = (on.eval (Row.view fa x ++ Row.view fb y)).isTrue :=
-    fun y => by
-      rw [Expr.canonSafe_eval (y := Row.view fa x ++ Row.view fb y) (by
-        rw [Row.canon_append, Row.canon_append, Row.canon_view, Row.canon_view]) on hs]
   have hms : ((ys.map (x ++ ·)).filter fun row => (on.eval row).isTrue).map
         (Row.view (Rel.crossFlags n fa fb)) =
       ((ys.map (Row.view fb)).map (Row.view fa x ++ ·)).filter fun row => (on.eval row).isTrue := by
-    induction ys with
-    | nil => rfl
-    | cons y ys ih =>
-      simp only [List.map_cons, List.filter_cons] at ih ⊢
-      rw [← hp y]
-      split <;> simp [ih, Row.view_cross hx]
+    rw [filter_map_view hon fun r hr => by
+      obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hr; exact hl y hy]
+    simp only [List.map_map, Function.comp_def, Row.view_cross hx]
   have he : ((ys.map (x ++ ·)).filter fun row => (on.eval row).isTrue).isEmpty =
       (((ys.map (Row.view fb)).map (Row.view fa x ++ ·)).filter
         fun row => (on.eval row).isTrue).isEmpty := by
@@ -509,35 +531,55 @@ theorem leftJoinRow_map_view {on : Expr} (hs : on.canonSafe = true) {n k : Nat}
   · exact hms
 
 /-- The views of a left join: the left join of the views (`leftJoinRow_map_view`). -/
-theorem leftJoin_map_view {on : Expr} (hs : on.canonSafe = true) {n k : Nat}
-    {fa fb : Nat → Bool} (ys : Relation) {xs : Relation} (hx : ∀ x ∈ xs, x.length = n) :
+theorem leftJoin_map_view {env : List AVal} {on : Expr} {n k : Nat} {fa fb : Nat → Bool}
+    (hon : on.readsView env (Rel.crossFlags n fa fb) = true) {ys xs : Relation}
+    (hx : ∀ x ∈ xs, x.length = n) (hl : ∀ row ∈ crossRows xs ys, EnvMem env row) :
     (xs.flatMap fun x => leftJoinRow on k ys x).map (Row.view (Rel.crossFlags n fa fb)) =
       (xs.map (Row.view fa)).flatMap (leftJoinRow on k (ys.map (Row.view fb))) := by
   induction xs with
   | nil => rfl
   | cons x xs ih =>
     simp only [List.flatMap_cons, List.map_append, List.map_cons]
-    rw [leftJoinRow_map_view hs ys (hx x List.mem_cons_self),
-      ih fun x' h => hx x' (List.mem_cons_of_mem _ h)]
+    rw [leftJoinRow_map_view hon (hx x List.mem_cons_self) fun y hy =>
+        hl _ (mem_crossRows.mpr ⟨x, List.mem_cons_self, y, hy, rfl⟩),
+      ih (fun x' h => hx x' (List.mem_cons_of_mem _ h)) fun row h => by
+        obtain ⟨x', hx', y, hy, rfl⟩ := mem_crossRows.mp h
+        exact hl _ (mem_crossRows.mpr ⟨x', List.mem_cons_of_mem _ hx', y, hy, rfl⟩)]
 
-omit [Boxes.Ambient] in
-theorem Row.canon_canon (x : Row) : x.canon.canon = x.canon := by
-  simp only [Row.canon, List.map_map, Function.comp_def, Value.canonV_idem]
+/-- A condition that reads the pairs through their view finds a match for a row in
+`ys` exactly where it finds one for the row's view among their views. -/
+theorem hasMatch_view {env : List AVal} {on : Expr} {n : Nat} {fa fb : Nat → Bool}
+    (hon : on.readsView env (Rel.crossFlags n fa fb) = true) {ys : Relation} {x : Row}
+    (hx : x.length = n) (hl : ∀ y ∈ ys, EnvMem env (x ++ y)) :
+    hasMatch on ys x = hasMatch on (ys.map (Row.view fb)) (Row.view fa x) := by
+  have h : ∀ y ∈ ys, on.eval (Row.view fa x ++ Row.view fb y) = on.eval (x ++ y) := fun y hy => by
+    rw [← Row.view_cross hx, Expr.eval_view hon (hl y hy)]
+  simp only [hasMatch, List.any_map, Function.comp_def, Bool.eq_iff_iff, List.any_eq_true]
+  exact ⟨fun ⟨y, hy, e⟩ => ⟨y, hy, by rw [h y hy]; exact e⟩,
+    fun ⟨y, hy, e⟩ => ⟨y, hy, by rw [h y hy] at e; exact e⟩⟩
 
-/-- A condition that reads its rows up to the class finds a match in lists equal up
-to the class alike, for rows equal up to the class. -/
-theorem hasMatch_of_canon {on : Expr} (hs : on.canonSafe = true) {ys ys' : Relation}
-    (hy : (ys.map Row.canon).Perm (ys'.map Row.canon)) {x x' : Row} (hx : x.canon = x'.canon) :
-    hasMatch on ys x = hasMatch on ys' x' := by
-  have key : ∀ (zs : Relation) (z : Row), hasMatch on zs z =
-      (zs.map Row.canon).any fun c => (on.eval (z.canon ++ c)).isTrue := fun zs z => by
-    simp only [hasMatch, List.any_map, Function.comp_def]
-    congr 1
-    funext w
-    rw [Expr.canonSafe_eval (y := z.canon ++ w.canon) (by
-      rw [Row.canon_append, Row.canon_append, Row.canon_canon, Row.canon_canon]) on hs]
-  rw [key, key, hx, Bool.eq_iff_iff, List.any_eq_true, List.any_eq_true]
-  exact ⟨fun ⟨c, hc, e⟩ => ⟨c, hy.mem_iff.mp hc, e⟩, fun ⟨c, hc, e⟩ => ⟨c, hy.mem_iff.mpr hc, e⟩⟩
+/-- The environment of a cross product describes the pairs of two lists that equal
+its inputs' results up to their views. -/
+theorem envMem_crossRows_of_view {cat : Catalog} (hcat : cat.WF) {A : String → List AVal}
+    {F : String → List Fact}
+    (hA : ∀ t, ∀ row ∈ (cat t).rows, EnvMem (A t) row)
+    (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {a b : Rel} (ha : a.WF cat)
+    (hb : b.WF cat) {fa fb : Nat → Bool} {xs ys : Relation}
+    (hx : (xs.map (Row.view fa)).Perm ((a.eval cat).map (Row.view fa)))
+    (hy : (ys.map (Row.view fb)).Perm ((b.eval cat).map (Row.view fb))) :
+    ∀ row ∈ crossRows xs ys, EnvMem ((Rel.cross a b).aeval cat A F .none) row := by
+  intro row hrow
+  have hle : ∀ e ∈ a.eval cat, e.length = a.arity cat := Rel.eval_arity hcat ha
+  have hp : ((crossRows xs ys).map (Row.view (Rel.crossFlags (a.arity cat) fa fb))).Perm
+      ((crossRows (a.eval cat) (b.eval cat)).map
+        (Row.view (Rel.crossFlags (a.arity cat) fa fb))) := by
+    rw [crossRows_map_view ys (length_of_view_perm hx hle), crossRows_map_view _ hle]
+    exact crossRows_perm hx hy
+  obtain ⟨row', hr', he⟩ := List.mem_map.mp (hp.subset (List.mem_map_of_mem
+    (f := Row.view (Rel.crossFlags (a.arity cat) fa fb)) hrow))
+  exact EnvMem.of_canon (Rel.aeval_sound (sz := false) (r := .cross a b) hcat hA hF
+    (WindowKeys.none_soundAll cat) ⟨ha, hb⟩ (fun h => by cases h) row' hr')
+    (Row.canon_of_view he).symm
 
 /-- The flags `Rel.fixedOr` gives: every column where `r` is determined exactly,
 none where it is determined up to the class, or its operator's. -/
@@ -603,11 +645,8 @@ theorem Rel.allowed_view_perm {cat : Catalog} (hcat : cat.WF) {A : String → Li
         (fun x y hx _ hxy => ?_)
         (fun y hy => Rel.aeval_sound (sz := false) hcat hA hF (WindowKeys.none_soundAll cat)
           hwf.1 (fun h => by cases h) y hy) ih
-      have hce : c.eval x = c.eval y := by
-        rcases Bool.or_eq_true_iff.mp hcond with hcs | hcf
-        · exact Expr.canonSafe_eval (Row.canon_of_view hxy) c hcs
-        · exact Expr.fixedIn_eval hx hxy c [] [] hcf (by simp) (by simp)
-      rw [hce, hxy]
+      have hy : EnvMem env y := EnvMem.of_canon hx (Row.canon_of_view hxy).symm
+      rw [← Expr.eval_view hcond hx, ← Expr.eval_view hcond hy, hxy]
     · cases hs
   | .project r es, f, hwf, h => by
     simp only [Rel.fixedCols] at h
@@ -671,52 +710,67 @@ theorem Rel.allowed_view_perm {cat : Catalog} (hcat : cat.WF) {A : String → Li
     simp only [Rel.fixedCols] at h
     refine Rel.view_perm_of_fixedOr hcat hA hF hK hwf h fun hs => ?_
     rintro _ ⟨x, y, hx, hy, hp⟩
-    split at hs
-    · next hon =>
-      simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hs
-      obtain ⟨fa, ha, fb, hb, rfl⟩ := hs
-      have iha := Rel.allowed_view_perm hcat hA hF hK hwf.1 ha hx
-      have ihb := Rel.allowed_view_perm hcat hA hF hK hwf.2.1 hb hy
-      have hle : ∀ e ∈ a.eval cat, e.length = a.arity cat := Rel.eval_arity hcat hwf.1
-      simp only [Rel.eval]
-      refine (hp.map _).trans (filter_view_perm (fun r s hrs => by
-        rw [Expr.canonSafe_eval (Row.canon_of_view hrs) on hon]) ?_)
-      rw [crossRows_map_view y (length_of_view_perm iha hle), crossRows_map_view _ hle]
-      exact crossRows_perm iha ihb
-    · cases hs
+    obtain ⟨fa, fb, ha, hb, hon, rfl⟩ := Rel.pairFlags_some hs
+    have iha := Rel.allowed_view_perm hcat hA hF hK hwf.1 ha hx
+    have ihb := Rel.allowed_view_perm hcat hA hF hK hwf.2.1 hb hy
+    have hle : ∀ e ∈ a.eval cat, e.length = a.arity cat := Rel.eval_arity hcat hwf.1
+    have hm := envMem_crossRows_of_view hcat hA hF hwf.1 hwf.2.1 iha ihb
+    have hm' := envMem_crossRows_of_view hcat hA hF hwf.1 hwf.2.1
+      (.refl ((a.eval cat).map (Row.view fa))) (.refl ((b.eval cat).map (Row.view fb)))
+    simp only [Rel.eval]
+    refine (hp.map _).trans ?_
+    rw [filter_map_view hon hm, filter_map_view hon hm']
+    refine List.Perm.filter _ ?_
+    rw [crossRows_map_view y (length_of_view_perm iha hle), crossRows_map_view _ hle]
+    exact crossRows_perm iha ihb
   | .join a b .left on, f, hwf, h => by
     simp only [Rel.fixedCols] at h
     refine Rel.view_perm_of_fixedOr hcat hA hF hK hwf h fun hs => ?_
     rintro _ ⟨x, y, hx, hy, hp⟩
-    split at hs
-    · next hon =>
-      simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hs
-      obtain ⟨fa, ha, fb, hb, rfl⟩ := hs
-      have iha := Rel.allowed_view_perm hcat hA hF hK hwf.1 ha hx
-      have ihb := Rel.allowed_view_perm hcat hA hF hK hwf.2.1 hb hy
-      have hle : ∀ e ∈ a.eval cat, e.length = a.arity cat := Rel.eval_arity hcat hwf.1
-      have hlx := length_of_view_perm iha hle
-      simp only [Rel.eval]
-      refine (hp.map _).trans ?_
-      rw [leftJoin_map_view hon y hlx, leftJoin_map_view hon (b.eval cat) hle]
-      exact (flatMap_perm_congr fun z _ => leftJoinRow_perm z ihb).trans (iha.flatMap_right _)
-    · cases hs
+    obtain ⟨fa, fb, ha, hb, hon, rfl⟩ := Rel.pairFlags_some hs
+    have iha := Rel.allowed_view_perm hcat hA hF hK hwf.1 ha hx
+    have ihb := Rel.allowed_view_perm hcat hA hF hK hwf.2.1 hb hy
+    have hle : ∀ e ∈ a.eval cat, e.length = a.arity cat := Rel.eval_arity hcat hwf.1
+    have hlx := length_of_view_perm iha hle
+    have hm := envMem_crossRows_of_view hcat hA hF hwf.1 hwf.2.1 iha ihb
+    have hm' := envMem_crossRows_of_view hcat hA hF hwf.1 hwf.2.1
+      (.refl ((a.eval cat).map (Row.view fa))) (.refl ((b.eval cat).map (Row.view fb)))
+    simp only [Rel.eval]
+    refine (hp.map _).trans ?_
+    rw [leftJoin_map_view hon hlx hm, leftJoin_map_view hon hle hm']
+    exact (flatMap_perm_congr fun z _ => leftJoinRow_perm z ihb).trans (iha.flatMap_right _)
   | .semi a b anti on, f, hwf, h => by
     simp only [Rel.fixedCols] at h
     refine Rel.view_perm_of_fixedOr hcat hA hF hK hwf h fun hs => ?_
     rintro _ ⟨x, y, hx, hy, hp⟩
-    split at hs
-    · next hc =>
-      simp only [Bool.and_eq_true, Option.isSome_iff_exists] at hc
-      obtain ⟨hon, fb, hb⟩ := hc
-      have iha := Rel.allowed_view_perm hcat hA hF hK hwf.1 hs hx
-      have hyc := canon_perm_of_view_perm (Rel.allowed_view_perm hcat hA hF hK hwf.2.1 hb hy)
-      simp only [Rel.eval]
-      refine (hp.map _).trans ?_
-      rw [List.filter_congr fun z _ => by rw [hasMatch_of_canon hon hyc rfl]]
-      exact filter_view_perm (fun r s hrs => by
-        rw [hasMatch_of_canon hon (.refl _) (Row.canon_of_view hrs)]) iha
-    · cases hs
+    obtain ⟨g, hg, hs⟩ := Option.bind_eq_some_iff.mp hs
+    obtain ⟨fa, fb, ha, hb, hon, -⟩ := Rel.pairFlags_some hg
+    have hf : fa = f := Option.some.inj (ha.symm.trans hs)
+    subst hf
+    have iha := Rel.allowed_view_perm hcat hA hF hK hwf.1 ha hx
+    have ihb := Rel.allowed_view_perm hcat hA hF hK hwf.2.1 hb hy
+    have hle : ∀ e ∈ a.eval cat, e.length = a.arity cat := Rel.eval_arity hcat hwf.1
+    -- Whether a left row is kept, read off its view.
+    have side : ∀ (xs ys : Relation),
+        (xs.map (Row.view fa)).Perm ((a.eval cat).map (Row.view fa)) →
+        (ys.map (Row.view fb)).Perm ((b.eval cat).map (Row.view fb)) →
+        (xs.filter fun z => hasMatch on ys z != anti).map (Row.view fa) =
+          (xs.map (Row.view fa)).filter fun v =>
+            hasMatch on ((b.eval cat).map (Row.view fb)) v != anti := fun xs ys hxs hys => by
+      have hm := envMem_crossRows_of_view hcat hA hF hwf.1 hwf.2.1 hxs hys
+      rw [List.filter_map]
+      congr 1
+      refine List.filter_congr fun z hz => ?_
+      have he : hasMatch on ys z =
+          hasMatch on ((b.eval cat).map (Row.view fb)) (Row.view fa z) := by
+        rw [hasMatch_view hon (length_of_view_perm hxs hle z hz) fun w hw =>
+          hm _ (mem_crossRows.mpr ⟨z, hz, w, hw, rfl⟩), Bool.eq_iff_iff]
+        simp only [hasMatch, List.any_eq_true, hys.mem_iff]
+      simp only [Function.comp_apply, he]
+    simp only [Rel.eval]
+    refine (hp.map _).trans ?_
+    rw [side x y iha ihb, side _ _ (.refl _) (.refl _)]
+    exact iha.filter _
   | .read _, _, hwf, h | .values _ _, _, hwf, h
   | .fetch _ _ _, _, hwf, h | .unionAll _ _, _, hwf, h
   | .window _ _ _ _, _, hwf, h | .distinct _, _, hwf, h
@@ -767,7 +821,8 @@ theorem Rel.fixedCols_congr {c cat : Catalog} (h : ∀ t, (c t).arity = (cat t).
       Rel.fixedCols_congr h A F K r]
   | .cross a b | .join a b .inner _ | .join a b .left _ | .semi a b _ _ => by
     simp only [Rel.fixedCols, Rel.fixedOr, Rel.detPlan_congr h, Rel.detClass_congr h,
-      Rel.fixedCols_congr h A F K a, Rel.fixedCols_congr h A F K b, Rel.arity_congr h a]
+      Rel.fixedCols_congr h A F K a, Rel.fixedCols_congr h A F K b, Rel.arity_congr h a,
+      (Rel.aeval_congr h A F .none false (.cross a b)).1]
   | .read _ | .values _ _ | .fetch _ _ _ | .unionAll _ _
   | .window _ _ _ _ | .distinct _ | .aggregate _ _ _ | .unnest _ _ => by
     simp only [Rel.fixedCols, Rel.fixedOr, Rel.detPlan_congr h, Rel.detClass_congr h]
