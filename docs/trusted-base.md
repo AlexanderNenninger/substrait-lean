@@ -325,8 +325,9 @@ Sverify's words claim no more than these theorems give
   greatest, so their writers refuse a sort key that holds a list, in an
   `ORDER BY`, a window's order or an ordered aggregate
   ([#3004](https://github.com/AlexanderNenninger/substrait-lean/issues/3004)).
-  Under `semantics="polars"` or `"spark"`, where nothing runs, the checker
-  proves nothing of such a plan (`Epsilon.listSortKey`).
+  Under `semantics="polars"`, `"spark"` or `"substrait"`, whose order of lists
+  is not the reference's, the checker proves nothing of such a plan
+  (`Epsilon.listSortKey`).
 
 - The size hypothesis. Every string has fewer than 2³² characters
   (`Text.sizeCap`, as DuckDB's strings hold fewer than 2³² bytes), every

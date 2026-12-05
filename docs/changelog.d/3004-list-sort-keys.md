@@ -7,5 +7,5 @@ engines order a NULL element lowest
 ([Polars](../engines/polars/facts/polars-list-order-2.json),
 [Spark](../engines/spark/facts/spark-list-order.json)), the reference greatest.
 This covers `ORDER BY`, a window's order and an ordered `first`, `last` or
-`array_agg`. Their writers now refuse such a key, and under `semantics="polars"`
-or `"spark"` the report no longer calls the plan proved. DuckDB runs it as before.
+`array_agg`. Their writers now refuse such a key, and under `semantics="polars"`,
+`"spark"` or `"substrait"` the report no longer calls the plan proved. DuckDB runs it as before.

@@ -90,3 +90,10 @@ def test_the_engines_semantics_does_not_prove_it(engine: str) -> None:
     assert listed is not None and not listed.proved and "list_null_order" in listed.open
     scalar = sv.verify(T.order_by(T.x).limit(1), semantics=engine, counterexamples=0).meaning
     assert scalar is not None and "list_null_order" not in scalar.open
+
+
+def test_substrait_does_not_prove_it() -> None:
+    """Substrait leaves the order of lists open, and nothing reads it at a sort."""
+    report = sv.verify(QUERIES["limit"], semantics="substrait", counterexamples=0)
+    assert report.verdict == sv.Verdict.UNPROVED
+    assert any(f["option"] == "list_null_order" for f in report._transfer or ())
