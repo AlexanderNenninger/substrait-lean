@@ -64,7 +64,7 @@ def native(df: pl.DataFrame, *exprs: pl.Expr) -> list[tuple]:
 @needs_repo
 def test_every_shim_and_guard_is_a_function_with_a_fact():
     options = (ROOT / "core" / "Sverify" / "Core" / "Options.lean").read_text()
-    areas = (ROOT / "characterization" / "areas.json").read_text()
+    areas = (ROOT / "engines" / "areas.json").read_text()
     for s in shims.SHIMS:
         assert callable(getattr(shims, s.name)), s.name
         assert (ROOT / "engines/polars/facts" / f"{s.fact}.json").exists(), s.fact
@@ -224,6 +224,36 @@ def test_only_shimmed_measures_get_a_count(sql, counts):
     con.create("r", INTS, rows)
     plan = written_plan(substrait_json(con, sql, "portable"))
     assert _measure_counts(json.loads(engine_plan(plan, "polars"))) == counts
+
+
+PICKS = ibis.table({"k": "int64", "x": "string", "o": "int64"}, name="t")
+#: Group 1: NULLs before and after the first value in `o`'s order; 2: only NULLs.
+PICK_ROWS = [(1, None, 1), (1, "b", 2), (1, None, 3), (1, "c", 4), (1, None, 5),
+             (2, None, 1), (2, None, 2), (3, "p", 1)]  # fmt: skip
+
+
+def test_first_and_last_skip_nulls_through_the_plan():
+    """Polars's `first` and `last` keep a NULL (polars-first-last), so the
+    checker writes each again with `AND NOT v IS NULL` in its filter
+    (`AggShimKind.nulls`, D78), and Polars gives the reference's rows."""
+    from sverify.engine import plan_json, put_table
+
+    con = connect()
+    cols = {c: [r[i] for r in PICK_ROWS] for i, c in enumerate("kxo")}
+    put_table(con, "t", pa.table(cols))
+    expr = PICKS.group_by("k").aggregate(
+        f=PICKS.x.first(order_by=PICKS.o), l=PICKS.x.last(order_by=PICKS.o)
+    )
+    plan = written_plan(plan_json(con, expr))
+    lean = lean_rows(json.dumps(inline_tables(json.loads(plan), {"t": PICK_ROWS})))
+    got = rows_of(polars_engine.run(plan, {"t": con._arrow["t"]}))
+    assert sorted(got) == sorted(lean)
+    assert dict((r[0], r[1:]) for r in got)[2] == (None, None)
+    # Each measure and its helper without NULLs: 2 + 2.
+    assert _measure_counts(json.loads(engine_plan(plan, "polars"))) == [4]
+    # DuckDB's table keeps the NULL too, so its plan carries the shim as well;
+    # DuckDB's writer reads that plan once #2902 lands.
+    assert _measure_counts(json.loads(engine_plan(plan, "duckdb"))) == [4]
 
 
 def test_a_window_sum_over_an_empty_frame_is_null_and_proved():

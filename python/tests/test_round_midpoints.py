@@ -19,7 +19,7 @@ from sverify.engine import written_plan
 from sverify.errors import UnsupportedError
 from sverify.ibis_substrait import to_substrait_json
 from sverify.sql.core._base import to_sql
-from sverify.sql.lowering import ROUND_MIDPOINT_DIGITS
+from sverify.sql.lowering import rendered
 from sverify.testing import inline_tables, lean_values
 
 T = ibis.table({"x": "float64"}, name="t")
@@ -44,8 +44,8 @@ def test_the_writer_writes_duckdbs_own_call_elsewhere(d):
     assert NATIVE.search(_written(d)), d
 
 
-def test_the_digit_range_is_the_facts():
-    assert list(ROUND_MIDPOINT_DIGITS) == list(range(1, 23))
+def test_the_digits_are_the_renderings():
+    assert rendered("duckdb", "UnFn.froundTo") == range(1, 23)
 
 
 # NaN and `±∞` stay; a product that overflows keeps the input.
@@ -87,3 +87,21 @@ def test_duckdbs_semantics_keeps_other_digits(d):
 
 def test_portable_keeps_every_digit():
     sv.verify(T.select(r=T.x.round(2)))
+
+
+def test_a_checker_without_renderings_is_refused(monkeypatch):
+    """`rendered` fails closed: an export with no renderings (an older checker)
+    raises, so the writer never writes DuckDB's own call at 1 to 22 digits and
+    `semantics="duckdb"` never stops refusing them."""
+    from sverify.sql import lowering
+
+    rendered.cache_clear()
+    monkeypatch.setattr(lowering, "_export", lambda: {"on": []})
+    try:
+        with pytest.raises(RuntimeError, match="duckdb_renderings"):
+            rendered("duckdb", "UnFn.froundTo")
+        monkeypatch.setattr(lowering, "_export", lambda: {"duckdb_renderings": []})
+        rendered.cache_clear()
+        assert rendered("duckdb", "UnFn.froundTo") is None
+    finally:
+        rendered.cache_clear()

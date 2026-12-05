@@ -67,6 +67,19 @@ theorem AggFn.allowedP_target_of {u vt : ProfileTable} {os : List String} (hos :
         exact .inl ⟨o, ⟨ho, optionApplies_of_scope hs⟩, rfl⟩
       exact absurd (hos.2.2 _ _ _ hr hos' o ho hi _ (ProfileTable.LeAt.mem (hle _ hp hoo) hi hb)) hnb
 
+/-- A table within `vt` at a measure's reads off `os` gives it no `MeasureExtra`:
+`agg_nulls` is never in `os`, and `vt` adds no aggregate a behaviour. -/
+theorem MeasureExtra.false_of_target {u vt : ProfileTable} {os : List String}
+    (hos : Unreached vt os) {m : Measure} (hle : ∀ p ∈ m.reads, p.2.1 ∉ os → u.LeAt vt p)
+    {rows : Relation} {I : Impl} : ¬MeasureExtra u m rows I := by
+  rintro ⟨r, hr, gos, hgos, ho, ⟨b, hb, hn⟩, -⟩
+  have hm : (r.group, "agg_nulls", ([] : List String)) ∈ m.reads :=
+    List.mem_append_right _ (List.mem_append_left _
+      (List.mem_append_left _ (MeasureExtra.mem_ctorReads hr hgos ho)))
+  have hi : "agg_nulls" ∉ aggInterpreted := by simp [aggInterpreted]
+  exact hn (hos.2.2 _ _ _ hr hgos _ ho hi _
+    ((hle _ hm fun h => (hos.1 _ h).2.2.2.2 rfl).mem hi hb))
+
 /-- A measure with Lean's functions whose inputs are in no unreached scope. -/
 theorem Measure.allowedP_lean_target_of {u vt : ProfileTable} {os : List String} (hos : Unreached vt os)
     {m : Measure} (hle : ∀ p ∈ m.reads, p.2.1 ∉ os → u.LeAt vt p)
@@ -79,9 +92,9 @@ theorem Measure.allowedP_lean_target_of {u vt : ProfileTable} {os : List String}
   · exact List.mem_append_right _ (List.mem_append_right _
       (by simp only [Measure.sortReads, hso, ↓reduceIte]; exact hp))
   · exact sortReads_not_scoped hos.1 p hp
-  · exact AggFn.allowedP_target_of hos
+  · exact .inl (AggFn.allowedP_target_of hos
       (fun p hp => hle p (List.mem_append_right _ (List.mem_append_left _ hp)))
-      (hgrp s hs) ha
+      (hgrp s hs) (ha.resolve_right (MeasureExtra.false_of_target hos hle)))
 
 theorem Measure.allowedP_target_of {u vt : ProfileTable} {os : List String} (hos : Unreached vt os)
     {I : Impl} (hI : I.LeanOff (InScope os)) {m : Measure}
@@ -90,8 +103,9 @@ theorem Measure.allowedP_target_of {u vt : ProfileTable} {os : List String} (hos
     (hgrp : ∀ s : Relation, s.Perm rows → ¬InScope os (.agg m.fn) (m.inputs s) m.sumDigits)
     {v : Value} (h : m.AllowedP u I rows v) : m.AllowedP vt Impl.lean rows v := by
   obtain ⟨s, hs, hsort, ha⟩ := h
+  have ha := ha.resolve_right (MeasureExtra.false_of_target hos hle)
   rw [Measure.inputs_eq_of_noHits hI fun row hr e he => hrow row (hs.mem_iff.mp hr) e he] at ha
-  exact Measure.allowedP_lean_target_of hos hle hgrp ⟨s, hs, hsort, ha⟩
+  exact Measure.allowedP_lean_target_of hos hle hgrp ⟨s, hs, hsort, .inl ha⟩
 
 theorem WinFn.allowedP_target_of {u vt : ProfileTable} {os : List String} (hos : Unreached vt os)
     {f : WinFn} (hle : ∀ p ∈ f.reads, p.2.1 ∉ os → u.LeAt vt p)
@@ -112,7 +126,7 @@ theorem WinFn.allowedP_target_of {u vt : ProfileTable} {os : List String} (hos :
       · have hp : ("win.agg", "window_sum_algo", ([] : List String)) ∈ (WinFn.agg m sort fr).reads := by
           simp only [WinFn.reads, List.mem_append]
           exact .inr (by simp only [hf, ↓reduceIte]; exact List.mem_singleton_self _)
-        exact .inr ⟨hf, ProfileTable.LeAt.mem (hle _ hp fun h => (hos.1 _ h).2.2.2 rfl)
+        exact .inr ⟨hf, ProfileTable.LeAt.mem (hle _ hp fun h => (hos.1 _ h).2.2.2.1 rfl)
           (by simp [aggInterpreted]) hb⟩
     · rename_i ho
       simp only [ho]

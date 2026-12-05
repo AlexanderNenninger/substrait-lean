@@ -58,7 +58,7 @@ DuckDB is the first engine characterized this way:
 [`engines/duckdb/facts/`](../engines/duckdb/facts/)
 judges DuckDB's own sqllogictests and the fuzzer's findings against
 Substrait's definitions and options, and takes neither ISO SQL nor DuckDB as the standard
-([how facts are judged](../characterization/README.md)). Polars and Spark
+([how facts are judged](../engines/README.md)). Polars and Spark
 followed, each with its profile and shims in Lean
 ([Polars as a profile](#polars-as-a-profile),
 [Spark as a profile](#spark-as-a-profile)). That a profile
@@ -179,7 +179,7 @@ Lean's reference profile, and DuckDB is the default oracle.
   `"portable"`: `/` of integers divides as doubles, `%` of doubles is C's
   `fmod`, `log` is base 10, and with DuckDB's semantics `±∞`, NaN where
   DuckDB gives them. It is trusted, like a profile, and tested against the
-  engine (oracle A). `generate_lift` (`engines/duckdb/Sverify/DuckDB/LiftSearch.lean`)
+  engine (the DuckDB replay). `generate_lift` (`engines/duckdb/Sverify/DuckDB/LiftSearch.lean`)
   searches Substrait calls (a function, its arguments as they are or cast,
   every assignment of the options the parser accepts) and calls under one or
   two guards with constants, reads each with the parser itself, tests it on
@@ -352,7 +352,17 @@ one of two kinds:
   `nan_creation`); `no double`, where no double occurs, so `zero_sign`,
   `nan_order` and `nan_equality` never apply; and `non-empty`, where each
   aggregate's groups are grouped rows with a NOT NULL argument and no
-  `FILTER`, so `empty_group_aggregates` never applies.
+  `FILTER`, so `empty_group_aggregates` never applies; and `no list`, where
+  no list or struct occurs, so `list_null_order` never applies.
+
+Where the portable verdict is PROVED_WITH_CHECKS because of assumed issues
+alone (a `SUM` that may leave 64 bits, an overflow to `±∞`), which the job
+checks on the data before it uses the result, a plan without choices
+(`Rel.detPlan`) also leaves the issue options unreached on data that passes
+those checks. The basis reads `unreached: issue (assumed, checked on the
+data)`, and `Meaning.with_checks` says the verdict under the profile is
+PROVED_WITH_CHECKS too (`contract_sound_profile_assumed`,
+[ProfileReportAssumed.lean](../engines/Sverify/Engines/ProfileReportAssumed.lean)).
 
 `Rel.allowed_of_basis` and `contract_sound_profile`
 ([ProfileReportCases.lean](../engines/Sverify/Engines/ProfileReportCases.lean))
@@ -471,7 +481,7 @@ report, labelled `"reference"`, with the verdict under Spark's profile as
 (`pow_one_inf`, [D40](decisions.md#d40-power1--is-cs-pow)) and `floor` and `ceil` of NaN are `0` (`float_to_int`);
 the lowering refuses double `power` and passes NaN through `floor` and `ceil`
 (`Lowering.spark_refuses`, `Spark.ffloorEntry`). `atan2` reads `-0.0` as
-`0.0` (`zero_sign`), and the lowering refuses double `atan2`. Once the checker reports under the profile, a plan proved
+`0.0`, so `atan2(-0.0, 1)` is `+0.0` (`round_zero_sign`), and the lowering refuses double `atan2`. Once the checker reports under the profile, a plan proved
 under it runs on Spark by `native`, and on DuckDB by `transfer` where
 DuckDB's choices are within Spark's at every option the proof depends on.
 What is proved
@@ -495,7 +505,7 @@ What is proved
   `date_add` arm, within the table through the uncharacterized `date_range`
   option.
 - `Spark.decimal_negate_sub`: Spark's `-x` and `abs` round a decimal past 34
-  significant digits ([SP-1](../upstream/bugs/SP-1.json)); the writer
+  significant digits ([SP-1](upstream/bugs/SP-1.json)); the writer
   negates as `0 - x` there, exact where its type keeps the scale (up to 37
   digits, or 38 at scale 6 or less), and refuses a `DECIMAL(38, s)` with
   `s > 6`.
@@ -544,7 +554,7 @@ writes its entry with `engine_entry%` from that theorem, and checks it with
 name exists and its rows are well-formed, within the core, consistent,
 evidenced and tracked. It then builds a checker of its own,
 `Substrait.Checker.checkerMain (builtinEntries ++ [its entry])`, a superset of
-`substrait-check`. [`SubstraitCheckExamples/DummyEngine.lean`](../SubstraitCheckExamples/DummyEngine.lean)
+`substrait-check`. [`SubstraitCheckExamples/DummyEngine.lean`](templates/engine/SubstraitCheckExamples/DummyEngine.lean)
 is the file such a package copies.
 
 Its Python side registers a `sverify.profiles.ProfilePlugin` under the

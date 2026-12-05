@@ -10,7 +10,7 @@ and merges.
 The maintainer decides what sverify is for and signs every decision that
 changes the reference semantics. Each is an entry of the
 [decision log](decisions.md), with its date and its reasoning. The
-maintainer also files each [upstream report](../upstream/README.md) and
+maintainer also files each [upstream report](upstream/README.md) and
 merges the pull requests.
 
 Claude Code sessions write the Lean definitions and proofs, the Python,
@@ -39,7 +39,7 @@ check.
 - The goldens. The checker's answers to contract requests and the plans it
   writes are pinned in [`tests/`](../tests), and CI runs them on every pull
   request that can change them.
-- The upstream ledger. Each entry in [upstream/](../upstream/REPORT.md)
+- The upstream ledger. Each entry in [upstream/](upstream/REPORT.md)
   names the version it reproduces on and carries the repro.
 
 ## Where a person's judgement enters

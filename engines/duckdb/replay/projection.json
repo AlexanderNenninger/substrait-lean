@@ -4,7 +4,7 @@
   "license": "test/sql \u00a9 Stichting DuckDB Foundation, MIT (LICENSE-duckdb)",
   "area": "projection",
   "summary": {"agree": 106, "disagree": 0, "refused": 91, "skipped": 56},
-  "agree_oracle_a_only": 6,
+  "agree_eval_only": 6,
   "disagree_sides": {},
   "skipped_files": {},
   "refreshed": {"projection/select_star_similar_to_full_match.test": "2.0.1"},

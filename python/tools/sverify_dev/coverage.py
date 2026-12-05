@@ -33,7 +33,7 @@ case label:
 * `APPROXIMATE`: doubles each engine computes with its own algorithm
   (`VARIANCE`, `STDDEV`, #54), compared to nine significant digits;
 * `DUCKDB_ORACLE`: cases whose Ibis SQL meets a DuckDB bug the plan's SQL
-  handles (`upstream/bugs/`), with the Ibis expression whose DuckDB SQL is
+  handles (`docs/upstream/bugs/`), with the Ibis expression whose DuckDB SQL is
   the oracle instead.
 
 `tests/test_coverage.py` pins every case to its `expected` status and its

@@ -23,6 +23,13 @@
       ]
     },
     {
+      "group": "agg.list",
+      "option": "tie_order",
+      "types": [
+        "any"
+      ]
+    },
+    {
       "group": "win.rank",
       "option": "tie_order",
       "types": [

@@ -4,7 +4,7 @@
   "license": "test/sql \u00a9 Stichting DuckDB Foundation, MIT (LICENSE-duckdb)",
   "area": "window",
   "summary": {"agree": 601, "disagree": 0, "refused": 497, "skipped": 305},
-  "agree_oracle_a_only": 0,
+  "agree_eval_only": 0,
   "disagree_sides": {},
   "skipped_files": {"window/test_constant_orderby.test": "include test/sql/tpch/tpch_setup.test_template", "window/test_volatile_independence.test": "require vector_size 2048", "window/test_window_exclude_state_destructor.test": "require core_functions", "window/window_distinct_build_oom.test": "require 64bit"},
   "refreshed": {"window/test_dense_rank_empty_union_branch.test": "2.0.1", "window/test_fill_logical_range.test": "2.0.1", "window/test_streaming_lead_lag.test": "2.0.1", "window/test_streaming_nthvalue.test": "2.0.1", "window/window_distinct_build_oom.test": "2.0.1", "window/window_fallible_scalarized_aggregate.test": "2.0.1"},

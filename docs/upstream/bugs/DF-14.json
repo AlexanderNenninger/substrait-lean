@@ -1,0 +1,47 @@
+{
+  "id": "DF-14",
+  "status": "duplicate",
+  "status_note": "Covered by [apache/datafusion#3520](https://github.com/apache/datafusion/issues/3520) (open, overflow handling for the integer types). Reproduces on 55.0.0.",
+  "summary": "Integer `+`, `-`, `*` and `SUM` of `BIGINT` wrap around silently past 64 bits (and `INT` past 32); the reference raises.",
+  "repro": [
+    "`select 9223372036854775807 + cast(1 as bigint), cast(2147483647 as int) + cast(1 as int)` gives `-9223372036854775808, -2147483648`.",
+    "`select cast(9223372036854775807 as bigint) * 2` gives `-2`.",
+    "`select sum(v) from (values (9223372036854775807), (1)) t(v)` gives `-9223372036854775808`."
+  ],
+  "handling": "None: sverify no longer runs DataFusion. The entry records the bug.",
+  "issues": [
+    24,
+    202
+  ],
+  "upstream": [
+    "https://github.com/apache/datafusion/issues/3520"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-08",
+      "against": {
+        "datafusion": "51.0.0"
+      },
+      "note": "SQL repros; apache/datafusion searched"
+    },
+    {
+      "checked_at": "2026-11-08",
+      "against": {
+        "datafusion": "55.0.0"
+      },
+      "note": "SQL repros; apache/datafusion searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "datafusion": "55.0.0",
+        "datafusion (Rust)": "56.0.0"
+      },
+      "note": "Still wraps on 55.0.0. apache/datafusion#3520 is open; #17539 (open) is the more active thread for overflow errors, and #26648 covers DECIMAL sums. Nothing new to comment."
+    }
+  ],
+  "project": "datafusion",
+  "kind": "bug",
+  "version": "51",
+  "found_by": "audit of DataFusion's limits on the shared path (2026-11-08)"
+}

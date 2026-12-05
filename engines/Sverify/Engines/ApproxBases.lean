@@ -542,13 +542,15 @@ def Rel.untransferredA (u : ProfileTable) (r : Rel) : List String :=
 
 /-- `Rel.absorbers`, with the analysis over the approximate results: the issue analysis
 with `approx := true` and C2's loose rows (`Rel.looseSubI`), and the non-empty
-absorber's (`Rel.nonEmptyAbsorbsA`). -/
+absorber's (`Rel.nonEmptyAbsorbsA`). The no-list basis is not carried over to the
+approximate results yet, so it absorbs nothing here. -/
 def Rel.absorbersA (r : Rel) (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
     (T : WindowKeys) (tk : String → List Kind) (os : List String) : Absorbers where
   issues := r.mayIssuesA cat A F T true false == [] && r.looseSubI &&
     r.issueAbsorbs (os.filter (· ∈ issueOptions))
   noDouble := !r.mayDouble cat tk
   nonEmpty := r.nonEmptyAbsorbsA cat A F T
+  noList := false
 
 /-- **The decision is sound, toward the approximate table**: where every option `r` reads
 that `u` moves off `approx u` has a basis read on `approx u`'s results, a result `u` allows
@@ -593,7 +595,8 @@ theorem Rel.allowedI_approx_of_basis {u : ProfileTable}
       exact List.mem_filter.mpr ⟨ho, by simp [h3.2]⟩
     have e3 : (a.nonEmpty && o == "empty_group_aggregates") = false := by
       cases h : a.nonEmpty <;> simp_all
-    rw [e3] at hs; simp at hs
+    rw [e3] at hs
+    simp [Rel.absorbersA] at hs
   have hos : ScopedOnly (osI ++ (osD ++ osE)) := fun o ho => by
     simp only [osI, osD, osE, Absorbers.byIssues, Absorbers.byNoDouble, Absorbers.byNonEmpty,
       List.mem_append] at ho

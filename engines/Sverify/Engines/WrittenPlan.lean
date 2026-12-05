@@ -94,19 +94,39 @@ theorem ProfileTable.opensAt_refSorts {t : ProfileTable} {p : Read} (hp : p.2.1 
   simp [ProfileTable.opensAt, ProfileTable.opens, ProfileTable.refSorts,
     ProfileTable.refAt_allows_of_not_mem hp]
 
-/-- **The shims written for `t.refSorts` are those written for `t`**:
-`empty_group_aggregates` is no sort option. -/
+/-- **The shims written for `t.refSorts` are those written for `t`**: none of the kinds'
+options (`empty_group_aggregates`, `agg_nulls`) is a sort option. -/
 theorem Rel.aggShims_refSorts (t : ProfileTable) (cat : Catalog) (r : Rel) :
     r.aggShims t.refSorts cat = r.aggShims t cat := by
   refine Rel.aggShimsWith_congr cat (fun k hk f => ?_) r
-  simp only [aggShimKinds, List.mem_singleton] at hk
-  subst hk
-  simp only [AggShimKind.empty, AggFn.emptyOpen]
-  congr 1
-  funext p
-  cases hb : p.2.1 == "empty_group_aggregates"
-  · rfl
-  · rw [ProfileTable.opensAt_refSorts (by simp [beq_iff_eq.mp hb, sortOptions])]
+  simp only [aggShimKinds, List.mem_cons, List.not_mem_nil, or_false] at hk
+  rcases hk with rfl | rfl | rfl
+  · simp only [AggShimKind.collect, AggFn.collectOpen]
+    congr 1
+    congr 1
+    funext p
+    cases hb : collectOptions.contains p.2.1
+    · rfl
+    · have hs : p.2.1 ∉ sortOptions := by
+        simp only [collectOptions, List.contains_iff_mem, List.mem_cons, List.not_mem_nil,
+          or_false] at hb
+        rcases hb with h | h <;> simp [h, sortOptions]
+      simp only [Bool.true_and]
+      rw [ProfileTable.opensAt_refSorts hs]
+  · simp only [AggShimKind.empty, AggFn.emptyOpen]
+    congr 1
+    congr 1
+    funext p
+    cases hb : p.2.1 == "empty_group_aggregates"
+    · rfl
+    · rw [ProfileTable.opensAt_refSorts (by simp [beq_iff_eq.mp hb, sortOptions])]
+  · simp only [AggShimKind.nulls, AggFn.nullsOpen]
+    congr 1
+    congr 1
+    funext p
+    cases hb : p.2.1 == "agg_nulls"
+    · rfl
+    · rw [ProfileTable.opensAt_refSorts (by simp [beq_iff_eq.mp hb, sortOptions])]
 
 /-! ## The written plan -/
 
@@ -239,6 +259,23 @@ theorem Rel.enginePlan_mapExprs {t : ProfileTable} {cat : Catalog} {f : Expr →
     (r : Rel) : (r.mapExprs f).enginePlan t cat = (r.enginePlan t cat).mapExprs f := by
   simp only [Rel.enginePlan, Rel.aggShims, Rel.aggShimsWith_mapExprs hf hg hh, Rel.writeSorts_mapExprs]
 
+/-- **`f` commutes with the value-blind calls** (`Ctor.valueBlind`: `NOT`, `IS NULL`, `AND`,
+`OR`; ruling 340 F1): a lowering whose entries for them are native does
+(`Lowering.lowerE_un_native`, `Lowering.lowerE_bin_native`). -/
+def Expr.BlindHom (f : Expr → Expr) : Prop :=
+  (∀ u a, (Functions.Ctor.un u).valueBlind = true → f (.un u a) = .un u (f a)) ∧
+    ∀ b x y, (Functions.Ctor.bin b).valueBlind = true → f (.bin b x y) = .bin b (f x) (f y)
+
+omit [Boxes.Ambient] in
+/-- The nulls kind's helper, the measure without its NULLs, maps with its measure under a
+lowering that commutes with the value-blind calls. -/
+theorem Measure.skipNulls_mapExpr {f : Expr → Expr} (hb : Expr.BlindHom f) (m : Measure) :
+    (m.mapExpr f).skipNulls = m.skipNulls.mapExpr f := by
+  have hn : ∀ a, f a.notNull = (f a).notNull := fun a => by
+    simp only [Expr.notNull, hb.1 .not _ rfl, hb.1 .isNull _ rfl]
+  cases hc : m.filter <;>
+    simp [Measure.skipNulls, Measure.mapExpr, hc, hn, hb.2 .and _ _ rfl]
+
 /-- The empty kind's helper, a `COUNT` of the same values, maps with its measure. -/
 theorem AggShimKind.empty_helpers_mapExpr (f : Expr → Expr) (m : Measure) :
     AggShimKind.empty.helpers (m.mapExpr f) = (AggShimKind.empty.helpers m).map (Measure.mapExpr f) :=
@@ -272,9 +309,11 @@ theorem ProfileTable.approx_refAt_eq {u : ProfileTable} {os : List String}
 /-- The shims' options and the sort options are none of `approxOptions`. -/
 theorem written_not_approxOption {o : String} (ho : o ∈ sortOptions ∨ o ∈ aggShimOptions) :
     o ∉ approxOptions := by
-  simp only [sortOptions, aggShimOptions, AggShimKind.options, aggShimKinds, AggShimKind.empty,
-    List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at ho
-  rcases ho with (rfl | rfl) | rfl <;> simp [approxOptions, aggInterpreted]
+  simp only [sortOptions, aggShimOptions, AggShimKind.optionsOf, aggShimKinds, AggShimKind.collect,
+    collectOptions, AggShimKind.empty, emptyOptions, AggShimKind.nulls, List.flatMap_cons,
+    List.flatMap_nil, List.append_nil, List.cons_append, List.nil_append, List.mem_cons,
+    List.not_mem_nil, or_false] at ho
+  rcases ho with (rfl | rfl) | rfl | rfl | rfl | rfl <;> simp [approxOptions, aggInterpreted]
 
 /-- **The plan part of C2b's side condition** (ruling 340, W1), beside
 `Engine.GuardFreePlan`: `r` is well-formed and keeps its loose subtractions without
@@ -316,7 +355,8 @@ are peeled first, under `u` with the engine's functions, by their own soundness
 (`Rel.Covered`, every plan for today's kinds). The bases are decided on `r'` minus the
 written layers, `r.mapExprs f` (ruling 338), and the issue analysis runs on `r`.
 Hypotheses:
-* `f` keeps columns and the shims' guards (`Rel.enginePlan_mapExprs`) and is exact with
+* `f` keeps columns and the shims' guards, and commutes with the value-blind calls of the
+  nulls kind's filter (`Expr.BlindHom`, `Rel.enginePlan_mapExprs`), and is exact with
   Lean's functions on `r`'s expressions (`Expr.MapExact`): each engine states both (C3);
 * the plan clause `Engine.LoweredPlan`, decided by the checker (`Engine.loweredPlanB`):
   `r` and the lowered plan are well-formed, the issue analysis of `r` over `approx u`'s
@@ -332,7 +372,7 @@ theorem Rel.AllowedP.lowered {u : ProfileTable} (hn : u.HonoursNulls)
     (hF : ∀ tb, ∀ row ∈ (cat tb).rows, FactsHold (F tb) row) {T : WindowKeys}
     (hT : T.SoundAllI u.approx cat) {tk : String → List Kind} (hk : cat.HasKinds tk)
     {f : Expr → Expr} (hf : ∀ i, f (.field i) = .field i)
-    (hg : ∀ k ∈ aggShimKinds, ∀ v h, f (k.guard v h) = k.guard v h)
+    (hg : ∀ k ∈ aggShimKinds, ∀ v h, f (k.guard v h) = k.guard v h) (hbh : Expr.BlindHom f)
     {r : Rel} (hsm : r.SmallAllI u.approx cat) (hp : Engine.LoweredPlan u cat A F T tk f r)
     (hx : Expr.MapExact f Impl.lean r.mappedExprs)
     {out : Relation} (h : ((r.enginePlan u cat).mapExprs f).AllowedP u cat out) :
@@ -348,15 +388,21 @@ theorem Rel.AllowedP.lowered {u : ProfileTable} (hn : u.HonoursNulls)
   have hq' : ∀ b ∈ (u.refSorts.refAt aggShimOptions).allows "agg.quant" "quantile_interp" [],
       b = "BETWEEN" ∨ b = "LINEAR" ∨ b = "LINEAR_DIFF" := by
     have hi : "quantile_interp" ∉ sortOptions ++ aggShimOptions := by
-      simp [sortOptions, aggShimOptions, AggShimKind.options, aggShimKinds, AggShimKind.empty]
+      simp [sortOptions, aggShimOptions, AggShimKind.optionsOf, aggShimKinds, AggShimKind.collect,
+        collectOptions, AggShimKind.empty, emptyOptions, AggShimKind.nulls]
     rw [ProfileTable.refAt_allows_of_not_mem (fun h => hi (List.mem_append_right _ h)),
       ProfileTable.refSorts, ProfileTable.refAt_allows_of_not_mem (fun h => hi (List.mem_append_left _ h))]
     exact hq
   obtain ⟨J, hJ, h⟩ := h
   rw [← Rel.enginePlan_mapExprs hf hg (fun k hk m => by
-    simp only [aggShimKinds, List.mem_singleton] at hk; subst hk; rfl)] at h
+    simp only [aggShimKinds, List.mem_cons, List.not_mem_nil, or_false] at hk
+    rcases hk with rfl | rfl | rfl
+    · simp only [AggShimKind.collect, List.map_cons, List.map_nil, Measure.skipNulls_mapExpr hbh]
+      rfl
+    · rfl
+    · simp [AggShimKind.nulls, Measure.skipNulls_mapExpr hbh])] at h
   have h1 : (r.mapExprs f).AllowedP (u.refSorts.refAt aggShimOptions) cat out :=
-    ⟨J, hJ.refSorts.refAt, Rel.AllowedI.written hn hJ hcat hwl h⟩
+    ⟨J, hJ.refSorts.refAt_aggShimOptions, Rel.AllowedI.written hn hJ hcat hwl h⟩
   have h2 := Rel.allowedI_approx_of_basis hq' hcat hA hF (he ▸ hT) hk hwl (he ▸ hsl) hb h1
   rw [he] at h2
   exact Rel.AllowedI.mapExprs (.inr hap.noAggExtra) (u := false) hs hi hx h2

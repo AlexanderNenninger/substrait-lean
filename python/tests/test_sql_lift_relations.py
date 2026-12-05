@@ -1,6 +1,6 @@
 """CTEs, joins, subqueries, set operations, `TABLE t`, ordering and limits
-in DuckDB SQL through sverify's own lift (`sverify.sql_lift`): oracles A
-and C, and the refusals."""
+in DuckDB SQL through sverify's own lift (`sverify.sql_lift`): the eval and
+round-trip checks, and the refusals."""
 
 import json
 
@@ -18,7 +18,7 @@ from sverify_duckdb.sql import lift_duckdb as lift
 
 pytestmark = pytest.mark.backend("duckdb")
 
-#: Queries of the subset, each through oracles A and C.
+#: Queries of the subset, each through the eval and round-trip checks.
 QUERIES = [
     "SELECT o.id, c.region FROM orders o JOIN customers c ON c.name = o.customer",
     "SELECT o.id, c.region FROM orders o LEFT JOIN customers c ON c.name = o.customer"
@@ -171,7 +171,7 @@ QUERIES = [
 
 
 @pytest.mark.parametrize("query", QUERIES)
-def test_oracles_a_and_c(query):
+def test_eval_and_round_trip(query):
     # A: DuckDB on the SQL, and Lean on the lifted plan. C: DuckDB on the
     # plan Lean writes back.
     result = check(query, TABLES)
@@ -350,7 +350,7 @@ def test_set_operations_keep_duckdbs_multiplicities(a, b):
     ],
 )
 def test_table_shorthand(sql, expanded):
-    """SQLGlot does not parse DuckDB's `TABLE t` (upstream/bugs/SG-6.json)."""
+    """SQLGlot does not parse DuckDB's `TABLE t` (docs/upstream/bugs/SG-6.json)."""
     from sverify.sql_lift import expand_table_shorthand, reading
     from sverify_duckdb.sql import DUCKDB_SQL
 
@@ -552,7 +552,7 @@ _SET_ROWS = {"a": [(1,), (1,), (2,), (3,)], "b": [(1,), (2,), (2,)]}
 @pytest.mark.parametrize("first", ["UNION ALL", "EXCEPT"])
 def test_intersect_after_union_needs_parentheses(first):
     """SQLGlot reads `a UNION b INTERSECT c` left to right, where DuckDB binds
-    INTERSECT first (upstream/bugs/SG-11.json): the lift refuses it."""
+    INTERSECT first (docs/upstream/bugs/SG-11.json): the lift refuses it."""
     q = f"SELECT x FROM a {first} SELECT x FROM b INTERSECT ALL SELECT x FROM a"
     with pytest.raises(Refused, match="SG-11"):
         lift(q, _SETS)
@@ -561,8 +561,8 @@ def test_intersect_after_union_needs_parentheses(first):
 @pytest.mark.parametrize("kind", ["SEMI", "ANTI"])
 def test_a_semi_join_with_using_is_refused_not_a_crash(kind):
     """SQLGlot's `qualify` fails on `LEFT SEMI JOIN … USING` with the key
-    unqualified (upstream/bugs/SG-13.json): the lift refuses it. The forms
-    `qualify` resolves still lift (oracle A's semijoin.test:82)."""
+    unqualified (docs/upstream/bugs/SG-13.json): the lift refuses it. The forms
+    `qualify` resolves still lift (the DuckDB replay's semijoin.test:82)."""
     with pytest.raises(Refused, match="USING"):
         lift(f"SELECT x FROM a LEFT {kind} JOIN b USING (x)", _SETS)
     for cols in ("*", "a.x"):
@@ -579,7 +579,7 @@ def test_a_semi_join_with_using_is_refused_not_a_crash(kind):
     ],
 )
 def test_stars_qualify_expands_to_fewer_columns_are_refused(query):
-    """`qualify` drops key columns DuckDB keeps (upstream/bugs/SG-15.json)."""
+    """`qualify` drops key columns DuckDB keeps (docs/upstream/bugs/SG-15.json)."""
     with pytest.raises(Refused, match="SG-15"):
         lift(query, {**_SETS, "c": ibis.schema({"x": "int32"})})
 

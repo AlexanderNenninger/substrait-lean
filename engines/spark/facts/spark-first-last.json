@@ -19,7 +19,21 @@
       ]
     },
     {
+      "group": "agg.first",
+      "option": "tie_pick",
+      "types": [
+        "any"
+      ]
+    },
+    {
       "group": "agg.seq",
+      "option": "tie_order",
+      "types": [
+        "any"
+      ]
+    },
+    {
+      "group": "agg.list",
       "option": "tie_order",
       "types": [
         "any"

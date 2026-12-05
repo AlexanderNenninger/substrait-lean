@@ -1,0 +1,17 @@
+{
+  "id": "F337",
+  "date": "2026-11-30",
+  "decided_by": "fable",
+  "scope": "api",
+  "status": "in-force",
+  "summary": "E3 (ruling 327's MIN/MAX skip-recompute lemma) is withdrawn as moot: after #2920 `_linear` recomputes only when a delete arrives, in-memory sources keep no copy, and every source that keeps a copy can delete, so the lemma has no reader; #2933 stays closed, its branch kept for a future insert-only source's reader.",
+  "issues": [
+    1329,
+    2933
+  ],
+  "amends": [
+    "F327"
+  ],
+  "source": "fable-ruling-337-e3-withdrawn.md",
+  "note": "Written retroactively on 2026-12-04 by the succeeding theory advisor; attested by the handover brief of 2026-12-01 and by #2933's closing comment. Unlike J2 (ruling 345), E3 is withdrawn, not parked, because it has no reader on any source kind."
+}

@@ -5,10 +5,10 @@
   "data": "https://github.com/ibis-project/testing-data/tree/b26bd40cf29004372319df620c4bbe41420bb6f8",
   "module": "test_numeric",
   "summary": {
-    "agree": 106,
+    "agree": 104,
     "disagree": 0,
     "refused": 18,
-    "unproved": 34,
+    "unproved": 36,
     "skipped": 1
   },
   "results": {
@@ -197,7 +197,8 @@
       "outcome": "agree"
     },
     "test_cotangent[duckdb]": {
-      "outcome": "agree"
+      "outcome": "unproved",
+      "reason": "division by zero: N  TAN(((double_col / N) + N))"
     },
     "test_decimal_literal[duckdb-decimal-NaN]": {
       "outcome": "refused",
@@ -552,7 +553,8 @@
       "outcome": "agree"
     },
     "test_trig_functions_literals[duckdb-cot]": {
-      "outcome": "agree"
+      "outcome": "unproved",
+      "reason": "division by zero: N  TAN(N)"
     },
     "test_trig_functions_literals[duckdb-sin]": {
       "outcome": "agree"

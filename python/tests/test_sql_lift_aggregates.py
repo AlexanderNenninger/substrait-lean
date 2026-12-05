@@ -1,5 +1,5 @@
 """Aggregates and GROUPING SETS in DuckDB SQL through sverify's own lift
-(`sverify.sql_lift`): oracles A and C, and the refusals."""
+(`sverify.sql_lift`): the eval and round-trip checks, and the refusals."""
 
 import json
 
@@ -15,7 +15,7 @@ from sverify_duckdb.sql import lift_duckdb as lift
 
 pytestmark = pytest.mark.backend("duckdb")
 
-#: Queries of the subset, each through oracles A and C.
+#: Queries of the subset, each through the eval and round-trip checks.
 QUERIES = [
     # DuckDB's AVG of a DECIMAL is a DOUBLE: the exact sum by the count.
     "SELECT customer, avg(cost) AS a FROM orders GROUP BY customer",
@@ -109,7 +109,7 @@ QUERIES = [
 
 
 @pytest.mark.parametrize("query", QUERIES)
-def test_oracles_a_and_c(query):
+def test_eval_and_round_trip(query):
     # A: DuckDB on the SQL, and Lean on the lifted plan. C: DuckDB on the
     # plan Lean writes back.
     result = check(query, TABLES)
@@ -167,7 +167,7 @@ def test_median_of_a_float_is_refused_as_it_interpolates():
         ("SELECT bitstring_agg(id) FROM orders", "BIT string"),
         ("SELECT histogram_exact(id, [1, 2]) FROM orders", "MAP"),
         ("SELECT list(qty) OVER (ORDER BY id) FROM orders", "over a window"),
-        # SQLGlot reads EXPORT_STATE as an alias (upstream/bugs/SG-9.json).
+        # SQLGlot reads EXPORT_STATE as an alias (docs/upstream/bugs/SG-9.json).
         ("SELECT first(qty ORDER BY id) EXPORT_STATE FROM orders", "EXPORT_STATE"),
         ("SELECT sum(qty) export_state FROM orders", "EXPORT_STATE"),
     ],
@@ -273,7 +273,7 @@ def test_corr_of_one_pair_is_nan_with_duckdbs_semantics_and_null_with_the_refere
     assert lean("portable") == [(None,)]
 
 
-# `SUM` and `AVG` of doubles with infinities and NaN (#341), through oracles A and C.
+# `SUM` and `AVG` of doubles with infinities and NaN (#341), through the eval and round-trip checks.
 _NONFINITE = [
     "SELECT sum(x) AS s, avg(x) AS a FROM (SELECT 'inf'::DOUBLE AS x UNION ALL"
     " SELECT '-inf'::DOUBLE UNION ALL SELECT 1.0) t",

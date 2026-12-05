@@ -31,7 +31,7 @@ The gate of #747: every mismatch has an explanation. `fuzz_explained.json`
 beside this file holds the rules, each matching signatures (`kind`, a regular
 expression over the `shape`, optionally the value `class`) to an open issue,
 an engine fact (`engines/<engine>/facts/<id>.json`) or an upstream record
-(`upstream/bugs/<id>.json`). `merge` records each entry's explanation, and the
+(`docs/upstream/bugs/<id>.json`). `merge` records each entry's explanation, and the
 report lists the night's unexplained signatures, and the rules whose issue is
 closed, as warnings. It reports; it never fails the run.
 
@@ -366,8 +366,11 @@ def rule_problems(rules: list[dict[str, Any]], repo: Path = REPO) -> list[str]:
             out.append(f"rule {i}: shape: {e}")
         if "fact" in r and not list(repo.glob(f"engines/*/facts/{r['fact']}.json")):
             out.append(f"rule {i}: no fact {r['fact']} in engines/*/facts/")
-        if "upstream" in r and not (repo / "upstream" / "bugs" / f"{r['upstream']}.json").exists():
-            out.append(f"rule {i}: no upstream record upstream/bugs/{r['upstream']}.json")
+        if (
+            "upstream" in r
+            and not (repo / "docs" / "upstream" / "bugs" / f"{r['upstream']}.json").exists()
+        ):
+            out.append(f"rule {i}: no upstream record docs/upstream/bugs/{r['upstream']}.json")
     return out
 
 

@@ -46,23 +46,23 @@ refines the core by construction, and the facts say why each extra is there.
 
 Each such gap, where Substrait could state the behaviour (an option, an
 option's value, a default) and does not, is also an entry of the upstream
-ledger with `kind: "spec-gap"` ([upstream/README.md](../upstream/README.md)).
+ledger with `kind: "spec-gap"` ([docs/upstream/README.md](upstream/README.md)).
 This design pass found seven, each checked against Substrait's `main` at
 `a4d8e00`:
 
 | Entry | The gap | Options here |
 |---|---|---|
-| [ST-1](../upstream/bugs/ST-1.json) | a shift by a count outside the width, bits shifted out | `shift_range` |
-| [ST-2](../upstream/bugs/ST-2.json) | whether `atan2(0, 0)` is a domain error | `on_domain_error` |
-| [ST-3](../upstream/bugs/ST-3.json) | `corr`, `variance`, `std_dev` of one pair, a constant side, or non-finite values | `stat_degenerate` |
-| [ST-4](../upstream/bugs/ST-4.json) | NaN and `-0.0` in equality, grouping and sorting | `nan_equality`, `nan_order`, `zero_sign`, `nan_kind` |
-| [ST-5](../upstream/bugs/ST-5.json) | `inf - inf` and `0 * inf` in `add`, `subtract`, `multiply` | `nan_creation` |
-| [ST-6](../upstream/bugs/ST-6.json) | how a cast to an integer rounds; `FAILURE_BEHAVIOR_UNSPECIFIED` | `float_to_int`, `cast_failure` |
-| [ST-7](../upstream/bugs/ST-7.json) | what `SORT_DIRECTION_UNSPECIFIED` means | `null_order` (D6) |
-| [ST-9](../upstream/bugs/ST-9.json) | a result of finite doubles beyond the largest double: `±inf` or an error | double overflow to `±∞` (#575) |
-| [ST-10](../upstream/bugs/ST-10.json) | `upper`, `lower` with `char_set: UTF8`: Unicode's simple or full case mapping | `char_set` |
-| [ST-11](../upstream/bugs/ST-11.json) | integer `power` with a negative exponent | none: the reference raises (`Issue.negExponent`), D2 |
-| [ST-16](../upstream/bugs/ST-16.json) | a logarithm of zero that is NULL (Spark's), which `on_log_zero` cannot state | `on_log_zero` |
+| [ST-1](upstream/bugs/ST-1.json) | a shift by a count outside the width, bits shifted out | `shift_range` |
+| [ST-2](upstream/bugs/ST-2.json) | whether `atan2(0, 0)` is a domain error | `on_domain_error` |
+| [ST-3](upstream/bugs/ST-3.json) | `corr`, `variance`, `std_dev` of one pair, a constant side, or non-finite values | `stat_degenerate` |
+| [ST-4](upstream/bugs/ST-4.json) | NaN and `-0.0` in equality, grouping and sorting | `nan_equality`, `nan_order`, `zero_sign`, `nan_kind` |
+| [ST-5](upstream/bugs/ST-5.json) | `inf - inf` and `0 * inf` in `add`, `subtract`, `multiply` | `nan_creation` |
+| [ST-6](upstream/bugs/ST-6.json) | how a cast to an integer rounds; `FAILURE_BEHAVIOR_UNSPECIFIED` | `float_to_int`, `cast_failure` |
+| [ST-7](upstream/bugs/ST-7.json) | what `SORT_DIRECTION_UNSPECIFIED` means | `null_order` (D6) |
+| [ST-9](upstream/bugs/ST-9.json) | a result of finite doubles beyond the largest double: `±inf` or an error | double overflow to `±∞` (#575) |
+| [ST-10](upstream/bugs/ST-10.json) | `upper`, `lower` with `char_set: UTF8`: Unicode's simple or full case mapping | `char_set` |
+| [ST-11](upstream/bugs/ST-11.json) | integer `power` with a negative exponent | none: the reference raises (`Issue.negExponent`), D2 |
+| [ST-16](upstream/bugs/ST-16.json) | a logarithm of zero that is NULL (Spark's), which `on_log_zero` cannot state | `on_log_zero` |
 
 `CLUSTERED` needs no entry: Substrait's `relations/basics.md` defines it.
 
@@ -233,14 +233,14 @@ a result, so the guarantee to a user is the same.
 
 While sverify is on 0.x, the reference changes where the design needs it. A
 change to the reference ships in a minor version bump, with a
-`changelog.d/` fragment that says what changed. Bumping the minor version
+`docs/changelog.d/` fragment that says what changed. Bumping the minor version
 costs little, and the fragment tells users which proofs may change.
 
 Amended 2026-11-18 (approved by the maintainer): from 1.0 a change to the
 reference is one of two kinds. An opening only makes more plans proved or
 run: a raise becomes a value, an allowed set grows, a refusal is accepted.
 It ships in a minor version. A changed value, a new raise or a narrower
-allowed set ships in a major version. Each has a `changelog.d/` fragment that
+allowed set ships in a major version. Each has a `docs/changelog.d/` fragment that
 names the decision.
 
 Why: a plan proved under one minor version stays proved, with the same
@@ -1177,7 +1177,7 @@ DuckDB's SQL with `semantics="duckdb"` states DuckDB's result exactly.
 
 Why: with no NaN and no `±∞` in the inputs, there is none in the outputs,
 and every floating result has a usable bound. Substrait's YAMLs leave the
-overflow unspecified ([ST-9](../upstream/bugs/ST-9.json)), and the
+overflow unspecified ([ST-9](upstream/bugs/ST-9.json)), and the
 precondition rarely bites real queries (D21).
 
 
@@ -1199,6 +1199,11 @@ division, so the lift of DuckDB's `/` with `semantics="duckdb"` writes the
 option, with `0 / 0` and `±∞ / ±∞` as NaN, as DuckDB gives them
 (`DuckDBSQL.fdiv_of_canon_zero`). A Substrait plan spells it as
 `divide` with the option, which the parser reads as `fdivIeee`.
+
+Amended 2026-11-29 by [D76](#d76-the-reference-raises-where-a-zeros-member-decides-the-result)
+(U-2026-11-29-d76-division-nonzero): IEEE division raises at a zero divisor, of either zero, as
+`/` does (`divByZero`), `0 / 0` included. Its `±∞` would tell the two zeros apart. What stays
+of `IEEE` is `±∞ / ±∞`, NaN under a profile with `nan_creation = NAN`.
 
 Why: DuckDB gives `1.0 / -0.0 = -∞` (duckdb-float-signs). With one zero at
 comparisons (D31), no expression of comparisons can tell the divisor's sign,
@@ -1369,7 +1374,7 @@ versions. A mapping that changes a string's length is outside the table.
 
 The alphabets are per function. `UPPER` raises on a string that holds one of
 the 157 scalar values DuckDB, Polars and Spark map differently
-(`characterization/case-differences.json`); `LOWER` on one of 56, or on every
+(`engines/case-differences.json`); `LOWER` on one of 56, or on every
 `Σ` (U+03A3), 57 in all. Every other scalar has the one scalar the three give,
 1,423 for `UPPER` and 1,431 for `LOWER`, and a scalar none maps stays as it is.
 `LOWER` raises on every `Σ` until the facts on its context (the final sigma
@@ -1425,7 +1430,7 @@ replacement at every character boundary
 Both frontends take only constant patterns, so the empty pattern is known when
 the plan is written, and the writers fold it. The core gains no option, and the
 raise set stays the small guardable one. The Substrait YAML leaves the case
-unspecified ([ST-17](../upstream/bugs/ST-17.json)).
+unspecified ([ST-17](upstream/bugs/ST-17.json)).
 
 ### D45. `QUANTILE_DISC` picks a member of a class, as `MIN` and `MAX` do
 
@@ -1545,9 +1550,8 @@ to NFC or case, and timestamps equal up to a unit are not classes.
 `abs`); that choice is the model's, not a promise. No function tells the
 members apart under the reference: where a zero's member would decide a
 result, the reference raises (D76). A `#guard` over the reference's
-function table, computed after its issues, pins that list; it holds only
-IEEE division's divisor until the maintainer decides D76's division half
-(ruling 306). A double literal keeps its member, and a `CASE` returns the
+function table, computed after its issues, pins that list: none under the
+reference. A double literal keeps its member, and a `CASE` returns the
 value of the branch it takes unchanged, on every tier-1 engine
 (duckdb-literal-sign, polars-literal-sign, spark-literal-sign), so a
 `CASE` that writes a literal in place of a class's members fixes the
@@ -1823,6 +1827,11 @@ readings differ only on one pair or a constant side (ST-3), and refusing it
 would refuse every `corr`. `Report.dialect_differences` shows it with the
 construct, where it is, both readings, an example and the spellings.
 
+Amended 2026-11-29 by [D76](#d76-the-reference-raises-where-a-zeros-member-decides-the-result)
+(U-2026-11-29-d76-division-nonzero, ruling 306): under `semantics="duckdb"` the lift's promise
+reads as the default's, DuckDB's value wherever the reference gives one. A double `/` by a zero
+requires a nonzero divisor there too (`DuckFn.excepted`), where DuckDB gives `±∞`.
+
 Since 2026-11-20 (#2045, ruling 198) `list_contains` is a second listed
 exception: DuckDB 2.0.1 gives FALSE for `list_contains([], NULL)` where 2.0.0
 and the reference give NULL, and only for the empty list (`duckdb-list-contains-null`).
@@ -1862,9 +1871,11 @@ those operands only: `Parse.decimalCall` wraps them in `UnFn.decimal 38 s`, the
 checked rescale that `CASE`, `COALESCE` and `GREATEST` use. DuckDB casts both
 operands to the result type (fact `duckdb-decimal-addsub-operand-cast`). The
 raise is an overflow that a declared range guards: the inferred precondition is
-`|a| < 10^(38 − s)`. Substrait leaves the operand's rescale open ([ST-18](../upstream/bugs/ST-18.json)).
+`|a| < 10^(38 − s)`. Substrait leaves the operand's rescale open ([ST-18](upstream/bugs/ST-18.json)).
 
 `×` has no such cast: its result scale is `s₁ + s₂`.
+
+An integer literal counts at its own digits ([D79](#d79-an-integer-literal-counts-at-its-own-digits-in-decimal-arithmetic)), so `1 - d` checks neither operand.
 
 Recomputes sinks: no
 
@@ -2234,8 +2245,8 @@ be an input where Ibis on DuckDB raises and the reference gives a value:
 | Operation | Inputs it differs on | Ibis on DuckDB | The frontend | Decision |
 | --- | --- | --- | --- | --- |
 | A cast of a double or decimal to an integer | a fraction of one half or more in magnitude (`1.2` is `1` on both) | rounds half away from zero (`1.5` is `2`, `-0.5` is `-1`) | truncates (`1.5` is `1`, `-0.5` is `0`) | R9 ([#209](https://github.com/AlexanderNenninger/substrait-lean/issues/209)), D54 |
-| Integer `//` | an operand at or past 2⁵³ in magnitude | `CAST(FLOOR(a / b) AS BIGINT)`, a division in doubles: `(10¹⁸ + 1) // 3` is `333333333333333312`, `2⁵³ // (2⁵³ + 1)` is `1` ([IB-5](../upstream/bugs/IB-5.json)) | the exact floor (`int.div`): `333333333333333333` and `0` | ruling 294 |
-| Decimal `+`, `-` and `*` | an exact result with more digits or decimal places than Ibis's type for it, the operands' highest-precedence type (`ibis.expr.rules.highest_precedence_dtype`): `12.34 * 12.34` at `decimal(15,2)`; or a product of operands of at most 18 digits that needs more than 18 | raises: `ArrowInvalid` at Ibis's own result cast, `Decimal value does not fit in precision p` or `Rescaling Decimal value would cause data loss` ([IB-6](../upstream/bugs/IB-6.json)), or DuckDB's `Overflow in multiplication of DECIMAL(18)` ([duckdb-decimal-arith](../engines/duckdb/facts/duckdb-decimal-arith.json)) | the exact result, a product at scale s₁ + s₂ (`152.2756`) | ruling 297 |
+| Integer `//` | an operand at or past 2⁵³ in magnitude | `CAST(FLOOR(a / b) AS BIGINT)`, a division in doubles: `(10¹⁸ + 1) // 3` is `333333333333333312`, `2⁵³ // (2⁵³ + 1)` is `1` ([IB-5](upstream/bugs/IB-5.json)) | the exact floor (`int.div`): `333333333333333333` and `0` | ruling 294 |
+| Decimal `+`, `-` and `*` | an exact result with more digits or decimal places than Ibis's type for it, the operands' highest-precedence type (`ibis.expr.rules.highest_precedence_dtype`): `12.34 * 12.34` at `decimal(15,2)`; or a product of operands of at most 18 digits that needs more than 18 | raises: `ArrowInvalid` at Ibis's own result cast, `Decimal value does not fit in precision p` or `Rescaling Decimal value would cause data loss` ([IB-6](upstream/bugs/IB-6.json)), or DuckDB's `Overflow in multiplication of DECIMAL(18)` ([duckdb-decimal-arith](../engines/duckdb/facts/duckdb-decimal-arith.json)) | the exact result, a product at scale s₁ + s₂ (`152.2756`) | ruling 297 |
 
 Integer `//` agrees with Ibis on DuckDB wherever both operands are below 2⁵³ in magnitude: a
 quotient that is not an integer is at least `1/|b|` from the nearest integer, which is more than
@@ -2306,6 +2317,10 @@ should rule out a zero for now at these functions for 1.0 and should think of re
 indeterminate zeros later." Related: [D47](#d47-raise-value-or-open-where-engines-differ)'s rule 1,
 as amended (ruling 299), and [D36](#d36-doubles-have-one-zero-and-one-nan).
 
+Amended 2026-11-30 (ruling 335): IEEE division by a zero raises with issue kind `divByZero`,
+under `on_division_by_zero`; `atan2` with `domain`. Ruling 302's "the issue kind is `domain` for
+both" is withdrawn for division.
+
 Under the reference, a function raises where its result differs between the two zeros of an
 argument by more than a class. `atan2(y, x)` raises where `y` is a zero and `x` is a zero or
 negative, `-∞` included: `atan2(±0.0, -1.0)` is `±π` and `atan2(±0.0, ±0.0)` is `±0` or `±π` in IEEE
@@ -2315,15 +2330,77 @@ result is `±π/2` by `y`'s sign. The issue is `domain`, so `on_domain_error` co
 `power` needs no change: a zero base under a negative finite exponent is `±∞` from finite
 operands, already an error ([D38](#d38-no-operation-on-finite-doubles-overflows-to-infinity)), and under `-∞` both zeros give `+∞`.
 
-IEEE division by a zero is the decision's second part, pending a ruling
-([#2787](https://github.com/AlexanderNenninger/substrait-lean/issues/2787)): the lift of DuckDB's `/`
-on doubles states DuckDB's `±∞` under the reference.
+IEEE division raises at a zero divisor, of either zero, as `/` does (`divByZero`; the user's
+answer to ruling 306, U-2026-11-29-d76-division-nonzero): by `±0.0` it is `±∞` by the zero's sign.
+Under every semantics, since a plan that asks for IEEE division asks for the reference's
+option: `semantics="duckdb"` SQL `x / y` of doubles requires a nonzero divisor, as the default
+semantics does ([D54](#d54-the-lift-refines-the-dialect), as amended). A `NULLIF(y, 0)` divisor
+still verifies. What is lost is a contract of the `±∞` DuckDB gives at `x / 0.0`, and of
+`cot(±0)`. With it no function reads a zero's sign under the reference.
 
-Under `semantics="<engine>"` nothing changes: each engine's profile states the engine's own
-`atan2` there (`duckBin`, `Polars.errBin`, `sparkBin`). Later, not started: relax the raise to
+Each engine's profile states the engine's own `atan2` and division there (`duckBin`,
+`Polars.errBin`, `sparkBin`). Later, not started: relax the raise to
 indeterminate zeros, where the reference allows the result for each member; that needs
 `Rel.Allowed` to hold the value classes (ruling 298, after 1.0), and supersedes this decision.
 
 Recomputes sinks: no. A plan that reached these inputs raises now, and a stored result computed
 before is not read again.
 
+### D78. A NULL among an aggregate's values: `agg_nulls`
+
+Decided 2026-11-30 by the theory advisor (rulings 329 and 330;
+[#2824](https://github.com/AlexanderNenninger/substrait-lean/issues/2824)).
+
+The option `agg_nulls` states what an aggregate does with a NULL among its values: `SKIP` or
+`KEEP`. The reference skips it, as `Measure.inputs` always has, so neither `Rel.eval` nor the
+reference's relation changes. DuckDB's `list`, `first` and `last` keep a NULL
+([duckdb-list-functions-nulls](../engines/duckdb/facts/duckdb-list-functions-nulls.json)), so
+DuckDB's profile needs the option to state what DuckDB computes under `semantics="duckdb"`.
+
+The option is read at `first` and `last`, which leave `agg.pick` for a group of their own,
+`agg.first`, since DuckDB's `arg_min` skips NULL rows where its `first` keeps them
+([duckdb-arg-min-nulls](../engines/duckdb/facts/duckdb-arg-min-nulls.json)). A list aggregate
+reads it too once it has its group (ruling 316).
+
+The option is read at the measure, before its NULLs are dropped. `Measure.AllowedP` has a third
+case, `MeasureExtra`: where a table allows a behaviour the reference does not at `agg_nulls`, and
+the values the measure keeps after its `FILTER` hold a NULL (`optionScope "agg_nulls"`, the one
+scope function), the measure may give any value. `AggExtra`, which reads every other option on
+`Measure.inputs`, never sees a NULL there. It stays uninterpreted until a census needs `KEEP`
+modelled.
+
+Where an engine keeps the NULL, the checker writes the measure with `AND NOT v IS NULL` added to
+its `FILTER` (`AggShimKind.nulls`); under the reference that filter changes nothing.
+
+Recomputes sinks: no. The reference's values do not change.
+
+
+### D79. An integer literal counts at its own digits in decimal arithmetic
+
+Decided 2026-11-30 by the theory advisor (ruling 336), with the maintainer's delegation ("follow
+Fable", on ruling 296's open question about literals;
+[#2643](https://github.com/AlexanderNenninger/substrait-lean/issues/2643)).
+
+In decimal `+`, `-`, `×` and `%`, an integer literal `v` is a `DECIMAL(max(1, digits(|v|)), 0)`,
+and every other integer operand stays a `DECIMAL(19, 0)`, which holds every `BIGINT`
+(`Parse.decType?`). For `d DECIMAL(15, 2)`, `1 - d` is `DECIMAL(16, 2)`, `100 * d`
+`DECIMAL(19, 2)` and `d * (1 - d)` `DECIMAL(32, 4)`, where they were `DECIMAL(22, 2)`,
+`DECIMAL(35, 2)` and `DECIMAL(38, 4)`. The Ibis producer and the SQL lift already typed a literal
+so, Spark counts a plain literal's digits (fact `spark-decimal-int-literal-digits`), and DuckDB
+counts its integer type's, `1 - d` being `DECIMAL(16, 2)` there too
+(`duckdb-decimal-int-literal-digits`).
+
+The rule is sound. A literal fits its own digits exactly, so the result types still hold every
+exact result of operands within their types, and a narrower type adds no raise where the operands
+fit. `Rel.eval`'s values do not change; only the declared precisions do. Fewer operands need
+[D56](#d56-decimal--and---check-each-operand-at-the-results-scale)'s check, since a literal no
+longer counts 19 digits.
+
+Spark's writer casts every integer constant to `BIGINT`, which Spark counts at 20 digits, so its
+refusal of a result past 38 digits at a scale above 6 reads 20 for a literal: Spark's type of the
+SQL as written.
+
+Recomputes sinks: no, as no value changes (no `MEANING_CHANGES` entry). A sink whose plan has an
+integer literal in decimal arithmetic recomputes once, as its plan digest changes; the values are
+the same. A Delta or Iceberg sink keeps its stored column type there: the
+narrower values cast up into it (ruling 339, `kept_schema`). A new sink takes the narrower type.

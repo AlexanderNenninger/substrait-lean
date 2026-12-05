@@ -262,7 +262,7 @@ def ledger(engine: str, version: str, root: Path = REPO) -> list[Json]:
     exists to fix bugs, so a fixed `DD-n` is the likeliest drift, and the ledger wants the
     release the fix landed in."""
     out = []
-    for path in sorted((root / "upstream" / "bugs").glob("*.json")):
+    for path in sorted((root / "docs" / "upstream" / "bugs").glob("*.json")):
         bug = json.loads(path.read_text())
         if bug.get("project") != engine:
             continue

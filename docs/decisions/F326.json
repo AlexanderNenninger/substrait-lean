@@ -1,0 +1,18 @@
+{
+  "id": "F326",
+  "date": "2026-11-30",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "Ruling 324's J2 is one congruence lemma over AgreeOn Z-sets (K1-K2), applied in a few lines per aggregate strategy (K3), sharing one statement of the read columns with colsOf (K4); required for 1.0, and the bar is called met only after it, on the join-then-aggregate pipeline.",
+  "issues": [
+    1329
+  ],
+  "amends": [
+    "F324"
+  ],
+  "amended_by": [
+    "F345"
+  ],
+  "source": "fable-ruling-326-j2-form.md"
+}

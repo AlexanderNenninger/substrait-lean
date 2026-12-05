@@ -1,0 +1,38 @@
+{
+  "id": "IB-13",
+  "project": "ibis",
+  "kind": "bug",
+  "version": "12.0.0",
+  "status": "duplicate",
+  "status_note": "Reproduces on Ibis 12.0.0, the latest release. ibis-project/ibis#11311 (an open PR) forwards `include_null` to `FirstValue`.",
+  "upstream": [
+    "https://github.com/ibis-project/ibis/pull/11311"
+  ],
+  "summary": "As a window function, `first(include_null=False)` and `last(include_null=False)` compile to a plain `FIRST_VALUE`/`LAST_VALUE` on DuckDB, so a NULL first value stays NULL.",
+  "repro": "```python\nimport ibis\nt = ibis.memtable({'g': [1, 1, 1], 'o': [1, 2, 3], 'x': [None, 5, 6]})\nw = ibis.window(group_by='g', order_by='o')\nibis.duckdb.connect().execute(t.select(f=t.x.first(include_null=False).over(w))).f.tolist()\n# [nan, nan, nan]: 5 expected; the SQL is FIRST_VALUE(x) without IGNORE NULLS\n```",
+  "handling": "sverify's Ibis frontend writes `first`/`last` over a window itself (`ibis_substrait/windows.py`).",
+  "found_by": "the upstream-bug sweep of 2026-11-29: a comment in python/src/sverify/ibis_substrait/windows.py",
+  "files": [
+    "python/src/sverify/ibis_substrait/windows.py"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "ibis-framework": "12.0.0",
+        "duckdb": "2.0.1"
+      },
+      "note": "the repro above"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "ibis-framework": "12.0.0",
+        "ibis main": "6d40f963",
+        "duckdb": "2.0.1",
+        "polars": "2.2.0"
+      },
+      "note": "Reproduces on 12.0.0 and main. Draft PR ibis-project/ibis#11311 (conflicting, last updated 2026-01-26) covers it; nothing new to comment."
+    }
+  ]
+}

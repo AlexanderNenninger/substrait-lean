@@ -1,4 +1,4 @@
-"""Compact tables for marimo notebooks, as the tour in `notebooks/` uses them.
+"""Compact tables for marimo notebooks, as the tour in `docs/notebooks/` uses them.
 
 Internal: not part of sverify's public API (`docs/stability.md`); it may
 change in any release.

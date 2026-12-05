@@ -1,0 +1,20 @@
+{
+  "id": "F342",
+  "date": "2026-11-30",
+  "decided_by": "fable",
+  "scope": "architecture",
+  "status": "in-force",
+  "summary": "`Engine.Sound` gains a one-side disjunction with two branches: (i) `loweredPlanB` on `r.mapExprs f`, every reached entry Lean-exact, with ruling 312's conclusion; (ii) today's statement unchanged; each entry carries a proved flag decided by lemma or `decide` (B1); ruling 312's \"Rel.eval no longer appears in an engine's statement\" now holds only for branch (i) (B5); D77's text gains a fallback sentence when C3 lands; `Engine.lower` stays catalog-free (C3 chain: F338, F340, F342, F343).",
+  "issues": [
+    2539
+  ],
+  "amends": [
+    "F312",
+    "F334"
+  ],
+  "amended_by": [
+    "F343"
+  ],
+  "source": "fable-ruling-342-c3-statement.md",
+  "note": "Correction: ruling 334's claim that Polars is trivial (`f = id`) was wrong; Polars's `lowerE` has 14 non-native entries and owes the same as DuckDB and Spark. B2: one theorem, one disjunction, decided per plan. B3: report names branch per plan. B4: PR body has a census per engine. B5: D77 fallback sentence lands with C3. DuckDB plans proved through `NoRaiseSide` stay on branch (ii); a NoRaise form of the lowering peel is after 1.0. Spark's S5 and S6 are R1 before C3 states anything for Spark."
+}

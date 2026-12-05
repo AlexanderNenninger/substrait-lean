@@ -186,6 +186,8 @@ PLUGIN = ProfilePlugin(
             "arg_min",
             "arg_max",
             "quantile_disc",
+            "quantile_cont",
+            "median",
             "mode",
             "regexp_extract",
             "regexp_replace",
@@ -219,5 +221,7 @@ PLUGIN = ProfilePlugin(
         "substring from the slice": "substring positions rewritten as the reference reads them",
         "strpos from the split": "string positions counted in characters",
         "sum_empty_null": "a SUM of no rows written as NULL",
+        "agg_nulls": "FIRST and LAST written to skip NULLs",
+        "collect_nulls_empty": "an array_agg written without NULLs, and NULL for no values",
     },
 )

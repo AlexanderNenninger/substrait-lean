@@ -239,16 +239,54 @@ def _add_months(d: dt_.date, months: int) -> dt_.date:
     return dt_.date(y, m + 1, min(d.day, last))
 
 
+def _microseconds(*xs: E) -> None:
+    """Refuse a timestamp at another precision than microseconds: DuckDB's
+    difference of `TIMESTAMP_NS` truncates to microseconds, and the model holds
+    the result as microseconds (#323)."""
+    for x in xs:
+        if x.type.is_timestamp() and x.type.scale not in (None, 6):
+            raise SqlUnsupported(
+                f"an interval from a {x.type} column: only microsecond timestamps are "
+                "supported yet",
+                issue=323,
+                construct="INTERVAL",
+            )
+
+
+def _timestamp_diff(a: E, b: E) -> E:
+    """`TIMESTAMP - TIMESTAMP`, an interval (#342): the plan holds it as
+    microseconds, as the Ibis producer's timestamp delta does. DuckDB's is days
+    and microseconds, which compare and add to a timestamp as that many
+    microseconds; the value is not an output column (#338)."""
+    _microseconds(a, b)
+    # No output type, as the Ibis producer writes it: Substrait's interval types
+    # are not the model's microseconds.
+    return E(call("subtract", [a.json, b.json]), dt.Interval(unit=IntervalUnit.MICROSECOND))
+
+
 def _temporal_plus(name: str, a: E, b: E) -> E:
-    """A timestamp or date plus or minus a constant interval. DuckDB's
+    """A timestamp or date plus or minus an interval: a constant, or on a
+    timestamp one computed from columns, `ts - lag(ts)` (#342). DuckDB's
     `DATE ± INTERVAL` is a TIMESTAMP; of whole days or months it is the date
     at midnight, which the plan holds as a date (`E.midnight`)."""
     if name == "add" and a.type.is_interval():
         a, b = b, a
-    if name == "multiply" or not b.type.is_interval() or not b.constant:
+    if name == "multiply" or not b.type.is_interval():
         raise SqlUnsupported(
             f"{name} of {a.type} and {b.type} is not supported yet", construct="INTERVAL"
         )
+    if not b.constant:
+        # An interval from columns is microseconds (`_timestamp_diff`): on a
+        # timestamp it adds as DuckDB's days and microseconds do.
+        if not a.type.is_timestamp() or a.type.timezone is not None:
+            raise SqlUnsupported(
+                f"{name} of {a.type} and an interval that is not a constant is not supported yet",
+                issue=342,
+                construct="INTERVAL",
+            )
+        _microseconds(a)
+        ts = dt.timestamp(scale=6)
+        return E(_fn(name, [a.json, b.json], ts), ts)
     months, micros = b.value
     if a.type.is_time() and not -(2**63) <= micros < 2**63:
         raise SqlUnsupported(

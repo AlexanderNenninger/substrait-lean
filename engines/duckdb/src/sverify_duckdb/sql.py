@@ -27,7 +27,7 @@ def _check_numbers(query: str, tokens: Sequence[Any]) -> None:
     """Refuse a number with an underscore that is not between two digits
     (`1__2`, `1._5`). DuckDB reads such an underscore as the start of an
     alias (`1__2` is 1 named `__2`); SQLGlot reads every underscore as a digit
-    separator (12), upstream/bugs/SG-4.json."""
+    separator (12), docs/upstream/bugs/SG-4.json."""
     for m in _NUMBER.finditer(_QUOTED.sub(" ", query)):
         if re.search(r"(?<!\d)_|_(?!\d)", m.group()):
             raise Unsupported(
@@ -40,7 +40,7 @@ def _check_numbers(query: str, tokens: Sequence[Any]) -> None:
 def _check_regex_operators(query: str, tokens: Sequence[Any]) -> None:
     """Refuse `s ~ p` and `s !~ p`: DuckDB's `~` matches anywhere in `s`
     (`regexp_matches`), but SQLGlot reads it as `regexp_full_match`, so the
-    tree cannot tell them apart (upstream/bugs/SG-10.json). A `~` before an
+    tree cannot tell them apart (docs/upstream/bugs/SG-10.json). A `~` before an
     operand is the bitwise not."""
     from sqlglot.tokens import TokenType
 
@@ -81,7 +81,7 @@ def _check_date_bin(query: str, tokens: Sequence[Any]) -> None:
 def _check_intervals(query: str, tokens: Sequence[Any]) -> None:
     """Refuse `INTERVAL '… ago'`, which negates the interval in DuckDB.
     SQLGlot drops the `ago` of a single unit (`'1 day ago'` reads as
-    `INTERVAL '1' DAY`), so the tree cannot tell (#626, upstream/bugs/SG-8.json)."""
+    `INTERVAL '1' DAY`), so the tree cannot tell (#626, docs/upstream/bugs/SG-8.json)."""
     from sqlglot.tokens import TokenType
 
     for before, tok in zip(tokens, tokens[1:], strict=False):

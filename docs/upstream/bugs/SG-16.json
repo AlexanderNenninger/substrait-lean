@@ -1,0 +1,46 @@
+{
+  "id": "SG-16",
+  "project": "sqlglot",
+  "kind": "bug",
+  "version": "30.22.0",
+  "status": "filed",
+  "status_note": "Filed as [tobymao/sqlglot#9430](https://github.com/tobymao/sqlglot/issues/9430) on 2026-11-30: DuckDB `l[-1]` transpiles to Spark `l[-2]`, which raises `INVALID_ARRAY_INDEX` under ANSI (NULL without); the report suggests `ELEMENT_AT(l, -1)`. Reproduces on 30.35.0 and main (cce8bd3bf7); Spark 4.3.0 output captured.",
+  "title": "DuckDB → Spark: a negative list index is shifted by one (`l[-1]` becomes `l[-2]`)",
+  "summary": "The DuckDB dialect reads `l[i]` with a 1-based offset and subtracts 1 from every constant index, negative ones too. DuckDB's `l[-1]` is the last element; transpiled to Spark it is `l[-2]`.",
+  "repro": "```python\nimport sqlglot\nsqlglot.transpile('SELECT l[-1], l[1] FROM t', read='duckdb', write='spark')\n# ['SELECT l[-2], l[0] FROM t']\n```",
+  "handling": "The SQL lift adds the 1 back for negative indices (`sql_lift/nested.py`).",
+  "found_by": "the upstream-bug sweep of 2026-11-29: a comment in python/src/sverify/sql_lift/nested.py",
+  "files": [
+    "python/src/sverify/sql_lift/nested.py"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-11-29",
+      "against": {
+        "sqlglot": "30.22.0"
+      },
+      "note": "the repro above"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "sqlglot": "30.35.0",
+        "sqlglot main": "cce8bd3bf7",
+        "sqlglot (pinned)": "30.22.0"
+      },
+      "note": "DuckDB `l[-1]` still transpiles to Spark `l[-2]`. Searched tobymao/sqlglot issues and PRs: none."
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "sqlglot": "30.35.0",
+        "sqlglot main": "cce8bd3bf7",
+        "pyspark": "4.3.0"
+      },
+      "note": "Report drafted and filed (sqlglot#9430); repros `SG-16.py` and `SG-16-spark.py` in the reports folder."
+    }
+  ],
+  "upstream": [
+    "https://github.com/tobymao/sqlglot/issues/9430"
+  ]
+}

@@ -263,15 +263,17 @@ def run(types: list[str], rows: list[tuple], part: list[int], sort: list, fn: di
     return got.column("w").to_pylist()
 
 
-def same(got: Any, want: Any, bound: float) -> bool:
+def same(got: Any, want: Any, bound: float, zero_sign: bool = True) -> bool:
     if isinstance(want, float) and isinstance(got, float):
         if math.isnan(want) or math.isnan(got):
             return math.isnan(want) and math.isnan(got)
         if math.isinf(want):
             return got == want
-        # Values stay raw (D31, #1794): a zero has the oracle's sign.
+        # Values stay raw (D31, #1794): a zero has the oracle's sign, except
+        # where the engine picks one of two equal zeros (ruling 301,
+        # polars-min-max-zero).
         return abs(got - want) <= bound and (
-            got != 0.0 or math.copysign(1, got) == math.copysign(1, want)
+            not zero_sign or got != 0.0 or math.copysign(1, got) == math.copysign(1, want)
         )
     return got == want
 
@@ -279,8 +281,9 @@ def same(got: Any, want: Any, bound: float) -> bool:
 def check(types: list[str], rows: list[tuple], part: list[int], sort: list, fn: dict) -> None:
     want = oracle(rows, part, sort, fn)
     got = run(types, rows, part, sort, fn)
+    zero_sign = fn.get("agg") not in ("fmin", "fmax")
     for r, (g, (v, b)) in enumerate(zip(got, want, strict=True)):
-        assert same(g, v, b), (r, g, v, b, fn)
+        assert same(g, v, b, zero_sign), (r, g, v, b, fn)
 
 
 # --- Strategies -------------------------------------------------------------

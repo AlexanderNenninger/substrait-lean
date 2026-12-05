@@ -129,7 +129,7 @@ contract that was proved. Each such fix comes with:
 - a changelog entry that names what is refused, why, and what to write
   instead;
 - an engine fact under [`engines/<engine>/facts/`](../engines/)
-  or an upstream record under [`upstream/bugs/`](../upstream/), with the
+  or an upstream record under [`docs/upstream/bugs/`](upstream/), with the
   evidence.
 
 Tightening the reference semantics waits for 2.0: a change to
@@ -211,7 +211,7 @@ A minor release may break the public API only when the break is:
 A renamed or removed name is gone in that release: sverify keeps no deprecated
 alias. The old form raises, and the changelog entry names the replacement. A
 release with breaking changes lists them first in its section of
-[the changelog](../CHANGELOG.md).
+[the changelog](CHANGELOG.md).
 
 The 1.x promise covers sverify-dbt's command line, exit codes and JSON, which
 are sverify's own ([the package's README](../dbt/README.md)). Its Python names
@@ -267,7 +267,7 @@ contradicts an outside source is a soundness bug ([#867](https://github.com/Alex
 | The OpenLineage facet | The events validate against the OpenLineage 1.55.0 schemas, and Marquez, a consumer written by others, reads a refresh's events ([#865](https://github.com/AlexanderNenninger/substrait-lean/issues/865)). | `tests/test_openlineage.py`, the `marquez` job of CI |
 | The ODCS contracts (`sverify.odcs`) | The ODCS v3.2.0 JSON Schema, and the standard's published examples read through `sverify.odcs` ([#864](https://github.com/AlexanderNenninger/substrait-lean/issues/864)). | `tests/test_odcs.py`, `sverify_dev.odcs_examples` |
 | The Python API | The API has no outside test of its names: `tests/test_public_api.py` holds them, and sverify's own tests are the oracle. The programs written against it do have one. Ibis's own backend tests replay through the Ibis frontend ([#860](https://github.com/AlexanderNenninger/substrait-lean/issues/860)), and dbt's test projects through sverify-dbt ([#859](https://github.com/AlexanderNenninger/substrait-lean/issues/859)). | the `evidence` and `dbt` jobs of CI |
-| DuckDB's SQL through the lift | DuckDB's sqllogictests replay through the lift (oracle A). | the `oracle-a` jobs of CI |
+| DuckDB's SQL through the lift | DuckDB's sqllogictests replay through the lift. | the `duckdb-replay` jobs of CI |
 | Spark's and Snowflake's SQL through the lift | None yet, and none in 1.0: [#866](https://github.com/AlexanderNenninger/substrait-lean/issues/866) is after 1.0. | |
 | The engines' behaviour | Each profile rests on engine facts with their evidence: DuckDB's, Polars's and Spark's own tests, fuzzing against the engines and the Snowflake recordings. | [`engines/<engine>/facts/`](../engines/) |
 
@@ -277,8 +277,8 @@ Each release is checked against these rules: the format fixtures, the
 "Breaking changes" section and its migration notes, and the facts or upstream records of each
 soundness fix.
 
-[Upgrading from 0.8 to 0.9](upgrading.md) gives 0.9.0's breaking
-changes their migration notes with examples, and names the fact or upstream
+[Upgrading](upgrading.md) gives each release's breaking changes, from 0.9.0
+on, their migration notes with examples, and names the fact or upstream
 record behind each of its soundness fixes.
 
 ## Status
@@ -286,7 +286,7 @@ record behind each of its soundness fixes.
 Sverify is a working prototype of a pipeline tool: it proves contracts and
 runs the checked plan. Production shouldn't depend on it yet, as the API
 will change (sometimes drastically) between minor releases. A name that goes
-is gone in that release, with no alias, and [the changelog](../CHANGELOG.md)
+is gone in that release, with no alias, and [the changelog](CHANGELOG.md)
 lists each move and what replaces it
 ([#1288](https://github.com/AlexanderNenninger/substrait-lean/issues/1288)).
 It describes each engine as observed at pinned versions, without certifying

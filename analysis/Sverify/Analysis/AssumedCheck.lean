@@ -75,8 +75,7 @@ def Expr.infFlag : Expr → Option Expr
   | e@(.bin f a b) =>
     if f.makesInf then
       let base := Expr.bin .and (.bin .and a.finiteE b.finiteE) e.infE
-      -- `fdiv` by a zero is a division by zero; IEEE division by a zero is
-      -- `±∞` by the option's choice (D39), not an overflow.
+      -- A division by a zero is a division by zero, IEEE's too (D76).
       if f == .fdiv || f == .fdivIeee then
         some (.bin .and base (.un .not (.bin .eq b (.lit (.float 0)))))
       else some base

@@ -109,7 +109,7 @@ theorem ProfileTable.approx_refAt {u : ProfileTable} {os : List String} (hos : S
   intro o ho g ps
   refine ProfileTable.approx_allows_of_not_mem ?_ g ps
   simp only [approxOptions, List.mem_append, List.mem_singleton, not_or]
-  exact ⟨(hos o ho).1, (hos o ho).2.2.2⟩
+  exact ⟨(hos o ho).1, (hos o ho).2.2.2.1⟩
 
 omit [Boxes.Ambient] in
 theorem ProfileTable.approx_unreached {u : ProfileTable} {os : List String} (hos : ScopedOnly os) :
@@ -126,6 +126,10 @@ theorem ProfileTable.approx_approx {u : ProfileTable}
     simp only [NullOk, ProfileTable.approx_allows_of_not_mem ho]
   noAggExtra f _ vs := fun ⟨r, hr, gos, hg, o, ho, hi, ⟨b, hb, hnb⟩, _⟩ => by
     rw [ProfileTable.approx_allows_of_not_mem (not_approxOption_of_rowOf hr hg ho hi)] at hb
+    exact hnb hb
+  noMeasureExtra m rows I := fun ⟨_, _, _, _, _, ⟨b, hb, hnb⟩, _⟩ => by
+    have ho : "agg_nulls" ∉ approxOptions := by simp [approxOptions, aggInterpreted]
+    rw [ProfileTable.approx_allows_of_not_mem ho] at hb
     exact hnb hb
   quant b hb := by
     have ho : "quantile_interp" ∈ approxOptions := by simp [approxOptions, aggInterpreted]
