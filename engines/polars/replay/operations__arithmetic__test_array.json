@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/arithmetic/test_array.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/arithmetic/test_array.py",
   "license": "MIT",
   "module": "operations__arithmetic__test_array",
   "summary": {

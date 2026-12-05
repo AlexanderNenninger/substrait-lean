@@ -1,7 +1,7 @@
 {
   "id": "polars-int-abs",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "`abs` of an integer: `abs(MIN)` is `MIN`",
   "verdict": "wraps at `MIN`; the model's `abs` takes `overflow: ERROR` only",
   "area": "integers",

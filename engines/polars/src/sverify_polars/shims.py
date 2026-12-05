@@ -3,7 +3,7 @@
 Internal: `polars_engine` uses them; not part of sverify's public API.
 
 A plan verified under the reference runs on Polars natively wherever Polars
-2.1.0 already gives a value the reference allows. Where Polars gives another
+2.2.0 already gives a value the reference allows. Where Polars gives another
 value on inputs the reference does not raise on, the translation writes a
 shim: one small function here per value choice of the reference that Polars
 lacks (`docs/core-semantics.md`, "Obligations, option by option", and its
@@ -45,7 +45,7 @@ class Shim:
     reference: str
     """The reference's choice."""
     polars: str
-    """What Polars 2.1.0 does natively."""
+    """What Polars 2.2.0 does natively."""
     fact: str
     """The fact that records it (`engines/polars/facts/<fact>.json`)."""
     cost: str
@@ -291,16 +291,6 @@ def agg_makes_infinite(result: pl.Expr, values: pl.Expr) -> pl.Expr:
     """Do finite values give a `±∞` `SUM` or `AVG` (`Measure.makesInf`,
     #575)?"""
     return values.is_finite().all() & result.is_infinite()
-
-
-def nan_through(var: pl.Expr, has_nan: pl.Expr) -> pl.Expr:
-    """A variance or deviation from Polars's `var`/`std` and whether the
-    group holds a NaN: NaN if it does, as `varOf` gives, wherever `var` is not
-    NULL (no values, or a sample of one). Polars's streaming `group_by` over a
-    one-row frame gives 0.0 for a NaN (polars-var-pop-one-nan); the guard is
-    `Stat.nanGuard`, sound by `Stat.nanGuard_varStat`, as DuckDB's SQL
-    (`Dialect.nan_through`)."""
-    return pl.when(has_nan & var.is_not_null()).then(pl.lit(float("nan"))).otherwise(var)
 
 
 def max_nan_greatest(maximum: pl.Expr, has_nan: pl.Expr) -> pl.Expr:

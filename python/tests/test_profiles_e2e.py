@@ -550,18 +550,18 @@ def test_h1_engine_versions(con, monkeypatch: pytest.MonkeyPatch) -> None:
     minor is refused, and runs with `unverified=True` (D70)."""
     t = con.table("t")
     report = sv.verify(t.select("k"))
-    monkeypatch.setattr(routes, "installed_version", lambda e: "2.1.9" if e == "polars" else None)
-    with pytest.warns(routes.EngineVersionWarning, match="polars 2.1.9"):
+    monkeypatch.setattr(routes, "installed_version", lambda e: "2.2.9" if e == "polars" else None)
+    with pytest.warns(routes.EngineVersionWarning, match="polars 2.2.9"):
         r = routes.choose(report, "polars")
-    assert r.taken == "translated" and r.unprobed_version == "2.1.9" and r.warnings == ()
-    assert "this run is on 2.1.9, unprobed" in str(r)
+    assert r.taken == "translated" and r.unprobed_version == "2.2.9" and r.warnings == ()
+    assert "this run is on 2.2.9, unprobed" in str(r)
     assert report_json.route(report_json.route_json(r)) == r
-    monkeypatch.setattr(routes, "installed_version", lambda e: "2.2.0" if e == "polars" else None)
+    monkeypatch.setattr(routes, "installed_version", lambda e: "2.3.0" if e == "polars" else None)
     with pytest.raises(
-        routes.EngineVersionError, match=r"install a version of polars in >=2\.1\.0,<2\.2"
+        routes.EngineVersionError, match=r"install a version of polars in >=2\.2\.0,<2\.3"
     ):
         report.run(con, "polars", route="auto")
-    with pytest.warns(routes.UnverifiedRunWarning, match="polars 2.2.0 is outside the range"):
+    with pytest.warns(routes.UnverifiedRunWarning, match="polars 2.3.0 is outside the range"):
         report.run(con, "polars", unverified=True)
     assert report.routes["polars"].taken == "unverified"
     assert routes.choose(report, "duckdb").taken == "translated"

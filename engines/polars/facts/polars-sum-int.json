@@ -1,7 +1,7 @@
 {
   "id": "polars-sum-int",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "`sum` of integers: widened below 32 bits, wraps at 32 and 64; 0 for no values",
   "verdict": "`Int8`/`Int16` sum to `Int64`; `Int32`/`Int64` wrap; empty is 0",
   "area": "aggregates",

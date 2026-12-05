@@ -1,7 +1,7 @@
 {
   "id": "polars-instant-conversion",
   "engine": "polars",
-  "engine_version": "2.1.0",
+  "engine_version": "2.2.0",
   "title": "`dt.replace_time_zone('UTC')` and `dt.replace_time_zone(None)` keep the wall clock of a UTC instant",
   "verdict": "a naive Datetime becomes the UTC instant of the same microseconds, and back",
   "area": "temporal",

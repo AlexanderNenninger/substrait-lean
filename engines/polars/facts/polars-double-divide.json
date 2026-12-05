@@ -1,7 +1,7 @@
 {
   "id": "polars-double-divide",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "Double `/` between columns: IEEE",
   "verdict": "`on_division_by_zero: IEEE`, but `±inf / ±inf` is NaN",
   "area": "doubles",

@@ -1,7 +1,7 @@
 {
   "id": "polars-exec-engine",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "Engine choice: a lazy `collect()` runs on the streaming engine by default",
   "verdict": "`auto` is streaming for lazy queries, in memory for eager ones; four switches change it",
   "area": "execution",
@@ -13,7 +13,10 @@
     "Config.set_engine_affinity"
   ],
   "settings": {
-    "engine": ["in-memory", "streaming"],
+    "engine": [
+      "in-memory",
+      "streaming"
+    ],
     "POLARS_ENGINE_AFFINITY": "auto",
     "POLARS_FORCE_STREAMING": "unset",
     "POLARS_AUTO_STREAMING": "unset",
@@ -117,6 +120,18 @@
           "note": "engine='streaming'; POLARS_FORCE_STREAMING and POLARS_AUTO_STREAMING are undocumented"
         }
       ]
+    },
+    {
+      "checked_at": "2026-12-05",
+      "method": "source-reading",
+      "checked_by": "Claude session for #2900 (Polars 2.2 profile): polars 2.2.0 from PyPI, macOS arm64",
+      "evidence": [
+        {
+          "url": "https://github.com/pola-rs/polars/compare/py-2.1.0...py-2.2.0",
+          "note": "each cited file read at both tags"
+        }
+      ],
+      "notes": "Every cited range of py-2.1.0 is the same at py-2.2.0, some moved by one to seven lines (`frame.py` L2104, `polars-lazy/src/frame/mod.rs` L641 and L643, `polars-config/src/lib.rs` L30, `physical_plan/mod.rs` L266); the tests cited are unchanged."
     }
   ]
 }

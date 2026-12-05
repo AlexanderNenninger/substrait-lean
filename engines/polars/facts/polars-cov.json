@@ -1,7 +1,7 @@
 {
   "id": "polars-cov",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "`cov`: two-pass blocks with Chan merge; Welford when grouped on streaming",
   "verdict": "two-pass per block + Chan (in memory; streaming ungrouped); Welford (streaming grouped); no clamp; Decimal raises on streaming (PL-5)",
   "area": "aggregates",

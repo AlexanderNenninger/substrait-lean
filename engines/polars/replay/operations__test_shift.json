@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_shift.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/test_shift.py",
   "license": "MIT",
   "module": "operations__test_shift",
   "summary": {
@@ -9,7 +9,7 @@
     "unattributed": 0,
     "refused": 0,
     "unproved": 0,
-    "skipped": 21
+    "skipped": 33
   },
   "results": {
     "test_shift": {
@@ -64,9 +64,57 @@
       "outcome": "skipped",
       "reason": "translator: Literal {…: {…: []}}"
     },
+    "test_shift_fill_value_decimal_30544[7-expected2-dtype2-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ShiftAndFill"
+    },
+    "test_shift_fill_value_decimal_30544[7-expected2-dtype2-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ShiftAndFill"
+    },
+    "test_shift_fill_value_decimal_30544[fill_value0-expected0-dtype0-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_shift_fill_value_decimal_30544[fill_value0-expected0-dtype0-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_shift_fill_value_decimal_30544[fill_value1-expected1-dtype1-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_shift_fill_value_decimal_30544[fill_value1-expected1-dtype1-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_shift_fill_value_decimal_30544[fill_value3-expected3-dtype3-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Last"
+    },
+    "test_shift_fill_value_decimal_30544[fill_value3-expected3-dtype3-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Last"
+    },
+    "test_shift_fill_value_decimal_30544[fill_value4-expected4-dtype4-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_shift_fill_value_decimal_30544[fill_value4-expected4-dtype4-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
     "test_shift_fill_value_group_logicals": {
       "outcome": "skipped",
       "reason": "translator: Over of Function"
+    },
+    "test_shift_fill_value_list_logical[values0-fill_value0-dtype0]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+    },
+    "test_shift_fill_value_list_logical[values1-fill_value1-dtype1]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
     },
     "test_shift_fill_value_nonscalar": {
       "outcome": "skipped",
