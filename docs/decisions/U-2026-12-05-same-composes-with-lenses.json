@@ -1,0 +1,14 @@
+{
+  "id": "U-2026-12-05-same-composes-with-lenses",
+  "date": "2026-12-05",
+  "decided_by": "user",
+  "scope": "api",
+  "status": "in-force",
+  "summary": "Plan equivalence (`sv.same`, #958) is relative to an observation and composes with the lenses, so two plans can be the same byte for byte, up to numeric accuracy or up to row order. The user's words: \"Same should compose well with our lenses, so same (byte equivalent), same (up to numeric accuracy), same (row order) etc.\"",
+  "issues": [
+    958,
+    2977
+  ],
+  "source": "github:#958",
+  "note": "Given in the design of #2977 (sverify-weaver), whose Tests compare an expected and an actual query. The proposed shape, `sv.same(a, b, observe=sv.equivalent(...))` with verdicts monotone in the lens, is in the comment on #958 of 2026-12-05 and is not itself part of the ruling."
+}
