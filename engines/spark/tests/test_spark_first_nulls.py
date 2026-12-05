@@ -2,8 +2,9 @@
 `pick`): `first(v, true)` without a sort, and the end of the group's non-NULL
 values sorted by the keys with one, against the reference, which skips NULLs
 (`Measure.inputs`, D78). Spark's default `first` and `last` keep them
-(spark-first-last): the writer reads the checker's plan, which
-skips them (`AggShimKind.nulls`, #2902), and asks Spark to skip them too."""
+(spark-first-last). The checker's plan skips them (`AggShimKind.nulls`), but the
+writer renders that filter as a NULL mask, so its own `first(v, true)` and sorted
+non-NULL list are what skip them until #2902 (ruling 348)."""
 
 from __future__ import annotations
 
