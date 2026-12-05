@@ -619,11 +619,6 @@ class Report:
     where the checker wrote none (an older one)."""
     _run_exact_lowering: dict[str, bool] | None = field(default=None, repr=False)
     """`_exact_lowering` for `_run_plan`."""
-    _d77_branch: dict[str, dict] | None = field(default=None, repr=False)
-    """Per engine, the plan's branch of D77 (`Rel.d77BranchJson`, #2987): `"i"`, the run
-    over the engine's approximate table (`Engine.RunsWritten`), or `"ii"`, the earlier
-    statement over its model (`Engine.Runs`), with the reasons a plan stays on (ii). None
-    where the checker wrote none (an older one)."""
 
     _assumed_check: tuple[dict, list[tuple[str, str]]] | None = field(default=None, repr=False)
     """The check of the assumed issues (#2018, ruling 195): a plan of one row

@@ -532,8 +532,8 @@ Sverify's words claim no more than these theorems give
      actual result is one its table allows. On branch (i) the claim is
      `Engine.RunsWritten`: the result is one the table allows for the plan the
      checker writes, lowered, with the engine's own functions. The checker decides each
-     plan's branch per engine (`Engine.branchB`), and the report's `d77_branch` says
-     which claim a verdict rests on, with the reasons a plan stays on (ii). Its evidence is the engine facts
+     plan's branch per engine (`Engine.branchB`), and the report's `d77_branch`, written where
+     the request asks for it (`"d77_branch": true`), says which claim a verdict rests on, with the reasons a plan stays on (ii). Its evidence is the engine facts
      and replays behind each tested row of `Engine.Refines`, which the theorem
      does not carry. `Engine.contract_sound_runs` carries the contract to that
      result where `transferB T Profile.reference.table E.table` holds; it

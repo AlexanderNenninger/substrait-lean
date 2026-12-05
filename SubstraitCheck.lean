@@ -535,13 +535,17 @@ def contract (es : List EngineProfile) (input : String) : IO UInt32 := do
         |>.setObjVal! "exact_lowering"
           ((R.transform.map fun T => T.root.exactLoweringJson R.cat R.kenv.cols R.kenv.facts
             (R.kenv.windows R.cat)).getD Lean.Json.null)
-        -- Per engine, the plan's branch of D77 and why it stays on (ii) (#2987, ruling 342 B3).
-        |>.setObjVal! "d77_branch"
-          ((R.transform.map fun T => T.root.d77BranchJson R.cat R.kenv.cols R.kenv.facts
-            (R.kenv.windows R.cat) R.tableKinds).getD Lean.Json.null)
         -- The black boxes the transformation calls, with their laws (#1484).
         |>.setObjVal! "black_boxes"
           ((R.transform.map fun T => blackBoxesOf T.root).getD (Lean.Json.arr #[]))
+    -- Per engine, the plan's branch of D77 and why it stays on (ii) (#2987, ruling 342
+    -- B3), only where the request asks (`"d77_branch": true`, the census): deciding it
+    -- runs the approximate analysis again per engine, which a check doesn't need.
+    let base := if (j.getObjValAs? Bool "d77_branch").toOption.getD false then
+        base.setObjVal! "d77_branch"
+          ((R.transform.map fun T => T.root.d77BranchJson R.cat R.kenv.cols R.kenv.facts
+            (R.kenv.windows R.cat) R.tableKinds).getD Lean.Json.null)
+      else base
     match underProfile es j (engines.foldl (fun r (k, v) => r.setObjVal! k v) base)
         (report.allProved && source.isEmpty) (fun e rep => profileMeaning R e.table e.name rep) with
     | .error e => IO.eprintln s!"error: {e}"; return 1

@@ -1,20 +1,20 @@
 """The report names each plan's branch of D77 per engine (#2987, ruling 342 B3): `"i"`, the
 run over the engine's approximate table, where the checker's `Engine.branchB` holds, or
-`"ii"`, the earlier statement, with the reasons a plan stays there."""
+`"ii"`, the earlier statement, with the reasons a plan stays there. The checker writes it
+only where the request asks (`"d77_branch": true`), as the census does."""
 
 from __future__ import annotations
 
 import ibis
 
 import sverify
+from sverify_dev.d77_census import branches as d77_branches
 
 T = ibis.table({"k": "int64", "x": "int64"}, name="t")
 
 
 def branches(query: ibis.Table) -> dict[str, dict]:
-    got = sverify.verify(query)._d77_branch
-    assert got is not None
-    return got
+    return d77_branches(sverify.verify(query))
 
 
 def test_every_engine_has_a_branch() -> None:
