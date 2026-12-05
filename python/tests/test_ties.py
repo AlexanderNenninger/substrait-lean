@@ -333,17 +333,19 @@ def test_the_suggested_tie_down_makes_a_pick_exact():
 @pytest.mark.parametrize("op", sorted(_ABOVE))
 def test_a_tied_down_pick_is_determined_and_reruns(op):
     """Ruling 301: above a tie-down the pick's member is fixed, through a projection
-    or a join whose condition reads rows up to the class (#2785). The plan is then
+    or a join whose condition no open member can change (#2785). The plan is then
     determined exactly, names no class place and no longer depends on `agg.order`'s
     `zero_sign`, and a rerun that reads the members (`zeros="exact"`) is not refused
-    for the pick on any engine; without the tie-down it is, though the plan is
-    determined up to the class."""
+    for the pick on any engine; without the tie-down it is refused. A projection
+    of the bare pick is determined up to the class; a join over it is not, since
+    the class level reads a join only where its inputs are determined exactly
+    (`Rel.detClass`)."""
     tied_s = f"(SELECT k, {_TIE} AS m FROM {_PICKED} AS p) AS s"
     bare_s = f"(SELECT k, m FROM {_PICKED} AS p) AS s"
     tied = sv.verify(_ABOVE[op].format(s=tied_s), tables={"t": _T}, on_inferred="off")
     bare = sv.verify(_ABOVE[op].format(s=bare_s), tables={"t": _T}, on_inferred="off")
     assert tied.deterministic and tied._exact and tied._class_places == []
-    assert bare.deterministic and not bare._exact
+    assert bare.deterministic == (op == "project") and not bare._exact
 
     def zero_sign(report) -> bool:
         return any(
@@ -353,12 +355,13 @@ def test_a_tied_down_pick_is_determined_and_reruns(op):
 
     assert zero_sign(bare) and not zero_sign(tied)
 
-    def picks(report, engine: str) -> list[str]:
-        problems, _ = routes.reproducibility(report, engine, sv.equivalent(zeros="exact"))
-        return [p for p in problems if "zero_sign" in p or "class of doubles" in p]
+    def refusals(report, engine: str) -> list[str]:
+        return routes.reproducibility(report, engine, sv.equivalent(zeros="exact"))[0]
 
     for engine in ("duckdb", "polars", "spark"):
-        assert picks(bare, engine) and not picks(tied, engine), (op, engine)
+        assert refusals(bare, engine), (op, engine)
+        picks = [p for p in refusals(tied, engine) if "zero_sign" in p or "class of doubles" in p]
+        assert not picks, (op, engine)
 
 
 def test_a_double_key_says_a_tie_down_goes_above_the_aggregate():

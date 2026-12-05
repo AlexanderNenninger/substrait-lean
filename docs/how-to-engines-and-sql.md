@@ -272,8 +272,9 @@ tied.run(db, "duckdb", reproducible=sv.equivalent(zeros="exact"))
 
 The `CASE` needs both its tests: without the NaN test the NaN stays open, and the
 plan is still refused. A tie-down one CTE down carries through filters,
-projections, cross products and joins on an equality, so the plan may join the
-tied-down column. The check doesn't yet recognise a tie-down over a computed
+projections, cross products and joins whose condition no open member can change,
+such as one on integer or string keys, so the plan may join the tied-down
+column's relation. The check doesn't yet recognise a tie-down over a computed
 value, such as `round(m)`, or one below an aggregate, a window or an unnest: tie
 a `GROUP BY` key down above the aggregate
 ([#2949](https://github.com/AlexanderNenninger/substrait-lean/issues/2949)).

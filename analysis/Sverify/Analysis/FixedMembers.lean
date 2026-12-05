@@ -276,6 +276,7 @@ columns that hold no double, as a join's keys do). -/
 def Expr.readsView (env : List AVal) (f : Nat → Bool) (c : Expr) : Bool :=
   c.canonSafe || c.fixedIn env f [] []
 
+omit [Boxes.Ambient] in
 theorem Row.view_view (f : Nat → Bool) (x : Row) : Row.view f (Row.view f x) = Row.view f x := by
   apply List.ext_getElem (by simp [Row.view])
   intro j _ _
@@ -315,6 +316,7 @@ def Rel.pairFlags (env : List AVal) (n : Nat) (on : Expr) (oa ob : Option (Nat �
   oa.bind fun fa => ob.bind fun fb =>
     if on.readsView env (Rel.crossFlags n fa fb) then some (Rel.crossFlags n fa fb) else none
 
+omit [Boxes.Ambient] in
 theorem Rel.pairFlags_some {env : List AVal} {n : Nat} {on : Expr} {oa ob : Option (Nat → Bool)}
     {f : Nat → Bool} (h : Rel.pairFlags env n on oa ob = some f) :
     ∃ fa fb, oa = some fa ∧ ob = some fb ∧ on.readsView env (Rel.crossFlags n fa fb) = true ∧
@@ -340,8 +342,9 @@ def Rel.fixedOr (cat : Catalog) (A : String → List AVal) (F : String → List 
 allowed result is `Rel.eval`'s up to row order and up to the class on each
 column `j` with `f j` false (`Rel.allowed_view_perm`). A filter whose condition
 reads its input through its view (`Expr.readsView`) keeps its input's flags, as an
-`ORDER BY` does; a cross product and a join carry their inputs' (`Rel.pairFlags`); a projection appends one flag per expression, where each
-expression is fixed or class-congruent; an `emit` selects flags. -/
+`ORDER BY` does; a cross product and a join carry their inputs' (`Rel.pairFlags`);
+a projection appends one flag per expression, where each expression is fixed or
+class-congruent; an `emit` selects flags. -/
 def Rel.fixedCols (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
     (K : TableCond) : Rel → Option (Nat → Bool)
   | .filter r c => Rel.fixedOr cat A F K (.filter r c) ((r.fixedCols cat A F K).bind fun f =>
@@ -516,7 +519,7 @@ theorem leftJoinRow_map_view {env : List AVal} {on : Expr} {n k : Nat} {fa fb : 
   have hms : ((ys.map (x ++ ·)).filter fun row => (on.eval row).isTrue).map
         (Row.view (Rel.crossFlags n fa fb)) =
       ((ys.map (Row.view fb)).map (Row.view fa x ++ ·)).filter fun row => (on.eval row).isTrue := by
-    rw [filter_map_view hon fun r hr => by
+    rw [filter_map_view (l := ys.map (x ++ ·)) hon fun r hr => by
       obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hr; exact hl y hy]
     simp only [List.map_map, Function.comp_def, Row.view_cross hx]
   have he : ((ys.map (x ++ ·)).filter fun row => (on.eval row).isTrue).isEmpty =
@@ -540,7 +543,7 @@ theorem leftJoin_map_view {env : List AVal} {on : Expr} {n k : Nat} {fa fb : Nat
   | nil => rfl
   | cons x xs ih =>
     simp only [List.flatMap_cons, List.map_append, List.map_cons]
-    rw [leftJoinRow_map_view hon (hx x List.mem_cons_self) fun y hy =>
+    rw [leftJoinRow_map_view (ys := ys) hon (hx x List.mem_cons_self) fun y hy =>
         hl _ (mem_crossRows.mpr ⟨x, List.mem_cons_self, y, hy, rfl⟩),
       ih (fun x' h => hx x' (List.mem_cons_of_mem _ h)) fun row h => by
         obtain ⟨x', hx', y, hy, rfl⟩ := mem_crossRows.mp h
@@ -554,7 +557,8 @@ theorem hasMatch_view {env : List AVal} {on : Expr} {n : Nat} {fa fb : Nat → B
     hasMatch on ys x = hasMatch on (ys.map (Row.view fb)) (Row.view fa x) := by
   have h : ∀ y ∈ ys, on.eval (Row.view fa x ++ Row.view fb y) = on.eval (x ++ y) := fun y hy => by
     rw [← Row.view_cross hx, Expr.eval_view hon (hl y hy)]
-  simp only [hasMatch, List.any_map, Function.comp_def, Bool.eq_iff_iff, List.any_eq_true]
+  rw [Bool.eq_iff_iff]
+  simp only [hasMatch, List.any_map, Function.comp_def, List.any_eq_true]
   exact ⟨fun ⟨y, hy, e⟩ => ⟨y, hy, by rw [h y hy]; exact e⟩,
     fun ⟨y, hy, e⟩ => ⟨y, hy, by rw [h y hy] at e; exact e⟩⟩
 
@@ -769,7 +773,7 @@ theorem Rel.allowed_view_perm {cat : Catalog} (hcat : cat.WF) {A : String → Li
       simp only [Function.comp_apply, he]
     simp only [Rel.eval]
     refine (hp.map _).trans ?_
-    rw [side x y iha ihb, side _ _ (.refl _) (.refl _)]
+    rw [side x y iha ihb, side (a.eval cat) (b.eval cat) (.refl _) (.refl _)]
     exact iha.filter _
   | .read _, _, hwf, h | .values _ _, _, hwf, h
   | .fetch _ _ _, _, hwf, h | .unionAll _ _, _, hwf, h
