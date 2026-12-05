@@ -201,7 +201,7 @@ def Profile.polars.obs : ObsTable := [
   -- DuckDB's `lo · (1 - w) + hi · w` has neither.
   (none, "quantile_interp", ({ ObsRow.shimmed "quantile_guard" ["polars-quantile"] with
     engine := some "in-memory"
-    note := "The writer takes the exact neighbours of `(n − 1)·q` from the sorted values (the decimal `q` read exactly, `contNeighbours`) and writes `lo + (hi − lo) · w` as Polars's own `LINEAR_DIFF` (polars-quantile), kept between the neighbours, which its rounding may leave by an ulp; a NaN at a `-∞` lower neighbour is written as `-∞` and a `+∞` below a finite upper neighbour (the difference overflowed) as the lower neighbour, all between the neighbours whatever the engine computes (`Shim.quant_diff_guard`; `quant_diff_nan_of` and `quant_diff_posInf_of` show these are the only sources of the two values); `-∞` beside `+∞` raises, as the reference does (#561)." }).proved
+    note := ObsRow.quantGuardNote "Polars's" "polars-quantile" }).proved
     "Shim.quant_diff_guard"),
   -- `max` is NaN where the group holds one; `min`, which skips NaN, agrees
   -- with NaN as the greatest double (`Polars.min_ignore_nan`).
