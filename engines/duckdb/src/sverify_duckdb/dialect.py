@@ -304,10 +304,11 @@ class DuckDBDialect(Dialect):
         # the class (D47 rule 1, as amended).
         return f"{fn}({v}) {over}" if over else f"{fn}({v})"
 
-    def pick(self, fn: str, v: str, order: Sequence[str]) -> str:
-        # DuckDB's own `first`/`last` of the non-NULL values: the group's
-        # values are not gathered into a list (4x faster on 5M rows, #810).
-        return f"{fn}({v}{_order_by(order)}) FILTER (WHERE {v} IS NOT NULL)"
+    def pick(self, fn: str, v: str, order: Sequence[str], keep: str | None = None) -> str:
+        # DuckDB's own `first`/`last`, which keep NULLs (duckdb-list-functions-nulls):
+        # the plan's filter skips them (ruling 347). The group's values are not
+        # gathered into a list (4x faster on 5M rows, #810).
+        return f"{fn}({v}{_order_by(order)}){self.agg_filter(keep)}"
 
     def window_pick(self, fn: str, v: str, w: str) -> str:
         return f"{'FIRST' if fn == 'first' else 'LAST'}_VALUE({v} IGNORE NULLS) {w}"
@@ -319,8 +320,9 @@ class DuckDBDialect(Dialect):
     def string_agg(self, v: str, sep: str, order: Sequence[str]) -> str:
         return f"string_agg({v}, {sep}{_order_by(order)})"
 
-    def collect(self, v: str, order: Sequence[str]) -> str:
-        return f"list({v}{_order_by(order)}) FILTER (WHERE {v} IS NOT NULL)"
+    def collect(self, v: str, order: Sequence[str], keep: str | None = None) -> str:
+        # `list` keeps NULLs too: the plan's filter skips them (ruling 347).
+        return f"list({v}{_order_by(order)}){self.agg_filter(keep)}"
 
     def quantile(self, cont: bool, v: str, q: str) -> str:
         # DuckDB reads a decimal fraction exactly (#53). Its `RN = (n - 1)·q`

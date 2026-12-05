@@ -219,8 +219,8 @@ Polars runs lists, `collect` (sorting each group's rows when the measure is
 ordered) and `UNNEST` (filtering empty and NULL lists before `explode`).
 DuckDB's SQL runs list columns and literals, list elements (`l[i + 1]`, and
 `l[i]` for a negative offset), `cardinality` (`len`), `collect` (`list(x
-ORDER BY …) FILTER (WHERE x IS NOT NULL)`, the ordinal breaking ties as the model's
-list order does) and `UNNEST` (a lateral `UNNEST(l) WITH ORDINALITY`, so an
+ORDER BY …) FILTER (WHERE …)` with the plan's filter, which skips NULLs, the ordinal
+breaking ties as the model's list order does) and `UNNEST` (a lateral `UNNEST(l) WITH ORDINALITY`, so an
 order-dependent operation above sees each row's elements in order).
 Snowflake and Spark refuse them; running them there is tracked in
 [issue #2540](https://github.com/AlexanderNenninger/substrait-lean/issues/2540).

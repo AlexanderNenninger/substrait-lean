@@ -1,0 +1,15 @@
+{
+  "id": "F354",
+  "date": "2026-12-05",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "DuckDB's agg.list agg_nulls row moves to proved in the ruling-347 PR through the grouped FILTER path, since no plan reaches a windowed collect. A test pins that the parser builds none (L1), the PR confirms that no checker rewrite builds one (L2), and DuckDB's agg.first stays tracked (L3).",
+  "issues": [
+    2902
+  ],
+  "source": "fable-ruling-347-filter-rendering-keep.md",
+  "amends": [
+    "F351"
+  ]
+}
