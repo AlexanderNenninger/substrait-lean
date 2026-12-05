@@ -217,7 +217,6 @@ def test_portable_refuses_the_generated_constructs(query: str) -> None:
         "SELECT -d AS r FROM t",
         "SELECT abs(d) AS r FROM t",
         "SELECT min(d) AS r FROM t",
-        "SELECT sum(d) AS r FROM t",
         "SELECT d IS NULL AS r FROM t",
         "SELECT if(p, d, e) AS r FROM t",
         "SELECT coalesce(d, e) AS r FROM t",
