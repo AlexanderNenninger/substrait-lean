@@ -337,34 +337,213 @@ theorem IsReps.noLists {l reps : List Row} (h : IsReps Row.canon l reps) (hl : N
     obtain ⟨w, hw, rfl⟩ := hv
     exact Value.mayList_canonV (hl y hy w hw)
 
-theorem aggAllowed_noLists {gs : List Expr} {ms : List Measure}
+/-! ## Over any table (ruling 361)
+
+A table gives an aggregate any value at an extra (`AggExtra`, `MeasureExtra`), and a few
+choices give any value too: a statistic's algorithm (`StatAlgo`, `varStat`), a continuous
+quantile's interpolation (`QuantInterp`) and a window's sliding sum (`SlidingSum`). A plan
+none of whose measures has such a choice under the table (`Rel.anyValueIn`, decided), over a
+table without the extras, has results without lists. The reference is one such table for
+every plan (`Rel.noLists_of_allowed`). -/
+
+/-- The modelled interpolations of `QUANTILE_CONT` (`QuantInterp`), each a double. -/
+def quantModelled (b : Behaviour) : Bool := b == "BETWEEN" || b == "LINEAR" || b == "LINEAR_DIFF"
+
+/-- Does `t`'s choice for the aggregate give any value: a statistic under an algorithm other
+than `EXACT` (`StatAlgo`, `varStat`), or a continuous quantile under an unmodelled
+interpolation (`QuantInterp`)? -/
+def AggFn.anyValueIn (t : ProfileTable) : AggFn → Bool
+  | .var _ _ => !(t.allows "agg.var" "stat_algo" []).all (· == "EXACT")
+  | .cov _ | .corr => !(t.allows "agg.stat" "stat_algo" []).all (· == "EXACT")
+  | .quantile true _ _ => !(t.allows "agg.quant" "quantile_interp" []).all quantModelled
+  | _ => false
+
+/-- A window function's: its aggregate's, or a double `SUM` or `AVG` that `t` lets the engine
+keep as a sliding sum (`SlidingSum`). -/
+def WinFn.anyValueIn (t : ProfileTable) : WinFn → Bool
+  | .agg m _ _ => m.fn.anyValueIn t ||
+      ((m.fn == .fsum || m.fn == .avg) && (t.allows "win.agg" "window_sum_algo" []).contains "SLIDING")
+  | _ => false
+
+/-- **Does a measure of the plan have a choice under `t` that may be any value** (ruling 361,
+H3)? -/
+def Rel.anyValueIn (t : ProfileTable) : Rel → Bool
+  | .read _ | .values _ _ => false
+  | .filter r _ | .project r _ | .emit r _ | .fetch r _ _ | .orderBy r _ | .distinct r
+  | .unnest r _ => r.anyValueIn t
+  | .window r _ _ fns => r.anyValueIn t || fns.any (WinFn.anyValueIn t)
+  | .aggregate r _ ms => r.anyValueIn t || ms.any (·.fn.anyValueIn t)
+  | .cross a b | .unionAll a b | .join a b _ _ | .semi a b _ _ => a.anyValueIn t || b.anyValueIn t
+
+/-- A plan none of whose measures may take any value under any table: no statistic, no
+continuous quantile, and no double `SUM` or `AVG` over a window. Decided without a table,
+for the no-list basis (`Rel.absorbersA`). -/
+def AggFn.anyValueFree : AggFn → Bool
+  | .var _ _ | .cov _ | .corr | .quantile true _ _ => false
+  | _ => true
+
+def WinFn.anyValueFree : WinFn → Bool
+  | .agg m _ _ => m.fn.anyValueFree && !(m.fn == .fsum || m.fn == .avg)
+  | _ => true
+
+def Rel.anyValueFree : Rel → Bool
+  | .read _ | .values _ _ => true
+  | .filter r _ | .project r _ | .emit r _ | .fetch r _ _ | .orderBy r _ | .distinct r
+  | .unnest r _ => r.anyValueFree
+  | .window r _ _ fns => r.anyValueFree && fns.all WinFn.anyValueFree
+  | .aggregate r _ ms => r.anyValueFree && ms.all (·.fn.anyValueFree)
+  | .cross a b | .unionAll a b | .join a b _ _ | .semi a b _ _ => a.anyValueFree && b.anyValueFree
+
+theorem AggFn.anyValueIn_of_free {f : AggFn} (h : f.anyValueFree = true) (t : ProfileTable) :
+    f.anyValueIn t = false := by
+  cases f <;> (try rename_i c _ _; cases c) <;> simp_all [AggFn.anyValueFree, AggFn.anyValueIn]
+
+theorem WinFn.anyValueIn_of_free {f : WinFn} (h : f.anyValueFree = true) (t : ProfileTable) :
+    f.anyValueIn t = false := by
+  cases f with
+  | agg m _ _ =>
+    simp only [WinFn.anyValueFree, Bool.and_eq_true, Bool.not_eq_true'] at h
+    simp [WinFn.anyValueIn, AggFn.anyValueIn_of_free h.1, h.2]
+  | _ => rfl
+
+/-- **A plan free of any-value choices has none under any table.** -/
+theorem Rel.anyValueIn_of_free (t : ProfileTable) :
+    ∀ {r : Rel}, r.anyValueFree = true → r.anyValueIn t = false := by
+  intro r
+  induction r <;>
+    simp_all [Rel.anyValueFree, Rel.anyValueIn, List.all_eq_true, List.any_eq_false,
+      AggFn.anyValueIn_of_free, WinFn.anyValueIn_of_free]
+
+/-- The reference's choices give no measure any value. -/
+theorem Rel.anyValueIn_reference : ∀ r : Rel, r.anyValueIn Profile.reference.table = false := by
+  have ha : ∀ f : AggFn, f.anyValueIn Profile.reference.table = false := by
+    intro f; cases f <;> (try rename_i c _ _; cases c) <;> rfl
+  have hw : ∀ f : WinFn, f.anyValueIn Profile.reference.table = false := by
+    intro f; cases f <;> simp [WinFn.anyValueIn, ha] <;> rfl
+  intro r
+  induction r <;> simp_all [Rel.anyValueIn]
+
+/-- What a table chooses for an aggregate without lists, where its choice gives no any-value,
+is no list. -/
+theorem AggFn.AllowedChoice.mayList {t : ProfileTable} {f : AggFn} (hf : f.makesList = false)
+    (ha : f.anyValueIn t = false) {vs : List Value} (hvs : ∀ v ∈ vs, v.mayList = false)
+    {v : Value} (h : f.AllowedChoice t vs v) : v.mayList = false := by
+  cases f with
+  | fsum | avg =>
+    simp only [AggFn.AllowedChoice] at h
+    split at h
+    · rw [h]; rfl
+    · obtain ⟨_, _, _, _, rfl⟩ := h; rfl
+  | var sample sqrt =>
+    obtain ⟨b, hb, h⟩ := h
+    simp only [AggFn.anyValueIn, Bool.not_eq_false', List.all_eq_true, beq_iff_eq] at ha
+    simp only [StatAlgo, ha b hb, ↓reduceIte] at h
+    rw [h]; exact AggFn.apply_mayList hf hvs
+  | cov sample =>
+    obtain ⟨b, hb, h⟩ := h
+    simp only [AggFn.anyValueIn, Bool.not_eq_false', List.all_eq_true, beq_iff_eq] at ha
+    simp only [StatAlgo, ha b hb, ↓reduceIte] at h
+    rw [h]; exact AggFn.apply_mayList hf hvs
+  | corr =>
+    obtain ⟨b, hb, h⟩ := h
+    simp only [AggFn.anyValueIn, Bool.not_eq_false', List.all_eq_true, beq_iff_eq] at ha
+    simp only [StatAlgo, ha b hb, ↓reduceIte] at h
+    rw [h]; exact AggFn.apply_mayList hf hvs
+  | quantile cont num scale =>
+    cases cont
+    · exact AggFn.Picks.mayList hf hvs h
+    · simp only [AggFn.AllowedChoice] at h
+      split at h
+      · rw [h]; rfl
+      · obtain ⟨b, hb, h⟩ := h
+        simp only [AggFn.anyValueIn, Bool.not_eq_false', List.all_eq_true] at ha
+        have hm := ha b hb
+        simp only [quantModelled, Bool.or_eq_true, beq_iff_eq] at hm
+        have hc : ∀ nb w, contAllowedOf nb w → w.mayList = false := fun nb w hw => by
+          unfold contAllowedOf at hw
+          split at hw
+          · obtain ⟨c, rfl, -⟩ := hw; rfl
+          · rw [hw]; rfl
+        rcases hm with (rfl | rfl) | rfl
+        · simp only [QuantInterp, ↓reduceIte] at h
+          exact hc _ _ h
+        · simp only [QuantInterp, ↓reduceIte] at h
+          rcases h with h | h
+          · exact hc _ _ h
+          · unfold contLinearExtra at h; split at h
+            · rcases h with rfl | rfl <;> rfl
+            · exact h.elim
+        · simp only [QuantInterp, ↓reduceIte] at h
+          rcases h with h | h
+          · exact hc _ _ h
+          · unfold contDiffExtra at h; split at h
+            · rcases h with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> rfl
+            · exact h.elim
+  | _ => exact AggFn.Picks.mayList hf hvs h
+
+/-- A measure without lists and without an any-value choice, over a table without extras,
+gives no list. -/
+theorem Measure.AllowedP.mayList {t : ProfileTable} (h1 : ∀ f q vs, ¬AggExtra t f q vs)
+    (h2 : ∀ m rows I, ¬MeasureExtra t m rows I) {m : Measure} (hm : m.mayList = false)
+    (ha : m.fn.anyValueIn t = false) {rows : Relation} (hr : NoLists rows) {v : Value}
+    (h : m.AllowedP t Impl.lean rows v) : v.mayList = false := by
+  simp only [Measure.mayList, Bool.or_eq_false_iff] at hm
+  obtain ⟨s, hs, -, ha'⟩ := h
+  have hc := (ha'.resolve_right (h2 _ _ _)).resolve_right (h1 _ _ _)
+  exact hc.mayList hm.1.1 ha (Measure.inputs_mayList hm.1.2 (hr.perm hs))
+
+theorem aggAllowedP_noLists {t : ProfileTable} (h1 : ∀ f q vs, ¬AggExtra t f q vs)
+    (h2 : ∀ m rows I, ¬MeasureExtra t m rows I) {gs : List Expr} {ms : List Measure}
     (hg : gs.any Expr.mayList = false) (hm : ms.any Measure.mayList = false)
-    {rows out : Relation} (hr : NoLists rows) (h : aggAllowed gs ms rows out) : NoLists out := by
+    (ha : ms.any (·.fn.anyValueIn t) = false)
+    {rows out : Relation} (hr : NoLists rows) (h : aggAllowedP t Impl.lean gs ms rows out) :
+    NoLists out := by
   have hvs : ∀ {rows'} {vs : List Value}, NoLists rows' →
-      Forall2 (fun m v => m.Allowed rows' v) ms vs → ∀ v ∈ vs, v.mayList = false :=
-    fun hr' h2 v hv => by
-      obtain ⟨m, hmem, hmv⟩ := Forall2.mem_right h2 hv
-      simp only [List.any_eq_false, Bool.not_eq_true] at hm
-      exact hmv.mayList (hm m hmem) hr'
-  unfold aggAllowed at h
+      Forall2 (fun m v => m.AllowedP t Impl.lean rows' v) ms vs → ∀ v ∈ vs, v.mayList = false :=
+    fun hr' h2' v hv => by
+      obtain ⟨m, hmem, hmv⟩ := Forall2.mem_right h2' hv
+      simp only [List.any_eq_false, Bool.not_eq_true] at hm ha
+      exact hmv.mayList h1 h2 (hm m hmem) (ha m hmem) hr'
+  unfold aggAllowedP at h
   split at h
-  · obtain ⟨vs, rfl, h2⟩ := h
+  · obtain ⟨vs, rfl, h2'⟩ := h
     intro row hrow v hv
     rw [List.mem_singleton.mp hrow] at hv
-    exact hvs hr h2 v hv
-  · obtain ⟨ks, hreps, h2⟩ := h
+    exact hvs hr h2' v hv
+  · obtain ⟨ks, hreps, h2'⟩ := h
     have hks : NoLists ks := hreps.noLists fun row hrow v hv => by
       obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hrow
       exact Expr.eval_mayList_list hg (hr y hy) v hv
     intro row hrow
-    obtain ⟨k, hk', vs, rfl, hv⟩ := Forall2.mem_right h2 hrow
+    obtain ⟨k, hk', vs, rfl, hv⟩ := Forall2.mem_right h2' hrow
     exact NoLists.append_row (hks k hk')
       (hvs (hr.sub fun _ h => (List.mem_filter.mp h).1) hv)
 
-theorem windowRowsA_noLists {part : List Nat} {fns : List WinFn}
-    (hf : fns.any WinFn.mayList = false) :
+/-- A window function without lists and without an any-value choice, over a table without
+extras, gives no list. -/
+theorem WinFn.AllowedP.mayList {t : ProfileTable} (h1 : ∀ f q vs, ¬AggExtra t f q vs)
+    (h2 : ∀ m rows I, ¬MeasureExtra t m rows I) {f : WinFn} (hf : f.mayList = false)
+    (ha : f.anyValueIn t = false) {pb pa : List Row} {x : Row} (hr : NoLists (pb ++ x :: pa))
+    {v : Value} (h : WinFn.AllowedP t pb x pa f v) : v.mayList = false := by
+  cases f with
+  | agg m sort fr =>
+    simp only [WinFn.anyValueIn, Bool.or_eq_false_iff] at ha
+    simp only [WinFn.AllowedP] at h
+    split at h
+    · rcases h with h | ⟨hs, hsl⟩
+      · exact h.mayList h1 h2 hf ha.1 (hr.sub fun _ h => Frame.mem_rows h)
+      · have : (m.fn == .fsum || m.fn == .avg) = true := by
+          rcases hs with hs | hs <;> simp [hs]
+        simp [this, List.contains_iff_mem.mpr hsl] at ha
+    · exact WinFn.Allowed.mayList hf hr h
+  | _ => exact WinFn.Allowed.mayList hf hr h
+
+/-- Window rows whose functions give no lists, over rows without lists, hold none. -/
+theorem windowRowsWith_noLists {A : List Row → Row → List Row → WinFn → Value → Prop}
+    {part : List Nat} {fns : List WinFn}
+    (hA : ∀ f ∈ fns, ∀ pb x pa v, NoLists (pb ++ x :: pa) → A pb x pa f v → v.mayList = false) :
     ∀ {before after : List Row} {out : Relation}, NoLists before → NoLists after →
-      windowRowsA part fns before after out → NoLists out
+      windowRowsWith A part fns before after out → NoLists out
   | _, [], out, _, _, h => by
     have h' : out = [] := h
     subst h'
@@ -379,7 +558,7 @@ theorem windowRowsA_noLists {part : List Nat} {fns : List WinFn}
         · exact hb row h
         · exact hx
         · exact ha row (List.mem_cons_of_mem _ h)
-    have h5 := windowRowsA_noLists hf (before := before ++ [x])
+    have h5 := windowRowsWith_noLists hA (before := before ++ [x])
       (fun row hrow => by
         rcases List.mem_append.mp hrow with h | h
         · exact hb row h
@@ -389,58 +568,62 @@ theorem windowRowsA_noLists {part : List Nat} {fns : List WinFn}
     rcases List.mem_cons.mp hrow with rfl | hrow
     · refine NoLists.append_row hx fun v hv => ?_
       obtain ⟨f, hmem, hfv⟩ := Forall2.mem_right h2 hv
-      simp only [List.any_eq_false, Bool.not_eq_true] at hf
-      exact hfv.mayList (hf f hmem) hpart
+      exact hA f hmem _ _ _ _ hpart hfv
     · exact h5 row hrow
 
-/-- **The reference's results of a plan without lists hold none.** -/
-theorem Rel.noLists_of_allowed {cat : Catalog} {tk : String → List Kind} (hcat : cat.WF)
-    (hk : cat.HasKinds tk) :
-    ∀ {r : Rel}, r.mayList cat tk = false → ∀ {out : Relation}, r.Allowed cat out → NoLists out
-  | .read _, hd, _, h => (Catalog.noLists_read hcat hk hd).perm h
-  | .values _ rows, hd, _, h => NoLists.perm (fun row hrow v hv => by
+/-- **A table's results of a plan without lists hold none** (ruling 361), with Lean's
+functions, where the table opens no extra at an aggregate (H1, H2) and no measure of the
+plan has a choice under it that may be any value (H3, `Rel.anyValueIn`). -/
+theorem Rel.noLists_of_allowedI {t : ProfileTable} (h1 : ∀ f q vs, ¬AggExtra t f q vs)
+    (h2 : ∀ m rows I, ¬MeasureExtra t m rows I) {cat : Catalog} {tk : String → List Kind}
+    (hcat : cat.WF) (hk : cat.HasKinds tk) :
+    ∀ {r : Rel}, r.mayList cat tk = false → r.anyValueIn t = false → ∀ {out : Relation},
+      r.AllowedI t Impl.lean cat out → NoLists out
+  | .read _, hd, _, _, h => (Catalog.noLists_read hcat hk hd).perm h
+  | .values _ rows, hd, _, _, h => NoLists.perm (fun row hrow v hv => by
       simp only [Rel.mayList, List.any_eq_false] at hd
       have := hd row hrow
       simp only [List.any_eq_true, not_exists, not_and, Bool.not_eq_true] at this
       exact this v hv) h
-  | .filter r _, hd, _, ⟨i, hi, ho⟩ => by
+  | .filter r _, hd, hav, _, ⟨i, hi, ho⟩ => by
     simp only [Rel.mayList, Bool.or_eq_false_iff] at hd
-    exact ho ▸ (Rel.noLists_of_allowed hcat hk hd.1 hi).sub fun _ h => (List.mem_filter.mp h).1
-  | .project r es, hd, _, ⟨i, hi, ho⟩ => by
+    exact ho ▸ (Rel.noLists_of_allowedI h1 h2 hcat hk hd.1 hav hi).sub
+      fun _ h => (List.mem_filter.mp h).1
+  | .project r es, hd, hav, _, ⟨i, hi, ho⟩ => by
     simp only [Rel.mayList, Bool.or_eq_false_iff] at hd
-    have hn := Rel.noLists_of_allowed hcat hk hd.1 hi
+    have hn := Rel.noLists_of_allowedI h1 h2 hcat hk hd.1 hav hi
     subst ho
     intro row hrow
     obtain ⟨row0, h0, rfl⟩ := List.mem_map.mp hrow
     exact NoLists.append_row (hn row0 h0) (Expr.eval_mayList_list hd.2 (hn row0 h0))
-  | .emit r _, hd, _, ⟨i, hi, ho⟩ => by
-    have hn := Rel.noLists_of_allowed (r := r) hcat hk hd hi
+  | .emit r _, hd, hav, _, ⟨i, hi, ho⟩ => by
+    have hn := Rel.noLists_of_allowedI (r := r) h1 h2 hcat hk hd hav hi
     subst ho
     intro row hrow v hv
     obtain ⟨row0, h0, rfl⟩ := List.mem_map.mp hrow
     obtain ⟨j, -, rfl⟩ := List.mem_map.mp hv
     exact mayList_getD (hn row0 h0) j
-  | .cross a b, hd, _, ⟨x, y, hx, hy, ho⟩ => by
-    simp only [Rel.mayList, Bool.or_eq_false_iff] at hd
-    exact (NoLists.cross (Rel.noLists_of_allowed hcat hk hd.1 hx)
-      (Rel.noLists_of_allowed hcat hk hd.2 hy)).perm ho
-  | .unionAll a b, hd, _, ⟨x, y, hx, hy, ho⟩ => by
-    simp only [Rel.mayList, Bool.or_eq_false_iff] at hd
-    have hnx := Rel.noLists_of_allowed hcat hk hd.1 hx
-    have hny := Rel.noLists_of_allowed hcat hk hd.2 hy
+  | .cross a b, hd, hav, _, ⟨x, y, hx, hy, ho⟩ => by
+    simp only [Rel.mayList, Rel.anyValueIn, Bool.or_eq_false_iff] at hd hav
+    exact (NoLists.cross (Rel.noLists_of_allowedI h1 h2 hcat hk hd.1 hav.1 hx)
+      (Rel.noLists_of_allowedI h1 h2 hcat hk hd.2 hav.2 hy)).perm ho
+  | .unionAll a b, hd, hav, _, ⟨x, y, hx, hy, ho⟩ => by
+    simp only [Rel.mayList, Rel.anyValueIn, Bool.or_eq_false_iff] at hd hav
+    have hnx := Rel.noLists_of_allowedI h1 h2 hcat hk hd.1 hav.1 hx
+    have hny := Rel.noLists_of_allowedI h1 h2 hcat hk hd.2 hav.2 hy
     refine NoLists.perm (fun row hrow => ?_) ho
     rcases List.mem_append.mp hrow with h | h
     · exact hnx row h
     · exact hny row h
-  | .join a b .inner _, hd, _, ⟨x, y, hx, hy, ho⟩ => by
-    simp only [Rel.mayList, Bool.or_eq_false_iff] at hd
-    have hcr := NoLists.cross (Rel.noLists_of_allowed hcat hk hd.1.1 hx)
-      (Rel.noLists_of_allowed hcat hk hd.1.2 hy)
+  | .join a b .inner _, hd, hav, _, ⟨x, y, hx, hy, ho⟩ => by
+    simp only [Rel.mayList, Rel.anyValueIn, Bool.or_eq_false_iff] at hd hav
+    have hcr := NoLists.cross (Rel.noLists_of_allowedI h1 h2 hcat hk hd.1.1 hav.1 hx)
+      (Rel.noLists_of_allowedI h1 h2 hcat hk hd.1.2 hav.2 hy)
     exact (hcr.sub fun _ h => (List.mem_filter.mp h).1).perm ho
-  | .join a b .left on, hd, _, ⟨x, y, hx, hy, ho⟩ => by
-    simp only [Rel.mayList, Bool.or_eq_false_iff] at hd
-    have hnx := Rel.noLists_of_allowed hcat hk hd.1.1 hx
-    have hny := Rel.noLists_of_allowed hcat hk hd.1.2 hy
+  | .join a b .left on, hd, hav, _, ⟨x, y, hx, hy, ho⟩ => by
+    simp only [Rel.mayList, Rel.anyValueIn, Bool.or_eq_false_iff] at hd hav
+    have hnx := Rel.noLists_of_allowedI h1 h2 hcat hk hd.1.1 hav.1 hx
+    have hny := Rel.noLists_of_allowedI h1 h2 hcat hk hd.1.2 hav.2 hy
     refine NoLists.perm (fun r hr => ?_) ho
     obtain ⟨row, hrow, hr⟩ := List.mem_flatMap.mp hr
     unfold leftJoinRow at hr
@@ -451,34 +634,49 @@ theorem Rel.noLists_of_allowed {cat : Catalog} {tk : String → List Kind} (hcat
       rw [List.eq_of_mem_replicate hv]; rfl
     · obtain ⟨z, hz, rfl⟩ := List.mem_map.mp (List.mem_filter.mp hr).1
       exact NoLists.append_row (hnx row hrow) (hny z hz)
-  | .fetch r _ cnt, hd, _, ⟨i, hi, ho⟩ => by
-    have hn := Rel.noLists_of_allowed (r := r) hcat hk hd hi
+  | .fetch r _ cnt, hd, hav, _, ⟨i, hi, ho⟩ => by
+    have hn := Rel.noLists_of_allowedI (r := r) h1 h2 hcat hk hd hav hi
     subst ho
     cases cnt with
     | none => exact hn.sub fun _ h => List.mem_of_mem_drop h
     | some n => exact hn.sub fun _ h => List.mem_of_mem_drop (List.mem_of_mem_take h)
-  | .window r _ _ fns, hd, _, ⟨i, hi, s, hs, _, o, hp, hw⟩ => by
-    simp only [Rel.mayList, Bool.or_eq_false_iff] at hd
-    have hn := Rel.noLists_of_allowed hcat hk hd.1 hi
-    exact (windowRowsA_noLists hd.2 (before := []) (fun _ h => by simp at h) (hn.perm hs) hw).perm hp
-  | .semi a _ _ _, hd, _, ⟨x, y, hx, _, ho⟩ => by
-    simp only [Rel.mayList, Bool.or_eq_false_iff] at hd
-    exact ((Rel.noLists_of_allowed hcat hk hd.1.1 hx).sub
+  | .window r _ _ fns, hd, hav, _, ⟨i, hi, s, hs, _, o, hp, hw⟩ => by
+    simp only [Rel.mayList, Rel.anyValueIn, Bool.or_eq_false_iff] at hd hav
+    have hn := Rel.noLists_of_allowedI h1 h2 hcat hk hd.1 hav.1 hi
+    simp only [List.any_eq_false, Bool.not_eq_true] at hd hav
+    exact (windowRowsWith_noLists (fun f hf _ _ _ _ hr hv =>
+        WinFn.AllowedP.mayList h1 h2 (hd.2 f hf) (hav.2 f hf) hr hv)
+      (before := []) (fun _ h => by simp at h) (hn.perm hs) hw).perm hp
+  | .semi a _ _ _, hd, hav, _, ⟨x, y, hx, _, ho⟩ => by
+    simp only [Rel.mayList, Rel.anyValueIn, Bool.or_eq_false_iff] at hd hav
+    exact ((Rel.noLists_of_allowedI h1 h2 hcat hk hd.1.1 hav.1 hx).sub
       fun _ h => (List.mem_filter.mp h).1).perm ho
-  | .orderBy r _, hd, _, ⟨i, hi, hp, _⟩ => (Rel.noLists_of_allowed (r := r) hcat hk hd hi).perm hp
-  | .distinct r, hd, _, ⟨i, hi, d, hrep, hp⟩ =>
-    (hrep.noLists (Rel.noLists_of_allowed (r := r) hcat hk hd hi)).perm hp
-  | .aggregate r gs ms, hd, _, ⟨i, hi, o, hp, ha⟩ => by
-    simp only [Rel.mayList, Bool.or_eq_false_iff] at hd
-    exact (aggAllowed_noLists hd.1.2 hd.2 (Rel.noLists_of_allowed hcat hk hd.1.1 hi) ha).perm hp
-  | .unnest r c, hd, _, ⟨i, hi, ho⟩ => by
-    have hn := Rel.noLists_of_allowed (r := r) hcat hk hd hi
+  | .orderBy r _, hd, hav, _, ⟨i, hi, hp, _⟩ =>
+    (Rel.noLists_of_allowedI (r := r) h1 h2 hcat hk hd hav hi).perm hp
+  | .distinct r, hd, hav, _, ⟨i, hi, d, hrep, hp⟩ =>
+    (hrep.noLists (Rel.noLists_of_allowedI (r := r) h1 h2 hcat hk hd hav hi)).perm hp
+  | .aggregate r gs ms, hd, hav, _, ⟨i, hi, o, hp, ha⟩ => by
+    simp only [Rel.mayList, Rel.anyValueIn, Bool.or_eq_false_iff] at hd hav
+    exact (aggAllowedP_noLists h1 h2 hd.1.2 hd.2 hav.2
+      (Rel.noLists_of_allowedI h1 h2 hcat hk hd.1.1 hav.1 hi) ha).perm hp
+  | .unnest r c, hd, hav, _, ⟨i, hi, ho⟩ => by
+    have hn := Rel.noLists_of_allowedI (r := r) h1 h2 hcat hk hd hav hi
     refine NoLists.perm (fun row hrow => ?_) ho
     obtain ⟨x, hx, hrow⟩ := List.mem_flatMap.mp hrow
     obtain ⟨vs, w, hget, -, -⟩ := mem_unnestRow hrow
     have := mayList_getD (hn x hx) c
     rw [hget] at this
     simp [Value.mayList] at this
+
+/-- **The reference's results of a plan without lists hold none**: `Rel.noLists_of_allowedI`
+over the reference's table, which opens no extra and chooses no any-value. -/
+theorem Rel.noLists_of_allowed {cat : Catalog} {tk : String → List Kind} (hcat : cat.WF)
+    (hk : cat.HasKinds tk) {r : Rel} (hd : r.mayList cat tk = false) {out : Relation}
+    (h : r.Allowed cat out) : NoLists out :=
+  Rel.noLists_of_allowedI (t := Profile.reference.table)
+    (fun _ _ _ ⟨_, _, _, _, _, _, _, ⟨_, hb, hn⟩, _⟩ => hn hb)
+    (fun _ _ _ ⟨_, _, _, _, _, ⟨_, hb, hn⟩, _⟩ => hn hb) hcat hk hd (Rel.anyValueIn_reference r)
+    ((Rel.allowedI_reference cat r out).mpr h)
 
 /-! ## The option only lists read -/
 
