@@ -148,7 +148,18 @@ def Lowering.sparkRenderings : List Rendering :=
       facts := ["spark-temporal-renderings"], test },
     { construct := "UnFn.dateTrunc", hook := "date_trunc", facts := ["spark-temporal-renderings"], test },
     { construct := "UnFn.addMonths", hook := "add_months", facts := ["spark-temporal-renderings"], test },
-    { construct := "UnFn.timeOfDay", hook := "time_add", facts := ["spark-time-type"], test } ]
+    { construct := "UnFn.timeOfDay", hook := "time_add", facts := ["spark-time-type"], test },
+    { construct := "BinFn.ipow", hook := "int_pow, int_pow_var, int_product",
+      facts := ["spark-int-pow"], test },
+    { construct := "UnFn.froundTo", hook := "float_round_to", facts := ["spark-round"], test },
+    { construct := "UnFn.upper", hook := "collated", facts := ["spark-case-collated"], test },
+    { construct := "UnFn.lower", hook := "collated", facts := ["spark-case-collated"], test },
+    { construct := "UnFn.listElement", hook := "list_element", facts := ["spark-list-index"], test },
+    { construct := "BinFn.pair", hook := "pair", facts := ["spark-covar"], test },
+    { construct := "BinFn.like", hook := "like_pattern", facts := ["spark-match-functions"], test },
+    { construct := "BinFn.substr", hook := "substring", facts := ["spark-substring"], test },
+    { construct := "UnFn.bucket", hook := "date_bin", facts := ["spark-temporal-renderings"], test },
+    { construct := "UnFn.strftime", hook := "strftime", facts := ["spark-temporal-renderings"], test } ]
 
 #guard Rendering.onNative Lowering.sparkRenderings sparkOn.coverage
 

@@ -41,7 +41,7 @@ UnFn.asTime	native
 UnFn.dateTime	native
 UnFn.epochUs	native
 UnFn.strftime	native
-UnFn.bucket	native
+UnFn.bucket	rendered: date_bin (polars-date-parts)
 UnFn.fmath	native
 UnFn.decimal	native
 UnFn.dkind	native
