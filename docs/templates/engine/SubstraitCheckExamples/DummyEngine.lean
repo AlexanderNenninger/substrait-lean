@@ -10,12 +10,9 @@ translation, functions, and the proof that its table allows them) and proves
 it sound (`Engine.Sound`), writes its registry entry from that theorem
 (`engine_entry%`, `EngineEntry`), checks the entry's rows with
 `#check_engine_profiles`, and builds a checker over `builtinEntries ++ [its
-entry]`:
-
-```lean
-def main (args : List String) : IO UInt32 :=
-  Substrait.Checker.checkerMain (Substrait.builtinEntries ++ [myEntry]) args
-```
+entry]`. `docs/templates/engine/outside/` is that package around this file
+(its lakefile, and the checker's `main` in `Main.lean`), which the `Outside
+engine` workflow builds outside this workspace.
 
 An entry whose theorem does not state its engine's soundness does not
 type-check. This module does that for `dummy`, Spark's engine under another

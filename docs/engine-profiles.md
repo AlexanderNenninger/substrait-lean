@@ -557,6 +557,29 @@ evidenced and tracked. It then builds a checker of its own,
 `substrait-check`. [`SubstraitCheckExamples/DummyEngine.lean`](templates/engine/SubstraitCheckExamples/DummyEngine.lean)
 is the file such a package copies.
 
+[`templates/engine/outside/`](templates/engine/outside/) is that package
+without its `DummyEngine.lean`, which it copies from the template: a
+[`lakefile.lean`](templates/engine/outside/lakefile.lean) that requires
+substrait-lean by git and builds the checker `dummy-check`, and its
+[`Main.lean`](templates/engine/outside/Main.lean). Pin the requirement to a
+commit or tag (the template says `main`):
+
+```lean
+require «substrait-lean» from git
+  "https://github.com/AlexanderNenninger/substrait-lean" @ "main"
+```
+
+The build takes substrait-lean's generated entries as proved, as its plain
+`lake build` does (`engines/Sverify/Engines/Generated.lean`). Adding
+``with NameMap.empty.insert `check_generated "true"`` checks their proofs too,
+as substrait-lean's CI does, and makes a cold build several times as long. Only a build outside the
+root package shows that an engine from outside resolves, since inside it
+every module is in scope. The
+[Outside engine workflow](../.github/workflows/outside-engine.yml) builds this
+package outside the workspace, with the requirement set to the commit under
+test, on pushes to `main` that change a Lean input, weekly and by hand. It
+then runs `dummy-check`'s table modes and a fixture plan.
+
 Its Python side registers a `sverify.profiles.ProfilePlugin` under the
 entry-point group `sverify.profiles`. That group is where sverify finds
 engines, and the only place:
