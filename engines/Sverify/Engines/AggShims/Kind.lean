@@ -5,13 +5,15 @@ import Sverify.Engines.Transfer
 # Aggregate shim kinds and their shared rewrite (#2539 B2, ruling 289 R3)
 
 An `AggShimKind` writes the reference's value at its options into an aggregate:
-helper measures beside the measure, and a guard over the native column and the
-helpers' columns. A kind states its own soundness, one measure at a time
+the measures it computes in place of the measure (its block, `cols`), and a
+guard over the block's columns. A block holds the native measure only where
+the guard reads it (ruling 365). A kind states its own soundness, one measure at a time
 (`AggShimKind.sound`, and `winSound` for a window's frame).
 
 `Rel.aggShimsWith ks t` gives each measure the first kind of `ks` that shims it
-under the table `t`, computes the helpers in the same aggregate (or window),
-projects each measure through its guard, and emits the keys (or the input's
+under the table `t`, computes each measure's block in the same aggregate (or
+window), an unshimmed measure's block being the measure, projects each measure
+through its guard at its block, and emits the keys (or the input's
 columns) with the projected measures.
 
 `Rel.AllowedI.aggShimsWith` is proved once, for any list of kinds: a result `t`
@@ -29,37 +31,36 @@ variable [Boxes.Ambient]
 abbrev ProfileTable.opensAt (t : ProfileTable) (p : Read) : Bool := t.opens p.1 p.2.1 p.2.2
 
 /-- **A kind of aggregate shim.** It decides its `options`: for a measure whose
-function it `applies` to under a table `t`, its `helpers` are computed beside
-the measure, and its `guard`, of the native column `v` and the helpers' first
-column `h`, is a value `t.refAt options` allows (`sound`). Where `windows`,
-it shims a window's aggregate over its frame too (`winSound`). -/
+function it `applies` to under a table `t`, its `cols` are computed in place of
+the measure, and its `guard`, of the block's first column `c`, is a value
+`t.refAt options` allows (`sound`). Where `windows`, it shims a window's
+aggregate over its frame too (`winSound`). -/
 structure AggShimKind where
   /-- The options the kind decides: one, or a function's every opened option, since kinds
   do not stack (ruling 330). -/
   options : List String
   /-- Does the kind shim a measure of the function under the table? -/
   applies : ProfileTable → AggFn → Bool
-  /-- The measures computed beside a shimmed measure, in order. -/
-  helpers : Measure → List Measure
-  /-- The shimmed column, of the native column and the helpers' first. -/
-  guard : Nat → Nat → Expr
-  /-- The native value and the helpers' values, as `t` allows them, give
-  through the guard a value `t.refAt options` allows. -/
-  sound : ∀ {t : ProfileTable} {I : Impl} {m : Measure} {rows : Relation} {a : Value}
-    {hs : List Value} {row : Row} {v h : Nat}, I.Within t → applies t m.fn = true →
-    m.AllowedP t I rows a → Forall2 (fun n x => n.AllowedP t I rows x) (helpers m) hs →
-    row.getD v .null = a → (∀ i, i < hs.length → row.getD (h + i) .null = hs.getD i .null) →
-    m.AllowedP (t.refAt options) I rows ((guard v h).eval row I)
+  /-- The measures computed in place of a shimmed measure, in order: its block. -/
+  cols : Measure → List Measure
+  /-- The shimmed column, of the block's first column. -/
+  guard : Nat → Expr
+  /-- The block's values, as `t` allows them, give through the guard a value
+  `t.refAt options` allows. -/
+  sound : ∀ {t : ProfileTable} {I : Impl} {m : Measure} {rows : Relation}
+    {vs : List Value} {row : Row} {c : Nat}, I.Within t → applies t m.fn = true →
+    Forall2 (fun n x => n.AllowedP t I rows x) (cols m) vs →
+    (∀ i, i < vs.length → row.getD (c + i) .null = vs.getD i .null) →
+    m.AllowedP (t.refAt options) I rows ((guard c).eval row I)
   /-- Does the kind shim a window's aggregate too? -/
   windows : Bool
-  /-- `sound` over a window's frame, the helpers over the same frame. -/
+  /-- `sound` over a window's frame, the block over the same frame. -/
   winSound : windows = true → ∀ {t : ProfileTable} {I : Impl} {m : Measure}
-    {sort : List SortKey} {fr : Frame} {pb : List Row} {x : Row} {pa : List Row} {a : Value}
-    {hs : List Value} {row : Row} {v h : Nat}, I.Within t → applies t m.fn = true →
-    WinFn.AllowedP t pb x pa (.agg m sort fr) a →
-    Forall2 (fun f y => WinFn.AllowedP t pb x pa f y) ((helpers m).map (WinFn.agg · sort fr)) hs →
-    row.getD v .null = a → (∀ i, i < hs.length → row.getD (h + i) .null = hs.getD i .null) →
-    WinFn.AllowedP (t.refAt options) pb x pa (.agg m sort fr) ((guard v h).eval row I)
+    {sort : List SortKey} {fr : Frame} {pb : List Row} {x : Row} {pa : List Row}
+    {vs : List Value} {row : Row} {c : Nat}, I.Within t → applies t m.fn = true →
+    Forall2 (fun f y => WinFn.AllowedP t pb x pa f y) ((cols m).map (WinFn.agg · sort fr)) vs →
+    (∀ i, i < vs.length → row.getD (c + i) .null = vs.getD i .null) →
+    WinFn.AllowedP (t.refAt options) pb x pa (.agg m sort fr) ((guard c).eval row I)
 
 namespace AggShimKind
 
@@ -80,61 +81,60 @@ open AggShimKind
 
 /-! ## The rewrite -/
 
-/-- A measure's shim under `ks` and `t`: its kind's helpers and guard. -/
+/-- A measure's shim under `ks` and `t`: its kind's block and guard. -/
 def Measure.shimWith (ks : List AggShimKind) (t : ProfileTable) (m : Measure) :
-    Option (List Measure × (Nat → Nat → Expr)) :=
-  (kindOf ks t m.fn).map fun k => (k.helpers m, k.guard)
+    Option (List Measure × (Nat → Expr)) :=
+  (kindOf ks t m.fn).map fun k => (k.cols m, k.guard)
 
 /-- A window function's shim: an aggregate's, over its frame, where its kind
 shims windows. -/
 def WinFn.shimWith (ks : List AggShimKind) (t : ProfileTable) : WinFn →
-    Option (List WinFn × (Nat → Nat → Expr))
+    Option (List WinFn × (Nat → Expr))
   | .agg m sort fr => match kindOf ks t m.fn with
-    | some k => if k.windows then some ((k.helpers m).map (WinFn.agg · sort fr), k.guard) else none
+    | some k => if k.windows then some ((k.cols m).map (WinFn.agg · sort fr), k.guard) else none
     | none => none
   | _ => none
 
 section Layout
 variable {α : Type}
 
-/-- The helpers of a column's shim, none where it has no shim. -/
-def shimHelpers (S : α → Option (List α × (Nat → Nat → Expr))) (x : α) : List α :=
+/-- A column's block: its shim's columns, or the column itself where it has
+no shim. -/
+def shimCols (S : α → Option (List α × (Nat → Expr))) (x : α) : List α :=
   match S x with
-  | some (hs, _) => hs
-  | none => []
+  | some (cs, _) => cs
+  | none => [x]
 
 omit [Boxes.Ambient] in
-/-- Each column's projection: its guard of its own column `v` and its helpers'
-from `h`, or its own column. The next column's helpers follow this one's. -/
-def guardExprs (S : α → Option (List α × (Nat → Nat → Expr))) (v h : Nat) : List α → List Expr
+/-- Each column's projection: its guard of its block from `c`, or its own
+column. The next column's block follows this one's. -/
+def guardExprs (S : α → Option (List α × (Nat → Expr))) (c : Nat) : List α → List Expr
   | [] => []
   | x :: xs => (match S x with
-      | some (_, e) => e v h
-      | none => .field v) :: guardExprs S (v + 1) (h + (shimHelpers S x).length) xs
+      | some (_, e) => e c
+      | none => .field c) :: guardExprs S (c + (shimCols S x).length) xs
 
 end Layout
 
-/-- The first `g` columns, then the `n` projected ones after the `n` columns
-and their `k` helpers. -/
-def shimSel (g n k : Nat) : List Nat := List.range g ++ (List.range n).map (g + n + k + ·)
+/-- The first `g` columns, then the `n` projected ones after the `k` columns
+of the blocks. -/
+def shimSel (g n k : Nat) : List Nat := List.range g ++ (List.range n).map (g + k + ·)
 
-/-- The aggregate with each shimmed measure's helpers after the measures, and
-each measure read through its guard. -/
+/-- The aggregate of each measure's block, each measure read through its
+guard. -/
 def shimAggregate (ks : List AggShimKind) (t : ProfileTable) (r : Rel) (gs : List Expr)
     (ms : List Measure) : Rel :=
-  let hs := ms.flatMap (shimHelpers (Measure.shimWith ks t))
-  .emit (.project (.aggregate r gs (ms ++ hs))
-      (guardExprs (Measure.shimWith ks t) gs.length (gs.length + ms.length) ms))
-    (shimSel gs.length ms.length hs.length)
+  let cs := ms.flatMap (shimCols (Measure.shimWith ks t))
+  .emit (.project (.aggregate r gs cs) (guardExprs (Measure.shimWith ks t) gs.length ms))
+    (shimSel gs.length ms.length cs.length)
 
-/-- The window with each shimmed function's helpers after the functions, each
-function read through its guard, and the input's `a` columns kept. -/
+/-- The window of each function's block, each function read through its
+guard, and the input's `a` columns kept. -/
 def shimWindow (ks : List AggShimKind) (t : ProfileTable) (a : Nat) (r : Rel) (part : List Nat)
     (sort : List SortKey) (fns : List WinFn) : Rel :=
-  let hs := fns.flatMap (shimHelpers (WinFn.shimWith ks t))
-  .emit (.project (.window r part sort (fns ++ hs))
-      (guardExprs (WinFn.shimWith ks t) a (a + fns.length) fns))
-    (shimSel a fns.length hs.length)
+  let cs := fns.flatMap (shimCols (WinFn.shimWith ks t))
+  .emit (.project (.window r part sort cs) (guardExprs (WinFn.shimWith ks t) a fns))
+    (shimSel a fns.length cs.length)
 
 /-- **The plan with the shims of `ks` written** for the table `t`. The catalog
 gives a window's input arity. -/
@@ -339,40 +339,43 @@ theorem getD_append_right {l l' : List β} {d : β} {i : Nat} :
   simp [List.getD_eq_getElem?_getD, List.getElem?_append_right]
 
 /-- **The projected columns**: each column with a shim through its guard, each
-other one as it is, relate by `Q`, from the columns' values `as` (from `v`)
-and the helpers' `bs` (from `h`) of the row. `P` relates a column to its
-value and `R` a helper to its. -/
-theorem guardExprs_forall2 {S : α → Option (List α × (Nat → Nat → Expr))}
-    {P R Q : α → Value → Prop} {I : Impl} {row : Row}
-    (hs : ∀ x hs e, S x = some (hs, e) → ∀ a bs v h, P x a → Forall2 R hs bs →
-      row.getD v .null = a → (∀ i, i < bs.length → row.getD (h + i) .null = bs.getD i .null) →
-      Q x ((e v h).eval row I))
-    (hn : ∀ x, S x = none → ∀ a, P x a → Q x a) :
-    ∀ {xs : List α} {as bs : List Value} {v h : Nat}, Forall2 P xs as →
-      Forall2 R (xs.flatMap (shimHelpers S)) bs →
-      (∀ j, j < as.length → row.getD (v + j) .null = as.getD j .null) →
-      (∀ i, i < bs.length → row.getD (h + i) .null = bs.getD i .null) →
-      Forall2 Q xs ((guardExprs S v h xs).map (·.eval row I))
-  | _, _, _, _, _, .nil, _, _, _ => .nil
-  | x :: xs, a :: as, bs, v, h, .cons hxa ht, hb, hva, hvb => by
+other one as it is, relate by `Q`, from its block's values in `bs`, read from
+`c` in the row. `R` relates a block's column to its value, and `C` holds of
+each column. -/
+theorem guardExprs_forall2 {S : α → Option (List α × (Nat → Expr))} {C : α → Prop}
+    {R Q : α → Value → Prop} {I : Impl} {row : Row}
+    (hs : ∀ x cs e, S x = some (cs, e) → C x → ∀ bs c, Forall2 R cs bs →
+      (∀ i, i < bs.length → row.getD (c + i) .null = bs.getD i .null) → Q x ((e c).eval row I))
+    (hn : ∀ x, S x = none → C x → ∀ a, R x a → Q x a) :
+    ∀ {xs : List α} {bs : List Value} {c : Nat}, (∀ x ∈ xs, C x) →
+      Forall2 R (xs.flatMap (shimCols S)) bs →
+      (∀ i, i < bs.length → row.getD (c + i) .null = bs.getD i .null) →
+      Forall2 Q xs ((guardExprs S c xs).map (·.eval row I))
+  | [], _, _, _, _, _ => .nil
+  | x :: xs, bs, c, hc, hb, hvb => by
     rw [List.flatMap_cons] at hb
     obtain ⟨b₁, b₂, rfl, hb₁, hb₂⟩ := Forall2.append_inv hb
     have hl := hb₁.length_eq
-    refine .cons ?_ (guardExprs_forall2 hs hn ht hb₂ (fun j hj => ?_) (fun i hi => ?_))
-    · have h0 : row.getD v .null = a := by simpa using hva 0 (by simp)
-      have h1 : ∀ i, i < b₁.length → row.getD (h + i) .null = b₁.getD i .null := fun i hi => by
+    refine .cons ?_ (guardExprs_forall2 hs hn (fun y hy => hc y (List.mem_cons_of_mem _ hy)) hb₂
+      (fun i hi => ?_))
+    · have h1 : ∀ i, i < b₁.length → row.getD (c + i) .null = b₁.getD i .null := fun i hi => by
         rw [hvb i (by simp; omega), getD_append_left hi]
-      unfold shimHelpers at hb₁
+      have hx := hc x (List.mem_cons_self ..)
+      unfold shimCols at hb₁
       cases hS : S x with
       | none =>
-        simp only [Expr.eval, h0]
-        exact hn x hS a hxa
+        simp only [hS] at hb₁
+        cases hb₁ with
+        | cons hr ht =>
+          cases ht
+          have h0 := h1 0 (by simp)
+          simp only [Nat.add_zero, List.getD_cons_zero] at h0
+          simp only [Expr.eval, h0]
+          exact hn x hS hx _ hr
       | some p =>
-        obtain ⟨hs', e⟩ := p
+        obtain ⟨cs, e⟩ := p
         simp only [hS] at hb₁ ⊢
-        exact hs x hs' e hS a b₁ v h hxa hb₁ h0 h1
-    · have := hva (j + 1) (by simp; omega)
-      rwa [show v + (j + 1) = v + 1 + j by omega] at this
+        exact hs x cs e hS hx b₁ c hb₁ h1
     · have := hvb (b₁.length + i) (by simp; omega)
       rw [getD_append_right, ← Nat.add_assoc, ← hl] at this
       exact this
@@ -382,20 +385,9 @@ end Guards
 /-! ## The rows -/
 
 omit [Boxes.Ambient] in
-theorem getD_mid {k a b : List Value} {j : Nat} (hj : j < a.length) :
-    (k ++ (a ++ b)).getD (k.length + j) .null = a.getD j .null := by
-  rw [getD_append_right, getD_append_left hj]
-
-omit [Boxes.Ambient] in
-theorem getD_right {k a b : List Value} {j : Nat} :
-    (k ++ (a ++ b)).getD (k.length + a.length + j) .null = b.getD j .null := by
-  rw [Nat.add_assoc, getD_append_right, getD_append_right]
-
-omit [Boxes.Ambient] in
 /-- **The emitted row** is the first columns and the projected ones. -/
-theorem shimSel_row {k rest evs : List Value} {n m : Nat} (hr : rest.length = n + m)
-    (he : evs.length = n) :
-    (shimSel k.length n m).map (fun i => (k ++ rest ++ evs).getD i .null) = k ++ evs := by
+theorem shimSel_row {k rest evs : List Value} {n : Nat} (he : evs.length = n) :
+    (shimSel k.length n rest.length).map (fun i => (k ++ rest ++ evs).getD i .null) = k ++ evs := by
   apply List.ext_getElem
   · simp [shimSel, he]
   · intro i h₁ h₂
@@ -405,40 +397,34 @@ theorem shimSel_row {k rest evs : List Value} {n m : Nat} (hr : rest.length = n 
       simp [List.getD_eq_getElem?_getD, List.getElem?_append_left hi,
         List.getElem?_eq_getElem hi]
     · rename_i hi
-      have hl : (k ++ rest).length ≤ k.length + n + m + (i - k.length) := by simp [hr]; omega
-      have hj : k.length + n + m + (i - k.length) - (k ++ rest).length = i - k.length := by
-        simp only [List.length_append, hr]; omega
+      have hl : (k ++ rest).length ≤ k.length + rest.length + (i - k.length) := by simp
+      have hj : k.length + rest.length + (i - k.length) - (k ++ rest).length = i - k.length := by
+        simp only [List.length_append]; omega
       have hb : i - k.length < evs.length := by simp [shimSel] at h₁; omega
       rw [List.getD_eq_getElem?_getD, List.getElem?_append_right hl, hj, List.getElem?_eq_getElem hb,
         Option.getD_some]
 
 omit [Boxes.Ambient] in
-theorem guardExprs_length {α : Type} (S : α → Option (List α × (Nat → Nat → Expr))) :
-    ∀ (v h : Nat) (xs : List α), (guardExprs S v h xs).length = xs.length
-  | _, _, [] => rfl
-  | _, _, _ :: xs => by simp [guardExprs, guardExprs_length S _ _ xs]
+theorem guardExprs_length {α : Type} (S : α → Option (List α × (Nat → Expr))) :
+    ∀ (c : Nat) (xs : List α), (guardExprs S c xs).length = xs.length
+  | _, [] => rfl
+  | _, _ :: xs => by simp [guardExprs, guardExprs_length S _ xs]
 
 /-- **A shimmed row**, read back through its projection: the first columns `k`
-and columns `Q` relates, from the columns' values and their helpers'. -/
-theorem shim_row {α : Type} {S : α → Option (List α × (Nat → Nat → Expr))}
-    {P R Q : α → Value → Prop} {I : Impl} {xs : List α} {k vs : List Value}
-    (hs : ∀ x hs e, S x = some (hs, e) → ∀ a bs v h (row : Row), P x a → Forall2 R hs bs →
-      row.getD v .null = a → (∀ i, i < bs.length → row.getD (h + i) .null = bs.getD i .null) →
-      Q x ((e v h).eval row I))
-    (hn : ∀ x, S x = none → ∀ a, P x a → Q x a)
-    (ha : ∀ {as}, Forall2 R xs as → Forall2 P xs as)
-    (hv : Forall2 R (xs ++ xs.flatMap (shimHelpers S)) vs) :
-    ∃ evs, (shimSel k.length xs.length (xs.flatMap (shimHelpers S)).length).map
-        ((k ++ vs ++ (guardExprs S k.length (k.length + xs.length) xs).map
-          (·.eval (k ++ vs) I)).getD · .null) = k ++ evs ∧ Forall2 Q xs evs := by
-  obtain ⟨a, b, rfl, hra, hb⟩ := Forall2.append_inv hv
-  have hla := hra.length_eq
-  have hlb := hb.length_eq
-  refine ⟨_, shimSel_row (by simp only [List.length_append]; omega) (by simp [guardExprs_length]),
-    guardExprs_forall2 (fun x hs' e he a' bs v h => hs x hs' e he a' bs v h _) hn (ha hra) hb
-      (fun j hj => getD_mid hj) (fun i _ => ?_)⟩
-  rw [hla]
-  exact getD_right
+and columns `Q` relates, from the values of their blocks. -/
+theorem shim_row {α : Type} {S : α → Option (List α × (Nat → Expr))} {C : α → Prop}
+    {R Q : α → Value → Prop} {I : Impl} {xs : List α} {k vs : List Value}
+    (hs : ∀ x cs e, S x = some (cs, e) → C x → ∀ bs c (row : Row), Forall2 R cs bs →
+      (∀ i, i < bs.length → row.getD (c + i) .null = bs.getD i .null) → Q x ((e c).eval row I))
+    (hn : ∀ x, S x = none → C x → ∀ a, R x a → Q x a)
+    (hc : ∀ x ∈ xs, C x) (hv : Forall2 R (xs.flatMap (shimCols S)) vs) :
+    ∃ evs, (shimSel k.length xs.length (xs.flatMap (shimCols S)).length).map
+        ((k ++ vs ++ (guardExprs S k.length xs).map (·.eval (k ++ vs) I)).getD · .null) =
+        k ++ evs ∧ Forall2 Q xs evs := by
+  rw [hv.length_eq]
+  exact ⟨_, shimSel_row (by simp [guardExprs_length]),
+    guardExprs_forall2 (fun x cs e he hx bs c => hs x cs e he hx bs c _) hn hc hv
+      (fun _ _ => getD_append_right)⟩
 
 /-! ## The plan -/
 
@@ -466,32 +452,32 @@ variable {ks : List AggShimKind} {t : ProfileTable} {I : Impl}
 
 /-- One measure: shimmed by its kind (`AggShimKind.sound`), or as it is. -/
 theorem Measure.shimWith_sound (hI : I.Within t) {rows : Relation} :
-    ∀ (m : Measure) hs e, Measure.shimWith ks t m = some (hs, e) → ∀ a bs v h (row : Row),
-      m.Covered ks t ∧ m.AllowedP t I rows a → Forall2 (fun n x => n.AllowedP t I rows x) hs bs →
-      row.getD v .null = a → (∀ i, i < bs.length → row.getD (h + i) .null = bs.getD i .null) →
-      m.AllowedP (t.refAt (AggShimKind.optionsOf ks)) I rows ((e v h).eval row I) := by
-  intro m hs e he a bs v h row ⟨hc, ha⟩ hb hv hh
+    ∀ (m : Measure) cs e, Measure.shimWith ks t m = some (cs, e) → m.Covered ks t →
+      ∀ bs c (row : Row), Forall2 (fun n x => n.AllowedP t I rows x) cs bs →
+      (∀ i, i < bs.length → row.getD (c + i) .null = bs.getD i .null) →
+      m.AllowedP (t.refAt (AggShimKind.optionsOf ks)) I rows ((e c).eval row I) := by
+  intro m cs e he hc bs c row hb hh
   cases hk : kindOf ks t m.fn with
   | none => simp [Measure.shimWith, hk] at he
   | some k =>
     simp only [Measure.shimWith, hk, Option.map_some, Option.some.injEq, Prod.mk.injEq] at he
     obtain ⟨rfl, rfl⟩ := he
     exact Measure.AllowedP.monoOn (Measure.leAt_kind hc hk)
-      (k.sound hI (applies_of_kindOf hk) ha hb hv hh)
+      (k.sound hI (applies_of_kindOf hk) hb hh)
 
 theorem Measure.shimWith_none {rows : Relation} :
-    ∀ (m : Measure), Measure.shimWith ks t m = none → ∀ a, m.Covered ks t ∧ m.AllowedP t I rows a →
+    ∀ (m : Measure), Measure.shimWith ks t m = none → m.Covered ks t → ∀ a, m.AllowedP t I rows a →
       m.AllowedP (t.refAt (AggShimKind.optionsOf ks)) I rows a := by
-  intro m he a ⟨hc, ha⟩
+  intro m he hc a ha
   have hk : kindOf ks t m.fn = none := by simpa [Measure.shimWith] using he
   exact Measure.AllowedP.monoOn (Measure.leAt_none hc hk) ha
 
 theorem WinFn.shimWith_sound (hI : I.Within t) {pb : List Row} {x : Row} {pa : List Row} :
-    ∀ (f : WinFn) hs e, WinFn.shimWith ks t f = some (hs, e) → ∀ a bs v h (row : Row),
-      f.Covered ks t ∧ f.AllowedP t pb x pa a → Forall2 (fun g y => g.AllowedP t pb x pa y) hs bs →
-      row.getD v .null = a → (∀ i, i < bs.length → row.getD (h + i) .null = bs.getD i .null) →
-      f.AllowedP (t.refAt (AggShimKind.optionsOf ks)) pb x pa ((e v h).eval row I) := by
-  intro f hs e he a bs v h row ⟨hc, ha⟩ hb hv hh
+    ∀ (f : WinFn) cs e, WinFn.shimWith ks t f = some (cs, e) → f.Covered ks t →
+      ∀ bs c (row : Row), Forall2 (fun g y => g.AllowedP t pb x pa y) cs bs →
+      (∀ i, i < bs.length → row.getD (c + i) .null = bs.getD i .null) →
+      f.AllowedP (t.refAt (AggShimKind.optionsOf ks)) pb x pa ((e c).eval row I) := by
+  intro f cs e he hc bs c row hb hh
   cases f with
   | agg m sort fr =>
     cases hk : kindOf ks t m.fn with
@@ -502,33 +488,29 @@ theorem WinFn.shimWith_sound (hI : I.Within t) {pb : List Row} {x : Row} {pa : L
       · simp only [WinFn.shimWith, hk, hw, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at he
         obtain ⟨rfl, rfl⟩ := he
         exact WinFn.AllowedP.monoOn (WinFn.leAt_kind hc hk)
-          (k.winSound hw hI (applies_of_kindOf hk) ha hb hv hh)
+          (k.winSound hw hI (applies_of_kindOf hk) hb hh)
   | _ => simp [WinFn.shimWith] at he
 
 /-- **One shimmed aggregate**: a result `t` allows for it, read back through its
 projection, is one `t.refAt` allows for the aggregate, its measures covered. -/
 theorem shimAggregate_allowedP (hI : I.Within t) {gs : List Expr} {ms : List Measure}
     {i o : Relation} (hc : ∀ m ∈ ms, m.Covered ks t)
-    (h : aggAllowedP t I gs (ms ++ ms.flatMap (shimHelpers (Measure.shimWith ks t))) i o) :
+    (h : aggAllowedP t I gs (ms.flatMap (shimCols (Measure.shimWith ks t))) i o) :
     aggAllowedP (t.refAt (AggShimKind.optionsOf ks)) I gs ms i
       (o.map fun row => (shimSel gs.length ms.length
-          (ms.flatMap (shimHelpers (Measure.shimWith ks t))).length).map
-        ((row ++ (guardExprs (Measure.shimWith ks t) gs.length (gs.length + ms.length) ms).map
+          (ms.flatMap (shimCols (Measure.shimWith ks t))).length).map
+        ((row ++ (guardExprs (Measure.shimWith ks t) gs.length ms).map
           (·.eval row I)).getD · .null)) := by
   have hrow : ∀ {rows : Relation} {k vs : List Value}, k.length = gs.length →
-      Forall2 (fun m v => m.AllowedP t I rows v)
-        (ms ++ ms.flatMap (shimHelpers (Measure.shimWith ks t))) vs →
-      ∃ evs, (shimSel gs.length ms.length (ms.flatMap (shimHelpers (Measure.shimWith ks t))).length).map
-        ((k ++ vs ++ (guardExprs (Measure.shimWith ks t) gs.length (gs.length + ms.length) ms).map
+      Forall2 (fun m v => m.AllowedP t I rows v) (ms.flatMap (shimCols (Measure.shimWith ks t))) vs →
+      ∃ evs, (shimSel gs.length ms.length (ms.flatMap (shimCols (Measure.shimWith ks t))).length).map
+        ((k ++ vs ++ (guardExprs (Measure.shimWith ks t) gs.length ms).map
           (·.eval (k ++ vs) I)).getD · .null) = k ++ evs ∧
         Forall2 (fun m v => m.AllowedP (t.refAt (AggShimKind.optionsOf ks)) I rows v) ms evs := by
     intro rows k vs hk hv
     rw [← hk]
-    exact shim_row (P := fun m v => m.Covered ks t ∧ m.AllowedP t I rows v)
-      (R := fun m v => m.AllowedP t I rows v)
-      (Measure.shimWith_sound hI) Measure.shimWith_none
-      (fun ha => Forall2.imp_mem (R := fun m v => m.AllowedP t I rows v)
-        (fun m hm _ hv => ⟨hc m hm, hv⟩) ha) hv
+    exact shim_row (C := fun m => m.Covered ks t) (R := fun m v => m.AllowedP t I rows v)
+      (Measure.shimWith_sound hI) Measure.shimWith_none hc hv
   by_cases hg : gs.isEmpty = true
   · simp only [aggAllowedP, hg, ↓reduceIte] at h ⊢
     obtain ⟨vs, rfl, hv⟩ := h
@@ -551,25 +533,21 @@ theorem shimAggregate_allowedP (hI : I.Within t) {gs : List Expr} {ms : List Mea
 theorem shimWindow_rows (hI : I.Within t) {part : List Nat} {fns : List WinFn} {n : Nat}
     (hc : ∀ f ∈ fns, f.Covered ks t) :
     ∀ {before s : List Row} {out : Relation}, (∀ x ∈ s, x.length = n) →
-      windowRowsP t part (fns ++ fns.flatMap (shimHelpers (WinFn.shimWith ks t))) before s out →
+      windowRowsP t part (fns.flatMap (shimCols (WinFn.shimWith ks t))) before s out →
       windowRowsP (t.refAt (AggShimKind.optionsOf ks)) part fns before s
         (out.map fun row => (shimSel n fns.length
-            (fns.flatMap (shimHelpers (WinFn.shimWith ks t))).length).map
-          ((row ++ (guardExprs (WinFn.shimWith ks t) n (n + fns.length) fns).map
+            (fns.flatMap (shimCols (WinFn.shimWith ks t))).length).map
+          ((row ++ (guardExprs (WinFn.shimWith ks t) n fns).map
             (·.eval row I)).getD · .null))
   | _, [], _, _, h => by simp only [windowRowsP, windowRowsWith] at h ⊢; simp [h]
   | before, x :: after, _, hl, ⟨vs, rest, rfl, hv, hr⟩ => by
     have hx : x.length = n := hl x (List.mem_cons_self ..)
     subst hx
-    obtain ⟨evs, he, hevs⟩ := shim_row (k := x)
-      (P := fun f v => f.Covered ks t ∧
-        f.AllowedP t (before.filter (samePart part x)) x (after.filter (samePart part x)) v)
+    obtain ⟨evs, he, hevs⟩ := shim_row (k := x) (C := fun f => f.Covered ks t)
       (R := fun f v =>
         f.AllowedP t (before.filter (samePart part x)) x (after.filter (samePart part x)) v)
-      (WinFn.shimWith_sound hI) (fun f hf a ⟨hc', ha⟩ => WinFn.AllowedP.monoOn (WinFn.leAt_none hc' hf) ha)
-      (fun ha => Forall2.imp_mem (R := fun f v =>
-          f.AllowedP t (before.filter (samePart part x)) x (after.filter (samePart part x)) v)
-        (fun f hf _ hv => ⟨hc f hf, hv⟩) ha) hv
+      (WinFn.shimWith_sound hI) (fun f hf hc' a ha => WinFn.AllowedP.monoOn (WinFn.leAt_none hc' hf) ha)
+      hc hv
     exact ⟨evs, _, by simp only [List.map_cons, he], hevs,
       shimWindow_rows hI hc (fun y hy => hl y (List.mem_cons_of_mem _ hy)) hr⟩
 

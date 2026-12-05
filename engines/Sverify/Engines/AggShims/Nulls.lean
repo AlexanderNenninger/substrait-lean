@@ -5,8 +5,8 @@ import Sverify.Engines.AggShims.Kind
 
 `AggShimKind.nulls` decides `agg_nulls`: where a table opens it at a measure's
 function (`first`, `last`, and later a list aggregate), the measure is
-computed again with `AND NOT v IS NULL` in its `FILTER`
-(`Measure.skipNulls`), and the plan reads that helper. Under the reference
+computed with `AND NOT v IS NULL` in its `FILTER` (`Measure.skipNulls`) in
+place of itself, and the plan reads that helper (ruling 365). Under the reference
 the filter changes nothing, since `Measure.inputs` drops the NULLs already
 (`Measure.inputs_skipNulls`), and the helper keeps no NULL, so it is outside
 `MeasureExtra`'s scope.
@@ -161,30 +161,28 @@ theorem Measure.nulls_sound {t : ProfileTable} {I : Impl} {m : Measure} {rows : 
     simp [aggInterpreted] at hi
 
 theorem Measure.nulls_sound_kind {t : ProfileTable} {I : Impl} {m : Measure} {rows : Relation}
-    {a : Value} {hs : List Value} {row : Row} {v h : Nat} (hI : I.Within t)
-    (_ : m.fn.nullsOpen t = true) (_ : m.AllowedP t I rows a)
-    (hb : Forall2 (fun n x => n.AllowedP t I rows x) [m.skipNulls] hs)
-    (_ : row.getD v .null = a) (hh : ∀ i, i < hs.length → row.getD (h + i) .null = hs.getD i .null) :
-    m.AllowedP (t.refAt ["agg_nulls"]) I rows ((Expr.field h).eval row I) := by
-  match hs, hb, hh with
+    {vs : List Value} {row : Row} {c : Nat} (hI : I.Within t) (_ : m.fn.nullsOpen t = true)
+    (hb : Forall2 (fun n x => n.AllowedP t I rows x) [m.skipNulls] vs)
+    (hh : ∀ i, i < vs.length → row.getD (c + i) .null = vs.getD i .null) :
+    m.AllowedP (t.refAt ["agg_nulls"]) I rows ((Expr.field c).eval row I) := by
+  match vs, hb, hh with
   | [b], .cons hb .nil, hh =>
-    have hr : row.getD h .null = b := by simpa using hh 0 (by simp)
+    have hr : row.getD c .null = b := by simpa using hh 0 (by simp)
     simp only [Expr.eval, hr]
     exact Measure.nulls_sound hI hb
 
 /-- Over a window's frame: the helper's value is one the reference allows the
 measure, since its inputs are the measure's. -/
 theorem WinFn.nulls_sound_kind {t : ProfileTable} {I : Impl} {m : Measure} {sort : List SortKey}
-    {fr : Frame} {pb : List Row} {x : Row} {pa : List Row} {a : Value} {hs : List Value}
-    {row : Row} {v h : Nat} (_ : I.Within t) (_ : m.fn.nullsOpen t = true)
-    (_ : WinFn.AllowedP t pb x pa (.agg m sort fr) a)
-    (hb : Forall2 (fun f y => WinFn.AllowedP t pb x pa f y) ([m.skipNulls].map (WinFn.agg · sort fr)) hs)
-    (_ : row.getD v .null = a) (hh : ∀ i, i < hs.length → row.getD (h + i) .null = hs.getD i .null) :
-    WinFn.AllowedP (t.refAt ["agg_nulls"]) pb x pa (.agg m sort fr) ((Expr.field h).eval row I) := by
+    {fr : Frame} {pb : List Row} {x : Row} {pa : List Row} {vs : List Value}
+    {row : Row} {c : Nat} (_ : I.Within t) (_ : m.fn.nullsOpen t = true)
+    (hb : Forall2 (fun f y => WinFn.AllowedP t pb x pa f y) ([m.skipNulls].map (WinFn.agg · sort fr)) vs)
+    (hh : ∀ i, i < vs.length → row.getD (c + i) .null = vs.getD i .null) :
+    WinFn.AllowedP (t.refAt ["agg_nulls"]) pb x pa (.agg m sort fr) ((Expr.field c).eval row I) := by
   simp only [List.map_cons, List.map_nil] at hb
-  match hs, hb, hh with
+  match vs, hb, hh with
   | [b], .cons hb .nil, hh =>
-    have hr : row.getD h .null = b := by simpa using hh 0 (by simp)
+    have hr : row.getD c .null = b := by simpa using hh 0 (by simp)
     simp only [Expr.eval, hr]
     have hl : Impl.lean.Within t := ⟨fun _ _ => .inl rfl, fun _ _ _ => .inl rfl⟩
     have ho : m.skipNulls.orderFree = m.orderFree := rfl
@@ -209,8 +207,8 @@ without its NULLs. -/
 def AggShimKind.nulls : AggShimKind where
   options := ["agg_nulls"]
   applies t f := f.nullsOpen t
-  helpers m := [m.skipNulls]
-  guard _ h := .field h
+  cols m := [m.skipNulls]
+  guard c := .field c
   sound := Measure.nulls_sound_kind
   windows := true
   winSound _ := WinFn.nulls_sound_kind

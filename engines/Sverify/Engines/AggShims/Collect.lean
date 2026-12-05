@@ -8,9 +8,9 @@ import Sverify.Engines.AggShims.Nulls
 reference's NULL, Spark's and Polars's `[]`) and `agg_nulls` (a NULL value: the
 reference skips it, DuckDB and Polars keep it). Kinds do not stack, so
 `AggShimKind.collect` decides both (ruling 330). Where a table opens either at
-`array_agg`, the list is computed again without its NULLs (`Measure.skipNulls`)
-beside its `COUNT` (`Measure.counted`), and the result is `CASE WHEN COUNT = 0
-THEN NULL ELSE helper END` (`emptyGuard`). The `COUNT` counts exactly the
+`array_agg`, the list without its NULLs (`Measure.skipNulls`) and its `COUNT`
+(`Measure.counted`) are computed in place of it (ruling 365), and the result is
+`CASE WHEN COUNT = 0 THEN NULL ELSE helper END` (`emptyGuard`). The `COUNT` counts exactly the
 helper's values, so one lemma covers both scopes: the helper holds no NULL, and
 where it is read it has a value.
 
@@ -90,16 +90,15 @@ theorem Measure.collect_allowedP {t : ProfileTable} {I : Impl} {m : Measure} {ro
       (AggExtra.refAt_collect hv fun _ hx => mem_inputs_ne_null hx))⟩
 
 theorem Measure.collect_sound {t : ProfileTable} {I : Impl} {m : Measure} {rows : Relation}
-    {a : Value} {hs : List Value} {row : Row} {v h : Nat} (hI : I.Within t)
-    (hm : m.fn.collectOpen t = true) (_ : m.AllowedP t I rows a)
-    (hb : Forall2 (fun n x => n.AllowedP t I rows x) [m.skipNulls, m.counted] hs)
-    (_ : row.getD v .null = a) (hh : ∀ i, i < hs.length → row.getD (h + i) .null = hs.getD i .null) :
-    m.AllowedP (t.refAt collectOptions) I rows ((emptyGuard h (h + 1)).eval row I) := by
-  match hs, hb, hh with
-  | [b, c], .cons hb (.cons hc .nil), hh =>
+    {vs : List Value} {row : Row} {c : Nat} (hI : I.Within t) (hm : m.fn.collectOpen t = true)
+    (hb : Forall2 (fun n x => n.AllowedP t I rows x) [m.skipNulls, m.counted] vs)
+    (hh : ∀ i, i < vs.length → row.getD (c + i) .null = vs.getD i .null) :
+    m.AllowedP (t.refAt collectOptions) I rows ((emptyGuard c (c + 1)).eval row I) := by
+  match vs, hb, hh with
+  | [b, n], .cons hb (.cons hc .nil), hh =>
     obtain ⟨s', -, rfl⟩ := Measure.counted_allowedP hc
-    have hr : row.getD h .null = b := by simpa using hh 0 (by simp)
-    have hn : row.getD (h + 1) .null = .int (m.inputs s' I).length := by simpa using hh 1 (by simp)
+    have hr : row.getD c .null = b := by simpa using hh 0 (by simp)
+    have hn : row.getD (c + 1) .null = .int (m.inputs s' I).length := by simpa using hh 1 (by simp)
     rw [emptyGuard_eval hI hn, hr]
     exact Measure.collect_allowedP hI (AggFn.collect_of_collectOpen hm) hb hc
 
@@ -107,26 +106,25 @@ theorem Measure.collect_sound {t : ProfileTable} {I : Impl} {m : Measure} {rows 
 reference's under every table, and the guard keeps it, NULL for a frame of no
 values. -/
 theorem WinFn.collect_sound {t : ProfileTable} {I : Impl} {m : Measure} {sort : List SortKey}
-    {fr : Frame} {pb : List Row} {x : Row} {pa : List Row} {a : Value} {hs : List Value}
-    {row : Row} {v h : Nat} (hI : I.Within t) (hm : m.fn.collectOpen t = true)
-    (_ : WinFn.AllowedP t pb x pa (.agg m sort fr) a)
+    {fr : Frame} {pb : List Row} {x : Row} {pa : List Row} {vs : List Value}
+    {row : Row} {c : Nat} (hI : I.Within t) (hm : m.fn.collectOpen t = true)
     (hb : Forall2 (fun f y => WinFn.AllowedP t pb x pa f y)
-      ([m.skipNulls, m.counted].map (WinFn.agg · sort fr)) hs)
-    (_ : row.getD v .null = a) (hh : ∀ i, i < hs.length → row.getD (h + i) .null = hs.getD i .null) :
+      ([m.skipNulls, m.counted].map (WinFn.agg · sort fr)) vs)
+    (hh : ∀ i, i < vs.length → row.getD (c + i) .null = vs.getD i .null) :
     WinFn.AllowedP (t.refAt collectOptions) pb x pa (.agg m sort fr)
-      ((emptyGuard h (h + 1)).eval row I) := by
+      ((emptyGuard c (c + 1)).eval row I) := by
   have hc := AggFn.collect_of_collectOpen hm
   have hof : m.orderFree = false := by simp [Measure.orderFree, hc]; decide
   simp only [List.map_cons, List.map_nil] at hb
-  match hs, hb, hh with
-  | [b, c], .cons hb (.cons hcnt .nil), hh =>
-    have hcnt' : m.counted.AllowedP t Impl.lean (fr.rows sort pb x pa) c := by
+  match vs, hb, hh with
+  | [b, n], .cons hb (.cons hcnt .nil), hh =>
+    have hcnt' : m.counted.AllowedP t Impl.lean (fr.rows sort pb x pa) n := by
       have ho : m.counted.orderFree = true := by simp [Measure.orderFree, Measure.counted]; decide
       simp only [WinFn.AllowedP, ho, ↓reduceIte] at hcnt
       exact hcnt.resolve_right (fun ⟨h, _⟩ => by rcases h with h | h <;> simp [Measure.counted] at h)
     obtain ⟨s', hs', rfl⟩ := Measure.counted_allowedP hcnt'
-    have hr : row.getD h .null = b := by simpa using hh 0 (by simp)
-    have hn : row.getD (h + 1) .null = .int (m.inputs s' Impl.lean).length := by
+    have hr : row.getD c .null = b := by simpa using hh 0 (by simp)
+    have hn : row.getD (c + 1) .null = .int (m.inputs s' Impl.lean).length := by
       simpa using hh 1 (by simp)
     rw [emptyGuard_eval hI hn, hr]
     have hl : Impl.lean.Within t := ⟨fun _ _ => .inl rfl, fun _ _ _ => .inl rfl⟩
@@ -152,8 +150,8 @@ frame, the list without its NULLs, NULL where its `COUNT` is 0. -/
 def AggShimKind.collect : AggShimKind where
   options := collectOptions
   applies t f := f.collectOpen t
-  helpers m := [m.skipNulls, m.counted]
-  guard _ h := emptyGuard h (h + 1)
+  cols m := [m.skipNulls, m.counted]
+  guard c := emptyGuard c (c + 1)
   sound := Measure.collect_sound
   windows := true
   winSound _ := WinFn.collect_sound

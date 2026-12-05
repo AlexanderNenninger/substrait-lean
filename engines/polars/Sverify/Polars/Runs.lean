@@ -87,7 +87,7 @@ theorem Rel.divideFirst_enginePlan {r : Rel} (h : r.leanB Lowering.polarsFlags =
       cases b <;> simp [Functions.Ctor.valueBlind] at hv <;> rfl⟩
   have hmap : r.enginePlan t cat = (r.enginePlan t cat).mapExprs f := by
     conv => lhs; rw [← hf]
-    refine Rel.enginePlan_mapExprs (fun _ => rfl) (fun k hk v n => ?_) (fun k hk m => ?_) r
+    refine Rel.enginePlan_mapExprs (fun _ => rfl) (fun k hk c => ?_) (fun k hk m => ?_) r
     · simp only [aggShimKinds, List.mem_cons, List.not_mem_nil, or_false] at hk
       rcases hk with rfl | rfl | rfl <;> rfl
     · simp only [aggShimKinds, List.mem_cons, List.not_mem_nil, or_false] at hk
