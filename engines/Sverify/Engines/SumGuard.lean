@@ -284,12 +284,11 @@ theorem SumGuard.noNan_itof (f : AggFn) (hf : f = .fsum ∨ f = .avg) (vs : List
   have hc : Value.float posInf ∉ (SumGuard.meas f (.un .itof (.field 0))).inputs (vs.map ([·])) := by
     intro h
     simp only [SumGuard.meas, Measure.inputs, Measure.kept, Bool.false_eq_true, ↓reduceIte,
-      List.mem_filter, List.map_map, List.mem_map, Function.comp_apply, Function.comp_def] at h
+      List.mem_filter, List.map_map, List.mem_map, Function.comp_def] at h
     obtain ⟨⟨v, hv', he⟩, -⟩ := h
     rcases hv v hv' with rfl | ⟨i, rfl⟩
     · simp [Expr.eval, UnFn.apply] at he
-    · simp [Expr.eval, UnFn.apply, FloatCode.ofInt_ne_posInf i,
-        (FloatCode.ofInt_ne_posInf i).symm] at he
+    · simp [Expr.eval, UnFn.apply, FloatCode.ofInt_ne_posInf i] at he
   rcases hf with rfl | rfl <;>
     (dsimp only [SumGuard.meas] at hc ⊢; simp [AggFn.makesNan, AggFn.nanCase, hc])
 
