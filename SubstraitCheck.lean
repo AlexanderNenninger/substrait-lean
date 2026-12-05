@@ -348,6 +348,22 @@ def writeEngine (es : List EngineProfile) (input : String) : IO UInt32 := do
       (plan.root.aggShims e.table plan.catalog).writeSorts plan.names).compress
     return 0
 
+/-- A profile's comparison of lists, which its sorts use too (ruling 362). -/
+def listOrder : Read := ("agg.order", "list_null_order", [])
+
+/-- Is nothing proved of `p` under the table `u` for a sort on a list (#3004): does
+`u` leave the reference's order of lists, and may a sort key of `p` hold one
+(`Epsilon.listSortKey`)? A sort reads no option, so no transfer sees it. -/
+def listSortOpen (u : ProfileTable) (p : Parse.Plan) : Bool :=
+  !u.leAtB Profile.reference.table listOrder &&
+    Epsilon.listSortKey (Write.planSchemas p) p.catalog p.root
+
+-- Polars's, Spark's and Substrait's order of lists is not the reference's; DuckDB's is.
+#guard letI := Boxes.Ambient.none
+  (builtinEngines.filter fun e => !e.table.leAtB Profile.reference.table listOrder).map (·.name)
+      == ["polars", "spark"] &&
+    !Profile.substrait.table.leAtB Profile.reference.table listOrder
+
 open Lean (Json toJson) in
 /-- The report's verdict under an engine's own profile (#2545, rulings 308 to
 310): the reference's postconditions and keys, proved under the engine's table
@@ -355,7 +371,10 @@ open Lean (Json toJson) in
 reference has a basis (`Rel.allowed_of_basis`, `contract_sound_profile`). Each
 option says its basis: `unreached: issue` (the issue analysis reports none),
 `no double`, `non-empty`, `no list`, or `null` where none applies, which
-unproves them. An option `AllowedP` does not model is never absorbed (`ProfileTable.unmodelled`). -/
+unproves them. An option `AllowedP` does not model is never absorbed
+(`ProfileTable.unmodelled`). A sort on a key that may hold a list
+leaves them unproved too, where the table leaves the reference's order of lists
+(`listSortOpen`). -/
 def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String)
     (report : Json) : Json := Id.run do
   let some p := R.transform | return Json.null
@@ -372,7 +391,8 @@ def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String
   let assumed := !ok0 && R.assumedChecked R.kenv &&
     T.assumedAbsorbs R.cat R.kenv.cols R.kenv.facts (R.kenv.windows R.cat) R.kenv.keys os
   let basis (g : String) (o : String) : Option String := a.readBasisAssumed u assumed g o
-  let ok := reads.all fun (g, o, _) => (basis g o).isSome
+  let listSort := listSortOpen u p
+  let ok := !listSort && reads.all fun (g, o, _) => (basis g o).isSome
   -- An option whose scope is every call, which the table opens (ruling 295 W), is any
   -- value at the group's every call: never absorbed, and labelled (ruling 315 P3).
   let anyValue := u.anyValueReads
@@ -381,6 +401,12 @@ def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String
       ("reference", toJson (Profile.reference.table.allows g o ps)),
       ("basis", match basis g o with | some b => toJson b | none => Json.null)] ++
       if anyValue.contains (g, o) then [("open_scope", toJson openScopeLabel)] else [])
+  let (g, o, ps) := listOrder
+  let sortRow := Json.mkObj [("group", "rel.sort"), ("option", toJson o),
+    ("preferences", toJson ps), (name, toJson (u.allows g o ps)),
+    ("reference", toJson (Profile.reference.table.allows g o ps)),
+    ("basis", Json.null)]
+  let rows := if listSort then rows ++ [sortRow] else rows
   let mark (k : String) (also : Bool) : Json :=
     match report.getObjValAs? (Array Json) k with
     | .ok xs => Json.arr (xs.map fun x =>
@@ -401,7 +427,7 @@ reference's proof carries over when the transfer check passes on the
 transformation: Substrait allows only behaviours the reference allows at every
 option it meets (`Rel.transfer_of_transferB`). Where it does not, no
 postcondition or key is proved under Substrait, and `"transfer"` names the
-options. Under an engine of `es` (DuckDB, Polars, Spark, or one from outside)
+options, `list_null_order` among them for a sort on a list (`listSortOpen`). Under an engine of `es` (DuckDB, Polars, Spark, or one from outside)
 the report keeps the reference's verdict, which the runs rest on until an
 engine runs its own semantics natively (ruling 308, V1), and adds `"meaning"`:
 the verdict under the engine's own profile (`profileMeaning`). A name the
@@ -420,6 +446,9 @@ def underProfile (es : List EngineProfile) (j : Json) (report : Json) (proved : 
   let P := Profile.reference.table
   let S := Profile.substrait.table
   let failures := plan.root.reads.eraseDups.filter fun p => !S.leAtB P p
+  -- A sort on a list reads nothing, yet compares by Substrait's order of lists (#3004).
+  let failures := if listSortOpen S plan && !failures.contains listOrder then
+    failures ++ [listOrder] else failures
   let report := report.setObjVal! "profile" "substrait"
   if failures.isEmpty then
     return (report.setObjVal! "transfer" (Json.mkObj [("from", "reference"), ("ok", true),

@@ -4,10 +4,10 @@
   "license": "MIT",
   "module": "operations__test_group_by",
   "summary": {
-    "agree": 106,
+    "agree": 105,
     "disagree": 0,
     "unattributed": 2,
-    "refused": 28,
+    "refused": 29,
     "unproved": 12,
     "skipped": 542
   },
@@ -1763,7 +1763,8 @@
       "reason": "translator: Agg First"
     },
     "test_group_by_list_column": {
-      "outcome": "agree",
+      "outcome": "refused",
+      "construct": "run: sort keys with lists are not supported on Polars (#3004); run it with engine=… (see #2540, ",
       "collects": 2
     },
     "test_group_by_list_scalar_11749": {

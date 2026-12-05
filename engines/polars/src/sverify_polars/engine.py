@@ -339,6 +339,13 @@ def positional_type(t: Any) -> DType:
     return t
 
 
+def has_list(t: Any) -> bool:
+    """Whether a value of type `t` holds a list, itself or in a struct."""
+    if isinstance(t, pl.Struct):
+        return any(has_list(f.dtype) for f in t.fields)
+    return isinstance(t, pl.List)
+
+
 def relabel(e: pl.Expr, have: Any, want: Any) -> pl.Expr:
     """`e` of type `have` with the field names of `want`, a type of the same
     shape (`positional_type`). Polars casts a struct by field name, nulling
@@ -3309,7 +3316,7 @@ class Translator:
         by, desc, nulls_last = [], [], []
         for s in sorts:
             d = shims.null_order(s.get("direction"))
-            key = self.column(ex, s["expr"])
+            key = self.sort_column(ex, s)
             by.append(ordered(key.expr, key.dtype))
             desc.append(d[0])
             nulls_last.append(d[1])
@@ -3535,13 +3542,22 @@ class Translator:
         if fn is None:
             raise Unsupported(f"unsupported aggregate {name} of {t}")
         sorts = [
-            (self.column(ex, s["expr"]), *shims.null_order(s.get("direction")))
+            (self.sort_column(ex, s), *shims.null_order(s.get("direction")))
             for s in m.get("sorts", [])
         ]
         distinct = invocation == "AGGREGATION_INVOCATION_DISTINCT"
         # A `MODE`'s sort decided it above; the native mode reads no keys.
         keys = () if fn == "mode" else tuple(sorts)
         return Measure(fn, arg, distinct, cond, keys, sep or "", q)
+
+    def sort_column(self, ex: Exprs, s: dict) -> Val:
+        """The key column of a sort field. A key that holds a list is refused:
+        Polars orders a NULL element lowest (polars-list-order-2), the
+        reference greatest (#209, #3004)."""
+        key = self.column(ex, s["expr"])
+        if has_list(key.dtype):
+            raise Unsupported("sort keys with lists are not supported on Polars (#3004)")
+        return key
 
     @staticmethod
     def column(ex: Exprs, j: dict) -> Val:
