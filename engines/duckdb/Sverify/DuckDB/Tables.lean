@@ -78,6 +78,10 @@ def Profile.duckdb.table (s : DuckDBSettings) : ProfileTable where
     (none, "clustered", .oneOf ["ADJACENT"]),
     (none, "tie_order", .oneOf ["ANY"]),
     (none, "tie_pick", .oneOf ["FIRST_READ"]),
+    -- `first` and `last` keep a NULL (duckdb-list-functions-nulls, D78).
+    (some "agg.first", "agg_nulls", .oneOf ["KEEP"]),
+    -- `list` keeps a NULL too (duckdb-list-functions-nulls, ruling 330).
+    (some "agg.list", "agg_nulls", .oneOf ["KEEP"]),
     (none, "negative_start", .asked ["WRAP_FROM_END"] ["WRAP_FROM_END"]),
     (none, "case_sensitivity", .asked ["CASE_SENSITIVE"] ["CASE_SENSITIVE"]),
     (none, "string_positions", .oneOf ["ONE_BASED_CHARS"]),
@@ -192,6 +196,18 @@ def Profile.duckdb.obs : ObsTable := [
   (none, "tie_order", ({ ObsRow.native ["duckdb-sort-ties", "duckdb-mode-ties"] with
     rerun := some { rows := .tiesPermuted, elements := .multiset },
     rerunEvidence := .probed ["duckdb-sort-ties", "duckdb-mode-ties", "duckdb-exec-row-order"] }).tracking 1985),
+  -- The checker writes the measure again with `AND NOT v IS NULL` in its filter
+  -- (`Rel.aggShims`, `AggShimKind.nulls`), but the SQL writer renders a measure's
+  -- filter as a NULL mask, which DuckDB's `first` keeps: the NULLs are skipped by the
+  -- writer's own `FILTER (WHERE v IS NOT NULL)`, so the row is tracked until the
+  -- writer writes the filter as a `FILTER` (ruling 348, #2902).
+  (some "agg.first", "agg_nulls",
+    (ObsRow.shimmed "agg_nulls" ["duckdb-list-functions-nulls",
+      "../engines/duckdb/tests/test_duckdb_first_nulls.py::test_first_and_last_skip_nulls"]).tracking 2902),
+  -- `array_agg` without its NULLs (`AggShimKind.collect`, ruling 330): as `agg.first`,
+  -- the NULLs are skipped by the writer's own `list(...) FILTER`, so tracked (ruling 348).
+  (some "agg.list", "agg_nulls",
+    (ObsRow.shimmed "collect_nulls_empty" ["duckdb-list-functions-nulls"]).tracking 2902),
   (none, "tie_pick", ({ ObsRow.native ["duckdb-mode-ties", "duckdb-arg-min-nulls"] with
     rerun := some { rows := .tiesPermuted },
     rerunEvidence := .probed ["duckdb-mode-ties", "duckdb-exec-row-order"] }).tracking 1985),
@@ -274,7 +290,7 @@ def Profile.duckdb.shimCosts : List (String × ShimCost) :=
    ("ORDER BY the keys", .sort), ("nan_through", .expression), ("quantile_guard", .expression),
    ("null_order", .argument), ("list_lt", .expression), ("log(b, x) domain guard", .expression),
    ("integer power as checked products", .expression), ("trunc before the cast", .expression),
-   ("int_avg", .expression)]
+   ("int_avg", .expression), ("agg_nulls", .expression), ("collect_nulls_empty", .expression)]
 
 /-- The table's test against the core (`ProfileTable.leB`), decided once in
 the kernel for every setting. -/

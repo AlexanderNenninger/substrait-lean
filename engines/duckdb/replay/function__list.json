@@ -4,7 +4,7 @@
   "license": "test/sql \u00a9 Stichting DuckDB Foundation, MIT (LICENSE-duckdb)",
   "area": "function/list",
   "summary": {"agree": 133, "disagree": 1, "refused": 1826, "skipped": 1563},
-  "agree_oracle_a_only": 4,
+  "agree_eval_only": 4,
   "agree_checked": 3,
   "disagree_sides": {"both": 1},
   "skipped_files": {"function/list/aggregates/avg.test": "require longdouble", "function/list/icu_generate_series_timestamptz.test": "require icu", "function/list/lambdas/arrow/lambdas_and_functions_deprecated.test": "require json", "function/list/lambdas/arrow/table_functions_deprecated.test": "require parquet", "function/list/lambdas/arrow/warn_deprecated_arrow.test": "require json", "function/list/lambdas/incorrect.test": "require no_extension_autoloading \"EXPECTED: This tests is not compatible with JSON extension, that will otherwise be autoloaded\"", "function/list/lambdas/lambda_dot_calls_json.test": "require json", "function/list/lambdas/lambdas_and_functions.test": "require json", "function/list/lambdas/table_functions.test": "require parquet", "function/list/lambdas/test_lambda_storage.test": "require vector_size 2048", "function/list/lambdas/vector_types.test": "require vector_size 2048"},

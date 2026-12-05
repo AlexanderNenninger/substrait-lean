@@ -27,6 +27,16 @@
         "polars": "2.1.0"
       },
       "note": "the repro above, against Ibis's DuckDB backend"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "ibis-framework": "12.0.0",
+        "ibis main": "6d40f963",
+        "duckdb": "2.0.1",
+        "polars": "2.2.0"
+      },
+      "note": "Reproduces on 12.0.0 and main with Polars 2.2.0. ibis-project/ibis#12038 (open, awaiting review) already shows this case; nothing new to comment."
     }
   ]
 }

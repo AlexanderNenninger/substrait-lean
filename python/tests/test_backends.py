@@ -34,6 +34,7 @@ from sverify.engine import (
     connect,
     put_table,
     run_plan,
+    writer_plan,
     written_plan,
 )
 from sverify.ibis_substrait import to_substrait_json
@@ -234,18 +235,20 @@ def test_var_pop_of_one_nan(con):
     assert v(duckdb_ibis(con, expr)) == [None, 0.0]
 
 
-def test_cot_of_negative_zero_agrees_across_engines(con):
+def test_cot_of_negative_zero_raises_on_every_engine(con):
     """The Hypothesis example behind `test_engines_agree[trigonometry]`'s seed-dependent
-    failure (`--hypothesis-seed=5`): `amount = -0.0`. `cot(-0.0)` is `-inf` on DuckDB and
-    `+inf` on Polars when its read made the zero positive (D31 keeps values raw, #1461, #1794)."""
+    failure (`--hypothesis-seed=5`): `amount = -0.0`. `cot(-0.0)` was `-inf` on DuckDB and
+    `+inf` on Polars when its read made the zero positive (#1461, #1794). It is `1 / tan(x)`,
+    a division by a zero, which raises on both since D76."""
     schema = {name: s.to_pyarrow() for name, s in coverage.T.schema().items()}
     t = {"id": [None], "name": [None], "amount": [-0.0], "qty": [None],
          "ts": STAMPS[:1], "flag": [None]}  # fmt: skip
     put_table(con, "t", pa.table({k: pa.array(v, schema[k]) for k, v in t.items()}))
     (case,) = [c for c in VERIFIED if c.label == "trigonometry"]
     plan = written_plan(to_substrait_json(case.build()))
-    got = {e: rows(run_plan(con, plan, e)) for e in ("polars", "duckdb")}
-    assert same(got["polars"], got["duckdb"])
+    for e in ("polars", "duckdb"):
+        with pytest.raises(Exception, match="(?i)division by zero|divide by zero"):
+            run_plan(con, plan, e)
 
 
 def approximately(rows: list[tuple]) -> list[tuple]:
@@ -299,8 +302,11 @@ def characters(rows: list[tuple]) -> list[tuple]:
 
 def engine_sql(case, engine: str, dialect, read: str) -> str | None:
     """The SQL of a case in the dialect's own `rows`: the query, or None where
-    the dialect refuses it. It parses as `read` SQL (sqlglot)."""
-    plan = json.loads(written_plan(to_substrait_json(case.build())))
+    the dialect refuses it. It parses as `read` SQL (sqlglot). The plan is the
+    one the engine's writer takes (`writer_plan`: the checker's shims, #2902)."""
+    plan = json.loads(
+        writer_plan(written_plan(to_substrait_json(case.build())), dialect, stated=True)
+    )
     if engine in REFUSED.get(case.label, {}):
         with pytest.raises(Unsupported, match=REFUSED[case.label][engine]):
             plan_sql(plan, dialect)
@@ -390,9 +396,7 @@ _ZERO_SIGNS = {
     "round": lambda a: a.round(),
     "sin": lambda a: a.sin(),
     "tan": lambda a: a.tan(),
-    "cot": lambda a: a.cot(),
     "abs": lambda a: a.abs(),
-    "cot of abs": lambda a: a.abs().cot(),
     "sqrt of abs": lambda a: a.abs().sqrt(),
     "atan": lambda a: a.atan(),
     "sum with a zero literal": lambda a: a + 0.0,

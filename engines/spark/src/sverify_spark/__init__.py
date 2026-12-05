@@ -263,6 +263,8 @@ PLUGIN = ProfilePlugin(
         {
             "array_agg",
             "quantile_disc",
+            "quantile_cont",
+            "median",
             "mode",
             "string_agg",
             "first",
@@ -283,5 +285,8 @@ PLUGIN = ProfilePlugin(
     # The variance over a frame: Spark's own `VAR_*` and `STDDEV_*` (spark-var-stddev),
     # and `string_agg` in the window's order (spark-string-agg).
     window_functions=frozenset({"variance", "std_dev", "string_agg"}),
-    shim_text={"null_order": "NULLs sorted as the reference sorts them"},
+    shim_text={
+        "null_order": "NULLs sorted as the reference sorts them",
+        "agg_nulls": "FIRST and LAST written to skip NULLs",
+    },
 )

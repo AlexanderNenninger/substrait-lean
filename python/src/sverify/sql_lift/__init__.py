@@ -26,15 +26,17 @@ same in both modes (`engines/duckdb/facts/`, F1–F3): `/` divides as doubles,
 type that holds it, `1.5` is a `DECIMAL(2, 1)`. The **semantics** (`Profile`) is
 what the functions then do where DuckDB and the reference (#185, #209) differ:
 
-* `semantics="duckdb"` (`DUCKDB`): DuckDB's own. A double `/` by zero is
-  `±inf` or NaN (`on_division_by_zero: IEEE`), even with
-  `error_on_division_by_zero` on. The plan means what DuckDB computes, and the
-  checker proves contracts of that. Where Lean's generated lift table has
-  an entry (`lift_table`, #268: `+`, `-`, `*`, `/`, `%` of doubles, `log`, `sign`,
-  `greatest`/`least`, casts between BIGINT and DOUBLE, `avg` of integers),
-  the lift writes that entry, which Lean proves means what DuckDB computes,
-  NaN and ±inf included; the other rules are written by hand, pending
-  generation.
+* `semantics="duckdb"` (`DUCKDB`): DuckDB's own, wherever the reference gives a
+  value (D54, as amended). A double `/` by a zero requires a nonzero divisor, as
+  under the default semantics (D76, U-2026-11-29-d76-division-nonzero), where
+  DuckDB gives `±inf`; `∞ / ∞` is NaN (`on_division_by_zero: IEEE`). The plan
+  means what DuckDB computes, and the checker proves contracts of that. Where
+  Lean's generated lift table has an entry (`lift_table`, #268: `+`, `-`, `*`,
+  `/`, `%` of doubles, `log`, `sign`, `greatest`/`least`, casts between BIGINT
+  and DOUBLE, `avg` of integers), the lift writes that entry, which Lean proves
+  means what DuckDB computes, NaN and ±inf included, on the inputs the
+  precondition admits (`DuckFn.excepted`); the other rules are written by hand,
+  pending generation.
 * `semantics="portable"` (`PORTABLE`): sverify's reference profile. A double `/`
   by zero raises (`ERROR`, decided on #185). A cast of a double or decimal
   to an integer is refused, with the spellings that mean the same under both

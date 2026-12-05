@@ -2,10 +2,12 @@
   "id": "DL-2",
   "project": "deltalake",
   "version": "1.6.6",
-  "status": "confirmed",
-  "status_note": "Reproduces on 1.6.6, the latest release. On main (ca279b73, 2026-11-07) `history()` still numbers the commits down from the loaded snapshot's version while the log listing includes newer commits, read in the source (python/src/lib.rs, python/deltalake/table.py). No upstream issue found.",
+  "status": "duplicate",
+  "status_note": "Covered by [delta-io/delta-rs#5167](https://github.com/delta-io/delta-rs/issues/5167) (open, filed 2026-11-30): `history()` labels entries with the wrong version when the log has commits newer than the loaded table. Reproduces on deltalake 1.7.0.",
   "title": "`history()` after `load_as_version` lists the latest commits, numbered from the loaded version",
-  "upstream": [],
+  "upstream": [
+    "https://github.com/delta-io/delta-rs/issues/5167"
+  ],
   "summary": "`DeltaTable.history()` on a table loaded at an older version (`load_as_version`) lists the latest commits, numbered as if the loaded version were the latest: after two commits, a table loaded at version 0 gives `[(0, 'WRITE'), (-1, 'WRITE')]`, where the commits are versions 1 and 0.",
   "repro": "`write_deltalake(d, pa.table({'a': [1]}))`, `write_deltalake(d, pa.table({'a': [2]}), mode='append')`, `dt = DeltaTable(d); dt.load_as_version(0)`, then `[(c['version'], c['operation']) for c in dt.history(8)]` gives `[(0, 'WRITE'), (-1, 'WRITE')]`.",
   "handling": "`DeltaSource.contract(version)` reads the latest table's history and keeps the commits up to `version` (`_last_contract`), where it loaded the table at `version` before and so returned the latest contract.",
@@ -30,6 +32,13 @@
         "delta-rs main": "ca279b73"
       },
       "note": "triage: repro run on 1.6.6; main read; delta-io/delta-rs searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "deltalake": "1.7.0"
+      },
+      "note": "Reproduces on 1.7.0. Covered by delta-io/delta-rs#5167 (open, filed 2026-11-30 by another user): the same case, plus commits with no commitInfo."
     }
   ]
 }

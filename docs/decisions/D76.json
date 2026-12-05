@@ -4,10 +4,13 @@
   "decided_by": "user",
   "scope": "reference-semantics",
   "status": "in-force",
-  "summary": "The reference raises where a zero's member would decide a function's result: atan2(y, x) where y is a zero and x is a zero or negative. IEEE division by a zero is the second part, pending a ruling. Engines' profiles state their own value there.",
+  "summary": "The reference raises where a zero's member would decide a function's result: atan2(y, x) where y is a zero and x is a zero or negative. IEEE division raises at a zero divisor, of either zero, under every semantics (U-2026-11-29-d76-division-nonzero). Engines' profiles state their own value there.",
   "issues": [
     2787
   ],
+  "amended_by": [
+    "F335"
+  ],
   "source": "docs/decisions.md",
-  "note": "Ruling 302 (2026-11-29), drafted by the theory advisor. Related: D47 rule 1 as amended by ruling 299, D36, D38. To be superseded when Rel.Allowed holds the value classes (ruling 298, after 1.0)."
+  "note": "Ruling 302 (2026-11-29), drafted by the theory advisor. Related: D47 rule 1 as amended by ruling 299, D36, D38. To be superseded when Rel.Allowed holds the value classes (ruling 298, after 1.0). Ruling 335 (2026-11-30): IEEE division by a zero raises as divByZero, under on_division_by_zero; ruling 302's \"domain for both\" is withdrawn for division, and atan2 stays domain."
 }

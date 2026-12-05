@@ -1,0 +1,19 @@
+{
+  "id": "F347",
+  "date": "2026-12-05",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "The SQL writer renders a measure's filter by the engine's agg_nulls row: the NULL mask where the engine skips NULLs, a real FILTER (WHERE …) where it keeps them, refusing the measure where the engine refuses FILTER; the writers' own NULL compensations then go, DuckDB's and Spark's agg.first and agg.list rows cite Rel.AllowedI.aggShims, and the nulls kind replaces the measure it shims instead of adding beside it.",
+  "issues": [
+    2902
+  ],
+  "amends": [
+    "F331"
+  ],
+  "amended_by": [
+    "F348"
+  ],
+  "source": "fable-ruling-347-filter-rendering-keep.md",
+  "note": "Found in #2982: the nulls kind's helper filter reaches the SQL as a NULL mask, which DuckDB's and Spark's first keep, so only the writers' own filters skip the NULLs."
+}

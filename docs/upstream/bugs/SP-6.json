@@ -35,6 +35,15 @@
         "pyspark": "4.3.0"
       },
       "note": "triage: repro run on 4.3.0; ASF JIRA searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "pyspark": "4.3.0",
+        "openjdk": "21.0.13",
+        "spark master": "3ea97c9ac3"
+      },
+      "note": "Reproduces on 4.3.0, both ANSI modes; `try_to_timestamp` raises the same instead of NULL. `TimestampFormatter.extractMicros` unchanged on master. No duplicate; related: SPARK-60073, SPARK-54836."
     }
   ]
 }

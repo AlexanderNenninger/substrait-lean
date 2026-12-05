@@ -2,8 +2,9 @@
   "id": "SG-15",
   "project": "sqlglot",
   "version": "30.22.0",
-  "status": "unverified",
-  "status_note": "Seen on 30.22.0, the release uv.lock pins; not yet checked against the latest release or searched upstream.",
+  "status": "filed",
+  "status_note": "Filed as [tobymao/sqlglot#9426](https://github.com/tobymao/sqlglot/issues/9426) on 2026-11-30: `qualify` drops `c.k` from `SELECT * FROM a NATURAL JOIN b JOIN c ON a.k = c.k` (and the USING form); the report includes a one-line fix in `_expand_stars`, checked on the repro only. Reproduces on 30.35.0 and main (cce8bd3bf7).",
+  "title": "qualify: `*` after a NATURAL or USING join followed by another join drops a column",
   "summary": "SQLGlot's `qualify` expands stars after a join with USING or NATURAL to fewer columns than the engines give. `SELECT a.*, b.* FROM a NATURAL JOIN b` leaves the key out of `b.*`, and `SELECT * FROM a NATURAL JOIN b JOIN c ON a.k = c.k` (or `JOIN b USING (k)` before the ON join) drops `c.k`. DuckDB and Spark keep both columns.",
   "repro": [
     "```python\nimport sqlglot\nfrom sqlglot.optimizer.qualify import qualify\nschema = {t: {\"k\": \"string\", f\"v{i}\": \"int\"} for i, t in enumerate([\"a\", \"b\", \"c\"], 1)}\nq = \"SELECT * FROM a NATURAL JOIN b JOIN c ON a.k = c.k\"\nqualify(sqlglot.parse_one(q, read=\"duckdb\"), schema=schema).sql()  # four columns: k, v1, v2, v3\n```",
@@ -27,6 +28,26 @@
         "duckdb": "2.0.0",
         "spark": "4.3.0"
       }
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "sqlglot": "30.35.0",
+        "sqlglot main": "cce8bd3bf7",
+        "sqlglot (pinned)": "30.22.0"
+      },
+      "note": "`qualify` still expands `SELECT * FROM a NATURAL JOIN b JOIN c ON a.k = c.k` to four columns. Searched tobymao/sqlglot issues and PRs: none."
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "sqlglot": "30.35.0",
+        "sqlglot main": "cce8bd3bf7"
+      },
+      "note": "Report drafted and filed (sqlglot#9426); repro in the reports folder, run on 30.35.0 and main."
     }
+  ],
+  "upstream": [
+    "https://github.com/tobymao/sqlglot/issues/9426"
   ]
 }

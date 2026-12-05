@@ -1191,6 +1191,20 @@ def issuesIn (K : KnowledgeEnv) : List (Issue × Expr) := match R.transform with
     else []
   | none => []
 
+/-- Does the reference's verdict rest on assumed issues the job checks (ruling
+341)? Every error the report lists is assumed (PROVED_WITH_CHECKS), and each
+issue the issue analysis may find (`Rel.mayIssues`, which the engine's report
+absorbs on) is an assumed one among those listed, whose sites the job checks
+on the data before it uses the result (`assumedCheckJson`). The engine's report
+reads this list, the one the job checks, never a second one. -/
+def assumedChecked (K : KnowledgeEnv) : Bool := match R.transform with
+  | some p =>
+    let is := R.issuesIn K
+    let m := p.root.mayIssues R.cat K.cols K.facts (K.windows R.cat) false
+    is.all (fun (i, _) => i.assumed || !i.isError) && !m.isEmpty &&
+      m.all fun q => q.1.assumed && is.contains q
+  | none => false
+
 /-- Does the transformation run as written with unchecked functions under `K`:
 well-formed, its loose inputs its own, only assumed issues and no constant
 error (`check_guard_free_sound`)? -/

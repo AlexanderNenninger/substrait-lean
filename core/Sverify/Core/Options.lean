@@ -166,9 +166,16 @@ def options : List OptionSpec := [
   -- parameter more than a behaviour, and every profile reads it.
   { id := "distribution", substrait := some "distribution", core := ["SAMPLE", "POPULATION"],
     yaml := ["SAMPLE", "POPULATION"] },
-  -- `SUM` of no values (or NULLs only): NULL (the YAML's `sum`), or 0 (`sum0`).
+  -- An aggregate of no values (or NULLs only): NULL (the YAML's `sum`), or the empty
+  -- fold's value, `ZERO`: 0 for `SUM` (`sum0`), `[]` for `array_agg` (ruling 316).
   { id := "empty_group_aggregates", substrait := none, core := ["NULL", "ZERO"],
     extra := [("ZERO", "polars-sum-int")] },
+  -- A NULL among the values `first`, `last` or `collect` aggregates (D78):
+  -- skipped, as `Measure.inputs` drops it, or kept, as DuckDB's `list`,
+  -- `first` and `last` keep it. Read at the measure, before the NULL drop
+  -- (`MeasureExtra`).
+  { id := "agg_nulls", substrait := none, core := ["SKIP", "KEEP"],
+    extra := [("KEEP", "duckdb-list-functions-nulls")] },
   -- A finite double operation whose result overflows to `±∞` (#575): the
   -- reference assumes it does not (a precondition, proved or checked on the
   -- data); IEEE gives `±∞`.
@@ -556,6 +563,7 @@ def Profile.reference.table : ProfileTable where
     -- The sample's unless the plan asks for the population's (#54).
     (none, "distribution", .asked ["SAMPLE", "POPULATION"] ["SAMPLE"]),
     (none, "empty_group_aggregates", .oneOf ["NULL"]),
+    (none, "agg_nulls", .oneOf ["SKIP"]),
     (none, "float_overflow", .oneOf ["ERROR"]),
     (none, "null_join_keys", .oneOf ["NO_MATCH"]),
     (none, "string_positions", .oneOf ["ONE_BASED_CHARS"])]

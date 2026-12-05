@@ -23,6 +23,16 @@
         "duckdb": "2.0.1"
       },
       "note": "the repro above"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "ibis-framework": "12.0.0",
+        "ibis main": "6d40f963",
+        "duckdb": "2.0.1",
+        "polars": "2.2.0"
+      },
+      "note": "Reproduces on 12.0.0 and main. Draft PR ibis-project/ibis#11311 (conflicting, last updated 2026-01-26) covers it; nothing new to comment."
     }
   ]
 }

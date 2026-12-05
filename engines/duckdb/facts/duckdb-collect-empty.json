@@ -1,0 +1,72 @@
+{
+  "id": "duckdb-collect-empty",
+  "engine": "duckdb",
+  "engine_version": "2.0.1",
+  "title": "`list` and `array_agg` of no values are NULL; without a filter they keep NULLs",
+  "verdict": "No values (no rows, NULLs filtered out, a FILTER that keeps none, a group of NULLs): NULL, the reference's",
+  "area": "aggregates",
+  "options": [
+    "empty_group_aggregates",
+    "agg_nulls"
+  ],
+  "rows": [
+    {
+      "group": "agg.list",
+      "option": "empty_group_aggregates",
+      "types": [
+        "any"
+      ]
+    },
+    {
+      "group": "agg.list",
+      "option": "agg_nulls",
+      "types": [
+        "any"
+      ]
+    }
+  ],
+  "constructs": [
+    "list",
+    "array_agg"
+  ],
+  "description": [
+    "`list(x)` and `array_agg(x)` of no values are NULL, not `[]`: over no rows, under a `FILTER` that keeps none (sverify writes `FILTER (WHERE x IS NOT NULL)`, `DuckDBDialect.collect`), and for a group whose values are all NULL. Without the filter, `list` keeps NULLs (duckdb-list-functions-nulls).",
+    "Without a filter, `list(x)` keeps NULL values: over two NULLs it is `[NULL, NULL]` (`agg_nulls` KEEP, D78, ruling 330), where the reference's `array_agg` skips them."
+  ],
+  "reference": "The reference's `array_agg` of no values is NULL (`AggFn.apply`, ruling 316): DuckDB's global `empty_group_aggregates = NULL` holds for `agg.list` too.",
+  "status": "no-finding",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "ruling 316 session (python duckdb 2.0.1)",
+      "evidence": [
+        {
+          "sql": "SELECT list(x) FROM (VALUES (1)) t(x) WHERE x > 1",
+          "observed": "[(None,)]"
+        },
+        {
+          "sql": "SELECT array_agg(x) FROM (VALUES (1)) t(x) WHERE x > 1",
+          "observed": "[(None,)]"
+        },
+        {
+          "sql": "SELECT list(x) FILTER (WHERE x IS NOT NULL) FROM (VALUES (NULL::INT), (NULL)) t(x)",
+          "observed": "[(None,)]"
+        },
+        {
+          "sql": "SELECT list(x) FILTER (WHERE x > 9) FROM (VALUES (1), (2)) t(x)",
+          "observed": "[(None,)]"
+        },
+        {
+          "sql": "SELECT g, list(x) FILTER (WHERE x IS NOT NULL) FROM (VALUES (1, NULL::INT), (2, 5)) t(g, x) GROUP BY g ORDER BY g",
+          "observed": "[(1, None), (2, [5])]"
+        },
+        {
+          "sql": "SELECT list(x) FROM (VALUES (NULL::INT), (NULL)) t(x)",
+          "observed": "[([None, None],)]"
+        }
+      ]
+    }
+  ]
+}

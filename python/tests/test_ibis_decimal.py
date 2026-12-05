@@ -165,6 +165,37 @@ def test_decimal_arithmetic_is_exact():
     assert "cast" not in plan
 
 
+def _decimal_types(plan: str) -> set[tuple[int, int]]:
+    """The `(precision, scale)` of every decimal type a plan declares."""
+    found: set[tuple[int, int]] = set()
+
+    def walk(x: Any) -> None:
+        if isinstance(x, dict):
+            d = x.get("decimal")
+            if isinstance(d, dict) and "precision" in d:
+                found.add((d["precision"], d.get("scale", 0)))
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+
+    walk(json.loads(plan))
+    return found
+
+
+def test_an_integer_literal_counts_at_its_own_digits():
+    """D79: TPC-H q03's `price * (1 - disc)` for `DECIMAL(15, 2)` columns is a
+    `DECIMAL(16, 2)` times a `DECIMAL(15, 2)`, a `DECIMAL(32, 4)`, as the
+    producer counts the literal; a `BIGINT` column stays a `DECIMAL(19, 0)`."""
+    written = written_plan(json.dumps(to_substrait(li.select(x=li.price * (1 - li.disc)))))
+    types = _decimal_types(written)
+    assert {(16, 2), (32, 4)} <= types
+    assert not types & {(22, 2), (38, 4)}
+    column = _decimal_types(written_plan(json.dumps(to_substrait(li.select(x=li.qty - li.price)))))
+    assert (22, 2) in column
+
+
 # --------------------------------------------------------------------------
 # DuckDB runs decimal plans as the reference computes them (#27)
 

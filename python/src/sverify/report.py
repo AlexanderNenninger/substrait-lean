@@ -148,11 +148,18 @@ class Meaning:
     """The engine whose profile the plan's meaning is under."""
     proved: bool
     """Every postcondition holds on every result that profile allows."""
+    with_checks: bool
+    """The proof rests on the issues the report assumes (`Report.assumed`),
+    which the job checks on the data before it uses the result: the verdict
+    is PROVED_WITH_CHECKS, as the portable route's."""
     bases: dict[str, str]
     """Each option where the profile allows more than the reference, and why
     it does not change the verdict: `"unreached: issue"` (the plan raises
-    nowhere there), `"no double"` (only doubles read the option) or
-    `"non-empty"` (no group of the aggregate is empty)."""
+    nowhere there), `"no double"` (only doubles read the option),
+    `"non-empty"` (no group of the aggregate is empty), `"no list"` (only
+    lists and structs read the option) or `"unreached: issue (assumed,
+    checked on the data)"` (the plan raises nowhere there on data that passes
+    the assumed checks, `with_checks`)."""
     open: tuple[str, ...]
     """The options where the profile allows more and no reason applies: each
     leaves the postconditions unproved under the profile."""
@@ -169,6 +176,7 @@ class Meaning:
             profile=j["profile"],
             proved=bool(j.get("ok"))
             and all(e.get("proved", False) for e in j.get("ensures") or []),
+            with_checks=bool(j.get("with_checks")),
             bases={o["option"]: o["basis"] for o in opts if o.get("basis")},
             open=tuple(dict.fromkeys(o["option"] for o in opts if not o.get("basis"))),
             _any_value=tuple(dict.fromkeys(o["option"] for o in opts if o.get("open_scope"))),
@@ -182,10 +190,11 @@ class Meaning:
             if self._any_value:
                 why += f"; at {', '.join(self._any_value)}, {self._any_value_label}"
             return f"under {self.profile}'s own profile: not proved{why}"
+        checks = " with checks (the assumed issues, on the data)" if self.with_checks else ""
         if portable:
-            return f"under {self.profile}'s own profile: proved"
+            return f"under {self.profile}'s own profile: proved{checks}"
         return (
-            f"under {self.profile}'s own profile: proved, though not on the portable "
+            f"under {self.profile}'s own profile: proved{checks}, though not on the portable "
             "route, which runs rest on"
         )
 

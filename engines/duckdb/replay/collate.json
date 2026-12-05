@@ -4,7 +4,7 @@
   "license": "test/sql \u00a9 Stichting DuckDB Foundation, MIT (LICENSE-duckdb)",
   "area": "collate",
   "summary": {"agree": 5, "disagree": 0, "refused": 33, "skipped": 273},
-  "agree_oracle_a_only": 1,
+  "agree_eval_only": 1,
   "disagree_sides": {},
   "skipped_files": {"collate/collate_distinct_aggregate_icu.test": "require icu", "collate/collate_json_ordered_aggregate.test": "require json", "collate/collation_invalid_utf8.test": "require icu", "collate/collation_sort_keys.test": "require icu", "collate/icu_collation_propagation.test": "require icu", "collate/icu_sort_key_language_tags.test": "require icu", "collate/test_collate_and_grouping_sets.test": "require icu", "collate/test_icu_collate.test": "require icu", "collate/test_pragma_collations.test": "require icu"},
   "refreshed": {"collate/collate_group_by_all.test": "2.0.1", "collate/collate_group_subquery.test": "2.0.1", "collate/collate_json_ordered_aggregate.test": "2.0.1", "collate/collation_invalid_utf8.test": "2.0.1", "collate/icu_sort_key_language_tags.test": "2.0.1", "collate/test_collate_list_has_any_all.test": "2.0.1", "collate/test_default_collation_functions.test": "2.0.1"},

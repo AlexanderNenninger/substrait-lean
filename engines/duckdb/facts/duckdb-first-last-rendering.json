@@ -1,0 +1,53 @@
+{
+  "id": "duckdb-first-last-rendering",
+  "engine": "duckdb",
+  "engine_version": "2.0.1",
+  "title": "`pick`: `first` and `last` with `FILTER (WHERE v IS NOT NULL)`",
+  "verdict": "The rendering gives the reference's first and last non-NULL value in the measure's order, and NULL for a group of only NULLs and for no rows, on every case probed",
+  "area": "aggregates",
+  "options": [
+    "agg_nulls"
+  ],
+  "constructs": [
+    "first",
+    "last",
+    "FILTER",
+    "IS NOT NULL",
+    "ORDER BY"
+  ],
+  "description": [
+    "What `Dialect.pick` writes for `AggFn.pick` on DuckDB: `first(v ORDER BY …) FILTER (WHERE v IS NOT NULL)` (and `last`). DuckDB's own `first` and `last` keep a NULL (duckdb-list-functions-nulls), so the writer filters the measure's NULLs out first (D78). The writer reads the checker's plan, which carries the `agg_nulls` shim (`AggShimKind.nulls`) as well, but it renders that helper's filter as a NULL mask, which `first` keeps: this filter is what skips the NULLs, so the row is tracked again until the writer writes the helper's filter as a `FILTER` (ruling 348, #2902)."
+  ],
+  "reference": "`AggFn.pick`: the first or last of the measure's values in its sort order, NULLs skipped (`Measure.inputs`, D78); NULL for no values.",
+  "status": "shimmed",
+  "evidence": "probe",
+  "rows": [
+    {
+      "group": "agg.first",
+      "option": "agg_nulls",
+      "types": [
+        "any"
+      ]
+    }
+  ],
+  "provenance": [
+    {
+      "checked_at": "2026-11-30",
+      "method": "probe",
+      "checked_by": "session parity-2539 (#2824 F3, rulings 329 and 330)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/tests/test_duckdb_first_nulls.py",
+          "note": "Groups with NULLs before and after the first value in the order, a group of only NULLs (NULL), a group with one value among NULLs, first and last ascending and descending, and an ungrouped first over no rows (NULL), against the reference (`lean_rows`)."
+        }
+      ],
+      "notes": [
+        "DuckDB 2.0.1 (Python), macOS arm64."
+      ]
+    }
+  ],
+  "issues": [
+    2824,
+    2902
+  ]
+}

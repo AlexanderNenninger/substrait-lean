@@ -24,10 +24,8 @@ def nanGuard : BinFn → Option Tm
       (andFn (eqFn (.field 0) negInfT) (eqFn (.field 1) negInfT)))
   | .fmul => some (orFn (andFn (eqFn (.field 0) (.lit (.float 0))) (isInfT (.field 1)))
       (andFn (isInfT (.field 0)) (eqFn (.field 1) (.lit (.float 0)))))
-  | .fdiv => some (andFn (isInfT (.field 0)) (isInfT (.field 1)))
-  -- IEEE division (D39): `0 / 0` too, either zero's sign.
-  | .fdivIeee => some (orFn (andFn (isInfT (.field 0)) (isInfT (.field 1)))
-      (andFn (eqFn (.field 0) (.lit (.float 0))) (eqFn (.field 1) (.lit (.float 0)))))
+  -- IEEE division (D39) raises where `/` does (D76): `0 / 0` is a zero divisor.
+  | .fdiv | .fdivIeee => some (andFn (isInfT (.field 0)) (isInfT (.field 1)))
   | .fmod => some (andFn (isInfT (.field 0)) (notFn (eqFn (.field 1) nanT)))
   | _ => none
 

@@ -1,0 +1,20 @@
+{
+  "id": "D79",
+  "date": "2026-11-30",
+  "decided_by": "fable",
+  "scope": "reference-semantics",
+  "status": "in-force",
+  "summary": "In decimal arithmetic an integer literal is DECIMAL(max(1, digits |v|), 0), not DECIMAL(19, 0); other integer operands stay DECIMAL(19, 0). Declared precisions narrow; Rel.eval's values do not change.",
+  "issues": [
+    2643
+  ],
+  "amends": [
+    "F296"
+  ],
+  "amended_by": [
+    "F339",
+    "F344"
+  ],
+  "source": "docs/decisions.md",
+  "note": "Ruling 336 (2026-11-30), decided by the theory advisor with the maintainer's delegation (\"follow Fable\", on ruling 296's second amendment, item 4). Spark's refusals read its own type of the written SQL: BIGINT, DECIMAL(20, 0). Ruling 339 amends 336: sinks recompute once (the plan digest changes), and every existing sink keeps its stored column type where `_run_schema.widens` applies (kept_schema); function sinks and user Sink subclasses that cannot keep their schema are exceptions, named in the changelog. Ruling 344 amends 336: condition met (#2943 before #2936), gains absent (q03 was already guard-free on Polars per ruling 320; Spark refusals stayed due to BIGINT writes), no verdict weakened."
+}

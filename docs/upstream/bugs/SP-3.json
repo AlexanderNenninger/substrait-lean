@@ -34,6 +34,15 @@
         "pyspark": "4.3.0"
       },
       "note": "triage: repro run on 4.3.0; ASF JIRA searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "pyspark": "4.3.0",
+        "openjdk": "21.0.13",
+        "spark master": "3ea97c9ac3"
+      },
+      "note": "Reproduces on 4.3.0 (local[1], ANSI on and off): `ArithmeticException: long overflow` with no condition. `DateTimeUtils.timestampAddInterval` unchanged on master. No duplicate in JIRA, PRs or GitHub issues; related: SPARK-54836 (open, asks for the value in the message)."
     }
   ]
 }

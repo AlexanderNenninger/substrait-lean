@@ -1,14 +1,14 @@
-"""Oracles A and C for the SQLGlot lift (`sverify.sql_lift`, #239), and its
+"""The eval and round-trip checks for the SQLGlot lift (`sverify.sql_lift`, #239), and its
 score on the benchmark queries of the catalogue (#229).
 
 Maintainer tooling (`sverify_dev`): not in the wheel, and not part of sverify's
 API.
 
-* **Oracle A** (the lift): DuckDB runs the original SQL, and `Rel.eval`
+* **The eval check** (`eval`, the lift): DuckDB runs the original SQL, and `Rel.eval`
   (`substrait-check`) evaluates the lifted plan with the tables inlined. No
   lowering is involved, so a difference points at the profile, SQLGlot's
   reading, or the Lean model.
-* **Oracle C** (the round trip): the lifted plan, written back by Lean
+* **The round-trip check** (`round trip`): the lifted plan, written back by Lean
   (`--write`) and printed as DuckDB SQL by `sverify_duckdb.dialect`, runs on
   DuckDB, and gives what DuckDB gives on the original SQL.
 
@@ -39,7 +39,7 @@ from sverify_dev import slt
 BENCHMARKS = ("tpch", "tpcds", "ssb", "clickbench", "job", "h2o")
 
 #: The stages of `check`, in order; a query reaches `"agree"` past all.
-STAGES = ("duckdb", "lift", "checker", "oracle A", "oracle C", "agree")
+STAGES = ("duckdb", "lift", "checker", "eval", "round trip", "agree")
 
 
 @dataclass
@@ -74,7 +74,7 @@ def _same(a: pa.Table, b: pa.Table, ordered: bool, fmt: slt.Formatter) -> bool:
 
 
 def check(query: str, tables: Mapping[str, pa.Table], semantics: str = "duckdb") -> Check:
-    """Oracles A and C on `query` over `tables` (Arrow tables by name)."""
+    """The eval and round-trip checks on `query` over `tables` (Arrow tables by name)."""
     from sverify.engine import run_checker, written_plan
     from sverify.testing import lean_values
     from sverify_duckdb import engine as duckdb_engine
@@ -103,16 +103,16 @@ def check(query: str, tables: Mapping[str, pa.Table], semantics: str = "duckdb")
         inlined = slt._typed_inline(json.loads(plan), rows, None)
         lean = slt._as_table(lean_values(json.dumps(inlined)), schema)
     except subprocess.CalledProcessError as e:
-        return Check("oracle A", f"Lean: {((e.stderr or '') + (e.output or '')).strip()[-200:]}")
+        return Check("eval", f"Lean: {((e.stderr or '') + (e.output or '')).strip()[-200:]}")
     if not _same(expected, lean, ordered, fmt):
-        return Check("oracle A", f"DuckDB {fmt.rows(expected)[:3]} vs Lean {fmt.rows(lean)[:3]}")
+        return Check("eval", f"DuckDB {fmt.rows(expected)[:3]} vs Lean {fmt.rows(lean)[:3]}")
 
     try:
         got = duckdb_engine.run(written_plan(plan), tables)
     except Exception as e:  # noqa: BLE001 - the renderer or DuckDB refusing
-        return Check("oracle C", f"{type(e).__name__}: {str(e).splitlines()[0][:200]}")
+        return Check("round trip", f"{type(e).__name__}: {str(e).splitlines()[0][:200]}")
     if not _same(expected, got, ordered, fmt):
-        return Check("oracle C", f"DuckDB {fmt.rows(expected)[:3]} vs plan {fmt.rows(got)[:3]}")
+        return Check("round trip", f"DuckDB {fmt.rows(expected)[:3]} vs plan {fmt.rows(got)[:3]}")
     return Check("agree")
 
 
@@ -157,7 +157,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         for qid, c in results.items():
             print(f"{qid}: {c.stage}{': ' + c.detail if c.detail else ''}")
     stops = Counter(c.stage for c in results.values())
-    print(f"{stops['agree']} of {len(results)} benchmark queries agree (oracles A and C)")
+    print(f"{stops['agree']} of {len(results)} benchmark queries agree (eval and round trip)")
     for stage in STAGES[:-1]:
         if stops[stage]:
             print(f"  stopped at {stage}: {stops[stage]}")

@@ -220,10 +220,12 @@ def test_avg_of_doubles_rounds_past_the_values():
 
 
 def test_min_and_max_of_doubles_run_on_polars():
-    # #697: NaN is the greatest double and there is one zero, on both engines.
+    # #697: NaN is the greatest double on both engines. Of two zeros either is
+    # the result (ruling 301): Polars's sign is the platform's
+    # (polars-min-max-zero), so `canonical` compares them as one.
     rows = [(1, 0.5), (1, math.nan), (2, -0.0), (2, 0.0), (3, None), (4, math.nan)]
     got = engine_rows(EXTREMES, F, rows)
-    assert repr(sorted(got["polars"])) == repr(sorted(got["duckdb"]))
+    assert canonical(got["polars"]) == canonical(got["duckdb"])
 
 
 samples = ibis.table({"host": "!string", "cpu": "!float64"}, name="samples")
@@ -1071,15 +1073,76 @@ def test_the_median_of_doubles_is_open():
     assert "between the two neighbours" in report._tie_places[0].what
 
 
-@pytest.mark.parametrize("agg", [Q.i.median(), Q.x.quantile(0.5)])
-def test_continuous_quantiles_are_refused_on_other_engines(agg):
-    """`QUANTILE_CONT` waits on a guard for an infinite neighbour (#2540); a
-    string's median (`QUANTILE_DISC`) and `MODE` run (test_polars_quantile_mode)."""
+def _cont(engine: str, xs: list, q: float = 0.5) -> float:
+    """`QUANTILE_CONT` of the doubles `xs`, one group, on `engine`."""
     con = connect()
-    con.create("t", Q.schema(), [(1, 1, 1.0, "a")])
-    written = written_plan(to_substrait_json(Q.group_by("k").aggregate(v=agg)))
-    with pytest.raises(Exception, match="see #2540"):
-        run_plan(con, written, "polars")
+    con.create("t", Q.schema(), [(1, 1, x, "a") for x in xs])
+    written = written_plan(to_substrait_json(Q.group_by("k").aggregate(v=Q.x.quantile(q))))
+    return run_plan(con, written, engine).column("v").to_pylist()[0]
+
+
+@pytest.mark.parametrize("engine", ["polars", "spark"])
+@pytest.mark.parametrize(
+    ("xs", "q", "want"),
+    [
+        # Finite neighbours: `lo + (hi − lo)·w`, untouched.
+        ([1.0, 2.0, 4.0], 0.25, 1.5),
+        ([1.0, 2.0, 4.0], 0.75, 3.0),
+        ([3.0], 0.3, 3.0),
+        # A `-∞` lower neighbour: the engine's NaN is `-∞` (`Shim.quant_diff_guard`).
+        ([-math.inf, 1.0], 0.5, -math.inf),
+        # A difference that overflows: the engine's `+∞` is the lower neighbour.
+        ([-1e308, 1e308], 0.5, -1e308),
+        # An infinite upper neighbour gives `+∞`, a neighbour; so do two `+∞`.
+        ([1.0, math.inf], 0.5, math.inf),
+        ([math.inf, math.inf], 0.5, math.inf),
+        # A NaN upper neighbour is a value between the neighbours too.
+        ([1.0, math.nan], 0.5, math.nan),
+    ],
+)
+def test_a_continuous_quantile_lies_between_its_neighbours(engine, xs, q, want):
+    """`QUANTILE_CONT` on Polars and Spark (#2540): the exact neighbours of
+    `(n − 1)·q`, `lo + (hi − lo)·w` between them, and the two values
+    `LINEAR_DIFF` leaves them for corrected back to a neighbour."""
+    got = _cont(engine, xs, q)
+    assert got == want or (math.isnan(got) and math.isnan(want)), (xs, q, got)
+
+
+@pytest.mark.parametrize("engine", ["polars", "spark"])
+def test_a_continuous_quantile_that_rounds_past_its_upper_neighbour_is_kept_below_it(engine):
+    """`lo + (hi − lo)·w` rounds past `hi` where `hi − lo` rounds up and `w`
+    is 1 in doubles (a fraction of 18 decimals): the written value is kept
+    between the neighbours (`Shim.quant_diff_guard`)."""
+    lo, hi = -1.602231670102243e-13, -1.1676937592056292e-17
+    assert lo + (hi - lo) * 1.0 > hi
+    con = connect()
+    con.create("t", Q.schema(), [(1, 1, lo, "a"), (1, 1, hi, "a")])
+    sql = "SELECT quantile_cont(x, 0.999999999999999999) AS v FROM t"
+    got = run_plan(con, written_plan(substrait_json(con, sql)), engine).column("v").to_pylist()[0]
+    assert got == hi
+
+
+@pytest.mark.parametrize("engine", ["polars", "spark"])
+def test_a_continuous_quantile_of_minus_and_plus_infinity_raises(engine):
+    """`-∞` beside `+∞` makes a NaN, which the reference raises (#561)."""
+    with pytest.raises(Exception, match="(?i)domain|NaN"):
+        _cont(engine, [-math.inf, math.inf], 0.5)
+
+
+@pytest.mark.parametrize("engine", ["polars", "spark"])
+@settings(deadline=None, max_examples=25, suppress_health_check=[HealthCheck.too_slow])
+@given(
+    xs=st.lists(st.floats(-1e6, 1e6, allow_nan=False), min_size=1, max_size=12),
+    q=st.sampled_from([0.0, 0.1, 0.25, 0.5, 0.9, 1.0]),
+)
+def test_a_continuous_quantile_is_between_the_exact_neighbours(engine, xs, q):
+    """On finite values the result lies between the values at the floor and
+    the ceiling of the exact position `(n − 1)·q`, as `contAllowed` asks."""
+    got = _cont(engine, xs, q)
+    s = sorted(xs)
+    pos = Fraction(len(s) - 1) * Fraction(str(q))
+    lo, hi = s[math.floor(pos)], s[math.ceil(pos)]
+    assert lo <= got <= hi, (s, q, got)
 
 
 @pytest.mark.parametrize(

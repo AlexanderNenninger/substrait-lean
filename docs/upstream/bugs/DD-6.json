@@ -2,8 +2,8 @@
   "id": "DD-6",
   "project": "duckdb",
   "version": "2.0.0",
-  "status": "confirmed",
-  "status_note": "Reproduces on 2.0.0, the latest release; on main (d4eea3f208, 2026-11-06) `least.cpp` still sends `FLOAT` through the sort-key path, read in the source. No upstream issue: duckdb#14239 (closed) is about NULL and NaN order, not the sign.",
+  "status": "fixed upstream",
+  "status_note": "Fixed on main by [duckdb#29101](https://github.com/duckdb/duckdb/pull/29101) (merged 2026-11-20): `FLOAT` now goes through `LeastGreatestFunction<float>`, which copies the winning argument as `DOUBLE` does, so both the zero sign (in its tests) and a NaN's sign (read in `least.cpp` on main, not run) are kept. Not yet released: 2.0.1 and the 2.0.2 nightly, from the v2.0 branch, still reproduce.",
   "title": "`least` and `greatest` on `FLOAT` turn `-0.0` into `+0.0` and drop a NaN's sign",
   "summary": [
     "`least` and `greatest` on `FLOAT` return a value that is none of their arguments when the winner is `-0.0` or a negative NaN: they compare sort keys and decode the winner from its key, which encodes both zeros alike and every NaN as the positive quiet NaN. So `least(-0.0::FLOAT, -0.0::FLOAT)` is `+0.0`. On `DOUBLE` they keep the argument (`least(-0.0, -0.0)` is `-0.0`, `least(-0.0, 0.0)` is `-0.0`), so the two widths disagree."
@@ -54,6 +54,19 @@
         "duckdb main": "d4eea3f208"
       },
       "note": "triage: repro run on 2.0.0; main read; duckdb/duckdb searched"
+    },
+    {
+      "checked_at": "2026-11-30",
+      "against": {
+        "duckdb": "2.0.1",
+        "duckdb nightly": "2.0.2.dev2611230823",
+        "duckdb main": "06afe9150a"
+      },
+      "note": "Still on 2.0.1 and both nightlies, which predate the fix or come from the v2.0 branch. Fixed on main by duckdb#29101 (merged 2026-11-20): `FLOAT` takes `LeastGreatestFunction<float>`, which copies the winning argument as for `DOUBLE`; its test expects `LEAST(-0.0::FLOAT, 0.0::FLOAT)` to be `-0.0`. The NaN sign follows from the same copy, read in `least.cpp` on main; no PyPI build from main carries it yet, so not run."
     }
+  ],
+  "fixed_in": "the release after 2.0.1 (unreleased; on main since duckdb#29101)",
+  "upstream": [
+    "https://github.com/duckdb/duckdb/pull/29101"
   ]
 }

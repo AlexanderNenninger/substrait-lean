@@ -195,7 +195,8 @@ def aggInterpreted : List String := ["sum_order", "stat_algo", "quantile_interp"
 sort's `null_order` and `clustered` (`SortedP`, `NullsSortedP`), and a window
 sum's `window_sum_algo` (`SlidingSum`). A function group's options are all read,
 a call's through `CallExtra`, an aggregate's through `AggExtra` and
-`aggInterpreted`. At every other option a plan reads (a key's `zero_sign` and
+`aggInterpreted`, and `agg_nulls` at the measure, before its NULLs are dropped
+(`MeasureExtra`, D78). At every other option a plan reads (a key's `zero_sign` and
 `nan_equality`, a join's `null_join_keys`), `AllowedI` takes the reference's
 behaviour, so a table must be within the reference there
 (`ProfileTable.unmodelled`, ruling 289 N2). -/
@@ -219,6 +220,22 @@ may give any value, as a call may. `q` are the measure's `SUM` digits
 (`Measure.sumDigits`), which `overflow`'s scope reads (ruling 311). -/
 abbrev AggExtra (t : ProfileTable) (f : AggFn) (q : Option Nat) (vs : List Value) : Prop :=
   CallExtra t (.agg f) vs q
+
+/-- The argument's values on the rows `m` keeps, NULLs included: where
+`agg_nulls` is read (D78), before `Measure.inputs` drops the NULLs. -/
+def Measure.keptVals (m : Measure) (rows : Relation) (I : Impl) : List Value :=
+  (m.kept rows I).map fun row => m.arg.eval row I
+
+/-- Does `t` allow `m`'s function a behaviour the reference does not at
+`agg_nulls`, with a NULL among the values `m` keeps (D78)? Then the measure
+may give any value. `AggExtra` sees only `Measure.inputs`, which hold no NULL,
+so the option is read here, at its scope (`optionScope "agg_nulls"`) over the
+kept values. -/
+def MeasureExtra (t : ProfileTable) (m : Measure) (rows : Relation) (I : Impl) : Prop :=
+  ∃ r, Functions.rowOf (.agg m.fn) = some r ∧ ∃ os, Functions.groups.lookup r.group = some os ∧
+    "agg_nulls" ∈ os ∧ (∃ b ∈ t.allows r.group "agg_nulls" [],
+      b ∉ Profile.reference.table.allows r.group "agg_nulls" []) ∧
+    optionScope "agg_nulls" (.agg m.fn) (m.keptVals rows I) = true
 
 /-! ## Sorts -/
 
@@ -271,7 +288,7 @@ def AggFn.AllowedP (t : ProfileTable) (f : AggFn) (q : Option Nat) (vs : List Va
 def Measure.AllowedP (t : ProfileTable) (I : Impl) (m : Measure) (rows : Relation)
     (v : Value) : Prop :=
   ∃ s, s.Perm rows ∧ (m.fn.sorts = true → NullsSortedP t m.sort s) ∧
-    m.fn.AllowedP t m.sumDigits (m.inputs s I) v
+    (m.fn.AllowedP t m.sumDigits (m.inputs s I) v ∨ MeasureExtra t m s I)
 
 /-- `aggAllowed` with the choices of `t` and the functions of `I`. -/
 def aggAllowedP (t : ProfileTable) (I : Impl) (gs : List Expr) (ms : List Measure)
@@ -363,6 +380,10 @@ theorem AggExtra.mono {f : AggFn} {q : Option Nat} {vs : List Value} :
   fun ⟨r, hr, os, hos, o, ho, hi, ⟨b, hb, hn⟩, hs⟩ =>
     ⟨r, hr, os, hos, o, ho, hi, ⟨b, h _ _ _ _ hb, hn⟩, hs⟩
 
+theorem MeasureExtra.mono {m : Measure} {rows : Relation} {I : Impl} :
+    MeasureExtra t m rows I → MeasureExtra u m rows I :=
+  fun ⟨r, hr, os, hos, ho, ⟨b, hb, hn⟩, hs⟩ => ⟨r, hr, os, hos, ho, ⟨b, h _ _ _ _ hb, hn⟩, hs⟩
+
 theorem AggFn.AllowedChoice.mono {f : AggFn} {vs : List Value} {v : Value} :
     f.AllowedChoice t vs v → f.AllowedChoice u vs v := by
   have hb : ∀ {g o : String} {P : Behaviour → Prop}, (∃ b ∈ t.allows g o [], P b) →
@@ -395,7 +416,8 @@ theorem NullsSortedP.mono {keys : List SortKey} {out : Relation} :
 
 theorem Measure.AllowedP.mono {I : Impl} {m : Measure} {rows : Relation} {v : Value} :
     m.AllowedP t I rows v → m.AllowedP u I rows v := fun ⟨s, hs, hsort, hf⟩ =>
-  ⟨s, hs, fun hm => NullsSortedP.mono h (hsort hm), AggFn.AllowedP.mono h hf⟩
+  ⟨s, hs, fun hm => NullsSortedP.mono h (hsort hm),
+    hf.imp (AggFn.AllowedP.mono h) (MeasureExtra.mono h)⟩
 
 theorem aggAllowedP.mono {I : Impl} {gs : List Expr} {ms : List Measure} {rows out : Relation} :
     aggAllowedP t I gs ms rows out → aggAllowedP u I gs ms rows out := by
@@ -486,6 +508,10 @@ theorem AggExtra.not_reference (f : AggFn) (q : Option Nat) (vs : List Value) :
     ¬AggExtra Profile.reference.table f q vs :=
   fun ⟨_, _, _, _, _, _, _, ⟨_, hb, hn⟩, _⟩ => hn hb
 
+theorem MeasureExtra.not_reference (m : Measure) (rows : Relation) (I : Impl) :
+    ¬MeasureExtra Profile.reference.table m rows I :=
+  fun ⟨_, _, _, _, _, ⟨_, hb, hn⟩, _⟩ => hn hb
+
 theorem AggFn.allowedP_reference (f : AggFn) (q : Option Nat) (vs : List Value) (v : Value) :
     f.AllowedP Profile.reference.table q vs v ↔ f.Allowed vs v := by
   rw [AggFn.AllowedP, or_iff_left (AggExtra.not_reference f q vs)]
@@ -544,7 +570,8 @@ theorem NullsSortedP.reference (keys : List SortKey) (out : Relation) :
 
 theorem Measure.allowedP_reference (m : Measure) (rows : Relation) (v : Value) :
     m.AllowedP Profile.reference.table Impl.lean rows v ↔ m.Allowed rows v := by
-  simp only [Measure.AllowedP, Measure.Allowed, AggFn.allowedP_reference, NullsSortedP.reference]
+  simp only [Measure.AllowedP, Measure.Allowed, AggFn.allowedP_reference, NullsSortedP.reference,
+    or_iff_left (MeasureExtra.not_reference m _ _)]
 
 omit [Boxes.Ambient] in
 theorem forall₂_iff {α β : Type} {R S : α → β → Prop} (h : ∀ a b, R a b ↔ S a b) {l : List α}

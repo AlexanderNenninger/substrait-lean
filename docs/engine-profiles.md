@@ -179,7 +179,7 @@ Lean's reference profile, and DuckDB is the default oracle.
   `"portable"`: `/` of integers divides as doubles, `%` of doubles is C's
   `fmod`, `log` is base 10, and with DuckDB's semantics `±∞`, NaN where
   DuckDB gives them. It is trusted, like a profile, and tested against the
-  engine (oracle A). `generate_lift` (`engines/duckdb/Sverify/DuckDB/LiftSearch.lean`)
+  engine (the DuckDB replay). `generate_lift` (`engines/duckdb/Sverify/DuckDB/LiftSearch.lean`)
   searches Substrait calls (a function, its arguments as they are or cast,
   every assignment of the options the parser accepts) and calls under one or
   two guards with constants, reads each with the parser itself, tests it on
@@ -352,7 +352,17 @@ one of two kinds:
   `nan_creation`); `no double`, where no double occurs, so `zero_sign`,
   `nan_order` and `nan_equality` never apply; and `non-empty`, where each
   aggregate's groups are grouped rows with a NOT NULL argument and no
-  `FILTER`, so `empty_group_aggregates` never applies.
+  `FILTER`, so `empty_group_aggregates` never applies; and `no list`, where
+  no list or struct occurs, so `list_null_order` never applies.
+
+Where the portable verdict is PROVED_WITH_CHECKS because of assumed issues
+alone (a `SUM` that may leave 64 bits, an overflow to `±∞`), which the job
+checks on the data before it uses the result, a plan without choices
+(`Rel.detPlan`) also leaves the issue options unreached on data that passes
+those checks. The basis reads `unreached: issue (assumed, checked on the
+data)`, and `Meaning.with_checks` says the verdict under the profile is
+PROVED_WITH_CHECKS too (`contract_sound_profile_assumed`,
+[ProfileReportAssumed.lean](../engines/Sverify/Engines/ProfileReportAssumed.lean)).
 
 `Rel.allowed_of_basis` and `contract_sound_profile`
 ([ProfileReportCases.lean](../engines/Sverify/Engines/ProfileReportCases.lean))
@@ -546,6 +556,29 @@ evidenced and tracked. It then builds a checker of its own,
 `Substrait.Checker.checkerMain (builtinEntries ++ [its entry])`, a superset of
 `substrait-check`. [`SubstraitCheckExamples/DummyEngine.lean`](templates/engine/SubstraitCheckExamples/DummyEngine.lean)
 is the file such a package copies.
+
+[`templates/engine/outside/`](templates/engine/outside/) is that package
+without its `DummyEngine.lean`, which it copies from the template: a
+[`lakefile.lean`](templates/engine/outside/lakefile.lean) that requires
+substrait-lean by git and builds the checker `dummy-check`, and its
+[`Main.lean`](templates/engine/outside/Main.lean). Pin the requirement to a
+commit or tag (the template says `main`):
+
+```lean
+require «substrait-lean» from git
+  "https://github.com/AlexanderNenninger/substrait-lean" @ "main"
+```
+
+The build takes substrait-lean's generated entries as proved, as its plain
+`lake build` does (`engines/Sverify/Engines/Generated.lean`). Adding
+``with NameMap.empty.insert `check_generated "true"`` checks their proofs too,
+as substrait-lean's CI does, and makes a cold build several times as long. Only a build outside the
+root package shows that an engine from outside resolves, since inside it
+every module is in scope. The
+[Outside engine workflow](../.github/workflows/outside-engine.yml) builds this
+package outside the workspace, with the requirement set to the commit under
+test, on pushes to `main` that change a Lean input, weekly and by hand. It
+then runs `dummy-check`'s table modes and a fixture plan.
 
 Its Python side registers a `sverify.profiles.ProfilePlugin` under the
 entry-point group `sverify.profiles`. That group is where sverify finds

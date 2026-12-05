@@ -1,9 +1,9 @@
-"""Oracle A in CI (#242): the lift checked against DuckDB, at a bounded cost.
+"""The DuckDB replay in CI (#242): the lift checked against DuckDB, at a bounded cost.
 
 Maintainer tooling (`sverify_dev`): not in the wheel, and not part of sverify's
 API.
 
-Oracle A runs DuckDB's SQL natively and compares it with `Rel.eval` on the
+The DuckDB replay runs DuckDB's SQL natively and compares it with `Rel.eval` on the
 plan the lift (`sverify.sql_lift`) writes for it. Two sources of queries:
 
 * **The benchmarks** (`sverify_dev.lift`): the 54 queries of #229, each
@@ -39,7 +39,7 @@ from sverify_dev import slt
 #: The benchmark queries' stages (`lift.STAGES`) when last written.
 BENCHMARKS = slt.REPLAY_DIR / "benchmarks.json"
 
-#: The classes of a replayed query that oracle A decided.
+#: The classes of a replayed query that the eval check decided.
 DECIDED = ("agree", "disagree")
 
 
@@ -98,7 +98,7 @@ def compare(
         b, a = before.get(q), after.get(q)
         if a == b or a is None:
             continue
-        if b == "agree" or a == "disagree" or a == "oracle A":
+        if b == "agree" or a == "disagree" or a == "eval":
             worse.append(f"{q}: {b} -> {a}")
         elif a == "agree":
             better.append(f"{q}: {b} -> {a}")
@@ -106,7 +106,7 @@ def compare(
 
 
 def check_benchmarks(write: bool) -> tuple[list[str], list[str]]:
-    """Oracle A (and C) on the benchmarks against `benchmarks.json`."""
+    """The eval and round-trip checks on the benchmarks against `benchmarks.json`."""
     from sverify_dev import lift
 
     stages = {q: c.stage for q, c in lift.score().items()}
@@ -135,11 +135,11 @@ BENCHMARKS_TIMING = "<benchmarks>"
 
 #: The shard of each replayed file, balanced by CI's recorded replay times
 #: (`sverify_dev.shard_durations`).
-SHARDS = Path(__file__).with_name("oracle_shards.json")
+SHARDS = Path(__file__).with_name("duckdb_replay_shards.json")
 
 
 def shard(files: Sequence[str], spec: str | None) -> list[str]:
-    """The `i/n` shard of `files` (1-based): `oracle_shards.json`'s files of
+    """The `i/n` shard of `files` (1-based): `duckdb_replay_shards.json`'s files of
     shard `i`, and of the files it doesn't list every `n`th from the `i`th."""
     if not spec:
         return list(files)
@@ -173,7 +173,7 @@ def check_replay(files: int, jobs: int, spec: str | None = None) -> tuple[list[s
             now[q] = r["cls"]
             before[q] = known.get(_key(r), "new")
     decided = sum(c in DECIDED for c in now.values())
-    print(f"replay: {len(chosen)} files, {len(now)} queries, {decided} decided by oracle A")
+    print(f"replay: {len(chosen)} files, {len(now)} queries, {decided} decided by the eval check")
     if skipped:
         print(f"replay: {sum(skipped.values())} files not compared: {dict(skipped)}")
     worse, better = compare(before, now, sorted(now))
@@ -212,7 +212,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             "or a ledger to refresh (python -m sverify_dev.slt <area>)"
         )
         sys.exit(1)
-    print("oracle A: no regressions")
+    print("duckdb-replay: no regressions")
 
 
 if __name__ == "__main__":

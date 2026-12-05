@@ -1067,6 +1067,59 @@ theorem Lowering.lowerE_exact {p : Profile} {L : Lowering p} (hL : L.Total) (hN 
     (e : Expr) : Expr.Exact p (L.lowerE e) e :=
   fun _ => lowerE_exactAt hL e (.inl (dblFree_of_noneOnDbl hN e))
 
+/-! ### Native entries make the lowering a homomorphism (ruling 340, F2)
+
+Where a function's entry is the native call (`Lowering.nativeUn`, `nativeBin`), `lowerE`
+maps a call of it to the same call of the lowered arguments. A per-engine fact that the
+value-blind functions' entries are native (F1) then makes `lowerE` commute with the shims'
+filters and guards. -/
+
+theorem Lowering.lowerE_un_native {p : Profile} {L : Lowering p} (hL : L.Total) {f : UnFn}
+    (hn : L.nativeUn f = true) (a : Expr) : L.lowerE (.un f a) = .un f (L.lowerE a) := by
+  obtain ⟨a', ha⟩ := Option.isSome_iff_exists.mp (lower_isSome hL a)
+  simp only [nativeUn, Option.any_eq_true, beq_iff_eq] at hn
+  obtain ⟨e, he, ht⟩ := hn
+  have ha' : L.lowerWith (fun _ => true) a = some a' := ha
+  have h1 : L.lower (.un f a) = some (.un f a') := by
+    show L.lowerWith (fun _ => true) (.un f a) = _
+    simp only [lowerWith, he, ha', ht, Option.bind_eq_bind, Option.bind, Expr.keepGuards, Expr.subst]
+    rfl
+  simp only [lowerE, h1, ha, Option.getD_some]
+
+theorem Lowering.lowerE_bin_native {p : Profile} {L : Lowering p} (hL : L.Total) {f : BinFn}
+    (hn : L.nativeBin f = true) (a b : Expr) :
+    L.lowerE (.bin f a b) = .bin f (L.lowerE a) (L.lowerE b) := by
+  obtain ⟨a', ha⟩ := Option.isSome_iff_exists.mp (lower_isSome hL a)
+  obtain ⟨b', hb⟩ := Option.isSome_iff_exists.mp (lower_isSome hL b)
+  simp only [nativeBin, Option.any_eq_true, beq_iff_eq] at hn
+  obtain ⟨e, he, ht⟩ := hn
+  have ha' : L.lowerWith (fun _ => true) a = some a' := ha
+  have hb' : L.lowerWith (fun _ => true) b = some b' := hb
+  have h1 : L.lower (.bin f a b) = some (.bin f a' b') := by
+    show L.lowerWith (fun _ => true) (.bin f a b) = _
+    simp only [lowerWith, he, ha', hb', ht, Option.bind_eq_bind, Option.bind, Expr.keepGuards, Expr.subst]
+    rfl
+  simp only [lowerE, h1, ha, hb, Option.getD_some]
+
+theorem Lowering.lowerE_field {p : Profile} (L : Lowering p) (i : Nat) :
+    L.lowerE (.field i) = .field i := rfl
+
+theorem Lowering.lowerE_lit {p : Profile} (L : Lowering p) (v : Value) :
+    L.lowerE (.lit v) = .lit v := rfl
+
+theorem Lowering.lowerE_ifThen {p : Profile} {L : Lowering p} (hL : L.Total) (c t e : Expr) :
+    L.lowerE (.ifThen c t e) = .ifThen (L.lowerE c) (L.lowerE t) (L.lowerE e) := by
+  obtain ⟨c', hc⟩ := Option.isSome_iff_exists.mp (lower_isSome hL c)
+  obtain ⟨t', ht⟩ := Option.isSome_iff_exists.mp (lower_isSome hL t)
+  obtain ⟨e', he⟩ := Option.isSome_iff_exists.mp (lower_isSome hL e)
+  have hc' : L.lowerWith (fun _ => true) c = some c' := hc
+  have ht' : L.lowerWith (fun _ => true) t = some t' := ht
+  have he' : L.lowerWith (fun _ => true) e = some e' := he
+  have h1 : L.lower (.ifThen c t e) = some (.ifThen c' t' e') := by
+    show L.lowerWith (fun _ => true) (.ifThen c t e) = _
+    simp only [lowerWith, hc', ht', he', Option.bind_eq_bind, Option.bind]
+  simp only [lowerE, h1, hc, ht, he, Option.getD_some]
+
 /-- A plan lowered with the table, with the guards `keep` keeps. -/
 def Lowering.lowerRelWith {p : Profile} (L : Lowering p) (keep : String → Bool) (r : Rel) : Rel :=
   r.mapExprs (L.lowerEWith keep)
