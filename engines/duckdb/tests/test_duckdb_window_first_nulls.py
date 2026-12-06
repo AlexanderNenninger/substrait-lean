@@ -1,0 +1,87 @@
+"""DuckDB's window `first` and `last` without NULLs (`AggFn.pick` over a frame, the
+writer's `window_pick`), against the reference, which skips NULLs (`Measure.inputs`,
+D78). DuckDB's own `FIRST_VALUE` keeps them (duckdb-list-functions-nulls), so the
+checker writes the `nulls` shim's skip into the plan as `null_handling: IGNORE_NULLS`
+(ruling 353), and the writer renders `IGNORE NULLS` from it, and only from it."""
+
+from __future__ import annotations
+
+import json
+
+import pyarrow as pa
+import pytest
+
+from sverify.engine import connect, engine_plan, plan_json, put_table, run_plan, written_plan
+from sverify.testing import inline_tables, lean_rows
+
+#: Partition 1: NULLs before and after the first value in `o`'s order; 2: only
+#: NULLs; 3: one value among NULLs; 4: no NULL.
+ROWS = [
+    (1, None, 1), (1, "b", 2), (1, None, 3), (1, "c", 4), (1, None, 5),
+    (2, None, 1), (2, None, 2),
+    (3, None, 1), (3, "z", 2), (3, None, 3),
+    (4, "p", 1), (4, "q", 2),
+]  # fmt: skip
+WHOLE = "ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING"
+
+
+def written(query: str) -> str:
+    con = connect("duckdb")
+    put_table(con, "t", pa.table({c: [r[i] for r in ROWS] for i, c in enumerate("kxo")}))
+    return written_plan(plan_json(con, query))
+
+
+def lean_and_duckdb(query: str) -> tuple[list, list]:
+    con = connect("duckdb")
+    put_table(con, "t", pa.table({c: [r[i] for r in ROWS] for i, c in enumerate("kxo")}))
+    plan = written_plan(plan_json(con, query))
+    lean = lean_rows(json.dumps(inline_tables(json.loads(plan), {"t": ROWS})))
+    duck = [tuple(r.values()) for r in run_plan(con, plan, "duckdb").to_pylist()]
+    return sorted(lean, key=repr), sorted(duck, key=repr)
+
+
+@pytest.mark.parametrize(
+    "frame",
+    [WHOLE, "ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING", "ROWS BETWEEN CURRENT ROW AND CURRENT ROW"],
+    ids=["whole", "sliding", "one-row"],
+)
+def test_first_and_last_skip_nulls(frame: str) -> None:
+    lean, duck = lean_and_duckdb(
+        "SELECT k, o, first_value(x IGNORE NULLS) OVER (PARTITION BY k ORDER BY o "
+        f"{frame}) AS f, last_value(x IGNORE NULLS) OVER (PARTITION BY k ORDER BY o {frame})"
+        " AS l FROM t"
+    )
+    assert duck == lean
+    got = {(r[0], r[1]): r[2:] for r in duck}
+    assert got[(2, 1)] == (None, None)  # a frame of only NULLs: NULL
+    if frame == WHOLE:
+        assert got[(1, 1)] == ("b", "c")  # never the NULL at the frame's start or end
+    if frame.startswith("ROWS BETWEEN CURRENT"):
+        assert got[(1, 1)] == (None, None)  # the one row is NULL
+
+
+def test_last_value_default_frame() -> None:
+    lean, duck = lean_and_duckdb(
+        "SELECT k, o, last_value(x IGNORE NULLS) OVER (PARTITION BY k ORDER BY o) AS l FROM t"
+    )
+    assert duck == lean
+    got = {(r[0], r[1]): r[2] for r in duck}
+    assert got[(1, 3)] == "b"  # the last non-NULL so far, carried over the NULL
+
+
+def test_ties_pick_a_non_null_value() -> None:
+    _, duck = lean_and_duckdb(
+        f"SELECT k, o, first_value(x IGNORE NULLS) OVER (PARTITION BY k ORDER BY k {WHOLE})"
+        " AS f FROM t"
+    )
+    values = {k: {x for kk, x, _ in ROWS if kk == k and x is not None} for k, _, _ in ROWS}
+    for k, _, f in duck:
+        assert f in values[k] if values[k] else f is None  # within tie_pick's allowed set
+
+
+def test_the_plan_states_the_skip() -> None:
+    plan = engine_plan(
+        written(f"SELECT k, first_value(x IGNORE NULLS) OVER (ORDER BY o {WHOLE}) AS f FROM t"),
+        "duckdb",
+    )
+    assert "IGNORE_NULLS" in plan
