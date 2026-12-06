@@ -237,10 +237,13 @@ Sverify's words claim no more than these theorems give
   DuckDB's, Polars's and Spark's lowerings are generated and proved against
   it (`Lowering.duckdb_exact`, `Lowering.polars_exact`, and Spark's every entry
   but IEEE division, `Lowering.spark_exact_except`), and the
-  translations' relational operators and remaining shims are tested. Engine
-  profiles that evaluate their own relational operators (joins, sorts, an
-  empty `SUM`, `NULL` order), with no shared `Rel.eval`, are
-  [#2539](https://github.com/AlexanderNenninger/substrait-lean/issues/2539).
+  translations' relational operators and remaining shims are tested. Branch
+  (i) of [D77](decisions.md#d77-what-an-engine-runs-and-what-its-soundness-states)
+  evaluates the lowered plan, shims written into it, with each engine's own
+  relational choices (`Engine.duckdb_soundRuns`, `Engine.polars_soundRuns`,
+  `Engine.spark_soundRuns`), but the checker decides it only on request, and a
+  default verdict rests on this model. Deciding branch (i) in every check is
+  [#3037](https://github.com/AlexanderNenninger/substrait-lean/issues/3037).
   On Polars, `round(x, d)` is refused for `d < 0`, which Polars's API rejects,
   and for `d > 22`. Up to 22, `10^d` is exact, so Polars's multiplier
   `10.0.powi(d)` and the reference's `pow(10, d)` are the same double. Past it,

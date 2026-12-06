@@ -646,8 +646,10 @@ templates Lean theorems prove against the engine's profile (`Lowering.duckdb_exa
 `Lowering.polars_exact`, and `Lowering.spark_exact_except`, every entry but
 IEEE division; #2422, #2520). What stays trusted is the code that writes a
 template (`sverify/sql/lowering.py`, `sverify_polars/lowering.py`) and the
-relational operators, whose own profiles are
-[#2539](https://github.com/AlexanderNenninger/substrait-lean/issues/2539):
+code that writes the relational operators. Branch (i) of
+[D77](decisions.md#d77-what-an-engine-runs-and-what-its-soundness-states)
+evaluates those operators with each engine's own relational choices, decided
+on request ([Stated limits](trusted-base.md#stated-limits)):
 
 | engine | translation | where |
 |---|---|---|
