@@ -635,7 +635,8 @@
       },
       "polars": {
         "causes": [
-          "row tested: agg.quant's nan_order (#2544)"
+          "row tested: agg.quant's nan_order (#2544)",
+          "row tested: agg.quant's quantile_interp (#2824)"
         ],
         "class": "shim",
         "outcome": "tested"
@@ -646,7 +647,8 @@
       },
       "spark": {
         "causes": [
-          "row tested: agg.quant's nan_order (#2544)"
+          "row tested: agg.quant's nan_order (#2544)",
+          "row tested: agg.quant's quantile_interp (#2824)"
         ],
         "class": "shim",
         "outcome": "tested"
