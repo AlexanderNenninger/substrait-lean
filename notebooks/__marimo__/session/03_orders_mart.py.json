@@ -1,8 +1,8 @@
 {
   "version": "1",
   "metadata": {
-    "marimo_version": "0.25.2",
-    "script_metadata_hash": "9f13631310acd38abe4c6d69456f093f"
+    "marimo_version": "0.26.1",
+    "script_metadata_hash": "c94ffc0d27e8877e6a2ab47781daca89"
   },
   "cells": [
     {
@@ -33,12 +33,12 @@
     },
     {
       "id": "vblA",
-      "code_hash": "467367ef27373f5870c81dc55eec8fb5",
+      "code_hash": "5849ac11e7dba54c2b458c777e21f40a",
       "outputs": [
         {
           "type": "data",
           "data": {
-            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h1 id=\"3-an-orders-mart-dbt-tests-proved\">3. An orders mart: dbt tests, proved</h1>\n<span class=\"paragraph\">Say you own the dashboard the sales team opens every morning:\nrevenue per city and day. The regional managers' bonuses depend on it,\nso when a number is off, you hear about it before lunch.</span>\n<span class=\"paragraph\">It's a mart model of the kind most analytics teams have, with one\nsubtlety: the city is the customer's city when the order was placed.\nCustomers move, so the city comes from a type-2 slowly changing\ndimension (dbt snapshots build these), and the join is a point-in-time\njoin (<code>dbt-scd2-point-in-time</code> in the\n<a href=\"https://github.com/AlexanderNenninger/substrait-lean/blob/v0.9.0/catalogue/INDEX.md\" rel=\"noopener noreferrer\" target=\"_blank\">query catalogue</a>).</span>\n<span class=\"paragraph\">In dbt this model would come with tests: <code>not_null(city)</code>,\n<code>unique(city, day)</code>, <code>revenue &gt;= 0</code>. They run after the model is built,\non the data that happens to be there. Here they are the model's\ncontract, proved for every possible input before it runs, and one of\nthem fails for a reason the test data doesn't show. We'd rather see that\nfailure here than in a regional manager's inbox.</span></span>"
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h1 id=\"3-an-orders-mart-dbt-tests-proved\">3. An orders mart: dbt tests, proved</h1>\n<span class=\"paragraph\">Say you own the dashboard the sales team opens every morning:\nrevenue per city and day. The regional managers' bonuses depend on it,\nso when a number is off, you hear about it before lunch.</span>\n<span class=\"paragraph\">It's a mart model of the kind most analytics teams have, with one\nsubtlety: the city is the customer's city when the order was placed.\nCustomers move, so the city comes from a type-2 slowly changing\ndimension (dbt snapshots build these), and the join is a point-in-time\njoin (<code>dbt-scd2-point-in-time</code> in the\n<a href=\"https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/catalogue/INDEX.md\" rel=\"noopener noreferrer\" target=\"_blank\">query catalogue</a>).</span>\n<span class=\"paragraph\">In dbt this model would come with tests: <code>not_null(city)</code>,\n<code>unique(city, day)</code>, <code>revenue &gt;= 0</code>. They run after the model is built,\non the data that happens to be there. Here they are the model's\ncontract, proved for every possible input before it runs, and one of\nthem fails for a reason the test data doesn't show. We'd rather see that\nfailure here than in a regional manager's inbox.</span></span>"
           }
         }
       ],
@@ -314,12 +314,12 @@
     },
     {
       "id": "ecfG",
-      "code_hash": "799dd951b3512b1dd9d12e1a9e2d1fab",
+      "code_hash": "7da32a66e02295e7b410259f0b207c72",
       "outputs": [
         {
           "type": "data",
           "data": {
-            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\">DuckDB's <code>/</code> on integers gives a double, SQLite's (and\nPostgreSQL's) truncates, Snowflake's gives a NUMBER with extra decimals,\nand Spark's gives a double. A model moved from DuckDB in development to\nSnowflake in production changes its numbers without an error, and\nwhoever reconciles the dashboard with finance notices first. Sverify's\ntranslations write out what the plan means (integer division truncates\non every engine), so the checked plan gives the same rows on each,\nwhichever <code>engine=</code> the node is refreshed with. Lean's model is the\nreference; <a href=\"https://github.com/AlexanderNenninger/substrait-lean/blob/v0.9.0/docs/stability.md#engines\" rel=\"noopener noreferrer\" target=\"_blank\">the engines</a> lists what each engine runs:</span></span>"
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\">DuckDB's <code>/</code> on integers gives a double, SQLite's (and\nPostgreSQL's) truncates, Snowflake's gives a NUMBER with extra decimals,\nand Spark's gives a double. A model moved from DuckDB in development to\nSnowflake in production changes its numbers without an error, and\nwhoever reconciles the dashboard with finance notices first. Sverify's\ntranslations write out what the plan means (integer division truncates\non every engine), so the checked plan gives the same rows on each,\nwhichever <code>engine=</code> the node is refreshed with. Lean's model is the\nreference; <a href=\"https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/docs/stability.md#engines\" rel=\"noopener noreferrer\" target=\"_blank\">the engines</a> lists what each engine runs:</span></span>"
           }
         }
       ],
@@ -332,7 +332,7 @@
         {
           "type": "data",
           "data": {
-            "application/json": "{\"engines that agree\": [\"duckdb\", \"polars\"], \"Snowflake SQL\": \"1624 characters\", \"Spark SQL\": \"1871 characters\"}"
+            "application/json": "{\"engines that agree\": [\"duckdb\", \"polars\"], \"Snowflake SQL\": \"1315 characters\", \"Spark SQL\": \"1562 characters\"}"
           }
         }
       ],
@@ -393,7 +393,7 @@
         {
           "type": "stream",
           "name": "stdout",
-          "text": "daily_city_revenue:\n  route on duckdb: exact; evidence tested at 2.0.0 (facts duckdb-null-keys, duckdb-R6; #1985)\n  orders@v1\u2192v2: 1 insert(s), 0 delete(s); \u0394 trusted as coming from Delta CDF v1\u2192v2\n  history@v0\u2192v2: 2 insert(s), 1 delete(s); \u0394 trusted as coming from Delta CDF v0\u2192v2\n  requires orders: (_.amount_cents >= 0) (Delta constraint)\n  requires orders: (_.order_ts >= datetime(2000, 1, 1)) (file stats @v2 (new files))\n  requires orders: unique(order_id) (checked on data)\n  view daily_city_revenue: orders@v2, history@v2\n  view daily_city_revenue: recomputed and diffed (the aggregate's input has no delta rules (not incrementally maintainable: no delta rule for left join over orders, history); no touched groups: the aggregate's input has no delta rules (not incrementally maintainable: no delta rule for left join over orders, history))\n  wrote daily_city_revenue from orders@v2, history@v2: merge v3, 3 row(s) written, 1 deleted\n",
+          "text": "daily_city_revenue:\n  route on duckdb: exact; evidence tested at 2.0.0 (facts duckdb-null-keys, duckdb-R6; #1985)\n  orders@v1\u2192v2: 1 insert(s), 0 delete(s); \u0394 trusted as coming from Delta CDF v1\u2192v2; orders read as its v2 files; deletes valid by the change log of orders, v1\u2192v2\n  history@v0\u2192v2: 2 insert(s), 1 delete(s); \u0394 trusted as coming from Delta CDF v0\u2192v2; history read as its v2 files; deletes valid by the change log of history, v0\u2192v2\n  requires orders: (_.amount_cents >= 0) (Delta constraint)\n  requires orders: (_.order_ts >= datetime(2000, 1, 1)) (file stats @v2 (new files))\n  requires orders: unique(order_id) (checked on data)\n  view daily_city_revenue: orders@v2, history@v2\n  view daily_city_revenue: recomputed and diffed (the aggregate's input has no delta rules (not incrementally maintainable: no delta rule for left join over orders, history); no touched groups: the aggregate's input has no delta rules (not incrementally maintainable: no delta rule for left join over orders, history))\n  wrote daily_city_revenue from orders@v2, history@v2: merge v3, 3 row(s) written, 1 deleted\n",
           "mimetype": "text/plain"
         }
       ]

@@ -6,7 +6,7 @@
 #     "ibis-framework==12.0.0",
 #     "marimo",
 #     "pyarrow==26.0.1",
-#     "sverify[duckdb,polars,delta,spark]==0.9.0",
+#     "sverify[duckdb,polars,delta,spark]==0.10.0",
 # ]
 # ///
 
@@ -46,7 +46,7 @@ def _(mo):
     Customers move, so the city comes from a type-2 slowly changing
     dimension (dbt snapshots build these), and the join is a point-in-time
     join (`dbt-scd2-point-in-time` in the
-    [query catalogue](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.9.0/catalogue/INDEX.md)).
+    [query catalogue](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/catalogue/INDEX.md)).
 
     In dbt this model would come with tests: `not_null(city)`,
     `unique(city, day)`, `revenue >= 0`. They run after the model is built,
@@ -401,7 +401,7 @@ def _(mo):
     translations write out what the plan means (integer division truncates
     on every engine), so the checked plan gives the same rows on each,
     whichever `engine=` the node is refreshed with. Lean's model is the
-    reference; [the engines](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.9.0/docs/stability.md#engines) lists what each engine runs:
+    reference; [the engines](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/docs/stability.md#engines) lists what each engine runs:
     """)
     return
 
