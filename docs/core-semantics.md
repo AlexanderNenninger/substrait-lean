@@ -973,9 +973,10 @@ the reference has it. Every other relational option a plan reads (a key's
 `zero_sign` and `nan_equality`, a join's `null_join_keys`) takes the
 reference's behaviour in `Rel.AllowedP`, so an engine's table must be within
 the reference there. `ProfileTable.unmodelled` lists where it is not, and each
-engine's registry entry states that list (`--options`' `unmodelled`): Polars's
-`zero_sign` at keys is on it until its fact is probed
-([#2539](https://github.com/AlexanderNenninger/substrait-lean/issues/2539)).
+engine's registry entry states that list (`--options`' `unmodelled`). The list
+is empty on DuckDB, Polars and Spark: Polars's `zero_sign` at keys left it once
+probed (`polars-join-float-keys`,
+[#2539](https://github.com/AlexanderNenninger/substrait-lean/issues/2539)).
 
 `obligations reference duckdb` holds the last three of these, generated from
 the `null_order` and `clustered` rows of the two profiles. The first is the
