@@ -369,7 +369,7 @@ def test_upper_and_lower_keep_their_mapping_in_a_turkish_locale() -> None:
             _agree_by_row(
                 {"s": pa.string()},
                 [("Ié",), ("iÉ",)],
-                lambda r: r.select("i", o=getattr(r.s, fn)()),
+                lambda r, fn=fn: r.select("i", o=getattr(r.s, fn)()),
             )
     finally:
         locale.setDefault(before)
