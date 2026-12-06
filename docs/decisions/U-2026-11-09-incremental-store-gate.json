@@ -10,7 +10,8 @@
   ],
   "amended_by": [
     "U-2026-11-20-io-source-gate",
-    "U-2026-11-23-n6c-engine-scaled-state"
+    "U-2026-11-23-n6c-engine-scaled-state",
+    "U-2026-12-06-incremental-store-gate-met"
   ],
   "source": "memory:incremental-store-1-0-gate.md"
 }
