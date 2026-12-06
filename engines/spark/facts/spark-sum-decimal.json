@@ -1,0 +1,52 @@
+{
+  "id": "spark-sum-decimal",
+  "engine": "spark",
+  "engine_version": "4.3.0",
+  "title": "`SUM` of decimals: exact, typed `DECIMAL(min(38, p + 10), s)`; a partial sum past 38 digits may raise",
+  "verdict": "the exact total at the reference's type; overflow: `ERROR` (ANSI) or NULL, also on a partial sum past 38 digits, by the order of the rows",
+  "area": "aggregates",
+  "options": [
+    "overflow",
+    "empty_group_aggregates",
+    "parallel_nondeterminism"
+  ],
+  "constructs": [
+    "sum"
+  ],
+  "settings": {
+    "spark.sql.ansi.enabled": [
+      true,
+      false
+    ]
+  },
+  "description": [
+    "`sum` of a `DECIMAL(p, s)` returns `DECIMAL(min(38, p + 10), s)` with the exact total: three `DECIMAL(18,2)` values 9999999999999999.99, 9999999999999999.99 and -0.01 sum to 19999999999999999.97, a `DECIMAL(28,2)`. No values, or NULLs only, give NULL.",
+    "A total past the result type raises under ANSI (`NUMERIC_VALUE_OUT_OF_RANGE`) and is NULL without it, on the folded and the codegen path: `CAST(sum(x) AS DECIMAL(18,2))` of 9999999999999999.99 and 0.01 raises at the cast, and of 9999999999999999.99 and -0.99 is 9999999999999999.00.",
+    "A partial sum past 38 digits raises too (`ARITHMETIC_OVERFLOW`), or is NULL without ANSI, depending on the order of the additions: three `DECIMAL(38,0)` values 99…90 (38 digits), 99…90 and -99…90 sum to 99…90 in one order of the inline table and raise in the other; written to Parquet in one partition, or shuffled into two, both orders give 99…90. A partial sum leaves `min(38, p + 10)` digits only after more than 10^(min(38, p + 10) - p) values, which is 10^10 for `p` up to 28."
+  ],
+  "reference": "A decimal `SUM` is `AggFn.sum` of the unscaled values, exactly, with `min(38, p + 10)` digits (`Measure.sumDigits`, #27) and `overflow: ERROR` on the total; NULL without values. Spark's type and value are the reference's; it raises where the reference doesn't only on a partial sum past 38 digits, which for `p` up to 28 needs more than 10^10 values in a group. The Spark SQL lift (`sverify_spark.sql`) reads `sum` of a decimal for `p` up to 28 and refuses wider ones.",
+  "status": "open",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-12-06",
+      "method": "probe",
+      "checked_by": "engines/spark/probes/decimal_sum_cast.py (session weaver-design, #866)",
+      "evidence": [
+        {
+          "file": "engines/spark/probes/decimal_sum_cast.py",
+          "note": "sum-partial-up-down, sum-partial-down-up, sum-total-over, sum-18-2, sum-none and sum-cast-back, with ANSI on and off, on the folded and the codegen path, and the partial sums over Parquet in one and two partitions."
+        },
+        {
+          "file": "engines/spark/tests/test_sql_lift_spark.py",
+          "note": "test_the_decimal_lift_gives_what_spark_computes and test_the_decimal_lift_raises_where_spark_does: the lifted plans' `Rel.eval` against Spark's rows."
+        }
+      ],
+      "notes": "pyspark 4.3.0, Java 21.0.13.1, macOS arm64, `local[2]`, `spark.sql.shuffle.partitions` 2, session time zone UTC."
+    }
+  ],
+  "issues": [
+    866,
+    2977
+  ]
+}
