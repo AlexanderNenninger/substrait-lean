@@ -24,6 +24,7 @@ from hypothesis import strategies as st
 from ibis import _
 
 import sverify as sv
+from sverify import routes
 from sverify.contracts import decode_double
 from sverify.engine import connect, run_plan, substrait_json, written_plan
 from sverify.engines import ENGINES
@@ -1061,6 +1062,34 @@ def test_arg_min_is_determined_by_a_key_and_mode_by_its_value():
     expr = Q.group_by("k").aggregate(a=Q.s.argmin(Q.i))
     assert not sv.verify(expr).deterministic
     assert sv.verify(expr, requires={"t": [sv.unique("k", "i")]}).deterministic
+
+
+@pytest.mark.parametrize(
+    ("call", "engines"),
+    [
+        (lambda: Q.i.quantile(0.3), {"polars": "quantile_disc", "spark": "quantile_disc"}),
+        (lambda: Q.i.mode(), {"polars": "mode", "spark": None}),
+        (lambda: Q.i.min(), {"polars": None, "spark": None}),
+        (lambda: Q.i.max(), {"polars": None, "spark": None}),
+    ],
+    ids=["quantile_disc", "mode", "min", "max"],
+)
+def test_a_named_exception_shows_in_the_report_where_the_plan_calls_it(call, engines):
+    """A plan that calls `QUANTILE_DISC` (Polars, Spark) or `MODE` (Polars) is
+    realized there by the writer's own translation, outside every proof: the
+    engine's evidence is `tested`, and the shims name the function and its facts
+    (ruling 369, K3). The same column's `MIN` and `MAX` keep `proved` and no such
+    line (K4), and Spark's `MODE` is native."""
+    report = sv.verify(Q.group_by("k").aggregate(r=call()))
+    assert report.verdict == sv.Verdict.PROVED, report.details()
+    for engine, name in engines.items():
+        route = routes.choose(report, engine)
+        lines = [x for x in route.shims if "outside every proof" in x]
+        if name is None:
+            assert route.evidence == "proved" and not lines, (engine, route)
+        else:
+            assert route.evidence == "tested", (engine, route)
+            assert [x.split(":")[0] for x in lines] == [name], (engine, route.shims)
 
 
 def test_the_median_of_doubles_is_open():
