@@ -47,7 +47,7 @@ Rows per evidence level:
 
 | Engine | proof | fuzz | probe | engine_test | source | docs | missing |
 |---|---|---|---|---|---|---|---|
-| DuckDB | 30 | 1 | 22 | 0 | 0 | 0 | 16 |
+| DuckDB | 31 | 1 | 21 | 0 | 0 | 0 | 16 |
 | Polars | 45 | 0 | 16 | 0 | 0 | 0 | 17 |
 | Spark | 42 | 8 | 9 | 0 | 0 | 0 | 17 |
 
@@ -160,7 +160,7 @@ Rows per evidence level:
 | every | `distribution` | choose | `SAMPLE` | `SAMPLE`, `POPULATION` | not characterized | missing |  |
 | every | `empty_group_aggregates` | choose | `NULL` | `NULL` | native | probe | tested: [duckdb-sum-double](../engines/duckdb/facts/duckdb-sum-double.json), [duckdb-avg-int](../engines/duckdb/facts/duckdb-avg-int.json) |
 | every | `agg_nulls` | choose | `SKIP` | none | not characterized | missing |  |
-| agg.first | `agg_nulls` | choose | `SKIP` | `KEEP` | shim `agg_nulls` (expression) | probe | tested: [duckdb-list-functions-nulls](../engines/duckdb/facts/duckdb-list-functions-nulls.json), `../engines/duckdb/tests/test_duckdb_first_nulls.py::test_first_and_last_skip_nulls` |
+| agg.first | `agg_nulls` | choose | `SKIP` | `KEEP` | shim `agg_nulls` (expression) | proof | proved `Rel.AllowedI.aggShims`; [duckdb-list-functions-nulls](../engines/duckdb/facts/duckdb-list-functions-nulls.json), `../engines/duckdb/tests/test_duckdb_first_nulls.py::test_first_and_last_skip_nulls`, `../engines/duckdb/tests/test_duckdb_window_first_nulls.py::test_first_and_last_skip_nulls` |
 | agg.list | `agg_nulls` | choose | `SKIP` | `KEEP` | shim `collect_nulls_empty` (expression) | proof | proved `Rel.AllowedI.aggShims`; [duckdb-list-functions-nulls](../engines/duckdb/facts/duckdb-list-functions-nulls.json), `../engines/duckdb/tests/test_duckdb_first_nulls.py::test_filtered_measures_and_lists_skip_nulls` |
 | every | `float_overflow` | raise | `ERROR` | `INFINITY` | precondition: no finite double operation overflows to ±∞: proved from the bounds, or checked on the data (#575) | fuzz | tested: [duckdb-R15-double-arith](../engines/duckdb/facts/duckdb-R15-double-arith.json) |
 | agg.var | `float_overflow` | raise | `ERROR` | `INFINITY` | precondition: no finite double operation overflows to ±∞: proved from the bounds, or checked on the data (#575) | probe | tested: [duckdb-double-overflow](../engines/duckdb/facts/duckdb-double-overflow.json) |
