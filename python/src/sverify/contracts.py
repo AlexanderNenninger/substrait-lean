@@ -1660,6 +1660,10 @@ def _prove_once(
         semantics=semantics,
         _dialect=dialect,
         requires={t: [label(c) for c in cs] for t, cs in requires.items()},
+        _column_requires={
+            t: [label(c) for c in cs if not isinstance(c, TableCondition)]
+            for t, cs in requires.items()
+        },
         ensures=checked,
         facts=facts,
         issues=_issues(

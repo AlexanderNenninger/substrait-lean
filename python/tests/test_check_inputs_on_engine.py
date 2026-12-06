@@ -278,3 +278,26 @@ def test_a_price_just_outside_q01s_range_is_refused_never_wrapped(engine, monkey
     if engine == "polars":
         # The product's operands are bounded by the ranges, so Polars drops its guard.
         assert routes == ["guard_free"]
+
+
+@pytest.mark.parametrize("engine", ["duckdb", "polars"])
+def test_a_guard_free_route_names_q01s_column_ranges(engine):
+    """Ruling 320 G5, ruling 368 H4: the route that runs without per-row checks
+    says so and names the column ranges of `requires` it takes as given (q01's
+    price range among them), none of the table conditions; a route that keeps
+    its checks has no such line."""
+    if engine != "duckdb":
+        pytest.importorskip(f"sverify_{engine}")
+    expr = LI.aggregate(charge=(LI.p * (1 - LI.d) * (1 + LI.x)).sum(), n=LI.count())
+    report = sv.verify(expr, requires={"li": [*Q01_REQUIRES["li"], sv.max_rows(1_000_000)]})
+    assert report.verdict == sv.Verdict.PROVED and report._guard_free, str(report)
+    report.run(_lineitem("1000.00"), engine)
+    lines = [w for w in report.routes[engine].warnings if "per-row checks" in w]
+    if engine == "duckdb":
+        # DuckDB's writer has no guard-free theorem: the run keeps its checks.
+        assert lines == []
+        return
+    assert len(lines) == 1, report.routes[engine].warnings
+    assert "taking the column ranges in `requires` as given" in lines[0]
+    assert "900" in lines[0] and "105000" in lines[0] and "max_rows" not in lines[0]
+    assert f"  {lines[0]}" in report.details().splitlines()
