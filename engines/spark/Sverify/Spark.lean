@@ -17,6 +17,7 @@ import Sverify.Spark.LoweringOn.Other
 import Sverify.Spark.LoweringOn.Table
 import Sverify.Spark.LoweringSchemas
 import Sverify.Spark.Profile
+import Sverify.Spark.Runs
 import Sverify.Spark.SQL
 import Sverify.Spark.Shims
 import Sverify.Spark.Tables

@@ -1,0 +1,40 @@
+{
+  "id": "DD-25",
+  "project": "duckdb",
+  "kind": "bug",
+  "version": "2.0.0",
+  "status": "fixed upstream",
+  "status_note": "Reproduces on DuckDB 2.0.0; not seen on 2.0.1, the release uv.lock pins. sverify supports 2.0.0 too.",
+  "fixed_in": "2.0.1",
+  "summary": "On 2.0.0, `CAST(x AS DOUBLE)` of a `DECIMAL` of 19 digits or more can differ from the nearest double: the cast rounds twice. 2.0.1 gave the nearest double in every probed case.",
+  "repro": "```sql\nSELECT CAST(CAST('-9827240912520305664' AS DECIMAL(19, 0)) AS DOUBLE);\n-- 2.0.0: -9.827240912520305e18\n-- the nearest double, which 2.0.1 gives: -9.827240912520307e18\n```",
+  "handling": "The writer casts a decimal to a double through its text, `CAST(CAST(x AS VARCHAR) AS DOUBLE)` (`Dialect.decimal_to_float`), which gives the nearest double at both versions.",
+  "found_by": "#2824's named renderings: a probe of the native cast on 2.0.0 and 2.0.1 (engine fact duckdb-decimal-to-double)",
+  "issues": [
+    2824
+  ],
+  "files": [
+    "engines/duckdb/facts/duckdb-decimal-to-double.json",
+    "engines/duckdb/tests/test_duckdb_renderings.py",
+    "python/src/sverify/sql/core/_base.py"
+  ],
+  "facts": [
+    "duckdb-decimal-to-double"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-12-05",
+      "against": {
+        "duckdb": "2.0.0"
+      },
+      "note": "583 of 143,550 values over every DECIMAL(p, s) differ from the nearest double"
+    },
+    {
+      "checked_at": "2026-12-05",
+      "against": {
+        "duckdb": "2.0.1"
+      },
+      "note": "none of the same values differ"
+    }
+  ]
+}

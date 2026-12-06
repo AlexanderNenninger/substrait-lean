@@ -428,6 +428,7 @@ and CI runs that build as the guard. The modules below import it as
 | `Spark/Lift.lean` | The Spark lift's table export |
 | `Spark/Lift/*.lean` | The Spark lift's entries, one module per area, and its table (generated) |
 | `Spark/Engine.lean` | `Engine.spark`, which lowers through Spark's table, its functions within Spark's table, `Rel.spark_sound`, `Rel.spark_sound_or_raises` and `Engine.spark_sound` under `Engine.SparkSide` |
+| `Spark/Runs.lean` | D77's branch (i) for Spark (`Engine.spark_soundRuns`), joined with `Engine.spark_sound` (`Engine.spark_sound_join`); its native entries flagged Lean-exact, its value-blind entries native |
 
 ### Substrait's profile: `engines/substrait/Sverify/Substrait/`
 
