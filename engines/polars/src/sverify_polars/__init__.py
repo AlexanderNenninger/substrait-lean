@@ -171,7 +171,7 @@ PLUGIN = ProfilePlugin(
     modules=("polars", "numpy"),
     read_settings=_read_settings,
     run_tables=_run_tables,
-    guard_free_theorem="Rel.polars_sound",
+    guard_free_theorem="Rel.polars_sound_divided",
     fallbacks=_fallbacks,
     # The variances over a frame, the grouped `var` of each frame's values, and
     # `string_agg` in the window's order (`Windows.framewise`).
