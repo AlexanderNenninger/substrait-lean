@@ -76,7 +76,7 @@ In CI, `sverify check pipelines/orders.py` proves every transform and node in th
 
 ## Go on from here
 
-- [Getting started](https://alexandernenninger.github.io/substrait-lean/examples/examples.html), ten steps from a first contract to Substrait's own semantics, and [the tour](https://github.com/AlexanderNenninger/substrait-lean/tree/main/notebooks), three guides that run locally with `uvx marimo edit --sandbox notebooks`.
+- [Getting started](https://alexandernenninger.github.io/substrait-lean/examples/examples.html), ten steps from a first contract to Substrait's own semantics, and [the tour](https://github.com/AlexanderNenninger/substrait-lean/tree/main/docs/notebooks), eight guides that run locally with `uvx marimo edit --sandbox docs/notebooks`.
 - [The how-to pages](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/tasks.md), one task each, and [what sverify proves](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/what-sverify-proves.md).
 - [The site](https://alexandernenninger.github.io/substrait-lean/): the API reference of the released version, the [ledgers](https://alexandernenninger.github.io/substrait-lean/ledgers/) of upstream bugs and engine facts, and [skills](https://alexandernenninger.github.io/substrait-lean/skills.html) for coding agents.
 - [Status](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/stability.md#status) and the [repository](https://github.com/AlexanderNenninger/substrait-lean), to work on sverify.

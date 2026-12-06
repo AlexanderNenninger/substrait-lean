@@ -1,5 +1,674 @@
 # Changelog
 
+## 0.10.0 (2026-12-06)
+
+Polars and Spark verify under their own profiles, with more of their functions proved through the generated lowerings, Polars 2.2 is the supported Polars, and Spark SQL is read as input. Two changes need a job to act:
+
+- `verify(semantics="polars")` and `semantics="spark"` give the verdict under the engine's own profile, and `ProfilePendingWarning` is gone.
+- The `polars` extra installs `polars>=2.2,<2.3`; a run on Polars 2.1 raises `EngineVersionError`.
+
+The check action is referenced by this release's tag, `AlexanderNenninger/substrait-lean/distribution/github-action@v0.10.0`, and refuses an older sverify.
+
+### The checker decides what a rerun reproduces
+
+The rerun check (`reproducible=` on a run, a refresh or a sink) is decided by the checker now, in one Lean function (`Realize.rerunCheck`), and Python only words its answer. The report keeps the checker's answer for the sinks' default; a stated `reproducible=` asks the checker once per plan and lenses in a process, and stated tolerances compare exactly against the plan's bound ([#1071](https://github.com/AlexanderNenninger/substrait-lean/issues/1071)).
+
+Fixes:
+
+- A rerun that must reproduce exact doubles (`sv.equivalent()`, `rows="sequence"`) of a double `SUM` or `AVG` with no bound on its distance to the reference passed on a test before, though two runs may differ in the last bits. It is refused now, as a postcondition is since [#2486](https://github.com/AlexanderNenninger/substrait-lean/issues/2486), naming the sinks' default (`floats="plan"`) and a tolerance with a row cap as the ways through.
+- A stored report without its contract (one read back from JSON) refuses a stated `reproducible=` other than the sinks' default with "verify the plan again"; the default is still answered from the report.
+
+### A pipeline stores only the columns its views read
+
+A pipeline's stored copy of an Arrow-fed source now keeps only the columns its views and preconditions read. Rows equal on those columns are stored once. That cuts the stored input of a join by 25–30%. DuckDB's store drops the other columns, and Polars's and Spark's Parquet parts store them as NULL. A view added after the first refresh that reads a column the store no longer keeps is refused; add every view before the first refresh ([#1329](https://github.com/AlexanderNenninger/substrait-lean/issues/1329)).
+
+### A pipeline reads in-memory sources in place
+
+A pipeline no longer keeps its own copy of a `StaticSource`'s table, or of a `sverify.io` source's (`from_frame`, `from_query`, `from_files`, `FlightSource` and your own). It reads the source's table at the version it consumed, whose deletes the source already checked against the table it holds, and after a `replace`, or once the source's log has dropped the batches in between, it diffs the new table against that version. A refresh whose change does not start at the version the pipeline holds is refused. Each source's line in the refresh report now says how the pipeline holds it (read in place, read as its files, or kept as an input copy) and why ([#1329](https://github.com/AlexanderNenninger/substrait-lean/issues/1329)).
+
+### Runs leave the row order open where the observation does
+
+`Report.run` on DuckDB and Polars numbered the rows to keep the reference's order unless the report was exact. Under a lens whose `rows` isn't `"sequence"` (the default), the order is open in the reference, so a run now writes no numbering: the ties of a sort, the rows a `LIMIT` keeps among them, and the order of joins, groups and `DISTINCT`s come as the engine gives them. On homelab at 10⁷ rows a top-N over ties runs 5–6× faster on DuckDB, a window over ties 3.6–3.8× faster, and a Polars join 7× faster (`docs/optimizations.md`, "The row ordinal"). `rows="sequence"`, and a `reproducible=` that reads the order, keep it. A margin check over a `LIMIT` or a window over ties keeps it for its run, and the route's `warnings` say why ([#1787](https://github.com/AlexanderNenninger/substrait-lean/issues/1787)).
+
+### `%` of decimals is read
+
+Sverify reads `a % b` of two decimals, or a decimal and an integer: the
+remainder of the two values at the larger scale, with the dividend's sign
+(`-7.50 % 2.0` is `-1.50`), of type
+`DECIMAL(min(p₁ − s₁, p₂ − s₂) + max(s₁, s₂), max(s₁, s₂))`. A zero divisor
+raises. It runs on DuckDB, Polars and Spark, and DuckDB SQL's `%` of decimals
+lifts in DuckDB's own result type. Where an operand at the larger scale needs
+more than 38 digits, DuckDB computes a `DOUBLE`, so Sverify refuses it and
+names the cast that fits
+([#1941](https://github.com/AlexanderNenninger/substrait-lean/issues/1941)).
+
+### A double with no bound is not exact either
+
+A plan whose result has a double with no bound on its distance to the reference (a `SUM` or `AVG` without `sv.max_rows`) was tested on every engine under `sv.equivalent(floats="exact")`, while a bound above zero was refused. It is refused now, naming `floats="plan"`, a row cap and `unverified=True` as the ways through. A tolerance in ulps is rounded up, and a plan with an unbounded column gets no plan tolerance ([#2486](https://github.com/AlexanderNenninger/substrait-lean/issues/2486)).
+
+### Struct casts are documented as refused
+
+[Nested values](nested-values.md#struct-casts) says that a cast to a type holding a struct is refused, names the workaround (cast the fields, or build the struct in SQL) and links the plan for pairing by name after 1.0 ([#2503](https://github.com/AlexanderNenninger/substrait-lean/issues/2503)).
+
+### A zero result is the engine's own member of the class
+
+Sverify promises a double's zero up to its sign, and an engine may give either `0.0` or `-0.0` (ruling 301). Runs no longer rewrite the zeros an engine gives:
+
+- On Polars, a sum, difference, power, `MIN` or `MAX` of doubles, and a group's key, come as Polars gives them. Before, a written shim gave IEEE's sign or `0.0`. A double `SUM` or `AVG` whose sum is a zero gives the reference's `+0.0` on every path, grouped, ungrouped or a window, whatever the thread count ([#3029](https://github.com/AlexanderNenninger/substrait-lean/issues/3029)).
+- On DuckDB and Spark, `MIN`, `MAX`, `QUANTILE_DISC` and keys of doubles come as the engine gives them. DuckDB's `QUANTILE_CONT` still prints `0.0`.
+
+The results are the same up to the zero's sign, and Polars's arithmetic runs faster. A rerun compared under `sv.equivalent(zeros="exact")` is now refused where the engine's zero may change from run to run: `MIN`, `MAX` and keys of doubles, and on Polars `+` and `-` of doubles. `zeros="canon"` meets them. A tie-down above a `MIN`, `MAX` or `QUANTILE_DISC`, for example `CASE WHEN x = 0.0 THEN 0.0 WHEN isnan(x) THEN CAST('NaN' AS DOUBLE) ELSE x END`, fixes the member on the engine, and such a plan reruns under `zeros="exact"` ([#2785](https://github.com/AlexanderNenninger/substrait-lean/issues/2785), [#2510](https://github.com/AlexanderNenninger/substrait-lean/issues/2510)).
+
+### What an engine runs, and a second branch of its soundness (D77)
+
+An engine runs the plan sverify writes for it: the plan with its aggregate shims and stated sort
+placements, its expressions lowered. On Polars and DuckDB, a plan whose lowered expressions reach
+only entries exact under Lean's own functions, and whose options each have a basis, now has a
+theorem about that run itself: its result is one the engine's approximate table allows
+([D77](decisions.md#d77-what-an-engine-runs-and-what-its-soundness-states),
+[#2539](https://github.com/AlexanderNenninger/substrait-lean/issues/2539)). Every other plan keeps
+the earlier statement about the engine's model. No verdict changes.
+
+### Polars's keys hold the two zeros as one
+
+Polars's profile now states that `-0.0` and `0.0` are one key at joins, `group_by`, `unique` and window partitions, as probed on Polars 2.1.0 in memory and streaming (`polars-join-float-keys`). A plan whose doubles reach those keys, such as a count of distinct rows, is now exact on Polars, where it was observed up to one zero before. Which zero a streaming group keeps still varies from run to run, so a rerun matches up to one zero. The facts `duckdb-float-keys` and `spark-float-keys` record the same for DuckDB and Spark ([#2539](https://github.com/AlexanderNenninger/substrait-lean/issues/2539)).
+
+### The checker writes every sort key's NULL placement
+
+`substrait-check --write`, and every plan the checker hands an engine, now write a sort key that leaves its NULL placement open (`SORT_DIRECTION_UNSPECIFIED`, or no direction) or that is clustered (`SORT_DIRECTION_CLUSTERED`) as `SORT_DIRECTION_ASC_NULLS_LAST`. That is the placement the reference reads it with, and a clustered key is sorted. Before, such a key was echoed back. The SQL and Polars writers now receive only stated keys. A plan built by hand with an open key is stated on its way to `sverify.engines.run`, `to_sql` and `run_plan`, and its results are unchanged. A writer handed an open key directly raises an internal error that asks for a bug report ([#2539](https://github.com/AlexanderNenninger/substrait-lean/issues/2539)).
+
+### A window's and an ordered aggregate's sort read each profile's NULL placement
+
+Sverify's model of an engine now reads `null_order` at a window's `ORDER BY` and at an ordered
+aggregate's (`string_agg`, `first`, … with `ORDER BY`), as it does at a plan's `ORDER BY`.
+The option dependency report (`--dependencies`) and the transfer check list it there. Each
+engine's registry entry states the relational options where its table says more than the model
+reads, and `--options` prints that list as `unmodelled`: Polars's `zero_sign` at keys is on it
+until its fact is probed
+([#2539](https://github.com/AlexanderNenninger/substrait-lean/issues/2539)).
+
+### Argmin and argmax route to Polars and Spark
+
+A verified `argmin` or `argmax` now runs on Polars and Spark, as an ordered `first` ([#2540](https://github.com/AlexanderNenninger/substrait-lean/issues/2540)). Before, the route refused it as DuckDB-only, though both engines ran the plan.
+
+### Smaller SQL for integer division by a constant
+
+Integer `/` and `%` by a constant other than 0 are written without a zero check on Spark and Snowflake. The check repeated the dividend, so calendar arithmetic, which nests them, gave SQL that grew exponentially: a date from columns was 175 KB of Spark SQL and is now 43 KB ([#2540](https://github.com/AlexanderNenninger/substrait-lean/issues/2540)).
+
+### Polars runs group_concat, first and last
+
+Polars runs `group_concat`, ordered or not, and `first` and `last` with or without an order, so also `arbitrary`, `distinct(on=)`, `argmin` and `argmax` ([#2540](https://github.com/AlexanderNenninger/substrait-lean/issues/2540)).
+
+### Polars runs `regexp_extract` and `regexp_replace`
+
+Polars runs `regexp_extract` and `regexp_replace` (Ibis `re_extract`, `re_replace`) with a constant pattern, as DuckDB does: `''` where nothing matches, and the replacement's `\1` and `\\` as the reference reads them ([polars-regex](../engines/polars/facts/polars-regex.json), [#2540](https://github.com/AlexanderNenninger/substrait-lean/issues/2540)).
+
+### Polars runs more casts and time arithmetic
+
+Polars runs `try_cast` of a double or an integer to an integer, a date's midnight as a timestamp, a timestamp plus a column interval, the difference of two timestamps in a unit, and a time of day plus an interval (wrapping past midnight) or truncated ([#2540](https://github.com/AlexanderNenninger/substrait-lean/issues/2540)).
+
+### Polars runs variances and group_concat over a window
+
+Polars runs `var` and `std` over a window, over the whole partition or a ROWS frame with an offset at both ends, and `group_concat` over such a ROWS frame ([#2540](https://github.com/AlexanderNenninger/substrait-lean/issues/2540)). Each frame's variance is Polars's grouped `var` of the frame's values. A frame that grows with its partition, from or to its end, is refused on Polars: its values are quadratically many.
+
+### Median and continuous quantiles run on Polars and Spark
+
+`median()` and `quantile(q)` (SQL `median`, `quantile_cont`) of numbers now run on Polars and Spark, where they ran on DuckDB only. Each engine's own interpolation gives NaN beside a `-∞` and `+∞` where the difference of two finite values overflows, so the written plan takes the exact neighbours of `(n − 1)·q` from the group's sorted values and corrects those two cases back to a neighbour, a value the reference allows (`Shim.quant_diff_guard`). `-∞` beside `+∞` raises, as on DuckDB ([#2540](https://github.com/AlexanderNenninger/substrait-lean/issues/2540)).
+
+### Polars and Spark run the discrete quantile and mode
+
+Polars and Spark run `quantile_disc`, so also the `median` and `quantile` of strings and dates, and `mode`, of a column or an expression ([#2540](https://github.com/AlexanderNenninger/substrait-lean/issues/2540)). The quantile takes the value at ⌈n·q⌉ of the sorted values, exactly for integers past 2^53 too. `mode` gives the smallest of the most frequent values. A `mode` sorted by anything other than its own value is refused. The continuous quantile and the `median` of numbers stay DuckDB's until a guard covers infinite neighbours.
+
+### Spark runs TRY_CAST to integers, dates as timestamps, interval arithmetic with columns and string comparisons
+
+Spark runs `try_cast` of a double or an integer to an integer, a date cast to a timestamp (and so to text), the difference of two timestamps as a number (Ibis `delta`), a timestamp plus a column's count of an interval, and `<`, `BETWEEN`, `greatest` and `least` of strings and booleans, in code point order ([spark-string-order](../engines/spark/facts/spark-string-order.json)). `try_cast` of a string stays on DuckDB: it is DuckDB's own parse ([#2540](https://github.com/AlexanderNenninger/substrait-lean/issues/2540)).
+
+### Spark runs covariance and correlation
+
+Spark runs `cov` and `corr` (SQL `covar_samp`, `covar_pop`, `corr`) with its own Welford co-moment, within the bound sverify proves for it, and with the reference's NULL cases ([#2540](https://github.com/AlexanderNenninger/substrait-lean/issues/2540)).
+
+### Spark runs first, last and ordered lists
+
+Spark runs `first` and `last`, with or without an order, so also `arbitrary`, `distinct(on=)`, `argmin` and `argmax`, and `collect` with an order ([#2540](https://github.com/AlexanderNenninger/substrait-lean/issues/2540)).
+
+### Spark runs `regexp_extract`, `regexp_replace`, `md5` and `sha256`
+
+Spark runs `regexp_extract` and `regexp_replace` (Ibis `re_extract`, `re_replace`) with a constant pattern, as RE2 reads it: `.`, `$` and `\s` are written so Java matches as RE2 does, and a first-match replace works although Spark's replaces every match. Spark refuses the two shapes where Java and RE2 differ on an empty match: a repeated group that can match `''` around a capture, and a global replace whose pattern can match `''`. `hexdigest('md5')` and `'sha256'` run as `md5` and `sha2(…, 256)` ([spark-regex](../engines/spark/facts/spark-regex.json), [spark-digests](../engines/spark/facts/spark-digests.json), [#2540](https://github.com/AlexanderNenninger/substrait-lean/issues/2540)).
+
+### Spark runs group_concat
+
+Spark runs `group_concat` (SQL `string_agg`), ordered or not, grouped or over a window, with its own `string_agg`: NULLs skipped, NULL without values, and the strings in the measure's order ([spark-string-agg](../engines/spark/facts/spark-string-agg.json), [#2540](https://github.com/AlexanderNenninger/substrait-lean/issues/2540)).
+
+### Spark runs times of day
+
+sverify's Spark session now sets `spark.sql.timeType.enabled`, and Spark runs plans with a time of day (`TIME`): a timestamp's time, its parts, comparisons, a time plus an interval (wrapping past midnight, where Spark's own `TIME + INTERVAL` raises) and truncation. On a Spark session of your own, a plan with a time of day needs the setting, and sverify refuses the run before it starts with the line that turns it on: `spark.conf.set("spark.sql.timeType.enabled", "true")`. A plan without a time of day doesn't need it ([spark-time-type](../engines/spark/facts/spark-time-type.json), [#2540](https://github.com/AlexanderNenninger/substrait-lean/issues/2540)).
+
+### Spark runs window aggregates without an ORDER BY, and the variance over a frame
+
+Spark runs an aggregate over a whole partition with no ORDER BY (`SUM(x) OVER (PARTITION BY k)`), and `VAR_*` and `STDDEV_*` over a window, as DuckDB does. Snowflake runs the first too. Ranking and offset functions still need an ORDER BY there ([#2540](https://github.com/AlexanderNenninger/substrait-lean/issues/2540)).
+
+### Integer `SUM`s are proved with checks under Polars's profile
+
+`verify(semantics="polars")` now proves a plan whose only possible issue is an assumed one, such as an integer `SUM` that may leave 64 bits, where the plan leaves no choice of rows. Polars wraps where the reference raises, but the job checks the assumed issues on the data before it uses the result, and on data that passes the check the two agree. `Report.meaning.with_checks` marks that verdict, which is PROVED_WITH_CHECKS as on the portable route, and the basis reads `unreached: issue (assumed, checked on the data)` ([#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)).
+
+### `verify(semantics="polars")` and `"spark"` give the verdict under the engine's own profile (breaking: `ProfilePendingWarning`)
+
+A report under an engine's semantics now holds `Report.meaning` (`sverify.types.Meaning`): whether the postconditions hold under that engine's own profile, the reason each option where the profile allows more than the portable semantics does not change that, and the options with no reason, which leave it unproved. The rest of the report, and every run, rest on the portable route, as before. `sverify.errors.ProfilePendingWarning` is gone: `verify` no longer warns under these semantics, so drop any filter or `except` that names it ([#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)).
+
+### `MIN` and `MAX` without lists are proved under an engine's profile
+
+`verify(semantics="polars")` and `semantics="spark"` now prove a plan that takes `MIN` or `MAX` where no list or struct occurs anywhere in the plan. Where a NULL element sorts in a list matters only when a value is a list, so the option is never reached there, and the report names the basis `no list` (`Report.meaning.bases`). On the Ibis catalogue this proves five more plans on Polars (13 to 18 of 54) and nine more on Spark (31 to 40) ([#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)).
+
+### Polars's profile states its own decimal rescale
+
+A cast of a decimal to a smaller scale rounds half to even on Polars ([polars-decimal-casts](../engines/polars/facts/polars-decimal-casts.json)), and half away from zero in the reference, yet Polars's profile stated the reference's cast, and the generated lowering wrote Polars's native cast as proved. `Profile.polars` now rounds that cast half to even, as its table states, and the lowering writes the reference's value from Polars's truncation, as the `decimal_round_half_away` shim does. A check over each engine's tables keeps every native entry's options at the reference's behaviour ([#2566](https://github.com/AlexanderNenninger/substrait-lean/issues/2566)). The values sverify writes and runs are unchanged: Polars's run path already shimmed the cast.
+
+### DuckDB's decimal-to-integer cast comes from the proved lowering
+
+DuckDB's `CAST` of a decimal to an integer rounds half away from zero, and the
+reference truncates. Sverify's DuckDB SQL writes `CAST(trunc(x) AS BIGINT)` as
+before, but it now comes from a template the Lean build proves gives the
+reference's value at every scale (`Lowering.dtrunc_agree`), so the cast leaves
+DuckDB's list of unproved natives, which is now empty. A decimal narrowed to a
+smaller integer checks its range on the 128-bit value (`HUGEINT`) before the
+cast ([#2572](https://github.com/AlexanderNenninger/substrait-lean/issues/2572)).
+
+### DuckDB's float-to-integer casts come from the proved lowering
+
+DuckDB's `CAST(x AS BIGINT)` of a double rounds halves to even, and the
+reference truncates. Sverify's DuckDB SQL now truncates first
+(`CAST(CASE WHEN x < 0 THEN CEIL(x) ELSE FLOOR(x) END AS BIGINT)`, and the
+same under `TRY_CAST`), from a template the Lean build proves gives the
+reference's value (`Lowering.ftoi_agree`, `Lowering.ftoiOrNull_agree`). The
+profile states DuckDB's rounding cast, so the two functions leave DuckDB's
+list of unproved natives (#2572).
+
+### Concatenation is proved on DuckDB, Polars and Spark
+
+String concatenation (`||`, `concat`, `lpad`'s padding, dbt's surrogate keys) now
+has proved evidence on every engine where it was tested: each engine's table
+states the NULL-propagating form its writer emits (`ACCEPT_NULLS`), from its
+facts, and the generated lowering's proof covers it
+([#2572](https://github.com/AlexanderNenninger/substrait-lean/issues/2572), ruling 282).
+
+### A rank over a double sum is refused where the sum is inexact
+
+A rank, top-n or partition over a double `SUM` or `AVG` was proved on Polars and Spark and tested on DuckDB, although an engine that adds in another order ranks two near-equal sums the other way round. The checker's error bound now names every double output column, with no bound where it cannot bound one, and a window's partition and sort keys count as row decisions. Such a plan is refused where the sum is inexact, and runs as before with integer amounts ([#2573](https://github.com/AlexanderNenninger/substrait-lean/issues/2573)). This fixes [0.9.0's known issue](CHANGELOG.md#090-2026-11-24).
+
+### Migration notes for 0.9.0, and old spellings that name their replacement
+
+[docs/upgrading.md](upgrading.md), on the docs site beside the stability page, gives each breaking change of 0.9.0 a migration note with an example, and names the engine fact or upstream record behind each of its soundness fixes ([#2577](https://github.com/AlexanderNenninger/substrait-lean/issues/2577)). More old spellings say what replaced them: a renamed name of `sverify`, `sverify.types`, `sverify.errors`, `sverify.odcs` or `sverify.io` read as an attribute (`sverify.types.Observation` says `sverify.types.Lenses`; `from sverify.types import Observation` still fails with Python's own `ImportError`), `--output-format` and `--json` (`--format`), and `sv.sql(as_=)` (`name=`). A sink class that sets 0.8's `_keeps_retired` is refused with `keeps_retired = True`, and a build with `SVERIFY_PREBUILT_CHECK` set stops naming `SVERIFY_PREBUILT_CHECKER`; both were ignored without a word. `tests/test_breaking_0_9.py` runs each 0.8 spelling.
+
+### Polars's product of decimals comes from the proved lowering
+
+On Polars, sverify now writes the product of two decimals from a template that
+the Lean build proves (`Polars.dmulTemplate`, `Polars.dmul_bound`) instead of a
+hand-written helper. The template multiplies the unscaled values in Polars's
+`Int128` only where the product stays below 2¹²⁶, and raises an overflow
+everywhere else. That bound sits past 38 digits, so the overflow only comes
+earlier than the reference's own. Because the entry can raise, a plan that
+multiplies decimals runs on Polars with its checks kept, even when its report
+is guard-free. This includes a sum of decimals at two scales, which rescales
+by a product. The report records this per engine (`exact_lowering`) (#2586).
+
+### Polars's `round(x, d)` comes from the generated lowering
+
+On Polars, sverify now writes `round(x, d)` from the generated lowering table,
+as Polars's own `round(d, mode="half_away_from_zero")` for 0 to 22 digits.
+The Lean build checks that entry, and the hand-written translation is gone.
+Any other number of digits is refused before the run, as before, and the
+message names the supported range (#2586).
+
+### Polars's `<<` and `>>` are proved templates
+
+Polars has no shift. Sverify now writes `<<` and `>>` on Polars from the generated lowering table, in Polars's 64-bit functions, each proved in Lean to give the reference's value on every input (`Polars.bit_shl_agree`, `Polars.bit_shr_agree`), in place of two hand-written helpers ([#2586](https://github.com/AlexanderNenninger/substrait-lean/issues/2586)).
+
+### Polars's `strpos` comes from the proved lowering
+
+On Polars, sverify now writes `strpos` from the generated lowering table, as one
+more than the characters before the first match. The characters come from the
+first part of `str.split`, through a new internal function, `sverify_split_first`.
+The Lean build proves this equals the reference's position at every input,
+non-ASCII text included. Polars's `str.find`, which counts bytes from 0, is no
+longer called, and the hand-written `strpos_chars` translation is gone. DuckDB
+lowers the internal function with `split_part`, and Spark refuses it; no frontend
+produces it (#2586).
+
+### Polars's `substring` comes from the proved lowering
+
+On Polars, `substring(s, a, n)` is now a template the Lean build proves gives the
+reference's value (`Polars.substrWrap_agree`, `Polars.substrLeft_agree`), written over
+Polars's own `str.slice`, which counts code points from 0. A start left of the string
+with `negative_start = LEFT_OF_BEGINNING` pads the string and slices twice. The
+hand-written position rewrite is gone, and substring runs faster on Polars. A constant
+length of `2³²` or more, or more than `2³¹` with `LEFT_OF_BEGINNING`, is refused when the
+plan is lowered ([#2586](https://github.com/AlexanderNenninger/substrait-lean/issues/2586)).
+
+### `round(x, d)` gives `0.0` where a negative value rounds to zero
+
+The reference's `round(x, d)` now keeps a zero as it is and gives `0.0` where a
+negative value rounds to zero (`round(-0.004, 2)`), as `round(x)` already did.
+Before, it gave IEEE's `-0.0`. Both zeros are one class under the default lens,
+so this changes results only under `zeros="exact"`. On Polars, and on DuckDB
+where `d` is 0 or less or more than 22, `round(x, d)` now comes from a template
+the Lean build proves gives the reference's value, `0.0` included; DuckDB's SQL
+for it there is shorter, at some cost in speed. At 1 to 22 digits DuckDB runs
+`round(x * 10^d) / 10^d` ([#2825](https://github.com/AlexanderNenninger/substrait-lean/issues/2825), [#2586](https://github.com/AlexanderNenninger/substrait-lean/issues/2586)).
+
+### `INTERSECT` after an unparenthesised `UNION` or `EXCEPT` is refused
+
+SQLGlot reads `a UNION ALL b INTERSECT ALL c` left to right, as `(a UNION ALL b) INTERSECT ALL c`, where DuckDB and Spark bind `INTERSECT` first. Sverify's SQL lift read the query as SQLGlot does, so a plan could mean other rows than DuckDB gives for the same text. The lift now refuses the chain and names the parentheses that keep its meaning, `a UNION ALL (b INTERSECT ALL c)` ([upstream/bugs/SG-11.json](upstream/bugs/SG-11.json), found by the replay of Spark's golden files, [#2615](https://github.com/AlexanderNenninger/substrait-lean/issues/2615)).
+
+### The SQL lift refuses a unary `+` in Spark SQL and a semi join's unqualified `USING` key
+
+SQLGlot drops a unary plus, where Spark reads `+ '1'` as the double 1.0, so the Spark SQL lift now refuses a unary `+` ([upstream/bugs/SG-12.json](upstream/bugs/SG-12.json)). SQLGlot's name resolution fails on `LEFT SEMI JOIN … USING (k)` and `LEFT ANTI JOIN … USING (k)` where the query names `k` without its table; the lift refuses those and names the `ON` form instead of failing with SQLGlot's error ([upstream/bugs/SG-13.json](upstream/bugs/SG-13.json)). The replay of Spark's golden files found both ([#2615](https://github.com/AlexanderNenninger/substrait-lean/issues/2615)).
+
+### `from sverify.contracts import unique, Report` raises, as 0.9.0 said
+
+0.9.0's changelog said that `sverify.contracts` re-exports nothing, but 25 public names it imported for its own use (`unique`, `Report`, `Unique`, `Issue`, `Lenses` and others) still imported from it. They are private there now, so such an import raises `ImportError`. Import them from `sverify` and `sverify.types` ([#2622](https://github.com/AlexanderNenninger/substrait-lean/issues/2622)).
+
+### Each engine states what a rerun gives
+
+Every engine option a rerun of a catalogue plan can vary now has a statement in that engine's table: exact, up to a lens (the sign of zero, the plan's float bound), or open, each with its facts. The rerun check reads them, so a route that reads a statement it can't meet is refused, and the refusal names the option and its facts. A Polars degenerate `CORR` (NULL against NaN between runs) is open and refused on a rerun. `MIN` and `MAX` of a column that holds no doubles no longer read the sign of zero. An option with no statement still passes the rerun check until [#2741](https://github.com/AlexanderNenninger/substrait-lean/issues/2741) ([#2628](https://github.com/AlexanderNenninger/substrait-lean/issues/2628)).
+
+### Spark's double-to-integer casts come from the proved lowering
+
+Spark's `CAST` and `TRY_CAST` of the double 2⁶³ to `BIGINT` give 2⁶³ − 1 under
+ANSI, where the reference raises or gives NULL. Sverify's Spark SQL now writes
+these casts from the generated lowering table. The Lean build proves that its
+template matches the reference: it raises (or gives NULL) at 2⁶³ and above, and
+at the double just below −2⁶³ and lower, before the cast. The range check that
+the Python writer used to do is gone. Every out-of-range value reports
+sverify's `badCast` error, never Spark's own (#2630).
+
+### A rerun's tolerance holds between runs
+
+A stated `reproducible=sv.equivalent(floats=sv.within(abs=...))` was met against the plan's bound on each run's distance to the reference, so two runs up to twice that bound apart passed. The checker now meets it against the bound between two runs: twice the absolute bound (`FloatBounds.rerun_abs`), and the relative bound as it is, which already holds between any two runs (`epsilon_sum_rel`). A tolerance between the plan's absolute bound and twice it is refused now, and the refusal's suggested `sv.max_rows` counts the doubled bound. The sinks' default (`floats="plan"`) is unchanged ([#2631](https://github.com/AlexanderNenninger/substrait-lean/issues/2631)).
+
+### An integer literal counts at its own digits in decimal arithmetic
+
+In decimal `+`, `-`, `*` and `%`, an integer literal now counts at its own digits, as DuckDB, Spark and Ibis count it, and any other integer operand still counts as `DECIMAL(19, 0)` (D79). For a `DECIMAL(15, 2)` column `d`, `1 - d` is now `DECIMAL(16, 2)` and `d * (1 - d)` `DECIMAL(32, 4)`, where they were `DECIMAL(22, 2)` and `DECIMAL(38, 4)`. The values are the same.
+
+Recomputes sinks: once, for plans with an integer literal in decimal arithmetic (their plan digest changes); the values are the same. A Delta or Iceberg sink keeps its stored column types: the narrower values cast up into them. A sink created after this change gets the narrower type, and so does a function sink or a `Sink` subclass of your own, which receives the node's types: a column it wrote as `DECIMAL(22, 2)` arrives as `DECIMAL(16, 2)` ([#2643](https://github.com/AlexanderNenninger/substrait-lean/issues/2643)).
+
+### `engines.plan.to_sql` always writes the checks; rewritten SQL names its preconditions
+
+- `sverify.engines.plan.to_sql` no longer takes `guards=` or `unchecked=`. It writes every run-time check, so SQL without them never leaves a run that checks the preconditions on its data. `Report.run` still drops checks where a proof allows it.
+- `Report.to_sql(optimize=True)` starts the SQL with a comment naming each precondition the rewrite reads, as `requires` states it. There's no comment where the rewrite reads none ([#2643](https://github.com/AlexanderNenninger/substrait-lean/issues/2643)).
+
+### A decimal `AVG` can run guard-free on Polars
+
+A verified plan with a decimal `AVG` of bounded values can run on Polars without
+its per-row checks: the model of Polars now divides the sum by the count before
+rescaling it, as Polars does ([#2643](https://github.com/AlexanderNenninger/substrait-lean/issues/2643)).
+
+### Polars runs more decimal products without guards
+
+A plan that multiplies decimals runs on Polars without its guards where the declared types bound the product below 2¹²⁶, the most Polars's 128-bit product holds exactly. Ten of the TPC-H contracts in the catalogue run guard-free on Polars now, among them Q3, Q5, Q6 and Q10 ([#2643](https://github.com/AlexanderNenninger/substrait-lean/issues/2643)). A product whose operands the types do not bound, such as one that reads a decimal `AVG`, keeps its guards.
+
+### Polars keeps a struct's field names
+
+A struct column run on Polars kept its values but came back with fields named
+`f0`, `f1`, … in place of the names the plan declares; nested structs were
+refused. Polars now returns each struct, nested ones and those inside lists,
+with its plan's field names, as the other engines do
+([#2646](https://github.com/AlexanderNenninger/substrait-lean/issues/2646)). A
+plan's `baseSchema` now also names the fields of a struct inside a list or
+map, as Substrait's `NamedStruct` does.
+
+### Split keys and messages name the column after a struct
+
+A table with a struct column before a plain one had its plain columns read
+from the struct's field names. `run_sharded`'s `keys` and `unique` then
+pointed at the wrong column, and messages named a struct field in
+place of the column. Both now read a table's top-level column names
+([#2661](https://github.com/AlexanderNenninger/substrait-lean/issues/2661)).
+
+### SQL: IS beside a comparison is refused without parentheses
+
+`sv.sql` refused nothing where SQLGlot and the engine group an `IS` predicate differently: `c = c IS NULL` is `(c = c) IS NULL` to DuckDB and Spark, and the lift read `c = (c IS NULL)`, so a verified plan could compute other rows than the query. The lift now refuses an unparenthesised `IS [NOT] NULL`, `IS [NOT] TRUE`/`FALSE` or `IS [NOT] DISTINCT FROM` beside a comparison, and in Spark's SQL `IN`, `BETWEEN`, `LIKE`, `ILIKE` and `RLIKE` too. Parentheses say which reading is meant ([#2663](https://github.com/AlexanderNenninger/substrait-lean/issues/2663)).
+
+### DuckDB: an integer or decimal equal to a decimal of a higher scale is NULL for a NULL operand
+
+On DuckDB, sverify wrote `a = 1.5` for a BIGINT or INT `a` (and any equality across decimal scales) so that it gave `false` for a NULL `a`, where the plan states NULL. A verified `a <> 1.5`, or `NOT (a = 1.5)`, kept the rows where `a` is NULL. The comparison is now NULL there, and its SQL is about half as long ([#2664](https://github.com/AlexanderNenninger/substrait-lean/issues/2664)).
+
+### DuckDB: decimals of scale 20 or more compare and average without an overflow
+
+On DuckDB, comparing decimals of different scales, or an integer with a decimal, and a decimal `AVG` raised an overflow whenever one side had a scale of 20 or more (`DECIMAL(38, 20)` against `DECIMAL(38, 2)`), where the plan states a value. Sverify now writes the decimal's unscaled integer in two parts that each fit 38 digits, at every scale ([#2668](https://github.com/AlexanderNenninger/substrait-lean/issues/2668)).
+
+### Polars: a decimal constant of more than 28 digits keeps every digit
+
+On Polars, a plan's decimal literal with more than 28 significant digits ran with a rounded value, and one of 38 digits could come out NULL, where the plan and DuckDB keep it exact. The same path reads an input inlined into the plan. Polars now reads the literal exactly ([#2673](https://github.com/AlexanderNenninger/substrait-lean/issues/2673)).
+
+### `date_trunc` of a date cast to a timestamp is a timestamp
+
+A plan with `date_trunc(unit, CAST(d AS TIMESTAMP))` over a DATE `d` was read as the date's truncation: it gave a DATE where the plan states a TIMESTAMP, and refused the units below a day. It now truncates the timestamp, for every unit, as DuckDB does ([#2675](https://github.com/AlexanderNenninger/substrait-lean/issues/2675)).
+
+### Polars: a decimal modulus of NULL by zero is NULL
+
+On Polars, `d % n` of a decimal raised a division by zero on a row where `d` is NULL and `n` is 0, where the plan states NULL. It now gives NULL there, as DuckDB does, and still raises for a value over zero ([#2677](https://github.com/AlexanderNenninger/substrait-lean/issues/2677)).
+
+### Stars after a `USING` or `NATURAL` join are refused where SQLGlot loses columns
+
+SQLGlot expands `a.*, b.*` over a `NATURAL JOIN`, and `*` over a `USING` or `NATURAL` join followed by another join, to fewer columns than DuckDB and Spark give: it drops the second key column. Sverify's SQL lift read the query as SQLGlot does, so its plan had other columns than the engine's result. The lift now refuses these stars and asks for the column list ([upstream/bugs/SG-15.json](upstream/bugs/SG-15.json), [#2679](https://github.com/AlexanderNenninger/substrait-lean/issues/2679)).
+
+### Ibis: a decimal constant of more than 28 digits in `coalesce`, `case` or `isin`
+
+Writing an Ibis expression that brings a decimal constant of more than 28 digits to a column's scale (`fill_null`, `ibis.cases`, `isin`) raised `decimal.InvalidOperation`. It now writes the constant at the column's scale exactly ([#2680](https://github.com/AlexanderNenninger/substrait-lean/issues/2680)).
+
+### Spark's `round` of `-0.0` is stated
+
+Spark's `ROUND`, `BROUND` and `ROUND(x, d)` give `0.0` for the input `-0.0`, where the reference keeps `-0.0`. The two zeros are one class the reference leaves open (`round_zero_sign`), so Spark's value is within the class and sverify's results do not change: Spark's own function is now written beside its profile and proved equal to it up to the zero's sign, and [the trusted base](trusted-base.md) lists it in a table of its own ([#2685](https://github.com/AlexanderNenninger/substrait-lean/issues/2685)).
+
+### Ibis: `find_in_set` of NULL is NULL
+
+`s.find_in_set(values)` gave -1 for a NULL `s`, as Ibis's DataFusion SQL does, where Ibis on DuckDB gives NULL. A verified filter on `find_in_set(...) == -1` kept the NULL rows Ibis drops. It now gives NULL there, and a NULL among the values no longer matches ([#2688](https://github.com/AlexanderNenninger/substrait-lean/issues/2688)).
+
+### Ibis: a rounded decimal constant in `fill_null`, `coalesce` or `ifelse` is refused with a reason
+
+`floor`, `ceil` and `round` of a decimal constant have no precision in Ibis. As a branch of `fill_null`, `coalesce`, `ifelse` or `cases`, they made sverify raise a `TypeError`. The step is now refused with a message that says to cast the value to `DECIMAL(p, s)` ([#2691](https://github.com/AlexanderNenninger/substrait-lean/issues/2691)).
+
+### A decimal CASE has its widest branch's digits
+
+The checker typed a `CASE` (an Ibis `ifelse`, `cases` or `coalesce`) by its first branch. When the branches were decimals of one scale with other integer digits, a `SUM` or `+` of the `CASE` got a precision too small for the wider branch. It raised an overflow where Ibis on DuckDB gives the value. The `CASE` now has the widest branch's digits ([#2693](https://github.com/AlexanderNenninger/substrait-lean/issues/2693)).
+
+### The engine report names calls that are any value under the engine's profile
+
+Under `semantics="<engine>"`, where the engine's model allows any value at every call of a function group (ruling 295 W), `Report.meaning`'s line now adds that the call is proved for the lowered run and is any value under the engine's own profile ([#2697](https://github.com/AlexanderNenninger/substrait-lean/issues/2697)).
+
+### Ibis: `isnan()` of NULL is NULL
+
+An Ibis expression now means what Ibis on DuckDB computes for it wherever the reference gives a value ([D74](decisions.md#d74-the-ibis-frontend-refines-ibis-on-duckdb)). This breaks one idiom. `isnan()` of NULL was FALSE and is now NULL, in plans and in contracts. A filter on `~x.isnan()` drops the rows where `x` is NULL, which it used to keep, and a `requires` or `ensures` of `~_.v.isnan()` now asks for a non-NULL `v` as well. On a column that may be NULL, write `(~_.v.isnan()).fill_null(True)`, which `verify` names when it can't prove the plain one. Where the column is NOT NULL, `~_.v.isnan()` stays as it is. A stored sink of a pipeline recomputes on its next refresh, which names D74 as the reason ([#2702](https://github.com/AlexanderNenninger/substrait-lean/issues/2702)).
+
+### The checker process is safe across `fork` and a rebuild in place
+
+A process forked from one that has used sverify (`multiprocessing` with the `fork` start method, the default on Linux up to Python 3.13) starts its own `substrait-check` process, where it used to share its parent's pipes and could read the parent's answers. A child's exit no longer stops its parent's checker. A checker rebuilt in place while a Python process runs gets a new process and no answers remembered from the old build ([#2732](https://github.com/AlexanderNenninger/substrait-lean/issues/2732)).
+
+### `to_substrait` makes each double operation canonical once
+
+`Report.to_substrait()` wrote ST-4's canonical form (`if is_nan(y) then NaN else y`, with `y = x + 0.0`) seven times around each double operation of a plan with shims, where once gives the same values: an exported `x * 1.5` was 7,585 bytes of relations, and is 1,725 now ([#2743](https://github.com/AlexanderNenninger/substrait-lean/issues/2743)).
+
+### Incremental views leave the row order open where the observation does
+
+An incremental view's plans now run without the numbering that keeps the reference's row order, under every lens whose `rows` isn't `"sequence"`, as `Report.run` now does: its first run, its delta plans and its recomputations. Its state is a bag, so its rows are the same. A view whose plan has a `LIMIT` or a window over ties keeps the numbering unless its report is deterministic; [#2795](https://github.com/AlexanderNenninger/substrait-lean/issues/2795) tracks lifting that. On the laptop at 10⁶ rows a Polars join view builds 2.4× faster and a DuckDB window view 1.8× faster (`docs/optimizations.md`, "The row ordinal"; [#2759](https://github.com/AlexanderNenninger/substrait-lean/issues/2759)).
+
+### Deeper plans run
+
+`Report.run` raised `RecursionError` on a plan nested more than about 500 levels deep, such as Ibis's `describe()` of a table with over a hundred columns: the check of the plan's sort keys walked it one Python frame per level. That walk, and the one that lists the tables a plan reads, now keep their own stack ([#2760](https://github.com/AlexanderNenninger/substrait-lean/issues/2760)).
+
+### Polars: a comparison with NULL no longer raises on the streaming engine
+
+Sverify now writes a comparison whose operand is NULL on every row as a NULL
+literal on Polars. Polars rewrote `x == NULL` into a form its streaming engine
+rejects with 2 to 4 threads (`ShapeError: zip node received non-equal length
+inputs`), so such a plan could fail on small machines
+([#2761](https://github.com/AlexanderNenninger/substrait-lean/issues/2761),
+[upstream/bugs/PL-24.json](upstream/bugs/PL-24.json)).
+
+### A typed NULL keeps its type above two projections
+
+`CAST(NULL AS DOUBLE)` projected beside a sum of two nested calls, such as
+`(- d) + (d + d)`, was still written as an `i64` NULL, so Polars returned an
+`int64` column and DuckDB an untyped one. The written plan now keeps the
+declared type there too
+([#2764](https://github.com/AlexanderNenninger/substrait-lean/issues/2764)).
+
+### Wide tables run with assumed preconditions
+
+The check a run makes of its assumed preconditions joined one row per check in a chain, one level per check, and a table of a few hundred columns (Ibis's `describe` of 400 columns has about 800 checks) overflowed Python's recursion limit in the writers. The checker now joins them as a balanced tree, as deep as the logarithm of their number, with the same row in the same column order ([#2769](https://github.com/AlexanderNenninger/substrait-lean/issues/2769)).
+
+### Wide unions run
+
+A chain of `UNION ALL`s, as `a.union(b).union(c)` builds it, ran into Python's recursion limit after a few hundred inputs, in the Ibis front end and in each engine's writer. Sverify now reads and writes such a chain as one union of its inputs, and a union of 1,000 inputs verifies and runs on DuckDB, Polars and Spark. The other walks over a plan's JSON keep their own stack too. The writers still recurse once per level of nested relations, so a plan more than about 400 relations deep raises `RecursionError` before it runs ([engines](engines.md#what-each-engine-does), [#2769](https://github.com/AlexanderNenninger/substrait-lean/issues/2769)).
+
+### `sverify check` takes several targets
+
+`sverify check a.py b.py` checks each target in turn and exits with the worst code ([#2772](https://github.com/AlexanderNenninger/substrait-lean/issues/2772)). Among several, a `.py` file with no contracted transform is skipped with a note and exit 0, so a glob or a pre-commit hook can pass every module; a single such file still exits 2 ([#2773](https://github.com/AlexanderNenninger/substrait-lean/issues/2773)). With `--format json` each target's document is one line (JSON Lines), and `--format sarif` writes one run for all of them. `--fix`, `--diff` and `--against-sink` take one target.
+
+### A tied-down pick reruns under `zeros="exact"`
+
+A plan determined exactly is now determined up to the class too: a `MIN`, `MAX` or `QUANTILE_DISC` with the suggested tie-down above it reports `deterministic`, names no class place, and reruns under `zeros="exact"` on every engine.
+
+### A `CASE` that fixes a picked double makes the plan exact
+
+A plan that picks a double (`MIN`, `MAX`, `QUANTILE_DISC`, a `GROUP BY` or `DISTINCT` key) leaves open which zero and which NaN it returns. A projection above the pick that fixes the member, `CASE WHEN c = 0.0 THEN 0.0 WHEN isnan(c) THEN CAST('NaN' AS DOUBLE) ELSE c END`, with the bare pick left out of the output, now makes the plan determined exactly, and the report suggests that projection at each pick. The dependency report (`--transfer`, the rerun check) no longer lists the pick's zero sign above it. A rerun under `zeros="exact"` of such a plan reruns on every engine (#2862) ([#2785](https://github.com/AlexanderNenninger/substrait-lean/issues/2785)).
+
+### A tie-down below a join fixes the zero's sign
+
+A tie-down of a picked double, `CASE WHEN m = 0.0 THEN 0.0 WHEN isnan(m) THEN CAST('NaN' AS DOUBLE) ELSE m END`, is now recognised through cross products and through inner, left, semi and anti joins whose condition no open member can change, as with a join on integer or string keys. A plan that ties a `MIN`, `MAX` or key down in a CTE and joins it then reports `deterministic` exactly and reruns under `sv.equivalent(zeros="exact")`. A tie-down below an aggregate, a window or an unnest, or over a computed value, is recognised later ([#2949](https://github.com/AlexanderNenninger/substrait-lean/issues/2949)); above them it is recognised already ([#2785](https://github.com/AlexanderNenninger/substrait-lean/issues/2785)).
+
+### `atan2` of a zero and a non-positive `x` raises
+
+`atan2(y, x)` now raises a domain error where `y` is `0.0` or `-0.0` and `x` is zero or negative:
+there the result, `±π` or `±0`, depends on which zero `y` is
+([D76](decisions.md#d76-the-reference-raises-where-a-zeros-member-decides-the-result),
+[#2787](https://github.com/AlexanderNenninger/substrait-lean/issues/2787)). `verify` infers the
+precondition, and the SQL sverify writes raises on such a row. Under `semantics="duckdb"` and the
+other engines' semantics the engine's own value stays.
+
+### IEEE division by a zero raises under every semantics
+
+A double divided by a zero now raises under `semantics="duckdb"` too, as it does under the
+default semantics: its `±inf` would tell `0.0` from `-0.0`
+([D76](decisions.md#d76-the-reference-raises-where-a-zeros-member-decides-the-result),
+[#2787](https://github.com/AlexanderNenninger/substrait-lean/issues/2787)). DuckDB SQL `x / y` of
+doubles therefore needs `y != 0.0`, stated in `requires` or ruled out by `NULLIF(y, 0)` or a
+filter. `inf / inf` stays NaN under DuckDB's semantics.
+
+### A margin check over a `LIMIT` with ties shares its input with the run
+
+A run whose margin check sums over a `LIMIT` or a window over ties no longer numbers the rows for the check's sake when the check sums an aggregate's input. That input runs once into a table, and the check and the run read it, so they read one choice of tied rows. The run then keeps every check of its expressions. `Rel.allowed_substRead` proves the result one the plan allows. On the laptop at 10⁶ rows such a run takes 1.3–1.7× less time on DuckDB and 4.7–9.7× less on Polars (`docs/optimizations.md`, "The row ordinal"). A window's margin check keeps the numbering ([#2792](https://github.com/AlexanderNenninger/substrait-lean/issues/2792)).
+
+### Rounding runs as the engines' own `ROUND` and `CEIL`
+
+`round`, `round_even`, `ceil` and `round(x, d)` of a double now give IEEE's `-0.0` for a negative
+value that rounds to zero in the model, as DuckDB and Polars do
+([D75](decisions.md#d75-the-reference-keeps-ieees-zero-under-rounding),
+[#2796](https://github.com/AlexanderNenninger/substrait-lean/issues/2796)). The SQL sverify writes
+for DuckDB and the Polars run call the engines' own functions, with no `CASE` around them. Results
+change only in a zero's sign, which `round_zero_sign` leaves open: stored sinks are not
+recomputed.
+
+### The DuckDB SQL lift reads a zero's sign as DuckDB does
+
+A bare `-0.0` beside a `DOUBLE` (`CASE WHEN x > 0 THEN -0.0 ELSE x END`, `x * -0.0`) is a
+`DECIMAL`, whose one zero DuckDB casts to `+0.0`; the lift gave `-0.0`. A negated constant
+double (`-0.0::DOUBLE`) is IEEE's `-0.0`; the checker folded it to `+0.0`. Both now match
+DuckDB, which matters where an observation reads a zero's sign (`zeros="exact"`)
+([#2799](https://github.com/AlexanderNenninger/substrait-lean/issues/2799)).
+
+### Polars runs nested decimal products in linear-size plans
+
+On Polars, a decimal product whose operand is itself a product now reads that operand as a column of its own. Before, the operand's whole expression was copied into each place the product's guarded form reads it, so the plan grew with each level of nesting. For TPC-H Q1, `SUM(l_extendedprice * (1 - l_discount) * (1 + l_tax))`, the plan's longest line goes from 384,642 characters to 2,808. Polars can describe the plan again: past 65,535 characters its formatter panics (PL-20), and sverify had reported the plan as uninspectable. The query also runs about 15 times faster on 20,000 rows. Results are the same ([#2801](https://github.com/AlexanderNenninger/substrait-lean/issues/2801)).
+
+### Verifying a wide table is 2.5 times faster
+
+The checker parsed a contract request again for each of its analyses. It now parses it once. For Ibis's `describe()` of a 400-column table, the check takes 20 s, down from 51 s, and peaks at 0.58 GB instead of 0.76 GB. The report is the same ([#2821](https://github.com/AlexanderNenninger/substrait-lean/issues/2821)).
+
+### The written SQL carries only the columns it reads
+
+The SQL sverify writes for DuckDB, Spark and Snowflake listed every column of a table at every step above it, so its size grew with the table's width times the plan's steps. It now writes only the columns something above reads. The check of a wide table's assumed preconditions shrinks most: for Ibis's `describe()` of 400 columns the check's SQL is 2.2 MB, and the run peaks at 2.3 GB, where before it ran out of an 8 GB cap ([#2821](https://github.com/AlexanderNenninger/substrait-lean/issues/2821)).
+
+### `FIRST` and `LAST` keep NULLs on DuckDB, Polars and Spark, as their profiles now say
+
+The engine profiles state what each engine's `first` and `last` do with a NULL among their values: they keep it, where sverify's reference skips it ([D78](decisions.md#d78-a-null-among-an-aggregates-values-agg_nulls), [#2824](https://github.com/AlexanderNenninger/substrait-lean/issues/2824)). Under `semantics="duckdb"` (or Polars, Spark) such a value is open where the group holds a NULL. On Polars the plan sverify runs skips the NULLs itself, proved; DuckDB's and Spark's SQL skip them as before, and their reports name that step until their writers take the same plan ([#2902](https://github.com/AlexanderNenninger/substrait-lean/issues/2902)). No result changes.
+
+### Named renderings, and a faster decimal-to-double cast on Spark
+
+- The lowering coverage now labels as `rendered` each function of DuckDB,
+  Spark and Polars that is written as a fixed composition of the engine's
+  own, and [the trusted base](trusted-base.md#renderings) lists each with its
+  fact and its test
+  ([#2824](https://github.com/AlexanderNenninger/substrait-lean/issues/2824)).
+- Spark SQL casts a decimal to a double with its own `CAST`, no longer
+  through the decimal's text, which was about three times slower.
+
+### `round(x, d)` on DuckDB 2.0.1 gives the reference's value at a midpoint
+
+At 1 to 22 digits, DuckDB 2.0.1's own `round(x, d)` lets the exact product decide a
+midpoint: `round(2.675, 2)` is `2.67` there, where the reference gives `2.68`
+([duckdb-round-digits-3](../engines/duckdb/facts/duckdb-round-digits-3.json),
+[#2825](https://github.com/AlexanderNenninger/substrait-lean/issues/2825)). Sverify's
+DuckDB SQL now writes `round(x * 10^d) / 10^d` at those digits, as its Spark SQL does,
+so a verified plan gives the reference's value on DuckDB 2.0.0 and 2.0.1 alike.
+`verify(..., semantics="duckdb")` refuses `round(x, d)` of a double at those digits,
+since the DuckDB profile states 2.0.0's value there; verify under the default semantics to run it.
+
+### DuckDB 2.0.1's facts are probed on 2.0.1
+
+DuckDB 2.0.1 is one of the versions `semantics="duckdb"` was probed at, as in 0.9.0, so a run on it gives no `EngineVersionWarning`. The arithmetic, cast and aggregate facts that held only 2.0.0's evidence now hold 2.0.1's too: 23 replayed as recorded and 9 probed afresh ([#2827](https://github.com/AlexanderNenninger/substrait-lean/issues/2827)). DuckDB 2.0.1's own `fsum` and `favg` use Neumaier's summation (`duckdb-fsum-infinity`). Sverify writes neither, so no plan's result changes.
+
+### `strftime` of a NULL timestamp is NULL for every format
+
+On DuckDB and Spark, `strftime(ts, fmt)` with a format that reads no part of the timestamp (`'%%'`, plain text, or `''`) gave the format's text for a NULL `ts`. It is now NULL, as the reference has it and as Polars gave it, and so is the SQL sverify writes for Snowflake ([#2837](https://github.com/AlexanderNenninger/substrait-lean/issues/2837)).
+
+### A decimal quotient runs on DuckDB at every scale it verifies, and a wide divisor is refused
+
+A decimal divided by an integer (`sverify_decimal_div`) no longer overflows a HUGEINT on DuckDB at a step of 19 decimal places, and runs at result scale 38. On DuckDB a step of more than 19 places is refused with a reason. In the SQL sverify writes for every engine, a decimal divisor of more than 18 digits is refused, with the hint to cast the divisor to `BIGINT` or to 18 digits ([#2844](https://github.com/AlexanderNenninger/substrait-lean/issues/2844)).
+
+### Polars raises on non-ASCII text where engines differ
+
+Polars now raises where the reference and DuckDB raise: `ascii`, `reverse`, a regular expression with `\d`, `\w`, `\s` or `\b`, and `ILIKE` of text that is not ASCII, and `upper` or `lower` of a character the engines map differently ([#2857](https://github.com/AlexanderNenninger/substrait-lean/issues/2857)). Before, it returned its own value. A plan whose text is declared ASCII has these checks proved away.
+
+### DuckDB's integer `AVG` is proved
+
+An `AVG` declared to give an integer is written on DuckDB as the exact sum truncated by the count, `CAST(SUM(v) // COUNT(v) AS BIGINT)` over a HUGEINT sum, as before. The report now lists that rendering as proved, by `Shim.avg_trunc` on the fact [`duckdb-avg-int-rendering`](../engines/duckdb/facts/duckdb-avg-int-rendering.json). A differential test checks it at every integer width, past 2⁶³ ([#2824](https://github.com/AlexanderNenninger/substrait-lean/issues/2824)).
+
+### Polars 2.2 is the supported Polars
+
+`sverify[polars]` now requires `polars>=2.2.0,<2.3`, and Polars 2.1 is refused as out of range (D70). Every Polars fact was probed again on 2.2.0 ([#2900](https://github.com/AlexanderNenninger/substrait-lean/issues/2900)), and `Profile.polars` states what 2.2.0 computes:
+
+- `str.find` counts characters from 0 ([polars-strpos-2](../engines/polars/facts/polars-strpos-2.json)). The translation writes `strpos` from the split as before, so results don't change. `ZERO_BASED_BYTES`, which only Polars 2.1 gave, leaves the `string_positions` option.
+- `min` and `max` of lists and structs run on 2.2, with a NULL element lowest ([polars-list-order-2](../engines/polars/facts/polars-list-order-2.json)). Polars's profile states `LEAST` where it left the option open. The portable route still refuses them on Polars where a NULL element can decide.
+- `var` and `std` of a NaN or an infinity are NaN on every path, the one-row streaming `group_by` included ([polars-var-pop-one-nan-2](../engines/polars/facts/polars-var-pop-one-nan-2.json), PL-14). The translation no longer writes its NaN guard there.
+
+### First, last and lists on DuckDB and Spark rest on a proof
+
+DuckDB's and Spark's `first` and `last`, and DuckDB's `list`, keep a NULL among a group's values, where sverify's reference skips it. The SQL writers used to drop those NULLs themselves. They now write the reference's own filter as the aggregate's `FILTER (WHERE …)`. Spark's `first` and `last`, and DuckDB's `list`, are proved routes now and no longer cite [#2902](https://github.com/AlexanderNenninger/substrait-lean/issues/2902). DuckDB's `first` and `last` stay tracked there, since a window can't carry the filter.
+
+### Deep plans check faster
+
+Sverify checks a deeply nested plan in time close to linear in its depth: the
+checker works out each relation's column kinds once, and looks up a
+projection's declared kinds only in a plan that declares some. A filter nested
+80 `AND`/`OR` levels deep took over eight minutes to check
+([#2904](https://github.com/AlexanderNenninger/substrait-lean/issues/2904)).
+
+### A pipeline holds a Delta or Iceberg version as files only where its engine reads them
+
+Whether a pipeline holds a Delta or Iceberg source as its version's files, or keeps a copy of the rows, now depends on whether the engine its views run on can read those files. Before, it depended on the connection's engine. A Spark session that doesn't share the driver's filesystem (Spark Connect, a cluster) now gets the stored copy instead of files it refuses, and the report says why. A pipeline built with `engine="spark"` on a local session keeps no copy ([#2907](https://github.com/AlexanderNenninger/substrait-lean/issues/2907)).
+
+### The check action and the image move under `distribution/`
+
+The `sverify check` action is now `AlexanderNenninger/substrait-lean/distribution/github-action@<tag>`, and the image's Dockerfile is `distribution/docker/Dockerfile`; releases before this one keep `actions/check` and `docker/` at their own tag. [distribution/README.md](../distribution/README.md) lists every channel sverify ships through ([#2913](https://github.com/AlexanderNenninger/substrait-lean/issues/2913)).
+
+### The tour, the templates and the project's records live under `docs/`
+
+The tour's notebooks are in `docs/notebooks/`, the pipeline, orchestrator and engine templates in `docs/templates/` (the engine template, `SubstraitCheckExamples/DummyEngine.lean`, keeps its module name), the decision ledger in `docs/decisions/`, the upstream bugs in `docs/upstream/`, and this changelog in `docs/CHANGELOG.md`, with its fragments in `docs/changelog.d/` ([#2914](https://github.com/AlexanderNenninger/substrait-lean/issues/2914)). The molab links still open the released notebooks from the `published` branch's `notebooks/`. A link to one of these files at `main` moves with it; a link at a release tag keeps working.
+
+### Development SQLGlot updated to 30.35
+
+The development and CI environment now uses SQLGlot 30.35 (up from 30.22),
+matching fakesnow 0.13's requirement. The user-facing cap (`sqlglot<30.18`)
+stays until the ibis-project/ibis#12104 fix ships in an ibis-framework release
+(not in 12.0.0). Once it ships, a follow-up will unify the user and dev ranges
+(#2955).
+
+### Engine template as an outside package
+
+The engine template has a package around it,
+[`templates/engine/outside/`](templates/engine/outside/): a lakefile that
+requires substrait-lean by git and a `Main.lean` that builds a checker over
+the built-in engines and the template's. A workflow builds it outside the
+workspace on pushes to `main` that change a Lean input, weekly and by hand, so
+an engine from outside can copy a package that builds
+([Engine profiles from outside](engine-profiles.md#engine-profiles-from-outside), #2978).
+
+### A continuous quantile of `-inf` and NaN is NaN on Spark and Polars
+
+`median()` and `quantile(q)` of a group whose neighbours of `(n − 1)·q` are `-inf` and NaN now give NaN on Spark and Polars, as on DuckDB. They gave `-inf`, which the reference also allows, so no verdict changes ([#2983](https://github.com/AlexanderNenninger/substrait-lean/issues/2983)).
+
+### Polars and Spark refuse sorts on list keys
+
+A sort on a key that holds a list could return other rows on Polars and Spark
+than the reference, while the report said `exact`
+([#3004](https://github.com/AlexanderNenninger/substrait-lean/issues/3004)): both
+engines order a NULL element lowest
+([Polars](../engines/polars/facts/polars-list-order-2.json),
+[Spark](../engines/spark/facts/spark-list-order.json)), the reference greatest.
+This covers `ORDER BY`, a window's order and an ordered `first`, `last` or
+`array_agg`. Their writers now refuse such a key, and under `semantics="polars"`,
+`"spark"` or `"substrait"` the report no longer calls the plan proved. DuckDB runs it as before.
+
+### DuckDB SQL: TIMESTAMP - TIMESTAMP verifies
+
+The SQL lift reads `TIMESTAMP - TIMESTAMP` as an interval, as the Ibis producer reads a
+timestamp delta, so sessionization's `ts - lag(ts) OVER (...) > INTERVAL 30 MINUTE` verifies,
+and so does a timestamp plus or minus such a difference
+([#342](https://github.com/AlexanderNenninger/substrait-lean/issues/342)). An INTERVAL output
+column is still refused.
+
+### The check action takes a dbt project
+
+A target of `distribution/github-action` that is a dbt project's directory is compiled and checked by sverify-dbt: its findings join the SARIF uploaded to code scanning, and the job summary lists the proved tests that `dbt build --exclude selector:sverify_proved` skips. New inputs `dbt-adapter`, `dbt-profiles-dir` and `selectors`, and outputs `proved-tests` and `selectors-file` ([how-to](how-to-command-line.md#in-github-actions), [#770](https://github.com/AlexanderNenninger/substrait-lean/issues/770)).
+
+Fixes:
+
+- The action's merged SARIF pointed a result's `ruleIndex` at its own log's rules; it points into the merged list now.
+
+### A Dockerfile for a sverify image
+
+`distribution/docker/Dockerfile` builds an image with sverify and the `delta`, `iceberg` and `duckdb` extras on a slim Python, for CI and in-cloud refresh jobs; the Wheels workflow builds and checks it on each run that builds wheels, and no registry publishes it yet ([how-to](how-to-install.md#container-image), [#770](https://github.com/AlexanderNenninger/substrait-lean/issues/770)).
+
+### jaffle_shop in CI
+
+[`dbt/examples/jaffle_shop_ci`](../dbt/examples/jaffle_shop_ci/README.md) runs the check action on jaffle_shop: sverify-dbt proves 16 of its 36 tests, uploads its findings as SARIF and lists the proved tests that `dbt build --exclude selector:sverify_proved` skips ([#770](https://github.com/AlexanderNenninger/substrait-lean/issues/770)). The measurement page gets the measured run without the range stopgap: 16 of 36 tests proved, 14 of the project's own 20 ([dbt-measurements](dbt-measurements.md#jaffle_shop-with-source-assumptions)).
+
+### A pre-commit hook
+
+`sverify-check` runs one `sverify check` on the pipeline files a commit changes, with the sverify installed where pre-commit runs ([how-to](how-to-command-line.md#in-pre-commit), [#770](https://github.com/AlexanderNenninger/substrait-lean/issues/770)). It needs sverify 0.10.0 or later and pre-commit 4.4 or later.
+
+### The check action needs sverify 0.10.0
+
+`distribution/github-action` passes its targets to one `sverify check`, so it needs sverify 0.10.0 or later; with an older `version` it fails once, naming the minimum. Releases before 0.10.0 take the action at their own tag.
+
+### The dbt replay runs dbt-core's sources tests
+
+The dbt replay gives dbt-core's functional tests the environment variable and
+`--vars` their fixtures set, so dbt-core's ledger now proves 34 tests (was 22)
+and reads 34 input tests (was 3), none unsound. A project dbt itself refuses is
+listed under `unextracted` with dbt's own error, without its temporary path,
+and the adapter suite's ledger names its release commit
+([#859](https://github.com/AlexanderNenninger/substrait-lean/issues/859)).
+
+### Spark SQL reads CAST(DOUBLE AS BIGINT), sum and avg
+
+`sverify_spark`'s SQL front end reads `CAST` of a `DOUBLE` to `BIGINT`, `sum` of a `DOUBLE`, and `avg` of a `DOUBLE` or an integer, each through an entry of Spark's generated lift table proved in Lean to give what `Profile.spark` computes ([#866](https://github.com/AlexanderNenninger/substrait-lean/issues/866)). `CAST` is read as ANSI mode's, which raises out of range; a written `TRY_CAST` stays refused. The double `2⁶³`, where Spark saturates and the reference raises, is left out of the lifted cast. `sum` of an integer stays refused: a partial sum of `BIGINT`s raises in Spark ([spark-sum-int](../engines/spark/facts/spark-sum-int.json)).
+
+### Spark SQL reads double arithmetic
+
+`sverify_spark`'s SQL front end reads `+`, `-`, `*`, `/` and `%` of `DOUBLE`s and `/` of integers, with Spark's semantics. Each lifts to an entry of Spark's generated lift table, proved in Lean to give what `Profile.spark` computes: NaN, the infinities and the sign of zero included ([#866](https://github.com/AlexanderNenninger/substrait-lean/issues/866)). An integer beside a double widens to the double, as Spark does by type precedence.
+
+A double is read in arithmetic, as a column and as a literal (`1e0`). Comparisons of doubles and doubles as keys (`GROUP BY`, `DISTINCT`, set operations), `CASE`, negation, the aggregates other than `count`, the elementary functions, `power` and the casts are still refused, naming #866. Under `semantics="portable"` the generated constructs are refused: their entries are proved for Spark's semantics only.
+
+Spark SQL now also refuses `a = b < c` and `a <> b < c`, which Spark reads left to right and SQLGlot as `a = (b < c)` (SG-18).
+
+### Spark SQL input
+
+`sv.sql(query, dialect="spark")` reads Spark SQL as Spark 4.3 computes it under the Spark profile's settings, ANSI mode among them ([#866](https://github.com/AlexanderNenninger/substrait-lean/issues/866)). The first slice covers `SELECT`, `WHERE`, `GROUP BY`, `HAVING`, joins, `ORDER BY`, `LIMIT`, set operations, comparisons, logic, `CASE`, `coalesce`, integer arithmetic, `||`, `length`, `count` (with an argument or `*`), `min` and `max`, over `INT` and `BIGINT`, booleans and strings, with order (`<`, `min`, `max`, `ORDER BY`) on integers only. Every other construct is refused with #866 named. A name that matches an input only in another case is refused, since the profile resolves names by their case. The report names the Spark version and the settings the reading assumes. Reading Spark SQL needs no JVM.
+
+### The engine facts' schema and checklist live in `engines/`
+
+`characterization/` is gone. Its files moved beside the engine packages whose facts they describe: `engines/README.md` (how facts are judged), `engines/fact.schema.json`, `engines/areas.json` and `engines/case-differences.json`, and the DuckDB replay's baseline to `engines/duckdb/replay/benchmarks.json`. The schema's `$id` is now `https://github.com/AlexanderNenninger/substrait-lean/engines/fact.schema.json`; a fact document elsewhere that names the old `$id` or path updates it.
+
+### `sverify.testing.inline_tables` reads nested columns right
+
+`inline_tables` gave an empty list or a NULL the type of its Python value, not its column's, and inlined every value of a row where the plan reads fewer columns: with a nested column the checker called the plan ill-formed. Each value now takes its column's type from the read, and a row may be a mapping from column name to value, of which the columns the plan reads are taken ([#2715](https://github.com/AlexanderNenninger/substrait-lean/pull/2715)).
+
+### Date arithmetic no longer reads `time_interval_months`
+
+`time_interval_months` is the choice for months added to a TIME, which sverify refuses. Its scope covered every date and timestamp addition, so under an engine's own profile (`semantics="polars"`, `"spark"`) the value of `date + INTERVAL n MONTH` was left open. The option now applies to no call. Plans verified under the portable semantics are unchanged ([#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)).
+
 ## 0.9.0 (2026-11-24)
 
 Known issue: a `RANK`, a top-n or a window partition over a double `SUM` or `AVG` can be reported proved on Polars and Spark, although the engine may order near-equal sums differently ([#2573](https://github.com/AlexanderNenninger/substrait-lean/issues/2573)). It is present since 0.8.0, and the fix is planned for 0.9.1.
