@@ -72,7 +72,7 @@ def test_the_profile_is_the_checkers(tables: dict) -> None:
     assert rows[(None, "null_order")]["choice"]["default"] == ["NULLS_FIRST"]
     assert rows[(None, "avg_int_result")]["choice"]["behaviours"] == ["FP64"]
     assert rows[(None, "sum_order")]["choice"]["behaviours"] == ["ANY"]
-    # Each shim is proved in Lean.
+    # Each shim but two is proved in Lean.
     shims = {r["shim"]: r for r in rows.values() if r.get("shim")}
     assert set(shims) == {
         "int_sum_decimal",
@@ -85,6 +85,9 @@ def test_the_profile_is_the_checkers(tables: dict) -> None:
         # `first` and `last` without NULLs (D78), tracked until #2902 (ruling 348).
         "agg_nulls",
         "collect_nulls_empty",
+        # The writer's own sort in an ordered `first`, `last` and `array_agg`: a named
+        # exception, tested and not proved (#2824).
+        "writer_sort",
     }
     # A shim Polars writes the same way cites the shared lemma (`Shims.lean`).
     proofs = {
@@ -92,12 +95,13 @@ def test_the_profile_is_the_checkers(tables: dict) -> None:
         "int_avg_decimal": "Shim.avg_trunc",
         "null_order": "Shim.null_order",
         "decimal_negate_sub": "Spark.decimal_negate_sub",
-        "quantile_guard": "Shim.quant_diff_guard",
         "collect_nulls_empty": "Rel.AllowedI.aggShims",
     }
     for name, thm in proofs.items():
         assert shims[name]["evidence"] == "proved"
         assert shims[name]["theorem"] == thm
+    # The continuous quantile's neighbours are the writer's own: tested (#2824).
+    assert shims["quantile_guard"]["evidence"] == "tested"
     assert rows[(None, "overflow")]["theorem"] == "Rel.spark_sound"
 
 

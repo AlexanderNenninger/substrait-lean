@@ -307,7 +307,7 @@
     },
     "test_literal_na[duckdb-bytes]": {
       "outcome": "refused",
-      "construct": "Unsupported: sverify reads no binary values (#1918): encode them as text at the source (hex or base64), or leave the column out",
+      "construct": "ProducerUnsupported: sverify reads no binary values (#1918): it carries a binary column, but a binary constant is not modelled; encode it as text at the source ",
       "issue": 1918
     },
     "test_literal_na[duckdb-date]": {
@@ -525,32 +525,32 @@
     },
     "test_sample[duckdb-subquery-block]": {
       "outcome": "refused",
-      "construct": "Unsupported: Sample is not supported yet (see #60, ",
+      "construct": "ProducerUnsupported: Sample is not supported yet (see #60, ",
       "issue": 60
     },
     "test_sample[duckdb-subquery-row]": {
       "outcome": "refused",
-      "construct": "Unsupported: Sample is not supported yet (see #60, ",
+      "construct": "ProducerUnsupported: Sample is not supported yet (see #60, ",
       "issue": 60
     },
     "test_sample[duckdb-table-block]": {
       "outcome": "refused",
-      "construct": "Unsupported: Sample is not supported yet (see #60, ",
+      "construct": "ProducerUnsupported: Sample is not supported yet (see #60, ",
       "issue": 60
     },
     "test_sample[duckdb-table-row]": {
       "outcome": "refused",
-      "construct": "Unsupported: Sample is not supported yet (see #60, ",
+      "construct": "ProducerUnsupported: Sample is not supported yet (see #60, ",
       "issue": 60
     },
     "test_sample_memtable[duckdb]": {
       "outcome": "refused",
-      "construct": "Unsupported: Sample is not supported yet (see #60, ",
+      "construct": "ProducerUnsupported: Sample is not supported yet (see #60, ",
       "issue": 60
     },
     "test_sample_with_seed[duckdb]": {
       "outcome": "refused",
-      "construct": "Unsupported: Sample is not supported yet (see #60, ",
+      "construct": "ProducerUnsupported: Sample is not supported yet (see #60, ",
       "issue": 60
     },
     "test_scalar_fill_null_nullif[duckdb-na_fill_null]": {

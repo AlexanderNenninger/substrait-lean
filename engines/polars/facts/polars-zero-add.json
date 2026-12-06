@@ -1,7 +1,7 @@
 {
   "id": "polars-zero-add",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "`x + 0.0` and `0.0 - x` keep or flip a zero's sign",
   "verdict": "`zero_sign`: not IEEE either, so up to one zero (`canon`)",
   "area": "doubles",
@@ -64,6 +64,23 @@
         }
       ],
       "notes": "Each probe and observation the fact cites gives on 2.2.0 what it gives on 2.1.0 (`engines/polars/probes/py-2.2.0/`, against Lean's outcomes; streaming against in-memory), but for the runs that vary from run to run on both versions."
+    },
+    {
+      "checked_at": "2026-12-06",
+      "method": "probe",
+      "checked_by": "Claude session for #3029: polars 2.2.0 Python on Linux x86_64 (homelab), the release-0.10.0 tree's locked dependencies",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/literal_sign_morsels.py",
+          "sql": "pl.lit(0.0) + pl.col('x') over a frame of 6 rows ending in -0.0 (1.0 before it), streaming, POLARS_MAX_THREADS 4 and 12",
+          "observed": "-0.0 at 4 threads, +0.0 at 12: the morsel split decides it"
+        },
+        {
+          "sql": "sverify's window SUM(x) OVER (PARTITION BY p, j ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING) of six rows, the last (NULL, 0, -0.0): the block fold from pl.lit(0.0)",
+          "observed": "-0.0 in 50 of 50 runs at POLARS_MAX_THREADS=4; +0.0 in every run at 1, 2, 8 and 12, and on macOS arm64"
+        }
+      ],
+      "notes": "#3029: the Wheels job of the 0.10.0 release PR (ubuntu-latest, four vCPUs) failed on the window oracle with this zero. Ruling 367 gives every double SUM and AVG the reference's +0.0 (`shims.reference_zero`); the arithmetic zeros stay Polars's."
     }
   ]
 }

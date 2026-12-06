@@ -280,6 +280,9 @@ RUNTIME_CHECK = (
     "the column and on the rows of a group rules it out"
 )
 
+#: How a route's `warnings` say its run dropped the per-row checks (ruling 320 G5).
+_GUARD_FREE_RUN = "runs without per-row checks"
+
 
 def _pinned(table: Any) -> bool:
     """Does every read of `table` see the same rows: an Arrow table, a table
@@ -1275,6 +1278,31 @@ class Report:
             return None
         return marks
 
+    def _note_guard_free(self, engine: str, theorem: str) -> None:
+        """Say on `engine`'s route that the run drops its per-row checks under
+        `theorem`, and the column ranges of `requires` it takes as given
+        (ruling 320 G5, ruling 368). Called where `run` takes the guard-free
+        path, so the line and the run are one decision (H3). The list may
+        over-name (H1): every name is checked on the run's tables first."""
+        # The column ranges: what `check_inputs` checks (`_conditions`, also on a
+        # report read back by `from_substrait`) but the conditions on the whole
+        # table (keys, references, row counts, arrival).
+        ranges = [
+            f"{self._table_params.get(t, t)}: {label(c)}"
+            for t, cs in self._conditions.items()
+            for c in cs
+            if not isinstance(c, TableCondition)
+        ]
+        note = f"{_GUARD_FREE_RUN} ({theorem})"
+        if ranges:
+            note += (
+                f", taking the column ranges in `requires` as given ({', '.join(ranges)}),"
+                " which the run checks on the data first"
+            )
+        route = self.routes.get(engine)
+        if route is not None and note not in route.warnings:
+            self.routes[engine] = dataclasses.replace(route, warnings=(*route.warnings, note))
+
     def _lowered_exactly(self, plan: str, engine: str) -> bool:
         """Whether Polars's generated table lowers `plan`, the plan a run runs,
         by exact entries (`_exact_lowering`, `_run_exact_lowering`), as its
@@ -1536,7 +1564,7 @@ class Report:
                 engine. With the check, a guard-free plan on the reference's
                 route runs without the per-row checks the checker discharged
                 on data that meets them, on an engine whose writer a theorem
-                covers without them (`guard_free`; Polars, `Rel.polars_sound`);
+                covers without them (`guard_free`; Polars, `Rel.polars_sound_divided`);
                 the checks of the assumed `SUM`s and `±∞` stay. Without it,
                 and on the other engines, every check stays.
             streaming: On Polars, `"require"` refuses a plan any of whose
@@ -1704,6 +1732,7 @@ class Report:
             # A plan the table lowers with a one-sided entry (Polars's decimal
             # multiply) keeps its guards (`Engine.PolarsSide`, ruling 282).
             if guard_free and theorem is not None and self._lowered_exactly(plan, name):
+                self._note_guard_free(name, theorem)
                 return run_guard_free(con, plan, name, theorem, finite=finite, rows=rows)
             return _run_plan(
                 con,
@@ -2439,7 +2468,9 @@ class Report:
         lines += [f"  {_transfer_failure(f)}" for f in self._transfer or ()]
         lines += self._observes_lines()
         lines += self._evidence_lines()
-        lines += [f"route on {e}: {r}" for e, r in self.routes.items()]
+        for e, r in self.routes.items():
+            lines.append(f"route on {e}: {r}")
+            lines += [f"  {w}" for w in r.warnings if w.startswith(_GUARD_FREE_RUN)]
         if self.facts or self.rows is not None:
             lines.append("known about the output:")
             if self.rows is not None:

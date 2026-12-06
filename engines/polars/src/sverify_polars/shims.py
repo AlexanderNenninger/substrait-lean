@@ -3,7 +3,7 @@
 Internal: `polars_engine` uses them; not part of sverify's public API.
 
 A plan verified under the reference runs on Polars natively wherever Polars
-2.1.0 already gives a value the reference allows. Where Polars gives another
+2.2.0 already gives a value the reference allows. Where Polars gives another
 value on inputs the reference does not raise on, the translation writes a
 shim: one small function here per value choice of the reference that Polars
 lacks (`docs/core-semantics.md`, "Obligations, option by option", and its
@@ -45,7 +45,7 @@ class Shim:
     reference: str
     """The reference's choice."""
     polars: str
-    """What Polars 2.1.0 does natively."""
+    """What Polars 2.2.0 does natively."""
     fact: str
     """The fact that records it (`engines/polars/facts/<fact>.json`)."""
     cost: str
@@ -281,26 +281,36 @@ def float_avg(values: pl.Expr) -> pl.Expr:
     return values.mean()
 
 
+def reference_zero(total: pl.Expr, value: pl.Expr | None = None) -> pl.Expr:
+    """`+0.0` where a double `SUM`'s `total` is a zero, else `value` (the total
+    itself, or the mean of an `AVG`): the reference's sum is the exact sum
+    rounded once (D25), so an exact zero is `+0.0` (ruling 285, ruling 367).
+    Polars's own zero depends on the path and the morsels: a one-row group
+    keeps `-0.0` (polars-sum-negative-zero), and `0.0 + x` is `x` in a morsel
+    of two rows or more (polars-zero-add), which a `+ 0.0` shim would meet.
+    `==` reads `-0.0` as `0.0` (polars-zero-order), and `when/then` returns
+    its branch's bits (polars-literal-sign). An `AVG` passes its mean as
+    `value`: a nonzero sum whose mean underflows keeps the mean's sign, as the
+    reference's does, and a mean of no values stays NULL, where Polars's sum of
+    them is 0 (an `AVG` of nothing is NULL before the plan's own shim,
+    `Rel.aggShims`, reads it too). The one place this rule is written."""
+    if value is None:
+        return pl.when(total == 0.0).then(pl.lit(0.0)).otherwise(total)
+    zero = (total == 0.0) & value.is_not_null()
+    return pl.when(zero).then(pl.lit(0.0)).otherwise(value)
+
+
 def sum_makes_nan(values: pl.Expr) -> pl.Expr:
     """Do the values hold both `+∞` and `-∞`, whose sum Polars makes NaN
     (`nan_creation`, polars-nonfinite-aggregates)? The reference raises."""
     return (values == float("inf")).any() & (values == float("-inf")).any()
 
 
-def agg_makes_infinite(result: pl.Expr, values: pl.Expr) -> pl.Expr:
+def agg_makes_infinite(total: pl.Expr, finite: pl.Expr) -> pl.Expr:
     """Do finite values give a `±∞` `SUM` or `AVG` (`Measure.makesInf`,
-    #575)?"""
-    return values.is_finite().all() & result.is_infinite()
-
-
-def nan_through(var: pl.Expr, has_nan: pl.Expr) -> pl.Expr:
-    """A variance or deviation from Polars's `var`/`std` and whether the
-    group holds a NaN: NaN if it does, as `varOf` gives, wherever `var` is not
-    NULL (no values, or a sample of one). Polars's streaming `group_by` over a
-    one-row frame gives 0.0 for a NaN (polars-var-pop-one-nan); the guard is
-    `Stat.nanGuard`, sound by `Stat.nanGuard_varStat`, as DuckDB's SQL
-    (`Dialect.nan_through`)."""
-    return pl.when(has_nan & var.is_not_null()).then(pl.lit(float("nan"))).otherwise(var)
+    #575)? `total` is the group's sum and `finite` whether all its values are
+    finite, both aggregated already: the flag reads the sum the result reads."""
+    return finite & total.is_infinite()
 
 
 def max_nan_greatest(maximum: pl.Expr, has_nan: pl.Expr) -> pl.Expr:
@@ -310,3 +320,13 @@ def max_nan_greatest(maximum: pl.Expr, has_nan: pl.Expr) -> pl.Expr:
     either zero of two (polars-min-max-zero, `Polars.max_nan_greatest`). NULL
     without values, as Polars gives."""
     return pl.when(has_nan).then(pl.lit(float("nan"))).otherwise(maximum)
+
+
+def min_ignore_nan(minimum: pl.Expr, has_values: pl.Expr) -> pl.Expr:
+    """`MIN` of doubles from the minimum of the values that are not NaN
+    (`None` where every value is NaN or there are none) and whether there are
+    values: Polars's `min`, which skips NaN unless every value is NaN
+    (`MinIgnoreNan`, polars-min-max-nan), and with NaN the greatest double
+    (`nan_order = GREATEST`) that is the reference's `MIN`, either zero of two
+    (polars-min-max-zero, `Polars.min_ignore_nan`). NULL without values."""
+    return pl.when(has_values).then(minimum.fill_null(float("nan")))

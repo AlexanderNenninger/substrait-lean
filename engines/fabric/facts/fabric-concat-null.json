@@ -1,0 +1,46 @@
+{
+  "id": "fabric-concat-null",
+  "engine": "fabric",
+  "engine_version": "unknown",
+  "title": "`CONCAT` skips NULLs; `+` on strings depends on a session setting",
+  "verdict": "open (docs): CONCAT reads with COALESCE per argument; + on strings waits for a probe",
+  "area": "strings",
+  "options": [
+    "null_handling"
+  ],
+  "constructs": [
+    "CONCAT",
+    "+"
+  ],
+  "settings": {},
+  "description": [
+    "`CONCAT` converts NULL arguments to empty strings.",
+    "`+` on strings gives NULL for a NULL operand when `CONCAT_NULL_YIELDS_NULL` is on. The page says the result depends on the session settings, and the Fabric pages don't state the setting's value in the Warehouse."
+  ],
+  "reference": [
+    "The reference's `str_concat` gives NULL for a NULL argument (`null_handling`). The T-SQL lift reads `CONCAT` with `COALESCE(x, '')` around each argument (F370), and `+` on strings only once a probe pins the setting."
+  ],
+  "status": "open",
+  "evidence": "docs",
+  "provenance": [
+    {
+      "checked_at": "2026-12-06",
+      "method": "docs",
+      "checked_by": "#3016 docs pass (Microsoft Learn, read 2026-12-06)",
+      "evidence": [
+        {
+          "url": "https://learn.microsoft.com/en-us/sql/t-sql/functions/concat-transact-sql",
+          "note": "Applies to: SQL analytics endpoint and Warehouse in Microsoft Fabric. CONCAT implicitly converts NULL values to empty strings"
+        },
+        {
+          "url": "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/string-concatenation-transact-sql",
+          "note": "Applies to: SQL analytics endpoint and Warehouse in Microsoft Fabric. A NULL operand: the result depends on the session settings (CONCAT_NULL_YIELDS_NULL)"
+        }
+      ],
+      "notes": "Open until a Fabric run confirms it (F370 C3): no lift rule reads it before then."
+    }
+  ],
+  "issues": [
+    3016
+  ]
+}

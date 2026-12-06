@@ -16,7 +16,7 @@
     "ORDER BY"
   ],
   "description": [
-    "What `Dialect.pick` writes for `AggFn.pick` on DuckDB: `first(v ORDER BY …) FILTER (WHERE v IS NOT NULL)` (and `last`). DuckDB's own `first` and `last` keep a NULL (duckdb-list-functions-nulls), so the writer filters the measure's NULLs out first (D78). The writer reads the checker's plan, which carries the `agg_nulls` shim (`AggShimKind.nulls`) as well, but it renders that helper's filter as a NULL mask, which `first` keeps: this filter is what skips the NULLs, so the row is tracked again until the writer writes the helper's filter as a `FILTER` (ruling 348, #2902)."
+    "What `Dialect.pick` and `Dialect.collect` write for `AggFn.pick` and `AggFn.collect` on DuckDB, grouped: `first(v ORDER BY …) FILTER (WHERE keep)` (and `last`, and `list`), where `keep` is the measure's filter in the checker's plan, which skips the NULLs (`AggShimKind.nulls`, `AggShimKind.collect`). DuckDB's own `first`, `last` and `list` keep a NULL (duckdb-list-functions-nulls), so the writer writes the filter as the aggregate's `FILTER`, not as a NULL mask (ruling 347). Over a window, the written plan states the filter as the window function's `null_handling: IGNORE_NULLS` (ruling 353), and the writer renders it as `FIRST_VALUE(v IGNORE NULLS)`, only where the plan states it (engines/duckdb/tests/test_duckdb_window_first_nulls.py, #2902)."
   ],
   "reference": "`AggFn.pick`: the first or last of the measure's values in its sort order, NULLs skipped (`Measure.inputs`, D78); NULL for no values.",
   "status": "shimmed",
@@ -43,6 +43,20 @@
       ],
       "notes": [
         "DuckDB 2.0.1 (Python), macOS arm64."
+      ]
+    },
+    {
+      "checked_at": "2026-12-05",
+      "method": "probe",
+      "checked_by": "session suspicious-matsumoto (ruling 347, #2902; homelab-run 1205-132627-b19cb6)",
+      "evidence": [
+        {
+          "file": "engines/duckdb/tests/test_duckdb_first_nulls.py",
+          "note": "As before, plus a user's filter beside the NULLs on ordered and unordered first and last, list with NULLs and an all-NULL group (NULL), and the written SQL's FILTER reading the plan's filter column, against the reference (`lean_rows`)."
+        }
+      ],
+      "notes": [
+        "DuckDB 2.0.1 (Python, uv.lock), Linux x86_64 (homelab)."
       ]
     }
   ],

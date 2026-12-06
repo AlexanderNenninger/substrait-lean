@@ -20,7 +20,8 @@
   "settings": {},
   "description": [
     "`DECIMAL(38,0) > DECIMAL(38,10)` casts both sides to `DECIMAL(38,10)`, the larger scale at 38 digits. A value with more than `38 - s` integer digits does not fit: `99999999999999999999999999999999999999::DECIMAL(38,0) > 1.5::DECIMAL(38,10)` raises `Conversion Error: Casting value ... to type DECIMAL(38,10) failed: value is out of range!`, for `=` as for `>`. Values that fit compare exactly (`1.5 > 1` and `1 = 1.0` are true).",
-    "The docs are silent on the common type of a comparison across scales: a docs gap."
+    "The docs are silent on the common type of a comparison across scales: a docs gap.",
+    "The writer's rendering (`DuckDBDialect.decimal_compare`) of `=` and `<` between decimals, or a decimal and an integer, of different scales compares unscaled integers, the finer side divided by the scale gap with its remainder, so it casts neither side to the other's type."
   ],
   "reference": [
     "The reference compares the exact values, with no issue (D31 does not apply: decimals have one representation). DuckDB's own comparison raises where the common type does not fit, so the writer does not emit it across scales (below).",
@@ -39,9 +40,18 @@
         {"file": "engines/duckdb/replay/probes.json", "probe": "dec-compare-scale-raise-eq"}
       ],
       "notes": "`python -m sverify_dev.probe --observations` runs each query on a fresh connection and records the rows or the error as they come; `tests/test_probe.py::test_observations_are_current` checks they are current."
+    },
+    {
+      "checked_at": "2026-12-05",
+      "method": "probe",
+      "checked_by": "session quantile-2983 (#2824, ruling 314)",
+      "evidence": [
+        {"file": "engines/duckdb/tests/test_duckdb_renderings.py", "note": "test_decimals_of_different_scales_compare_past_what_one_cast_holds: 38 nines of either sign at scale 0 against scale 10, with =, <, >, <=, >= both ways and NULLs, equal the reference."}
+      ]
     }
   ],
   "issues": [
-    1498
+    1498,
+    2824
   ]
 }

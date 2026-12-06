@@ -1,0 +1,76 @@
+{
+  "id": "spark-sorted-pick-rendering",
+  "engine": "spark",
+  "engine_version": "4.3.0",
+  "title": "Ordered `first`, `last` and `array_agg`: the writer's `array_sort` agrees with the reference's order",
+  "verdict": "The ends and the values of the collected rows, sorted by `array_sort` with the written comparator, are the reference's on every case probed",
+  "area": "aggregates",
+  "options": [
+    "tie_pick",
+    "tie_order"
+  ],
+  "rows": [
+    {
+      "group": "agg.first",
+      "option": "tie_pick",
+      "types": [
+        "any"
+      ]
+    },
+    {
+      "group": "agg.list",
+      "option": "tie_order",
+      "types": [
+        "any"
+      ]
+    }
+  ],
+  "constructs": [
+    "array_sort",
+    "collect_list",
+    "named_struct",
+    "try_element_at",
+    "transform"
+  ],
+  "description": [
+    "What `SparkDialect.pick` and `SparkDialect.collect` write for an ordered `AggFn.pick` and `AggFn.collect`: `collect_list` of `named_struct('v', v, 'k0', k0, …)`, sorted by `array_sort` with a comparator that compares each key with its direction and NULL placement, then `try_element_at` of an end or `transform(…, s -> s.v)`.",
+    "Where no two rows tie, the result is the reference's: keys of doubles (`±∞`, NaN, `-0.0`, a denormal), 32-bit floats, 64-bit integer extremes, strings (empty, a shared prefix, case, a trailing space, characters past the basic plane), booleans, `DECIMAL(38, 2)`, dates and timestamps at their bounds, each ascending and descending with NULLs first and last, several keys of mixed directions, and groups of up to 300 rows. Where rows tie on every key, the result holds each block of ties in some order.",
+    "A key that holds a list is refused before the writer (spark-list-order)."
+  ],
+  "reference": "`Measure.AllowedP`: an ordered `first` or `last` is the value of a row at that end of some order of the group's rows sorted by the keys, and an ordered `array_agg` the values in such an order; NULLs skipped (D78).",
+  "status": "shimmed",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-12-05",
+      "method": "probe",
+      "checked_by": "the #2983 session (#2824 S6, ruling 358)",
+      "evidence": [
+        {
+          "file": "engines/spark/tests/test_spark_ordered_picks.py",
+          "note": "The probe's 32 tie-free cases, which the test took over."
+        }
+      ],
+      "notes": [
+        "Spark 4.3.0 (Python), macOS arm64."
+      ]
+    },
+    {
+      "checked_at": "2026-12-06",
+      "method": "probe",
+      "checked_by": "the #2824 S6 session, a homelab-run",
+      "evidence": [
+        {
+          "file": "engines/spark/tests/test_spark_ordered_picks.py",
+          "note": "Adds ties on every key, groups, a group of NULL values, a single row, several keys of mixed directions and the refusal of a list key."
+        }
+      ],
+      "notes": [
+        "Spark 4.3.0 (Python, uv.lock), Linux x86_64 (homelab)."
+      ]
+    }
+  ],
+  "issues": [
+    2824
+  ]
+}

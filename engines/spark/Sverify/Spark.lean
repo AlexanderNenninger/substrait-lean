@@ -1,5 +1,6 @@
 import Sverify.Spark.Engine
 import Sverify.Spark.Lift
+import Sverify.Spark.Lift.Aggregates
 import Sverify.Spark.Lift.Arith
 import Sverify.Spark.Lift.Casts
 import Sverify.Spark.Lift.Math
@@ -16,6 +17,7 @@ import Sverify.Spark.LoweringOn.Other
 import Sverify.Spark.LoweringOn.Table
 import Sverify.Spark.LoweringSchemas
 import Sverify.Spark.Profile
+import Sverify.Spark.Runs
 import Sverify.Spark.SQL
 import Sverify.Spark.Shims
 import Sverify.Spark.Tables

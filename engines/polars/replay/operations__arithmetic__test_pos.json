@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/arithmetic/test_pos.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/arithmetic/test_pos.py",
   "license": "MIT",
   "module": "operations__arithmetic__test_pos",
   "summary": {
@@ -18,7 +18,7 @@
     },
     "test_pos_datetime": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_pos_string": {
       "outcome": "skipped",

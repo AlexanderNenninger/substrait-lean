@@ -11,5 +11,8 @@
   "amends": [
     "F321"
   ],
-  "source": "fable-ruling-323-divide-first-pass.md"
+  "source": "fable-ruling-323-divide-first-pass.md",
+  "amended_by": [
+    "F355"
+  ]
 }

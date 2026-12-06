@@ -1,7 +1,7 @@
 {
   "id": "polars-literal-sign",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "A double literal keeps its sign, and when/then returns its branch's bits",
   "verdict": "no flip: lit(-0.0), lit(NaN) and a negative NaN come back bit for bit, directly and through when/then, in memory and streaming",
   "area": "doubles",
@@ -69,6 +69,19 @@
         }
       ],
       "notes": "The same output on 2.2.0 as on 2.1.0."
+    },
+    {
+      "checked_at": "2026-12-06",
+      "method": "probe",
+      "checked_by": "Claude session for #3029 (ruling 367 G2): polars 2.2.0 Python on Linux x86_64 (homelab), and on macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/literal_sign_morsels.py",
+          "sql": "pl.when(s == 0.0).then(pl.lit(0.0)).otherwise(s) for s = x, s = pl.lit(0.0) + x, and a grouped sum and mean of groups of only -0.0; frames of 6, 300 and 900 rows (two rows of -0.0 for each 1.0), in memory and streaming, POLARS_MAX_THREADS 1, 2, 4 and 12, a process each",
+          "observed": "the when/then gives +0.0 on every zero row and group in every run (0 with the sign bit set); `0.0 + x` alone gives -0.0 on every -0.0 row but streaming 6 rows at 12 threads (polars-zero-add)"
+        }
+      ],
+      "notes": "The same counts on both platforms. Probed where polars-zero-add bites, the morsels of two rows or more, before `shims.reference_zero` rested on this fact."
     }
   ]
 }

@@ -169,9 +169,10 @@ its list's or struct's description, and a cardinality by its length.
 Sverify refuses a cast to a type that holds a struct, a struct or a list of
 structs (`casts of structs are not supported`). The core cannot build a
 struct from expressions, and the three engines pair a struct cast's fields
-differently: DuckDB and Polars by name, Spark by position
+differently: DuckDB by name, Polars by position with the same names in the
+same order, Spark by position
 ([DuckDB](../engines/duckdb/facts/duckdb-struct-cast-by-name.json),
-[Polars](../engines/polars/facts/polars-struct-cast-by-name.json),
+[Polars](../engines/polars/facts/polars-struct-cast-by-name-2.json),
 [Spark](../engines/spark/facts/spark-struct-cast-by-position.json)). To
 change a struct's field types, cast its fields and read them with `s.a`, or
 build the struct in SQL, `{'a': CAST(s.a AS BIGINT), 'b': s.b}`. Pairing a
@@ -219,8 +220,8 @@ Polars runs lists, `collect` (sorting each group's rows when the measure is
 ordered) and `UNNEST` (filtering empty and NULL lists before `explode`).
 DuckDB's SQL runs list columns and literals, list elements (`l[i + 1]`, and
 `l[i]` for a negative offset), `cardinality` (`len`), `collect` (`list(x
-ORDER BY …) FILTER (WHERE x IS NOT NULL)`, the ordinal breaking ties as the model's
-list order does) and `UNNEST` (a lateral `UNNEST(l) WITH ORDINALITY`, so an
+ORDER BY …) FILTER (WHERE …)` with the plan's filter, which skips NULLs, the ordinal
+breaking ties as the model's list order does) and `UNNEST` (a lateral `UNNEST(l) WITH ORDINALITY`, so an
 order-dependent operation above sees each row's elements in order).
 Snowflake and Spark refuse them; running them there is tracked in
 [issue #2540](https://github.com/AlexanderNenninger/substrait-lean/issues/2540).

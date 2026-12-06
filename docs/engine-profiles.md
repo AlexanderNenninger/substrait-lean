@@ -236,7 +236,7 @@ Each profile refines the loose core of
 
 ### The Polars example
 
-Polars 2.1.0's characterization
+Polars 2.2.0's characterization
 ([Polars's facts](../engines/polars/facts/README.md)) lists where Polars differs from the reference. Sorted by the three kinds:
 
 Error side, no shim for a proved plan (15). The reference raises on each,
@@ -275,7 +275,7 @@ the quantile's `method`. The others are shims with a cost:
   int-divide, int-modulus), and the sign of a double modulus (double-modulus);
 - an empty `SUM` (0, [sum-float-streaming](../engines/polars/facts/polars-sum-float-streaming.json)),
   `avg` of integers ([avg-int](../engines/polars/facts/polars-avg-int.json)),
-  `CORR` of one pair ([corr](../engines/polars/facts/polars-corr.json)),
+  `CORR` of one pair ([corr](../engines/polars/facts/polars-corr-2.json)),
   `mode`'s list ([mode](../engines/polars/facts/polars-mode.json)),
   the rank of NULL ([rank](../engines/polars/facts/polars-rank.json));
 - `zero_sign` and `nan_kind` (`canon`, or `observed` up to `canon`), and `round` to negative digits
@@ -405,7 +405,7 @@ the rest of the report, the portable route's, which the plan runs by on Polars
 (the translated route). The verdict under the profile is the reference's proof
 carried over ([the engine's own report](#the-engines-own-report)).
 
-| Option | `Profile.polars` | Polars 2.1.0 | Why |
+| Option | `Profile.polars` | Polars 2.2.0 | Why |
 |---|---|---|---|
 | `division_type` (integer `//`, `%`) | `FLOOR` | `FLOOR` ([int-divide](../engines/polars/facts/polars-int-divide.json), [int-modulus](../engines/polars/facts/polars-int-modulus.json)) | Polars's own value, so a native route would need no shim |
 | `float_overflow` | `INFINITY`, with no precondition | `INFINITY` ([double-arith](../engines/polars/facts/polars-double-arith.json)) | as under DuckDB's profile |
@@ -646,8 +646,10 @@ templates Lean theorems prove against the engine's profile (`Lowering.duckdb_exa
 `Lowering.polars_exact`, and `Lowering.spark_exact_except`, every entry but
 IEEE division; #2422, #2520). What stays trusted is the code that writes a
 template (`sverify/sql/lowering.py`, `sverify_polars/lowering.py`) and the
-relational operators, whose own profiles are
-[#2539](https://github.com/AlexanderNenninger/substrait-lean/issues/2539):
+code that writes the relational operators. Branch (i) of
+[D77](decisions.md#d77-what-an-engine-runs-and-what-its-soundness-states)
+evaluates those operators with each engine's own relational choices, decided
+on request ([Stated limits](trusted-base.md#stated-limits)):
 
 | engine | translation | where |
 |---|---|---|
@@ -907,7 +909,7 @@ as the reference does. Its translation compensates where DuckDB differs:
 | a result has the plan's `DECIMAL(p, s)` | its own result types | `CAST(… AS DECIMAL(p, s))` around each operation |
 | `×` is exact up to 38 digits | `DECIMAL(15, 2) × DECIMAL(15, 2)` is a `DECIMAL(18, 4)`, which overflows | the left operand is cast to `DECIMAL(38, s)` first |
 | decimal → integer truncates toward zero | rounds half away from zero | `CAST(TRUNC(x) AS BIGINT)` |
-| decimal → double is correctly rounded | converts the unscaled value and divides, which can round twice | `CAST(CAST(x AS VARCHAR) AS DOUBLE)` |
+| decimal → double is correctly rounded | at 2.0.0 its own cast can round twice (2.0.1 does not) | `CAST(CAST(x AS VARCHAR) AS DOUBLE)` |
 | `SUM` has ten more digits | `DECIMAL(38, s)` | cast to `DECIMAL(p + 10, s)` |
 | `AVG` is a `DECIMAL(p + 4, s + 4)`, rounded half away from zero | a `DOUBLE` | `SUM` and `COUNT` divided in `HUGEINT`, rounded half away from zero, cast back to the decimal |
 

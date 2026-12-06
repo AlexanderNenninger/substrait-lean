@@ -86,7 +86,7 @@ def test_the_verdict_says_what_it_rests_on() -> None:
         assert isinstance(v["issues"], list) and isinstance(v["without_row"], list), e
         if v["without_row"]:
             assert v["evidence"] == "tested", e
-    assert engines["polars"]["guard_free_theorem"] == "Rel.polars_sound"
+    assert engines["polars"]["guard_free_theorem"] == "Rel.polars_sound_divided"
     assert engines["duckdb"]["guard_free_theorem"] is None
 
 

@@ -1,21 +1,21 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_sort.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/test_sort.py",
   "license": "MIT",
   "module": "operations__test_sort",
   "summary": {
     "agree": 82,
     "disagree": 0,
-    "unattributed": 0,
-    "refused": 23,
+    "unattributed": 2,
+    "refused": 26,
     "unproved": 1,
-    "skipped": 147
+    "skipped": 162
   },
   "results": {
     "test_arg_sort_by_descending": {
       "outcome": "refused",
       "construct": "Unsupported: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
-      "collects": 3
+      "collects": 2
     },
     "test_arg_sort_by_nulls": {
       "outcome": "skipped",
@@ -65,7 +65,7 @@
     },
     "test_explicit_list_agg_sort_in_group_by": {
       "outcome": "agree",
-      "collects": 4
+      "collects": 3
     },
     "test_expr_arg_sort_nulls_last[False-expected1]": {
       "outcome": "skipped",
@@ -93,32 +93,32 @@
     },
     "test_expr_sort_by_nulls_last[<lambda>1]": {
       "outcome": "agree",
-      "collects": 4
+      "collects": 3
     },
     "test_expr_sort_by_nulls_last[<lambda>2]": {
       "outcome": "agree",
-      "collects": 4
+      "collects": 3
     },
     "test_expr_sort_by_nulls_last[<lambda>3]": {
       "outcome": "agree",
-      "collects": 4
+      "collects": 3
     },
     "test_limit_larger_than_sort[<lambda>0]": {
-      "outcome": "agree",
-      "collects": 1
+      "outcome": "skipped",
+      "reason": "translator: KeyError: …"
     },
     "test_limit_larger_than_sort[<lambda>1]": {
-      "outcome": "agree",
-      "collects": 1
+      "outcome": "skipped",
+      "reason": "translator: KeyError: …"
     },
     "test_limit_larger_than_sort[<lambda>2]": {
-      "outcome": "agree",
-      "collects": 1
+      "outcome": "skipped",
+      "reason": "translator: KeyError: …"
     },
     "test_merge_sorted": {
       "outcome": "refused",
       "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
-      "collects": 8
+      "collects": 4
     },
     "test_merge_sorted_one_empty": {
       "outcome": "skipped",
@@ -154,11 +154,11 @@
     },
     "test_sort_by[<lambda>-expected1]": {
       "outcome": "agree",
-      "collects": 8
+      "collects": 5
     },
     "test_sort_by[<lambda>-expected2]": {
       "outcome": "agree",
-      "collects": 8
+      "collects": 5
     },
     "test_sort_by_11653": {
       "outcome": "agree",
@@ -246,6 +246,14 @@
       "outcome": "skipped",
       "reason": "translator: Agg First"
     },
+    "test_sort_by_first_last_shared_by_streaming[False]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_sort_by_first_last_shared_by_streaming[True]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
     "test_sort_by_first_last_streaming_evictions[by0]": {
       "outcome": "skipped",
       "reason": "translator: Function MinBy"
@@ -294,6 +302,18 @@
       "outcome": "skipped",
       "reason": "translator: Agg First"
     },
+    "test_sort_by_head_after_group_op_30551[expr0-expected0]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_sort_by_head_after_group_op_30551[expr1-expected1]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_sort_by_head_after_group_op_30551[expr2-expected2]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
     "test_sort_by_in_over_5499": {
       "outcome": "skipped",
       "reason": "translator: Over of SortBy"
@@ -319,12 +339,13 @@
       "reason": "raises"
     },
     "test_sort_by_multiple_nested_keys[key0]": {
-      "outcome": "agree",
+      "outcome": "refused",
+      "construct": "run: sort keys with lists are not supported on Polars (#3004); run it with engine=… (see #2540, ",
       "collects": 6
     },
     "test_sort_by_multiple_nested_keys[key1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/Alexan",
+      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 6
     },
     "test_sort_by_multiple_nested_keys[key2]": {
@@ -333,17 +354,17 @@
     },
     "test_sort_by_nested_categorical_keys[key0]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Categorical(Categories(…))), the plan expects List(String); run it with engine=… (see #2540, https://github.c",
+      "construct": "run: polars_input_0 column N: column has type List(Categorical(Categories(…))), the plan expects List(String); run it with engine=… (see #2540, ",
       "collects": 5
     },
     "test_sort_by_nested_categorical_keys[key1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Categorical(Categories(…)), shape=(N,)), the plan expects List(String); run it with engine=… (see #2540, htt",
+      "construct": "run: polars_input_0 column N: column has type Array(Categorical(Categories(…)), shape=(N,)), the plan expects List(String); run it with engine=… (see #2540, ",
       "collects": 5
     },
     "test_sort_by_nested_categorical_keys[key2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Struct({…: Categorical(Categories(…))}), the plan expects Struct({…: String}); run it with engine=… (see #2540, ht",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Categorical(Categories(…))}), the plan expects Struct({…: String}); run it with engine=… (see #2540, ",
       "collects": 5
     },
     "test_sort_by_nulls_last_agg_map_batches": {
@@ -468,6 +489,14 @@
     "test_sort_by_unequal_lengths_7207": {
       "outcome": "skipped",
       "reason": "translator: SortBy"
+    },
+    "test_sort_by_untyped_literal_keys[in-memory]": {
+      "outcome": "agree",
+      "collects": 1
+    },
+    "test_sort_by_untyped_literal_keys[streaming]": {
+      "outcome": "agree",
+      "collects": 1
     },
     "test_sort_cat_nulls_last[dtype0]": {
       "outcome": "skipped",
@@ -850,19 +879,20 @@
       "collects": 1
     },
     "test_sort_maintain_order_nested_keys_28586[key0]": {
-      "outcome": "agree",
+      "outcome": "refused",
+      "construct": "run: sort keys with lists are not supported on Polars (#3004); run it with engine=… (see #2540, ",
       "collects": 2
     },
     "test_sort_maintain_order_nested_keys_28586[key1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/Alexan",
+      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 2
     },
     "test_sort_maintain_order_nested_keys_28586[key2]": {
       "outcome": "agree",
       "collects": 2
     },
-    "test_sort_multicolum_null": {
+    "test_sort_multicolumn_null": {
       "outcome": "unproved",
       "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
       "collects": 1
@@ -892,7 +922,8 @@
       "collects": 2
     },
     "test_sort_nested_multi_column": {
-      "outcome": "agree",
+      "outcome": "refused",
+      "construct": "run: sort keys with lists are not supported on Polars (#3004); run it with engine=… (see #2540, ",
       "collects": 1
     },
     "test_sort_reverse_head_returns_top_values_not_nulls_27917": {
@@ -923,6 +954,68 @@
       "outcome": "skipped",
       "reason": "translator: Sort"
     },
+    "test_sort_scalar_in_group_30325[expr0-in-memory]": {
+      "outcome": "unattributed",
+      "reason": "3 rows, Polars 3",
+      "plan": "8c144279847d7219",
+      "triaged": {
+        "as": "fact",
+        "fact": "polars-sum-int",
+        "reason": "Polars's sum of a group whose values are all NULL is 0; semantics=\"polars\" gives the reference's NULL"
+      },
+      "collects": 8
+    },
+    "test_sort_scalar_in_group_30325[expr0-streaming]": {
+      "outcome": "unattributed",
+      "reason": "3 rows, Polars 3",
+      "plan": "8c144279847d7219",
+      "triaged": {
+        "as": "fact",
+        "fact": "polars-sum-int",
+        "reason": "Polars's sum of a group whose values are all NULL is 0; semantics=\"polars\" gives the reference's NULL"
+      },
+      "collects": 8
+    },
+    "test_sort_scalar_in_group_30325[expr1-in-memory]": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_sort_scalar_in_group_30325[expr1-streaming]": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_sort_scalar_in_group_30325[expr2-in-memory]": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_sort_scalar_in_group_30325[expr2-streaming]": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_sort_scalar_in_group_30325[expr3-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Filter"
+    },
+    "test_sort_scalar_in_group_30325[expr3-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Filter"
+    },
+    "test_sort_scalar_in_group_30325[expr4-in-memory]": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_sort_scalar_in_group_30325[expr4-streaming]": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_sort_scalar_in_group_30325[expr5-in-memory]": {
+      "outcome": "agree",
+      "collects": 8
+    },
+    "test_sort_scalar_in_group_30325[expr5-streaming]": {
+      "outcome": "agree",
+      "collects": 8
+    },
     "test_sort_series_nulls_last[input0-expected0]": {
       "outcome": "skipped",
       "reason": "collects nothing"
@@ -936,24 +1029,24 @@
       "reason": "collects nothing"
     },
     "test_sort_slice_fast_path_5245[<lambda>0]": {
-      "outcome": "agree",
-      "collects": 1
+      "outcome": "skipped",
+      "reason": "translator: KeyError: …"
     },
     "test_sort_slice_fast_path_5245[<lambda>1]": {
-      "outcome": "agree",
-      "collects": 1
+      "outcome": "skipped",
+      "reason": "translator: KeyError: …"
     },
     "test_sort_slice_fast_path_5245[<lambda>2]": {
-      "outcome": "agree",
-      "collects": 1
+      "outcome": "skipped",
+      "reason": "translator: KeyError: …"
     },
     "test_sort_string_nulls": {
       "outcome": "skipped",
       "reason": "collects nothing"
     },
     "test_sort_top_k_fast_path": {
-      "outcome": "agree",
-      "collects": 1
+      "outcome": "skipped",
+      "reason": "translator: KeyError: …"
     },
     "test_sort_type_coercion_6892": {
       "outcome": "agree",
@@ -1046,7 +1139,11 @@
     },
     "test_sorted_slice_after_function_20712": {
       "outcome": "skipped",
-      "reason": "translator: Function Extract"
+      "reason": "translator: KeyError: …"
+    },
+    "test_struct_item_streaming": {
+      "outcome": "skipped",
+      "reason": "raises"
     }
   }
 }

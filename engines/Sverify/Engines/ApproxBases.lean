@@ -224,6 +224,84 @@ def Rel.nonEmptyAbsorbsA (cat : Catalog) (A : String → List AVal) (F : String 
         (!gs.isEmpty && m.filter.isNone &&
           !(m.arg.absD (r.aeval cat A F T false true) (r.facts cat F T)).null)
 
+/-- **No list, over an approximate table's results** (ruling 361): a plan without lists or
+structs, none of whose measures has an any-value choice under `vt`, calls nothing in a list
+option's scope on any result `vt` allows its inputs, with Lean's functions
+(`Rel.noLists_of_allowedI`). -/
+theorem Rel.not_hitsAllI_of_noList {vt : ProfileTable} (hap : vt.Approx) {cat : Catalog}
+    {tk : String → List Kind} (hcat : cat.WF) (hk : cat.HasKinds tk) {os : List String}
+    (hos : ∀ o ∈ os, o ∈ listOptions) :
+    ∀ {r : Rel}, r.mayList cat tk = false → r.anyValueIn vt = false → ¬r.HitsAllI vt cat os
+  | .read _, _, _, h | .values _ _, _, _, h => h.elim
+  | .filter r c, hd, hav, h => by
+    simp only [Rel.mayList, Bool.or_eq_false_iff] at hd
+    rcases h with h | ⟨i, hi, row, hrow, hh⟩
+    · exact not_hitsAllI_of_noList hap hcat hk hos hd.1 hav h
+    · exact Expr.not_hits_of_noList hos hd.2
+        (Rel.noLists_of_allowedI hap.noAggExtra hap.noMeasureExtra hcat hk hd.1 hav hi row hrow) hh
+  | .project r es, hd, hav, h => by
+    simp only [Rel.mayList, Bool.or_eq_false_iff, List.any_eq_false] at hd
+    rcases h with h | ⟨i, hi, row, hrow, e, he, hh⟩
+    · exact not_hitsAllI_of_noList hap hcat hk hos hd.1 hav h
+    · exact Expr.not_hits_of_noList hos (by simpa using hd.2 e he)
+        (Rel.noLists_of_allowedI hap.noAggExtra hap.noMeasureExtra hcat hk hd.1 hav hi row hrow) hh
+  | .emit r _, hd, hav, h | .fetch r _ _, hd, hav, h | .orderBy r _, hd, hav, h
+  | .distinct r, hd, hav, h | .unnest r _, hd, hav, h =>
+    not_hitsAllI_of_noList hap hcat hk hos (r := r) hd hav h
+  | .cross a b, hd, hav, h | .unionAll a b, hd, hav, h => by
+    simp only [Rel.mayList, Rel.anyValueIn, Bool.or_eq_false_iff] at hd hav
+    rcases h with h | h
+    · exact not_hitsAllI_of_noList hap hcat hk hos hd.1 hav.1 h
+    · exact not_hitsAllI_of_noList hap hcat hk hos hd.2 hav.2 h
+  | .join a b _ on, hd, hav, h | .semi a b _ on, hd, hav, h => by
+    simp only [Rel.mayList, Rel.anyValueIn, Bool.or_eq_false_iff] at hd hav
+    rcases h with h | h | ⟨x, y, hx, hy, xr, hxr, yr, hyr, hh⟩
+    · exact not_hitsAllI_of_noList hap hcat hk hos hd.1.1 hav.1 h
+    · exact not_hitsAllI_of_noList hap hcat hk hos hd.1.2 hav.2 h
+    · exact Expr.not_hits_of_noList hos hd.2 (NoLists.append_row
+        (Rel.noLists_of_allowedI hap.noAggExtra hap.noMeasureExtra hcat hk hd.1.1 hav.1 hx xr hxr)
+        (Rel.noLists_of_allowedI hap.noAggExtra hap.noMeasureExtra hcat hk hd.1.2 hav.2 hy yr hyr))
+        hh
+  | .window r _ _ fns, hd, hav, h => by
+    simp only [Rel.mayList, Rel.anyValueIn, Bool.or_eq_false_iff, List.any_eq_false] at hd hav
+    rcases h with h | ⟨i, hi, m, hm, s, hs, hh⟩
+    · exact not_hitsAllI_of_noList hap hcat hk hos hd.1 hav.1 h
+    · simp only [WinFn.aggs, List.mem_filterMap] at hm
+      obtain ⟨f, hf, hfm⟩ := hm
+      cases f <;> simp only [reduceCtorEq, Option.some.injEq] at hfm
+      subst hfm
+      have hmd := hd.2 _ hf
+      simp only [WinFn.mayList, Measure.mayList, Bool.or_eq_false_iff, Bool.not_eq_true] at hmd
+      exact InScope.false_of_noList hos (Measure.inputs_mayList hmd.1.2
+        ((Rel.noLists_of_allowedI hap.noAggExtra hap.noMeasureExtra hcat hk hd.1 hav.1 hi).sub
+          hs)) hh
+  | .aggregate r gs ms, hd, hav, h => by
+    simp only [Rel.mayList, Rel.anyValueIn, Bool.or_eq_false_iff, List.any_eq_false] at hd hav
+    rcases h with h | ⟨i, hi, ⟨row, hrow, e, he, hh⟩ | ⟨m, hm, s, ⟨grp, hgrp, hp⟩, hh⟩⟩
+    · exact not_hitsAllI_of_noList hap hcat hk hos hd.1.1 hav.1 h
+    · have hrow' := Rel.noLists_of_allowedI hap.noAggExtra hap.noMeasureExtra hcat hk hd.1.1
+        hav.1 hi row hrow
+      rcases List.mem_append.mp he with he | he
+      · exact Expr.not_hits_of_noList hos (by simpa using hd.1.2 e he) hrow' hh
+      · obtain ⟨m, hm, he⟩ := List.mem_flatMap.mp he
+        have hmd := hd.2 m hm
+        simp only [Measure.mayList, Bool.or_eq_false_iff, Bool.not_eq_true] at hmd
+        simp only [Measure.exprs, List.mem_append, List.mem_cons, List.mem_map] at he
+        rcases he with (rfl | he) | ⟨k, -, rfl⟩
+        · exact Expr.not_hits_of_noList hos hmd.1.2 hrow' hh
+        · cases hf : m.filter with
+          | none => simp [hf] at he
+          | some c =>
+            simp only [hf, Option.toList_some, List.mem_singleton] at he
+            subst he
+            exact Expr.not_hits_of_noList hos (by simpa [hf] using hmd.2) hrow' hh
+        · exact hh.elim
+    · have hmd := hd.2 m hm
+      simp only [Measure.mayList, Bool.or_eq_false_iff, Bool.not_eq_true] at hmd
+      exact InScope.false_of_noList hos (Measure.inputs_mayList hmd.1.2
+        ((Rel.noLists_of_allowedI hap.noAggExtra hap.noMeasureExtra hcat hk hd.1.1 hav.1 hi).sub
+          fun row hrow => mem_of_mem_aggGroups hgrp (hp.mem_iff.mp hrow))) hh
+
 /-- **The non-empty basis over `vt`'s results**: where the analysis over those results
 absorbs `empty_group_aggregates` (`Rel.nonEmptyAbsorbsA`), no aggregate of `r` is in its
 scope on any result `vt` allows its inputs. -/
@@ -542,15 +620,15 @@ def Rel.untransferredA (u : ProfileTable) (r : Rel) : List String :=
 
 /-- `Rel.absorbers`, with the analysis over the approximate results: the issue analysis
 with `approx := true` and C2's loose rows (`Rel.looseSubI`), and the non-empty
-absorber's (`Rel.nonEmptyAbsorbsA`). The no-list basis is not carried over to the
-approximate results yet, so it absorbs nothing here. -/
+absorber's (`Rel.nonEmptyAbsorbsA`), and the no-list basis for a plan none of whose measures
+may take any value (`Rel.anyValueFree`, ruling 361). -/
 def Rel.absorbersA (r : Rel) (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
     (T : WindowKeys) (tk : String → List Kind) (os : List String) : Absorbers where
   issues := r.mayIssuesA cat A F T true false == [] && r.looseSubI &&
     r.issueAbsorbs (os.filter (· ∈ issueOptions))
   noDouble := !r.mayDouble cat tk
   nonEmpty := r.nonEmptyAbsorbsA cat A F T
-  noList := false
+  noList := !r.mayList cat tk && r.anyValueFree
 
 /-- **The decision is sound, toward the approximate table**: where every option `r` reads
 that `u` moves off `approx u` has a basis read on `approx u`'s results, a result `u` allows
@@ -572,7 +650,8 @@ theorem Rel.allowedI_approx_of_basis {u : ProfileTable}
   let osI := a.byIssues os
   let osD := a.byNoDouble os
   let osE := a.byNonEmpty os
-  have hsub : ∀ o ∈ os, o ∈ osI ++ (osD ++ osE) := fun o ho => by
+  let osL := a.byNoList os
+  have hsub : ∀ o ∈ os, o ∈ osI ++ (osD ++ (osE ++ osL)) := fun o ho => by
     have hs := List.all_eq_true.mp hb o ho
     unfold Absorbers.basis at hs
     by_cases h1 : a.issues = true ∧ o ∈ issueOptions
@@ -590,22 +669,30 @@ theorem Rel.allowedI_approx_of_basis {u : ProfileTable}
       cases h : a.noDouble <;> simp_all
     rw [e2] at hs; simp only [Bool.false_eq_true, ↓reduceIte] at hs
     by_cases h3 : a.nonEmpty = true ∧ o = "empty_group_aggregates"
-    · refine List.mem_append_right _ (List.mem_append_right _ ?_)
+    · refine List.mem_append_right _ (List.mem_append_right _ (List.mem_append_left _ ?_))
       simp only [osE, Absorbers.byNonEmpty, h3.1, ↓reduceIte]
       exact List.mem_filter.mpr ⟨ho, by simp [h3.2]⟩
     have e3 : (a.nonEmpty && o == "empty_group_aggregates") = false := by
       cases h : a.nonEmpty <;> simp_all
-    rw [e3] at hs
-    simp [Rel.absorbersA] at hs
-  have hos : ScopedOnly (osI ++ (osD ++ osE)) := fun o ho => by
-    simp only [osI, osD, osE, Absorbers.byIssues, Absorbers.byNoDouble, Absorbers.byNonEmpty,
-      List.mem_append] at ho
-    have key : o ∈ issueOptions ∨ o ∈ doubleOptions ∨ o = "empty_group_aggregates" := by
-      rcases ho with ho | ho | ho <;> split at ho <;> simp_all
-    rcases key with h | h | rfl <;>
-      (try simp only [issueOptions, doubleOptions, List.mem_cons, List.not_mem_nil, or_false] at h) <;>
-      (try rcases h with rfl | rfl | rfl | rfl | rfl | rfl) <;> decide
-  have hl : ∀ p ∈ r.reads, p.2.1 ∉ osI ++ (osD ++ osE) → u.LeAt u.approx p :=
+    rw [e3] at hs; simp only [Bool.false_eq_true, ↓reduceIte] at hs
+    by_cases h4 : a.noList = true ∧ o ∈ listOptions
+    · refine List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _ ?_))
+      simp only [osL, Absorbers.byNoList, h4.1, ↓reduceIte]
+      exact List.mem_filter.mpr ⟨ho, by simpa using h4.2⟩
+    have e4 : (a.noList && decide (o ∈ listOptions)) = false := by
+      cases h : a.noList <;> simp_all
+    rw [e4] at hs; simp at hs
+  have hos : ScopedOnly (osI ++ (osD ++ (osE ++ osL))) := fun o ho => by
+    simp only [osI, osD, osE, osL, Absorbers.byIssues, Absorbers.byNoDouble, Absorbers.byNonEmpty,
+      Absorbers.byNoList, List.mem_append] at ho
+    have key : o ∈ issueOptions ∨ o ∈ doubleOptions ∨ o = "empty_group_aggregates" ∨
+        o ∈ listOptions := by
+      rcases ho with ho | ho | ho | ho <;> split at ho <;> simp_all
+    rcases key with h | h | rfl | h <;>
+      (try simp only [issueOptions, doubleOptions, listOptions, List.mem_cons, List.not_mem_nil,
+        or_false] at h) <;>
+      (try rcases h with rfl | rfl | rfl | rfl | rfl | rfl) <;> (try subst h) <;> decide
+  have hl : ∀ p ∈ r.reads, p.2.1 ∉ osI ++ (osD ++ (osE ++ osL)) → u.LeAt u.approx p :=
     fun p hp hn => by
       by_cases hle : u.leAtB u.approx p = true
       · exact ProfileTable.leAt_of_leAtB hle
@@ -641,7 +728,19 @@ theorem Rel.allowedI_approx_of_basis {u : ProfileTable}
         (fun o ho => by simpa using (List.mem_filter.mp ho).2) hwf he
     · have : osE = [] := by simp [osE, Absorbers.byNonEmpty, he]
       rw [this]; exact Rel.not_hitsAllI_nil
+  have hnL : ¬r.HitsAllI u.approx cat osL := by
+    by_cases hlst : a.noList = true
+    · simp only [a, Rel.absorbersA, Bool.and_eq_true, Bool.not_eq_true'] at hlst
+      have hosL : osL = os.filter (· ∈ listOptions) := by
+        simp [osL, Absorbers.byNoList, a, Rel.absorbersA, hlst.1, hlst.2]
+      rw [hosL]
+      exact Rel.not_hitsAllI_of_noList hap hcat hk
+        (fun o ho => by simpa using (List.mem_filter.mp ho).2) hlst.1
+        (Rel.anyValueIn_of_free _ hlst.2)
+    · have : osL = [] := by simp [osL, Absorbers.byNoList, hlst]
+      rw [this]; exact Rel.not_hitsAllI_nil
   exact Rel.allowedI_target_of_unreached (ProfileTable.approx_unreached hos) hl
-    (Rel.not_hitsAllI_append hnI (Rel.not_hitsAllI_append hnD hnE)) h
+    (Rel.not_hitsAllI_append hnI (Rel.not_hitsAllI_append hnD
+      (Rel.not_hitsAllI_append hnE hnL))) h
 
 end Substrait

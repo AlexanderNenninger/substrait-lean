@@ -85,7 +85,7 @@ order, such as a `LIMIT` over ties, is refused by every sink.
 ## Engine settings and versions
 
 A profile's facts were probed under the engine's default settings, at a
-pinned version (DuckDB 2.0.0, Polars 2.1.0). Before a routed run, sverify
+pinned version (DuckDB 2.0.0, Polars 2.2.0). Before a routed run, sverify
 reads the settings the plan will run under and compares them:
 
 - DuckDB: `default_null_order`, `default_order`, `integer_division`,

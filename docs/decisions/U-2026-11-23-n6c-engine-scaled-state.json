@@ -14,5 +14,8 @@
     "F261"
   ],
   "source": "https://github.com/AlexanderNenninger/substrait-lean/issues/1329",
-  "note": "The maintainer's words, on #1329: \"N6c is 1.0 work. The bar's 'scales on the engine, not the driver' must be met\". The optimizer's measurement is the baseline: a driver peak of 1.0–1.35 GB at 1M rows and 2.7–3.1 GB at 4M. Settles what F261 left conditional, #1485 item 14 folded into #1329 as 1.0 work only if the bar needs it."
+  "note": "The maintainer's words, on #1329: \"N6c is 1.0 work. The bar's 'scales on the engine, not the driver' must be met\". The optimizer's measurement is the baseline: a driver peak of 1.0–1.35 GB at 1M rows and 2.7–3.1 GB at 4M. Settles what F261 left conditional, #1485 item 14 folded into #1329 as 1.0 work only if the bar needs it.",
+  "amended_by": [
+    "U-2026-12-06-incremental-store-gate-met"
+  ]
 }

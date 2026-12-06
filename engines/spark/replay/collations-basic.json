@@ -1011,13 +1011,13 @@
    "line": 2419,
    "query": "14a318031b3a815c",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "IMPLICIT CAST"
   },
   {
    "line": 2427,
    "query": "c1fbe47662e8e4e8",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function cast"
   },
   {
    "line": 2435,

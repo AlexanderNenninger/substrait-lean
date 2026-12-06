@@ -71,10 +71,10 @@ def test_a_refused_version_refreshes_with_unverified(tmp_path, monkeypatch) -> N
 
     orders = make_orders(tmp_path / "orders", [(1, "ada", 5)])
     node = doubled(paid(orders))
-    monkeypatch.setattr(routes, "installed_version", lambda e: "2.2.0" if e == "polars" else None)
-    with pytest.raises(routes.EngineVersionError, match="polars 2.2.0 is outside the range"):
+    monkeypatch.setattr(routes, "installed_version", lambda e: "2.3.0" if e == "polars" else None)
+    with pytest.raises(routes.EngineVersionError, match="polars 2.3.0 is outside the range"):
         node.refresh(engine="polars")
-    with pytest.warns(routes.UnverifiedRunWarning, match="polars 2.2.0 is outside the range"):
+    with pytest.warns(routes.UnverifiedRunWarning, match="polars 2.3.0 is outside the range"):
         out = node.refresh(engine="polars", unverified=True)
     r = out["doubled"].route
     assert r is not None and r.taken == "unverified"

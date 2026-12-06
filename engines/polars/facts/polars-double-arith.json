@@ -1,7 +1,7 @@
 {
   "id": "polars-double-arith",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "Double `+ - *`: IEEE, NaN for `inf - inf` and `0 * inf`",
   "verdict": "IEEE: NaN where the reference raises",
   "area": "doubles",

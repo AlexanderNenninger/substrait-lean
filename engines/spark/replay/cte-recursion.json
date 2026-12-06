@@ -237,7 +237,7 @@
    "line": 1146,
    "query": "8abce3636fbd8d4d",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "VALUES"
   },
   {
    "line": 1163,
@@ -381,7 +381,7 @@
    "line": 1867,
    "query": "e1f4a869f8f595a0",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function uniform"
   },
   {
    "line": 1885,
@@ -411,7 +411,7 @@
    "line": 1957,
    "query": "b4ddc7e9e9241572",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "WITH RECURSIVE"
   },
   {
    "line": 1973,
@@ -423,7 +423,7 @@
    "line": 1993,
    "query": "fbd979071545114e",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "WITH RECURSIVE"
   },
   {
    "line": 2010,
@@ -453,7 +453,7 @@
    "line": 2141,
    "query": "daf40bef3f67786f",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "WINDOW"
   },
   {
    "line": 2159,

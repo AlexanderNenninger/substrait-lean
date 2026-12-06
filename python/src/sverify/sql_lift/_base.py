@@ -177,6 +177,10 @@ class Surface:
             `(a = b) IS NULL` to DuckDB and `a = (b IS NULL)` to SQLGlot
             (docs/upstream/bugs/SG-14.json). Written unparenthesised beside a
             comparison, one is refused (`_check_predicate_precedence`).
+        decimal_sum: The type of `sum` of a `DECIMAL(p, s)`, as `(precision,
+            scale)` of `(p, s)`: DuckDB's is `(38, s)`; Spark's the reference's,
+            `(min(38, p + 10), s)` (`_decimals.sum_of`, `Measure.sumDigits`).
+            Either way the plan raises past `min(38, p + 10)` digits.
     """
 
     read: str
@@ -197,6 +201,7 @@ class Surface:
     orders: Callable[[Any], bool] | None = None
     case_sensitive: bool = False
     loose: frozenset[str] = IS_PREDICATES
+    decimal_sum: Callable[[tuple[int, int]], tuple[int, int]] = lambda d: (38, d[1])
 
     @property
     def profiles(self) -> dict[str, Profile]:
@@ -502,6 +507,9 @@ def _generated_agg(lf: _Lift, name: str, a: E) -> Measures | None:
     and the extremes, #341), as the generated table lifts them, or None with
     the reference's semantics, whose rules are written by hand."""
     if lf.profile is not lf.surface.native:
+        if lf.surface.generated and lf.profile.name not in lf.surface.generated:
+            # The dialect's table states its own semantics only (Spark's): refused (#866).
+            _table_semantics(lf)
         return None
     if name == "avg" and a.type.is_integer():
         key, arg = "avg(BIGINT)", dt.int64
@@ -643,10 +651,12 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
             f"{s.title} runs it, or write the step in Ibis",
             construct="SQL SYNTAX",
         ) from e
-    if s.rules is not None:
-        _check_rules(s, tree)
+    # The dialect's rewrites first: they settle what a node means (Spark's
+    # `CAST` arrives as SQLGlot's `TryCast`), so the rules judge the tree as read.
     for rewrite in s.rewrites:
         tree = rewrite(tree)
+    if s.rules is not None:
+        _check_rules(s, tree)
     for rewrite in PARSE_REWRITES:
         tree = rewrite(tree)
     for node in tree.find_all(*_NONDETERMINISTIC):
@@ -2175,9 +2185,10 @@ class _Lift:
             elif name == "sum":
                 # DuckDB sums integers as HUGEINTs; the plan's 64-bit sum
                 # raises where one leaves 64 bits (#202), as the written
-                # SQL's cast back to BIGINT does.
+                # SQL's cast back to BIGINT does. A decimal's type is the
+                # dialect's (`Surface.decimal_sum`).
                 out = (
-                    _decimal(38, t.scale)
+                    _decimal(*self.surface.decimal_sum((t.precision, t.scale)))
                     if t.is_decimal()
                     else dt.int64
                     if t.is_integer()
@@ -2190,6 +2201,8 @@ class _Lift:
         invocation = "AGGREGATION_INVOCATION_DISTINCT" if distinct else "AGGREGATION_INVOCATION_ALL"
         if name == "corr" and self.profile.corr_degenerate != self.surface.native.corr_degenerate:
             self.differences.append(difference("corr_degenerate", _category(node), _shown(node)))
+        if args:
+            self.signature(node, [a.type for a in args], out)
         if name in ("sum", "avg") and args and (gen := _generated_agg(self, name, args[0])):
             # DISTINCT and FILTER apply to each measure alike.
             parts = [
@@ -2584,6 +2597,18 @@ class _Lift:
             )
         return e
 
+    def signature(self, node: sge.Expression, operands: Sequence[Any], result: Any) -> None:
+        """Refuse an aggregate `node` of operands of the types `operands` and a `result`,
+        where the dialect does not read it at that signature (`Surface.values`)."""
+        values = self.surface.values
+        if values is not None and not values(type(node).__name__, operands, result):
+            raise SqlUnsupported(
+                f"{_shown(node)} of {', '.join(map(str, operands))} is not read in "
+                f"{self.surface.title} SQL yet",
+                issue=866,
+                construct=_category(node),
+            )
+
     def keyed(self, t: Any, node: sge.Expression) -> None:
         """Refuse a key of type `t`, of `node` (`GROUP BY`, `DISTINCT` or a set
         operation), where the dialect does not read that construct over it
@@ -2626,14 +2651,17 @@ class _Lift:
             raise SqlUnsupported(f"{what} column {_shown(node)}", construct="COLUMN")
         return E(field_ref(found[0]), scope[found[0]].type)
 
-    def to(self, e: E, t: Any) -> E:
+    def to(self, e: E, t: Any, *, written: bool = False) -> E:
         """`e` as a `t`: a constant as a literal of `t`, else a cast. Once
         typed, an integer literal is no longer one for `common`:
-        `CAST(100 AS INTEGER)` is an INTEGER next to a TINYINT."""
+        `CAST(100 AS INTEGER)` is an INTEGER next to a TINYINT. A `written`
+        `CAST` is not a conversion the dialect makes by itself, so
+        `Surface.coerces` doesn't read it; `Surface.values` reads its
+        signature."""
         if _same(e.type, t):
             return dataclasses.replace(e, literal=False) if e.literal else e
         coerces = self.surface.coerces
-        if coerces is not None and not e.type.is_null() and not coerces(e.type, t):
+        if not written and coerces is not None and not e.type.is_null() and not coerces(e.type, t):
             raise SqlUnsupported(
                 f"{self.surface.title} SQL converts a {e.type} to a {t} here, which is not "
                 "read yet: write the CAST",

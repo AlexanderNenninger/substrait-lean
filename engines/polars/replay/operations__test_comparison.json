@@ -1,15 +1,15 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_comparison.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/test_comparison.py",
   "license": "MIT",
   "module": "operations__test_comparison",
   "summary": {
-    "agree": 207,
+    "agree": 217,
     "disagree": 0,
     "unattributed": 0,
     "refused": 146,
     "unproved": 1,
-    "skipped": 266
+    "skipped": 590
   },
   "results": {
     "test_array_struct_rank_rle_id": {
@@ -28,6 +28,46 @@
       "outcome": "skipped",
       "reason": "translator: inputs: a frame with no columns"
     },
+    "test_compare_unit_literal_with_scalar_column_30518[<lambda>-False0]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_compare_unit_literal_with_scalar_column_30518[<lambda>-False1]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_compare_unit_literal_with_scalar_column_30518[<lambda>-False2]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_compare_unit_literal_with_scalar_column_30518[<lambda>-False3]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_compare_unit_literal_with_scalar_column_30518[<lambda>-True0]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_compare_unit_literal_with_scalar_column_30518[<lambda>-True1]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_compare_unit_literal_with_scalar_column_30518[<lambda>-True2]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_compare_unit_literal_with_scalar_column_30518[<lambda>-True3]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_comparison_dyn_int_literal_float_literal[Float32]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_comparison_dyn_int_literal_float_literal[Float64]": {
+      "outcome": "agree",
+      "collects": 3
+    },
     "test_comparison_expr_expr": {
       "outcome": "agree",
       "collects": 1
@@ -35,6 +75,1298 @@
     "test_comparison_expr_series": {
       "outcome": "skipped",
       "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+    },
+    "test_comparison_int_decimal_literal_keeps_cast_error[Int128]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_comparison_int_decimal_literal_keeps_cast_error[UInt128]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-0.01-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-0.01-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-0.01-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-0.01-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-0.01-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-0.01-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-0.01-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-0.01-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-0.01-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-0.01-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-1.50-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-1.50-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-1.50-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-1.50-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-1.50-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-1.50-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-1.50-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-1.50-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-1.50-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-1.50-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-100000000000000000000-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-100000000000000000000-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-100000000000000000000-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-100000000000000000000-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-100000000000000000000-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-100000000000000000000-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-100000000000000000000-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-100000000000000000000-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-100000000000000000000-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-100000000000000000000-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-128.50-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-128.50-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-128.50-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-128.50-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-128.50-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-128.50-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-128.50-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-128.50-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-128.50-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[-128.50-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[0.99-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[0.99-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[0.99-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[0.99-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[0.99-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[0.99-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[0.99-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[0.99-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[0.99-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[0.99-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[1.50-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[1.50-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[1.50-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[1.50-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[1.50-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[1.50-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[1.50-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[1.50-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[1.50-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[1.50-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[100000000000000000000-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[100000000000000000000-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[100000000000000000000-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[100000000000000000000-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[100000000000000000000-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[100000000000000000000-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[100000000000000000000-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[100000000000000000000-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[100000000000000000000-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[100000000000000000000-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[127.50-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[127.50-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[127.50-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[127.50-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[127.50-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[127.50-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[127.50-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[127.50-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[127.50-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[127.50-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[128.00-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[128.00-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[128.00-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[128.00-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[128.00-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[128.00-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[128.00-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[128.00-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[128.00-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[128.00-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[2.00-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[2.00-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[2.00-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[2.00-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[2.00-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[2.00-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[2.00-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[2.00-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[2.00-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[2.00-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[255.99-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[255.99-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[255.99-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[255.99-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[255.99-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[255.99-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[255.99-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[255.99-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[255.99-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[255.99-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[256.00-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[256.00-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[256.00-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[256.00-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[256.00-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[256.00-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[256.00-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[256.00-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[256.00-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_decimal_literal_matches_nonliteral[256.00-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [N, N, N]}}"
+    },
+    "test_comparison_int_float_literal_keeps_cast[-1e+20-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_keeps_cast[-1e+20-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_keeps_cast[-1e+20-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_keeps_cast[-9007199254740992.0-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_keeps_cast[-9007199254740992.0-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_keeps_cast[-9007199254740992.0-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_keeps_cast[1e+20-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_keeps_cast[1e+20-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_keeps_cast[1e+20-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_keeps_cast[9007199254740992.0-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_keeps_cast[9007199254740992.0-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_keeps_cast[9007199254740992.0-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_keeps_cast[inf-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal: a non-finite float, which the JSON plan loses"
+    },
+    "test_comparison_int_float_literal_keeps_cast[inf-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal: a non-finite float, which the JSON plan loses"
+    },
+    "test_comparison_int_float_literal_keeps_cast[inf-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal: a non-finite float, which the JSON plan loses"
+    },
+    "test_comparison_int_float_literal_keeps_cast[nan-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal: a non-finite float, which the JSON plan loses"
+    },
+    "test_comparison_int_float_literal_keeps_cast[nan-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal: a non-finite float, which the JSON plan loses"
+    },
+    "test_comparison_int_float_literal_keeps_cast[nan-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal: a non-finite float, which the JSON plan loses"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-0.0-Float32-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-0.0-Float32-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-0.0-Float32-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-0.0-Float32-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-0.0-Float32-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-0.0-Float32-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-0.0-Float32-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-0.0-Float32-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-0.0-Float32-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-0.0-Float32-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-0.0-Float64-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-0.0-Float64-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-0.0-Float64-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-0.0-Float64-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-0.0-Float64-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-0.0-Float64-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-0.0-Float64-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-0.0-Float64-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-0.0-Float64-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-0.0-Float64-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-1.5-Float32-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-1.5-Float32-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-1.5-Float32-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-1.5-Float32-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-1.5-Float32-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-1.5-Float32-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-1.5-Float32-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-1.5-Float32-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-1.5-Float32-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-1.5-Float32-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-1.5-Float64-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-1.5-Float64-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-1.5-Float64-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-1.5-Float64-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-1.5-Float64-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-1.5-Float64-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-1.5-Float64-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-1.5-Float64-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-1.5-Float64-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-1.5-Float64-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-128.5-Float32-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-128.5-Float32-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-128.5-Float32-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-128.5-Float32-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-128.5-Float32-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-128.5-Float32-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-128.5-Float32-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-128.5-Float32-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-128.5-Float32-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-128.5-Float32-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-128.5-Float64-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-128.5-Float64-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-128.5-Float64-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-128.5-Float64-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-128.5-Float64-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-128.5-Float64-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-128.5-Float64-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-128.5-Float64-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-128.5-Float64-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[-128.5-Float64-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[1.5-Float32-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[1.5-Float32-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[1.5-Float32-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[1.5-Float32-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[1.5-Float32-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[1.5-Float32-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[1.5-Float32-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[1.5-Float32-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[1.5-Float32-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[1.5-Float32-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[1.5-Float64-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[1.5-Float64-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[1.5-Float64-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[1.5-Float64-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[1.5-Float64-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[1.5-Float64-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[1.5-Float64-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[1.5-Float64-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[1.5-Float64-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[1.5-Float64-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[127.5-Float32-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[127.5-Float32-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[127.5-Float32-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[127.5-Float32-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[127.5-Float32-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[127.5-Float32-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[127.5-Float32-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[127.5-Float32-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[127.5-Float32-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[127.5-Float32-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[127.5-Float64-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[127.5-Float64-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[127.5-Float64-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[127.5-Float64-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[127.5-Float64-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[127.5-Float64-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[127.5-Float64-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[127.5-Float64-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[127.5-Float64-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[127.5-Float64-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[2.0-Float32-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[2.0-Float32-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[2.0-Float32-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[2.0-Float32-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[2.0-Float32-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[2.0-Float32-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[2.0-Float32-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[2.0-Float32-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[2.0-Float32-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[2.0-Float32-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[2.0-Float64-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[2.0-Float64-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[2.0-Float64-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[2.0-Float64-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[2.0-Float64-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[2.0-Float64-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[2.0-Float64-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[2.0-Float64-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[2.0-Float64-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[2.0-Float64-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[255.99-Float32-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[255.99-Float32-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[255.99-Float32-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[255.99-Float32-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[255.99-Float32-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[255.99-Float32-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[255.99-Float32-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[255.99-Float32-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[255.99-Float32-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[255.99-Float32-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[255.99-Float64-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[255.99-Float64-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[255.99-Float64-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[255.99-Float64-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[255.99-Float64-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[255.99-Float64-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[255.99-Float64-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[255.99-Float64-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[255.99-Float64-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[255.99-Float64-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[256.0-Float32-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[256.0-Float32-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[256.0-Float32-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[256.0-Float32-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[256.0-Float32-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[256.0-Float32-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[256.0-Float32-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[256.0-Float32-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[256.0-Float32-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[256.0-Float32-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[256.0-Float64-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[256.0-Float64-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[256.0-Float64-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[256.0-Float64-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[256.0-Float64-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[256.0-Float64-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[256.0-Float64-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[256.0-Float64-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[256.0-Float64-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[256.0-Float64-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[9007199254740991.0-Float32-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[9007199254740991.0-Float32-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[9007199254740991.0-Float32-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[9007199254740991.0-Float32-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[9007199254740991.0-Float32-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[9007199254740991.0-Float32-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[9007199254740991.0-Float32-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[9007199254740991.0-Float32-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[9007199254740991.0-Float32-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[9007199254740991.0-Float32-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[9007199254740991.0-Float64-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[9007199254740991.0-Float64-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[9007199254740991.0-Float64-Int32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[9007199254740991.0-Float64-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[9007199254740991.0-Float64-Int8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[9007199254740991.0-Float64-UInt128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[9007199254740991.0-Float64-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[9007199254740991.0-Float64-UInt32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[9007199254740991.0-Float64-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_float_literal_matches_nonliteral[9007199254740991.0-Float64-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
+    },
+    "test_comparison_int_fractional_literal_prunes_row_groups": {
+      "outcome": "skipped",
+      "reason": "translator: SQL"
+    },
+    "test_comparison_int_is_between_keeps_bound_cast_error": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_comparison_int_is_between_keeps_bound_dtype": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsBetween"
     },
     "test_comparison_literal_behavior_matches_nonliteral_behavior[False-Int128-Int16]": {
       "outcome": "skipped",
@@ -448,7 +1780,7 @@
     "test_comparison_literal_downcast_flooring_datetime_us": {
       "outcome": "refused",
       "construct": "UnsupportedError: substrait-check --contract refuses the plan: casts of timestamps to strings are not supported: the engines print the fraction differently; wri",
-      "collects": 8
+      "collects": 6
     },
     "test_comparison_literal_downcast_flooring_duration_ns": {
       "outcome": "skipped",
@@ -460,11 +1792,11 @@
     },
     "test_comparison_literal_downcast_rewrites": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_comparison_nulls_single": {
       "outcome": "agree",
-      "collects": 4
+      "collects": 3
     },
     "test_comparison_order_null_broadcasting": {
       "outcome": "unproved",
@@ -477,15 +1809,15 @@
     },
     "test_comparison_with_lower_precision_literal_matches_column[Datetime-ns-ms]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Literal {…: {…: [N,"
     },
     "test_comparison_with_lower_precision_literal_matches_column[Datetime-ns-us]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Literal {…: {…: [N"
     },
     "test_comparison_with_lower_precision_literal_matches_column[Datetime-us-ms]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Literal {…: {…: [N,"
     },
     "test_comparison_with_lower_precision_literal_matches_column[Duration-ns-ms]": {
       "outcome": "skipped",
@@ -2638,6 +3970,10 @@
     "test_total_ordering_string_series[fooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooop-fooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooop]": {
       "outcome": "agree",
       "collects": 3
+    },
+    "test_uint128_compare_negative_scalar": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
     }
   }
 }

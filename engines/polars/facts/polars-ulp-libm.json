@@ -1,7 +1,7 @@
 {
   "id": "polars-ulp-libm",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "Elementary functions and logarithms: the platform libm per type; logs divide",
   "verdict": "fp64 as the libm (tan 2.3 ulp on macOS); `log10`, `log(b)` 1.5 to 2.1 ulp; `Float32` in single precision, `log()` 1.5 ulp",
   "area": "doubles",
@@ -183,6 +183,18 @@
           "note": "`test_trigonometric` compares with numpy at rel_tol 1e-5; no upstream test pins any function's ulp error."
         }
       ]
+    },
+    {
+      "checked_at": "2026-12-05",
+      "method": "source-reading",
+      "checked_by": "Claude session for #2900 (Polars 2.2 profile): polars 2.2.0 from PyPI, macOS arm64",
+      "evidence": [
+        {
+          "url": "https://github.com/pola-rs/polars/compare/py-2.1.0...py-2.2.0",
+          "note": "each cited file read at both tags"
+        }
+      ],
+      "notes": "Every cited range of py-2.1.0 is the same at py-2.2.0, some moved (`log.rs` L48, `test_series.py` L1983); `rust-toolchain.toml` is unchanged, so the same toolchain's std functions call the platform libm."
     }
   ]
 }

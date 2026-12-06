@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import math
+import random
+from decimal import ROUND_FLOOR, localcontext
 from decimal import Decimal as D
 from typing import Any
 
@@ -276,3 +279,206 @@ def test_a_quotient_past_the_renderings_bounds_is_refused(k: Dec) -> None:
     """Past 12 places, 32 integer digits, or 37 digits at more than 6 places."""
     with pytest.raises(Unsupported, match="spark-decimal-arith"):
         SPARK.decimal_div("a", "n", 0, k)
+
+
+# -- integer power, round to digits, text, lists, pairs -----------------------
+
+
+def _agree_by_row(columns: dict[str, pa.DataType], rows: list[tuple], build: Any) -> None:
+    """Spark's column `o` of `build(r)` over `rows` is the reference's, row by
+    row `i`; doubles to the six decimals `lean_values` prints."""
+    spark = spark_engine.session()
+    schema = {"i": pa.int64(), **columns}
+    full = [(i, *row) for i, row in enumerate(rows)]
+    arrays = {n: pa.array([row[k] for row in full], t) for k, (n, t) in enumerate(schema.items())}
+    spark_engine.put_tables({"r": pa.table(arrays)}, spark)
+    r = ibis.table(pa.schema(list(schema.items())), name="r")
+    plan = written_plan(json.dumps(to_substrait(build(r))))
+    rows_ = sorted(spark.sql(to_sql(plan, SPARK)).collect(), key=lambda x: x.i)
+    got = [_code(row.o) for row in rows_]
+    want = [
+        row[1]
+        for row in sorted(lean_values(json.dumps(inline_tables(json.loads(plan), {"r": full}))))
+    ]
+    for g, w, row in zip(got, want, rows, strict=True):
+        if isinstance(w, float):
+            assert g == pytest.approx(w, abs=1e-6, nan_ok=True), row
+        else:
+            assert g == w, row
+
+
+#: Bases and exponents at the ends of 64 bits, past which the power raises.
+BASES = [None, -2, -1, 0, 1, 2, 3, 10, 2**31, -(2**31), 3_037_000_499]
+EXPONENTS = [None, 0, 1, 2, 3, 31, 62, 63, 64, 65, 200]
+
+
+def test_an_integer_power_is_exact_and_raises_past_64_bits() -> None:
+    """Spark has no integer `power` (it gives a double, spark-int-pow): the
+    writer multiplies, which raises just where the result leaves 64 bits."""
+    pairs = [(a, b) for a in BASES for b in EXPONENTS]
+    fits = [(a, b) for a, b in pairs if a is None or b is None or -(2**63) <= a**b < 2**63]
+    columns = {"a": pa.int64(), "b": pa.int64()}
+    _agree_by_row(columns, fits, lambda r: r.select("i", o=(r.a**r.b).cast("int64")))
+    spark = spark_engine.session()
+    for a, b in [(2, 63), (3_037_000_500, 2), (-2, 64), (2, -1)]:
+        spark_engine.put_tables({"r": pa.table({"i": [0], "a": [a], "b": [b]})}, spark)
+        r = ibis.table({"i": "int64", "a": "int64", "b": "int64"}, name="r")
+        plan = written_plan(json.dumps(to_substrait(r.select("i", o=(r.a**r.b).cast("int64")))))
+        with pytest.raises(Exception, match="(?i)sverify|overflow"):
+            spark.sql(to_sql(plan, SPARK)).collect()
+        with pytest.raises(LeanRaised):
+            lean_values(json.dumps(inline_tables(json.loads(plan), {"r": [(0, a, b)]})))
+
+
+#: Doubles whose shortest decimal text rounds the other way from their value
+#: (spark-round), and the ends.
+MIDPOINTS = [2.675, -2.675, 1.005, 0.285, 0.125, 527.55, 858.3095, 1.5e308, -0.0,
+             math.inf, -math.inf, math.nan, None]  # fmt: skip
+
+
+@pytest.mark.parametrize("d", [-2, 1, 2, 3, 22])
+def test_round_to_digits_is_the_formula(d: int) -> None:
+    columns = {"x": pa.float64()}
+    _agree_by_row(columns, [(x,) for x in MIDPOINTS], lambda r: r.select("i", o=r.x.round(d)))
+
+
+#: ASCII with `I` and `i`, which a Turkish JVM locale maps otherwise, and
+#: letters outside ASCII (spark-case-collated).
+CASED = [None, "", "I", "i", "Istanbul", "ISTANBUL é", "déjà vu", "ÄÖÜ"]
+
+
+@pytest.mark.parametrize("fn", ["upper", "lower"])
+def test_upper_and_lower_are_the_references(fn: str) -> None:
+    _agree_by_row(
+        {"s": pa.string()}, [(s,) for s in CASED], lambda r: r.select("i", o=getattr(r.s, fn)())
+    )
+
+
+def test_upper_and_lower_keep_their_mapping_in_a_turkish_locale() -> None:
+    """Under `tr`, Spark's plain `upper` and `lower` map `I` and `i` of a string
+    with a non-ASCII letter otherwise; the written form does not (spark-case,
+    spark-case-collated). The plain call shows that the input tells them apart."""
+    spark = spark_engine.session()
+    jvm: Any = spark._jvm
+    locale = jvm.java.util.Locale
+    before = locale.getDefault()
+    locale.setDefault(locale("tr"))
+    try:
+        plain = spark.sql("SELECT upper(s) AS u FROM VALUES ('ié') t(s)").first()
+        assert plain is not None and plain.u != "IÉ"
+        for fn in ("upper", "lower"):
+            _agree_by_row(
+                {"s": pa.string()},
+                [("Ié",), ("iÉ",)],
+                lambda r, fn=fn: r.select("i", o=getattr(r.s, fn)()),
+            )
+    finally:
+        locale.setDefault(before)
+
+
+@pytest.mark.parametrize("offset", [0, 1, 2, 3, -1, -2, -3, -4])
+def test_a_list_element_past_either_end_is_null(offset: int) -> None:
+    """`element_at` raises out of range under ANSI (spark-list-index)."""
+    lists = [None, [], [1], [1, None], [1, 2, 3]]
+    _agree_by_row(
+        {"l": pa.list_(pa.int64())},
+        [(v,) for v in lists],
+        lambda r: r.select("i", o=r.l[offset]),
+    )
+
+
+def test_like_of_a_pattern_ending_in_a_backslash() -> None:
+    """Spark refuses a pattern that ends in a lone escape; the written pattern
+    doubles it, a literal backslash as the reference reads it."""
+    subjects = [None, "", "a", "a\\", "ab", "a\\\\"]
+    patterns = [None, "a", "a\\", "a\\\\", "a\\\\\\", "%\\", "_\\"]
+    _agree_by_row(
+        {"s": pa.string(), "p": pa.string()},
+        [(s, p) for s in subjects for p in patterns],
+        lambda r: r.select("i", o=r.s.like(r.p)),
+    )
+
+
+@pytest.mark.parametrize("fn", ["cov", "corr"])
+def test_a_pair_with_a_null_part_is_left_out(fn: str) -> None:
+    """`pair` is NULL where either part is, where `array(a, NULL)` keeps the
+    NULL. The writer counts the pairs and reads a side's `MIN` and `MAX`."""
+    spark = spark_engine.session()
+    groups = [
+        [(1.0, 2.0), (2.0, 4.0), (None, 9.0), (3.0, None), (None, None), (4.0, 8.0)],
+        [(1.0, 2.0), (1.0, 3.0), (5.0, None)],
+        [(1.0, 2.0), (2.0, 3.0), (math.inf, None), (None, -math.inf)],
+    ]
+    r = ibis.table({"x": "float64", "y": "float64"}, name="r")
+    stat = getattr(r.x, fn)(r.y)
+    plan = written_plan(json.dumps(to_substrait(r.aggregate(o=stat))))
+    for rows in groups:
+        xs, ys = ([pair[k] for pair in rows] for k in (0, 1))
+        table = pa.table({"x": pa.array(xs, pa.float64()), "y": pa.array(ys, pa.float64())})
+        spark_engine.put_tables({"r": table}, spark)
+        got = spark.sql(to_sql(plan, SPARK)).collect()[0].o
+        want = lean_values(json.dumps(inline_tables(json.loads(plan), {"r": rows})))[0][0]
+        assert got == pytest.approx(want, abs=1e-6), rows
+
+
+def test_a_decimal_casts_to_the_nearest_double_natively() -> None:
+    """Spark's own `CAST` of a decimal to a double is correctly rounded
+    (spark-decimal-to-double), so the writer writes it."""
+    spark = spark_engine.session()
+    rng = random.Random(2824)
+    for p, s in [(1, 0), (4, 2), (9, 9), (18, 0), (18, 6), (19, 19), (30, 20), (38, 0), (38, 6),
+                 (38, 22), (38, 23), (38, 38)]:  # fmt: skip
+        top = 10**p - 1
+        units = {0, 1, -1, top, -top}
+        with localcontext() as ctx:
+            ctx.prec = 120
+            for _ in range(40):
+                d = float(D(rng.randrange(1, top + 1)).scaleb(-s))
+                mid = ((D(d) + D(math.nextafter(d, math.inf))) / 2).scaleb(s)
+                low = int(mid.to_integral_value(ROUND_FLOOR))
+                units |= {u * rng.choice([1, -1]) for u in (low, low + 1) if u <= top}
+            values = [D(u).scaleb(-s) for u in sorted(units)]
+        table = pa.table({"i": range(len(values)), "d": pa.array(values, pa.decimal128(p, s))})
+        spark_engine.put_tables({"r": table}, spark)
+        r = ibis.table({"i": "int64", "d": f"decimal({p}, {s})"}, name="r")
+        plan = written_plan(json.dumps(to_substrait(r.select("i", o=r.d.cast("float64")))))
+        got = [row.o for row in sorted(spark.sql(to_sql(plan, SPARK)).collect(), key=lambda x: x.i)]
+        assert got == [float(v) for v in values], (p, s)
+
+
+#: The ends of the reference's timestamps (D32), and instants around the epoch
+#: and around a 15-minute boundary, before it and after.
+TIMES = [None, -62135596800000000, -62135596799999999, -900_000_001, -900_000_000, -1, 0, 1,
+         899_999_999, 900_000_000, 1_609_650_367_123_456, 253402300799999999]  # fmt: skip
+
+
+def _times(build: Any) -> None:
+    spark = spark_engine.session()
+    # The session time zone is UTC, so the epoch's microseconds are the wall clock.
+    values = [None if v is None else EPOCH + dt.timedelta(microseconds=v) for v in TIMES]
+    assert spark.conf.get(ZONE) == "UTC"
+    _agree_by_row(
+        {"ts": pa.timestamp("us")}, [(v,) for v in values], lambda r: r.select("i", o=build(r.ts))
+    )
+
+
+@pytest.mark.parametrize("width", [{"seconds": 1}, {"minutes": 15}, {"days": 1}])
+def test_a_bucket_floors_before_the_epoch_too(width: dict) -> None:
+    _times(lambda ts: ts.bucket(**width))
+
+
+def test_strftime_is_written_from_the_date_parts() -> None:
+    _times(lambda ts: ts.strftime("%Y-%m-%d %H:%M:%S|%j|%F %T %%|x'y"))
+
+
+@pytest.mark.parametrize("length", [0, 1, 3, 10, None])
+def test_substring_from_a_start_below_one(length: int | None) -> None:
+    """Spark counts a negative start from the end and reads 0 as 1
+    (spark-substring); the reference takes the positions that exist."""
+    starts = [None, -(2**31), -7, -3, -1, 0, 1, 2, 5, 6, 2**31 - 1]
+    rows = [(s, a) for s in (None, "", "abcde") for a in starts]
+    _agree_by_row(
+        {"s": pa.string(), "a": pa.int64()},
+        rows,
+        lambda r: r.select("i", o=r.s.substr(r.a - 1, length)),
+    )

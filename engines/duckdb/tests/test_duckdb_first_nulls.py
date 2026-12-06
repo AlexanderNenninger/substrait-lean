@@ -1,20 +1,25 @@
-"""DuckDB's `first` and `last` without NULLs (`AggFn.pick`, the writer's
-`pick`): `first(v ORDER BY …) FILTER (WHERE v IS NOT NULL)`, against the
-reference, which skips NULLs (`Measure.inputs`, D78). DuckDB's own `first`
-and `last` keep them (duckdb-list-functions-nulls). The checker's plan skips them
-(`AggShimKind.nulls`), but the writer renders that filter as a NULL mask, so its
-own filter is what skips them until #2902 (ruling 348)."""
+"""DuckDB's `first`, `last` and `list` without NULLs, against the reference,
+which skips NULLs (`Measure.inputs`, D78). DuckDB's own functions keep them
+(duckdb-list-functions-nulls): the checker's plan filters them out
+(`AggShimKind.nulls`, `AggShimKind.collect`), and the writer writes a measure's
+filter as the aggregate's `FILTER (WHERE …)`, not as a NULL mask the function
+would keep (ruling 347). Over a window the plan states the filter as
+`null_handling: IGNORE_NULLS` (ruling 353), which `test_duckdb_window_first_nulls.py`
+tests."""
 
 from __future__ import annotations
 
 import json
+import re
 
 import ibis
 import pyarrow as pa
 import pytest
 
-from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
+from sverify.engine import connect, plan_json, put_table, run_plan, writer_plan, written_plan
+from sverify.sql import to_sql
 from sverify.testing import inline_tables, lean_rows
+from sverify_duckdb.dialect import DUCKDB
 
 T = ibis.table({"k": "int64", "x": "string", "o": "int64"}, name="t")
 #: Group 1: NULLs before and after the first value in `o`'s order; 2: only
@@ -64,3 +69,49 @@ def test_one_value_among_nulls_without_an_order() -> None:
 def test_no_rows_give_null() -> None:
     lean, duck = lean_and_duckdb(T.filter(T.k < 0).aggregate(f=T.x.first(order_by=T.o)))
     assert duck == lean == [(None,)]
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        lambda: T.group_by("k").aggregate(
+            f=T.x.first(order_by=T.o, where=T.o > 1), l=T.x.last(order_by=T.o, where=T.o < 5)
+        ),
+        lambda: T.group_by("k").aggregate(f=T.x.first(where=T.o >= 2)),
+        lambda: T.group_by("k").aggregate(v=T.x.collect(order_by=T.o)),
+        lambda: T.group_by("k").aggregate(v=T.x.collect(order_by=T.o, where=T.o > 1)),
+    ],
+    ids=["first-last-filtered", "first-filtered-unordered", "list", "list-filtered"],
+)
+def test_filtered_measures_and_lists_skip_nulls(build) -> None:
+    """A user's filter beside the NULLs: a NULL among the rows the filter keeps
+    is skipped, a value among the rows it drops is not read, and a group whose
+    kept rows are all NULL gives NULL, for `list` too (ruling 330)."""
+    lean, duck = lean_and_duckdb(build())
+    assert duck == lean
+
+
+def test_the_filter_is_written_as_filter() -> None:
+    """The plan's filter reaches `first` as the aggregate's `FILTER`, and no
+    filter of the writer's own is left (ruling 347)."""
+    con = connect("duckdb")
+    plan = written_plan(plan_json(con, T.group_by("k").aggregate(f=T.x.first(order_by=T.o))))
+    sql = to_sql(json.loads(writer_plan(plan, DUCKDB, stated=True)), DUCKDB)
+    filters = re.findall(r"FILTER \(WHERE ([^)]*)\)", sql)
+    assert filters and all(re.fullmatch(r'\w+\."f\d+"', f) for f in filters), filters
+
+
+def test_no_plan_reaches_a_window_list() -> None:
+    """DuckDB's `agg.list` row is proved through the grouped `FILTER` alone
+    because no plan has a windowed `array_agg` (ruling 354 L1): the checker's
+    parser builds none (`parseWindow`), so the window skip `null_handling: IGNORE_NULLS`
+    (ruling 353) never meets a list. If it ever builds one, this fails, and the row is
+    looked at again."""
+    con = connect("duckdb")
+    w = ibis.window(group_by=T.k, order_by=T.o)
+    plan = json.loads(plan_json(con, T.mutate(f=T.x.first().over(w))))
+    # The plan's one function is the window's `first_value`.
+    for ext in plan["extensions"]:
+        ext["extensionFunction"]["name"] = "array_agg:any"
+    with pytest.raises(Exception, match="unsupported window function: array_agg"):
+        written_plan(json.dumps(plan))

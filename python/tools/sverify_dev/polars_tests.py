@@ -69,6 +69,7 @@ from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import Any
 
+from sverify_dev import _git
 from sverify_dev.ibis_replay import normalize
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -76,8 +77,8 @@ LEDGERS = ROOT / "engines" / "polars" / "replay"
 TRIAGE = LEDGERS / "triage.json"
 REPO = "https://github.com/pola-rs/polars"
 #: The Polars release `uv.lock` pins, and its commit.
-TAG = "py-2.1.0"
-COMMIT = "7f902bd3ffd27ff82d14278a09a295ff2f7aed92"
+TAG = "py-2.2.0"
+COMMIT = "08b2814ce6386c0efe0fea512912353f42a8b7b6"
 TESTS = "py-polars/tests"
 CACHE = Path(
     os.environ.get("SVERIFY_POLARS_TESTS", Path.home() / ".cache" / "sverify" / "polars-tests")
@@ -152,16 +153,8 @@ def fetch(tag: str = TAG, cache: Path = CACHE) -> Path:
     `cache` on first use (a sparse, blobless clone of the tests only)."""
     root = cache / tag
     if not (root / TESTS).is_dir():
-        cache.mkdir(parents=True, exist_ok=True)
-        subprocess.run(
-            ["git", "clone", "-q", "--depth", "1", "--branch", tag, "--filter=blob:none",
-             "--sparse", REPO, str(root)],
-            check=True,
-        )  # fmt: skip
-        subprocess.run(["git", "-C", str(root), "sparse-checkout", "set", TESTS], check=True)
-    head = subprocess.run(
-        ["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, check=True
-    ).stdout.strip()
+        _git.sparse_clone(REPO, tag, root, TESTS)
+    head = _git.head(root)
     if tag == TAG and head != COMMIT:
         raise SystemExit(f"{root} is at {head}, not {TAG}'s {COMMIT}: delete it and fetch again")
     return root / "py-polars"

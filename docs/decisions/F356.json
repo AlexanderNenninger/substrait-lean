@@ -1,0 +1,20 @@
+{
+  "id": "F356",
+  "date": "2026-12-05",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "Pruning the dead measure under the `nulls` aggregate shim goes in its own PR (#2998), 1.0 work in M2 and off the critical path, since it moves the shared measure layout and the proof of `Rel.AllowedI.aggShims`, whose statement stays; F350's finding to that effect still stands although F351 withdrew F350's window rendering.",
+  "issues": [
+    2998,
+    2902
+  ],
+  "amends": [
+    "F347",
+    "F350"
+  ],
+  "source": "fable-ruling-347-filter-rendering-keep.md",
+  "amended_by": [
+    "F365"
+  ]
+}

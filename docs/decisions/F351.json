@@ -1,0 +1,23 @@
+{
+  "id": "F351",
+  "date": "2026-12-05",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "In the ruling-347 PR, grouped first, last and list get the real FILTER and lose the writers' own NULL skips, while DuckDB's window first and last keep IGNORE NULLS as a compensation (R2). A row becomes proved only when every context it reaches carries the skip in the written plan, so Spark's agg.first is proved and DuckDB's agg.first stays tracked. Writing window filters is a Lean fix of its own, landing before 349 D3.",
+  "issues": [
+    2902
+  ],
+  "source": "fable-ruling-347-filter-rendering-keep.md",
+  "amends": [
+    "F347"
+  ],
+  "supersedes": [
+    "F350"
+  ],
+  "amended_by": [
+    "F352",
+    "F354",
+    "F353"
+  ]
+}

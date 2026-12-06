@@ -2,11 +2,12 @@
   "id": "spark-decimal-to-double",
   "engine": "spark",
   "engine_version": "4.3.0",
-  "title": "A decimal through its text to a double is correctly rounded",
+  "title": "A decimal to a double, natively or through its text, is correctly rounded",
   "verdict": "native",
   "area": "casts",
   "constructs": [
-    "CAST(CAST(dec AS STRING) AS DOUBLE)"
+    "CAST(CAST(dec AS STRING) AS DOUBLE)",
+    "CAST(dec AS DOUBLE)"
   ],
   "settings": {
     "spark.sql.ansi.enabled": [
@@ -14,7 +15,10 @@
       "false"
     ]
   },
-  "description": "`CAST(CAST(x AS STRING) AS DOUBLE)`, as the writer casts a decimal to a double, gives the nearest double: 0.1, 2.5, 0.0 for `-0.0`, 1e38 for 38 nines, and 0.3 for 0.30000000000000000444089209850062616169 (closer to 0.29999999999999998890 than to 0.30000000000000004441).",
+  "description": [
+    "`CAST(CAST(x AS STRING) AS DOUBLE)`, as the writer casts a decimal to a double, gives the nearest double: 0.1, 2.5, 0.0 for `-0.0`, 1e38 for 38 nines, and 0.3 for 0.30000000000000000444089209850062616169 (closer to 0.29999999999999998890 than to 0.30000000000000004441).",
+    "Spark's own `CAST(x AS DOUBLE)` of a decimal is correctly rounded too, and the writer now writes it (`SparkDialect.decimal_to_float`)."
+  ],
   "reference": "`UnFn.dtof`: `FloatCode.ofDecimal`, correctly rounded; one zero.",
   "status": "no-finding",
   "evidence": "probe",
@@ -30,6 +34,16 @@
         }
       ],
       "notes": "`sverify_dev.probe_spark`'s `_writer_probes`, run locally with ANSI on and off, on the folded and the codegen path, which agree on each. pyspark 4.3.0, Java 21.0.13, macOS arm64, session time zone UTC (BASE_CONF); probes.json's header records the earlier homelab run."
+    },
+    {
+      "checked_at": "2026-12-05",
+      "method": "probe",
+      "checked_by": "session quantile-2983 (#2824, ruling 314)",
+      "evidence": [
+        {"file": "engines/spark/tests/test_spark_renderings.py", "note": "test_a_decimal_casts_to_the_nearest_double_natively: at 12 types up to DECIMAL(38, 38), their ends and values beside midpoints between doubles give float's value of the exact decimal."}
+      ],
+      "notes": "pyspark 4.3.0, macOS arm64. 49,910 values (ends, random ones and values beside midpoints between doubles): `CAST(x AS DOUBLE)` gave the nearest double in each. The test runs in Spark's CI job on Linux x86_64."
     }
-  ]
+  ],
+  "issues": [2824]
 }

@@ -1,15 +1,15 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/aggregation/test_aggregations.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/aggregation/test_aggregations.py",
   "license": "MIT",
   "module": "operations__aggregation__test_aggregations",
   "summary": {
-    "agree": 17,
+    "agree": 23,
     "disagree": 0,
     "unattributed": 0,
-    "refused": 6,
-    "unproved": 3,
-    "skipped": 1015
+    "refused": 39,
+    "unproved": 4,
+    "skipped": 1187
   },
   "results": {
     "test_agg_empty_sum_after_filter_14734": {
@@ -74,7 +74,7 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df0-max-expr7]": {
       "outcome": "skipped",
-      "reason": "raises"
+      "reason": "translator: Selector"
     },
     "test_agg_invalid_same_engines_behavior[False-df0-mean-expr8]": {
       "outcome": "skipped",
@@ -86,7 +86,7 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df0-min-expr6]": {
       "outcome": "skipped",
-      "reason": "raises"
+      "reason": "translator: Selector"
     },
     "test_agg_invalid_same_engines_behavior[False-df0-product-expr10]": {
       "outcome": "skipped",
@@ -158,7 +158,7 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df1-max-expr7]": {
       "outcome": "skipped",
-      "reason": "raises"
+      "reason": "translator: Selector"
     },
     "test_agg_invalid_same_engines_behavior[False-df1-mean-expr8]": {
       "outcome": "skipped",
@@ -170,7 +170,7 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df1-min-expr6]": {
       "outcome": "skipped",
-      "reason": "raises"
+      "reason": "translator: Selector"
     },
     "test_agg_invalid_same_engines_behavior[False-df1-product-expr10]": {
       "outcome": "skipped",
@@ -514,7 +514,7 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df13-quantile-expr11]": {
       "outcome": "skipped",
-      "reason": "raises"
+      "reason": "translator: Selector"
     },
     "test_agg_invalid_same_engines_behavior[False-df13-std-expr12]": {
       "outcome": "skipped",
@@ -934,7 +934,7 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df2-quantile-expr11]": {
       "outcome": "skipped",
-      "reason": "raises"
+      "reason": "translator: Selector"
     },
     "test_agg_invalid_same_engines_behavior[False-df2-std-expr12]": {
       "outcome": "skipped",
@@ -3124,7 +3124,11 @@
       "outcome": "skipped",
       "reason": "translator: IR"
     },
-    "test_approx_quantile_dtypes[values10-dtype10]": {
+    "test_approx_quantile_dtypes[values10-Boolean]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_approx_quantile_dtypes[values11-dtype11]": {
       "outcome": "skipped",
       "reason": "translator: IR"
     },
@@ -3156,13 +3160,13 @@
       "outcome": "skipped",
       "reason": "translator: IR"
     },
-    "test_approx_quantile_dtypes[values9-Boolean]": {
+    "test_approx_quantile_dtypes[values9-Binary]": {
       "outcome": "skipped",
       "reason": "translator: IR"
     },
     "test_approx_quantile_dyn_literal_input": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Agg Implode"
     },
     "test_approx_quantile_dyn_literal_quantile[0.5-2]": {
       "outcome": "skipped",
@@ -3210,23 +3214,23 @@
     },
     "test_approx_quantile_group_by_is_exact[auto]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Agg Implode"
     },
     "test_approx_quantile_group_by_is_exact[kll]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Agg Implode"
     },
     "test_approx_quantile_group_by_is_exact[req_both]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Agg Implode"
     },
     "test_approx_quantile_group_by_is_exact[req_hi]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Agg Implode"
     },
     "test_approx_quantile_group_by_is_exact[req_lo]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Agg Implode"
     },
     "test_approx_quantile_is_monotone[auto]": {
       "outcome": "skipped",
@@ -3250,27 +3254,27 @@
     },
     "test_approx_quantile_is_monotone_around_median": {
       "outcome": "skipped",
-      "reason": "translator: Explode"
+      "reason": "translator: Agg Implode"
     },
     "test_approx_quantile_lossless_rank[auto]": {
       "outcome": "skipped",
-      "reason": "translator: Explode"
+      "reason": "translator: Agg Implode"
     },
     "test_approx_quantile_lossless_rank[kll]": {
       "outcome": "skipped",
-      "reason": "translator: Explode"
+      "reason": "translator: Agg Implode"
     },
     "test_approx_quantile_lossless_rank[req_both]": {
       "outcome": "skipped",
-      "reason": "translator: Explode"
+      "reason": "translator: Agg Implode"
     },
     "test_approx_quantile_lossless_rank[req_hi]": {
       "outcome": "skipped",
-      "reason": "translator: Explode"
+      "reason": "translator: Agg Implode"
     },
     "test_approx_quantile_lossless_rank[req_lo]": {
       "outcome": "skipped",
-      "reason": "translator: Explode"
+      "reason": "translator: Agg Implode"
     },
     "test_approx_quantile_merged_rank_error[auto]": {
       "outcome": "skipped",
@@ -3292,9 +3296,46 @@
       "outcome": "skipped",
       "reason": "inputs: a plan over 256 KB"
     },
-    "test_approx_quantile_null_quantile": {
+    "test_approx_quantile_null_in_fraction_list_grouped": {
       "outcome": "skipped",
-      "reason": "raises"
+      "reason": "translator: Agg First"
+    },
+    "test_approx_quantile_orders_like_sort[s0]": {
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type List(Categorical), the plan expects List(String); run it with engine=… (see #2540, ",
+      "collects": 7
+    },
+    "test_approx_quantile_orders_like_sort[s1]": {
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type List(Enum(categories=[…, …, …])), the plan expects List(String); run it with engine=… (see #2540, ",
+      "collects": 7
+    },
+    "test_approx_quantile_orders_like_sort[s2]": {
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type List(Null), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "collects": 6
+    },
+    "test_approx_quantile_orders_like_sort[s3]": {
+      "outcome": "agree",
+      "collects": 7
+    },
+    "test_approx_quantile_orders_like_sort[s4]": {
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type List(List(Categorical)), the plan expects List(List(String)); run it with engine=… (see #2540, ",
+      "collects": 7
+    },
+    "test_approx_quantile_orders_like_sort[s5]": {
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type List(Array(Int64, shape=(N,))), the plan expects List(List(Int64)); run it with engine=… (see #2540, ",
+      "collects": 7
+    },
+    "test_approx_quantile_orders_like_sort[s6]": {
+      "outcome": "agree",
+      "collects": 7
+    },
+    "test_approx_quantile_orders_like_sort[s7]": {
+      "outcome": "skipped",
+      "reason": "lean: TypeError: the reference evaluator reads no opaque column (binary, map, ...): polars_input_0"
     },
     "test_approx_quantile_out_of_range[-0.1]": {
       "outcome": "skipped",
@@ -3308,45 +3349,73 @@
       "outcome": "skipped",
       "reason": "translator: inputs: more than N rows"
     },
+    "test_approx_quantile_python_quantile[0.5-3.0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ApproxQuantile"
+    },
+    "test_approx_quantile_python_quantile[quantile1-expected1]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
     "test_approx_quantile_rank_error": {
       "outcome": "skipped",
       "reason": "a Hypothesis test: its inputs change each run"
     },
-    "test_approx_quantile_series_literal_quantile[quantile0-3.0]": {
+    "test_approx_quantile_small_morsels": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
-    },
-    "test_approx_quantile_series_literal_quantile[quantile1-expected1]": {
-      "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "inputs: a plan over 256 KB"
     },
     "test_approx_quantile_smallest_error[auto]": {
       "outcome": "skipped",
-      "reason": "translator: Explode"
+      "reason": "translator: Agg Implode"
     },
     "test_approx_quantile_smallest_error[kll]": {
       "outcome": "skipped",
-      "reason": "translator: Explode"
+      "reason": "translator: Agg Implode"
     },
     "test_approx_quantile_smallest_error[req_both]": {
       "outcome": "skipped",
-      "reason": "translator: Explode"
+      "reason": "translator: Agg Implode"
     },
     "test_approx_quantile_smallest_error[req_hi]": {
       "outcome": "skipped",
-      "reason": "translator: Explode"
+      "reason": "translator: Agg Implode"
     },
     "test_approx_quantile_smallest_error[req_lo]": {
       "outcome": "skipped",
-      "reason": "translator: Explode"
+      "reason": "translator: Agg Implode"
     },
     "test_approx_quantile_unsupported_dtype": {
       "outcome": "skipped",
       "reason": "raises"
     },
+    "test_arg_min_max_nested_skips_nulls_30734[array]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArgMin"
+    },
+    "test_arg_min_max_nested_skips_nulls_30734[list]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArgMin"
+    },
+    "test_arg_min_max_nested_skips_nulls_30734[map]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArgMin"
+    },
+    "test_arg_min_max_nested_skips_nulls_30734[struct]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArgMin"
+    },
+    "test_arg_min_max_object_series_raise[arg_max]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_arg_min_max_object_series_raise[arg_min]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
     "test_binary_op_agg_context_no_simplify_expr_12423": {
       "outcome": "refused",
-      "construct": "run: multiply of Int8 and Int8; run it with engine=… (see #2540, https://github.com/AlexanderNenninger/substrait-lean/issues/N)",
+      "construct": "run: multiply of Int8 and Int8; run it with engine=… (see #2540, ",
       "collects": 2
     },
     "test_boolean_aggs": {
@@ -3366,7 +3435,7 @@
     "test_duration_aggs": {
       "outcome": "refused",
       "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
-      "collects": 8
+      "collects": 6
     },
     "test_duration_function_literal": {
       "outcome": "skipped",
@@ -3378,7 +3447,7 @@
     },
     "test_filter_aggregation_16642": {
       "outcome": "agree",
-      "collects": 3
+      "collects": 2
     },
     "test_first_last_nested[Date-first_value3-last_value3-False-False]": {
       "outcome": "skipped",
@@ -3464,14 +3533,144 @@
       "outcome": "skipped",
       "reason": "translator: RenameAlias"
     },
+    "test_frame_min_max_nested": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: []}}"
+    },
+    "test_get_arg_max_not_length_preserving[in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_get_arg_max_not_length_preserving[streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_get_arg_min_max_to_min_max_by[in-memory]": {
+      "outcome": "agree",
+      "collects": 7
+    },
+    "test_get_arg_min_max_to_min_max_by[streaming]": {
+      "outcome": "agree",
+      "collects": 7
+    },
+    "test_get_shared_arg_max_same_row_streaming[False]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
+    "test_get_shared_arg_max_same_row_streaming[True]": {
+      "outcome": "skipped",
+      "reason": "translator: Gather"
+    },
     "test_group_by_categorical_min_max_25906": {
       "outcome": "skipped",
       "reason": "translator: inputs: a categorical column"
+    },
+    "test_group_by_single_value_var_std_30712[Float32-Float32-values1-expected1]": {
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: variance of FLOAT (fp32) values is not modelled; cast them to DOUBLE first. Lean's model does not",
+      "collects": 2
+    },
+    "test_group_by_single_value_var_std_30712[Float64-Float64-values0-expected0]": {
+      "outcome": "unproved",
+      "reason": "x",
+      "collects": 2
+    },
+    "test_group_by_single_value_var_std_30712[Int64-Float64-values2-expected2]": {
+      "outcome": "agree",
+      "collects": 2
     },
     "test_group_count_over_null_column_15705": {
       "outcome": "unproved",
       "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
       "collects": 1
+    },
+    "test_grouped_min_max_by_after_reverse_on_sorted_column_30550[max_by]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Reverse"
+    },
+    "test_grouped_min_max_by_after_reverse_on_sorted_column_30550[min_by]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Reverse"
+    },
+    "test_grouped_minmax_after_in_group_reorder_on_sorted_column_30550[False-False-values0-aggs0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArgMin"
+    },
+    "test_grouped_minmax_after_in_group_reorder_on_sorted_column_30550[False-False-values1-aggs1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArgMin"
+    },
+    "test_grouped_minmax_after_in_group_reorder_on_sorted_column_30550[False-False-values2-aggs2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArgMin"
+    },
+    "test_grouped_minmax_after_in_group_reorder_on_sorted_column_30550[False-False-values3-aggs3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArgMin"
+    },
+    "test_grouped_minmax_after_in_group_reorder_on_sorted_column_30550[False-False-values4-aggs4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Reverse"
+    },
+    "test_grouped_minmax_after_in_group_reorder_on_sorted_column_30550[False-True-values0-aggs0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArgMin"
+    },
+    "test_grouped_minmax_after_in_group_reorder_on_sorted_column_30550[False-True-values1-aggs1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArgMin"
+    },
+    "test_grouped_minmax_after_in_group_reorder_on_sorted_column_30550[False-True-values2-aggs2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArgMin"
+    },
+    "test_grouped_minmax_after_in_group_reorder_on_sorted_column_30550[False-True-values3-aggs3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArgMin"
+    },
+    "test_grouped_minmax_after_in_group_reorder_on_sorted_column_30550[False-True-values4-aggs4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Reverse"
+    },
+    "test_grouped_minmax_after_in_group_reorder_on_sorted_column_30550[True-False-values0-aggs0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArgMin"
+    },
+    "test_grouped_minmax_after_in_group_reorder_on_sorted_column_30550[True-False-values1-aggs1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArgMin"
+    },
+    "test_grouped_minmax_after_in_group_reorder_on_sorted_column_30550[True-False-values2-aggs2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArgMin"
+    },
+    "test_grouped_minmax_after_in_group_reorder_on_sorted_column_30550[True-False-values3-aggs3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArgMin"
+    },
+    "test_grouped_minmax_after_in_group_reorder_on_sorted_column_30550[True-False-values4-aggs4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Reverse"
+    },
+    "test_grouped_minmax_after_in_group_reorder_on_sorted_column_30550[True-True-values0-aggs0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArgMin"
+    },
+    "test_grouped_minmax_after_in_group_reorder_on_sorted_column_30550[True-True-values1-aggs1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArgMin"
+    },
+    "test_grouped_minmax_after_in_group_reorder_on_sorted_column_30550[True-True-values2-aggs2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArgMin"
+    },
+    "test_grouped_minmax_after_in_group_reorder_on_sorted_column_30550[True-True-values3-aggs3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArgMin"
+    },
+    "test_grouped_minmax_after_in_group_reorder_on_sorted_column_30550[True-True-values4-aggs4]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Reverse"
     },
     "test_grouped_minmax_after_reverse_on_sorted_column_26141[max-2]": {
       "outcome": "agree",
@@ -3480,6 +3679,10 @@
     "test_grouped_minmax_after_reverse_on_sorted_column_26141[min-0]": {
       "outcome": "agree",
       "collects": 2
+    },
+    "test_grouped_window_min_with_order_by_on_sorted_column_30550": {
+      "outcome": "skipped",
+      "reason": "translator: Function SetSortedFlag"
     },
     "test_grouping_hash_14749": {
       "outcome": "skipped",
@@ -3795,67 +3998,67 @@
     },
     "test_min_max_by[cat-agg_funcs0]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a categorical column"
     },
     "test_min_max_by[cat-agg_funcs1]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a categorical column"
     },
     "test_min_max_by[date-agg_funcs0]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a categorical column"
     },
     "test_min_max_by[date-agg_funcs1]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a categorical column"
     },
     "test_min_max_by[dec-agg_funcs0]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a categorical column"
     },
     "test_min_max_by[dec-agg_funcs1]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a categorical column"
     },
     "test_min_max_by[dt-agg_funcs0]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a categorical column"
     },
     "test_min_max_by[dt-agg_funcs1]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a categorical column"
     },
     "test_min_max_by[enum-agg_funcs0]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a categorical column"
     },
     "test_min_max_by[enum-agg_funcs1]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a categorical column"
     },
     "test_min_max_by[flt-agg_funcs0]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a categorical column"
     },
     "test_min_max_by[flt-agg_funcs1]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a categorical column"
     },
     "test_min_max_by[int-agg_funcs0]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a categorical column"
     },
     "test_min_max_by[int-agg_funcs1]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a categorical column"
     },
     "test_min_max_by[str-agg_funcs0]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a categorical column"
     },
     "test_min_max_by[str-agg_funcs1]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a categorical column"
     },
     "test_min_max_by_all_null_by_group[max_by]": {
       "outcome": "skipped",
@@ -3937,6 +4140,22 @@
       "outcome": "skipped",
       "reason": "translator: Function MinBy"
     },
+    "test_min_max_by_nested_key_skips_nulls_30734[array]": {
+      "outcome": "skipped",
+      "reason": "translator: Function MinBy"
+    },
+    "test_min_max_by_nested_key_skips_nulls_30734[list]": {
+      "outcome": "skipped",
+      "reason": "translator: Function MinBy"
+    },
+    "test_min_max_by_nested_key_skips_nulls_30734[map]": {
+      "outcome": "skipped",
+      "reason": "translator: Function MinBy"
+    },
+    "test_min_max_by_nested_key_skips_nulls_30734[struct]": {
+      "outcome": "skipped",
+      "reason": "translator: Function MinBy"
+    },
     "test_min_max_by_on_boolean_26847[max_by-1]": {
       "outcome": "skipped",
       "reason": "translator: Function MaxBy"
@@ -3944,6 +4163,14 @@
     "test_min_max_by_on_boolean_26847[min_by-1]": {
       "outcome": "skipped",
       "reason": "translator: Function MinBy"
+    },
+    "test_min_max_by_row_encoded_value[max_by-expected1]": {
+      "outcome": "skipped",
+      "reason": "translator: Cast to {…: …}"
+    },
+    "test_min_max_by_row_encoded_value[min_by-expected0]": {
+      "outcome": "skipped",
+      "reason": "translator: Cast to {…: …}"
     },
     "test_min_max_by_scalar_inputs_29760[max_by]": {
       "outcome": "skipped",
@@ -3961,6 +4188,26 @@
       "outcome": "skipped",
       "reason": "raises"
     },
+    "test_min_max_nested[array]": {
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: min of this type is not supported. Lean's model does not cover it yet: rewrite the step, or find ",
+      "collects": 8
+    },
+    "test_min_max_nested[list]": {
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: min of this type is not supported. Lean's model does not cover it yet: rewrite the step, or find ",
+      "collects": 8
+    },
+    "test_min_max_nested[map]": {
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: min of this type is not supported. Lean's model does not cover it yet: rewrite the step, or find ",
+      "collects": 8
+    },
+    "test_min_max_nested[struct]": {
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: min of this type is not supported. Lean's model does not cover it yet: rewrite the step, or find ",
+      "collects": 8
+    },
     "test_multi_arg_structify_15834": {
       "outcome": "refused",
       "construct": "run: polars_input_0 column N: column has type Struct({…: Int32, …: Float64}), the plan expects Struct({…: Int64, …: Float64}); run it with engine=… (see #2540, ",
@@ -3975,17 +4222,110 @@
       "reason": "value",
       "collects": 1
     },
+    "test_nan_min_max_extension": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Min propagating NaN"
+    },
     "test_online_variance": {
       "outcome": "agree",
       "collects": 3
     },
+    "test_ordering_aggs_extension[storage0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArgMin"
+    },
+    "test_ordering_aggs_extension[storage1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArgMin"
+    },
+    "test_ordering_aggs_extension[storage2]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a categorical column"
+    },
+    "test_ordering_aggs_extension[storage3]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ArgMin"
+    },
+    "test_ordering_aggs_nested_rolling": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_ordering_aggs_nested_values[values0-3-4]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_ordering_aggs_nested_values[values1-0-2]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_ordering_aggs_nested_values[values2-2-0]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_ordering_aggs_nested_values[values3-2-0]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_ordering_aggs_nested_values[values4-1-3]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_ordering_aggs_object_raise[expr0]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_ordering_aggs_object_raise[expr1]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_ordering_aggs_object_raise[expr2]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_ordering_aggs_object_raise[expr3]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_ordering_aggs_object_raise[expr4]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_ordering_aggs_object_raise[expr5]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_ordering_aggs_object_raise[expr6]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
     "test_quantile": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_bool_null_like_median[values0]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Median"
+    },
+    "test_quantile_bool_null_like_median[values1]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Median"
     },
     "test_quantile_date": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
+    },
+    "test_quantile_date_without_values[s0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Quantile"
+    },
+    "test_quantile_date_without_values[s1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Quantile"
     },
     "test_quantile_datetime[Asia/Tokyo-ms]": {
       "outcome": "skipped",
@@ -4001,15 +4341,15 @@
     },
     "test_quantile_datetime[None-ms]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_quantile_datetime[None-ns]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_quantile_datetime[None-us]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_quantile_datetime[UTC-ms]": {
       "outcome": "skipped",
@@ -4025,15 +4365,15 @@
     },
     "test_quantile_duration[ms]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_quantile_duration[ns]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_quantile_duration[us]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_quantile_empty_quantile[Float64]": {
       "outcome": "skipped",
@@ -4049,19 +4389,473 @@
     },
     "test_quantile_error_checking": {
       "outcome": "skipped",
-      "reason": "collects nothing"
+      "reason": "translator: Agg Implode"
     },
     "test_quantile_expr_input": {
       "outcome": "skipped",
       "reason": "translator: Agg First"
     },
-    "test_quantile_null_quantile": {
+    "test_quantile_ignores_nulls[0.24999999999999997-equiprobable]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_ignores_nulls[0.24999999999999997-higher]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_ignores_nulls[0.24999999999999997-linear]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_ignores_nulls[0.24999999999999997-lower]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_ignores_nulls[0.24999999999999997-midpoint]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_ignores_nulls[0.24999999999999997-nearest]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_ignores_nulls[0.9999999999999998-equiprobable]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_ignores_nulls[0.9999999999999998-higher]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_ignores_nulls[0.9999999999999998-linear]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_ignores_nulls[0.9999999999999998-lower]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_ignores_nulls[0.9999999999999998-midpoint]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_ignores_nulls[0.9999999999999998-nearest]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_ignores_nulls[5e-324-equiprobable]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_ignores_nulls[5e-324-higher]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_ignores_nulls[5e-324-linear]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_ignores_nulls[5e-324-lower]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_ignores_nulls[5e-324-midpoint]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_ignores_nulls[5e-324-nearest]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_literal_values_per_group_quantile": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_quantile_non_numeric_fraction[True-approx_quantile]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_non_numeric_fraction[True-quantile]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_non_numeric_fraction[quantile1-approx_quantile]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_non_numeric_fraction[quantile1-quantile]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_non_numeric_fraction[quantile2-approx_quantile]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_non_numeric_fraction[quantile2-quantile]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_non_numeric_fraction[quantile3-approx_quantile]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_non_numeric_fraction[quantile3-quantile]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_non_scalar_in_group_by_raises[column]": {
       "outcome": "skipped",
       "reason": "raises"
+    },
+    "test_quantile_non_scalar_in_group_by_raises[head]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_quantile_non_scalar_raises_for_any_group_count[head-1]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_quantile_non_scalar_raises_for_any_group_count[head-2]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_quantile_non_scalar_raises_for_any_group_count[mode-1]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_quantile_non_scalar_raises_for_any_group_count[mode-2]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_quantile_null_fraction[None-None-approx_quantile]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ApproxQuantile"
+    },
+    "test_quantile_null_fraction[None-None-quantile]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Quantile"
+    },
+    "test_quantile_null_fraction[fraction1-None-approx_quantile]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ApproxQuantile"
+    },
+    "test_quantile_null_fraction[fraction1-None-quantile]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Quantile"
+    },
+    "test_quantile_null_fraction[fraction2-None-approx_quantile]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ApproxQuantile"
+    },
+    "test_quantile_null_fraction[fraction2-None-quantile]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Quantile"
+    },
+    "test_quantile_null_fraction[fraction3-expected3-approx_quantile]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_null_fraction[fraction3-expected3-quantile]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_null_fraction[fraction4-expected4-approx_quantile]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_null_fraction[fraction4-expected4-quantile]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_null_fraction_grouped[approx_quantile-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_quantile_null_fraction_grouped[approx_quantile-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_quantile_null_fraction_grouped[quantile-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_quantile_null_fraction_grouped[quantile-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
+    },
+    "test_quantile_null_literal_empty[approx_quantile]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_quantile_null_literal_empty[quantile]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_quantile_out_of_range_grouped[-0.1-False]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_quantile_out_of_range_grouped[-0.1-True]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_quantile_out_of_range_grouped[1.1-False]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_quantile_out_of_range_grouped[1.1-True]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_quantile_out_of_range_grouped[nan-False]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_quantile_out_of_range_grouped[nan-True]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_quantile_out_of_range_literal_empty[-0.1-approx_quantile]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_out_of_range_literal_empty[-0.1-quantile]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_out_of_range_literal_empty[1.1-approx_quantile]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_out_of_range_literal_empty[1.1-quantile]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_out_of_range_literal_empty[nan-approx_quantile]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_out_of_range_literal_empty[nan-quantile]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_out_of_range_literal_empty[quantile3-approx_quantile]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_out_of_range_literal_empty[quantile3-quantile]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_out_of_range_literal_empty[quantile4-approx_quantile]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_out_of_range_literal_empty[quantile4-quantile]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_python_fraction_list[quantile0]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_python_fraction_list[quantile1]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_python_fraction_list[quantile2]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_python_fraction_list[quantile3]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_python_fraction_list[quantile4]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_quantile_python_fraction_scalar[quantile0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ApproxQuantile"
+    },
+    "test_quantile_python_fraction_scalar[quantile1]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ApproxQuantile"
+    },
+    "test_quantile_python_fraction_scalar[quantile2]": {
+      "outcome": "skipped",
+      "reason": "translator: Function ApproxQuantile"
+    },
+    "test_quantile_rolling_interpolation_does_not_overflow[values0-Float64-midpoint]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_quantile_rolling_interpolation_does_not_overflow[values1-Float32-linear]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_quantile_series_literal_in_group_by": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_quantile_series_literal_in_group_by_empty_frame": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Item"
+    },
+    "test_quantile_series_literal_of_two_values_in_group_by_raises": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_quantile_str_fraction[approx_quantile]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_quantile_str_fraction[quantile]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
     },
     "test_quantile_time": {
       "outcome": "skipped",
       "reason": "translator: IR"
+    },
+    "test_quantile_varying_per_group_20951[idx-equiprobable]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 5
+    },
+    "test_quantile_varying_per_group_20951[idx-higher]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 5
+    },
+    "test_quantile_varying_per_group_20951[idx-linear]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 5
+    },
+    "test_quantile_varying_per_group_20951[idx-lower]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 5
+    },
+    "test_quantile_varying_per_group_20951[idx-midpoint]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 5
+    },
+    "test_quantile_varying_per_group_20951[idx-nearest]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 5
+    },
+    "test_quantile_varying_per_group_20951[slice-equiprobable]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_quantile_varying_per_group_20951[slice-higher]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_quantile_varying_per_group_20951[slice-linear]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_quantile_varying_per_group_20951[slice-lower]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_quantile_varying_per_group_20951[slice-midpoint]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_quantile_varying_per_group_20951[slice-nearest]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_quantile_varying_per_group_20951[sorted_slice-equiprobable]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_quantile_varying_per_group_20951[sorted_slice-higher]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_quantile_varying_per_group_20951[sorted_slice-linear]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_quantile_varying_per_group_20951[sorted_slice-lower]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_quantile_varying_per_group_20951[sorted_slice-midpoint]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_quantile_varying_per_group_20951[sorted_slice-nearest]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 6
+    },
+    "test_quantile_varying_per_rolling_window_20951[False-equiprobable]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_quantile_varying_per_rolling_window_20951[False-higher]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_quantile_varying_per_rolling_window_20951[False-linear]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_quantile_varying_per_rolling_window_20951[False-lower]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_quantile_varying_per_rolling_window_20951[False-midpoint]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_quantile_varying_per_rolling_window_20951[False-nearest]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_quantile_varying_per_rolling_window_20951[True-equiprobable]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_quantile_varying_per_rolling_window_20951[True-higher]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_quantile_varying_per_rolling_window_20951[True-linear]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_quantile_varying_per_rolling_window_20951[True-lower]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_quantile_varying_per_rolling_window_20951[True-midpoint]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
+    },
+    "test_quantile_varying_per_rolling_window_20951[True-nearest]": {
+      "outcome": "skipped",
+      "reason": "translator: GroupBy with apply, a dynamic or rolling window or a slice"
     },
     "test_quantile_varying_quantiles_unsupported[approx_quantile]": {
       "outcome": "skipped",
@@ -4073,35 +4867,95 @@
     },
     "test_quantile_vs_numpy[1-float]": {
       "outcome": "skipped",
-      "reason": "translator: Function ListExpr"
+      "reason": "translator: Agg Implode"
     },
     "test_quantile_vs_numpy[1-int]": {
       "outcome": "skipped",
-      "reason": "translator: Function ListExpr"
+      "reason": "translator: Agg Implode"
     },
     "test_quantile_vs_numpy[10-float]": {
       "outcome": "skipped",
-      "reason": "translator: Function ListExpr"
+      "reason": "translator: Agg Implode"
     },
     "test_quantile_vs_numpy[10-int]": {
       "outcome": "skipped",
-      "reason": "translator: Function ListExpr"
+      "reason": "translator: Agg Implode"
     },
     "test_quantile_vs_numpy[100-float]": {
       "outcome": "skipped",
-      "reason": "translator: Function ListExpr"
+      "reason": "translator: Agg Implode"
     },
     "test_quantile_vs_numpy[100-int]": {
       "outcome": "skipped",
-      "reason": "translator: Function ListExpr"
+      "reason": "translator: Agg Implode"
     },
     "test_quantile_vs_numpy[2-float]": {
       "outcome": "skipped",
-      "reason": "translator: Function ListExpr"
+      "reason": "translator: Agg Implode"
     },
     "test_quantile_vs_numpy[2-int]": {
       "outcome": "skipped",
-      "reason": "translator: Function ListExpr"
+      "reason": "translator: Agg Implode"
+    },
+    "test_series_mean_median_match_expr": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_series_mean_median_unsupported_dtype_raises[s0]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_series_mean_median_unsupported_dtype_raises[s1]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_series_mean_median_unsupported_dtype_raises[s2]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_series_mean_median_unsupported_dtype_raises[s3]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_series_mean_median_unsupported_dtype_raises[s4]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_series_mean_median_unsupported_dtype_raises[s5]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_series_mean_median_unsupported_dtype_raises[s6]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_series_quantile_invalid_fraction[1.5]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_series_quantile_invalid_fraction[nan]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_series_quantile_invalid_fraction[quantile2]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_series_quantile_non_numeric_fraction[0.5]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_series_quantile_non_numeric_fraction[True]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_series_quantile_non_numeric_fraction[quantile1]": {
+      "outcome": "skipped",
+      "reason": "translator: Agg Implode"
+    },
+    "test_series_quantile_non_numeric_fraction[quantile2]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
     },
     "test_single": {
       "outcome": "skipped",
@@ -4153,6 +5007,30 @@
       "reason": "data: N row(s) of polars_input_0 violate (_.x >= -1e+N): refused before the run",
       "collects": 1
     },
+    "test_sum_map_raise_30734": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_sum_unsupported_dtype_raises_in_all_contexts[Categorical]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_sum_unsupported_dtype_raises_in_all_contexts[Date]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_sum_unsupported_dtype_raises_in_all_contexts[Datetime]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_sum_unsupported_dtype_raises_in_all_contexts[Time]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
+    "test_sum_unsupported_dtype_raises_in_all_contexts[dtype4]": {
+      "outcome": "skipped",
+      "reason": "collects nothing"
+    },
     "test_unordered_implode_reduction_27373[Binary-input7-expect7]": {
       "outcome": "skipped",
       "reason": "translator: Function Unique"
@@ -4184,6 +5062,10 @@
     "test_unordered_implode_reduction_27373[dtype5-input5-expect5]": {
       "outcome": "skipped",
       "reason": "translator: inputs: a categorical column"
+    },
+    "test_window_min_with_order_by_on_sorted_column_30550": {
+      "outcome": "agree",
+      "collects": 2
     }
   }
 }

@@ -351,19 +351,19 @@
    "line": 656,
    "query": "a0eebc8fb7bd7c36",
    "cls": "refused",
-   "construct": "DIV"
+   "construct": "function anonymous"
   },
   {
    "line": 678,
    "query": "958b9749b8c7fc81",
    "cls": "refused",
-   "construct": "DIV"
+   "construct": "function anonymous"
   },
   {
    "line": 700,
    "query": "6b25b56bb7704215",
    "cls": "refused",
-   "construct": "DIV"
+   "construct": "function anonymous"
   },
   {
    "line": 722,
@@ -393,7 +393,7 @@
    "line": 774,
    "query": "8a3f8637ca73c3aa",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function anonymous"
   },
   {
    "line": 782,
@@ -405,13 +405,13 @@
    "line": 794,
    "query": "d57d754dbe1f73e2",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "IMPLICIT CAST"
   },
   {
    "line": 802,
    "query": "dac932ad59a84ae3",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "IMPLICIT CAST"
   },
   {
    "line": 820,
@@ -441,13 +441,13 @@
    "line": 883,
    "query": "f5a052905302dcc7",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "BITWISE LEFT SHIFT"
   },
   {
    "line": 891,
    "query": "5652c153f3693478",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "BITWISE LEFT SHIFT"
   },
   {
    "line": 909,
@@ -459,7 +459,7 @@
    "line": 933,
    "query": "98f1b0bedbfdf60b",
    "cls": "refused",
-   "construct": "DIV"
+   "construct": "function anonymous"
   },
   {
    "line": 941,
@@ -477,7 +477,7 @@
    "line": 973,
    "query": "835c7003e1bfcf15",
    "cls": "refused",
-   "construct": "DIV"
+   "construct": "function anonymous"
   },
   {
    "line": 981,
@@ -495,7 +495,7 @@
    "line": 1013,
    "query": "5d4d4b6a687211c5",
    "cls": "refused",
-   "construct": "DIV"
+   "construct": "function anonymous"
   },
   {
    "line": 1021,

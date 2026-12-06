@@ -27,7 +27,7 @@
    "line": 24,
    "query": "fb91d5c3793f78c2",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "VALUES"
   },
   {
    "line": 37,
@@ -248,13 +248,13 @@
    "line": 989,
    "query": "bc751c256c97f453",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "WITH RECURSIVE"
   },
   {
    "line": 1002,
    "query": "d97e7aa92883b6e7",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "WITH RECURSIVE"
   },
   {
    "line": 1015,

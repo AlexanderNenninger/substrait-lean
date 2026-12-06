@@ -35,6 +35,7 @@ from sverify._checker import (  # noqa: F401  (re-exported: `sverify.engine.chec
     PROTOCOL,
     CheckerVersionError,
     _checker_file,
+    _options,
     _run_checker,
     checker_path,
     checker_refusal,
@@ -605,12 +606,11 @@ def checker_table(flag: str) -> Any:
         return None
 
 
-@functools.cache
 def options_table() -> dict:
     """The checker's choices tables (`--options`): the options, each profile's
-    choices rows, the groups and the profiles."""
-    found = checker_table("--options")
-    return found if isinstance(found, dict) else {}
+    choices rows, the groups and the profiles. Read once per process
+    (`sverify._checker._options`, which the writers read too)."""
+    return _options()
 
 
 @functools.cache

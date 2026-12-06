@@ -249,11 +249,11 @@ def test_first_and_last_skip_nulls_through_the_plan():
     got = rows_of(polars_engine.run(plan, {"t": con._arrow["t"]}))
     assert sorted(got) == sorted(lean)
     assert dict((r[0], r[1:]) for r in got)[2] == (None, None)
-    # Each measure and its helper without NULLs: 2 + 2.
-    assert _measure_counts(json.loads(engine_plan(plan, "polars"))) == [4]
-    # DuckDB's table keeps the NULL too, so its plan carries the shim as well;
-    # DuckDB's writer reads that plan once #2902 lands.
-    assert _measure_counts(json.loads(engine_plan(plan, "duckdb"))) == [4]
+    # Each measure's block is its helper without NULLs alone: the guard never
+    # reads the native measure, so the plan doesn't compute it (ruling 365).
+    assert _measure_counts(json.loads(engine_plan(plan, "polars"))) == [2]
+    # DuckDB's table keeps the NULL too, so its plan carries the shim as well.
+    assert _measure_counts(json.loads(engine_plan(plan, "duckdb"))) == [2]
 
 
 def test_a_window_sum_over_an_empty_frame_is_null_and_proved():
@@ -344,9 +344,81 @@ def test_float_sum_and_avg_match_lean(measure):
             or math.isclose(want, got, abs_tol=1e-6)
             or (math.isnan(want) and math.isnan(got))
         ), (lean, polars)
-    # One zero: Polars keeps -0.0 for a group of one (polars-zero-sign-streaming).
+    # A zero sum is the reference's +0.0, where Polars keeps -0.0 for a group of
+    # one (polars-sum-negative-zero, `shims.reference_zero`).
     zeros = [m for g, m in polars if g in (3, 4)]
     assert all(math.copysign(1.0, z) == 1.0 for z in zeros)
+
+
+#: #3029's window case and grouped sums of zeros, run by `polars_engine` in a
+#: process with four threads (where #3029's fold gave -0.0) and small morsels.
+#: It prints each zero result's sign.
+_REFERENCE_ZERO = """
+import math, sys
+sys.path.insert(0, TESTS)
+import test_polars_windows as W
+from sverify.engine import connect, substrait_json, written_plan
+from sverify_polars import engine as polars_engine
+import ibis
+signs = []
+rows = [(None, None, None, None)] * 5 + [(None, None, 0, -0.0)]
+for agg, name in (("fsum", "sum"), ("avg", "avg")):
+    fn = {"fn": "agg", "name": name, "agg": agg, "col": 3,
+          "frame": (False, ("preceding", 0), ("unbounded", 0))}
+    signs.append(W.run(["int", "int", "int", "float"], rows, [0, 2], [], fn)[5])
+# 300 rows: groups of two -0.0 and groups of one, between groups of 1.0.
+rows = [(k, -0.0) for k in range(0, 150, 3) for _ in range(2)]
+rows += [(k, -0.0) for k in range(1, 150, 3)] + [(k, 1.0) for k in range(2, 150, 3)]
+rows = (rows * 2)[:300]
+con = connect()
+con.create("r", ibis.schema({"g": "int64", "x": "float64"}), rows)
+for sql in ("SELECT g, SUM(x) AS s, AVG(x) AS m FROM r GROUP BY g",
+            "SELECT SUM(x) AS s, AVG(x) AS m FROM r WHERE x = 0.0"):
+    out = polars_engine.run(written_plan(substrait_json(con, sql, "portable")),
+                            {"r": con._arrow["r"]})
+    signs += [v for c in ("s", "m") for v in out[c].to_pylist() if v == 0.0]
+print(len(signs), sum(math.copysign(1.0, v) < 0 for v in signs))
+"""
+
+
+def test_a_double_sum_or_avg_of_zeros_is_positive_zero_on_four_threads():
+    """Ruling 367 (#3029): every Polars double `SUM` and `AVG` whose sum is a
+    zero gives the reference's `+0.0` (D25, ruling 285): the window's folds,
+    and the grouped and ungrouped aggregates, on the streaming engine with
+    four threads, the thread count at which #3029's block fold gave `-0.0`.
+    Polars reads `POLARS_MAX_THREADS` at import, so it runs in a process of its
+    own."""
+    from pathlib import Path
+
+    code = _REFERENCE_ZERO.replace("TESTS", repr(str(Path(__file__).resolve().parent)))
+    zeros, negative = map(int, _small_streaming(code, POLARS_MAX_THREADS="4").split())
+    assert zeros > 100 and negative == 0
+
+
+def test_reference_zero_keeps_a_mean_of_no_values_null():
+    """`shims.reference_zero` on its own, without the plan's shim: an `AVG` of
+    no values (an all-NULL group, an empty input) is NULL, though Polars's sum
+    of them is 0; a zero sum gives `+0.0`; a nonzero mean is Polars's."""
+    lf = pl.LazyFrame({"g": [1, 1, 2, 3, 3], "x": [None, None, -0.0, 1.0, -1.0]},
+                      schema={"g": pl.Int64, "x": pl.Float64})  # fmt: skip
+    x = pl.col("x")
+    m = shims.reference_zero(x.sum(), x.mean())
+    out = lf.group_by("g", maintain_order=True).agg(m=m).collect(engine="streaming")
+    assert out["m"].to_list()[0] is None
+    assert [math.copysign(1.0, v) for v in out["m"].to_list()[1:]] == [1.0, 1.0]
+    empty = lf.filter(pl.col("g") > 9).select(m=m).collect(engine="streaming")
+    assert empty["m"].to_list() == [None]
+
+
+@pytest.mark.parametrize(
+    "sql",
+    ["SELECT g, AVG(x) AS m FROM r GROUP BY g", "SELECT AVG(x) AS m FROM r WHERE g > 9"],
+)
+def test_an_avg_of_no_values_is_null(sql):
+    """An all-NULL group and an empty input: `AVG` is NULL, as in Lean."""
+    lean, polars = lean_and_polars(FLOATS, [(1, None), (1, None), (2, -0.0)], sql, doubles=True)
+    assert polars == lean
+    assert polars[0][-1] is None
 
 
 def test_float_sum_of_nothing_is_null():
@@ -499,6 +571,24 @@ def test_avg_of_integers_in_the_declared_type_matches_lean():
     assert dict(polars)[5] == MIN + 1
 
 
+# --- Variances: one NaN or infinity ----------------------------------------------
+
+
+@pytest.mark.parametrize("mode", ["streaming", "in-memory"])
+@pytest.mark.parametrize("grouped", [True, False], ids=["grouped", "ungrouped"])
+@pytest.mark.parametrize("x", [math.nan, math.inf, -math.inf], ids=["nan", "inf", "-inf"])
+def test_polars_variance_of_one_nonfinite_value_is_nan(x, grouped, mode):
+    """polars-var-pop-one-nan-2: `var(ddof=0)` and `std(ddof=0)` of one NaN or
+    infinity are NaN, the reference's `varOf`, on both engines, grouped and
+    ungrouped, the one-row streaming `group_by` of PL-14 included. Polars
+    2.1.0 gave 0.0 there, which the guard `nan_through` covered until 2.2."""
+    lf = pl.LazyFrame({"g": [1], "x": [x]}, schema={"g": pl.Int64, "x": pl.Float64})
+    aggs = [pl.col("x").var(ddof=0).alias("v"), pl.col("x").std(ddof=0).alias("s")]
+    q = lf.group_by("g").agg(aggs) if grouped else lf.select(aggs)
+    out = q.collect(engine=mode)
+    assert math.isnan(out["v"][0]) and math.isnan(out["s"][0]), out
+
+
 # --- Strings: positions in characters, from 1 -----------------------------------
 
 STRINGS = ibis.schema({"g": "int64", "s": "string", "t": "string"})
@@ -508,16 +598,18 @@ TEXTS = [(0, "héllo", "l"), (1, "日本語本", "本"), (2, "", ""), (3, "", "a
          (5, "abcabc", "bc"), (6, "abc", "z"), (7, None, "a"), (8, "a", None)]  # fmt: skip
 
 
-def test_polars_finds_bytes_from_zero_and_the_template_characters_from_one():
-    """`str.find` counts bytes from 0 (polars-strpos); the generated table's
-    template (`Polars.strposTemplate`, ruling 286) counts characters from 1,
-    from the split, and never calls `str.find`."""
+def test_polars_finds_characters_from_zero_and_the_template_from_one():
+    """`str.find` counts characters from 0, NULL where `t` is absent
+    (polars-strpos-2); the generated table's template (`Polars.strposTemplate`,
+    ruling 286) counts characters from 1, from the split, and never calls
+    `str.find`."""
     df = pl.DataFrame({"s": [s for _, s, _ in TEXTS], "t": [t for _, _, t in TEXTS]})
     s, t = pl.col("s"), pl.col("t")
     want = [
         (None,) if a is None or b is None else (a.find(b) + 1,) for _, a, b in TEXTS
     ]  # `Text.strpos`, as Python's `find`
-    assert native(df, s.str.find(t, literal=True)) != want
+    found = [(None if p is None or p == 0 else p - 1,) for (p,) in want]
+    assert native(df, s.str.find(t, literal=True)) == found
     out = lowering.render("Substrait.BinFn.strpos", [s, t])
     assert out is not None and "find" not in str(out)
     assert native(df, out) == want

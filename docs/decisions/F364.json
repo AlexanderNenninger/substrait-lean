@@ -1,0 +1,16 @@
+{
+  "id": "F364",
+  "date": "2026-12-05",
+  "decided_by": "fable",
+  "scope": "architecture",
+  "status": "in-force",
+  "summary": "`absorbersA` may conjoin the table-free check `Rel.anyValueFree`, sound and stricter than H3′, on the condition that the census counts the plans it keeps out that the table-dependent check would admit.",
+  "issues": [
+    2987
+  ],
+  "amends": [
+    "F361",
+    "F363"
+  ],
+  "source": "fable-ruling-361-nolist-general-form.md"
+}

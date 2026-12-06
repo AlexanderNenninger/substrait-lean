@@ -1,7 +1,7 @@
 {
   "id": "polars-reverse",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "`str.reverse` reverses grapheme clusters",
   "verdict": "graphemes, where the reference reverses code points",
   "area": "strings",

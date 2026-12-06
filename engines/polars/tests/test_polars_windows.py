@@ -377,11 +377,10 @@ def test_a_moving_sum_of_doubles_sums_each_frames_own_values():
 @pytest.mark.parametrize("agg", ["fsum", "avg"])
 def test_a_frame_of_only_negative_zero_sums_to_a_zero(agg, monkeypatch):
     """A frame whose only value is `-0.0` sums to the reference's correctly
-    rounded exact zero, `0.0` (ruling 285, #2587), or another member of its
-    class (D47 rule 1, as amended). Polars gives such a frame's sum as `-0.0`
-    on some builds and paths (the Wheels run's falsifying example: a partition
-    on two columns, a frame from the current row to the end), so the fold is
-    made to give `-0.0` here."""
+    rounded exact zero, `+0.0` (ruling 285, #2587, ruling 367). Polars's fold
+    gives `-0.0` on some threads and paths (#3029: a partition on two columns,
+    a frame from the current row to the end, four threads), so the fold is
+    made to give `-0.0` here, and `shims.reference_zero` must give `+0.0`."""
     from sverify_polars import engine
 
     fold = engine.Windows.fold
@@ -401,7 +400,7 @@ def test_a_frame_of_only_negative_zero_sums_to_a_zero(agg, monkeypatch):
     fn = {"fn": "agg", "name": "sum" if agg == "fsum" else "avg", "agg": agg, "col": 3,
           "frame": (False, ("preceding", 0), ("unbounded", 0))}  # fmt: skip
     out = run(["int", "int", "int", "float"], rows, [0, 2], [], fn)
-    assert out[6] == 0.0, out
+    assert out[6] == 0.0 and math.copysign(1.0, out[6]) == 1.0, out
 
 
 @pytest.mark.parametrize("width", [1, 2, 3, 7, 8, 9, 40])
@@ -413,6 +412,47 @@ def test_block_sums_cover_frames_of_every_width(width):
         fn = {"fn": "agg", "name": "sum" if agg == "fsum" else "max", "agg": agg, "col": 3,
               "frame": (False, ("preceding", before), ("following", after))}  # fmt: skip
         check(["int", "int", "int", "float"], rows, [0], [(1, False, False)], fn)
+
+
+MIN_FRAMES = {
+    "the whole partition": (False, ("unbounded", 0), ("unbounded", 0)),
+    "the row and the one before": (False, ("preceding", 1), ("preceding", 0)),
+    "the row and the one after": (False, ("preceding", 0), ("following", 1)),
+}  # fmt: skip
+NAN, INF = math.nan, math.inf
+
+
+@pytest.mark.parametrize("frame", MIN_FRAMES)
+@pytest.mark.parametrize(
+    "values",
+    [
+        [NAN, NAN, NAN],
+        [NAN, 1.0, NAN, -2.0, NAN],
+        [None, None, None],
+        [None, NAN, None, NAN],
+        [0.0, -0.0, -0.0, 0.0],
+        [INF, -INF, NAN, 1.0],
+        [INF, INF, NAN],
+        [-INF, NAN, -INF],
+        [1.0, None, 2.0, NAN, None],
+    ],
+    ids=lambda v: "[" + ", ".join("NULL" if x is None else str(x) for x in v) + "]",
+)
+def test_a_window_min_of_doubles_is_the_references(values, frame):
+    """`MIN` over a frame, with NaN the greatest double: NaN only where every
+    value of the frame is, NULL where it holds none, either zero of two, and
+    the infinities as themselves (`shims.min_ignore_nan`, P9, #2824)."""
+    rows = [(None, i, None, v) for i, v in enumerate(values)]
+    fn = {"fn": "agg", "name": "min", "agg": "fmin", "col": 3, "frame": MIN_FRAMES[frame]}
+    check(["int", "int", "int", "float"], rows, [], [(1, False, False)], fn)
+
+
+def test_a_window_min_of_a_frame_of_nan_is_nan_and_of_nulls_is_null():
+    rows = [(None, i, None, v) for i, v in enumerate([NAN, None, 1.0])]
+    fn = {"fn": "agg", "name": "min", "agg": "fmin", "col": 3,
+          "frame": (False, ("preceding", 0), ("preceding", 0))}  # fmt: skip
+    got = run(["int", "int", "int", "float"], rows, [], [(1, False, False)], fn)
+    assert math.isnan(got[0]) and got[1:] == [None, 1.0], got
 
 
 def test_an_integer_window_sum_that_leaves_64_bits_raises():

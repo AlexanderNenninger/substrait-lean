@@ -1,18 +1,18 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/test_group_by.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/test_group_by.py",
   "license": "MIT",
   "module": "operations__test_group_by",
   "summary": {
-    "agree": 66,
+    "agree": 105,
     "disagree": 0,
     "unattributed": 2,
-    "refused": 12,
-    "unproved": 7,
-    "skipped": 508
+    "refused": 29,
+    "unproved": 12,
+    "skipped": 542
   },
   "results": {
-    "test_absence_off_null_prop_8224": {
+    "test_absence_of_null_prop_8224": {
       "outcome": "skipped",
       "reason": "translator: TypeError: unsupported operand type(s) for -: … and …"
     },
@@ -339,7 +339,7 @@
     },
     "test_group_by_apply_first_input_is_literal": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/AlexanderNenninger/",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 2
     },
     "test_group_by_arg_max_arg_min_binary_27171": {
@@ -376,21 +376,21 @@
     },
     "test_group_by_args": {
       "outcome": "skipped",
-      "reason": "translator: SignatureValidationError: Aggregate(<ibis.expr.operations.relations.DatabaseTable object at 0x784470075130>, {…: <ibis.expr.operations.relations.Fie"
+      "reason": "translator: SignatureValidationError: Aggregate(<ibis.expr.operations.relations.DatabaseTable object at 0x7b8b003672f0>, {…: <ibis.expr.operations.relations.Fie"
     },
     "test_group_by_arrays_22574[False]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/Alexan",
+      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 2
     },
     "test_group_by_arrays_22574[True]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, https://github.com/Alexan",
+      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, ",
       "collects": 2
     },
     "test_group_by_binary_agg_with_literal": {
       "outcome": "refused",
-      "construct": "run: add of Int8 and Int8; run it with engine=… (see #2540, https://github.com/AlexanderNenninger/substrait-lean/issues/N)",
+      "construct": "run: add of Int8 and Int8; run it with engine=… (see #2540, ",
       "collects": 5
     },
     "test_group_by_bool_agg_any_all_single_chunk_28684[0.0-False-all]": {
@@ -484,6 +484,122 @@
     "test_group_by_drop_nans": {
       "outcome": "skipped",
       "reason": "a Hypothesis test: its inputs change each run"
+    },
+    "test_group_by_drop_nans_keeps_nan_payload_nulls_30823[False-Float16-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
+    },
+    "test_group_by_drop_nans_keeps_nan_payload_nulls_30823[False-Float16-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
+    },
+    "test_group_by_drop_nans_keeps_nan_payload_nulls_30823[False-Float32-in-memory]": {
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: add of FLOAT (fp32) values is not modelled; cast them to DOUBLE first. Lean's model does not cove",
+      "collects": 4
+    },
+    "test_group_by_drop_nans_keeps_nan_payload_nulls_30823[False-Float32-streaming]": {
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: add of FLOAT (fp32) values is not modelled; cast them to DOUBLE first. Lean's model does not cove",
+      "collects": 4
+    },
+    "test_group_by_drop_nans_keeps_nan_payload_nulls_30823[False-Float64-in-memory]": {
+      "outcome": "unproved",
+      "reason": "data: N row(s) of polars_input_0 violate (_.x <= N.7976931348623157e+N): refused before the run",
+      "collects": 4
+    },
+    "test_group_by_drop_nans_keeps_nan_payload_nulls_30823[False-Float64-streaming]": {
+      "outcome": "unproved",
+      "reason": "data: N row(s) of polars_input_0 violate (_.x <= N.7976931348623157e+N): refused before the run",
+      "collects": 4
+    },
+    "test_group_by_drop_nans_keeps_nan_payload_nulls_30823[True-Float16-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
+    },
+    "test_group_by_drop_nans_keeps_nan_payload_nulls_30823[True-Float16-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
+    },
+    "test_group_by_drop_nans_keeps_nan_payload_nulls_30823[True-Float32-in-memory]": {
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: add of FLOAT (fp32) values is not modelled; cast them to DOUBLE first. Lean's model does not cove",
+      "collects": 4
+    },
+    "test_group_by_drop_nans_keeps_nan_payload_nulls_30823[True-Float32-streaming]": {
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: add of FLOAT (fp32) values is not modelled; cast them to DOUBLE first. Lean's model does not cove",
+      "collects": 4
+    },
+    "test_group_by_drop_nans_keeps_nan_payload_nulls_30823[True-Float64-in-memory]": {
+      "outcome": "unproved",
+      "reason": "data: N row(s) of polars_input_0 violate (_.x <= N.7976931348623157e+N): refused before the run",
+      "collects": 4
+    },
+    "test_group_by_drop_nans_keeps_nan_payload_nulls_30823[True-Float64-streaming]": {
+      "outcome": "unproved",
+      "reason": "data: N row(s) of polars_input_0 violate (_.x <= N.7976931348623157e+N): refused before the run",
+      "collects": 4
+    },
+    "test_group_by_drop_nans_reduction_30823[cols0-False-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 2
+    },
+    "test_group_by_drop_nans_reduction_30823[cols0-False-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 2
+    },
+    "test_group_by_drop_nans_reduction_30823[cols0-True-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 2
+    },
+    "test_group_by_drop_nans_reduction_30823[cols0-True-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 2
+    },
+    "test_group_by_drop_nans_reduction_30823[cols1-False-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_group_by_drop_nans_reduction_30823[cols1-False-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_group_by_drop_nans_reduction_30823[cols1-True-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_group_by_drop_nans_reduction_30823[cols1-True-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_group_by_drop_nans_reduction_30823[cols2-False-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_group_by_drop_nans_reduction_30823[cols2-False-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_group_by_drop_nans_reduction_30823[cols2-True-in-memory]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
+    },
+    "test_group_by_drop_nans_reduction_30823[cols2-True-streaming]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
     },
     "test_group_by_drop_nulls": {
       "outcome": "skipped",
@@ -1647,7 +1763,8 @@
       "reason": "translator: Agg First"
     },
     "test_group_by_list_column": {
-      "outcome": "agree",
+      "outcome": "refused",
+      "construct": "run: sort keys with lists are not supported on Polars (#3004); run it with engine=… (see #2540, ",
       "collects": 2
     },
     "test_group_by_list_scalar_11749": {
@@ -1657,6 +1774,170 @@
     "test_group_by_lit_series": {
       "outcome": "skipped",
       "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+    },
+    "test_group_by_literal_agg_empty_groups_categorical_30326": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: {…: …"
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep0-False-<lambda>0]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep0-False-<lambda>1]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep0-False-bitwise_and]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep0-False-bitwise_or]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep0-False-first]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep0-False-last]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep0-False-max]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep0-False-mean]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep0-False-median]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep0-False-min]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep1-False-<lambda>0]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep1-False-<lambda>1]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep1-False-bitwise_and]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep1-False-bitwise_or]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep1-False-first]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep1-False-last]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep1-False-max]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep1-False-mean]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep1-False-median]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep1-False-min]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep2-True-<lambda>0]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep2-True-<lambda>1]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep2-True-bitwise_and]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep2-True-bitwise_or]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep2-True-first]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep2-True-last]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep2-True-max]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep2-True-mean]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep2-True-median]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep2-True-min]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep3-True-<lambda>0]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep3-True-<lambda>1]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep3-True-bitwise_and]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep3-True-bitwise_or]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep3-True-first]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep3-True-last]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep3-True-max]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep3-True-mean]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep3-True-median]": {
+      "outcome": "agree",
+      "collects": 3
+    },
+    "test_group_by_literal_agg_empty_groups_sorted_flag_30326[keep3-True-min]": {
+      "outcome": "agree",
+      "collects": 3
     },
     "test_group_by_map_groups_slice_pushdown_20002": {
       "outcome": "skipped",
@@ -1687,31 +1968,31 @@
     },
     "test_group_by_mean_by_dtype[input10-expected10-Date-output_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_group_by_mean_by_dtype[input11-expected11-input_dtype11-output_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_group_by_mean_by_dtype[input12-expected12-input_dtype12-output_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_group_by_mean_by_dtype[input13-expected13-input_dtype13-output_dtype13]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_group_by_mean_by_dtype[input14-expected14-input_dtype14-output_dtype14]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_group_by_mean_by_dtype[input15-expected15-input_dtype15-output_dtype15]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_group_by_mean_by_dtype[input16-expected16-input_dtype16-output_dtype16]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_group_by_mean_by_dtype[input2-expected2-UInt16-Float64]": {
       "outcome": "skipped",
@@ -1755,31 +2036,31 @@
     },
     "test_group_by_median_by_dtype[input10-expected10-Date-output_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_group_by_median_by_dtype[input11-expected11-input_dtype11-output_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_group_by_median_by_dtype[input12-expected12-input_dtype12-output_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_group_by_median_by_dtype[input13-expected13-input_dtype13-output_dtype13]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_group_by_median_by_dtype[input14-expected14-input_dtype14-output_dtype14]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_group_by_median_by_dtype[input15-expected15-input_dtype15-output_dtype15]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_group_by_median_by_dtype[input16-expected16-input_dtype16-output_dtype16]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_group_by_median_by_dtype[input2-expected2-UInt16-Float64]": {
       "outcome": "skipped",
@@ -1839,9 +2120,102 @@
       "outcome": "agree",
       "collects": 1
     },
+    "test_group_by_per_group_scalar_float_division": {
+      "outcome": "unproved",
+      "reason": "x / max(x)",
+      "collects": 4
+    },
+    "test_group_by_per_group_scalar_of_wrong_length[<lambda>0]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_group_by_per_group_scalar_of_wrong_length[<lambda>1]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_group_by_per_group_scalar_of_wrong_length[<lambda>2]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_group_by_per_group_scalar_of_wrong_length[<lambda>3]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_group_by_per_group_scalar_partial_and_aggregated_inputs[in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_group_by_per_group_scalar_partial_and_aggregated_inputs[streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Slice"
+    },
+    "test_group_by_per_group_scalar_set_like_inputs": {
+      "outcome": "skipped",
+      "reason": "translator: Function IsIn"
+    },
+    "test_group_by_per_group_scalar_small_and_large_groups[False-3-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Clip"
+    },
+    "test_group_by_per_group_scalar_small_and_large_groups[False-3-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Clip"
+    },
+    "test_group_by_per_group_scalar_small_and_large_groups[False-300-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_group_by_per_group_scalar_small_and_large_groups[False-300-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_group_by_per_group_scalar_small_and_large_groups[True-3-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Clip"
+    },
+    "test_group_by_per_group_scalar_small_and_large_groups[True-3-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Clip"
+    },
+    "test_group_by_per_group_scalar_small_and_large_groups[True-300-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_group_by_per_group_scalar_small_and_large_groups[True-300-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: more than N rows"
+    },
+    "test_group_by_per_row_with_per_group_scalar[False-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: an aggregate outside group_by"
+    },
+    "test_group_by_per_row_with_per_group_scalar[False-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: an aggregate outside group_by"
+    },
+    "test_group_by_per_row_with_per_group_scalar[True-in-memory]": {
+      "outcome": "skipped",
+      "reason": "translator: Function SetSortedFlag"
+    },
+    "test_group_by_per_row_with_per_group_scalar[True-streaming]": {
+      "outcome": "skipped",
+      "reason": "translator: Function SetSortedFlag"
+    },
+    "test_group_by_per_row_with_per_group_scalar_decimal_overflow": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_group_by_per_row_with_per_group_scalar_dtypes": {
+      "outcome": "skipped",
+      "reason": "translator: Function Clip"
+    },
+    "test_group_by_per_row_with_per_group_scalar_ternary_and_multiple_inputs": {
+      "outcome": "skipped",
+      "reason": "translator: Function MaxHorizontal"
+    },
     "test_group_by_quantile_date": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_group_by_quantile_datetime[Asia/Tokyo-ms]": {
       "outcome": "skipped",
@@ -1857,31 +2231,35 @@
     },
     "test_group_by_quantile_datetime[None-ms]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_group_by_quantile_datetime[None-ns]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_group_by_quantile_datetime[None-us]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_group_by_quantile_duration[ms]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_group_by_quantile_duration[ns]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_group_by_quantile_duration[us]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_group_by_quantile_time": {
       "outcome": "skipped",
       "reason": "translator: IR"
+    },
+    "test_group_by_reduce_value_per_group": {
+      "outcome": "skipped",
+      "reason": "translator: Agg First"
     },
     "test_group_by_repeat_literal_on_empty[in-memory]": {
       "outcome": "skipped",
@@ -1925,7 +2303,7 @@
     },
     "test_group_by_shorthands[all-expected0]": {
       "outcome": "skipped",
-      "reason": "translator: SignatureValidationError: Aggregate(<ibis.expr.operations.relations.DatabaseTable object at 0x7844700fdd30>, {…: <ibis.expr.operations.relations.Fie"
+      "reason": "translator: SignatureValidationError: Aggregate(<ibis.expr.operations.relations.DatabaseTable object at 0x7b8b35536ab0>, {…: <ibis.expr.operations.relations.Fie"
     },
     "test_group_by_shorthands[first-expected2]": {
       "outcome": "skipped",
@@ -2009,7 +2387,7 @@
     },
     "test_group_by_when_then_with_binary_and_agg_in_pred_6202": {
       "outcome": "skipped",
-      "reason": "translator: SignatureValidationError: Aggregate(<ibis.expr.operations.relations.DatabaseTable object at 0x7864dd4c02f0>, {…: <ibis.expr.operations.relations.Fie"
+      "reason": "translator: SignatureValidationError: Aggregate(<ibis.expr.operations.relations.DatabaseTable object at 0x7b8b3417a930>, {…: <ibis.expr.operations.relations.Fie"
     },
     "test_group_by_when_then_with_mutated_idxs": {
       "outcome": "skipped",
@@ -2025,7 +2403,7 @@
     },
     "test_group_by_with_null": {
       "outcome": "skipped",
-      "reason": "translator: SignatureValidationError: Aggregate(<ibis.expr.operations.relations.DatabaseTable object at 0x7864b005b4d0>, {…: <ibis.expr.operations.relations.Fie"
+      "reason": "translator: SignatureValidationError: Aggregate(<ibis.expr.operations.relations.DatabaseTable object at 0x735da87d9bb0>, {…: <ibis.expr.operations.relations.Fie"
     },
     "test_grouped_agg_parametric[all]": {
       "outcome": "skipped",
@@ -2187,6 +2565,30 @@
       "outcome": "skipped",
       "reason": "raises"
     },
+    "test_moment_agg_unsupported_dtype_raises_27309[quantile-Binary]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_moment_agg_unsupported_dtype_raises_27309[quantile-Categorical]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_moment_agg_unsupported_dtype_raises_27309[quantile-String]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_moment_agg_unsupported_dtype_raises_27309[quantile-dtype15]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_moment_agg_unsupported_dtype_raises_27309[quantile-dtype16]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_moment_agg_unsupported_dtype_raises_27309[quantile-dtype17]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
     "test_moment_agg_unsupported_dtype_raises_27309[std-Binary]": {
       "outcome": "skipped",
       "reason": "raises"
@@ -2207,23 +2609,23 @@
       "outcome": "skipped",
       "reason": "raises"
     },
-    "test_moment_agg_unsupported_dtype_raises_27309[std-dtype15]": {
+    "test_moment_agg_unsupported_dtype_raises_27309[std-dtype21]": {
       "outcome": "skipped",
       "reason": "raises"
     },
-    "test_moment_agg_unsupported_dtype_raises_27309[std-dtype16]": {
+    "test_moment_agg_unsupported_dtype_raises_27309[std-dtype22]": {
       "outcome": "skipped",
       "reason": "raises"
     },
-    "test_moment_agg_unsupported_dtype_raises_27309[std-dtype17]": {
+    "test_moment_agg_unsupported_dtype_raises_27309[std-dtype23]": {
       "outcome": "skipped",
       "reason": "raises"
     },
-    "test_moment_agg_unsupported_dtype_raises_27309[std-dtype25]": {
+    "test_moment_agg_unsupported_dtype_raises_27309[std-dtype31]": {
       "outcome": "skipped",
       "reason": "raises"
     },
-    "test_moment_agg_unsupported_dtype_raises_27309[std-dtype26]": {
+    "test_moment_agg_unsupported_dtype_raises_27309[std-dtype32]": {
       "outcome": "skipped",
       "reason": "raises"
     },
@@ -2247,15 +2649,11 @@
       "outcome": "skipped",
       "reason": "raises"
     },
-    "test_moment_agg_unsupported_dtype_raises_27309[var-dtype21]": {
+    "test_moment_agg_unsupported_dtype_raises_27309[var-dtype27]": {
       "outcome": "skipped",
       "reason": "raises"
     },
-    "test_moment_agg_unsupported_dtype_raises_27309[var-dtype22]": {
-      "outcome": "skipped",
-      "reason": "raises"
-    },
-    "test_moment_agg_unsupported_dtype_raises_27309[var-dtype23]": {
+    "test_moment_agg_unsupported_dtype_raises_27309[var-dtype28]": {
       "outcome": "skipped",
       "reason": "raises"
     },
@@ -2263,7 +2661,11 @@
       "outcome": "skipped",
       "reason": "raises"
     },
-    "test_moment_agg_unsupported_dtype_raises_27309[var-dtype30]": {
+    "test_moment_agg_unsupported_dtype_raises_27309[var-dtype35]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_moment_agg_unsupported_dtype_raises_27309[var-dtype36]": {
       "outcome": "skipped",
       "reason": "raises"
     },

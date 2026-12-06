@@ -93,6 +93,10 @@ def Profile.spark.table : ProfileTable where
     (some "str.concat", "null_handling", .oneOf ["ACCEPT_NULLS"])] ++
     uncharacterized prototypeSlice
 
+/-- The note of Spark's `writer_sort` rows (#2824, ruling 358). -/
+def ObsRow.writerSortNote : String :=
+  "An ordered `first`, `last` or `array_agg` takes the ends or the values of the group's rows sorted by `array_sort` with the writer's comparator (`_sorted`, spark-sorted-pick-rendering): the verdict rests on that sort, which no proof covers (#2824). Keys that hold a list are refused (#3004). Without an order, Spark's own `first` and `collect_list` run; they carry the label too, the table having no row per ordering."
+
 def Profile.spark.obs : ObsTable := [
   -- `||` propagates NULL (spark-concat), the reference's ACCEPT_NULLS (ruling 282).
   (some "str.concat", "null_handling", (ObsRow.native ["spark-concat"]).proved "Lowering.spark_exact_except"),
@@ -194,15 +198,29 @@ def Profile.spark.obs : ObsTable := [
     rerun := some { rows := .tiesPermuted, elements := .multiset },
     rerunEvidence := .probed ["spark-sort-stability", "spark-exec-parallel"] }).tracking 2539),
   -- The checker writes the measure again with `AND NOT v IS NULL` in its filter
-  -- (`Rel.aggShims`, `AggShimKind.nulls`), but the SQL writer renders a measure's
-  -- filter as a NULL mask, which Spark's `first` keeps: the NULLs are skipped by the
-  -- writer's own `first(v, true)` or sorted non-NULL list, so the row is tracked until
-  -- the writer writes the filter as a `FILTER` (ruling 348, #2902).
+  -- (`Rel.aggShims`, `AggShimKind.nulls`), and the SQL path carries it: `first(v)
+  -- FILTER (WHERE …)`, or the end of `collect_list(…) FILTER (WHERE …)` sorted
+  -- (`Dialect.agg_filter`, ruling 347). Spark refuses `first` over a window, so the
+  -- grouped aggregate is the row's only context (ruling 351).
   (some "agg.first", "agg_nulls",
-    (ObsRow.shimmed "agg_nulls" ["spark-first-last", "spark-first-last-rendering"]).tracking 2902),
+    (ObsRow.shimmed "agg_nulls" ["spark-first-last", "spark-first-last-rendering"]).proved
+      "Rel.AllowedI.aggShims"),
   (none, "tie_pick", ({ ObsRow.native ["spark-first-last"] with
     rerun := some { rows := .tiesPermuted },
     rerunEvidence := .probed ["spark-first-last", "spark-exec-parallel"] }).tracking 2539),
+  -- With an order, `first`, `last` and `array_agg` take the ends or the values of the
+  -- group's rows sorted by `array_sort` with the writer's comparator (`_sorted`), which
+  -- no lowering entry covers: a named exception (ruling 358, #2824). The ties stay open.
+  (some "agg.first", "tie_pick", ({ ObsRow.shimmed "writer_sort"
+      ["spark-first-last", "spark-sorted-pick-rendering"] with
+    rerun := some { rows := .tiesPermuted },
+    rerunEvidence := .probed ["spark-first-last", "spark-exec-parallel"],
+    note := ObsRow.writerSortNote }).tracking 2539),
+  (some "agg.list", "tie_order", ({ ObsRow.shimmed "writer_sort"
+      ["spark-sort-stability", "spark-window-values", "spark-sorted-pick-rendering"] with
+    rerun := some { rows := .tiesPermuted, elements := .multiset },
+    rerunEvidence := .probed ["spark-sort-stability", "spark-exec-parallel"],
+    note := ObsRow.writerSortNote }).tracking 2539),
   -- Only starts from 1 reach Spark's `substring`, whose start 0 reads as 1
   -- (`Dialect.substring` of the writer).
   (none, "negative_start", (ObsRow.native ["spark-substring"]).proved "Rel.spark_sound"),
@@ -223,9 +241,7 @@ def Profile.spark.obs : ObsTable := [
     note := "Welford's update with Chan's merge meets StatProps on finite values (FloatBounds.StdModel.core_var_chan); a NaN among the values gives NaN, one NaN included (spark-var-pop-one-nan), so the written plan carries no NaN guard; an infinity raises first (#257)." }).proved
     "FloatBounds.StdModel.core_var_chan"),
   -- `lo + (hi - lo) · w`, as Polars's: NaN with a `-∞` lower neighbour, `+∞` where `hi - lo` overflows (spark-quantile).
-  (none, "quantile_interp", ({ ObsRow.shimmed "quantile_guard" ["spark-quantile"] with
-    note := ObsRow.quantGuardNote "Spark's" "spark-quantile" }).proved
-    "Shim.quant_diff_guard"),
+  (none, "quantile_interp", ObsRow.quantGuard "Spark's" "spark-quantile"),
   (none, "decimal_rescale", (ObsRow.native ["spark-decimal-arith"]).tracking 2544),
   -- A double to a decimal: the native cast rounds the shortest decimal text
   -- (spark-double-to-decimal), so the writer rounds the double product half away
@@ -261,7 +277,7 @@ def Profile.spark.shimCosts : List (String × ShimCost) :=
   [("int_sum_decimal", .expression), ("int_avg_decimal", .expression),
    ("null_order", .argument), ("sort on the keys", .sort), ("decimal_negate_sub", .expression),
    ("decimal_cast", .expression), ("quantile_guard", .sort), ("agg_nulls", .expression),
-   ("collect_nulls_empty", .expression)]
+   ("collect_nulls_empty", .expression), ("writer_sort", .sort)]
 
 theorem Profile.spark_leB : Profile.spark.table.leB Profile.core.table = true := by
   decide +kernel

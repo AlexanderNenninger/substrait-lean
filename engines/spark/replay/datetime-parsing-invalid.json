@@ -177,13 +177,13 @@
    "line": 420,
    "query": "b29bb67936c11f55",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "CAST"
   },
   {
    "line": 445,
    "query": "9213a446fdbd58c8",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "CAST"
   },
   {
    "line": 470,

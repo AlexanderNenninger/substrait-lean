@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/expr/test_exprs.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/expr/test_exprs.py",
   "license": "MIT",
   "module": "expr__test_exprs",
   "summary": {
@@ -9,7 +9,7 @@
     "unattributed": 0,
     "refused": 1,
     "unproved": 1,
-    "skipped": 131
+    "skipped": 192
   },
   "results": {
     "test_append_no_upcast_27345": {
@@ -31,6 +31,166 @@
     "test_dtype_col_selection": {
       "outcome": "skipped",
       "reason": "translator: Unsupported: column c: times in nanoseconds (time64[ns]) are not supported; cast them to microseconds (time64[us])"
+    },
+    "test_entropy_base_30688[False--6.754887502163468]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_base_30688[True-1.4591479170272448]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values0-0.0--1.3862943611198906-False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values0-0.0--1.3862943611198906-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values1-0.0-0.34657359027997264-False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values1-0.0-0.34657359027997264-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values10-nan-nan-False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values10-nan-nan-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values11-nan-nan-False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values11-nan-nan-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values12-nan-nan-False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values12-nan-nan-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values13-nan-nan-False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values13-nan-nan-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values14-nan-nan-False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values14-nan-nan-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values15-nan--inf-False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values15-nan--inf-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values16-nan--inf-False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values16-nan--inf-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values17-nan-nan-False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values17-nan-nan-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values2-nan-0.0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values2-nan-0.0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values3-nan-0.0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values3-nan-0.0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values4-nan-0.0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values4-nan-0.0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values5-nan-0.0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values5-nan-0.0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values6-nan-0.0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values6-nan-0.0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values7-0.6931471805599453-0.6931471805599453-False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values7-0.6931471805599453-0.6931471805599453-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values8-0.0-0.0-False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values8-0.0-0.0-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values9-0.6931471805599453-0.6931471805599453-False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_30688[values9-0.6931471805599453-0.6931471805599453-True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_group_by_30688[False]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_corner_cases_group_by_30688[True]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
     },
     "test_entropy_dtypes[False-Float16-Float16]": {
       "outcome": "skipped",
@@ -87,6 +247,30 @@
     "test_entropy_dtypes[True-dtype_in6-Float64]": {
       "outcome": "skipped",
       "reason": "translator: IR"
+    },
+    "test_entropy_empty_30688[Float32-False-0.0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_empty_30688[Float32-True-nan]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_empty_30688[Float64-False-0.0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_empty_30688[Float64-True-nan]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_empty_30688[Int64-False-0.0]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
+    },
+    "test_entropy_empty_30688[Int64-True-nan]": {
+      "outcome": "skipped",
+      "reason": "translator: Function Entropy"
     },
     "test_entropy_invalid_dtype[s0]": {
       "outcome": "skipped",
@@ -287,7 +471,7 @@
     },
     "test_lit_empty_tu": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_log[Float16-Float16-Float16]": {
       "outcome": "skipped",
@@ -573,6 +757,66 @@
     "test_validate_format_argument_raises_chrono_format_warning[%Y-%m-%d %H:%M:%S.%f-.%f]": {
       "outcome": "skipped",
       "reason": "fails, skips or is xfailed in Polars's own run"
+    },
+    "test_x_log_y[Float16]": {
+      "outcome": "skipped",
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
+    },
+    "test_x_log_y[Float32]": {
+      "outcome": "skipped",
+      "reason": "translator: Function XLogY"
+    },
+    "test_x_log_y[Float64]": {
+      "outcome": "skipped",
+      "reason": "translator: Function XLogY"
+    },
+    "test_x_log_y_broadcast": {
+      "outcome": "skipped",
+      "reason": "translator: Function XLogY"
+    },
+    "test_x_log_y_dtype[Boolean-UInt8-Float64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_x_log_y_dtype[Float16-Float32-Float32]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_x_log_y_dtype[Float32-Float64-Float64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_x_log_y_dtype[Float32-Int16-Float32]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_x_log_y_dtype[Float32-Int64-Float64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_x_log_y_dtype[Int16-Float32-Float32]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_x_log_y_dtype[Int32-Float16-Float64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_x_log_y_dtype[Int64-Int64-Float64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_x_log_y_dtype[UInt8-Float16-Float16]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_x_log_y_dtype[x_dtype2-Int64-Float64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_x_log_y_invalid_dtype": {
+      "outcome": "skipped",
+      "reason": "raises"
     }
   }
 }

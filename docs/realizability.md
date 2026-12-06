@@ -40,16 +40,16 @@ the tables only. The shim count per engine is D9's measure of few shims.
 | Engine | Version | Sound by | Under | Shims | native | observed | observed (tolerance) | precondition | refused | not characterized | Refused functions |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | DuckDB | 2.0.0 | `Engine.duckdb_sound` | `Engine.NoRaiseSide` | 12 | 29 | 1 | 4 | 6 | 0 | 16 | 0 |
-| Polars | 2.1.0 | `Engine.polars_sound` | `Engine.PolarsSide` | 16 | 22 | 1 | 6 | 10 | 1 | 18 | 5 |
-| Spark | 4.3.0 | `Engine.spark_sound` | `Engine.SparkSide` | 9 | 32 | 1 | 7 | 5 | 5 | 17 | 0 |
+| Polars | 2.2.0 | `Engine.polars_sound` | `Engine.PolarsSide` | 15 | 22 | 1 | 7 | 10 | 3 | 17 | 5 |
+| Spark | 4.3.0 | `Engine.spark_sound` | `Engine.SparkSide` | 10 | 32 | 1 | 7 | 5 | 5 | 17 | 0 |
 
 Rows per evidence level:
 
 | Engine | proof | fuzz | probe | engine_test | source | docs | missing |
 |---|---|---|---|---|---|---|---|
-| DuckDB | 29 | 1 | 23 | 0 | 0 | 0 | 16 |
-| Polars | 45 | 0 | 14 | 0 | 0 | 0 | 18 |
-| Spark | 41 | 8 | 10 | 0 | 0 | 0 | 17 |
+| DuckDB | 31 | 1 | 21 | 0 | 0 | 0 | 16 |
+| Polars | 44 | 1 | 16 | 0 | 0 | 0 | 17 |
+| Spark | 41 | 9 | 11 | 0 | 0 | 0 | 17 |
 
 ## Shims
 
@@ -73,7 +73,6 @@ Rows per evidence level:
 | Polars | `decimal_div_half_away` | expression | dec.div: `decimal_rescale` |
 | Polars | `round_half_away` | argument | fp.round: `rounding` |
 | Polars | `max_nan_greatest` | expression | agg.order: `nan_order` |
-| Polars | `nan_through` | expression | agg.var: `stat_algo` |
 | Polars | `avg_int_declared` | expression | `avg_int_result` |
 | Polars | `quantile_guard` | sort | `quantile_interp` |
 | Polars | `null_order` | argument | `null_order` |
@@ -88,6 +87,7 @@ Rows per evidence level:
 | Spark | `decimal_cast` | expression | cast.dec: `decimal_rescale` |
 | Spark | `int_avg_decimal` | expression | `avg_int_result` |
 | Spark | `quantile_guard` | sort | `quantile_interp` |
+| Spark | `writer_sort` | sort | agg.first: `tie_pick`, agg.list: `tie_order` |
 | Spark | `null_order` | argument | `null_order` |
 | Spark | `sort on the keys` | sort | `clustered` |
 | Spark | `collect_nulls_empty` | expression | agg.list: `empty_group_aggregates` |
@@ -161,17 +161,17 @@ Rows per evidence level:
 | every | `distribution` | choose | `SAMPLE` | `SAMPLE`, `POPULATION` | not characterized | missing |  |
 | every | `empty_group_aggregates` | choose | `NULL` | `NULL` | native | probe | tested: [duckdb-sum-double](../engines/duckdb/facts/duckdb-sum-double.json), [duckdb-avg-int](../engines/duckdb/facts/duckdb-avg-int.json) |
 | every | `agg_nulls` | choose | `SKIP` | none | not characterized | missing |  |
-| agg.first | `agg_nulls` | choose | `SKIP` | `KEEP` | shim `agg_nulls` (expression) | probe | tested: [duckdb-list-functions-nulls](../engines/duckdb/facts/duckdb-list-functions-nulls.json), `../engines/duckdb/tests/test_duckdb_first_nulls.py::test_first_and_last_skip_nulls` |
-| agg.list | `agg_nulls` | choose | `SKIP` | `KEEP` | shim `collect_nulls_empty` (expression) | probe | tested: [duckdb-list-functions-nulls](../engines/duckdb/facts/duckdb-list-functions-nulls.json) |
+| agg.first | `agg_nulls` | choose | `SKIP` | `KEEP` | shim `agg_nulls` (expression) | proof | proved `Rel.AllowedI.aggShims`; [duckdb-list-functions-nulls](../engines/duckdb/facts/duckdb-list-functions-nulls.json), `../engines/duckdb/tests/test_duckdb_first_nulls.py::test_first_and_last_skip_nulls`, `../engines/duckdb/tests/test_duckdb_window_first_nulls.py::test_first_and_last_skip_nulls` |
+| agg.list | `agg_nulls` | choose | `SKIP` | `KEEP` | shim `collect_nulls_empty` (expression) | proof | proved `Rel.AllowedI.aggShims`; [duckdb-list-functions-nulls](../engines/duckdb/facts/duckdb-list-functions-nulls.json), `../engines/duckdb/tests/test_duckdb_first_nulls.py::test_filtered_measures_and_lists_skip_nulls` |
 | every | `float_overflow` | raise | `ERROR` | `INFINITY` | precondition: no finite double operation overflows to ±∞: proved from the bounds, or checked on the data (#575) | fuzz | tested: [duckdb-R15-double-arith](../engines/duckdb/facts/duckdb-R15-double-arith.json) |
 | agg.var | `float_overflow` | raise | `ERROR` | `INFINITY` | precondition: no finite double operation overflows to ±∞: proved from the bounds, or checked on the data (#575) | probe | tested: [duckdb-double-overflow](../engines/duckdb/facts/duckdb-double-overflow.json) |
 | agg.stat | `float_overflow` | raise | `ERROR` | `INFINITY` | precondition: no finite double operation overflows to ±∞: proved from the bounds, or checked on the data (#575) | probe | tested: [duckdb-double-overflow](../engines/duckdb/facts/duckdb-double-overflow.json) |
 | every | `null_join_keys` | choose | `NO_MATCH` | `NO_MATCH` | native | probe | tested: [duckdb-null-keys](../engines/duckdb/facts/duckdb-null-keys.json) |
 | every | `string_positions` | choose | `ONE_BASED_CHARS` | `ONE_BASED_CHARS` | native | proof | proved `Lowering.duckdb_exact`; [duckdb-string-match-case](../engines/duckdb/facts/duckdb-string-match-case.json), [duckdb-R13](../engines/duckdb/facts/duckdb-R13.json) |
 
-## Polars 2.1.0
+## Polars 2.2.0
 
-16 shims (2 argument, 12 expression, 2 sort). Its run is proved sound by `Engine.polars_sound`, under `Engine.PolarsSide`.
+15 shims (2 argument, 11 expression, 2 sort). Its run is proved sound by `Engine.polars_sound`, under `Engine.PolarsSide`.
 
 | Group | Option | Reference's tool | Reference | Polars | Case | Level | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -223,14 +223,15 @@ Rows per evidence level:
 | every | `date_range` | raise | `ERROR` | `ERROR`, `COMPUTE` | not characterized | missing |  |
 | every | `time_interval_months` | raise | none | `DROP_MONTHS`, `ERROR` | not characterized | missing |  |
 | every | `list_null_order` | choose | `NULL` | `NULL`, `GREATEST`, `LEAST` | not characterized | missing |  |
-| agg.order | `list_null_order` | choose | `GREATEST` | `NULL`, `GREATEST`, `LEAST` | not characterized | missing |  |
+| agg.order | `list_null_order` | choose | `GREATEST` | `LEAST` | refused | probe | tested: [polars-list-order-2](../engines/polars/facts/polars-list-order-2.json) |
+| list.order | `list_null_order` | choose | `NULL` | `LEAST` | refused | probe | tested: [polars-list-order-2](../engines/polars/facts/polars-list-order-2.json) |
 | every | `sum_order` | choose | `EXACT` | `SEQUENTIAL`, `ANY` | observed: within the plan's bound | proof | proved `FloatBounds.StdModel.epsilon_sum_cr`; [polars-sum-float-streaming](../engines/polars/facts/polars-sum-float-streaming.json), [polars-mean-float-streaming](../engines/polars/facts/polars-mean-float-streaming.json) |
-| every | `stat_algo` | choose | `EXACT` | `SCHUBERT_GERTZ` | observed: within the plan's bound | proof | proved `FloatBounds.StdModel.core_cov_polars`; [polars-var-std-streaming](../engines/polars/facts/polars-var-std-streaming.json), [polars-cov](../engines/polars/facts/polars-cov.json), [polars-corr](../engines/polars/facts/polars-corr.json), [polars-var-bound](../engines/polars/facts/polars-var-bound.json) |
-| agg.var | `stat_algo` | choose | `EXACT` | `SCHUBERT_GERTZ` | shim `nan_through` (expression) | proof | proved `FloatBounds.StdModel.core_var_polars`; [polars-var-std-streaming](../engines/polars/facts/polars-var-std-streaming.json), [polars-var-bound](../engines/polars/facts/polars-var-bound.json), [polars-var-pop-one-nan](../engines/polars/facts/polars-var-pop-one-nan.json) |
-| every | `window_sum_algo` | choose | `RECOMPUTE` | `RUNNING_ADD`, `TREE` | observed: within the plan's bound | probe | tested: [polars-window-agg](../engines/polars/facts/polars-window-agg.json), [polars-cum-sum-float](../engines/polars/facts/polars-cum-sum-float.json), [polars-fp-ieee](../engines/polars/facts/polars-fp-ieee.json) |
+| every | `stat_algo` | choose | `EXACT` | `SCHUBERT_GERTZ` | observed: within the plan's bound | proof | proved `FloatBounds.StdModel.core_cov_polars`; [polars-var-std-streaming](../engines/polars/facts/polars-var-std-streaming.json), [polars-cov](../engines/polars/facts/polars-cov.json), [polars-corr-2](../engines/polars/facts/polars-corr-2.json), [polars-var-bound](../engines/polars/facts/polars-var-bound.json) |
+| agg.var | `stat_algo` | choose | `EXACT` | `SCHUBERT_GERTZ` | observed: within the plan's bound | proof | proved `FloatBounds.StdModel.core_var_polars`; [polars-var-std-streaming](../engines/polars/facts/polars-var-std-streaming.json), [polars-var-bound](../engines/polars/facts/polars-var-bound.json), [polars-var-pop-one-nan-2](../engines/polars/facts/polars-var-pop-one-nan-2.json) |
+| every | `window_sum_algo` | choose | `RECOMPUTE` | `RUNNING_ADD`, `TREE` | observed: within the plan's bound | probe | tested: [polars-window-agg](../engines/polars/facts/polars-window-agg.json), [polars-cum-sum-float-2](../engines/polars/facts/polars-cum-sum-float-2.json), [polars-fp-ieee](../engines/polars/facts/polars-fp-ieee.json) |
 | every | `stat_degenerate` | choose | `NULL` | `NULL`, `NAN`, `ERROR` | not characterized | missing |  |
 | every | `avg_int_result` | choose | `DECLARED_TYPE` | `FP64` | shim `avg_int_declared` (expression) | proof | proved `Polars.avg_int_declared`; [polars-avg-int](../engines/polars/facts/polars-avg-int.json), [polars-avg-int-rendering](../engines/polars/facts/polars-avg-int-rendering.json) |
-| every | `quantile_interp` | open | `BETWEEN` | `LINEAR_DIFF` | shim `quantile_guard` (sort) | proof | proved `Shim.quant_diff_guard`; [polars-quantile](../engines/polars/facts/polars-quantile.json) |
+| every | `quantile_interp` | open | `BETWEEN` | `LINEAR_DIFF` | shim `quantile_guard` (sort) | fuzz | tested: [polars-quantile](../engines/polars/facts/polars-quantile.json), `tests/test_aggregate.py::test_a_continuous_quantiles_neighbours_are_the_references` |
 | every | `tie_pick` | open | `ANY_ROW` | `FIRST_READ` | native | probe | tested: [polars-first-last](../engines/polars/facts/polars-first-last.json) |
 | every | `tie_order` | open | `ANY` | `ANY` | native | proof | proved `Polars.tie_order`; [polars-sort-stability-streaming](../engines/polars/facts/polars-sort-stability-streaming.json), [polars-first-last](../engines/polars/facts/polars-first-last.json) |
 | every | `null_order` | choose | `NULLS_LAST` | `NULLS_FIRST` | shim `null_order` (argument) | proof | proved `Shim.null_order`; [polars-null-order](../engines/polars/facts/polars-null-order.json) |
@@ -251,7 +252,7 @@ Rows per evidence level:
 | every | `null_join_keys` | choose | `NO_MATCH` | `NO_MATCH` | native | probe | tested: [polars-null-keys](../engines/polars/facts/polars-null-keys.json) |
 | every | `string_positions` | choose | `ONE_BASED_CHARS` | none | not characterized | missing |  |
 | str.sub | `string_positions` | choose | `ONE_BASED_CHARS` | `ZERO_BASED_CHARS` | shim `substring from the slice` (expression) | proof | proved `Polars.substrWrap_agree`; [polars-substring](../engines/polars/facts/polars-substring.json) |
-| str.match | `string_positions` | choose | `ONE_BASED_CHARS` | `ZERO_BASED_BYTES` | shim `strpos from the split` (expression) | proof | proved `Polars.strpos_agree`; [polars-strpos](../engines/polars/facts/polars-strpos.json), [polars-split-first](../engines/polars/facts/polars-split-first.json) |
+| str.match | `string_positions` | choose | `ONE_BASED_CHARS` | `ZERO_BASED_CHARS` | shim `strpos from the split` (expression) | proof | proved `Polars.strpos_agree`; [polars-strpos-2](../engines/polars/facts/polars-strpos-2.json), [polars-split-first](../engines/polars/facts/polars-split-first.json) |
 
 Refused on Polars, with no expression there:
 
@@ -263,7 +264,7 @@ Refused on Polars, with no expression there:
 
 ## Spark 4.3.0
 
-9 shims (1 argument, 6 expression, 2 sort). Its run is proved sound by `Engine.spark_sound`, under `Engine.SparkSide`.
+10 shims (1 argument, 6 expression, 3 sort). Its run is proved sound by `Engine.spark_sound`, under `Engine.SparkSide`.
 
 | Group | Option | Reference's tool | Reference | Spark | Case | Level | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -324,9 +325,11 @@ Refused on Polars, with no expression there:
 | every | `window_sum_algo` | choose | `RECOMPUTE` | `RECOMPUTE`, `RUNNING_ADD`, `TREE` | observed: within the plan's bound | probe | tested: [spark-window-agg](../engines/spark/facts/spark-window-agg.json) |
 | every | `stat_degenerate` | choose | `NULL` | `NULL`, `NAN`, `ERROR` | not characterized | missing |  |
 | every | `avg_int_result` | choose | `DECLARED_TYPE` | `FP64` | shim `int_avg_decimal` (expression) | proof | proved `Shim.avg_trunc`; [spark-avg-int](../engines/spark/facts/spark-avg-int.json) |
-| every | `quantile_interp` | open | `BETWEEN` | `LINEAR_DIFF` | shim `quantile_guard` (sort) | proof | proved `Shim.quant_diff_guard`; [spark-quantile](../engines/spark/facts/spark-quantile.json) |
+| every | `quantile_interp` | open | `BETWEEN` | `LINEAR_DIFF` | shim `quantile_guard` (sort) | fuzz | tested: [spark-quantile](../engines/spark/facts/spark-quantile.json), `tests/test_aggregate.py::test_a_continuous_quantiles_neighbours_are_the_references` |
 | every | `tie_pick` | open | `ANY_ROW` | `ANY_ROW` | native | probe | tested: [spark-first-last](../engines/spark/facts/spark-first-last.json) |
+| agg.first | `tie_pick` | open | `ANY_ROW` | `ANY_ROW` | shim `writer_sort` (sort) | probe | tested: [spark-first-last](../engines/spark/facts/spark-first-last.json), [spark-sorted-pick-rendering](../engines/spark/facts/spark-sorted-pick-rendering.json) |
 | every | `tie_order` | open | `ANY` | `ANY` | native | probe | tested: [spark-sort-stability](../engines/spark/facts/spark-sort-stability.json), [spark-window-values](../engines/spark/facts/spark-window-values.json), [spark-rank](../engines/spark/facts/spark-rank.json) |
+| agg.list | `tie_order` | open | `ANY` | `ANY` | shim `writer_sort` (sort) | probe | tested: [spark-sort-stability](../engines/spark/facts/spark-sort-stability.json), [spark-window-values](../engines/spark/facts/spark-window-values.json), [spark-sorted-pick-rendering](../engines/spark/facts/spark-sorted-pick-rendering.json) |
 | every | `null_order` | choose | `NULLS_LAST` | `NULLS_FIRST` | shim `null_order` (argument) | proof | proved `Shim.null_order`; [spark-null-order](../engines/spark/facts/spark-null-order.json) |
 | every | `clustered` | open | `ADJACENT` | `ADJACENT` | shim `sort on the keys` (sort) | probe | tested: [spark-clustered](../engines/spark/facts/spark-clustered.json) |
 | every | `ntile_spread` | choose | `STANDARD` | `STANDARD` | not characterized | missing |  |
@@ -337,7 +340,7 @@ Refused on Polars, with no expression there:
 | every | `empty_group_aggregates` | choose | `NULL` | `NULL` | native | fuzz | tested: [spark-sum-int](../engines/spark/facts/spark-sum-int.json), [spark-sum-double](../engines/spark/facts/spark-sum-double.json) |
 | agg.list | `empty_group_aggregates` | choose | `NULL` | `ZERO` | shim `collect_nulls_empty` (expression) | proof | proved `Rel.AllowedI.aggShims`; [spark-collect-empty](../engines/spark/facts/spark-collect-empty.json) |
 | every | `agg_nulls` | choose | `SKIP` | none | not characterized | missing |  |
-| agg.first | `agg_nulls` | choose | `SKIP` | `KEEP` | shim `agg_nulls` (expression) | probe | tested: [spark-first-last](../engines/spark/facts/spark-first-last.json), [spark-first-last-rendering](../engines/spark/facts/spark-first-last-rendering.json) |
+| agg.first | `agg_nulls` | choose | `SKIP` | `KEEP` | shim `agg_nulls` (expression) | proof | proved `Rel.AllowedI.aggShims`; [spark-first-last](../engines/spark/facts/spark-first-last.json), [spark-first-last-rendering](../engines/spark/facts/spark-first-last-rendering.json) |
 | every | `float_overflow` | raise | `ERROR` | `INFINITY` | precondition: no finite double operation overflows to ±∞: proved from the bounds, or checked on the data (#575) | proof | proved `Shim.makes_infinite`; [spark-double-arith](../engines/spark/facts/spark-double-arith.json) |
 | agg.var | `float_overflow` | raise | `ERROR` | `INFINITY` | precondition: no finite double operation overflows to ±∞: proved from the bounds, or checked on the data (#575) | fuzz | tested: [spark-nonfinite-aggregates](../engines/spark/facts/spark-nonfinite-aggregates.json) |
 | agg.stat | `float_overflow` | raise | `ERROR` | `INFINITY` | precondition: no finite double operation overflows to ±∞: proved from the bounds, or checked on the data (#575) | fuzz | tested: [spark-nonfinite-aggregates](../engines/spark/facts/spark-nonfinite-aggregates.json) |

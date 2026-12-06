@@ -1,17 +1,181 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/arithmetic/test_arithmetic.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/arithmetic/test_arithmetic.py",
   "license": "MIT",
   "module": "operations__arithmetic__test_arithmetic",
   "summary": {
-    "agree": 29,
+    "agree": 32,
     "disagree": 0,
     "unattributed": 0,
-    "refused": 26,
-    "unproved": 3,
-    "skipped": 283
+    "refused": 27,
+    "unproved": 5,
+    "skipped": 400
   },
   "results": {
+    "test_add_large_dyn_int_to_typed_int_20829[-18446744073709551616-dtype0]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[-18446744073709551616-dtype1]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[-18446744073709551616-dtype2]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[-18446744073709551616-dtype3]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[-18446744073709551616-dtype4]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[-18446744073709551616-dtype5]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[-18446744073709551616-dtype6]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[-18446744073709551616-dtype7]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[-18446744073709551616-dtype8]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[-18446744073709551616-dtype9]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[-633825300114114700748351602688-dtype0]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[-633825300114114700748351602688-dtype1]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[-633825300114114700748351602688-dtype2]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[-633825300114114700748351602688-dtype3]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[-633825300114114700748351602688-dtype4]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[-633825300114114700748351602688-dtype5]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[-633825300114114700748351602688-dtype6]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[-633825300114114700748351602688-dtype7]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[-633825300114114700748351602688-dtype8]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[-633825300114114700748351602688-dtype9]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[18446744073709551616-dtype0]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[18446744073709551616-dtype1]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[18446744073709551616-dtype2]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[18446744073709551616-dtype3]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[18446744073709551616-dtype4]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[18446744073709551616-dtype5]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[18446744073709551616-dtype6]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[18446744073709551616-dtype7]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[18446744073709551616-dtype8]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[18446744073709551616-dtype9]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[633825300114114700748351602688-dtype0]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[633825300114114700748351602688-dtype1]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[633825300114114700748351602688-dtype2]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[633825300114114700748351602688-dtype3]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[633825300114114700748351602688-dtype4]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[633825300114114700748351602688-dtype5]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[633825300114114700748351602688-dtype6]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[633825300114114700748351602688-dtype7]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[633825300114114700748351602688-dtype8]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_typed_int_20829[633825300114114700748351602688-dtype9]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: a frame with no columns"
+    },
+    "test_add_large_dyn_int_to_uint128_20829": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
     "test_arithmetic_datetime": {
       "outcome": "skipped",
       "reason": "raises"
@@ -79,12 +243,12 @@
     },
     "test_arithmetic_series[s0]": {
       "outcome": "agree",
-      "collects": 2
+      "collects": 3
     },
     "test_arithmetic_series[s1]": {
       "outcome": "unproved",
       "reason": "BIGINT(FLOOR(( / N)))",
-      "collects": 2
+      "collects": 3
     },
     "test_arithmetic_sub[2.0-3.0--1.0-Float64]": {
       "outcome": "skipped",
@@ -92,15 +256,15 @@
     },
     "test_arithmetic_sub[left0-right0-expected_value0-expected_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_arithmetic_sub[left1-right1-expected_value1-expected_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_arithmetic_sub[left2-right2-expected_value2-expected_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "collects nothing"
     },
     "test_arithmetic_supertype[Int128-Int128-Int128]": {
       "outcome": "skipped",
@@ -372,7 +536,7 @@
     },
     "test_array_arithmetic_same_size[expected0-<lambda>-column_names0]": {
       "outcome": "refused",
-      "construct": "ProducerUnsupported: ArrayConcat is not supported yet (see #60, https://github.com/AlexanderNenninger/substrait-lean/issues/N)",
+      "construct": "ProducerUnsupported: ArrayConcat is not supported yet (see #60, ",
       "collects": 1
     },
     "test_array_arithmetic_same_size[expected1-<lambda>-column_names1]": {
@@ -422,11 +586,15 @@
     },
     "test_compound_duration_21389": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: IR"
     },
     "test_date_datetime_sub": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: SignatureValidationError: __sub__(r0 := DatabaseTable: polars_input_0"
+    },
+    "test_df_floordiv": {
+      "outcome": "agree",
+      "collects": 3
     },
     "test_df_series_division": {
       "outcome": "skipped",
@@ -505,6 +673,126 @@
       "outcome": "skipped",
       "reason": "collects nothing"
     },
+    "test_literal_lhs_arithmetic_schema[in-memory-expr0-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[in-memory-expr1-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[in-memory-expr10-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[in-memory-expr11-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[in-memory-expr12-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[in-memory-expr13-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[in-memory-expr14-Float32]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[in-memory-expr2-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[in-memory-expr3-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[in-memory-expr4-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[in-memory-expr5-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[in-memory-expr6-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[in-memory-expr7-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[in-memory-expr8-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[in-memory-expr9-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[streaming-expr0-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[streaming-expr1-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[streaming-expr10-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[streaming-expr11-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[streaming-expr12-UInt64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[streaming-expr13-UInt8]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[streaming-expr14-Float32]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[streaming-expr2-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[streaming-expr3-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[streaming-expr4-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[streaming-expr5-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[streaming-expr6-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[streaming-expr7-Int16]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[streaming-expr8-UInt16]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
+    "test_literal_lhs_arithmetic_schema[streaming-expr9-Int64]": {
+      "outcome": "skipped",
+      "reason": "translator: IR"
+    },
     "test_literal_no_upcast": {
       "outcome": "refused",
       "construct": "UnsupportedError: substrait-check --contract refuses the plan: multiply of FLOAT (fp32) values is not modelled; cast them to DOUBLE first. Lean's model does not",
@@ -556,7 +844,7 @@
     },
     "test_operator_arithmetic_with_nulls[dtype0-floordiv]": {
       "outcome": "agree",
-      "collects": 8
+      "collects": 7
     },
     "test_operator_arithmetic_with_nulls[dtype0-mod]": {
       "outcome": "agree",
@@ -576,7 +864,7 @@
     },
     "test_operator_arithmetic_with_nulls[dtype1-floordiv]": {
       "outcome": "agree",
-      "collects": 8
+      "collects": 7
     },
     "test_operator_arithmetic_with_nulls[dtype1-mod]": {
       "outcome": "agree",
@@ -618,7 +906,7 @@
     "test_operator_arithmetic_with_nulls[dtype11-floordiv]": {
       "outcome": "refused",
       "construct": "run: refused on polars: a filter, grouping key or sort on a double, or a projection that rounds, casts or compares one, may keep other rows or give other values",
-      "collects": 8
+      "collects": 6
     },
     "test_operator_arithmetic_with_nulls[dtype11-mod]": {
       "outcome": "refused",
@@ -642,7 +930,7 @@
     "test_operator_arithmetic_with_nulls[dtype12-floordiv]": {
       "outcome": "refused",
       "construct": "run: refused on polars: a filter, grouping key or sort on a double, or a projection that rounds, casts or compares one, may keep other rows or give other values",
-      "collects": 8
+      "collects": 6
     },
     "test_operator_arithmetic_with_nulls[dtype12-mod]": {
       "outcome": "refused",
@@ -663,7 +951,7 @@
     },
     "test_operator_arithmetic_with_nulls[dtype2-floordiv]": {
       "outcome": "agree",
-      "collects": 8
+      "collects": 7
     },
     "test_operator_arithmetic_with_nulls[dtype2-mod]": {
       "outcome": "agree",
@@ -683,7 +971,7 @@
     },
     "test_operator_arithmetic_with_nulls[dtype3-floordiv]": {
       "outcome": "agree",
-      "collects": 8
+      "collects": 7
     },
     "test_operator_arithmetic_with_nulls[dtype3-mod]": {
       "outcome": "agree",
@@ -725,7 +1013,7 @@
     "test_operator_arithmetic_with_nulls[dtype5-floordiv]": {
       "outcome": "refused",
       "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
-      "collects": 8
+      "collects": 7
     },
     "test_operator_arithmetic_with_nulls[dtype5-mod]": {
       "outcome": "skipped",
@@ -749,7 +1037,7 @@
     "test_operator_arithmetic_with_nulls[dtype6-floordiv]": {
       "outcome": "refused",
       "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
-      "collects": 8
+      "collects": 7
     },
     "test_operator_arithmetic_with_nulls[dtype6-mod]": {
       "outcome": "skipped",
@@ -773,7 +1061,7 @@
     "test_operator_arithmetic_with_nulls[dtype7-floordiv]": {
       "outcome": "refused",
       "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
-      "collects": 8
+      "collects": 7
     },
     "test_operator_arithmetic_with_nulls[dtype7-mod]": {
       "outcome": "skipped",
@@ -797,7 +1085,7 @@
     "test_operator_arithmetic_with_nulls[dtype8-floordiv]": {
       "outcome": "refused",
       "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
-      "collects": 8
+      "collects": 7
     },
     "test_operator_arithmetic_with_nulls[dtype8-mod]": {
       "outcome": "skipped",
@@ -908,6 +1196,37 @@
     "test_series_expr_arithm": {
       "outcome": "skipped",
       "reason": "collects nothing"
+    },
+    "test_series_rfloordiv[-7-values0-Int64]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_series_rfloordiv[-7-values2-Int128]": {
+      "outcome": "skipped",
+      "reason": "translator: inputs: ArrowInvalid"
+    },
+    "test_series_rfloordiv[-7-values3-UInt8]": {
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 2
+    },
+    "test_series_rfloordiv[-7.5-values4-Float64]": {
+      "outcome": "unproved",
+      "reason": "BIGINT(FLOOR((-N / s)))",
+      "collects": 2
+    },
+    "test_series_rfloordiv[7-values1-Int8]": {
+      "outcome": "agree",
+      "collects": 2
+    },
+    "test_series_rfloordiv[7-values5-Float32]": {
+      "outcome": "unproved",
+      "reason": "N / s",
+      "collects": 2
+    },
+    "test_series_rfloordiv[lhs6-values6-dtype6]": {
+      "outcome": "skipped",
+      "reason": "translator: Literal {…: {…: [-N, N, N]}}"
     },
     "test_simd_float_sum_determinism": {
       "outcome": "skipped",
@@ -1295,7 +1614,7 @@
     },
     "test_struct_arithmetic": {
       "outcome": "skipped",
-      "reason": "translator: TypeError: unsupported operand type(s) for *: … and …"
+      "reason": "translator: Function CumSumHorizontal"
     },
     "test_time_time_sub": {
       "outcome": "skipped",
@@ -1348,6 +1667,182 @@
     "test_truediv_int_literal_float_schema[Float32]": {
       "outcome": "skipped",
       "reason": "translator: IR"
+    },
+    "test_truediv_numeric_by_temporal_raises[d-bool]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[d-dec]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[d-f16]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[d-f32]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[d-f64]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[d-i64]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[d-i8]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[d-lit_flt]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[d-lit_int]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[d-lst]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[d-u8]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[dt-bool]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[dt-dec]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[dt-f16]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[dt-f32]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[dt-f64]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[dt-i64]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[dt-i8]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[dt-lit_flt]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[dt-lit_int]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[dt-lst]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[dt-u8]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[dur-bool]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[dur-dec]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[dur-f16]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[dur-f32]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[dur-f64]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[dur-i64]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[dur-i8]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[dur-lit_flt]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[dur-lit_int]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[dur-lst]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[dur-u8]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[t-bool]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[t-dec]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[t-f16]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[t-f32]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[t-f64]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[t-i64]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[t-i8]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[t-lit_flt]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[t-lit_int]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[t-lst]": {
+      "outcome": "skipped",
+      "reason": "raises"
+    },
+    "test_truediv_numeric_by_temporal_raises[t-u8]": {
+      "outcome": "skipped",
+      "reason": "raises"
     },
     "test_truncdiv_decimal": {
       "outcome": "skipped",

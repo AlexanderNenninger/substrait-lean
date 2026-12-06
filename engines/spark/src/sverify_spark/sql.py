@@ -7,10 +7,14 @@ A query means what Spark 4.3 computes under every setting of the Spark
 profile (`SETTINGS`), ANSI mode among them (D73). The lift reads a construct
 only where a Spark fact states what Spark computes for it (`RULES`, ruling
 288 H1), over integers, booleans and strings (`values`); everything else is
-refused, naming #866. Doubles it reads in arithmetic only, through Spark's
-generated Lean table (`substrait-check --lift-table`, semantics `"spark"`):
-each entry is proved to mean what `Profile.spark` computes (`SparkFn` in
-`engines/spark/Sverify/Spark/SQL.lean`). The hand rules are tested Python:
+refused, naming #866. Doubles it reads in arithmetic, `CAST(DOUBLE AS BIGINT)`,
+`sum` and `avg` only, through Spark's generated Lean table (`substrait-check
+--lift-table`, semantics `"spark"`): each entry is proved to mean what
+`Profile.spark` computes (`SparkFn` in `engines/spark/Sverify/Spark/SQL.lean`).
+Decimals it reads as columns, in `sum` and in a `CAST` to a decimal that keeps
+the scale or widens it, where Spark computes the reference's value
+(spark-sum-decimal, spark-cast-decimal).
+The hand rules are tested Python:
 their outside evidence is the replay of Spark's golden files (#2615).
 """
 
@@ -23,6 +27,7 @@ from typing import Any
 import sqlglot.expressions as sge
 from ibis.backends.sql.datatypes import PySparkType
 
+from sverify import _decimals
 from sverify.plan_json import SqlUnsupported
 from sverify.sql_lift import IS_PREDICATES, Lifted, Profile, Surface, lift
 
@@ -107,17 +112,25 @@ RULES: Mapping[str, str] = {
     # The generated table's `/` of integers (spark-int-divide) or doubles
     # (spark-double-divide)
     "Div": "spark-int-divide",
+    # The generated table's `CAST(DOUBLE AS BIGINT)` (ruling 304), read as ANSI's
+    # `CAST` (`_ansi_cast`); to a decimal, spark-cast-decimal (`_decimal_cast`)
+    "Cast": "spark-cast-double-to-int",
     # Strings
     "DPipe": "spark-concat",
     # Aggregates
     # `count(x)` skips NULLs and is 0 on no rows (spark-sum-int, second note).
     "Count": "spark-sum-int",
+    # The generated table's `sum` and `avg` of doubles and `avg` of integers (ruling 304);
+    # `sum` of a decimal, spark-sum-decimal
+    "Sum": "spark-sum-double",
+    "Avg": "spark-avg-double",
     "Min": "spark-nan-order",
     "Max": "spark-nan-order",
 }
 
 #: The node classes with no meaning of their own: names, aliases, the clauses
-#: that hold the others, parentheses, `*` and CTEs (inlined).
+#: that hold the others, parentheses, `*`, CTEs (inlined) and a `CAST`'s type
+#: and its parameters (the cast's signature is checked in `values`).
 SYNTAX = frozenset(
     {
         "Select",
@@ -131,6 +144,8 @@ SYNTAX = frozenset(
         "Paren",
         "With",
         "CTE",
+        "DataType",
+        "DataTypeParam",
     }
 )
 
@@ -139,6 +154,17 @@ SYNTAX = frozenset(
 #: (`predicate`), which apply to the whole comparison on their left, so
 #: `a = b IN (x)` is `(a = b) IN (x)` (SG-14).
 LOOSE = IS_PREDICATES | {"In", "Between", "Like", "ILike", "RegexpLike"}
+
+
+def _ansi_cast(tree: Any) -> Any:
+    """Read Spark's `CAST` as ANSI's: SQLGlot's Spark dialect parses it as
+    `TryCast` (Spark's legacy reading), where under `SPARK_CONF`'s ANSI mode it
+    raises (spark-cast-double-to-int). A written `TRY_CAST` (`safe`) stays a
+    `TryCast`, which the lift does not read."""
+    for node in list(tree.find_all(sge.TryCast)):
+        if not node.args.get("safe"):
+            node.replace(sge.Cast(**node.args))
+    return tree
 
 
 def _count_of_nothing(tree: Any) -> Any:
@@ -185,8 +211,6 @@ def _check_unary_plus(query: str, tokens: Sequence[Any]) -> None:
     """Refuse a unary `+`: SQLGlot drops it (SG-12), where Spark reads
     `+ '1'` as the double 1.0 (the golden file `promoteStrings.sql.out`
     L3838)."""
-    from sverify.plan_json import SqlUnsupported
-
     prev = None
     for t in tokens:
         if t.token_type.name == "PLUS" and (
@@ -210,19 +234,60 @@ def _plain(t: Any) -> bool:
 
 
 #: The constructs that read or give a `DOUBLE`: the generated table's
-#: arithmetic, a double literal (`1e0`, spark-literal-types) and a column.
-#: The others wait: the comparisons and the keys of `GROUP BY`, `DISTINCT`,
-#: the set operations and joins for facts that state Spark's NaN and `-0.0`
-#: there (spark-nan-equality, spark-zero-order), the elementary functions,
-#: `power`, the casts and the choices for the next slice of #866.
-DOUBLES = frozenset({"Column", "Paren", "Alias", "Literal", "Add", "Sub", "Mul", "Div", "Mod"})
+#: arithmetic, `sum` and `avg`, a double literal (`1e0`, spark-literal-types)
+#: and a column; `CAST` and the aggregates have their own signatures in
+#: `values`. The others wait: the comparisons and the keys of `GROUP BY`,
+#: `DISTINCT`, the set operations and joins for facts that state Spark's NaN
+#: and `-0.0` there (spark-nan-equality, spark-zero-order), the elementary
+#: functions, `power`, the other casts and the choices for #866's next slice.
+DOUBLES = frozenset(
+    {"Column", "Paren", "Alias", "Literal", "Add", "Sub", "Mul", "Div", "Mod", "Avg", "Sum"}
+)
+
+#: The constructs that read or give a `DECIMAL`: a column, `sum`
+#: (spark-sum-decimal) and `CAST`, whose signatures are in `values`. Decimal
+#: arithmetic, comparisons, keys, literals and `avg` wait for #866's next slice.
+DECIMALS = frozenset({"Column", "Paren", "Alias", "Sum", "Cast"})
+
+#: The widest decimal whose `sum` the lift reads. A partial sum past 38 digits
+#: raises in Spark by the order of the rows, where the reference raises on the
+#: total only; up to `DECIMAL(28, s)` a partial sum leaves its type only after
+#: more than 10^10 values (spark-sum-decimal).
+SUM_PRECISION = 28
+
+
+def _decimal_cast(source: Any, target: Any) -> bool:
+    """`CAST(x AS DECIMAL(p, s))` of a decimal or an integer that keeps the
+    scale or widens it: Spark gives the value, and raises (ANSI) where it
+    doesn't fit, as the reference does (spark-cast-decimal). A narrower scale
+    rounds, which waits for #322."""
+    if not target.is_decimal():
+        return False
+    return source.is_integer() or (source.is_decimal() and target.scale >= source.scale)
 
 
 def values(construct: str, operands: Sequence[Any], result: Any) -> bool:
     """The signatures the lift reads Spark's SQL at: values of plain types
-    (`_plain`), and doubles in the constructs of `DOUBLES` only."""
+    (`_plain`), and doubles in the constructs of `DOUBLES` only. The generated
+    table's `CAST(DOUBLE AS BIGINT)`, `sum` of a `DOUBLE`, and `avg` of a `DOUBLE`
+    or an integer (ruling 304); `sum` of an integer stays refused, since a partial
+    sum of `BIGINT` raises in Spark (spark-sum-int). Decimals in the constructs
+    of `DECIMALS`: a `sum` up to `SUM_PRECISION`, and a `CAST` that keeps or
+    widens the scale (`_decimal_cast`)."""
+    if construct == "Cast":
+        if result.is_decimal():
+            return all(_decimal_cast(t, result) for t in operands)
+        return result.is_int64() and all(t.is_float64() for t in operands)
+    if construct == "Sum":
+        return all(
+            t.is_float64() or (t.is_decimal() and t.precision <= SUM_PRECISION) for t in operands
+        )
+    if construct == "Avg":
+        return all(t.is_float64() or t.is_integer() for t in operands)
     if any(t.is_float64() for t in [*operands, result]):
         return construct in DOUBLES
+    if any(t.is_decimal() for t in [*operands, result]):
+        return construct in DECIMALS
     return _plain(result)
 
 
@@ -262,7 +327,8 @@ def spark_sql() -> Surface:
         orders=orders,
         case_sensitive=True,
         loose=LOOSE,
-        rewrites=(_count_of_nothing, _comparison_chain),
+        decimal_sum=_decimals.sum_of,
+        rewrites=(_ansi_cast, _count_of_nothing, _comparison_chain),
         checks=(_check_unary_plus,),
     )
 

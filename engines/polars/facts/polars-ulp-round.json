@@ -1,7 +1,7 @@
 {
   "id": "polars-ulp-round",
   "engine": "polars",
-  "engine_version": "py-2.1.0",
+  "engine_version": "py-2.2.0",
   "title": "`round(d)`: one rounding after the decimal pick",
   "verdict": "result ≤ 0.5 ulp from the decimal it picks; the pick follows x·10^d, off the exact decimal on near-ties",
   "area": "doubles",

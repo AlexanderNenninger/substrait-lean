@@ -1,5 +1,5 @@
 {
- "polars": "2.1.0",
+ "polars": "2.2.0",
  "engine": "streaming vs in-memory",
  "probes": [
   {
@@ -1009,8 +1009,8 @@
    "construct": "corr-degenerate",
    "area": "aggregates",
    "code": "df(x=[1.0, 1.0], y=[1.0, 2.0]).select(pl.corr('x', 'y').alias('const'), pl.corr(pl.col('x').head(1), pl.col('y').head(1)).alias('one'), pl.corr(pl.col('x').head(0), pl.col('y').head(0)).alias('none')).rows()",
-   "differ": 1,
-   "in-memory": "[(nan, nan, nan)]",
+   "differ": 0,
+   "in-memory": "[(nan, nan, None)]",
    "streaming": "[(nan, nan, None)]"
   },
   {
@@ -1233,9 +1233,9 @@
    "construct": "join-nan-zero-null",
    "area": "relations",
    "code": "[df(x=[nan, 0.0, -0.0, None]).join(df(x=[nan, 0.0, None], y=[1, 2, 3]), on='x', nulls_equal=n).sort('y').rows() for n in (False, True)]",
-   "differ": 1,
+   "differ": 0,
    "in-memory": "[[(nan, 1), (0.0, 2), (-0.0, 2)], [(nan, 1), (0.0, 2), (-0.0, 2), (None, 3)]]",
-   "streaming": "[[(nan, 1), (-0.0, 2), (0.0, 2)], [(nan, 1), (-0.0, 2), (0.0, 2), (None, 3)]]"
+   "streaming": "[[(nan, 1), (0.0, 2), (-0.0, 2)], [(nan, 1), (0.0, 2), (-0.0, 2), (None, 3)]]"
   },
   {
    "construct": "int-float-compare",
@@ -1370,8 +1370,8 @@
    "area": "strings",
    "code": "df(s=['h\u00e9llo', 'hello', 'xyz', '']).select(pl.col('s').str.find('l', literal=True).alias('find'), pl.col('s').str.find('', literal=True).alias('empty')).rows()",
    "differ": 0,
-   "in-memory": "[(3, 0), (2, 0), (None, 0), (None, 0)]",
-   "streaming": "[(3, 0), (2, 0), (None, 0), (None, 0)]"
+   "in-memory": "[(2, 0), (2, 0), (None, 0), (None, 0)]",
+   "streaming": "[(2, 0), (2, 0), (None, 0), (None, 0)]"
   },
   {
    "construct": "len-chars-bytes",
@@ -1738,8 +1738,8 @@
    "area": "nested",
    "code": "df(l=[[1], [2]]).select(pl.col('l').min()).item()",
    "differ": 0,
-   "in-memory": "error InvalidOperationError: `min` operation not supported for dtype `list[i64]`",
-   "streaming": "error InvalidOperationError: `min` operation not supported for dtype `list[i64]`"
+   "in-memory": "shape: (1,)\nSeries: '' [i64]\n[\n\t1\n]",
+   "streaming": "shape: (1,)\nSeries: '' [i64]\n[\n\t1\n]"
   },
   {
    "construct": "list-equality",
@@ -1842,16 +1842,16 @@
    "area": "io",
    "code": "([n for n in dir(pl) if n.startswith('scan_')], [n for n in dir(pl.DataFrame) if n.startswith('write_')], [n for n in dir(pl.LazyFrame) if n.startswith('sink_')], hasattr(pl, 'Catalog'), [p for p in ('storage_options', 'credential_provider') if p in __import__('inspect').signature(pl.scan_parquet).parameters])",
    "differ": 0,
-   "in-memory": "(['scan_arrow_c_stream', 'scan_csv', 'scan_delta', 'scan_external_reader', 'scan_iceberg', 'scan_ipc', 'scan_lance', 'scan_lines', 'scan_ndjson', 'scan_parquet', 'scan_pyarrow_dataset'], ['write_avro', 'write_clipboard', 'write_csv', 'write_database', 'write_delta', 'write_excel', 'write_iceberg', 'write_ipc', 'write_ipc_stream', 'write_json', 'write_ndjson', 'write_parquet'], ['sink_batches', 'sink_csv', 'sink_delta', 'sink_iceberg', 'sink_ipc', 'sink_ndjson', 'sink_parquet'], True, ['storage_options', 'credential_provider'])",
-   "streaming": "(['scan_arrow_c_stream', 'scan_csv', 'scan_delta', 'scan_external_reader', 'scan_iceberg', 'scan_ipc', 'scan_lance', 'scan_lines', 'scan_ndjson', 'scan_parquet', 'scan_pyarrow_dataset'], ['write_avro', 'write_clipboard', 'write_csv', 'write_database', 'write_delta', 'write_excel', 'write_iceberg', 'write_ipc', 'write_ipc_stream', 'write_json', 'write_ndjson', 'write_parquet'], ['sink_batches', 'sink_csv', 'sink_delta', 'sink_iceberg', 'sink_ipc', 'sink_ndjson', 'sink_parquet'], True, ['storage_options', 'credential_provider'])"
+   "in-memory": "(['scan_arrow_c_stream', 'scan_csv', 'scan_database', 'scan_delta', 'scan_external_reader', 'scan_iceberg', 'scan_ipc', 'scan_lance', 'scan_lines', 'scan_ndjson', 'scan_parquet', 'scan_pyarrow_dataset'], ['write_avro', 'write_clipboard', 'write_csv', 'write_database', 'write_delta', 'write_excel', 'write_iceberg', 'write_ipc', 'write_ipc_stream', 'write_json', 'write_ndjson', 'write_parquet'], ['sink_batches', 'sink_csv', 'sink_delta', 'sink_iceberg', 'sink_ipc', 'sink_ndjson', 'sink_parquet'], True, ['storage_options', 'credential_provider'])",
+   "streaming": "(['scan_arrow_c_stream', 'scan_csv', 'scan_database', 'scan_delta', 'scan_external_reader', 'scan_iceberg', 'scan_ipc', 'scan_lance', 'scan_lines', 'scan_ndjson', 'scan_parquet', 'scan_pyarrow_dataset'], ['write_avro', 'write_clipboard', 'write_csv', 'write_database', 'write_delta', 'write_excel', 'write_iceberg', 'write_ipc', 'write_ipc_stream', 'write_json', 'write_ndjson', 'write_parquet'], ['sink_batches', 'sink_csv', 'sink_delta', 'sink_iceberg', 'sink_ipc', 'sink_ndjson', 'sink_parquet'], True, ['storage_options', 'credential_provider'])"
   },
   {
    "construct": "s-group-fsum-cancel",
    "area": "aggregates",
    "code": "df(g=[1] * 4, x=[1e16, 1.0, 1.0, -1e16]).group_by('g').agg(pl.col('x').sum()).item(0, 'x')",
-   "differ": 1,
+   "differ": 0,
    "in-memory": "2.0",
-   "streaming": "0.0"
+   "streaming": "2.0"
   },
   {
    "construct": "s-group-fsum-f32",
@@ -1865,17 +1865,17 @@
    "construct": "s-group-mean-cancel",
    "area": "aggregates",
    "code": "df(g=[1] * 4, x=[1e16, 1.0, 1.0, -1e16]).group_by('g').agg(pl.col('x').mean()).item(0, 'x')",
-   "differ": 0,
+   "differ": 1,
    "in-memory": "0.5",
-   "streaming": "0.5"
+   "streaming": "0.25"
   },
   {
    "construct": "s-group-var",
    "area": "aggregates",
    "code": "df(g=[1] * 4, x=[1e8 + 1, 1e8 + 2, 1e8 + 3, 1e8 + 4]).group_by('g').agg(pl.col('x').var()).item(0, 'x')",
-   "differ": 1,
+   "differ": 0,
    "in-memory": "1.6666666666666667",
-   "streaming": "1.6666666716337204"
+   "streaming": "1.6666666666666667"
   },
   {
    "construct": "s-fsum-runs",
@@ -1883,15 +1883,15 @@
    "code": "sorted({repr(df(x=[(i * 0.1) % 7.3 - 3.1 for i in range(5_000)]).select(pl.col('x').sum()).item()) for _ in range(5)})",
    "differ": 1,
    "in-memory": "['2440.700000000097']",
-   "streaming": "['2440.7000000000967', '2440.700000000097']"
+   "streaming": "['2440.700000000096', '2440.7000000000967', '2440.700000000097']"
   },
   {
    "construct": "s-group-fsum-runs",
    "area": "aggregates",
    "code": "sorted({repr(df(g=[i % 3 for i in range(5_000)], x=[(i * 0.1) % 7.3 - 3.1 for i in range(5_000)]).group_by('g').agg(pl.col('x').sum()).sort('g')['x'].to_list()) for _ in range(5)})",
    "differ": 1,
-   "in-memory": "['[819.8000000000317, 811.3000000000317, 809.6000000000312]', '[819.8000000000319, 811.3000000000324, 809.600000000032]', '[819.8000000000321, 811.3000000000325, 809.600000000032]', '[819.8000000000322, 811.3000000000322, 809.6000000000321]', '[819.8000000000326, 811.3000000000325, 809.600000000032]']",
-   "streaming": "['[819.8000000000319, 811.3000000000321, 809.6000000000322]', '[819.800000000032, 811.3000000000316, 809.6000000000323]', '[819.8000000000324, 811.3000000000314, 809.6000000000319]', '[819.8000000000324, 811.3000000000321, 809.600000000032]', '[819.8000000000329, 811.3000000000329, 809.6000000000328]']"
+   "in-memory": "['[819.800000000032, 811.3000000000313, 809.6000000000317]', '[819.8000000000322, 811.3000000000319, 809.6000000000317]', '[819.8000000000322, 811.3000000000324, 809.6000000000321]', '[819.8000000000325, 811.3000000000322, 809.6000000000324]', '[819.8000000000329, 811.3000000000333, 809.600000000033]']",
+   "streaming": "['[819.8000000000317, 811.3000000000316, 809.6000000000317]', '[819.8000000000319, 811.3000000000318, 809.600000000032]', '[819.800000000032, 811.3000000000318, 809.6000000000322]', '[819.8000000000321, 811.3000000000318, 809.6000000000321]', '[819.8000000000324, 811.3000000000321, 809.6000000000322]']"
   },
   {
    "construct": "s-var-runs",
@@ -1899,7 +1899,7 @@
    "code": "sorted({repr(df(x=[(i * 0.1) % 7.3 - 3.1 for i in range(5_000)]).select(pl.col('x').var()).item()) for _ in range(5)})",
    "differ": 1,
    "in-memory": "['4.441337607921585']",
-   "streaming": "['4.441337607921583', '4.441337607921584', '4.441337607921585']"
+   "streaming": "['4.441337607921583', '4.441337607921584']"
   },
   {
    "construct": "s-first-last-grouped",
@@ -1930,8 +1930,8 @@
    "area": "relations",
    "code": "df(g=[(i * 7919) % 1000 for i in range(100_000)]).group_by('g').len()['g'].to_list()[:8]",
    "differ": 1,
-   "in-memory": "[804, 134, 536, 816, 152, 417, 673, 664]",
-   "streaming": "[919, 595, 514, 433, 190, 28, 947, 866]"
+   "in-memory": "[152, 688, 807, 396, 280, 798, 399, 268]",
+   "streaming": "[919, 623, 542, 218, 137, 56, 813, 246]"
   },
   {
    "construct": "s-when-masks-cast",

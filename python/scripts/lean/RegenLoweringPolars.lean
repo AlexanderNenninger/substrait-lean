@@ -19,8 +19,8 @@ generate_lowering polarsOn : Profile.polars
   using []
   -- Polars has no shift (polars-int-shift): `&`, `|`, `^` are schemas of the native call. Its
   -- `*` of decimals rounds (polars-decimal-arith): `dmul` is a hand-built entry. Its `round(x, d)`
-  -- is a partial hand-built entry (`Polars.froundToEntry`). Its `str.find` counts bytes
-  -- (polars-strpos): `strpos` is a hand-built entry; its split is a schema that keeps an empty
+  -- is a partial hand-built entry (`Polars.froundToEntry`). Its `str.find` counts characters
+  -- from 0 (polars-strpos-2): `strpos` is a hand-built entry; its split is a schema that keeps an empty
   -- pattern unreached (rulings 286, 290). Its `str.slice` counts code points from 0:
   -- `substring` is a partial hand-built entry over it (`Polars.substrEntry`, ruling 286 B).
   excluding [BinFn.bit, BinFn.dmul, UnFn.froundTo, BinFn.strpos, BinFn.splitFirst, BinFn.substr]

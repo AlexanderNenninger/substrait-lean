@@ -1,6 +1,6 @@
 {
-  "polars": "py-2.1.0",
-  "source": "https://github.com/pola-rs/polars/tree/py-2.1.0/py-polars/tests/unit/operations/arithmetic/test_list.py",
+  "polars": "py-2.2.0",
+  "source": "https://github.com/pola-rs/polars/tree/py-2.2.0/py-polars/tests/unit/operations/arithmetic/test_list.py",
   "license": "MIT",
   "module": "operations__arithmetic__test_list",
   "summary": {
@@ -14,7 +14,7 @@
   "results": {
     "test_list_add_alignment": {
       "outcome": "refused",
-      "construct": "ProducerUnsupported: ArrayConcat is not supported yet (see #60, https://github.com/AlexanderNenninger/substrait-lean/issues/N)",
+      "construct": "ProducerUnsupported: ArrayConcat is not supported yet (see #60, ",
       "collects": 8
     },
     "test_list_add_empty_lists[exec_op_with_expr]": {
@@ -84,7 +84,7 @@
     },
     "test_list_and_numeric_arithmetic_same_size[expected2-<lambda>-column_names2]": {
       "outcome": "refused",
-      "construct": "ProducerUnsupported: ArrayRepeat is not supported yet (see #60, https://github.com/AlexanderNenninger/substrait-lean/issues/N)",
+      "construct": "ProducerUnsupported: ArrayRepeat is not supported yet (see #60, ",
       "collects": 1
     },
     "test_list_and_numeric_arithmetic_same_size[expected3-<lambda>-column_names3]": {
@@ -109,7 +109,7 @@
     },
     "test_list_and_numeric_arithmetic_same_size[expected8-<lambda>-column_names8]": {
       "outcome": "refused",
-      "construct": "ProducerUnsupported: ArrayRepeat is not supported yet (see #60, https://github.com/AlexanderNenninger/substrait-lean/issues/N)",
+      "construct": "ProducerUnsupported: ArrayRepeat is not supported yet (see #60, ",
       "collects": 1
     },
     "test_list_and_numeric_arithmetic_same_size[expected9-<lambda>-column_names9]": {
@@ -194,7 +194,7 @@
     },
     "test_list_arithmetic_same_size[expected0-<lambda>-column_names0]": {
       "outcome": "refused",
-      "construct": "ProducerUnsupported: ArrayConcat is not supported yet (see #60, https://github.com/AlexanderNenninger/substrait-lean/issues/N)",
+      "construct": "ProducerUnsupported: ArrayConcat is not supported yet (see #60, ",
       "collects": 1
     },
     "test_list_arithmetic_same_size[expected1-<lambda>-column_names1]": {

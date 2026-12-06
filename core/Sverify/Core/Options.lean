@@ -183,11 +183,11 @@ def options : List OptionSpec := [
     extra := [("INFINITY", "polars-double-arith")] },
   -- NULL keys in a join's equality: no match (SQL's `=`), or a match.
   { id := "null_join_keys", substrait := none, core := ["NO_MATCH", "MATCH"] },
-  -- What a string position counts: characters from 1 (the YAML's), characters
-  -- from 0, or bytes from 0.
+  -- What a string position counts: characters from 1 (the YAML's), or
+  -- characters from 0.
   { id := "string_positions", substrait := none,
-    core := ["ONE_BASED_CHARS", "ZERO_BASED_CHARS", "ZERO_BASED_BYTES"],
-    extra := [("ZERO_BASED_CHARS", "polars-substring"), ("ZERO_BASED_BYTES", "polars-strpos")] }]
+    core := ["ONE_BASED_CHARS", "ZERO_BASED_CHARS"],
+    extra := [("ZERO_BASED_CHARS", "polars-substring")] }]
 
 def OptionSpec.find? (id : String) : Option OptionSpec := options.find? (·.id == id)
 
@@ -543,6 +543,7 @@ def Profile.reference.table : ProfileTable where
     (none, "time_interval_months", .oneOf []),
     -- `NULL` in `<` of lists, last in `ORDER BY`, `MIN` and `MAX` (#207).
     (none, "list_null_order", .oneOf ["NULL"]),
+    -- The comparison `MIN`, `MAX` and every sort use (`Value.le`, #3004).
     (some "agg.order", "list_null_order", .oneOf ["GREATEST"]),
     -- D25: the exact sum rounded once; engines add in their own order.
     (none, "sum_order", .oneOf ["EXACT"]),

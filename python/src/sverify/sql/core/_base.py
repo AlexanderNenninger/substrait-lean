@@ -187,6 +187,10 @@ class Dialect:
     `<` and sort keys are the engine's own; else NaN is ranked apart
     (`float_rank`)."""
 
+    list_sort_keys: ClassVar[bool] = True
+    """The engine orders lists as `Value.le` does, a NULL element greatest
+    (#209). Without it the writer refuses a sort key that holds a list (#3004)."""
+
     name: str
     guards: bool = True
     """Write the run-time checks of `analysis/Sverify/Analysis/Safety.lean`'s issues:
@@ -988,15 +992,36 @@ class Dialect:
         (`momentNum_shift`)."""
         return None
 
-    def pick(self, fn: str, v: str, order: Sequence[str]) -> str:
-        """`AggFn.pick` (#55): the first or last value of the column `v`, NULLs
-        skipped, in the order `order`; NULL without values."""
+    def keeps_nulls(self, fn: str) -> bool:
+        """Does the engine's own `fn` keep a NULL value (`sverify._checker.keeps_nulls`)?
+        Only a writer of the checker's plan (`engine_plan`) asks: that plan's filter
+        skips the NULLs (`AggShimKind.nulls`), so the writer writes the filter as a
+        `FILTER` (ruling 347)."""
+        if not self.engine_plan:
+            return False
+        from sverify._checker import keeps_nulls
+
+        return keeps_nulls(self.name, fn)
+
+    @staticmethod
+    def agg_filter(keep: str | None) -> str:
+        """` FILTER (WHERE keep)` of an aggregate, nothing without `keep`."""
+        return f" FILTER (WHERE {keep})" if keep else ""
+
+    def pick(self, fn: str, v: str, order: Sequence[str], keep: str | None = None) -> str:
+        """`AggFn.pick` (#55): the first or last value of the column `v` in the
+        order `order`; NULL without values. Where the engine skips NULLs
+        (`sverify._checker.keeps_nulls`), the measure's filter reaches `v` as a NULL
+        mask; where it keeps them, `keep` is the filter's column, written as the
+        aggregate's `FILTER`, and the plan's filter skips the NULLs
+        (`AggShimKind.nulls`, ruling 347)."""
         raise self.refused(fn)
 
-    def window_pick(self, fn: str, v: str, w: str) -> str:
-        """`AggFn.pick` over the frame `w` (#811): the frame's first or last
-        non-NULL value of `v` in the window's order, NULL without one
-        (`FIRST_VALUE(v IGNORE NULLS)`). New on DuckDB only (#271)."""
+    def window_pick(self, fn: str, v: str, w: str, ignore_nulls: bool) -> str:
+        """`AggFn.pick` over the frame `w` (#811): the frame's first or last value of
+        `v` in the window's order. With `ignore_nulls`, which the plan states by
+        `null_handling: IGNORE_NULLS` (ruling 353), its first or last non-NULL value,
+        NULL without one (`FIRST_VALUE(v IGNORE NULLS)`). New on DuckDB only (#271)."""
         raise self.to_duckdb(f"{fn} over a window is not supported on {self.name}")
 
     def window_string_agg(self, v: str, sep: str, order: Sequence[str], w: str) -> str:
@@ -1010,9 +1035,11 @@ class Dialect:
         in the order `order`, joined by `sep`; NULL without values."""
         raise self.refused("string_agg")
 
-    def collect(self, v: str, order: Sequence[str]) -> str:
-        """`AggFn.collect` (#94): the non-NULL values of the column `v` as a
-        list, in the order `order`; NULL without values."""
+    def collect(self, v: str, order: Sequence[str], keep: str | None = None) -> str:
+        """`AggFn.collect` (#94): the values of the column `v` as a list, in the
+        order `order`. `keep` as for `pick`: the filter's column where the engine
+        keeps NULLs, so the plan's filter skips them; the checker's plan writes
+        NULL for no values (`AggShimKind.collect`, ruling 330)."""
         raise self.refused("array_agg")
 
     def quantile(self, cont: bool, v: str, q: str) -> str:
@@ -1109,6 +1136,8 @@ class Dialect:
     def sort_key(self, expr: str, desc: bool, nulls_first: bool, kind: Kind | None = None) -> str:
         """One ORDER BY key; `kind` is what `expr` is (a double's sort is
         already split into rank and value keys)."""
+        if isinstance(kind, Lst) and not self.list_sort_keys:
+            raise self.not_written("sort keys with lists", "#3004")
         return f"{expr} {'DESC' if desc else 'ASC'} NULLS {'FIRST' if nulls_first else 'LAST'}"
 
     def over(self, partition: Sequence[str], order: Sequence[str]) -> str:
@@ -3248,6 +3277,18 @@ class _Parser:
                     raise Unsupported(
                         "window aggregates of expressions are not supported; use a column"
                     )
+                # `null_handling: IGNORE_NULLS` is the checker's `NOT arg IS NULL` filter, the
+                # one a window measure carries (`Parse.parseWindow`, ruling 353).
+                match _option(w, "null_handling", "ACCEPT_NULLS"):
+                    case "IGNORE_NULLS":
+                        m = replace(m, filter=_skip_nulls(m.arg))
+                    case "ACCEPT_NULLS":
+                        pass
+                    case other:
+                        raise WriterUnsupported(
+                            f"{name}: null_handling {other} is not supported",
+                            hint=MALFORMED_PLAN,
+                        )
                 return part, sort, WinFn("agg", measure=m, frame=self.frame(w, cols, sort))
         raise WriterUnsupported(
             f"unsupported window function: {name}",
@@ -4159,6 +4200,12 @@ def _coalesce(a: Expr, rest: list[Expr]) -> Expr:
     if not rest:
         return a
     return If(Un("not", Un("is_null", a)), a, _coalesce(rest[0], rest[1:]))
+
+
+def _skip_nulls(arg: Expr) -> Expr:
+    """`NOT arg IS NULL`: the filter of the checker's `nulls` and `collect` shims, the one a
+    window measure carries (ruling 353)."""
+    return Un("not", Un("is_null", arg))
 
 
 def _option(f: dict, name: str, default: str) -> str:
@@ -5170,6 +5217,9 @@ class _Writer:
         # A `VAR_*`'s values shifted by their group's mean, where the dialect
         # asks for it (`stat_input`): column `t{k}` beside the measure's own.
         t_cols: dict[int, str] = {}
+        # A filter's column, where the engine's function keeps NULLs: written as
+        # the aggregate's `FILTER` (ruling 347), since it would keep a mask's NULLs.
+        f_cols: dict[int, str] = {}
         try:
             g_sql = [self.expr(g, ref, ks, k) for g, k in zip(groups, g_kinds, strict=True)]
             items = [f"{x} AS {c}" for x, c in zip(g_sql, g_cols, strict=True)]
@@ -5181,7 +5231,11 @@ class _Writer:
                 x = self.expr(ms.arg, ref, ks, k)
                 if ms.filter is not None:
                     keep = d.is_true(self.expr(ms.filter, ref, ks, "bool"))
-                    x = d.case_when(keep, x, d.null(k))
+                    if d.keeps_nulls(ms.fn):
+                        f_cols[j] = d.quote(f"f{j}")
+                        items.append(f"{keep} AS {f_cols[j]}")
+                    else:
+                        x = d.case_when(keep, x, d.null(k))
                 if x in column_of:
                     m_cols[j] = column_of[x]
                 else:
@@ -5275,14 +5329,15 @@ class _Writer:
                          for c, key, kind in orders[k]]  # fmt: skip
                 if self.seq or ms.fn == "mode":
                     order.append(self.asc(self.ordinal(b)))
+                keep = {"keep": col(f_cols[k])} if k in f_cols else {}
                 if ms.fn == "string_agg":
                     sql = d.string_agg(v, d.str_lit(ms.sep), order)
                 elif ms.fn == "collect":
-                    sql = d.collect(v, order)
+                    sql = d.collect(v, order, **keep)
                 elif ms.fn == "mode":
                     sql = d.mode(v, order)
                 else:
-                    sql = d.pick(ms.fn, v, order)
+                    sql = d.pick(ms.fn, v, order, **keep)
             else:
                 shifted = col(t_cols[k]) if k in t_cols else None
                 with self.without_checks(k in marked):
@@ -5636,7 +5691,8 @@ class _Writer:
                     peers.append(d.sort_key(x, k.desc, k.nulls_first, kind))
             if copies:
                 # Any order numbers the copies (some dialects need one).
-                return partition, peers, [d.sort_key(col(p), False, False, ks[p]) for p in part]
+                # No kind: these are not keys of the plan.
+                return partition, peers, [d.sort_key(col(p), False, False) for p in part]
             if self.stable:
                 # Lean sorts with a stable merge sort: ties keep their input order.
                 return partition, peers, peers + [self.asc(self.ordinal(a))]
@@ -5821,6 +5877,11 @@ class _Writer:
         (`frame_moves`); `keys`: the window's sort keys."""
         d = self.d
         v = self.expr(m.arg, col, ks, None)
+        # A window measure's only filter is `NOT arg IS NULL` (ruling 353): a no-op for the
+        # aggregates that skip NULLs, and `IGNORE NULLS` for `first` and `last`.
+        skip = m.filter is not None
+        if skip and m.filter != _skip_nulls(m.arg):
+            raise WriterUnsupported("a window measure's filter other than NOT arg IS NULL")
         match m.fn:
             case "count":
                 return f"COUNT({v}) {w}"
@@ -5853,7 +5914,7 @@ class _Writer:
                     nan_free=self.no_nan(v, w),
                 )
             case "first" | "last":
-                return d.window_pick(m.fn, v, w)
+                return d.window_pick(m.fn, v, w, ignore_nulls=skip)
             case "string_agg":
                 return d.window_string_agg(v, d.str_lit(m.sep), keys, w)
         f = "MIN" if m.fn == "min" else "MAX"

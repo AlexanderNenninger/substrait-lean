@@ -37,7 +37,8 @@
   },
   "description": [
     "`'ABC' LIKE 'a%'`, `contains('ABC', 'b')`, `startswith('ABC', 'a')`, `endswith('ABC', 'c')`, `'ABC' RLIKE 'b'` are false and `instr('ABC', 'b')` is 0: every match function compares code points exactly, and so does `=` under the default `UTF8_BINARY` collation. `ILIKE` folds case. In a regex, `(?i)` folds ASCII only (`'É' RLIKE '(?i)é'` is false) unless `(?iu)` is given.",
-    "`LIKE` escapes with `\\` by default or `ESCAPE`; `_` matches one code point (`'é' LIKE '_'`). `startswith(s, '')` is true."
+    "`LIKE` escapes with `\\` by default or `ESCAPE`; `_` matches one code point (`'é' LIKE '_'`). `startswith(s, '')` is true.",
+    "Spark refuses a `LIKE` pattern that ends in a lone escape character. The writer's rendering (`SparkDialect.like_pattern`) appends a backslash to a computed pattern with an odd number of trailing backslashes, which reads as a literal backslash, as the reference reads a lone trailing one."
   ],
   "reference": "`starts_with`, `ends_with`, `strpos`, `like`, `replace` with `case_sensitivity: CASE_SENSITIVE`. Spark is native.",
   "status": "no-finding",
@@ -98,6 +99,15 @@
         }
       ],
       "notes": "Spark's SQL query tests at tag v4.3.0: the golden files under results/ run with ANSI on, those under results/nonansi/ with it off."
+    },
+    {
+      "checked_at": "2026-12-05",
+      "method": "probe",
+      "checked_by": "session quantile-2983 (#2824, ruling 314)",
+      "evidence": [
+        {"file": "engines/spark/tests/test_spark_renderings.py", "note": "test_like_of_a_pattern_ending_in_a_backslash: patterns ending in one, two and three backslashes, from a column, equal the reference."}
+      ]
     }
-  ]
+  ],
+  "issues": [2824]
 }
