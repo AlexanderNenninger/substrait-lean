@@ -282,7 +282,7 @@
    "line": 691,
    "query": "3b5ce43ac63027fc",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function cast"
   },
   {
    "line": 699,
@@ -300,25 +300,25 @@
    "line": 717,
    "query": "66439be7735b9242",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function count"
   },
   {
    "line": 740,
    "query": "4ee86bbe5a9fede6",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function count"
   },
   {
    "line": 763,
    "query": "a83379624b484289",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function count"
   },
   {
    "line": 786,
    "query": "d09ea0d46f117255",
    "cls": "refused",
-   "construct": "function avg"
+   "construct": "VALUES"
   },
   {
    "line": 794,

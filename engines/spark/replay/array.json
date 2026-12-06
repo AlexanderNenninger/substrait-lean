@@ -57,13 +57,13 @@
    "line": 125,
    "query": "0c85088ba6af96b2",
    "cls": "refused",
-   "construct": "function sort_array"
+   "construct": "function array_sort"
   },
   {
    "line": 151,
    "query": "ae1f75e5b8d1fa4d",
    "cls": "refused",
-   "construct": "function sort_array"
+   "construct": "function array_sort"
   },
   {
    "line": 159,

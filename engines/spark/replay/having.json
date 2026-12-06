@@ -44,25 +44,25 @@
    "line": 73,
    "query": "d413fdabeb33de52",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "VALUES"
   },
   {
    "line": 81,
    "query": "de7c523fa546a145",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "VALUES"
   },
   {
    "line": 90,
    "query": "001033f4f722b9b8",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "VALUES"
   },
   {
    "line": 99,
    "query": "366c5388e2ad7690",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "VALUES"
   },
   {
    "line": 107,
@@ -104,13 +104,13 @@
    "line": 157,
    "query": "321c113eaadc34c1",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "function safe_add"
   },
   {
    "line": 165,
    "query": "1b98ac3ca256549b",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "function safe_add"
   },
   {
    "line": 173,
@@ -134,13 +134,13 @@
    "line": 197,
    "query": "254af50b9eebb276",
    "cls": "refused",
-   "construct": "function avg"
+   "construct": "function safe_add"
   },
   {
    "line": 205,
    "query": "7a9398552321a913",
    "cls": "refused",
-   "construct": "function avg"
+   "construct": "function safe_add"
   },
   {
    "line": 213,
@@ -266,7 +266,7 @@
    "line": 396,
    "query": "ecb1cb20c7a29975",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "VALUES"
   },
   {
    "line": 404,

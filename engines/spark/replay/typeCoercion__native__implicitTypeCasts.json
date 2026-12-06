@@ -33,7 +33,7 @@
    "line": 34,
    "query": "d4e898ce8c154943",
    "cls": "refused",
-   "construct": "DIV"
+   "construct": "DIVISION"
   },
   {
    "line": 42,
@@ -57,7 +57,7 @@
    "line": 66,
    "query": "d6a86a5f62bedfca",
    "cls": "refused",
-   "construct": "DIV"
+   "construct": "LITERAL"
   },
   {
    "line": 74,
@@ -81,13 +81,13 @@
    "line": 98,
    "query": "693ed3dcaa827fac",
    "cls": "refused",
-   "construct": "DIV"
+   "construct": "LITERAL"
   },
   {
    "line": 106,
    "query": "d71ab800e8f8de9f",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "IMPLICIT CAST"
   },
   {
    "line": 114,
@@ -99,19 +99,19 @@
    "line": 122,
    "query": "3b97f5b38aa7a8f9",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function cast"
   },
   {
    "line": 130,
    "query": "cc7d19c744af8dcc",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "LITERAL"
   },
   {
    "line": 138,
    "query": "814f0db0eaa28013",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "LITERAL"
   },
   {
    "line": 146,
@@ -123,7 +123,7 @@
    "line": 154,
    "query": "36ad58921737843e",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "DATA TYPE PARAM"
   },
   {
    "line": 162,
