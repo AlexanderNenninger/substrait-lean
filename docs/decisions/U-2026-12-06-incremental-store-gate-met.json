@@ -1,0 +1,20 @@
+{
+  "id": "U-2026-12-06-incremental-store-gate-met",
+  "date": "2026-12-06",
+  "decided_by": "user",
+  "scope": "release",
+  "status": "in-force",
+  "summary": "The incremental store meets the #1329 bar, so incremental maintenance ships in 1.0. On main 8d596bfa9 the state held per refresh is a small fraction of the input for aggregates, windows, distinct and join-then-aggregate on DuckDB, Polars and Spark, and it shrinks as the input grows: state over data 0.0010, 0.0001, 0.0115 and 0.0007 at 1M rows, and 0.0003, 0.0000, 0.0033 and 0.0002 at 4M. It ships with three limits: io.Source's held table (#1945), the join sides of the copied source kinds until J2 (ruling 345), and Spark's refresh time for exact double state (#2537, #2946).",
+  "issues": [
+    1329,
+    1945,
+    2537,
+    2946
+  ],
+  "amends": [
+    "U-2026-11-09-incremental-store-gate",
+    "U-2026-11-23-n6c-engine-scaled-state"
+  ],
+  "source": "https://github.com/AlexanderNenninger/substrait-lean/issues/1329",
+  "note": "The maintainer confirmed on 2026-12-06 that the store meets the bar of 2026-11-23 (U-2026-11-23-n6c-engine-scaled-state), from this measurement. One exclusive homelab run (1206-035319-fc3996) of python/scripts/bench/bench_store_bar.py with CI's substrait-check for 8d596bfa9, four refreshes per pipeline, 1M and 4M rows on DuckDB and Polars, 1M on Spark. A join keeps its output only (state over data 0.53–0.64), as a join's result is its state. Aggregate state is about 9 rows per group (exact limbs). Driver peak 0.96–1.23 GB at 1M rows and 2.59–2.88 GB at 4M, within the baseline of 2026-11-23 (1.0–1.35 and 2.7–3.1 GB). Refresh seconds at 1M: DuckDB 0.13–3.14, Polars 0.11–2.08; Spark aggregate 76–85, windowed 29–39, join_aggregate 23–31, join 2.8–7.8, distinct 3.2–9.0. Spark's aggregate refresh is slightly above the 72–83 s of 2026-11-30, within noise. Same ratios as the run of 2026-11-30 (#2941, 1130-182323-888eeb at 81a7be581)."
+}

@@ -5,7 +5,7 @@
   "description": "One finding about what an engine does, with the checks that support it. Stored as engines/<engine>/facts/<id>.json. Prose fields take a string or a list of paragraphs (Markdown, joined by blank lines).",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "engine", "engine_version", "title", "area", "description", "status", "evidence", "provenance"],
+  "required": ["id", "engine", "engine_version", "title", "verdict", "area", "description", "status", "evidence", "provenance"],
   "properties": {
     "id": {
       "description": "Stable id: the engine, a dash, then a number or slug (duckdb-R5, polars-var-algorithm). The file is named <id>.json.",
@@ -15,7 +15,7 @@
     "engine": {"description": "The engine's folder under engines/.", "type": "string", "pattern": "^[a-z]+$"},
     "engine_version": {"description": "The exact version checked, or \"unknown\".", "type": "string"},
     "title": {"description": "A short name for the finding.", "type": "string"},
-    "verdict": {"description": "One line for the summary table.", "type": "string"},
+    "verdict": {"description": "One line for the summary table, which the docs pages show.", "type": "string", "minLength": 1},
     "area": {
       "enum": ["integers", "doubles", "decimals", "strings", "temporal", "nested", "aggregates", "windows", "relations", "casts", "nulls", "errors", "execution", "frontend", "io"]
     },
