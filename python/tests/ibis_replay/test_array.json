@@ -7,9 +7,9 @@
   "summary": {
     "agree": 19,
     "disagree": 0,
-    "refused": 117,
-    "unproved": 0,
-    "skipped": 46
+    "refused": 155,
+    "unproved": 7,
+    "skipped": 1
   },
   "results": {
     "test_array_agg_bool[duckdb-no-nulls-alls]": {
@@ -140,60 +140,74 @@
       "reason": "executes nothing"
     },
     "test_array_filter[duckdb-deferred-no_nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "run: Unsupported: lambdas have no SQL form yet (#348)",
+      "issue": 348
     },
     "test_array_filter[duckdb-deferred-nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "run: Unsupported: lambdas have no SQL form yet (#348)",
+      "issue": 348
     },
     "test_array_filter[duckdb-lambda-no_nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "run: Unsupported: lambdas have no SQL form yet (#348)",
+      "issue": 348
     },
     "test_array_filter[duckdb-lambda-nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "run: Unsupported: lambdas have no SQL form yet (#348)",
+      "issue": 348
     },
     "test_array_filter[duckdb-partial-no_nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "run: Unsupported: lambdas have no SQL form yet (#348)",
+      "issue": 348
     },
     "test_array_filter[duckdb-partial-nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "run: Unsupported: lambdas have no SQL form yet (#348)",
+      "issue": 348
     },
     "test_array_filter_with_index[duckdb-lambda-no_nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "Unsupported: lambdas that take the element's index are not supported yet (#327)",
+      "issue": 327
     },
     "test_array_filter_with_index[duckdb-lambda-nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "Unsupported: lambdas that take the element's index are not supported yet (#327)",
+      "issue": 327
     },
     "test_array_filter_with_index[duckdb-partial-no_nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "Unsupported: lambdas that take the element's index are not supported yet (#327)",
+      "issue": 327
     },
     "test_array_filter_with_index[duckdb-partial-nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "Unsupported: lambdas that take the element's index are not supported yet (#327)",
+      "issue": 327
     },
     "test_array_filter_with_index_lambda[duckdb-lambda-no_nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "Unsupported: lambdas that take the element's index are not supported yet (#327)",
+      "issue": 327
     },
     "test_array_filter_with_index_lambda[duckdb-lambda-nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "Unsupported: lambdas that take the element's index are not supported yet (#327)",
+      "issue": 327
     },
     "test_array_filter_with_index_lambda[duckdb-partial-no_nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "Unsupported: lambdas that take the element's index are not supported yet (#327)",
+      "issue": 327
     },
     "test_array_filter_with_index_lambda[duckdb-partial-nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "Unsupported: lambdas that take the element's index are not supported yet (#327)",
+      "issue": 327
     },
     "test_array_flatten[duckdb-empty]": {
       "outcome": "refused",
@@ -225,12 +239,14 @@
       "outcome": "agree"
     },
     "test_array_intersect[duckdb-no_nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "ProducerUnsupported: ArrayIntersect is not supported yet (see #60, ",
+      "issue": 60
     },
     "test_array_intersect[duckdb-nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "ProducerUnsupported: ArrayIntersect is not supported yet (see #60, ",
+      "issue": 60
     },
     "test_array_length[duckdb]": {
       "outcome": "agree"
@@ -254,48 +270,52 @@
       "outcome": "agree"
     },
     "test_array_map[duckdb-deferred-no_nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "unproved",
+      "reason": "cast out of range: None"
     },
     "test_array_map[duckdb-deferred-nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "unproved",
+      "reason": "cast out of range: None"
     },
     "test_array_map[duckdb-lambda-no_nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "unproved",
+      "reason": "cast out of range: None"
     },
     "test_array_map[duckdb-lambda-nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "unproved",
+      "reason": "cast out of range: None"
     },
     "test_array_map[duckdb-partial-no_nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "unproved",
+      "reason": "cast out of range: None"
     },
     "test_array_map[duckdb-partial-nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "unproved",
+      "reason": "cast out of range: None"
     },
     "test_array_map_with_conflicting_names[duckdb]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "unproved",
+      "reason": "cast out of range: None"
     },
     "test_array_map_with_index[duckdb-lambda-no_nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "Unsupported: lambdas that take the element's index are not supported yet (#327)",
+      "issue": 327
     },
     "test_array_map_with_index[duckdb-lambda-nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "Unsupported: lambdas that take the element's index are not supported yet (#327)",
+      "issue": 327
     },
     "test_array_map_with_index[duckdb-partial-no_nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "Unsupported: lambdas that take the element's index are not supported yet (#327)",
+      "issue": 327
     },
     "test_array_map_with_index[duckdb-partial-nulls]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "Unsupported: lambdas that take the element's index are not supported yet (#327)",
+      "issue": 327
     },
     "test_array_of_struct_unnest[duckdb]": {
       "outcome": "refused",
@@ -318,28 +338,34 @@
       "issue": 60
     },
     "test_array_remove[duckdb-all-non-empty-arrays]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "ProducerUnsupported: ArrayRemove is not supported yet (see #60, ",
+      "issue": 60
     },
     "test_array_remove[duckdb-including-empty-array]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "ProducerUnsupported: ArrayRemove is not supported yet (see #60, ",
+      "issue": 60
     },
     "test_array_remove[duckdb-nested-null]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "ProducerUnsupported: ArrayRemove is not supported yet (see #60, ",
+      "issue": 60
     },
     "test_array_remove[duckdb-non-nested-null]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "ProducerUnsupported: ArrayRemove is not supported yet (see #60, ",
+      "issue": 60
     },
     "test_array_repeat[duckdb]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "ProducerUnsupported: ArrayRepeat is not supported yet (see #60, ",
+      "issue": 60
     },
     "test_array_repeat_column[duckdb]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "ProducerUnsupported: ArrayRepeat is not supported yet (see #60, ",
+      "issue": 60
     },
     "test_array_scalar[duckdb]": {
       "outcome": "agree"
@@ -405,24 +431,29 @@
       "issue": 60
     },
     "test_array_union[duckdb-all-non-empty-arrays]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "ProducerUnsupported: ArrayUnion is not supported yet (see #60, ",
+      "issue": 60
     },
     "test_array_union[duckdb-including-empty-array]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "ProducerUnsupported: ArrayUnion is not supported yet (see #60, ",
+      "issue": 60
     },
     "test_array_unique[duckdb-not_null]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "ProducerUnsupported: ArrayDistinct is not supported yet (see #60, ",
+      "issue": 60
     },
     "test_array_unique[duckdb-null]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "ProducerUnsupported: ArrayDistinct is not supported yet (see #60, ",
+      "issue": 60
     },
     "test_complex_array_map[duckdb]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "run: Unsupported: lambdas have no SQL form yet (#348)",
+      "issue": 348
     },
     "test_flatten[duckdb]": {
       "outcome": "refused",
@@ -708,8 +739,8 @@
       "issue": 60
     },
     "test_table_unnest_column_expr[duckdb]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "ProducerUnsupported: unnest must unnest a column in place; rewrite it with a supported operation or column type"
     },
     "test_table_unnest_with_keep_empty[duckdb]": {
       "outcome": "agree"
@@ -815,28 +846,34 @@
       "issue": 60
     },
     "test_zip[duckdb-1]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "ProducerUnsupported: ArrayZip is not supported yet (see #60, ",
+      "issue": 60
     },
     "test_zip[duckdb-5]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "ProducerUnsupported: ArrayZip is not supported yet (see #60, ",
+      "issue": 60
     },
     "test_zip_null[duckdb-non-null-zip-null]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "ProducerUnsupported: ArrayZip is not supported yet (see #60, ",
+      "issue": 60
     },
     "test_zip_null[duckdb-null-zip-non-null]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "ProducerUnsupported: ArrayZip is not supported yet (see #60, ",
+      "issue": 60
     },
     "test_zip_null[duckdb-null-zip-null]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "ProducerUnsupported: ArrayZip is not supported yet (see #60, ",
+      "issue": 60
     },
     "test_zip_unnest_lift[duckdb]": {
-      "outcome": "skipped",
-      "reason": "fails or is xfailed on DuckDB in Ibis's own run"
+      "outcome": "refused",
+      "construct": "ProducerUnsupported: ArrayZip is not supported yet (see #60, ",
+      "issue": 60
     }
   }
 }

@@ -35,7 +35,7 @@
    "line": 80,
    "query": "ac6362fb80d1c720",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function cast"
   },
   {
    "line": 90,
@@ -58,13 +58,13 @@
    "line": 162,
    "query": "c66c40e7bb167ae7",
    "cls": "refused",
-   "construct": "INTERSECT"
+   "construct": "SUBQUERY"
   },
   {
    "line": 181,
    "query": "41bf233e8248ccd2",
    "cls": "refused",
-   "construct": "INTERSECT"
+   "construct": "SUBQUERY"
   },
   {
    "line": 215,
