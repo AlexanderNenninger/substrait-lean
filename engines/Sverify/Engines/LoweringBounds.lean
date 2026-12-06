@@ -8,7 +8,8 @@ A one-sided entry raises where the reference has a value, Polars's decimal produ
 `2¹²⁶` (`Polars.dmulEntry`). Where Safety's abstract values (`Rel.aeval`, `Expr.abs`) bound
 its operands below that, it cannot raise there: the plan is lowered exactly on the rows the
 reference evaluates it on. `Rel.ExactOnAB` checks it per node, from the node's input's
-description; the bound itself is the engine's (`safe`).
+description; the bound itself is the engine's (`safe`). The walk (`Rel.ExactOnABWith`) takes the
+check of a projection's expressions, so an engine can accept more there.
 -/
 
 namespace Substrait
@@ -28,26 +29,37 @@ def Lowering.exactOnA {p : Profile} (L : Lowering p) (safe : BinFn → AVal → 
   | .ifThen c t e => L.exactOnA safe env c && L.exactOnA safe env t && L.exactOnA safe env e
   | .hof _ l b => L.exactOnA safe env l && L.exactOn b
 
+/-- The walk of `Rel.ExactOnAB`, with `proj` checking a projection's expressions, given the
+projection's input and its description: a filter's condition and an aggregate's keys and
+measures by `Lowering.exactOnA`, a join's condition by `Lowering.exactOn`. -/
+def Rel.ExactOnABWith {p : Profile} (L : Lowering p) (safe : BinFn → AVal → AVal → Bool)
+    (cat : Catalog) (A : String → List AVal) (F : String → List Fact) (T : WindowKeys)
+    (proj : Rel → List AVal → Expr → Bool) : Rel → Bool
+  | .read _ | .values _ _ => true
+  | .filter r c =>
+    L.exactOnA safe (r.aeval cat A F T) c && r.ExactOnABWith L safe cat A F T proj
+  | .project r es =>
+    es.all (proj r (r.aeval cat A F T)) && r.ExactOnABWith L safe cat A F T proj
+  | .aggregate r gs ms =>
+    (gs ++ ms.flatMap Measure.exprs).all (L.exactOnA safe (r.aeval cat A F T)) &&
+      r.ExactOnABWith L safe cat A F T proj
+  | .emit r _ | .fetch r _ _ | .orderBy r _ | .distinct r | .unnest r _ | .window r _ _ _ =>
+    r.ExactOnABWith L safe cat A F T proj
+  | .cross a b | .unionAll a b =>
+    a.ExactOnABWith L safe cat A F T proj && b.ExactOnABWith L safe cat A F T proj
+  | .join a b _ on | .semi a b _ on =>
+    L.exactOn on && a.ExactOnABWith L safe cat A F T proj &&
+      b.ExactOnABWith L safe cat A F T proj
+
 /-- **Every expression of the plan is lowered exactly on the rows it is evaluated on**, by
 its node's input's description (`Rel.aeval`): a filter's condition, a projection's
 expressions and an aggregate's keys and measures by `Lowering.exactOnA`, a join's
 condition by `Lowering.exactOn` (ruling 296 keeps the check to the nodes the contracts
 need). -/
 def Rel.ExactOnAB {p : Profile} (L : Lowering p) (safe : BinFn → AVal → AVal → Bool)
-    (cat : Catalog) (A : String → List AVal) (F : String → List Fact) (T : WindowKeys) :
-    Rel → Bool
-  | .read _ | .values _ _ => true
-  | .filter r c => L.exactOnA safe (r.aeval cat A F T) c && r.ExactOnAB L safe cat A F T
-  | .project r es =>
-    es.all (L.exactOnA safe (r.aeval cat A F T)) && r.ExactOnAB L safe cat A F T
-  | .aggregate r gs ms =>
-    (gs ++ ms.flatMap Measure.exprs).all (L.exactOnA safe (r.aeval cat A F T)) &&
-      r.ExactOnAB L safe cat A F T
-  | .emit r _ | .fetch r _ _ | .orderBy r _ | .distinct r | .unnest r _ | .window r _ _ _ =>
-    r.ExactOnAB L safe cat A F T
-  | .cross a b | .unionAll a b => a.ExactOnAB L safe cat A F T && b.ExactOnAB L safe cat A F T
-  | .join a b _ on | .semi a b _ on =>
-    L.exactOn on && a.ExactOnAB L safe cat A F T && b.ExactOnAB L safe cat A F T
+    (cat : Catalog) (A : String → List AVal) (F : String → List Fact) (T : WindowKeys)
+    (r : Rel) : Bool :=
+  r.ExactOnABWith L safe cat A F T fun _ env => L.exactOnA safe env
 
 /-- **What `safe` promises** (ruling 296): an entry agrees with the reference on operands the
 abstract values `safe` accepts describe. The engine proves it of its own `safe`. -/
@@ -90,30 +102,30 @@ theorem Rel.exprRowsAt_of_exactOnAB {p : Profile} {L : Lowering p}
       r.ExprRowsAt (fun e row => L.ExactRow e row) cat
   | .read _, _, _ | .values _ _, _, _ => trivial
   | .filter r _, hw, h => by
-    simp only [Rel.ExactOnAB, Bool.and_eq_true] at h
+    simp only [Rel.ExactOnAB, Rel.ExactOnABWith, Bool.and_eq_true] at h
     exact ⟨exprRowsAt_of_exactOnAB hs hcat hA hF hT hw.1 h.2, fun row hr =>
       L.exactRow_of_exactOnA hs (Rel.aeval_sound (sz := false) hcat hA hF hT hw.1 (by simp) row hr) h.1⟩
   | .project r _, hw, h => by
-    simp only [Rel.ExactOnAB, Bool.and_eq_true, List.all_eq_true] at h
+    simp only [Rel.ExactOnAB, Rel.ExactOnABWith, Bool.and_eq_true, List.all_eq_true] at h
     exact ⟨exprRowsAt_of_exactOnAB hs hcat hA hF hT hw.1 h.2, fun row hr e he =>
       L.exactRow_of_exactOnA hs (Rel.aeval_sound (sz := false) hcat hA hF hT hw.1 (by simp) row hr) (h.1 e he)⟩
   | .aggregate r _ _, hw, h => by
-    simp only [Rel.ExactOnAB, Bool.and_eq_true, List.all_eq_true] at h
+    simp only [Rel.ExactOnAB, Rel.ExactOnABWith, Bool.and_eq_true, List.all_eq_true] at h
     exact ⟨exprRowsAt_of_exactOnAB hs hcat hA hF hT hw.1 h.2, fun row hr e he =>
       L.exactRow_of_exactOnA hs (Rel.aeval_sound (sz := false) hcat hA hF hT hw.1 (by simp) row hr) (h.1 e he)⟩
   | .emit r _, hw, h | .orderBy r _, hw, h | .unnest r _, hw, h | .window r _ _ _, hw, h =>
     exprRowsAt_of_exactOnAB (r := r) hs hcat hA hF hT hw.1 h
   | .distinct r, hw, h | .fetch r _ _, hw, h => exprRowsAt_of_exactOnAB (r := r) hs hcat hA hF hT hw h
   | .cross a b, hw, h => by
-    simp only [Rel.ExactOnAB, Bool.and_eq_true] at h
+    simp only [Rel.ExactOnAB, Rel.ExactOnABWith, Bool.and_eq_true] at h
     exact ⟨exprRowsAt_of_exactOnAB hs hcat hA hF hT hw.1 h.1,
       exprRowsAt_of_exactOnAB hs hcat hA hF hT hw.2 h.2⟩
   | .unionAll a b, hw, h => by
-    simp only [Rel.ExactOnAB, Bool.and_eq_true] at h
+    simp only [Rel.ExactOnAB, Rel.ExactOnABWith, Bool.and_eq_true] at h
     exact ⟨exprRowsAt_of_exactOnAB hs hcat hA hF hT hw.1 h.1,
       exprRowsAt_of_exactOnAB hs hcat hA hF hT hw.2.1 h.2⟩
   | .join a b _ _, hw, h | .semi a b _ _, hw, h => by
-    simp only [Rel.ExactOnAB, Bool.and_eq_true] at h
+    simp only [Rel.ExactOnAB, Rel.ExactOnABWith, Bool.and_eq_true] at h
     exact ⟨exprRowsAt_of_exactOnAB hs hcat hA hF hT hw.1 h.1.2,
       exprRowsAt_of_exactOnAB hs hcat hA hF hT hw.2.1 h.2,
       fun _ _ _ _ => L.exactRow_of_exactOn h.1.1 _⟩

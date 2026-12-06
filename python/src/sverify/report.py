@@ -1536,7 +1536,7 @@ class Report:
                 engine. With the check, a guard-free plan on the reference's
                 route runs without the per-row checks the checker discharged
                 on data that meets them, on an engine whose writer a theorem
-                covers without them (`guard_free`; Polars, `Rel.polars_sound`);
+                covers without them (`guard_free`; Polars, `Rel.polars_sound_divided`);
                 the checks of the assumed `SUM`s and `±∞` stay. Without it,
                 and on the other engines, every check stays.
             streaming: On Polars, `"require"` refuses a plan any of whose

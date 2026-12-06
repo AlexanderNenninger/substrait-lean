@@ -616,23 +616,11 @@ def Polars.quotientBounded (fs : List Fact) (s c : Nat) : Bool :=
 plan as written: `Rel.ExactOnAB` with `Polars.dmulSafe`, except that a decimal `AVG` divided
 first (`Polars.avg?`) asks only that its argument be bounded (`Polars.quotientBounded`). -/
 def Rel.ExactOnDiv (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
-    (T : WindowKeys) : Rel → Bool
-  | .read _ | .values _ _ => true
-  | .filter r c =>
-    Lowering.polars.exactOnA Polars.dmulSafe (r.aeval cat A F T) c && r.ExactOnDiv cat A F T
-  | .project r es =>
-    (es.all fun e => match Polars.avg? r e with
-      | some (_, s, c) => Polars.quotientBounded (r.ratioPart cat A F T) s c
-      | none => Lowering.polars.exactOnA Polars.dmulSafe (r.aeval cat A F T) e) &&
-    r.ExactOnDiv cat A F T
-  | .aggregate r gs ms =>
-    (gs ++ ms.flatMap Measure.exprs).all
-        (Lowering.polars.exactOnA Polars.dmulSafe (r.aeval cat A F T)) && r.ExactOnDiv cat A F T
-  | .emit r _ | .fetch r _ _ | .orderBy r _ | .distinct r | .unnest r _ | .window r _ _ _ =>
-    r.ExactOnDiv cat A F T
-  | .cross a b | .unionAll a b => a.ExactOnDiv cat A F T && b.ExactOnDiv cat A F T
-  | .join a b _ on | .semi a b _ on =>
-    Lowering.polars.exactOn on && a.ExactOnDiv cat A F T && b.ExactOnDiv cat A F T
+    (T : WindowKeys) (r : Rel) : Bool :=
+  r.ExactOnABWith Lowering.polars Polars.dmulSafe cat A F T fun r env e =>
+    match Polars.avg? r e with
+    | some (_, s, c) => Polars.quotientBounded (r.ratioPart cat A F T) s c
+    | none => Lowering.polars.exactOnA Polars.dmulSafe env e
 
 /-- A binary call whose entry is exact is exact where its operands are. -/
 theorem Polars.exactRow_bin {f : BinFn} {a b : Expr} {row : Row}
@@ -747,13 +735,13 @@ theorem Rel.exprRowsAt_divideFirst {cat : Catalog} (hcat : cat.WF) {A : String �
   | read _ | values _ _ => exact fun _ _ _ => trivial
   | filter r c ih =>
     intro hw hs h
-    simp only [Rel.ExactOnDiv, Bool.and_eq_true] at h
+    simp only [Rel.ExactOnDiv, Rel.ExactOnABWith, Bool.and_eq_true] at h
     refine ⟨ih hw.1 hs h.2, fun row hr => ?_⟩
     rw [Rel.eval_divideFirst] at hr
     exact ok hw.1 h.1 row hr
   | project r es ih =>
     intro hw hs h
-    simp only [Rel.ExactOnDiv, Bool.and_eq_true, List.all_eq_true] at h
+    simp only [Rel.ExactOnDiv, Rel.ExactOnABWith, Bool.and_eq_true, List.all_eq_true] at h
     refine ⟨ih hw.1 hs h.2, fun row hr e' he' => ?_⟩
     rw [Rel.eval_divideFirst] at hr
     obtain ⟨e, he, rfl⟩ := List.mem_map.mp he'
@@ -781,7 +769,7 @@ theorem Rel.exprRowsAt_divideFirst {cat : Catalog} (hcat : cat.WF) {A : String �
     exact ⟨hk, Polars.exactRow_quotient hM hfact (Polars.counted_of_mem hav hsize hr)⟩
   | aggregate r gs ms ih =>
     intro hw hs h
-    simp only [Rel.ExactOnDiv, Bool.and_eq_true, List.all_eq_true] at h
+    simp only [Rel.ExactOnDiv, Rel.ExactOnABWith, Bool.and_eq_true, List.all_eq_true] at h
     refine ⟨ih hw.1 hs.2 h.2, fun row hr e he => ?_⟩
     rw [Rel.eval_divideFirst] at hr
     exact ok hw.1 (h.1 e he) row hr
@@ -790,15 +778,15 @@ theorem Rel.exprRowsAt_divideFirst {cat : Catalog} (hcat : cat.WF) {A : String �
   | distinct r ih | fetch r _ _ ih => exact fun hw hs h => ih hw hs h
   | cross a b iha ihb =>
     intro hw hs h
-    simp only [Rel.ExactOnDiv, Bool.and_eq_true] at h
+    simp only [Rel.ExactOnDiv, Rel.ExactOnABWith, Bool.and_eq_true] at h
     exact ⟨iha hw.1 hs.1 h.1, ihb hw.2 hs.2 h.2⟩
   | unionAll a b iha ihb =>
     intro hw hs h
-    simp only [Rel.ExactOnDiv, Bool.and_eq_true] at h
+    simp only [Rel.ExactOnDiv, Rel.ExactOnABWith, Bool.and_eq_true] at h
     exact ⟨iha hw.1 hs.1 h.1, ihb hw.2.1 hs.2 h.2⟩
   | join a b _ _ iha ihb | semi a b _ _ iha ihb =>
     intro hw hs h
-    simp only [Rel.ExactOnDiv, Bool.and_eq_true] at h
+    simp only [Rel.ExactOnDiv, Rel.ExactOnABWith, Bool.and_eq_true] at h
     exact ⟨iha hw.1 hs.1 h.1.2, ihb hw.2.1 hs.2 h.2,
       fun _ _ _ _ => Lowering.polars.exactRow_of_exactOn h.1.1 _⟩
 
