@@ -1,3 +1,0 @@
-### Polars gives the reference's zero for a double SUM or AVG
-
-A double `SUM` or `AVG` on Polars whose sum is a zero gives `+0.0`, the reference's value, whether it is grouped, ungrouped or a window. Before, Polars's own zero came back: `-0.0` for a group of one `-0.0`, and, for a window frame of only `-0.0`, a sign that depended on the machine's thread count. A rerun under `sv.equivalent(zeros="exact")` was promised across machines where the sign could differ ([#3029](https://github.com/AlexanderNenninger/substrait-lean/issues/3029), [`polars-sum-negative-zero`](../engines/polars/facts/polars-sum-negative-zero.json)). Values under the default observation were not affected.
