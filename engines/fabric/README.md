@@ -9,8 +9,10 @@ no core option and has no profile yet.
 
 - [`facts/`](facts/): what the Warehouse does, as engine facts
   ([`fact.schema.json`](../fact.schema.json)). They cite Microsoft's
-  documentation only. Each stays `open` until a run on Fabric confirms it, and
-  no lift rule reads a construct before then (F370 C3). Gate #746 leaves the
+  documentation. A fact a run on Fabric has confirmed adds a `probe` entry
+  to its provenance, "recorded privately", naming the private fact and the
+  date and none of the run's values. No lift rule reads a construct before its
+  fact has that entry (F370 C3). Gate #746 leaves the
   Warehouse out (`UNGATED` in `sverify_dev.facts`) until it has a Lean profile.
 - [`census.json`](census.json): the constructs T-SQL items use, counted
   with SQLGlot's `tsql` reader by `sverify_dev.tsql_census`. The sources are
@@ -27,5 +29,5 @@ uv run python -m sverify_dev.tsql_census --sqlglot \
   --write
 ```
 
-Fabric's probe results and recordings will live here once the maintainer has
-settled whether Microsoft's terms allow publishing them.
+Fabric's probe results and recordings stay private, as Snowflake's do
+([`engines/README.md`](../README.md)).

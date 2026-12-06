@@ -3,7 +3,7 @@
   "engine": "fabric",
   "engine_version": "unknown",
   "title": "Integer `/` truncates",
-  "verdict": "open (docs): integer / truncates, as the reference's; zero and MIN / -1 wait for probes",
+  "verdict": "confirmed on Fabric (recorded privately): integer / truncates, as the reference's, and division by zero and MIN / -1 as the reference's",
   "area": "integers",
   "options": [
     "division_type",
@@ -19,8 +19,8 @@
   "reference": [
     "The reference's integer `divide` truncates too (`division_type`). The page doesn't say what division by zero or `MIN / -1` gives, where the reference raises: the probes pin both."
   ],
-  "status": "open",
-  "evidence": "docs",
+  "status": "no-finding",
+  "evidence": "probe",
   "provenance": [
     {
       "checked_at": "2026-12-06",
@@ -33,6 +33,17 @@
         }
       ],
       "notes": "The page uses no negative operands, so truncation toward zero is for the probes too. Open until a Fabric run confirms it (F370 C3): no lift rule reads it before then."
+    },
+    {
+      "checked_at": "2026-12-06",
+      "method": "probe",
+      "checked_by": "#3016 Fabric run, recorded privately",
+      "evidence": [
+        {
+          "note": "Fabric behaviour recorded privately: fact fabric-int-divide of the private evidence, checked 2026-12-06"
+        }
+      ],
+      "notes": "The run's values stay private; this entry is the Fabric confirmation F370 C3 asks for before a lift rule reads the construct."
     }
   ],
   "issues": [
