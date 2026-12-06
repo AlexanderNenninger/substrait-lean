@@ -241,9 +241,7 @@ def Profile.spark.obs : ObsTable := [
     note := "Welford's update with Chan's merge meets StatProps on finite values (FloatBounds.StdModel.core_var_chan); a NaN among the values gives NaN, one NaN included (spark-var-pop-one-nan), so the written plan carries no NaN guard; an infinity raises first (#257)." }).proved
     "FloatBounds.StdModel.core_var_chan"),
   -- `lo + (hi - lo) · w`, as Polars's: NaN with a `-∞` lower neighbour, `+∞` where `hi - lo` overflows (spark-quantile).
-  (none, "quantile_interp", ({ ObsRow.shimmed "quantile_guard" ["spark-quantile"] with
-    note := ObsRow.quantGuardNote "Spark's" "spark-quantile" }).proved
-    "Shim.quant_diff_guard"),
+  (none, "quantile_interp", ObsRow.quantGuard "Spark's" "spark-quantile"),
   (none, "decimal_rescale", (ObsRow.native ["spark-decimal-arith"]).tracking 2544),
   -- A double to a decimal: the native cast rounds the shortest decimal text
   -- (spark-double-to-decimal), so the writer rounds the double product half away
