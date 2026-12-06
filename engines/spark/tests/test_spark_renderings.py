@@ -359,12 +359,13 @@ def test_upper_and_lower_keep_their_mapping_in_a_turkish_locale() -> None:
     with a non-ASCII letter otherwise; the written form does not (spark-case,
     spark-case-collated). The plain call shows that the input tells them apart."""
     spark = spark_engine.session()
-    locale = spark._jvm.java.util.Locale
+    jvm: Any = spark._jvm
+    locale = jvm.java.util.Locale
     before = locale.getDefault()
     locale.setDefault(locale("tr"))
     try:
-        plain = spark.sql("SELECT upper(s) AS u FROM VALUES ('ié') t(s)")
-        assert plain.first().u != "IÉ"
+        plain = spark.sql("SELECT upper(s) AS u FROM VALUES ('ié') t(s)").first()
+        assert plain is not None and plain.u != "IÉ"
         for fn in ("upper", "lower"):
             _agree_by_row(
                 {"s": pa.string()},
