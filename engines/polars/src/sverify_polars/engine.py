@@ -25,9 +25,11 @@ Semantics are pinned to `Rel.eval` rather than left to Polars:
   sort keys use a key with that order (`_float_key`: the one zero and the
   one positive NaN, which Polars orders and compares that way). Values stay
   raw (D31, #1461): a read and a scalar result keep `-0.0`, so `cot(-0.0)` is
-  `-inf`. A sum, difference or power of zeros gives Polars's zero, a member of
-  the class (D47 rule 1, as amended): Polars's literal kernels and morsels pick
-  it (polars-zero-add, polars-zero-sign-streaming).
+  `-inf`. A double `SUM` or `AVG` of zeros gives the reference's `+0.0`, on
+  every path (`shims.reference_zero`, ruling 367). A `+`, `-` or power of
+  zeros gives Polars's zero, a member of the class (D47 rule 1, as amended):
+  Polars's literal kernels and morsels pick it (polars-zero-add,
+  polars-zero-sign-streaming).
 * Integers are unbounded in Lean. Columns are widened to `Int64` on read.
   `+`, `-` and `*` of `Int64` run natively, and a guard on 128 bits raises
   `IntegerOverflow` where Polars would wrap. Division and remainder truncate
@@ -2487,14 +2489,22 @@ class Measure:
             avg = of_unscaled(q, s + 4).cast(out)
             return NativeAgg(aggs, pl.when(pl.col(n) == 0).then(None).otherwise(avg), flags)
         if self.fn in ("fsum", "avg"):
-            nan, inf = f"{name}_nan", f"{name}_inf"
-            agg = shims.float_sum(v) if self.fn == "fsum" else shims.float_avg(v)
+            # One sum per group, which the result, `AVG`'s zero and the
+            # infinity flag all read (the optimizer's CSE is off).
+            total, nan, finite = f"{name}_sum", f"{name}_nan", f"{name}_finite"
+            aggs = {total: shims.float_sum(v), nan: shims.sum_makes_nan(v),
+                    finite: v.is_finite().all()}  # fmt: skip
+            # A zero sum is the reference's `+0.0` (`shims.reference_zero`).
+            result = shims.reference_zero(pl.col(total))
+            if self.fn == "avg":
+                aggs[name] = shims.float_avg(v)
+                result = shims.reference_zero(pl.col(total), r)
+            inf = shims.agg_makes_infinite(pl.col(total), pl.col(finite))
             return NativeAgg(
-                {name: agg, nan: shims.sum_makes_nan(v),
-                 inf: shims.agg_makes_infinite(v.sum(), v)},
-                r,
+                aggs,
+                result,
                 ((pl.col(nan), DomainError, f"{self.fn} of +inf and -inf would make a NaN"),
-                 (pl.col(inf), InfiniteAggregate, f"{self.fn} overflows to infinity")),
+                 (inf, InfiniteAggregate, f"{self.fn} overflows to infinity")),
             )  # fmt: skip
         if self.fn == "count":
             return NativeAgg({name: v.count().cast(pl.Int64)}, r)
@@ -2907,8 +2917,9 @@ class Windows:
             odd = self.total((x.is_infinite() | x.is_nan()).fill_null(False).cast(pl.Int64), fr)
             self.issues.append(issue(some & (odd == 0) & s.is_infinite(), InfiniteAggregate,
                                      f"{f.agg} overflows to infinity"))  # fmt: skip
-            # A one-row frame's `-0.0` is its sum, a member of the class of the
-            # reference's `0.0` (polars-sum-negative-zero, D47 rule 1).
+            # A zero sum is the reference's `+0.0`, whichever fold gave it,
+            # before `AVG` divides (`shims.reference_zero`, ruling 367).
+            s = shims.reference_zero(s)
             return pl.when(some).then(s if f.agg == "fsum" else s / n)
         if f.agg in _WINDOW_VARS or f.agg == "concat":
             # A frame that grows with its partition holds quadratically many
