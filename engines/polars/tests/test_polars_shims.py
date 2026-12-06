@@ -395,6 +395,32 @@ def test_a_double_sum_or_avg_of_zeros_is_positive_zero_on_four_threads():
     assert zeros > 100 and negative == 0
 
 
+def test_reference_zero_keeps_a_mean_of_no_values_null():
+    """`shims.reference_zero` on its own, without the plan's shim: an `AVG` of
+    no values (an all-NULL group, an empty input) is NULL, though Polars's sum
+    of them is 0; a zero sum gives `+0.0`; a nonzero mean is Polars's."""
+    lf = pl.LazyFrame({"g": [1, 1, 2, 3, 3], "x": [None, None, -0.0, 1.0, -1.0]},
+                      schema={"g": pl.Int64, "x": pl.Float64})  # fmt: skip
+    x = pl.col("x")
+    m = shims.reference_zero(x.sum(), x.mean())
+    out = lf.group_by("g", maintain_order=True).agg(m=m).collect(engine="streaming")
+    assert out["m"].to_list()[0] is None
+    assert [math.copysign(1.0, v) for v in out["m"].to_list()[1:]] == [1.0, 1.0]
+    empty = lf.filter(pl.col("g") > 9).select(m=m).collect(engine="streaming")
+    assert empty["m"].to_list() == [None]
+
+
+@pytest.mark.parametrize(
+    "sql",
+    ["SELECT g, AVG(x) AS m FROM r GROUP BY g", "SELECT AVG(x) AS m FROM r WHERE g > 9"],
+)
+def test_an_avg_of_no_values_is_null(sql):
+    """An all-NULL group and an empty input: `AVG` is NULL, as in Lean."""
+    lean, polars = lean_and_polars(FLOATS, [(1, None), (1, None), (2, -0.0)], sql, doubles=True)
+    assert polars == lean
+    assert polars[0][-1] is None
+
+
 def test_float_sum_of_nothing_is_null():
     lean, polars = lean_and_polars(
         FLOATS, XS, "SELECT SUM(x) AS s, AVG(x) AS m FROM r WHERE g > 9", doubles=True
