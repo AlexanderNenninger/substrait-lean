@@ -57,13 +57,13 @@
    "line": 84,
    "query": "5e07f690fee22bf2",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 92,
    "query": "720deb4587298719",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 100,
@@ -75,37 +75,37 @@
    "line": 112,
    "query": "49670dfe2d2a8287",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 120,
    "query": "c693511c1b17607d",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 128,
    "query": "19dd5dff88e738c8",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 136,
    "query": "b950de7e49d17320",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 144,
    "query": "9318f964f773d236",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 152,
    "query": "30516a224a6b591b",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 160,
@@ -135,85 +135,85 @@
    "line": 192,
    "query": "0b5e4e6424680805",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 200,
    "query": "9fc19ad40313fb64",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 208,
    "query": "99c33bb357b41242",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 216,
    "query": "8f38c22c487ef789",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 224,
    "query": "26981c957098a700",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 232,
    "query": "07da1cf5430288fa",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 240,
    "query": "8ed2a25ca663533b",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 248,
    "query": "868902a727953f3c",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 256,
    "query": "48ae044b044321ac",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 264,
    "query": "97b990bb93c25473",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 272,
    "query": "70db92bc0171ba2b",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 280,
    "query": "5de7ebe00233fe75",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 288,
    "query": "2e2c9817e7fa797a",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 296,
    "query": "8ea513084fd9a422",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 305,
@@ -279,25 +279,25 @@
    "line": 483,
    "query": "ab820891e3f92140",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 500,
    "query": "e3190acc10ae38d7",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 517,
    "query": "1e93be28791b0723",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 534,
    "query": "f1bff3c1b0933051",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   },
   {
    "line": 551,
@@ -339,7 +339,7 @@
    "line": 609,
    "query": "679e5663849b1569",
    "cls": "refused",
-   "construct": "WITHIN GROUP"
+   "construct": "function group_concat"
   }
  ]
 }

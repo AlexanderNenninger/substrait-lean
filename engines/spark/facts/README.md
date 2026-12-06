@@ -105,7 +105,7 @@ type. A query enters the gate only where sverify's own Spark session, under
 one per golden file:
 
 <!-- replay:start -->
-Totals over 16290 queries of Spark's `v4.3.0` golden files: 265 agree, 0 disagree, 9690 refused, 6335 skipped; skipped by reason: settings 4304, setup 1888, nondeterministic 118, error 14, ties 10, unparsed 1. 1 of the agreements rests on a cell whose text is ambiguous (a string `NULL`).
+Totals over 16290 queries of Spark's `v4.3.0` golden files: 266 agree, 0 disagree, 9686 refused, 6338 skipped; skipped by reason: settings 4304, setup 1888, nondeterministic 118, error 15, ties 10, unparsed 3. 1 of the agreements rests on a cell whose text is ambiguous (a string `NULL`).
 
 | File | Agree | Disagree | Refused | Skipped |
 |---|---:|---:|---:|---:|
@@ -129,7 +129,7 @@ Totals over 16290 queries of Spark's `v4.3.0` golden files: 265 agree, 0 disagre
 | [having](../replay/having.json) | 2 | 0 | 47 | 0 |
 | [inner-join](../replay/inner-join.json) | 1 | 0 | 0 | 0 |
 | [intersect-all](../replay/intersect-all.json) | 5 | 0 | 5 | 7 |
-| [literals](../replay/literals.json) | 10 | 0 | 50 | 1 |
+| [literals](../replay/literals.json) | 10 | 0 | 49 | 2 |
 | [natural-join](../replay/natural-join.json) | 8 | 0 | 21 | 1 |
 | [operators](../replay/operators.json) | 10 | 0 | 59 | 8 |
 | [order-by](../replay/order-by.json) | 2 | 0 | 29 | 4 |
@@ -141,7 +141,7 @@ Totals over 16290 queries of Spark's `v4.3.0` golden files: 265 agree, 0 disagre
 | [postgreSQL__case](../replay/postgreSQL__case.json) | 6 | 0 | 2 | 13 |
 | [postgreSQL__comments](../replay/postgreSQL__comments.json) | 5 | 0 | 0 | 1 |
 | [postgreSQL__create_view](../replay/postgreSQL__create_view.json) | 2 | 0 | 0 | 2 |
-| [postgreSQL__int4](../replay/postgreSQL__int4.json) | 5 | 0 | 12 | 29 |
+| [postgreSQL__int4](../replay/postgreSQL__int4.json) | 5 | 0 | 10 | 31 |
 | [postgreSQL__join](../replay/postgreSQL__join.json) | 7 | 0 | 31 | 84 |
 | [postgreSQL__select](../replay/postgreSQL__select.json) | 6 | 0 | 5 | 20 |
 | [postgreSQL__select_distinct](../replay/postgreSQL__select_distinct.json) | 12 | 0 | 0 | 5 |
@@ -156,7 +156,7 @@ Totals over 16290 queries of Spark's `v4.3.0` golden files: 265 agree, 0 disagre
 | [string-functions](../replay/string-functions.json) | 1 | 0 | 282 | 2 |
 | [typeCoercion__native__implicitTypeCasts](../replay/typeCoercion__native__implicitTypeCasts.json) | 1 | 0 | 42 | 3 |
 | [typeCoercion__native__promoteStrings](../replay/typeCoercion__native__promoteStrings.json) | 4 | 0 | 311 | 0 |
-| [using-join](../replay/using-join.json) | 10 | 0 | 30 | 0 |
+| [using-join](../replay/using-join.json) | 11 | 0 | 29 | 0 |
 | [view-schema-binding](../replay/view-schema-binding.json) | 3 | 0 | 0 | 3 |
 | [view-schema-binding-config](../replay/view-schema-binding-config.json) | 4 | 0 | 0 | 8 |
 | [view-schema-compensation](../replay/view-schema-compensation.json) | 2 | 0 | 0 | 8 |

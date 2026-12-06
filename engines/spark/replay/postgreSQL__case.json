@@ -46,13 +46,13 @@
    "line": 173,
    "query": "a00f0cd7de4d7e16",
    "cls": "refused",
-   "construct": "DIV"
+   "construct": "function case"
   },
   {
    "line": 181,
    "query": "4240ce01ab8efb93",
    "cls": "refused",
-   "construct": "DIV"
+   "construct": "function case"
   },
   {
    "line": 189,

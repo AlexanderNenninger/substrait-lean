@@ -68,7 +68,7 @@
    "line": 129,
    "query": "240d9c4b26b80b33",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "LITERAL"
   },
   {
    "line": 137,
@@ -80,7 +80,7 @@
    "line": 146,
    "query": "0807c6cde23e84cc",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "LITERAL"
   },
   {
    "line": 155,
@@ -92,7 +92,7 @@
    "line": 165,
    "query": "604c7c3f631eb8c9",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "LITERAL"
   },
   {
    "line": 174,
@@ -374,7 +374,7 @@
    "line": 693,
    "query": "d7f1100e864be4b3",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "DATA TYPE PARAM"
   },
   {
    "line": 718,

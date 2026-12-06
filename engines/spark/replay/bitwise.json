@@ -249,7 +249,7 @@
    "line": 431,
    "query": "2efd49414d63ef71",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "BITWISE RIGHT SHIFT"
   },
   {
    "line": 439,
@@ -261,7 +261,7 @@
    "line": 447,
    "query": "b53a0da3f59789b9",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "BITWISE RIGHT SHIFT"
   },
   {
    "line": 455,

@@ -15,7 +15,7 @@
    "line": 22,
    "query": "60278e6780699ad0",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "function greatest"
   },
   {
    "line": 58,

@@ -27,7 +27,7 @@
    "line": 18,
    "query": "180f51d267251475",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "CAST"
   },
   {
    "line": 26,
