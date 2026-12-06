@@ -10,9 +10,9 @@ no core option and has no profile yet.
 - [`facts/`](facts/): what the Warehouse does, as engine facts
   ([`fact.schema.json`](../fact.schema.json)). They cite Microsoft's
   documentation. A fact a run on Fabric has confirmed adds a `probe` entry
-  to its provenance, "recorded privately", naming the private fact and the
-  date and none of the run's values. No lift rule reads a construct before its
-  fact has that entry (F370 C3). Gate #746 leaves the
+  to its provenance, "probe on Fabric, recorded privately", with the date and
+  nothing else. No lift rule reads a construct before its fact has that entry
+  (F370 C3). Gate #746 leaves the
   Warehouse out (`UNGATED` in `sverify_dev.facts`) until it has a Lean profile.
 - [`census.json`](census.json): the constructs T-SQL items use, counted
   with SQLGlot's `tsql` reader by `sverify_dev.tsql_census`. The sources are

@@ -38,13 +38,7 @@
     {
       "checked_at": "2026-12-06",
       "method": "probe",
-      "checked_by": "#3016 Fabric run, recorded privately",
-      "evidence": [
-        {
-          "note": "Fabric behaviour recorded privately: fact fabric-null-order of the private evidence, checked 2026-12-06"
-        }
-      ],
-      "notes": "The run's values stay private; this entry is the Fabric confirmation F370 C3 asks for before a lift rule reads the construct."
+      "checked_by": "probe on Fabric, recorded privately"
     }
   ],
   "issues": [
