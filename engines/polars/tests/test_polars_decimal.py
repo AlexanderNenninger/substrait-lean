@@ -248,7 +248,7 @@ def test_a_double_cast_to_decimal_runs_as_the_reference_on_polars():
 #: Ruling 278's ties and negatives, zeros of both signs, near-ties and a plain value.
 CAST_DOUBLES = [
     0.0, -0.0, 0.125, -0.125, 0.375, -0.375, 0.5, -0.5, 1.5, 2.5, -2.5, 0.625, 1.005, 2.675,
-    -2.675, 123.456,
+    -2.675, 123.456, -0.004, 1e-9, 99999.99,
 ]  # fmt: skip
 
 
@@ -257,7 +257,7 @@ def _double_cast_plan(con, xs, target):
     return written_plan(substrait_json(con, f"SELECT CAST(x AS {target}) AS o FROM r", "portable"))
 
 
-@pytest.mark.parametrize("scale", [0, 1, 2, 3, 22])
+@pytest.mark.parametrize("scale", [0, 1, 2, 3, 9, 18, 22])
 def test_the_double_to_decimal_rendering_is_the_references(scale):
     """`UnFn.ftod` is a named rendering on Polars (`double_to_decimal`,
     docs/trusted-base.md): the lowering refuses it, and the run path writes the
