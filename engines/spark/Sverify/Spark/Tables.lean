@@ -217,7 +217,7 @@ def Profile.spark.obs : ObsTable := [
     rerunEvidence := .probed ["spark-first-last", "spark-exec-parallel"],
     note := ObsRow.writerSortNote }).tracking 2539),
   (some "agg.list", "tie_order", ({ ObsRow.shimmed "writer_sort"
-      ["spark-sort-stability", "spark-sorted-pick-rendering"] with
+      ["spark-sort-stability", "spark-window-values", "spark-sorted-pick-rendering"] with
     rerun := some { rows := .tiesPermuted, elements := .multiset },
     rerunEvidence := .probed ["spark-sort-stability", "spark-exec-parallel"],
     note := ObsRow.writerSortNote }).tracking 2539),
