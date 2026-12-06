@@ -197,7 +197,7 @@ def Profile.polars.obs : ObsTable := [
   (some "agg.var", "stat_algo", ({ ObsRow.approxWithin "plan"
       ["polars-var-std-streaming", "polars-var-bound", "polars-var-pop-one-nan-2"] with
     rerun := some { floats := .within "plan" },
-    note := "Two-pass blocks of at most 128 values (CHUNK_SIZE in crates/polars-compute/src/moment.rs, unchanged from py-2.1.0 to py-2.2.0, a hypothesis of the theorem), Welford's update and Schubert and Gertz's merge, over every partition of the values into blocks, every summation order and every merge tree, meet StatProps on finite values (FloatBounds.StdModel.core_var_polars, #1808; polars-var-bound fuzzes it); VAR and STDDEV of a NaN or an infinity are NaN on every path, the one-row streaming group_by included (polars-var-pop-one-nan-2), as the reference gives." }).proved
+    note := "Two-pass blocks of at most 128 values (CHUNK_SIZE in crates/polars-compute/src/moment.rs, unchanged from py-2.1.0 to py-2.2.0, a hypothesis of the theorem), Welford's update and Schubert and Gertz's merge, over every partition of the values into blocks, every summation order and every merge tree, meet StatProps on finite values (FloatBounds.StdModel.core_var_polars, #1808; polars-var-bound fuzzes it); VAR and STDDEV of a NaN or an infinity are NaN on every path, the one-row streaming group_by included (polars-var-pop-one-nan-2), as the reference gives. Over a window the translation regroups each row's frame and aggregates its values the same way (`Windows.framewise`); Polars's own rolling and `over` variances are other algorithms (polars-rolling-var, polars-var-over)." }).proved
     "FloatBounds.StdModel.core_var_polars"),
   -- `lo + (hi - lo) · w`: with an infinite neighbour `hi - lo` is infinite and the
   -- result a NaN where `lo` is `-∞` and `+∞` where `hi - lo` overflows
@@ -208,7 +208,7 @@ def Profile.polars.obs : ObsTable := [
   -- `max` is NaN where the group holds one; `min`, which skips NaN, agrees
   -- with NaN as the greatest double (`Polars.min_ignore_nan`).
   (some "agg.order", "nan_order", ({ ObsRow.shimmed "max_nan_greatest" ["polars-min-max-nan"] with
-    note := "MIN and MAX." }).proved
+    note := "MIN and MAX. Over a window, the fold skips NaN and `shims.min_ignore_nan` reads NaN where every value of the frame is NaN (`Polars.min_ignore_nan`); MAX reads `shims.max_nan_greatest` of the frame." }).proved
     "Polars.max_nan_greatest"),
   -- A NULL element sorts least in Polars's sorts and in `min` and `max` of lists and structs
   -- (polars-list-order-2), where the reference's `<` gives NULL and its `MIN` and `MAX` order
@@ -223,7 +223,8 @@ def Profile.polars.obs : ObsTable := [
   -- `min`/`max` of `-0.0` and `0.0`: either zero, up to one zero (`Polars.min_ignore_nan`).
   (some "agg.order", "zero_sign", ({ ObsRow.native
     ["polars-zero-order", "polars-min-max-zero"] with
-    rerun := some { zeros := .canon } }).proved "Polars.min_ignore_nan"),
+    rerun := some { zeros := .canon }
+    note := "Over a window the fold keeps either zero of a frame's two." }).proved "Polars.min_ignore_nan"),
   (none, "avg_int_result", (ObsRow.shimmed "avg_int_declared" ["polars-avg-int", "polars-avg-int-rendering"]).proved "Polars.avg_int_declared"),
   -- Written into the plan by the checker (`Rel.aggShims`, `--write-engine`):
   -- a `SUM` or `AVG` with its `COUNT` beside it, NULL where that is 0.

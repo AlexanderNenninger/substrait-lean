@@ -2939,11 +2939,11 @@ class Windows:
         if f.agg in ("fmin", "fmax"):
             # By the codes' order: NaN above every double; of two zeros, either
             # (ruling 301). The fold skips NaN, as Polars's `min` and `max` do:
-            # `MIN` is NaN only where every value is, and `MAX` reads the
-            # group's shim.
+            # `MIN` reads `shims.min_ignore_nan` and `MAX` the group's shim
+            # (`Polars.min_ignore_nan`, `Polars.max_nan_greatest`).
             r = self.fold(v.fill_nan(None), fr, f.agg[1:])
             if f.agg == "fmin":
-                return pl.when(some).then(r.fill_null(math.nan))
+                return shims.min_ignore_nan(r, some)
             nan = self.total(v.is_nan().fill_null(False).cast(pl.Int64), fr)
             return pl.when(some).then(shims.max_nan_greatest(r, nan > 0))
         # `MIN`, `MAX` (`pickFold`): equal values are the same value here.
