@@ -1,0 +1,48 @@
+{
+  "id": "fabric-data-types",
+  "engine": "fabric",
+  "engine_version": "unknown",
+  "title": "The Warehouse's types: `bit` is a Delta boolean; no `tinyint`, `nvarchar`, `datetime` or `money`",
+  "area": "frontend",
+  "layer": "frontend",
+  "constructs": [
+    "bit",
+    "tinyint",
+    "nvarchar",
+    "datetime",
+    "money",
+    "int"
+  ],
+  "settings": {},
+  "description": [
+    "The Warehouse supports `bit`, `smallint`, `int`, `bigint`, `decimal`, `float`, `real`, `char`, `varchar`, `date`, `time` and `datetime2`, among others. Delta's `BOOLEAN` maps to `bit`.",
+    "`tinyint`, `nchar` and `nvarchar`, `datetime` and `smalldatetime`, and `money` and `smallmoney` aren't supported: the page names `smallint`, `char`/`varchar`, `datetime2` and `decimal` as the alternatives. `datetime2` keeps at most 6 digits of fractional seconds.",
+    "`int` is 32-bit: -2,147,483,648 to 2,147,483,647."
+  ],
+  "reference": [
+    "The T-SQL lift reads `bit` as a boolean (F370 B1) and `int` as a 32-bit integer. A type the Warehouse lacks is refused, naming the type."
+  ],
+  "status": "open",
+  "evidence": "docs",
+  "provenance": [
+    {
+      "checked_at": "2026-12-06",
+      "method": "docs",
+      "checked_by": "#3016 docs pass (Microsoft Learn, read 2026-12-06)",
+      "evidence": [
+        {
+          "url": "https://learn.microsoft.com/en-us/fabric/data-warehouse/data-types",
+          "note": "Applies to: SQL analytics endpoint and Warehouse in Microsoft Fabric. Supported and unsupported types; BOOLEAN maps to bit; datetime2 at most 6 digits"
+        },
+        {
+          "url": "https://learn.microsoft.com/en-us/sql/t-sql/data-types/int-bigint-smallint-and-tinyint-transact-sql",
+          "note": "int's range; tinyint isn't supported in Microsoft Fabric"
+        }
+      ],
+      "notes": "Which operators T-SQL accepts on `bit` is for the probes (F370 B2). Open until a Fabric run confirms it (F370 C3): no lift rule reads it before then."
+    }
+  ],
+  "issues": [
+    3016
+  ]
+}

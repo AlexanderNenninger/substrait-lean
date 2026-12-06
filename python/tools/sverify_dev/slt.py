@@ -71,6 +71,7 @@ from typing import Any, cast
 import duckdb
 import pyarrow as pa
 
+from sverify_dev import _git
 from sverify_duckdb.declared import refuse_unmodelled
 
 REPO = Path(__file__).resolve().parents[3]
@@ -131,24 +132,13 @@ def fetch(version: str | None = None, cache: Path = CACHE) -> Path:
     version = version or duckdb_version()
     root = cache / f"v{version}"
     if not (root / "test" / "sql").is_dir():
-        root.parent.mkdir(parents=True, exist_ok=True)
-        url = "https://github.com/duckdb/duckdb"
-        git = ["git", "-c", "advice.detachedHead=false"]
-        clone = ["clone", "-q", "--depth", "1", "--filter=blob:none", "--sparse"]
-        subprocess.run([*git, *clone, "--branch", f"v{version}", url, str(root)], check=True)
-        subprocess.run([*git, "-C", str(root), "sparse-checkout", "set", "test/sql"], check=True)
+        _git.sparse_clone("https://github.com/duckdb/duckdb", f"v{version}", root, "test/sql")
     return root
 
 
 def source(version: str, cache: Path = CACHE) -> str:
     """Where the tests come from: the repository, tag and commit."""
-    root = cache / f"v{version}"
-    try:
-        commit = subprocess.run(
-            ["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True
-        ).stdout.strip()
-    except OSError:
-        commit = ""
+    commit = _git.head(cache / f"v{version}")
     return f"duckdb/duckdb@v{version}" + (f" ({commit})" if commit else "")
 
 

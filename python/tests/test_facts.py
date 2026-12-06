@@ -143,15 +143,22 @@ def test_evidence_is_the_strongest_method():
 
 
 def test_coverage_of_the_repository():
-    """Gate #746: every engine settles every row and every checklist item."""
+    """Gate #746: every engine with a profile settles every row and every
+    checklist item."""
     docs = facts.load()
-    for engine in facts.engines():  # a loop: a parameter named for an engine selects its backend
+    for engine in facts.gated():  # a loop: a parameter named for an engine selects its backend
         assert facts.gaps(docs, engine) == []
         rows = facts.row_coverage(docs, engine)
         items = facts.coverage(docs, engine)
         n = sum(len(i) for i in items.values())
         assert f"{len(rows)}/{len(rows)} rows settled" in facts.row_report(rows)
         assert f"{n}/{n} items covered; gaps in: none" in facts.report(items)
+
+
+def test_the_gate_covers_the_engines_with_a_profile():
+    """Fabric records facts before it has a profile (F370), outside the gate."""
+    assert {"duckdb", "polars", "spark"} <= set(facts.gated())
+    assert "fabric" in facts.engines() and "fabric" not in facts.gated()
 
 
 def test_strict_lists_the_gaps(tmp_path):

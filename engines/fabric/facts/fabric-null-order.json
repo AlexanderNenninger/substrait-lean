@@ -1,0 +1,41 @@
+{
+  "id": "fabric-null-order",
+  "engine": "fabric",
+  "engine_version": "unknown",
+  "title": "NULLs sort as the lowest values",
+  "area": "nulls",
+  "options": [
+    "null_order"
+  ],
+  "constructs": [
+    "ORDER BY",
+    "ASC",
+    "DESC"
+  ],
+  "settings": {},
+  "description": [
+    "`ORDER BY` treats NULL as the lowest possible value: first ascending, last descending."
+  ],
+  "reference": [
+    "The reference sorts NULLs last in both directions where a sort key states no NULL order (`null_order`). The T-SQL lift writes the Warehouse's NULL order into the lifted sort explicitly (F370)."
+  ],
+  "status": "open",
+  "evidence": "docs",
+  "provenance": [
+    {
+      "checked_at": "2026-12-06",
+      "method": "docs",
+      "checked_by": "#3016 docs pass (Microsoft Learn, read 2026-12-06)",
+      "evidence": [
+        {
+          "url": "https://learn.microsoft.com/en-us/sql/t-sql/queries/select-order-by-clause-transact-sql",
+          "note": "Applies to: SQL analytics endpoint and Warehouse in Microsoft Fabric. ASC | DESC: NULL values are treated as the lowest possible values"
+        }
+      ],
+      "notes": "Open until a Fabric run confirms it (F370 C3): no lift rule reads it before then."
+    }
+  ],
+  "issues": [
+    3016
+  ]
+}

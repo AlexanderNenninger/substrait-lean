@@ -1,0 +1,42 @@
+{
+  "id": "fabric-collation-default",
+  "engine": "fabric",
+  "engine_version": "unknown",
+  "title": "A Warehouse's collation: BIN2 by default, fixed at creation",
+  "area": "strings",
+  "constructs": [
+    "COLLATE",
+    "=",
+    "<",
+    "ORDER BY",
+    "GROUP BY"
+  ],
+  "settings": {},
+  "description": [
+    "A new Fabric Warehouse takes the collation `Latin1_General_100_BIN2_UTF8`, which is case-sensitive, unless the workspace's default collation setting or the REST API's `defaultCollation` chose `Latin1_General_100_CI_AS_KS_WS_SC_UTF8` before it was created.",
+    "The collation can't be changed after creation, and changing the workspace setting leaves existing Warehouses as they are."
+  ],
+  "reference": [
+    "The reference has no collation: strings compare by code point, case-sensitively.",
+    "The T-SQL lift reads `Latin1_General_100_BIN2_UTF8` only and refuses any other collation or a `COLLATE` clause (F370). Every verdict that reads a string comparison, key or order prints that assumption."
+  ],
+  "status": "open",
+  "evidence": "docs",
+  "provenance": [
+    {
+      "checked_at": "2026-12-06",
+      "method": "docs",
+      "checked_by": "#3016 docs pass (Microsoft Learn, read 2026-12-06)",
+      "evidence": [
+        {
+          "url": "https://learn.microsoft.com/en-us/fabric/data-warehouse/collation",
+          "note": "Applies to: Warehouse in Microsoft Fabric. The default and the case-insensitive collation; chosen before or at creation, not changed after"
+        }
+      ],
+      "notes": "The page doesn't say whether BIN2 orders by code point; the probe grid pins that. Open until a Fabric run confirms it (F370 C3): no lift rule reads it before then."
+    }
+  ],
+  "issues": [
+    3016
+  ]
+}

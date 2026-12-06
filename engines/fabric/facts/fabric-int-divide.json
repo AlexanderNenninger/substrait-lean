@@ -1,0 +1,40 @@
+{
+  "id": "fabric-int-divide",
+  "engine": "fabric",
+  "engine_version": "unknown",
+  "title": "Integer `/` truncates",
+  "area": "integers",
+  "options": [
+    "division_type",
+    "on_division_by_zero"
+  ],
+  "constructs": [
+    "/"
+  ],
+  "settings": {},
+  "description": [
+    "An integer divided by an integer gives an integer, with the fractional part truncated."
+  ],
+  "reference": [
+    "The reference's integer `divide` truncates too (`division_type`). The page doesn't say what division by zero or `MIN / -1` gives, where the reference raises: the probes pin both."
+  ],
+  "status": "open",
+  "evidence": "docs",
+  "provenance": [
+    {
+      "checked_at": "2026-12-06",
+      "method": "docs",
+      "checked_by": "#3016 docs pass (Microsoft Learn, read 2026-12-06)",
+      "evidence": [
+        {
+          "url": "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/divide-transact-sql",
+          "note": "Applies to: SQL analytics endpoint and Warehouse in Microsoft Fabric. Result types: integer / integer truncates"
+        }
+      ],
+      "notes": "The page uses no negative operands, so truncation toward zero is for the probes too. Open until a Fabric run confirms it (F370 C3): no lift rule reads it before then."
+    }
+  ],
+  "issues": [
+    3016
+  ]
+}

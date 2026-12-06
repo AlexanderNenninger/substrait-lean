@@ -25,9 +25,11 @@ checks them (`tests/test_facts.py` runs the same check), and
 
 lists, per row (group × option × type), the engine's facts that settle it
 with their evidence, or `missing`, then per area and item of the checklist
-as a rollup. `--strict` checks every engine in one run and exits non-zero,
-listing what is missing, when an engine has a missing row or an uncovered item
-(gate #746; the `ledger` job of CI runs it).
+as a rollup. `--strict` checks every engine with a Lean profile in one run
+and exits non-zero, listing what is missing, when one has a missing row or an
+uncovered item (gate #746; the `ledger` job of CI runs it). An engine without
+a profile, such as the Fabric Warehouse (F370), records facts before it has a
+choice table to settle.
 """
 
 from __future__ import annotations
@@ -122,6 +124,13 @@ def facts_dir(engine: str, root: Path = ROOT) -> Path:
 def engines(root: Path = ROOT) -> list[str]:
     """The engines with a `facts/` folder."""
     return list(_facts_dirs(root))
+
+
+def gated(root: Path = ROOT) -> list[str]:
+    """The engines gate #746 covers: those with a Lean profile
+    (`engines/<engine>/Sverify/<Engine>/Profile.lean`), whose choice tables
+    their facts settle."""
+    return [e for e in engines(root) if any((root / e / "Sverify").glob("*/Profile.lean"))]
 
 
 def load(root: Path = ROOT) -> dict[Path, Fact]:
@@ -409,10 +418,10 @@ def main(argv: list[str] | None = None) -> None:
     if problems:
         sys.exit("\n".join(problems))
     if args.strict:
-        found = [g for e in engines() for g in gaps(docs, e)]
+        found = [g for e in gated() for g in gaps(docs, e)]
         if found:
             sys.exit("\n".join(found))
-        print(f"{len(docs)} facts, well-formed; every engine settles every row and item")
+        print(f"{len(docs)} facts, well-formed; every profiled engine settles every row and item")
         return
     if args.coverage:
         if args.coverage not in engines():
