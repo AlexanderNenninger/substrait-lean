@@ -740,7 +740,8 @@
     },
     "test_table_unnest_column_expr[duckdb]": {
       "outcome": "refused",
-      "construct": "ProducerUnsupported: unnest must unnest a column in place; rewrite it with a supported operation or column type"
+      "construct": "ProducerUnsupported: unnest must unnest a column in place; rewrite it with a supported operation or column type",
+      "design": "sverify's unnest keeps the column in its place (docs/nested-values.md, Unnest); select the expression as a column first, then unnest that column"
     },
     "test_table_unnest_with_keep_empty[duckdb]": {
       "outcome": "agree"
