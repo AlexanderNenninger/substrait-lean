@@ -19,8 +19,11 @@ def sparse_clone(url: str, tag: str, root: Path, *paths: str) -> None:
 
 
 def head(root: Path) -> str | None:
-    """The commit `root` is at, or None when it is no clone."""
-    r = subprocess.run(
-        [*_GIT, "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True
-    )
+    """The commit `root` is at, or None when it is no clone or git is missing."""
+    try:
+        r = subprocess.run(
+            [*_GIT, "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True
+        )
+    except OSError:
+        return None
     return r.stdout.strip() if r.returncode == 0 else None

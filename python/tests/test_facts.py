@@ -143,7 +143,7 @@ def test_evidence_is_the_strongest_method():
 
 
 def test_coverage_of_the_repository():
-    """Gate #746: every engine with a profile settles every row and every
+    """Gate #746: every engine but `UNGATED` settles every row and every
     checklist item."""
     docs = facts.load()
     for engine in facts.gated():  # a loop: a parameter named for an engine selects its backend
@@ -155,10 +155,15 @@ def test_coverage_of_the_repository():
         assert f"{n}/{n} items covered; gaps in: none" in facts.report(items)
 
 
-def test_the_gate_covers_the_engines_with_a_profile():
-    """Fabric records facts before it has a profile (F370), outside the gate."""
+def test_the_gate_covers_every_engine_but_the_ungated():
+    assert set(facts.gated()) == set(facts.engines()) - set(facts.UNGATED)
     assert {"duckdb", "polars", "spark"} <= set(facts.gated())
-    assert "fabric" in facts.engines() and "fabric" not in facts.gated()
+
+
+def test_an_ungated_engine_has_no_lean_profile():
+    """An engine leaves `UNGATED` once its profile lands (F370 C4)."""
+    for engine in facts.UNGATED:  # a loop: a parameter named for an engine selects its backend
+        assert not list((facts.ROOT / engine / "Sverify").glob("*/Profile.lean")), engine
 
 
 def test_strict_lists_the_gaps(tmp_path):

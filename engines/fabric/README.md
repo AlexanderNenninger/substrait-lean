@@ -10,9 +10,8 @@ no core option and has no profile yet.
 - [`facts/`](facts/): what the Warehouse does, as engine facts
   ([`fact.schema.json`](../fact.schema.json)). They cite Microsoft's
   documentation only. Each stays `open` until a run on Fabric confirms it, and
-  no lift rule reads a construct before then (F370 C3). Gate #746 covers the
-  engines with a Lean profile, so it leaves the Warehouse out
-  (`sverify_dev.facts.gated`).
+  no lift rule reads a construct before then (F370 C3). Gate #746 leaves the
+  Warehouse out (`UNGATED` in `sverify_dev.facts`) until it has a Lean profile.
 - [`census.json`](census.json): the constructs T-SQL items use, counted
   with SQLGlot's `tsql` reader by `sverify_dev.tsql_census`. The sources are
   Weaverstack's example project, a generated Weaverstack stress estate, and
