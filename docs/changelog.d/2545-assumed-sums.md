@@ -1,3 +1,0 @@
-### Integer `SUM`s are proved with checks under Polars's profile
-
-`verify(semantics="polars")` now proves a plan whose only possible issue is an assumed one, such as an integer `SUM` that may leave 64 bits, where the plan leaves no choice of rows. Polars wraps where the reference raises, but the job checks the assumed issues on the data before it uses the result, and on data that passes the check the two agree. `Report.meaning.with_checks` marks that verdict, which is PROVED_WITH_CHECKS as on the portable route, and the basis reads `unreached: issue (assumed, checked on the data)` ([#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)).
