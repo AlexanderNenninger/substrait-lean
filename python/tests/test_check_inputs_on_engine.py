@@ -301,9 +301,22 @@ def test_a_guard_free_route_names_q01s_column_ranges(engine):
     assert "taking the column ranges in `requires` as given" in lines[0]
     assert "900" in lines[0] and "105000" in lines[0] and "max_rows" not in lines[0]
     assert f"  {lines[0]}" in report.details().splitlines()
-    # A report read back from its Substrait names the same ranges (H1).
-    back = sv.Report.from_substrait(report.to_substrait())
-    back.run(_lineitem("1000.00"), engine)
-    again = [w for w in back.routes[engine].warnings if "per-row checks" in w]
-    assert len(again) == 1 and "900" in again[0] and "105000" in again[0], again
-    assert "max_rows" not in again[0]
+
+
+def test_a_report_read_back_names_the_same_ranges():
+    """Ruling 368 H1: a report read back by `Report.from_substrait` runs
+    guard-free on Polars and names the column ranges it checks, as the
+    report `verify` made does (q01's plan does not export: `1 - d` mixes an
+    integer and a decimal)."""
+    pytest.importorskip("sverify_polars")
+    report = sv.verify(
+        T.aggregate(s=(T.x * 3).sum()),
+        requires={"t": [_.x >= 0, _.x < 1000, _.x.notnull(), sv.max_rows(1000)]},
+    )
+    assert report._guard_free, str(report)
+    for r in (report, sv.Report.from_substrait(report.to_substrait())):
+        r.run(_con([1, 2]), "polars")
+        lines = [w for w in r.routes["polars"].warnings if "per-row checks" in w]
+        assert len(lines) == 1, r.routes["polars"].warnings
+        assert "x >= 0" in lines[0] and "x < 1000" in lines[0], lines[0]
+        assert "max_rows" not in lines[0]
