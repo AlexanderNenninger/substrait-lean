@@ -32,6 +32,7 @@ def test_validate_finds_problems(tmp_path):
         "engine": "duckdb",
         "engine_version": "2.0.0",
         "title": "t",
+        "verdict": "v",
         "area": "integers",
         "description": "d, see duckdb-X9",
         "status": "open",
