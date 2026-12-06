@@ -4,9 +4,9 @@
  "license": "Apache-2.0",
  "file": "results/using-join.sql.out",
  "summary": {
-  "agree": 10,
+  "agree": 11,
   "disagree": 0,
-  "refused": 30,
+  "refused": 29,
   "skipped": 0
  },
  "agree_ambiguous": 0,
@@ -71,8 +71,7 @@
   {
    "line": 135,
    "query": "8d15551e3c6f14ae",
-   "cls": "refused",
-   "construct": "JOIN USING"
+   "cls": "agree"
   },
   {
    "line": 144,
@@ -89,7 +88,7 @@
    "line": 162,
    "query": "39e35dcc4d9941b0",
    "cls": "refused",
-   "construct": "JOIN USING"
+   "construct": "DUPLICATE OUTPUT COLUMN"
   },
   {
    "line": 171,

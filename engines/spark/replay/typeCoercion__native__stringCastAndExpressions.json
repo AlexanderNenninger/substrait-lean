@@ -15,85 +15,85 @@
    "line": 10,
    "query": "8866f6ad6b185e9d",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function cast"
   },
   {
    "line": 35,
    "query": "89b2fb62e92385cd",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function cast"
   },
   {
    "line": 60,
    "query": "cdc759f0e07a66cd",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function cast"
   },
   {
    "line": 85,
    "query": "60a92dedcc0332e6",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function cast"
   },
   {
    "line": 110,
    "query": "03210c8437fd6203",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "IMPLICIT CAST"
   },
   {
    "line": 135,
    "query": "d4ef52c083fd8b58",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function cast"
   },
   {
    "line": 160,
    "query": "4018cbd98dc3f957",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "CAST"
   },
   {
    "line": 185,
    "query": "1deeb05fffc6c1cd",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function cast"
   },
   {
    "line": 210,
    "query": "b7cb13bf51062b7e",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "CAST"
   },
   {
    "line": 235,
    "query": "6636b5551f2af25b",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function cast"
   },
   {
    "line": 260,
    "query": "0b7b137e71ce5219",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "IMPLICIT CAST"
   },
   {
    "line": 268,
    "query": "a9e4a98a5225208a",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "IMPLICIT CAST"
   },
   {
    "line": 292,
    "query": "956c7cb0fb2935f1",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "COLUMN DEF"
   },
   {
    "line": 316,
    "query": "d35d6dc0d031dc60",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "IMPLICIT CAST"
   },
   {
    "line": 340,

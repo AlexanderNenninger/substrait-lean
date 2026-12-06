@@ -37,13 +37,13 @@
    "line": 63,
    "query": "2927e28c1906d1cc",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "COLUMN"
   },
   {
    "line": 76,
    "query": "4e9a2a208adb2685",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "COLUMN"
   },
   {
    "line": 89,
@@ -65,7 +65,7 @@
    "line": 122,
    "query": "c69db519738411ee",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "COLUMN"
   },
   {
    "line": 133,
@@ -92,7 +92,7 @@
    "line": 175,
    "query": "93dfeacfcdfa6171",
    "cls": "refused",
-   "construct": "DIV"
+   "construct": "COLUMN"
   },
   {
    "line": 183,
@@ -110,7 +110,7 @@
    "line": 210,
    "query": "2fbc1c7978df4d9f",
    "cls": "refused",
-   "construct": "DIV"
+   "construct": "GROUP BY"
   },
   {
    "line": 229,

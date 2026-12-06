@@ -277,7 +277,7 @@
     },
     "test_subsecond_cast_to_timestamp[duckdb-timestamp(1)]": {
       "outcome": "refused",
-      "construct": "Unsupported: only second, millisecond and microsecond timestamps are supported (#323); cast the column to microseconds before sverify reads the table",
+      "construct": "Unsupported: only second, millisecond, microsecond and nanosecond timestamps are supported (#323); cast the column to microseconds before sverify reads it",
       "issue": 323
     },
     "test_subsecond_cast_to_timestamp[duckdb-timestamp(3)]": {

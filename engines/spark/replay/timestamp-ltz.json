@@ -15,7 +15,7 @@
    "line": 2,
    "query": "5f114086ae9da0ab",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "TIMESTAMPTZ"
   },
   {
    "line": 10,

@@ -4,10 +4,10 @@
  "license": "Apache-2.0",
  "file": "results/operators.sql.out",
  "summary": {
-  "agree": 7,
+  "agree": 10,
   "disagree": 0,
-  "refused": 63,
-  "skipped": 7
+  "refused": 59,
+  "skipped": 8
  },
  "agree_ambiguous": 0,
  "results": [
@@ -101,26 +101,24 @@
   {
    "line": 122,
    "query": "6fdca421f4356bf5",
-   "cls": "refused",
-   "construct": "DIV"
+   "cls": "skipped",
+   "reason": "unparsed"
   },
   {
    "line": 130,
    "query": "2d429272352db01d",
-   "cls": "refused",
-   "construct": "DIV"
+   "cls": "agree",
+   "reason": "raises: Substrait.Issue.divByZero"
   },
   {
    "line": 152,
    "query": "ac5342e84b23db2b",
-   "cls": "refused",
-   "construct": "DIV"
+   "cls": "agree"
   },
   {
    "line": 160,
    "query": "3d0f80041e5fdbad",
-   "cls": "refused",
-   "construct": "DIV"
+   "cls": "agree"
   },
   {
    "line": 168,

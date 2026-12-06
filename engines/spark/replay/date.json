@@ -21,7 +21,7 @@
    "line": 18,
    "query": "89c6c91c5cd452e8",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "CAST"
   },
   {
    "line": 41,
@@ -45,13 +45,13 @@
    "line": 79,
    "query": "4644bb5a04c88bd0",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "CAST"
   },
   {
    "line": 102,
    "query": "56d62bca038f13af",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "CAST"
   },
   {
    "line": 125,
@@ -453,7 +453,7 @@
    "line": 900,
    "query": "5a05a9e08417997d",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "INTERVAL"
   },
   {
    "line": 913,

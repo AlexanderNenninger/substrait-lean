@@ -85,13 +85,13 @@
    "line": 277,
    "query": "c84618d718d7fbef",
    "cls": "refused",
-   "construct": "DIV"
+   "construct": "ORDERED"
   },
   {
    "line": 295,
    "query": "00bb9bf05fbe06f2",
    "cls": "refused",
-   "construct": "DIV"
+   "construct": "GROUP"
   },
   {
    "line": 313,
@@ -127,7 +127,7 @@
    "line": 386,
    "query": "194e0a2c8d724971",
    "cls": "refused",
-   "construct": "DIV"
+   "construct": "GROUP"
   },
   {
    "line": 397,
@@ -145,25 +145,25 @@
    "line": 426,
    "query": "ad658fedaba9ff99",
    "cls": "refused",
-   "construct": "DIV"
+   "construct": "GROUP"
   },
   {
    "line": 438,
    "query": "30bff41785650bd5",
    "cls": "refused",
-   "construct": "DIV"
+   "construct": "NAME RESOLUTION"
   },
   {
    "line": 463,
    "query": "de51fe5a1e3a6e4d",
    "cls": "refused",
-   "construct": "DIV"
+   "construct": "GROUP"
   },
   {
    "line": 476,
    "query": "28f82cf8cd2a4de2",
    "cls": "refused",
-   "construct": "DIV"
+   "construct": "NAME RESOLUTION"
   }
  ]
 }
