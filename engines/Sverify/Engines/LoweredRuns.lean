@@ -39,8 +39,8 @@ theorem Lowering.lowerEC_emptyGuard {p : Profile} {L : Lowering p} (heq : L.nati
 
 /-- Every shim kind's guard is lowered to itself, where `=` is native (ruling 338 P1). -/
 theorem Lowering.lowerEC_shimGuards {p : Profile} {L : Lowering p} (heq : L.nativeBin .eq = true) :
-    ∀ k ∈ aggShimKinds, ∀ v h, L.lowerEC (k.guard v h) = k.guard v h := by
-  intro k hk v h
+    ∀ k ∈ aggShimKinds, ∀ c, L.lowerEC (k.guard c) = k.guard c := by
+  intro k hk c
   simp only [aggShimKinds, List.mem_cons, List.not_mem_nil, or_false] at hk
   rcases hk with rfl | rfl | rfl
   · exact Lowering.lowerEC_emptyGuard heq _ _

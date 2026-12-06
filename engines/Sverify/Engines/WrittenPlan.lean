@@ -161,42 +161,42 @@ section Commute
 variable {α : Type}
 
 omit [Boxes.Ambient] in
-theorem shimHelpers_map {S : α → Option (List α × (Nat → Nat → Expr))} {φ : α → α}
+theorem shimCols_map {S : α → Option (List α × (Nat → Expr))} {φ : α → α}
     (hS : ∀ x, S (φ x) = (S x).map fun p => (p.1.map φ, p.2)) (x : α) :
-    shimHelpers S (φ x) = (shimHelpers S x).map φ := by
-  unfold shimHelpers; rw [hS]; cases S x <;> rfl
+    shimCols S (φ x) = (shimCols S x).map φ := by
+  unfold shimCols; rw [hS]; cases S x <;> rfl
 
 omit [Boxes.Ambient] in
-theorem guardExprs_map {S : α → Option (List α × (Nat → Nat → Expr))} {φ : α → α}
+theorem guardExprs_map {S : α → Option (List α × (Nat → Expr))} {φ : α → α}
     (hS : ∀ x, S (φ x) = (S x).map fun p => (p.1.map φ, p.2)) :
-    ∀ (xs : List α) (v h : Nat), guardExprs S v h (xs.map φ) = guardExprs S v h xs
-  | [], _, _ => rfl
-  | x :: xs, v, h => by
-    simp only [List.map_cons, guardExprs, shimHelpers_map hS, List.length_map,
+    ∀ (xs : List α) (c : Nat), guardExprs S c (xs.map φ) = guardExprs S c xs
+  | [], _ => rfl
+  | x :: xs, c => by
+    simp only [List.map_cons, guardExprs, shimCols_map hS, List.length_map,
       guardExprs_map hS xs]
     rw [hS]; cases S x <;> rfl
 
 omit [Boxes.Ambient] in
-theorem guardExprs_fixed {S : α → Option (List α × (Nat → Nat → Expr))} {f : Expr → Expr}
+theorem guardExprs_fixed {S : α → Option (List α × (Nat → Expr))} {f : Expr → Expr}
     (hf : ∀ i, f (.field i) = .field i)
-    (hg : ∀ x hs g, S x = some (hs, g) → ∀ v h, f (g v h) = g v h) :
-    ∀ (xs : List α) (v h : Nat), (guardExprs S v h xs).map f = guardExprs S v h xs
-  | [], _, _ => rfl
-  | x :: xs, v, h => by
+    (hg : ∀ x cs g, S x = some (cs, g) → ∀ c, f (g c) = g c) :
+    ∀ (xs : List α) (c : Nat), (guardExprs S c xs).map f = guardExprs S c xs
+  | [], _ => rfl
+  | x :: xs, c => by
     simp only [guardExprs, List.map_cons, guardExprs_fixed hf hg xs]
     congr 1
     cases hx : S x with
-    | none => exact hf v
-    | some p => exact hg x p.1 p.2 hx v h
+    | none => exact hf c
+    | some p => exact hg x p.1 p.2 hx c
 
 end Commute
 
 /-- **The aggregate shims commute with a lowering** that keeps columns, each kind's
-guards and helpers. -/
+guards and blocks. -/
 theorem Rel.aggShimsWith_mapExprs {ks : List AggShimKind} {t : ProfileTable} {cat : Catalog}
     {f : Expr → Expr} (hf : ∀ i, f (.field i) = .field i)
-    (hg : ∀ k ∈ ks, ∀ v h, f (k.guard v h) = k.guard v h)
-    (hh : ∀ k ∈ ks, ∀ m, k.helpers (m.mapExpr f) = (k.helpers m).map (Measure.mapExpr f)) :
+    (hg : ∀ k ∈ ks, ∀ c, f (k.guard c) = k.guard c)
+    (hh : ∀ k ∈ ks, ∀ m, k.cols (m.mapExpr f) = (k.cols m).map (Measure.mapExpr f)) :
     ∀ r : Rel, (r.mapExprs f).aggShimsWith ks t cat = (r.aggShimsWith ks t cat).mapExprs f := by
   have hS : ∀ m : Measure, Measure.shimWith ks t (m.mapExpr f) =
       (Measure.shimWith ks t m).map fun p => (p.1.map (Measure.mapExpr f), p.2) := by
@@ -207,13 +207,13 @@ theorem Rel.aggShimsWith_mapExprs {ks : List AggShimKind} {t : ProfileTable} {ca
     | some k =>
       have hk' : AggShimKind.kindOf ks t (m.mapExpr f).fn = some k := hk
       simp [hk', hh k (AggShimKind.mem_of_kindOf hk) m]
-  have hgm : ∀ m hs g, Measure.shimWith ks t m = some (hs, g) → ∀ v h, f (g v h) = g v h := by
-    intro m hs g he v h
+  have hgm : ∀ m cs g, Measure.shimWith ks t m = some (cs, g) → ∀ c, f (g c) = g c := by
+    intro m cs g he c
     simp only [Measure.shimWith, Option.map_eq_some_iff, Prod.mk.injEq] at he
     obtain ⟨k, hk, -, rfl⟩ := he
-    exact hg k (AggShimKind.mem_of_kindOf hk) v h
-  have hgw : ∀ (x : WinFn) hs g, WinFn.shimWith ks t x = some (hs, g) → ∀ v h, f (g v h) = g v h := by
-    intro x hs g he v h
+    exact hg k (AggShimKind.mem_of_kindOf hk) c
+  have hgw : ∀ (x : WinFn) cs g, WinFn.shimWith ks t x = some (cs, g) → ∀ c, f (g c) = g c := by
+    intro x cs g he c
     cases x with
     | agg m sort fr =>
       simp only [WinFn.shimWith] at he
@@ -222,7 +222,7 @@ theorem Rel.aggShimsWith_mapExprs {ks : List AggShimKind} {t : ProfileTable} {ca
         split at he
         · simp only [Option.some.injEq, Prod.mk.injEq] at he
           obtain ⟨-, rfl⟩ := he
-          exact hg k (AggShimKind.mem_of_kindOf hk) v h
+          exact hg k (AggShimKind.mem_of_kindOf hk) c
         · simp at he
       · simp at he
     | _ => simp [WinFn.shimWith] at he
@@ -230,10 +230,10 @@ theorem Rel.aggShimsWith_mapExprs {ks : List AggShimKind} {t : ProfileTable} {ca
       (Measure.shimWith ks t · |>.isSome) = ms.any (Measure.shimWith ks t · |>.isSome) := by
     intro ms; simp [List.any_map, Function.comp_def, hS]
   have hhs : ∀ ms : List Measure, (ms.map (Measure.mapExpr f)).flatMap
-      (shimHelpers (Measure.shimWith ks t)) =
-      (ms.flatMap (shimHelpers (Measure.shimWith ks t))).map (Measure.mapExpr f) := by
+      (shimCols (Measure.shimWith ks t)) =
+      (ms.flatMap (shimCols (Measure.shimWith ks t))).map (Measure.mapExpr f) := by
     intro ms
-    simp [List.flatMap_map, List.map_flatMap, shimHelpers_map hS]
+    simp [List.flatMap_map, List.map_flatMap, shimCols_map hS]
   intro r
   induction r with
   | window r part sort fns ih =>
@@ -244,18 +244,18 @@ theorem Rel.aggShimsWith_mapExprs {ks : List AggShimKind} {t : ProfileTable} {ca
   | aggregate r gs ms ih =>
     simp only [Rel.mapExprs, Rel.aggShimsWith, ih, hany]
     split
-    · simp only [shimAggregate, Rel.mapExprs, List.map_append, hhs, List.length_map,
-        guardExprs_map hS, guardExprs_fixed hf hgm]
+    · simp only [shimAggregate, Rel.mapExprs, hhs, List.length_map, guardExprs_map hS,
+        guardExprs_fixed hf hgm]
     · rfl
   | _ => simp_all [Rel.mapExprs, Rel.aggShimsWith]
 
 /-- **The written plan commutes with a lowering** (ruling 338, P1) that keeps columns
-and the guards and helpers of the shims the checker writes. Each engine states the
+and the guards and blocks of the shims the checker writes. Each engine states the
 latter of its `f` (C3); for the identity it is trivial. -/
 theorem Rel.enginePlan_mapExprs {t : ProfileTable} {cat : Catalog} {f : Expr → Expr}
     (hf : ∀ i, f (.field i) = .field i)
-    (hg : ∀ k ∈ aggShimKinds, ∀ v h, f (k.guard v h) = k.guard v h)
-    (hh : ∀ k ∈ aggShimKinds, ∀ m, k.helpers (m.mapExpr f) = (k.helpers m).map (Measure.mapExpr f))
+    (hg : ∀ k ∈ aggShimKinds, ∀ c, f (k.guard c) = k.guard c)
+    (hh : ∀ k ∈ aggShimKinds, ∀ m, k.cols (m.mapExpr f) = (k.cols m).map (Measure.mapExpr f))
     (r : Rel) : (r.mapExprs f).enginePlan t cat = (r.enginePlan t cat).mapExprs f := by
   simp only [Rel.enginePlan, Rel.aggShims, Rel.aggShimsWith_mapExprs hf hg hh, Rel.writeSorts_mapExprs]
 
@@ -267,7 +267,7 @@ def Expr.BlindHom (f : Expr → Expr) : Prop :=
     ∀ b x y, (Functions.Ctor.bin b).valueBlind = true → f (.bin b x y) = .bin b (f x) (f y)
 
 omit [Boxes.Ambient] in
-/-- The nulls kind's helper, the measure without its NULLs, maps with its measure under a
+/-- The nulls kind's block, the measure without its NULLs, maps with its measure under a
 lowering that commutes with the value-blind calls. -/
 theorem Measure.skipNulls_mapExpr {f : Expr → Expr} (hb : Expr.BlindHom f) (m : Measure) :
     (m.mapExpr f).skipNulls = m.skipNulls.mapExpr f := by
@@ -276,9 +276,10 @@ theorem Measure.skipNulls_mapExpr {f : Expr → Expr} (hb : Expr.BlindHom f) (m 
   cases hc : m.filter <;>
     simp [Measure.skipNulls, Measure.mapExpr, hc, hn, hb.2 .and _ _ rfl]
 
-/-- The empty kind's helper, a `COUNT` of the same values, maps with its measure. -/
-theorem AggShimKind.empty_helpers_mapExpr (f : Expr → Expr) (m : Measure) :
-    AggShimKind.empty.helpers (m.mapExpr f) = (AggShimKind.empty.helpers m).map (Measure.mapExpr f) :=
+/-- The empty kind's block, the measure and a `COUNT` of the same values, maps with its
+measure. -/
+theorem AggShimKind.empty_cols_mapExpr (f : Expr → Expr) (m : Measure) :
+    AggShimKind.empty.cols (m.mapExpr f) = (AggShimKind.empty.cols m).map (Measure.mapExpr f) :=
   rfl
 
 /-- **A total lowering whose `=` is native keeps the empty kind's guard** (rulings 338 P1
@@ -373,7 +374,7 @@ theorem Rel.AllowedP.lowered {u : ProfileTable} (hn : u.HonoursNulls)
     (hF : ∀ tb, ∀ row ∈ (cat tb).rows, FactsHold (F tb) row) {T : WindowKeys}
     (hT : T.SoundAllI u.approx cat) {tk : String → List Kind} (hk : cat.HasKinds tk)
     {f : Expr → Expr} (hf : ∀ i, f (.field i) = .field i)
-    (hg : ∀ k ∈ aggShimKinds, ∀ v h, f (k.guard v h) = k.guard v h) (hbh : Expr.BlindHom f)
+    (hg : ∀ k ∈ aggShimKinds, ∀ c, f (k.guard c) = k.guard c) (hbh : Expr.BlindHom f)
     {r : Rel} (hsm : r.SmallAllI u.approx cat) (hp : Engine.LoweredPlan u cat A F T tk f r)
     (hx : Expr.MapExact f Impl.lean r.mappedExprs)
     {out : Relation} (h : ((r.enginePlan u cat).mapExprs f).AllowedP u cat out) :

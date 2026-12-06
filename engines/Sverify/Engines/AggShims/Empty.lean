@@ -4,8 +4,8 @@ import Sverify.Engines.AggShims.Kind
 # The empty-group shim (#2539 B2, ruling 289 R3)
 
 `AggShimKind.empty` decides `empty_group_aggregates` (no values): a measure
-whose group reads it, where the table opens it, gets a `COUNT` of the same
-values beside it, and the result is `CASE WHEN COUNT = 0 THEN NULL ELSE native
+whose group reads it, where the table opens it, is computed with a `COUNT` of
+the same values beside it, the guard reading both, and the result is `CASE WHEN COUNT = 0 THEN NULL ELSE native
 END` (Polars's `sum_empty_null`). A window's aggregate gets the same over its
 frame, so a frame without values is NULL too.
 
@@ -405,32 +405,32 @@ theorem WinFn.shim_allowedP {t : ProfileTable} {pb : List Row} {x : Row} {pa : L
 /-! ## The kind -/
 
 theorem Measure.empty_sound {t : ProfileTable} {I : Impl} {m : Measure} {rows : Relation}
-    {a : Value} {hs : List Value} {row : Row} {v h : Nat} (hI : I.Within t)
-    (hm : m.fn.emptyOpen t = true) (ha : m.AllowedP t I rows a)
-    (hb : Forall2 (fun n x => n.AllowedP t I rows x) [m.counted] hs) (hv : row.getD v .null = a)
-    (hh : ∀ i, i < hs.length → row.getD (h + i) .null = hs.getD i .null) :
-    m.AllowedP (t.refAt emptyOptions) I rows ((emptyGuard v h).eval row I) := by
-  cases hb with
-  | cons hb ht =>
-    cases ht
+    {vs : List Value} {row : Row} {c : Nat} (hI : I.Within t) (hm : m.fn.emptyOpen t = true)
+    (hb : Forall2 (fun n x => n.AllowedP t I rows x) [m, m.counted] vs)
+    (hh : ∀ i, i < vs.length → row.getD (c + i) .null = vs.getD i .null) :
+    m.AllowedP (t.refAt emptyOptions) I rows ((emptyGuard c (c + 1)).eval row I) := by
+  match vs, hb, hh with
+  | [a, b], .cons ha (.cons hb .nil), hh =>
     obtain ⟨k, rfl, hr⟩ := Measure.shim_allowedP hm ha hb
-    have hn : row.getD h .null = .int k := by simpa using hh 0 (by simp)
+    have hv : row.getD c .null = a := by simpa using hh 0 (by simp)
+    have hn : row.getD (c + 1) .null = .int k := by simpa using hh 1 (by simp)
     rw [emptyGuard_eval hI hn, hv]
     exact hr
 
 theorem WinFn.empty_sound {t : ProfileTable} {I : Impl} {m : Measure} {sort : List SortKey}
-    {fr : Frame} {pb : List Row} {x : Row} {pa : List Row} {a : Value} {hs : List Value}
-    {row : Row} {v h : Nat} (hI : I.Within t) (hm : m.fn.emptyOpen t = true)
-    (ha : WinFn.AllowedP t pb x pa (.agg m sort fr) a)
-    (hb : Forall2 (fun f y => WinFn.AllowedP t pb x pa f y) ([m.counted].map (WinFn.agg · sort fr)) hs)
-    (hv : row.getD v .null = a) (hh : ∀ i, i < hs.length → row.getD (h + i) .null = hs.getD i .null) :
-    WinFn.AllowedP (t.refAt emptyOptions) pb x pa (.agg m sort fr) ((emptyGuard v h).eval row I) := by
+    {fr : Frame} {pb : List Row} {x : Row} {pa : List Row} {vs : List Value}
+    {row : Row} {c : Nat} (hI : I.Within t) (hm : m.fn.emptyOpen t = true)
+    (hb : Forall2 (fun f y => WinFn.AllowedP t pb x pa f y)
+      ([m, m.counted].map (WinFn.agg · sort fr)) vs)
+    (hh : ∀ i, i < vs.length → row.getD (c + i) .null = vs.getD i .null) :
+    WinFn.AllowedP (t.refAt emptyOptions) pb x pa (.agg m sort fr)
+      ((emptyGuard c (c + 1)).eval row I) := by
   simp only [List.map_cons, List.map_nil] at hb
-  cases hb with
-  | cons hb ht =>
-    cases ht
+  match vs, hb, hh with
+  | [a, b], .cons ha (.cons hb .nil), hh =>
     obtain ⟨k, rfl, hr⟩ := WinFn.shim_allowedP hm ha hb
-    have hn : row.getD h .null = .int k := by simpa using hh 0 (by simp)
+    have hv : row.getD c .null = a := by simpa using hh 0 (by simp)
+    have hn : row.getD (c + 1) .null = .int k := by simpa using hh 1 (by simp)
     rw [emptyGuard_eval hI hn, hv]
     exact hr
 
@@ -439,8 +439,8 @@ the table opens it, grouped or over a window's frame, through its `COUNT`. -/
 def AggShimKind.empty : AggShimKind where
   options := emptyOptions
   applies t f := f.emptyOpen t
-  helpers m := [m.counted]
-  guard := emptyGuard
+  cols m := [m, m.counted]
+  guard c := emptyGuard c (c + 1)
   sound := Measure.empty_sound
   windows := true
   winSound _ := WinFn.empty_sound

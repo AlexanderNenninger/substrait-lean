@@ -249,11 +249,11 @@ def test_first_and_last_skip_nulls_through_the_plan():
     got = rows_of(polars_engine.run(plan, {"t": con._arrow["t"]}))
     assert sorted(got) == sorted(lean)
     assert dict((r[0], r[1:]) for r in got)[2] == (None, None)
-    # Each measure and its helper without NULLs: 2 + 2.
-    assert _measure_counts(json.loads(engine_plan(plan, "polars"))) == [4]
-    # DuckDB's table keeps the NULL too, so its plan carries the shim as well;
-    # DuckDB's writer reads that plan once #2902 lands.
-    assert _measure_counts(json.loads(engine_plan(plan, "duckdb"))) == [4]
+    # Each measure's block is its helper without NULLs alone: the guard never
+    # reads the native measure, so the plan doesn't compute it (ruling 365).
+    assert _measure_counts(json.loads(engine_plan(plan, "polars"))) == [2]
+    # DuckDB's table keeps the NULL too, so its plan carries the shim as well.
+    assert _measure_counts(json.loads(engine_plan(plan, "duckdb"))) == [2]
 
 
 def test_a_window_sum_over_an_empty_frame_is_null_and_proved():
