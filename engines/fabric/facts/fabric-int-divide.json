@@ -3,11 +3,10 @@
   "engine": "fabric",
   "engine_version": "unknown",
   "title": "Integer `/` truncates",
-  "verdict": "confirmed on Fabric (recorded privately): integer / truncates, as the reference's, and division by zero and MIN / -1 as the reference's",
+  "verdict": "confirmed on Fabric (recorded privately): integer / truncates, as the reference's",
   "area": "integers",
   "options": [
-    "division_type",
-    "on_division_by_zero"
+    "division_type"
   ],
   "constructs": [
     "/"
