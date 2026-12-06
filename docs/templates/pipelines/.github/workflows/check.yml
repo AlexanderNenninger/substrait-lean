@@ -1,6 +1,6 @@
-# Prove every pipeline on each pull request and comment the contract in
-# plain words. Make `check` a required status check of `main` (README,
-# "Protect main"): merging is the approval.
+# Prove every pipeline on each pull request, put the findings on its lines
+# and comment the contract in plain words. Make `check` a required status
+# check of `main` (README, "Protect main"): merging is the approval.
 name: check
 
 on:
@@ -11,6 +11,9 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  # Code scanning takes the findings (`actions: read` for a private repository).
+  security-events: write
+  actions: read
 
 concurrency:
   group: check-${{ github.ref }}
@@ -19,12 +22,30 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    env:
+      # Whether the findings go to code scanning. A private repository needs
+      # GitHub Code Security for it (set "true" there if it has it), and a
+      # pull request from a fork has no token to upload with. Without it,
+      # `lake.py` puts the findings on the lines as annotations.
+      UPLOAD: ${{ !github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      # Annotations on the transforms that are not proved, the contract on
-      # the job's summary page, and comment.md for the pull request.
-      - run: python scripts/lake.py check --require-proved --out check.json --comment comment.md --plans plans
+      # `sverify check` on every pipeline (not the `_` helpers), with the
+      # sverify the setup installed: `python-version` and `extras` match
+      # .github/actions/setup and requirements.txt, so change them together.
+      - uses: AlexanderNenninger/substrait-lean/distribution/github-action@v0.10.0
+        with:
+          targets: pipelines/[!_]*.py
+          require-proved: "true"
+          python-version: "3.12"
+          extras: delta
+          upload: ${{ env.UPLOAD }}
+      # The contract on the job's summary page, comment.md for the pull
+      # request and each node as a Substrait plan, also after a failed check.
+      # Its proofs come from the proof cache the check filled.
+      - if: success() || failure()
+        run: python scripts/lake.py check --require-proved --out check.json --comment comment.md --plans plans ${{ env.UPLOAD != 'true' && '--annotate' || '' }}
       - if: always() && github.event_name == 'pull_request' && hashFiles('comment.md') != ''
         # A pull request from a fork gets a read-only token: no comment there.
         continue-on-error: true
