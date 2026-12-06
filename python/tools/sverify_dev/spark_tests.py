@@ -40,13 +40,14 @@ import argparse
 import json
 import os
 import re
-import subprocess
 import sys
 import tempfile
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+from sverify_dev import _git
 
 REPO = Path(__file__).resolve().parents[3]
 FACTS = REPO / "engines" / "spark" / "facts"
@@ -68,18 +69,8 @@ def fetch(tag: str = TAG, cache: Path = CACHE) -> Path:
     """The tests' directory at `tag`, cloned into `cache` on first use."""
     root = cache / tag
     if not (root / TESTS).is_dir():
-        cache.mkdir(parents=True, exist_ok=True)
-        subprocess.run(
-            [
-                "git", "clone", "-q", "--depth", "1", "--branch", tag, "--filter=blob:none",
-                "--sparse", "https://github.com/apache/spark", str(root),
-            ],
-            check=True,
-        )  # fmt: skip
-        subprocess.run(["git", "-C", str(root), "sparse-checkout", "set", TESTS], check=True)
-    head = subprocess.run(
-        ["git", "-C", str(root), "rev-parse", "HEAD"], check=True, capture_output=True, text=True
-    ).stdout.strip()
+        _git.sparse_clone("https://github.com/apache/spark", tag, root, TESTS)
+    head = _git.head(root)
     if tag == TAG and head != COMMIT:
         sys.exit(f"{root} is at {head}, not {TAG} ({COMMIT})")
     return root / TESTS
