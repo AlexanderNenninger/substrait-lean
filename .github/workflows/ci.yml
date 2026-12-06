@@ -800,15 +800,6 @@ jobs:
             echo "::notice::the release leg is skipped until PyPI has sverify 0.10.0 (it has $latest)"
             echo "run=false" >> "$GITHUB_OUTPUT"
           fi
-      - name: An older sverify fails once, naming the minimum
-        id: older
-        continue-on-error: true
-        uses: ./distribution/github-action
-        with:
-          targets: distribution/github-action/example/orders.py
-          version: 0.9.0
-          upload: "false"
-          sarif-file: older.sarif
       - name: A proved pipeline exits 0
         id: proved
         if: steps.leg.outputs.run == 'true'
@@ -853,6 +844,37 @@ jobs:
           dbt-adapter: dbt-duckdb==1.11.1
           upload: "false"
           sarif-file: dbt.sarif
+      # The pre-commit hook (`.pre-commit-hooks.yaml`, #770 item 2) on a clean copy of
+      # the template, with the sverify the steps above installed: it passes on the
+      # template's pipelines, skips their `_` helpers, and fails beside an unproved one.
+      - name: The pre-commit hook on the template
+        if: steps.leg.outputs.run == 'true'
+        run: |
+          # pre-commit as tested locally; the template's other dependencies at uv.lock's
+          # versions (its requirements.txt would replace the sverify installed above).
+          python -m pip install --quiet "pre-commit==4.7.0" "deltalake==1.6.6" "ibis-framework[duckdb]==12.0.0"
+          hooks="$PWD"
+          cp -R docs/templates/pipelines "$RUNNER_TEMP/template"
+          cd "$RUNNER_TEMP/template"
+          git init --quiet
+          git add -A
+          pre-commit try-repo "$hooks" sverify-check --all-files --verbose
+          cp "$hooks/distribution/github-action/example/unproved.py" pipelines/
+          git add -A
+          if pre-commit try-repo "$hooks" sverify-check --all-files; then
+            echo "::error::the hook passed beside an unproved pipeline"; exit 1
+          fi
+      # After every step that needs the latest: it installs sverify 0.9.0, and a later
+      # step that installs the latest would find 0.9.0 satisfying it and keep it.
+      - name: An older sverify fails once, naming the minimum
+        id: older
+        continue-on-error: true
+        uses: ./distribution/github-action
+        with:
+          targets: distribution/github-action/example/orders.py
+          version: 0.9.0
+          upload: "false"
+          sarif-file: older.sarif
       - name: Read the results
         if: steps.leg.outputs.run == 'true'
         env:
@@ -894,27 +916,6 @@ jobs:
                   for r in run["results"] for loc in r["locations"]]
           assert uris and all(u.startswith("dbt/examples/shop/") for u in uris), uris
           PY
-
-      # The pre-commit hook (`.pre-commit-hooks.yaml`, #770 item 2) on a clean copy of
-      # the template, with the sverify the steps above installed: it passes on the
-      # template's pipelines, skips their `_` helpers, and fails beside an unproved one.
-      - name: The pre-commit hook on the template
-        if: steps.leg.outputs.run == 'true'
-        run: |
-          # pre-commit as tested locally; the template's other dependencies at uv.lock's
-          # versions (its requirements.txt would replace the sverify installed above).
-          python -m pip install --quiet "pre-commit==4.7.0" "deltalake==1.6.6" "ibis-framework[duckdb]==12.0.0"
-          hooks="$PWD"
-          cp -R docs/templates/pipelines "$RUNNER_TEMP/template"
-          cd "$RUNNER_TEMP/template"
-          git init --quiet
-          git add -A
-          pre-commit try-repo "$hooks" sverify-check --all-files --verbose
-          cp "$hooks/distribution/github-action/example/unproved.py" pipelines/
-          git add -A
-          if pre-commit try-repo "$hooks" sverify-check --all-files; then
-            echo "::error::the hook passed beside an unproved pipeline"; exit 1
-          fi
 
   # sverify without DuckDB (#1288, #1485 item 16): the base install, no extra,
   # in an environment that has no `duckdb`. `verify` proves a plan and writes
