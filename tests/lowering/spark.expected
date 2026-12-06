@@ -115,4 +115,5 @@ BinFn.greatest	native
 BinFn.least	native
 BinFn.bbox2	native
 BinFn.listFn	native
+quantile_disc	exception: quantile (spark-quantile, spark-nan-order)
 [exit 0]
