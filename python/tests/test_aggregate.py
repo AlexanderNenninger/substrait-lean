@@ -1126,6 +1126,74 @@ def test_a_continuous_quantile_that_rounds_past_its_upper_neighbour_is_kept_belo
     assert got == hi
 
 
+#: Groups over the neighbours' edge classes (#2824, ruling 319), keyed by their position.
+CONT_GROUPS = [
+    [3.0],
+    [2.0, 1.0],
+    [4.0, 1.0, 2.0],
+    [7.0, -2.0, 0.5, 9.0, 3.0, 1.0, 8.0],
+    [2.0, 1.0, 2.0, 3.0, 2.0],  # ties at the neighbours
+    [1.0, None, 3.0, None],
+    [-0.0, 0.0],
+    [0.0, -0.0, 1.0],
+    [math.nan, 1.0, 2.0],  # NaN sorts greatest
+    [math.nan, math.nan],
+    [None, None],
+]
+CONT_QS = ["0", "0.25", "0.3", "0.5", "0.75", "1"]
+
+
+def _assert_between(got: float | None, values: list, q: str) -> None:
+    """`got` lies between the values at `⌊(n−1)·q⌋` and `⌈(n−1)·q⌉` of the non-NULL
+    `values` in the reference's order, as `contAllowed` asks; NULL for none."""
+    s = sorted((v for v in values if v is not None), key=_double_key)
+    if not s:
+        assert got is None, (values, q, got)
+        return
+    p = (len(s) - 1) * Fraction(q)
+    lo, hi = s[math.floor(p)], s[math.ceil(p)]
+    assert got is not None, (values, q)
+    assert _double_key(lo) <= _double_key(got) <= _double_key(hi), (values, q, got)
+
+
+@pytest.mark.parametrize("grouped", [True, False])
+@pytest.mark.parametrize("engine", ["polars", "spark"])
+def test_a_continuous_quantiles_neighbours_are_the_references(engine, grouped):
+    """The writers' choice of neighbours is trusted (`trusted-base.md`): grouped and
+    ungrouped, with a `FILTER` that drops every row of one group, the engine's value
+    and the reference's lie between the neighbours."""
+    # `i = 0` marks the rows the FILTER drops: all of the last group's.
+    rows = [(k, 1, x, "a") for k, xs in enumerate(CONT_GROUPS) for x in xs]
+    rows += [(len(CONT_GROUPS), 0, 5.0, "a")]
+    groups = [*CONT_GROUPS, []]
+    if grouped:
+        expr = Q.group_by("k").aggregate(
+            **{f"q{j}": Q.x.quantile(float(q), where=Q.i == 1) for j, q in enumerate(CONT_QS)}
+        )
+        cases = [(groups[k], q) for k in range(len(groups)) for q in CONT_QS]
+    else:
+        picked = [3, len(CONT_GROUPS)]
+        cases = [(groups[k], q) for k in picked for q in CONT_QS]
+        expr = Q.aggregate(
+            **{f"q{k}_{j}": Q.x.quantile(float(q), where=(Q.k == k) & (Q.i == 1))
+               for k in picked for j, q in enumerate(CONT_QS)}
+        )  # fmt: skip
+    plan = to_substrait_json(expr)
+
+    def flat(out: list) -> list:
+        if grouped:
+            return [v for r in sorted(out, key=lambda r: r[0]) for v in r[1:]]
+        return [v for r in out for v in r]
+
+    lean = flat(lean_values(json.dumps(inline_tables(json.loads(plan), {"t": rows}))))
+    con = connect()
+    con.create("t", Q.schema(), rows)
+    got = flat([tuple(r.values()) for r in run_plan(con, written_plan(plan), engine).to_pylist()])
+    for (values, q), ref, value in zip(cases, lean, got, strict=True):
+        _assert_between(decode_double(ref) if isinstance(ref, int) else ref, values, q)
+        _assert_between(value, values, q)
+
+
 @pytest.mark.parametrize("engine", ["polars", "spark"])
 def test_a_continuous_quantile_of_minus_and_plus_infinity_raises(engine):
     """`-∞` beside `+∞` makes a NaN, which the reference raises (#561)."""

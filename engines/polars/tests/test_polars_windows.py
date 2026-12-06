@@ -414,6 +414,47 @@ def test_block_sums_cover_frames_of_every_width(width):
         check(["int", "int", "int", "float"], rows, [0], [(1, False, False)], fn)
 
 
+MIN_FRAMES = {
+    "the whole partition": (False, ("unbounded", 0), ("unbounded", 0)),
+    "the row and the one before": (False, ("preceding", 1), ("preceding", 0)),
+    "the row and the one after": (False, ("preceding", 0), ("following", 1)),
+}  # fmt: skip
+NAN, INF = math.nan, math.inf
+
+
+@pytest.mark.parametrize("frame", MIN_FRAMES)
+@pytest.mark.parametrize(
+    "values",
+    [
+        [NAN, NAN, NAN],
+        [NAN, 1.0, NAN, -2.0, NAN],
+        [None, None, None],
+        [None, NAN, None, NAN],
+        [0.0, -0.0, -0.0, 0.0],
+        [INF, -INF, NAN, 1.0],
+        [INF, INF, NAN],
+        [-INF, NAN, -INF],
+        [1.0, None, 2.0, NAN, None],
+    ],
+    ids=lambda v: "[" + ", ".join("NULL" if x is None else str(x) for x in v) + "]",
+)
+def test_a_window_min_of_doubles_is_the_references(values, frame):
+    """`MIN` over a frame, with NaN the greatest double: NaN only where every
+    value of the frame is, NULL where it holds none, either zero of two, and
+    the infinities as themselves (`shims.min_ignore_nan`, P9, #2824)."""
+    rows = [(None, i, None, v) for i, v in enumerate(values)]
+    fn = {"fn": "agg", "name": "min", "agg": "fmin", "col": 3, "frame": MIN_FRAMES[frame]}
+    check(["int", "int", "int", "float"], rows, [], [(1, False, False)], fn)
+
+
+def test_a_window_min_of_a_frame_of_nan_is_nan_and_of_nulls_is_null():
+    rows = [(None, i, None, v) for i, v in enumerate([NAN, None, 1.0])]
+    fn = {"fn": "agg", "name": "min", "agg": "fmin", "col": 3,
+          "frame": (False, ("preceding", 0), ("preceding", 0))}  # fmt: skip
+    got = run(["int", "int", "int", "float"], rows, [], [(1, False, False)], fn)
+    assert math.isnan(got[0]) and got[1:] == [None, 1.0], got
+
+
 def test_an_integer_window_sum_that_leaves_64_bits_raises():
     rows = [(None, i, None, 2**62) for i in range(3)]
     fn = {"fn": "agg", "name": "sum", "agg": "sum", "col": 3,

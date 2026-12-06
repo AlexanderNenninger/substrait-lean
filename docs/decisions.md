@@ -2383,7 +2383,8 @@ The checker decides a plan's branch per engine on request (`Engine.branchB`: onl
 entries reached, and the plan clause): the contract request's key `"d77_branch": true` adds
 the report's `d77_branch`, with the reasons a plan stays on (ii). A default check decides
 branch (ii) only ([#2987](https://github.com/AlexanderNenninger/substrait-lean/issues/2987),
-rulings 349 and 366). Spark's branch (i) waits on #2824's S6.
+rulings 349 and 366). Spark's branch (i), `Engine.spark_soundRuns`, landed with #2824's S6
+([#3026](https://github.com/AlexanderNenninger/substrait-lean/pull/3026)).
 
 Recomputes sinks: no. No verdict changes: branch (ii) is the earlier statement.
 
