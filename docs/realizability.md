@@ -48,8 +48,8 @@ Rows per evidence level:
 | Engine | proof | fuzz | probe | engine_test | source | docs | missing |
 |---|---|---|---|---|---|---|---|
 | DuckDB | 31 | 1 | 21 | 0 | 0 | 0 | 16 |
-| Polars | 45 | 0 | 16 | 0 | 0 | 0 | 17 |
-| Spark | 42 | 8 | 11 | 0 | 0 | 0 | 17 |
+| Polars | 44 | 1 | 16 | 0 | 0 | 0 | 17 |
+| Spark | 41 | 9 | 11 | 0 | 0 | 0 | 17 |
 
 ## Shims
 
@@ -231,7 +231,7 @@ Rows per evidence level:
 | every | `window_sum_algo` | choose | `RECOMPUTE` | `RUNNING_ADD`, `TREE` | observed: within the plan's bound | probe | tested: [polars-window-agg](../engines/polars/facts/polars-window-agg.json), [polars-cum-sum-float-2](../engines/polars/facts/polars-cum-sum-float-2.json), [polars-fp-ieee](../engines/polars/facts/polars-fp-ieee.json) |
 | every | `stat_degenerate` | choose | `NULL` | `NULL`, `NAN`, `ERROR` | not characterized | missing |  |
 | every | `avg_int_result` | choose | `DECLARED_TYPE` | `FP64` | shim `avg_int_declared` (expression) | proof | proved `Polars.avg_int_declared`; [polars-avg-int](../engines/polars/facts/polars-avg-int.json), [polars-avg-int-rendering](../engines/polars/facts/polars-avg-int-rendering.json) |
-| every | `quantile_interp` | open | `BETWEEN` | `LINEAR_DIFF` | shim `quantile_guard` (sort) | proof | proved `Shim.quant_diff_guard`; [polars-quantile](../engines/polars/facts/polars-quantile.json) |
+| every | `quantile_interp` | open | `BETWEEN` | `LINEAR_DIFF` | shim `quantile_guard` (sort) | fuzz | tested: [polars-quantile](../engines/polars/facts/polars-quantile.json), `tests/test_aggregate.py::test_a_continuous_quantiles_neighbours_are_the_references` |
 | every | `tie_pick` | open | `ANY_ROW` | `FIRST_READ` | native | probe | tested: [polars-first-last](../engines/polars/facts/polars-first-last.json) |
 | every | `tie_order` | open | `ANY` | `ANY` | native | proof | proved `Polars.tie_order`; [polars-sort-stability-streaming](../engines/polars/facts/polars-sort-stability-streaming.json), [polars-first-last](../engines/polars/facts/polars-first-last.json) |
 | every | `null_order` | choose | `NULLS_LAST` | `NULLS_FIRST` | shim `null_order` (argument) | proof | proved `Shim.null_order`; [polars-null-order](../engines/polars/facts/polars-null-order.json) |
@@ -325,7 +325,7 @@ Refused on Polars, with no expression there:
 | every | `window_sum_algo` | choose | `RECOMPUTE` | `RECOMPUTE`, `RUNNING_ADD`, `TREE` | observed: within the plan's bound | probe | tested: [spark-window-agg](../engines/spark/facts/spark-window-agg.json) |
 | every | `stat_degenerate` | choose | `NULL` | `NULL`, `NAN`, `ERROR` | not characterized | missing |  |
 | every | `avg_int_result` | choose | `DECLARED_TYPE` | `FP64` | shim `int_avg_decimal` (expression) | proof | proved `Shim.avg_trunc`; [spark-avg-int](../engines/spark/facts/spark-avg-int.json) |
-| every | `quantile_interp` | open | `BETWEEN` | `LINEAR_DIFF` | shim `quantile_guard` (sort) | proof | proved `Shim.quant_diff_guard`; [spark-quantile](../engines/spark/facts/spark-quantile.json) |
+| every | `quantile_interp` | open | `BETWEEN` | `LINEAR_DIFF` | shim `quantile_guard` (sort) | fuzz | tested: [spark-quantile](../engines/spark/facts/spark-quantile.json), `tests/test_aggregate.py::test_a_continuous_quantiles_neighbours_are_the_references` |
 | every | `tie_pick` | open | `ANY_ROW` | `ANY_ROW` | native | probe | tested: [spark-first-last](../engines/spark/facts/spark-first-last.json) |
 | agg.first | `tie_pick` | open | `ANY_ROW` | `ANY_ROW` | shim `writer_sort` (sort) | probe | tested: [spark-first-last](../engines/spark/facts/spark-first-last.json), [spark-sorted-pick-rendering](../engines/spark/facts/spark-sorted-pick-rendering.json) |
 | every | `tie_order` | open | `ANY` | `ANY` | native | probe | tested: [spark-sort-stability](../engines/spark/facts/spark-sort-stability.json), [spark-window-values](../engines/spark/facts/spark-window-values.json), [spark-rank](../engines/spark/facts/spark-rank.json) |
