@@ -95,3 +95,25 @@ def test_a_fraction_past_18_decimals_is_refused():
     plan = written_plan(plan_json(con, sql))
     with pytest.raises(Unsupported, match="at most 18 decimals"):
         run_plan(con, plan, "polars")
+
+
+@pytest.mark.parametrize("q", ["0", "0.5", "1"])
+def test_quantile_disc_of_a_group_a_filter_empties_is_null(q):
+    """A group with values, none of which the `FILTER` keeps, has none (#2824, ruling 369)."""
+    sql = (
+        f"SELECT k, quantile_disc(i, {q}) FILTER (WHERE k % 2 = 0 AND i > 0) AS qi, "
+        f"quantile_disc(x, {q}) FILTER (WHERE k % 2 = 0 AND i > 0) AS qx "
+        "FROM t GROUP BY k ORDER BY k"
+    )
+    duck, got = both(sql)
+    assert got == duck
+    assert any(r[1] is None and r[2] is None for r in got)
+    assert any(r[1] is not None for r in got)
+
+
+def test_mode_sorted_descending_is_refused():
+    con = connect()
+    put_table(con, "t", ROWS)
+    plan = written_plan(plan_json(con, "SELECT mode(i ORDER BY i DESC) AS m FROM t"))
+    with pytest.raises(Unsupported, match="sorted by anything but its own value"):
+        run_plan(con, plan, "polars")

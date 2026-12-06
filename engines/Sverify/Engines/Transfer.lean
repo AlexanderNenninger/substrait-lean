@@ -105,6 +105,19 @@ def Rel.ctors : Rel → List Ctor
   | .join a b _ on | .semi a b _ on => a.ctors ++ b.ctors ++ on.ctors
   | .aggregate r gs ms => r.ctors ++ gs.flatMap Expr.ctors ++ ms.flatMap Measure.ctors
 
+/-- The aggregate functions of a plan's measures, grouped and windowed: calls
+`Rel.ctors` leaves out, since a measure's function is not an expression. -/
+def Rel.aggCtors : Rel → List Ctor
+  | .read _ | .values _ _ => []
+  | .filter r _ | .project r _ | .emit r _ | .fetch r _ _ | .orderBy r _ | .distinct r
+  | .unnest r _ => r.aggCtors
+  | .window r _ _ fns =>
+    r.aggCtors ++ (fns.filterMap fun f => match f with
+      | .agg m _ _ => some (Ctor.agg m.fn)
+      | _ => none)
+  | .cross a b | .unionAll a b | .join a b _ _ | .semi a b _ _ => a.aggCtors ++ b.aggCtors
+  | .aggregate r _ ms => r.aggCtors ++ ms.map fun m => Ctor.agg m.fn
+
 /-- **The options a plan meets**, by group. -/
 def Rel.reads : Rel → List Read
   | .read _ | .values _ _ => []

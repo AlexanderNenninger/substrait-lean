@@ -208,7 +208,7 @@ def Profile.polars.obs : ObsTable := [
   -- `max` is NaN where the group holds one; `min`, which skips NaN, agrees
   -- with NaN as the greatest double (`Polars.min_ignore_nan`).
   (some "agg.order", "nan_order", ({ ObsRow.shimmed "max_nan_greatest" ["polars-min-max-nan"] with
-    note := "MIN and MAX; QUANTILE_DISC sorts its values, NaN last (polars-nan-order)." }).proved
+    note := "MIN and MAX." }).proved
     "Polars.max_nan_greatest"),
   -- A NULL element sorts least in Polars's sorts and in `min` and `max` of lists and structs
   -- (polars-list-order-2), where the reference's `<` gives NULL and its `MIN` and `MAX` order

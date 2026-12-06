@@ -105,4 +105,6 @@ BinFn.greatest	rendered: pick (polars-min-max-nan)
 BinFn.least	rendered: pick (polars-min-max-nan)
 BinFn.bbox2	native
 BinFn.listFn	native
+quantile_disc	exception: qdisc (polars-quantile, polars-nan-order)
+mode	exception: mode (polars-mode, polars-min-max-nan)
 [exit 0]

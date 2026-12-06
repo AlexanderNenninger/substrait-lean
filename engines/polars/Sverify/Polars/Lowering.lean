@@ -154,7 +154,15 @@ def Lowering.polarsRenderings : List Rendering :=
       facts := ["polars-string-functions-missing"], test },
     { construct := "BinFn.strRepeat", hook := "string",
       facts := ["polars-string-functions-missing"], test },
-    { construct := "UnFn.bucket", hook := "date_bin", facts := ["polars-date-parts"], test } ]
+    { construct := "UnFn.bucket", hook := "date_bin", facts := ["polars-date-parts"], test },
+    -- Named exceptions (ruling 369, R2): aggregates the writer composes from a sort and a rank,
+    -- which a plan's reads cannot label without demoting `MIN` and `MAX` of the group.
+    { construct := "quantile_disc", hook := "qdisc", exception := true,
+      facts := ["polars-quantile", "polars-nan-order"],
+      test := "engines/polars/tests/test_polars_quantile_mode.py" },
+    { construct := "mode", hook := "mode", exception := true,
+      facts := ["polars-mode", "polars-min-max-nan"],
+      test := "engines/polars/tests/test_polars_quantile_mode.py" } ]
 
 #guard Rendering.onNative Lowering.polarsRenderings polarsOn.coverage
 
