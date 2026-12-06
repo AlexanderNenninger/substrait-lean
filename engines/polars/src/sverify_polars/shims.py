@@ -291,8 +291,13 @@ def reference_zero(total: pl.Expr, value: pl.Expr | None = None) -> pl.Expr:
     `==` reads `-0.0` as `0.0` (polars-zero-order), and `when/then` returns
     its branch's bits (polars-literal-sign). An `AVG` passes its mean as
     `value`: a nonzero sum whose mean underflows keeps the mean's sign, as the
-    reference's does. The one place this rule is written."""
-    return pl.when(total == 0.0).then(pl.lit(0.0)).otherwise(total if value is None else value)
+    reference's does, and a mean of no values stays NULL, where Polars's sum of
+    them is 0 (an `AVG` of nothing is NULL before the plan's own shim,
+    `Rel.aggShims`, reads it too). The one place this rule is written."""
+    if value is None:
+        return pl.when(total == 0.0).then(pl.lit(0.0)).otherwise(total)
+    zero = (total == 0.0) & value.is_not_null()
+    return pl.when(zero).then(pl.lit(0.0)).otherwise(value)
 
 
 def sum_makes_nan(values: pl.Expr) -> pl.Expr:
