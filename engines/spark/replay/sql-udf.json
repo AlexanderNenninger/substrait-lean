@@ -687,13 +687,13 @@
    "line": 2590,
    "query": "0decb790fe86f109",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "function anonymous"
   },
   {
    "line": 2599,
    "query": "c62ece9ad9bb2f10",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "function anonymous"
   },
   {
    "line": 2608,
@@ -801,7 +801,7 @@
    "line": 2759,
    "query": "bdd3a8d69c5965fc",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "function anonymous"
   },
   {
    "line": 2768,
@@ -861,7 +861,7 @@
    "line": 2876,
    "query": "115f38d7c62cd784",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "function anonymous"
   },
   {
    "line": 2895,
@@ -927,7 +927,7 @@
    "line": 3044,
    "query": "fad4edb4e96fafb2",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "function anonymous"
   },
   {
    "line": 3053,
@@ -945,13 +945,13 @@
    "line": 3075,
    "query": "c006244b4c230eb7",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "function anonymous"
   },
   {
    "line": 3084,
    "query": "6661daa9af4fe663",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "CUBE"
   },
   {
    "line": 3093,

@@ -15,25 +15,25 @@
    "line": 2,
    "query": "92ea59d26f4b3ec8",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "CAST"
   },
   {
    "line": 10,
    "query": "f29663f634c47826",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "CAST"
   },
   {
    "line": 33,
    "query": "901a857a0120dec3",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "CAST"
   },
   {
    "line": 56,
    "query": "63c5097231e65953",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "CAST"
   },
   {
    "line": 79,
@@ -411,7 +411,7 @@
    "line": 737,
    "query": "97bfc67b526d75ab",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function str_to_time"
   },
   {
    "line": 745,
@@ -609,7 +609,7 @@
    "line": 1001,
    "query": "a327c7a9b85e16cc",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "TIMESTAMPTZ"
   },
   {
    "line": 1009,
@@ -621,7 +621,7 @@
    "line": 1017,
    "query": "9491c2eadf1196fb",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "TIMESTAMPTZ"
   },
   {
    "line": 1025,
@@ -639,13 +639,13 @@
    "line": 1077,
    "query": "22cc2783d9378fb2",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "TIMESTAMPTZ"
   },
   {
    "line": 1085,
    "query": "0211d0234fdc882a",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "TIMESTAMPTZ"
   },
   {
    "line": 1101,
@@ -675,25 +675,25 @@
    "line": 1201,
    "query": "27e279fd2a4948db",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "TIMESTAMPTZ"
   },
   {
    "line": 1209,
    "query": "5965720ba76524ee",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "TIMESTAMPTZ"
   },
   {
    "line": 1217,
    "query": "c556037fb50f26d4",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "INTERVAL"
   },
   {
    "line": 1230,
    "query": "01aabcdeb07e3ea7",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "INTERVAL"
   },
   {
    "line": 1240,

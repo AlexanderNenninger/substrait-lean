@@ -41,7 +41,8 @@
       "checked_by": "session quantile-2983 (#2824, ruling 314)",
       "evidence": [
         {"file": "engines/spark/tests/test_spark_renderings.py", "note": "test_a_decimal_casts_to_the_nearest_double_natively: at 12 types up to DECIMAL(38, 38), their ends and values beside midpoints between doubles give float's value of the exact decimal."}
-      ]
+      ],
+      "notes": "pyspark 4.3.0, macOS arm64. 49,910 values (ends, random ones and values beside midpoints between doubles): `CAST(x AS DOUBLE)` gave the nearest double in each. The test runs in Spark's CI job on Linux x86_64."
     }
   ],
   "issues": [2824]

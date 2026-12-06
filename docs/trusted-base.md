@@ -59,9 +59,10 @@ the project's one axiom (the trusted table below).
 | `Engine.spark_sound` | … on the model of Spark, given `SparkSide`: a catalog of doubles, a plan whose constants are doubles (the checker's check), and either `GuardFreeSide` for a plan without IEEE division, whose plan part the checker decides (`Engine.GuardFreePlan`) and whose data part is assumed of the data (`Engine.GuardFreeData`), or `NoRaiseSide`, every guard kept (scalar functions; the model's relational behaviour is the reference's, and that the engine runs it is `Engine.Runs`) | `Spark/Engine.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
 | `Engine.contract_sound_runs` | … on an engine's run, given the engine runs its model (`Engine.Runs`) | `Sound.lean` | propext, Classical.choice, Quot.sound |
 | `Engine.contract_sound_runs_near` | … on an engine's run with open float rows, given `Rel.FloatOpenSafeP` over its table, which `Rel.floatOpenSafeP_aggregate` discharges for a root aggregate's double `SUM` and `AVG`, and `Rel.floatOpenSafeP_of_noDouble` for a closed plan without doubles; other shapes are #929's | `Sound.lean` | propext, Classical.choice, Quot.sound |
-| `Engine.polars_soundRuns` | D77's branch (i) for Polars: a result Polars runs for the plan the checker writes, lowered (`Engine.RunsWritten`), is one its approximate table allows (`ProfileTable.approx`), where the plan clause the checker decides holds (`Engine.loweredPlanB`) and the lowered expressions reach only entries exact under Lean's functions (`Rel.leanB`); joined with `Engine.polars_sound` by `Engine.polars_sound_join`. Used by no verdict until the per-plan decision lands ([#2987](https://github.com/AlexanderNenninger/substrait-lean/issues/2987)) | `Polars/Runs.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
-| `Engine.duckdb_soundRuns` | … for DuckDB (default settings), joined with `Engine.duckdb_sound` by `Engine.duckdb_sound_join`. Used by no verdict until the per-plan decision lands (#2987) | `DuckDB/Runs.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
-| `Engine.contract_sound_runsWritten` | A proved contract holds on an engine's run on branch (i), given `Engine.RunsWritten`, with no transfer check and the float side condition over the approximate table. Used by no verdict until the per-plan decision lands (#2987) | `LoweredRuns.lean` | propext, Classical.choice, Quot.sound |
+| `Engine.polars_soundRuns` | D77's branch (i) for Polars: a result Polars runs for the plan the checker writes, lowered (`Engine.RunsWritten`), is one its approximate table allows (`ProfileTable.approx`), where the plan clause the checker decides holds (`Engine.loweredPlanB`) and the lowered expressions reach only entries exact under Lean's functions (`Rel.leanB`); joined with `Engine.polars_sound` by `Engine.polars_sound_join`; the checker decides a plan's branch on request (`Engine.branchB`, `d77_branch`, ruling 366), and a default verdict rests on branch (ii) | `Polars/Runs.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
+| `Engine.spark_soundRuns` | … for Spark, joined with `Engine.spark_sound` by `Engine.spark_sound_join`; its ordered `first`, `last` and `array_agg` rest on the writer's sort ([trusted](#trusted)) | `Spark/Runs.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
+| `Engine.duckdb_soundRuns` | … for DuckDB (default settings), joined with `Engine.duckdb_sound` by `Engine.duckdb_sound_join`; its branch, too, is decided on request | `DuckDB/Runs.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
+| `Engine.contract_sound_runsWritten` | A proved contract holds on an engine's run on branch (i), given `Engine.RunsWritten`, with no transfer check and the float side condition over the approximate table; the census (`sverify_dev.d77_census`) reports which catalogue plans branch (i) covers | `LoweredRuns.lean` | propext, Classical.choice, Quot.sound |
 | `Rel.transfer_of_noDouble` | A result a table allows for a plan without doubles, the reference allows, where the table with the reference's choices at the options only doubles read (`floatOnlyOptions`) transfers (`transferB`) | `NoDouble.lean` | propext, Classical.choice, Quot.sound |
 | `Rel.floatOpenSafeP_of_noDouble` | … and such a plan without open measures is `Rel.FloatOpenSafeP` over the table | `NoDouble.lean` | propext, Classical.choice, Quot.sound |
 | `Rel.eval_sharded` | A linear plan runs shard by shard | `Partition.lean` | propext, Classical.choice, Quot.sound |
@@ -181,16 +182,12 @@ reference's value into the plan as a measure filter. A grouped measure renders t
 `FILTER (WHERE …)` (ruling 347), tested for `first`, `last` and `list` by
 `engines/duckdb/tests/test_duckdb_first_nulls.py::test_filtered_measures_and_lists_skip_nulls`
 and `engines/spark/tests/test_spark_first_nulls.py::test_filtered_first_and_last_skip_nulls`.
-One compensation stays outside every proof (ruling 352):
-
-| Engine | Model function | Writer hook | Fact | Test |
-|---|---|---|---|---|
-| DuckDB | `AggFn.pick`, windowed | `window_pick`, `IGNORE NULLS` | [duckdb-first-last-rendering](../engines/duckdb/facts/duckdb-first-last-rendering.json) | `python/tests/test_sql_lift_windows.py::test_eval_and_round_trip` (the `IGNORE NULLS` queries) |
-
-DuckDB window first/last: the writer adds IGNORE NULLS. It stands for the nulls helper's filter,
-which the written plan cannot carry (writeWindow writes no window filter). It is correct while
-every DuckDB window first/last in a written plan is the reference's (shimmed); tracked in
-[#2902](https://github.com/AlexanderNenninger/substrait-lean/issues/2902).
+Over a window, the written plan states the same filter as the window function's own
+`null_handling: IGNORE_NULLS` option (`Write.windowSkip?`, ruling 353), and DuckDB's writer
+renders it as `FIRST_VALUE`/`LAST_VALUE(v IGNORE NULLS)`, only where the plan states it. That
+is a named rendering (ruling 350's equivalence, row by row), tested by
+`engines/duckdb/tests/test_duckdb_window_first_nulls.py`: NULLs at a frame's start and end, a
+frame of only NULLs, `LAST_VALUE`'s default frame, and ties in the window's order.
 
 ## Trusted
 
@@ -221,8 +218,10 @@ place, and what retires it.
 | Python glue | `Report.verdict`, `Report._proved`, `Report._verified`, `Report._unproved_reasons` | `python/src/sverify/report.py` | The one place that decides proved from the report's fields: every postcondition `portable` (or `checked`, for `_verified`), and no `errors`, `_transfer`, `needs` or `floats_unmet`. `python/tests/test_trusted_base.py` fails where another module reads `portable` | |
 | Python glue | `routes.verified`, `routes.not_verified`, `cli/_discover.py`, `substrait_export._refuse_unverified`; sverify-dbt's per-test status (`dbt/src/sverify_dbt/check.py`) | `python/src/sverify/`, `dbt/src/sverify_dbt/` | The reads after the decision: a run, a discovered transform's status and an export call `Report`'s functions. A dbt test is proved when its own condition is `portable` and it needs no source test, whether or not the model may raise, since dbt runs the model | |
 | Python glue | `Lenses.reads_members`, `routes.reproducibility` | `python/src/sverify/observation.py`, `python/src/sverify/routes.py` | The step from an observation to a level of determinism (D48): an observation that reads one zero and one NaN (`zeros="canon"`, `floats="plan"` or a tolerance) is met by `Report.deterministic`, the class level (`check_class_determined_sound`, and `check_class_determined_determined` for `Rel.DeterminedUpTo` at `Obs.classes`); one that reads the members asks for the exact level (`check_deterministic_sound`, `check_deterministic_determined`). The bridge from `Row.canon` to `Relation.Equiv` is proved (`Relation.Equiv_classes_of_canon_perm`); what stays trusted is that the kinds the Python side passes read every column that may hold a double as a double (`Relation.DoublesKinded`) | `Rel.kinds_sound` (`core/Sverify/Core/Kinds.lean`) gives a result's kinds; the lemma that they meet `DoublesKinded`, and `data.HasKinds` beside `DataMeets`, are P1c (#1285) |
+| Python glue | Polars's window translation (`Windows.frame`, `Windows.fold`, `Windows.framewise`) | `engines/polars/src/sverify_polars/engine.py` | The frames of every Polars window aggregate. The writer forms each row's frame (`Windows.frame`) and aggregates its values, by block folds (`SUM`, `AVG`, `MIN`, `MAX`, `COUNT`; `MIN` and `MAX` of doubles through `shims.min_ignore_nan` and `shims.max_nan_greatest`) or by regrouping each frame's values (`framewise`: `VAR`, `STDDEV` and `STRING_AGG`). What is proved is the aggregate of a frame's values (`FloatBounds.StdModel.core_var_polars` for the variances over every partition into blocks and every order, `Polars.min_ignore_nan` and `Polars.max_nan_greatest` for the extremes). That the writer's frames are the reference's frames is trusted. Polars's own rolling and `over` aggregates are other algorithms (polars-window-agg, polars-rolling-var, polars-var-over, polars-rolling-sum-float) and are not used. Run in Polars's CI job (`engines/polars/tests/test_polars_windows.py`, `test_polars_window_framewise.py`) | A proof of the frames ([#2544](https://github.com/AlexanderNenninger/substrait-lean/issues/2544)) |
 | Python glue | `Report.check_inputs`, `Report._unchecked_requires` | `python/src/sverify/report.py` | On Polars (and Spark) a guard-free plan runs without its per-row guards, and on DuckDB the expressions the checker marked run without theirs, the check against `±∞` included (`Rel.duckdb_marks`, ruling 223); both rest on `check_inputs` deciding the theorem's `hpre` on the data the run reads: each `requires` is checked on the run's engine, a report read back with `Report.from_substrait` carries its preconditions as plans (`PlannedCondition`), and a run refuses a report with a precondition it holds no check for | A theorem that ties the checks to `hpre` |
-| Python glue | `SparkDialect.quantile` and Polars's `qcont` (`Measure.neighbours`, `Measure.result`) | `engines/spark/src/sverify_spark/dialect.py`, `engines/polars/src/sverify_polars/engine.py` | The `quantile_guard` shim of `quantile_interp` on Spark and Polars, an aggregate compensation written in Python: the writers take the neighbours of the exact position `(n − 1)·q` from the group's sorted values (`contNeighbours`) and write `quantDiffCorrect` of `lo + (hi − lo)·w`. `Shim.quant_diff_guard` proves the corrected value lies between the neighbours (`contAllowedOf`); that the writers compute these neighbours and this correction is trusted | Its `Rel.aggShims` form with an `AllowedI` lemma ([#2824](https://github.com/AlexanderNenninger/substrait-lean/issues/2824), R1) |
+| Python glue | `SparkDialect.quantile` and Polars's `qcont` (`Measure.neighbours`, `Measure.result`) | `engines/spark/src/sverify_spark/dialect.py`, `engines/polars/src/sverify_polars/engine.py` | The `quantile_guard` shim of `quantile_interp` on Spark and Polars, an aggregate compensation written in Python, for continuous quantiles. Per group of `n` non-NULL values, the writers take as neighbours the values at the 0-based ranks `⌊(n−1)q⌋` and `⌈(n−1)q⌉` in the reference's order (`Value.le`: `-0.0` and `0.0` tie, NaN sorts greatest), and write `quantDiffCorrect` of `lo + (hi − lo)·w`. Proved: given those neighbours, the corrected value lies between them (`Shim.quant_diff_guard`, `contAllowedOf`). That the writers compute these neighbours and this correction is trusted, and the rows are tested, not proved | A named exception ([#2824](https://github.com/AlexanderNenninger/substrait-lean/issues/2824)); `python/tests/test_aggregate.py` runs both engines over the edge classes |
+| Python glue | `SparkDialect.pick` and `SparkDialect.collect` (`_sorted`) | `engines/spark/src/sverify_spark/dialect.py` | The `writer_sort` shim of `tie_pick` and `tie_order` on Spark: an ordered `first`, `last` and `array_agg`, which no lowering entry covers. Per group, Spark's `array_sort` with the written comparator returns the group's `(v, k…)` structs as a permutation sorted by the plan's keys in the reference's order, for keys without lists (the writers refuse list-typed keys, [#3004](https://github.com/AlexanderNenninger/substrait-lean/issues/3004)): each key's direction and NULL placement, NaN where the reference places it, `-0.0` and `0.0` tied, strings in the reference's order. `try_element_at(…, 1)` and `(…, -1)` take its ends, and `transform(…, s -> s.v)` keeps its order. Stability is not trusted: ties are open, so any sorted permutation is allowed. Given such a permutation, the result is one the table allows (`Measure.AllowedP`'s pick and ordered collect). Probed ([spark-sorted-pick-rendering](../engines/spark/facts/spark-sorted-pick-rendering.json)) and run in Spark's CI job (`engines/spark/tests/test_spark_ordered_picks.py`) | A sort in the core's ordered collect, with its own lowering entry ([#2824](https://github.com/AlexanderNenninger/substrait-lean/issues/2824)) |
 | frontends | The Ibis producer, the SQLGlot lift, the request builder | `python/src/sverify/ibis_substrait/`, `python/src/sverify/sql_lift/`, `python/src/sverify/contracts.py` | That the plan is the one the user meant | |
 | engine facts | `docs`, `source`, `probe`, `fuzz`, `proof` | `engines/<engine>/facts/` | What an engine computes, by provenance: its documentation, its source, a probe, a fuzzer, a proof (`engine-fact` skill) | Each fact's evidence |
 | size hypothesis | `Rel.Small`, `Text.sizeCap` | `analysis/Sverify/Analysis/Contracts/Sound.lean`, `core/Sverify/Core/Text.lean` | Fewer than 2⁶² rows a window reads, strings under 2³² characters ([the size hypothesis](reference-semantics.md#overrides)) | |
@@ -239,10 +238,13 @@ Sverify's words claim no more than these theorems give
   DuckDB's, Polars's and Spark's lowerings are generated and proved against
   it (`Lowering.duckdb_exact`, `Lowering.polars_exact`, and Spark's every entry
   but IEEE division, `Lowering.spark_exact_except`), and the
-  translations' relational operators and remaining shims are tested. Engine
-  profiles that evaluate their own relational operators (joins, sorts, an
-  empty `SUM`, `NULL` order), with no shared `Rel.eval`, are
-  [#2539](https://github.com/AlexanderNenninger/substrait-lean/issues/2539).
+  translations' relational operators and remaining shims are tested. Branch
+  (i) of [D77](decisions.md#d77-what-an-engine-runs-and-what-its-soundness-states)
+  evaluates the lowered plan, shims written into it, with each engine's own
+  relational choices (`Engine.duckdb_soundRuns`, `Engine.polars_soundRuns`,
+  `Engine.spark_soundRuns`), but the checker decides it only on request, and a
+  default verdict rests on this model. Deciding branch (i) in every check is
+  [#3037](https://github.com/AlexanderNenninger/substrait-lean/issues/3037).
   On Polars, `round(x, d)` is refused for `d < 0`, which Polars's API rejects,
   and for `d > 22`. Up to 22, `10^d` is exact, so Polars's multiplier
   `10.0.powi(d)` and the reference's `pow(10, d)` are the same double. Past it,
@@ -422,6 +424,10 @@ Sverify's words claim no more than these theorems give
   `underProfile`, which marks a request under an engine's profile pending
   and returns the reference's report (an engine's own report waits for
   [#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)).
+  A guard-free run takes the column ranges of `requires` on the tables it
+  reads as given in the same way (`Request.know`): `check_inputs` checks them
+  in the same run (ruling 320), and the report's details name them under the
+  route (ruling 368).
   On the Python side, the glue of incremental views (change tables,
   consolidation, merge, and the finish that
   turns the state back into the view's rows). The checker parses and writes
@@ -567,12 +573,14 @@ Sverify's words claim no more than these theorems give
      pinned to the profile, the engine's version against the tested rows;
   4. the claim that the engine runs its model (`Engine.Runs`, branch (ii) of
      [D77](decisions.md#d77-what-an-engine-runs-and-what-its-soundness-states)): the engine's
-     actual result is one its table allows. On branch (i) the claim is
+     actual result is one its table allows, except at the renderings this page names.
+     On branch (i) the claim is
      `Engine.RunsWritten`: the result is one the table allows for the plan the
-     checker writes, lowered, with the engine's own functions. `Engine.RunsWritten`
-     is used by no verdict until the per-plan decision lands
-     ([#2987](https://github.com/AlexanderNenninger/substrait-lean/issues/2987)); from
-     then on, the report's branch says which claim a verdict rests on. Its evidence is the engine facts
+     checker writes, lowered, with the engine's own functions. The checker decides a
+     plan's branch per engine on request (`Engine.branchB`, the request's
+     `"d77_branch": true`, ruling 366); a default verdict rests on branch (ii)'s claim,
+     `Engine.Runs`, as before. The census (`sverify_dev.d77_census`) reports which
+     catalogue plans branch (i) covers. Its evidence is the engine facts
      and replays behind each tested row of `Engine.Refines`, which the theorem
      does not carry. `Engine.contract_sound_runs` carries the contract to that
      result where `transferB T Profile.reference.table E.table` holds; it

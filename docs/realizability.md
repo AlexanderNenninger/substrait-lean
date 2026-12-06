@@ -41,15 +41,15 @@ the tables only. The shim count per engine is D9's measure of few shims.
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | DuckDB | 2.0.0 | `Engine.duckdb_sound` | `Engine.NoRaiseSide` | 12 | 29 | 1 | 4 | 6 | 0 | 16 | 0 |
 | Polars | 2.2.0 | `Engine.polars_sound` | `Engine.PolarsSide` | 15 | 22 | 1 | 7 | 10 | 3 | 17 | 5 |
-| Spark | 4.3.0 | `Engine.spark_sound` | `Engine.SparkSide` | 9 | 32 | 1 | 7 | 5 | 5 | 17 | 0 |
+| Spark | 4.3.0 | `Engine.spark_sound` | `Engine.SparkSide` | 10 | 32 | 1 | 7 | 5 | 5 | 17 | 0 |
 
 Rows per evidence level:
 
 | Engine | proof | fuzz | probe | engine_test | source | docs | missing |
 |---|---|---|---|---|---|---|---|
-| DuckDB | 30 | 1 | 22 | 0 | 0 | 0 | 16 |
-| Polars | 45 | 0 | 16 | 0 | 0 | 0 | 17 |
-| Spark | 42 | 8 | 9 | 0 | 0 | 0 | 17 |
+| DuckDB | 31 | 1 | 21 | 0 | 0 | 0 | 16 |
+| Polars | 44 | 1 | 16 | 0 | 0 | 0 | 17 |
+| Spark | 41 | 9 | 11 | 0 | 0 | 0 | 17 |
 
 ## Shims
 
@@ -87,6 +87,7 @@ Rows per evidence level:
 | Spark | `decimal_cast` | expression | cast.dec: `decimal_rescale` |
 | Spark | `int_avg_decimal` | expression | `avg_int_result` |
 | Spark | `quantile_guard` | sort | `quantile_interp` |
+| Spark | `writer_sort` | sort | agg.first: `tie_pick`, agg.list: `tie_order` |
 | Spark | `null_order` | argument | `null_order` |
 | Spark | `sort on the keys` | sort | `clustered` |
 | Spark | `collect_nulls_empty` | expression | agg.list: `empty_group_aggregates` |
@@ -160,7 +161,7 @@ Rows per evidence level:
 | every | `distribution` | choose | `SAMPLE` | `SAMPLE`, `POPULATION` | not characterized | missing |  |
 | every | `empty_group_aggregates` | choose | `NULL` | `NULL` | native | probe | tested: [duckdb-sum-double](../engines/duckdb/facts/duckdb-sum-double.json), [duckdb-avg-int](../engines/duckdb/facts/duckdb-avg-int.json) |
 | every | `agg_nulls` | choose | `SKIP` | none | not characterized | missing |  |
-| agg.first | `agg_nulls` | choose | `SKIP` | `KEEP` | shim `agg_nulls` (expression) | probe | tested: [duckdb-list-functions-nulls](../engines/duckdb/facts/duckdb-list-functions-nulls.json), `../engines/duckdb/tests/test_duckdb_first_nulls.py::test_first_and_last_skip_nulls` |
+| agg.first | `agg_nulls` | choose | `SKIP` | `KEEP` | shim `agg_nulls` (expression) | proof | proved `Rel.AllowedI.aggShims`; [duckdb-list-functions-nulls](../engines/duckdb/facts/duckdb-list-functions-nulls.json), `../engines/duckdb/tests/test_duckdb_first_nulls.py::test_first_and_last_skip_nulls`, `../engines/duckdb/tests/test_duckdb_window_first_nulls.py::test_first_and_last_skip_nulls` |
 | agg.list | `agg_nulls` | choose | `SKIP` | `KEEP` | shim `collect_nulls_empty` (expression) | proof | proved `Rel.AllowedI.aggShims`; [duckdb-list-functions-nulls](../engines/duckdb/facts/duckdb-list-functions-nulls.json), `../engines/duckdb/tests/test_duckdb_first_nulls.py::test_filtered_measures_and_lists_skip_nulls` |
 | every | `float_overflow` | raise | `ERROR` | `INFINITY` | precondition: no finite double operation overflows to ±∞: proved from the bounds, or checked on the data (#575) | fuzz | tested: [duckdb-R15-double-arith](../engines/duckdb/facts/duckdb-R15-double-arith.json) |
 | agg.var | `float_overflow` | raise | `ERROR` | `INFINITY` | precondition: no finite double operation overflows to ±∞: proved from the bounds, or checked on the data (#575) | probe | tested: [duckdb-double-overflow](../engines/duckdb/facts/duckdb-double-overflow.json) |
@@ -230,7 +231,7 @@ Rows per evidence level:
 | every | `window_sum_algo` | choose | `RECOMPUTE` | `RUNNING_ADD`, `TREE` | observed: within the plan's bound | probe | tested: [polars-window-agg](../engines/polars/facts/polars-window-agg.json), [polars-cum-sum-float-2](../engines/polars/facts/polars-cum-sum-float-2.json), [polars-fp-ieee](../engines/polars/facts/polars-fp-ieee.json) |
 | every | `stat_degenerate` | choose | `NULL` | `NULL`, `NAN`, `ERROR` | not characterized | missing |  |
 | every | `avg_int_result` | choose | `DECLARED_TYPE` | `FP64` | shim `avg_int_declared` (expression) | proof | proved `Polars.avg_int_declared`; [polars-avg-int](../engines/polars/facts/polars-avg-int.json), [polars-avg-int-rendering](../engines/polars/facts/polars-avg-int-rendering.json) |
-| every | `quantile_interp` | open | `BETWEEN` | `LINEAR_DIFF` | shim `quantile_guard` (sort) | proof | proved `Shim.quant_diff_guard`; [polars-quantile](../engines/polars/facts/polars-quantile.json) |
+| every | `quantile_interp` | open | `BETWEEN` | `LINEAR_DIFF` | shim `quantile_guard` (sort) | fuzz | tested: [polars-quantile](../engines/polars/facts/polars-quantile.json), `tests/test_aggregate.py::test_a_continuous_quantiles_neighbours_are_the_references` |
 | every | `tie_pick` | open | `ANY_ROW` | `FIRST_READ` | native | probe | tested: [polars-first-last](../engines/polars/facts/polars-first-last.json) |
 | every | `tie_order` | open | `ANY` | `ANY` | native | proof | proved `Polars.tie_order`; [polars-sort-stability-streaming](../engines/polars/facts/polars-sort-stability-streaming.json), [polars-first-last](../engines/polars/facts/polars-first-last.json) |
 | every | `null_order` | choose | `NULLS_LAST` | `NULLS_FIRST` | shim `null_order` (argument) | proof | proved `Shim.null_order`; [polars-null-order](../engines/polars/facts/polars-null-order.json) |
@@ -263,7 +264,7 @@ Refused on Polars, with no expression there:
 
 ## Spark 4.3.0
 
-9 shims (1 argument, 6 expression, 2 sort). Its run is proved sound by `Engine.spark_sound`, under `Engine.SparkSide`.
+10 shims (1 argument, 6 expression, 3 sort). Its run is proved sound by `Engine.spark_sound`, under `Engine.SparkSide`.
 
 | Group | Option | Reference's tool | Reference | Spark | Case | Level | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -324,9 +325,11 @@ Refused on Polars, with no expression there:
 | every | `window_sum_algo` | choose | `RECOMPUTE` | `RECOMPUTE`, `RUNNING_ADD`, `TREE` | observed: within the plan's bound | probe | tested: [spark-window-agg](../engines/spark/facts/spark-window-agg.json) |
 | every | `stat_degenerate` | choose | `NULL` | `NULL`, `NAN`, `ERROR` | not characterized | missing |  |
 | every | `avg_int_result` | choose | `DECLARED_TYPE` | `FP64` | shim `int_avg_decimal` (expression) | proof | proved `Shim.avg_trunc`; [spark-avg-int](../engines/spark/facts/spark-avg-int.json) |
-| every | `quantile_interp` | open | `BETWEEN` | `LINEAR_DIFF` | shim `quantile_guard` (sort) | proof | proved `Shim.quant_diff_guard`; [spark-quantile](../engines/spark/facts/spark-quantile.json) |
+| every | `quantile_interp` | open | `BETWEEN` | `LINEAR_DIFF` | shim `quantile_guard` (sort) | fuzz | tested: [spark-quantile](../engines/spark/facts/spark-quantile.json), `tests/test_aggregate.py::test_a_continuous_quantiles_neighbours_are_the_references` |
 | every | `tie_pick` | open | `ANY_ROW` | `ANY_ROW` | native | probe | tested: [spark-first-last](../engines/spark/facts/spark-first-last.json) |
+| agg.first | `tie_pick` | open | `ANY_ROW` | `ANY_ROW` | shim `writer_sort` (sort) | probe | tested: [spark-first-last](../engines/spark/facts/spark-first-last.json), [spark-sorted-pick-rendering](../engines/spark/facts/spark-sorted-pick-rendering.json) |
 | every | `tie_order` | open | `ANY` | `ANY` | native | probe | tested: [spark-sort-stability](../engines/spark/facts/spark-sort-stability.json), [spark-window-values](../engines/spark/facts/spark-window-values.json), [spark-rank](../engines/spark/facts/spark-rank.json) |
+| agg.list | `tie_order` | open | `ANY` | `ANY` | shim `writer_sort` (sort) | probe | tested: [spark-sort-stability](../engines/spark/facts/spark-sort-stability.json), [spark-window-values](../engines/spark/facts/spark-window-values.json), [spark-sorted-pick-rendering](../engines/spark/facts/spark-sorted-pick-rendering.json) |
 | every | `null_order` | choose | `NULLS_LAST` | `NULLS_FIRST` | shim `null_order` (argument) | proof | proved `Shim.null_order`; [spark-null-order](../engines/spark/facts/spark-null-order.json) |
 | every | `clustered` | open | `ADJACENT` | `ADJACENT` | shim `sort on the keys` (sort) | probe | tested: [spark-clustered](../engines/spark/facts/spark-clustered.json) |
 | every | `ntile_spread` | choose | `STANDARD` | `STANDARD` | not characterized | missing |  |

@@ -119,3 +119,4 @@ import SubstraitLean.Engine
 import SubstraitLean.IssuesAll
 import SubstraitLean.ProvedOn
 import SubstraitLean.Statements
+import SubstraitLean.EngineBranch

@@ -145,11 +145,12 @@ def test_shim_counts(table):
     ruling 301 Polars's `one_zero`. Ruling 329 named DuckDB's `int_avg`, the integer
     `AVG` as `SUM // COUNT`. D78 named each engine's `first` and `last` without
     NULLs, the checker's `agg_nulls`. Polars 2.2 dropped Polars's `nan_through`, its variance of one
-    non-finite value (ruling 332)."""
+    non-finite value (ruling 332). Spark's `writer_sort`, the sort in its ordered `first`,
+    `last` and `array_agg` (#2824)."""
     assert {k: len(e["shims"]) for k, e in table.items()} == {
         "duckdb": 12,
         "polars": 15,
-        "spark": 9,
+        "spark": 10,
     }
 
 

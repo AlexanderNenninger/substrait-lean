@@ -40,7 +40,7 @@
    "line": 116,
    "query": "bda9fc0ebf78acdf",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function cast"
   },
   {
    "line": 133,
@@ -62,7 +62,7 @@
    "line": 184,
    "query": "81021d7deccd9c01",
    "cls": "refused",
-   "construct": "INTERSECT"
+   "construct": "SUBQUERY"
   },
   {
    "line": 197,

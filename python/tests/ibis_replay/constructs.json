@@ -22,6 +22,10 @@
       "issue": 1917
     },
     {
+      "match": "unnest must unnest a column in place",
+      "design": "sverify's unnest keeps the column in its place (docs/nested-values.md, Unnest); select the expression as a column first, then unnest that column"
+    },
+    {
       "match": "quantile of decimal",
       "design": "no engine gives one value for a quantile of a decimal (ruling 191); cast the column to float64 first"
     },

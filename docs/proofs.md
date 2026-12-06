@@ -336,7 +336,7 @@ the guard. The modules below it import it as
 | `Tables.lean` | The table machinery: the observation rows' constructors and evidence, what reruns give (`withReruns`), `EngineProfile` (the tables the checker reports per profile) and its checks, and the JSON a table is reported in |
 | `Transfer.lean` | The options a plan meets, and transfer between profiles |
 | `AggShims.lean` | Aggregate shims on the plan (#2539 B2): the kinds the checker writes (`aggShimKinds`, one line each), and their soundness, the rewritten plan allowing only what the engine's table with the reference's behaviour at the kinds' options allows for the plan (`Rel.AllowedI.aggShims`) |
-| `AggShims/Kind.lean` | An aggregate shim kind (`AggShimKind`: helper measures, a guard and its soundness for one measure) and the rewrite over any list of kinds, proved once for covered, well-formed plans (`Rel.AllowedI.aggShimsWith`, with `Rel.AllowedI.arity` in `AllowedP.lean`) |
+| `AggShims/Kind.lean` | An aggregate shim kind (`AggShimKind`: the block of measures computed in place of a measure, a guard and its soundness for one measure) and the rewrite over any list of kinds, proved once for covered, well-formed plans (`Rel.AllowedI.aggShimsWith`, with `Rel.AllowedI.arity` in `AllowedP.lean`) |
 | `AggShims/Empty.lean` | The `empty_group_aggregates` kind: where an engine's table opens it, a `SUM` or `AVG`, grouped or over a window's frame, gets its `COUNT` beside it and is read as NULL where that is 0 (`AggShimKind.empty`) |
 | `AggShims/Nulls.lean` | The `agg_nulls` kind (D78): where an engine's table keeps a NULL in `first` or `last`, the measure is read again with `AND NOT v IS NULL` in its filter, a no-op under the reference; the filter's calls are value-blind, so exact under every table (`AggShimKind.nulls`, `Impl.Within.un_valueBlind`) |
 | `AggShims/Collect.lean` | The `array_agg` kind (rulings 316, 330): where an engine's table opens `empty_group_aggregates` or `agg_nulls` at it, the list is read again with `AND NOT v IS NULL` in its filter, beside its `COUNT`, and is NULL where that is 0 (`AggShimKind.collect`) |
@@ -428,6 +428,7 @@ and CI runs that build as the guard. The modules below import it as
 | `Spark/Lift.lean` | The Spark lift's table export |
 | `Spark/Lift/*.lean` | The Spark lift's entries, one module per area, and its table (generated) |
 | `Spark/Engine.lean` | `Engine.spark`, which lowers through Spark's table, its functions within Spark's table, `Rel.spark_sound`, `Rel.spark_sound_or_raises` and `Engine.spark_sound` under `Engine.SparkSide` |
+| `Spark/Runs.lean` | D77's branch (i) for Spark (`Engine.spark_soundRuns`), joined with `Engine.spark_sound` (`Engine.spark_sound_join`); its native entries flagged Lean-exact, its value-blind entries native |
 
 ### Substrait's profile: `engines/substrait/Sverify/Substrait/`
 
@@ -478,6 +479,7 @@ build as the guard.
 |---|---|
 | `IssuesAll.lean` | Every issue on every order is reported (#1484): the row caps keep every order and view (`Rel.hasIssueAll_capReads`, `Rel.orderAllowed_capJoins`), bounds per key hold on every order (`Rel.perKey_sound_all`), and `check_issues_sound_all` |
 | `Statements.lean` | The top-level statements over named predicates (#1484, A7): `Checked`, `Verified`, the engine report conditions, `DataAssumed`, `Post.HoldsOn`, each proved by applying the theorem it names, and a `#guard` that a recorded request meets them |
+| `EngineBranch.lean` | Each plan's branch of D77 per engine (#2987, ruling 349 D3): the checker's decision `Engine.branchB` (the plan clause and only Lean-exact entries), the side it gives branch (i) (`Engine.loweredSide_of_branchB`), and the report's `d77_branch` with the reasons a plan stays on (ii) |
 | `ProvedOn.lean` | From the checker's verdict to each engine's model (#1484, A6): `check_proved_on` and its DuckDB, Polars and Spark corollaries, the side conditions taken from the report |
 | `Engine.lean` | The engines' `Engine` values together: the check that each one's certificate is non-empty, and DuckDB's side condition from an empty `Rel.mayIssues` |
 | `Lipschitz.lean` | Tolerance composition (#929): the fold of a plan's tolerance, `plan_near`, the pipeline rule and the `M₁` metric |

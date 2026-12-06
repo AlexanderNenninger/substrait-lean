@@ -153,13 +153,13 @@
    "line": 289,
    "query": "a0096bf576eecec2",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "BITWISE LEFT SHIFT"
   },
   {
    "line": 297,
    "query": "dcbc145bee3e3e00",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function anonymous"
   },
   {
    "line": 305,

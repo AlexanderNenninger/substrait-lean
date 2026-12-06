@@ -14,7 +14,7 @@
   "results": {
     "test_binary_literal[duckdb]": {
       "outcome": "refused",
-      "construct": "Unsupported: sverify reads no binary values (#1918): encode them as text at the source (hex or base64), or leave the column out",
+      "construct": "ProducerUnsupported: sverify reads no binary values (#1918): it carries a binary column, but a binary constant is not modelled; encode it as text at the source ",
       "issue": 1918
     }
   }

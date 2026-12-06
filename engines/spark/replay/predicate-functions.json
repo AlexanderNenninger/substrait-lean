@@ -25,7 +25,7 @@
    "line": 18,
    "query": "e98ba7f045b7c933",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function cast"
   },
   {
    "line": 26,
@@ -51,31 +51,31 @@
    "line": 58,
    "query": "9647205215fe6591",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function cast"
   },
   {
    "line": 66,
    "query": "4ff16b483cbe4400",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function cast"
   },
   {
    "line": 74,
    "query": "35cb8fff3ec42f29",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function cast"
   },
   {
    "line": 82,
    "query": "c58c8c6553cd11f9",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function cast"
   },
   {
    "line": 90,
    "query": "bbdda6c569fda331",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function cast"
   },
   {
    "line": 98,
@@ -101,31 +101,31 @@
    "line": 130,
    "query": "062eea49fc9f7b3d",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function cast"
   },
   {
    "line": 138,
    "query": "136123867ef0a240",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function cast"
   },
   {
    "line": 146,
    "query": "b67195e720485168",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function cast"
   },
   {
    "line": 154,
    "query": "b75e26575fb54b3d",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function cast"
   },
   {
    "line": 162,
    "query": "3967f8fe18f50edb",
    "cls": "refused",
-   "construct": "function try_cast"
+   "construct": "function cast"
   },
   {
    "line": 170,
@@ -328,13 +328,13 @@
    "line": 587,
    "query": "93daf083d0d16d78",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function ts_or_ds_to_date"
   },
   {
    "line": 595,
    "query": "83acc8e4d7fed071",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function ts_or_ds_to_date"
   },
   {
    "line": 603,

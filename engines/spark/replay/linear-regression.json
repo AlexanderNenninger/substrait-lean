@@ -75,7 +75,7 @@
    "line": 96,
    "query": "cc91220f0263d701",
    "cls": "refused",
-   "construct": "function avg"
+   "construct": "function regr_avgx"
   },
   {
    "line": 105,
