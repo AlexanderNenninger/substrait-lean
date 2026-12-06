@@ -74,11 +74,6 @@ otherwise, and tracked by an issue where neither (`tracking`). -/
 def ObsRow.approxWithin (b : String) (ids : List String) : ObsRow :=
   { cls := .approx, q := { floats := .within b }, evidence := .ofIds ids }
 
-/-- The note of Spark's and Polars's `quantile_guard` row: `engine` is the
-possessive name and `fact` its quantile fact. -/
-def ObsRow.quantGuardNote (engine fact : String) : String :=
-  s!"The writer takes the exact neighbours of `(n − 1)·q` from the sorted values (the decimal `q` read exactly, `contNeighbours`) and writes `lo + (hi − lo) · w` as {engine} own `LINEAR_DIFF` ({fact}), kept between the neighbours, which its rounding may leave by an ulp; a `-∞` lower neighbour below an upper one that is not NaN is written as `-∞` (the engine's value is NaN there) and a `+∞` below a finite upper neighbour (the difference overflowed) as the lower neighbour, all between the neighbours whatever the engine computes (`Shim.quant_diff_guard`; `quant_diff_nan_of` and `quant_diff_posInf_of` show these are the only sources of the two values); `-∞` beside `+∞` raises, as the reference does (#561)."
-
 /-- The row, proved by the theorem `thm` (`engines/polars/Sverify/Polars/Shims.lean`),
 whose trusted model rests on the row's facts. -/
 def ObsRow.proved (r : ObsRow) (thm : String) : ObsRow :=
@@ -88,6 +83,15 @@ def ObsRow.proved (r : ObsRow) (thm : String) : ObsRow :=
 tracks their proof (#1131): `EngineProfile.tracked` requires one. -/
 def ObsRow.tracking (r : ObsRow) (n : Nat) : ObsRow :=
   { r with evidence := r.evidence.tracking n, rerunEvidence := r.rerunEvidence.tracking n }
+
+/-- Spark's and Polars's `quantile_interp` row, a named exception (ruling 319): the
+writer's neighbours are trusted, so the row is tested and not proved. `engine` is the
+possessive name and `fact` its quantile fact. -/
+def ObsRow.quantGuard (engine fact : String) : ObsRow :=
+  { (ObsRow.shimmed "quantile_guard" [fact,
+      "tests/test_aggregate.py::test_a_continuous_quantiles_neighbours_are_the_references"]).tracking
+      2824 with
+    note := s!"The writer takes the exact neighbours of `(n − 1)·q` from the sorted values (the decimal `q` read exactly, `contNeighbours`) and writes `lo + (hi − lo) · w` as {engine} own `LINEAR_DIFF` ({fact}), kept between the neighbours, which its rounding may leave by an ulp; a `-∞` lower neighbour below an upper one that is not NaN is written as `-∞` (the engine's value is NaN there) and a `+∞` below a finite upper neighbour (the difference overflowed) as the lower neighbour, all between the neighbours whatever the engine computes (`Shim.quant_diff_guard`; `quant_diff_nan_of` and `quant_diff_posInf_of` show these are the only sources of the two values); `-∞` beside `+∞` raises, as the reference does (#561). That the neighbours are the group's non-NULL values at the 0-based ranks `⌊(n−1)q⌋` and `⌈(n−1)q⌉` in the reference's order is trusted, as is the code that forms the value: the verdict rests on the writer's quantile translation, which no proof covers (#2824, `Shim.quant_diff_guard` covers the correction alone)." }
 
 /-- A double `SUM` or `AVG`'s `sum_order` row: within the plan's bound of the
 reference's correctly rounded sum, in each run (`StdModel.epsilon_sum_cr`, D25);
