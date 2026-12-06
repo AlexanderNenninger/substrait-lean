@@ -203,10 +203,8 @@ def Profile.polars.obs : ObsTable := [
   -- result a NaN where `lo` is `-∞` and `+∞` where `hi - lo` overflows
   -- (polars-quantile), values the reference does not allow at `BETWEEN`;
   -- DuckDB's `lo · (1 - w) + hi · w` has neither.
-  (none, "quantile_interp", ({ ObsRow.shimmed "quantile_guard" ["polars-quantile"] with
-    engine := some "in-memory"
-    note := ObsRow.quantGuardNote "Polars's" "polars-quantile" }).proved
-    "Shim.quant_diff_guard"),
+  (none, "quantile_interp",
+    { ObsRow.quantGuard "Polars's" "polars-quantile" with engine := some "in-memory" }),
   -- `max` is NaN where the group holds one; `min`, which skips NaN, agrees
   -- with NaN as the greatest double (`Polars.min_ignore_nan`).
   (some "agg.order", "nan_order", ({ ObsRow.shimmed "max_nan_greatest" ["polars-min-max-nan"] with
