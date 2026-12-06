@@ -32,6 +32,7 @@ def test_validate_finds_problems(tmp_path):
         "engine": "duckdb",
         "engine_version": "2.0.0",
         "title": "t",
+        "verdict": "v",
         "area": "integers",
         "description": "d, see duckdb-X9",
         "status": "open",
@@ -143,15 +144,34 @@ def test_evidence_is_the_strongest_method():
 
 
 def test_coverage_of_the_repository():
-    """Gate #746: every engine settles every row and every checklist item."""
+    """Gate #746: every engine but `UNGATED` settles every row and every
+    checklist item."""
     docs = facts.load()
-    for engine in facts.engines():  # a loop: a parameter named for an engine selects its backend
+    for engine in facts.gated():  # a loop: a parameter named for an engine selects its backend
         assert facts.gaps(docs, engine) == []
         rows = facts.row_coverage(docs, engine)
         items = facts.coverage(docs, engine)
         n = sum(len(i) for i in items.values())
         assert f"{len(rows)}/{len(rows)} rows settled" in facts.row_report(rows)
         assert f"{n}/{n} items covered; gaps in: none" in facts.report(items)
+
+
+def test_the_gate_covers_every_engine_but_the_ungated():
+    assert set(facts.gated()) == set(facts.engines()) - set(facts.UNGATED)
+    assert {"duckdb", "polars", "spark"} <= set(facts.gated())
+
+
+def test_an_ungated_engine_has_no_lean_profile():
+    """An engine leaves `UNGATED` once its profile lands (F370 C4)."""
+    for engine in facts.UNGATED:  # a loop: a parameter named for an engine selects its backend
+        assert not list((facts.ROOT / engine / "Sverify").glob("*/Profile.lean")), engine
+
+
+def test_a_fact_needs_a_verdict():
+    """The docs pages' summary tables read every fact's verdict."""
+    path, fact = next(iter(facts.load().items()))
+    del fact["verdict"]
+    assert any("verdict" in p for p in facts.validate({path: fact}))
 
 
 def test_strict_lists_the_gaps(tmp_path):

@@ -68,6 +68,7 @@ from typing import Any
 import yaml
 
 from sverify.engine import run_checker
+from sverify_dev import _git
 
 Json = dict[str, Any]
 
@@ -90,38 +91,14 @@ KINDS = {"profile": "refused", "model": "disagree", "case": "disagree", "gap": "
 
 def fetch(dest: Path = CACHE) -> Path:
     """`tests/` and `extensions/` at `COMMIT`, checked out once."""
-    if (dest / "tests" / "cases").is_dir() and _head(dest) == COMMIT:
+    if (dest / "tests" / "cases").is_dir() and _git.head(dest) == COMMIT:
         return dest
     if dest.exists():
         subprocess.run(["rm", "-rf", str(dest)], check=True)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    run = functools.partial(subprocess.run, check=True, capture_output=True)
-    run(
-        [
-            "git",
-            "clone",
-            "-q",
-            "--depth",
-            "1",
-            "--branch",
-            TAG,
-            "--filter=blob:none",
-            "--sparse",
-            REPO,
-            str(dest),
-        ]
-    )
-    run(["git", "-C", str(dest), "sparse-checkout", "set", "tests/cases", "extensions"])
-    if _head(dest) != COMMIT:
-        raise RuntimeError(f"{TAG} is {_head(dest)}, not {COMMIT}")
+    _git.sparse_clone(REPO, TAG, dest, "tests/cases", "extensions")
+    if _git.head(dest) != COMMIT:
+        raise RuntimeError(f"{TAG} is {_git.head(dest)}, not {COMMIT}")
     return dest
-
-
-def _head(dest: Path) -> str | None:
-    r = subprocess.run(
-        ["git", "-C", str(dest), "rev-parse", "HEAD"], capture_output=True, text=True
-    )
-    return r.stdout.strip() if r.returncode == 0 else None
 
 
 # --------------------------------------------------------------------------
