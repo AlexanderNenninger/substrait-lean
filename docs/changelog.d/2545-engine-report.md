@@ -1,3 +1,0 @@
-### `verify(semantics="polars")` and `"spark"` give the verdict under the engine's own profile (breaking: `ProfilePendingWarning`)
-
-A report under an engine's semantics now holds `Report.meaning` (`sverify.types.Meaning`): whether the postconditions hold under that engine's own profile, the reason each option where the profile allows more than the portable semantics does not change that, and the options with no reason, which leave it unproved. The rest of the report, and every run, rest on the portable route, as before. `sverify.errors.ProfilePendingWarning` is gone: `verify` no longer warns under these semantics, so drop any filter or `except` that names it ([#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)).

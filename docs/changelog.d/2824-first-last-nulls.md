@@ -1,3 +1,0 @@
-### `FIRST` and `LAST` keep NULLs on DuckDB, Polars and Spark, as their profiles now say
-
-The engine profiles state what each engine's `first` and `last` do with a NULL among their values: they keep it, where sverify's reference skips it ([D78](docs/decisions.md#d78-a-null-among-an-aggregates-values-agg_nulls), [#2824](https://github.com/AlexanderNenninger/substrait-lean/issues/2824)). Under `semantics="duckdb"` (or Polars, Spark) such a value is open where the group holds a NULL. On Polars the plan sverify runs skips the NULLs itself, proved; DuckDB's and Spark's SQL skip them as before, and their reports name that step until their writers take the same plan ([#2902](https://github.com/AlexanderNenninger/substrait-lean/issues/2902)). No result changes.
