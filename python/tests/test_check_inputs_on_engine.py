@@ -301,3 +301,9 @@ def test_a_guard_free_route_names_q01s_column_ranges(engine):
     assert "taking the column ranges in `requires` as given" in lines[0]
     assert "900" in lines[0] and "105000" in lines[0] and "max_rows" not in lines[0]
     assert f"  {lines[0]}" in report.details().splitlines()
+    # A report read back from its Substrait names the same ranges (H1).
+    back = sv.Report.from_substrait(report.to_substrait())
+    back.run(_lineitem("1000.00"), engine)
+    again = [w for w in back.routes[engine].warnings if "per-row checks" in w]
+    assert len(again) == 1 and "900" in again[0] and "105000" in again[0], again
+    assert "max_rows" not in again[0]

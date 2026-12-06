@@ -637,10 +637,6 @@ class Report:
     `"optimize"` (`run(optimize=False)`) or `"writer"` (the engine's writer
     refused the rewrite). A run's own gate, apart from
     the checker's (ruling 150, C2)."""
-    _column_requires: dict[str, list[str]] = field(default_factory=dict, repr=False)
-    """The column ranges of `requires`, as labels per input table: every
-    precondition but the conditions on the whole table (keys, references,
-    row counts, arrival). A guard-free run takes them as given (ruling 368)."""
     _inferred: dict[str, list[Condition]] = field(default_factory=dict, repr=False)
     """The bounds inferred to rule out overflow (`infer_bounds`), per input
     table: also in `requires`, and assumed like the rest of it."""
@@ -1288,10 +1284,14 @@ class Report:
         (ruling 320 G5, ruling 368). Called where `run` takes the guard-free
         path, so the line and the run are one decision (H3). The list may
         over-name (H1): every name is checked on the run's tables first."""
+        # The column ranges: what `check_inputs` checks (`_conditions`, also on a
+        # report read back by `from_substrait`) but the conditions on the whole
+        # table (keys, references, row counts, arrival).
         ranges = [
-            f"{self._table_params.get(t, t)}: {c}"
-            for t, cs in self._column_requires.items()
+            f"{self._table_params.get(t, t)}: {label(c)}"
+            for t, cs in self._conditions.items()
             for c in cs
+            if not isinstance(c, TableCondition)
         ]
         note = f"{_GUARD_FREE_RUN} ({theorem})"
         if ranges:
