@@ -420,6 +420,10 @@ Sverify's words claim no more than these theorems give
   `underProfile`, which marks a request under an engine's profile pending
   and returns the reference's report (an engine's own report waits for
   [#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)).
+  A guard-free run takes the column ranges of `requires` on the tables it
+  reads as given in the same way (`Request.know`): `check_inputs` checks them
+  in the same run (ruling 320), and the report's details name them under the
+  route (ruling 368).
   On the Python side, the glue of incremental views (change tables,
   consolidation, merge, and the finish that
   turns the state back into the view's rows). The checker parses and writes

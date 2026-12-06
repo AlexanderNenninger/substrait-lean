@@ -1,0 +1,16 @@
+{
+  "id": "F368",
+  "date": "2026-12-06",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "The guard-free line may name every column range of `requires`, with no per-column narrowing: the list excludes the table conditions and keeps the rest (H1), describes the set (H2), is one decision with the run's guard-free choice (H3), is tested on q01 (H4), and trusted-base.md says so beside `schemaEnv` (H5). G2 now reads: column ranges of `requires` on the tables the plan reads seed A; relational `requires` (keys, row counts, uniqueness, arrival) do not.",
+  "issues": [
+    3011
+  ],
+  "amends": [
+    "F320"
+  ],
+  "source": "fable-ruling-368-guard-free-line-over-names.md",
+  "note": "No D-number; no statement changes."
+}
