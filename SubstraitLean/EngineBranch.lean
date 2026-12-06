@@ -1,6 +1,7 @@
 import SubstraitLean.ContractCheck
 import Sverify.Polars.Runs
 import Sverify.DuckDB.Runs
+import Sverify.Spark.Runs
 
 /-!
 # Each plan's branch of D77 (#2987, rulings 342 B3/B4 and 349 D3)
@@ -11,8 +12,6 @@ plan's per engine: branch (i), the run over the approximate table
 `Engine.loweredPlanB` and `Rel.leanB` (ruling 349 D3); branch (ii), the earlier statement,
 everywhere else. The report's `d77_branch` names it per engine, with the reasons a plan
 stays on branch (ii) (ruling 342 B3).
-
-Spark's branch (i) waits on #2824's S6 (ruling 312): the report names branch (ii) for it.
 -/
 
 namespace Substrait
@@ -96,8 +95,6 @@ def _root_.Substrait.Rel.d77BranchJson (r : Rel) (cat : Catalog) (A : String →
   Json.mkObj [
     ("duckdb", (Engine.duckdb {} rfl).branchJson Lowering.duckdb Lowering.duckdbFlags cat A F T tk r),
     ("polars", Engine.polars.branchJson Lowering.polars Lowering.polarsFlags cat A F T tk r),
-    -- TODO(#2824 S6): Spark's branch (i), once Spark's ordered pick is resolved in Lean.
-    ("spark", Json.mkObj [("branch", toJson "ii"),
-      ("reasons", toJson ["Spark's branch (i) waits on #2824's S6"])])]
+    ("spark", Engine.spark.branchJson Lowering.spark Lowering.sparkFlags cat A F T tk r)]
 
 end Substrait

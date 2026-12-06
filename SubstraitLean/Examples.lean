@@ -49,6 +49,7 @@ import SubstraitLean.Statements
 import Sverify.Core.FloatExact
 import Sverify.Core.FloatMoments
 import Sverify.Polars.Runs
+import Sverify.Spark.Runs
 import Sverify.DuckDB.Runs
 
 /-!
@@ -464,6 +465,8 @@ end Substrait.Examples
 #print axioms Substrait.Engine.contract_sound_runs
 #print axioms Substrait.Engine.contract_sound_runs_near
 #print axioms Substrait.Engine.polars_soundRuns
+#print axioms Substrait.Engine.spark_soundRuns
+#print axioms Substrait.Engine.spark_sound_join
 #print axioms Substrait.Engine.duckdb_soundRuns
 #print axioms Substrait.Engine.contract_sound_runsWritten
 #print axioms Substrait.Rel.transfer_of_noDouble
