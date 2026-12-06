@@ -344,9 +344,81 @@ def test_float_sum_and_avg_match_lean(measure):
             or math.isclose(want, got, abs_tol=1e-6)
             or (math.isnan(want) and math.isnan(got))
         ), (lean, polars)
-    # One zero: Polars keeps -0.0 for a group of one (polars-zero-sign-streaming).
+    # A zero sum is the reference's +0.0, where Polars keeps -0.0 for a group of
+    # one (polars-sum-negative-zero, `shims.reference_zero`).
     zeros = [m for g, m in polars if g in (3, 4)]
     assert all(math.copysign(1.0, z) == 1.0 for z in zeros)
+
+
+#: #3029's window case and grouped sums of zeros, run by `polars_engine` in a
+#: process with four threads (where #3029's fold gave -0.0) and small morsels.
+#: It prints each zero result's sign.
+_REFERENCE_ZERO = """
+import math, sys
+sys.path.insert(0, TESTS)
+import test_polars_windows as W
+from sverify.engine import connect, substrait_json, written_plan
+from sverify_polars import engine as polars_engine
+import ibis
+signs = []
+rows = [(None, None, None, None)] * 5 + [(None, None, 0, -0.0)]
+for agg, name in (("fsum", "sum"), ("avg", "avg")):
+    fn = {"fn": "agg", "name": name, "agg": agg, "col": 3,
+          "frame": (False, ("preceding", 0), ("unbounded", 0))}
+    signs.append(W.run(["int", "int", "int", "float"], rows, [0, 2], [], fn)[5])
+# 300 rows: groups of two -0.0 and groups of one, between groups of 1.0.
+rows = [(k, -0.0) for k in range(0, 150, 3) for _ in range(2)]
+rows += [(k, -0.0) for k in range(1, 150, 3)] + [(k, 1.0) for k in range(2, 150, 3)]
+rows = (rows * 2)[:300]
+con = connect()
+con.create("r", ibis.schema({"g": "int64", "x": "float64"}), rows)
+for sql in ("SELECT g, SUM(x) AS s, AVG(x) AS m FROM r GROUP BY g",
+            "SELECT SUM(x) AS s, AVG(x) AS m FROM r WHERE x = 0.0"):
+    out = polars_engine.run(written_plan(substrait_json(con, sql, "portable")),
+                            {"r": con._arrow["r"]})
+    signs += [v for c in ("s", "m") for v in out[c].to_pylist() if v == 0.0]
+print(len(signs), sum(math.copysign(1.0, v) < 0 for v in signs))
+"""
+
+
+def test_a_double_sum_or_avg_of_zeros_is_positive_zero_on_four_threads():
+    """Ruling 367 (#3029): every Polars double `SUM` and `AVG` whose sum is a
+    zero gives the reference's `+0.0` (D25, ruling 285): the window's folds,
+    and the grouped and ungrouped aggregates, on the streaming engine with
+    four threads, the thread count at which #3029's block fold gave `-0.0`.
+    Polars reads `POLARS_MAX_THREADS` at import, so it runs in a process of its
+    own."""
+    from pathlib import Path
+
+    code = _REFERENCE_ZERO.replace("TESTS", repr(str(Path(__file__).resolve().parent)))
+    zeros, negative = map(int, _small_streaming(code, POLARS_MAX_THREADS="4").split())
+    assert zeros > 100 and negative == 0
+
+
+def test_reference_zero_keeps_a_mean_of_no_values_null():
+    """`shims.reference_zero` on its own, without the plan's shim: an `AVG` of
+    no values (an all-NULL group, an empty input) is NULL, though Polars's sum
+    of them is 0; a zero sum gives `+0.0`; a nonzero mean is Polars's."""
+    lf = pl.LazyFrame({"g": [1, 1, 2, 3, 3], "x": [None, None, -0.0, 1.0, -1.0]},
+                      schema={"g": pl.Int64, "x": pl.Float64})  # fmt: skip
+    x = pl.col("x")
+    m = shims.reference_zero(x.sum(), x.mean())
+    out = lf.group_by("g", maintain_order=True).agg(m=m).collect(engine="streaming")
+    assert out["m"].to_list()[0] is None
+    assert [math.copysign(1.0, v) for v in out["m"].to_list()[1:]] == [1.0, 1.0]
+    empty = lf.filter(pl.col("g") > 9).select(m=m).collect(engine="streaming")
+    assert empty["m"].to_list() == [None]
+
+
+@pytest.mark.parametrize(
+    "sql",
+    ["SELECT g, AVG(x) AS m FROM r GROUP BY g", "SELECT AVG(x) AS m FROM r WHERE g > 9"],
+)
+def test_an_avg_of_no_values_is_null(sql):
+    """An all-NULL group and an empty input: `AVG` is NULL, as in Lean."""
+    lean, polars = lean_and_polars(FLOATS, [(1, None), (1, None), (2, -0.0)], sql, doubles=True)
+    assert polars == lean
+    assert polars[0][-1] is None
 
 
 def test_float_sum_of_nothing_is_null():
