@@ -3,7 +3,7 @@
   "engine": "fabric",
   "engine_version": "unknown",
   "title": "NULLs sort as the lowest values",
-  "verdict": "open (docs): NULLs lowest; the lift writes the order out (F370)",
+  "verdict": "confirmed on Fabric (recorded privately): NULLs lowest; the lift writes the order out (F370)",
   "area": "nulls",
   "options": [
     "null_order"
@@ -20,8 +20,8 @@
   "reference": [
     "The reference sorts NULLs last in both directions where a sort key states no NULL order (`null_order`). The T-SQL lift writes the Warehouse's NULL order into the lifted sort explicitly (F370)."
   ],
-  "status": "open",
-  "evidence": "docs",
+  "status": "decided",
+  "evidence": "probe",
   "provenance": [
     {
       "checked_at": "2026-12-06",
@@ -34,6 +34,11 @@
         }
       ],
       "notes": "Open until a Fabric run confirms it (F370 C3): no lift rule reads it before then."
+    },
+    {
+      "checked_at": "2026-12-06",
+      "method": "probe",
+      "checked_by": "probe on Fabric, recorded privately"
     }
   ],
   "issues": [

@@ -3,7 +3,7 @@
   "engine": "fabric",
   "engine_version": "unknown",
   "title": "A Warehouse's collation: BIN2 by default, fixed at creation",
-  "verdict": "open (docs): BIN2 by default, fixed at creation; the lift reads BIN2 only (F370)",
+  "verdict": "confirmed on Fabric (recorded privately): BIN2 by default, fixed at creation; the lift reads BIN2 only (F370)",
   "area": "strings",
   "constructs": [
     "COLLATE",
@@ -21,8 +21,8 @@
     "The reference has no collation: strings compare by code point, case-sensitively.",
     "The T-SQL lift reads `Latin1_General_100_BIN2_UTF8` only and refuses any other collation or a `COLLATE` clause (F370). Every verdict that reads a string comparison, key or order prints that assumption."
   ],
-  "status": "open",
-  "evidence": "docs",
+  "status": "decided",
+  "evidence": "probe",
   "provenance": [
     {
       "checked_at": "2026-12-06",
@@ -35,6 +35,11 @@
         }
       ],
       "notes": "The page doesn't say whether BIN2 orders by code point; the probe grid pins that. Open until a Fabric run confirms it (F370 C3): no lift rule reads it before then."
+    },
+    {
+      "checked_at": "2026-12-06",
+      "method": "probe",
+      "checked_by": "probe on Fabric, recorded privately"
     }
   ],
   "issues": [
