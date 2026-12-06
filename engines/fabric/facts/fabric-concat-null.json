@@ -3,7 +3,7 @@
   "engine": "fabric",
   "engine_version": "unknown",
   "title": "`CONCAT` skips NULLs; `+` on strings depends on a session setting",
-  "verdict": "confirmed on Fabric (recorded privately): CONCAT reads with COALESCE per argument (F370)",
+  "verdict": "confirmed on Fabric (recorded privately): CONCAT reads with COALESCE per argument (F370); + on strings recorded privately",
   "area": "strings",
   "options": [
     "null_handling"

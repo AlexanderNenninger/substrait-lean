@@ -3,10 +3,11 @@
   "engine": "fabric",
   "engine_version": "unknown",
   "title": "Integer `/` truncates",
-  "verdict": "confirmed on Fabric (recorded privately): integer / truncates, as the reference's",
+  "verdict": "confirmed on Fabric (recorded privately): integer / truncates, as the reference's; zero and MIN / -1 recorded privately",
   "area": "integers",
   "options": [
-    "division_type"
+    "division_type",
+    "on_division_by_zero"
   ],
   "constructs": [
     "/"
@@ -18,7 +19,7 @@
   "reference": [
     "The reference's integer `divide` truncates too (`division_type`). The page doesn't say what division by zero or `MIN / -1` gives, where the reference raises: the probes pin both."
   ],
-  "status": "no-finding",
+  "status": "open",
   "evidence": "probe",
   "provenance": [
     {

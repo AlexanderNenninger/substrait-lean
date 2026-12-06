@@ -29,5 +29,6 @@ uv run python -m sverify_dev.tsql_census --sqlglot \
   --write
 ```
 
-Fabric's probe results and recordings stay private, as Snowflake's do
-([`engines/README.md`](../README.md)).
+Fabric's probe results, recordings and fuzzing results stay private, in a
+private evidence repository, as Snowflake's do
+([`engines/README.md`](../README.md)): the maintainer ruled so on 2026-12-06.
