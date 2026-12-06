@@ -3,6 +3,7 @@
   "engine": "fabric",
   "engine_version": "unknown",
   "title": "`CONCAT` skips NULLs; `+` on strings depends on a session setting",
+  "verdict": "open (docs): CONCAT reads with COALESCE per argument; + on strings waits for a probe",
   "area": "strings",
   "options": [
     "null_handling"

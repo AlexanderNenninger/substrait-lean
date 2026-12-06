@@ -3,6 +3,7 @@
   "engine": "fabric",
   "engine_version": "unknown",
   "title": "A Warehouse's collation: BIN2 by default, fixed at creation",
+  "verdict": "open (docs): BIN2 by default, fixed at creation; the lift reads BIN2 only (F370)",
   "area": "strings",
   "constructs": [
     "COLLATE",

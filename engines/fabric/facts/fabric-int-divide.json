@@ -3,6 +3,7 @@
   "engine": "fabric",
   "engine_version": "unknown",
   "title": "Integer `/` truncates",
+  "verdict": "open (docs): integer / truncates, as the reference's; zero and MIN / -1 wait for probes",
   "area": "integers",
   "options": [
     "division_type",

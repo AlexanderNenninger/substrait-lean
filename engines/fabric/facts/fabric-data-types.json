@@ -3,6 +3,7 @@
   "engine": "fabric",
   "engine_version": "unknown",
   "title": "The Warehouse's types: `bit` is a Delta boolean; no `tinyint`, `nvarchar`, `datetime` or `money`",
+  "verdict": "open (docs): bit is a Delta boolean; tinyint, nvarchar, datetime and money are refused",
   "area": "frontend",
   "layer": "frontend",
   "constructs": [

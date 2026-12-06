@@ -166,6 +166,13 @@ def test_an_ungated_engine_has_no_lean_profile():
         assert not list((facts.ROOT / engine / "Sverify").glob("*/Profile.lean")), engine
 
 
+def test_a_fact_needs_a_verdict():
+    """The docs pages' summary tables read every fact's verdict."""
+    path, fact = next(iter(facts.load().items()))
+    del fact["verdict"]
+    assert any("verdict" in p for p in facts.validate({path: fact}))
+
+
 def test_strict_lists_the_gaps(tmp_path):
     docs = {p: f for p, f in facts.load().items() if f.get("engine") != "polars"}
     found = facts.gaps(docs, "polars")

@@ -3,6 +3,7 @@
   "engine": "fabric",
   "engine_version": "unknown",
   "title": "NULLs sort as the lowest values",
+  "verdict": "open (docs): NULLs lowest; the lift writes the order out (F370)",
   "area": "nulls",
   "options": [
     "null_order"
