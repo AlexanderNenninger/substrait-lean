@@ -46,10 +46,7 @@ end
 def dummy : EngineEntry :=
   { (engine_entry% Engine.dummy_sound) with
     executes := "batch",
-    shims := [("int_sum_decimal", .expression), ("int_avg_decimal", .expression),
-      ("null_order", .argument), ("sort on the keys", .sort), ("decimal_negate_sub", .expression),
-      ("decimal_cast", .expression), ("quantile_guard", .sort), ("agg_nulls", .expression),
-      ("collect_nulls_empty", .expression)] }
+    shims := Profile.spark.shimCosts }
 
 #check_engine_profiles [dummy]
 
