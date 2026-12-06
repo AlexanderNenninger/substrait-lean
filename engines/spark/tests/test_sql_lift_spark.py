@@ -13,9 +13,11 @@ import json
 import math
 import subprocess
 import sys
+from decimal import Decimal
 from pathlib import Path
 
 import ibis
+import ibis.expr.datatypes as dt
 import pyarrow as pa
 import pytest
 import sqlglot
@@ -118,6 +120,66 @@ RAISES = {
     "double zero divisor": "SELECT d / 0e0 AS r FROM t",
     "integer zero divisor": "SELECT a / 0 AS r FROM t",
 }
+
+
+#: Decimals: Weaverstack's `Sales.OrderSummary` sums a `DECIMAL(18,2)` and casts the sum
+#: back (#2977). `m.x` holds the type's largest values, so a group's sum leaves it.
+_BIG = Decimal("9999999999999999.99")
+DECIMAL_TABLES = {
+    "m": pa.table(
+        {
+            "k": ["a", "a", "b", "b", "c", "c"],
+            "x": pa.array(
+                [Decimal("1.25"), Decimal("-0.50"), _BIG, Decimal("-0.99"), None, None],
+                pa.decimal128(18, 2),
+            ),
+            "y": pa.array(
+                [Decimal("12.34"), None, -_BIG, _BIG, Decimal("0.00"), Decimal("-0.01")],
+                pa.decimal128(28, 2),
+            ),
+            "i": pa.array([1, -2, 2**62, None, 0, 7], pa.int64()),
+        }
+    ),
+    "w": pa.table(
+        {
+            "k": ["a", "a"],
+            "x": pa.array([_BIG, Decimal("0.01")], pa.decimal128(18, 2)),
+            "y": pa.array([Decimal("1.00"), _BIG + Decimal("0.01")], pa.decimal128(28, 2)),
+        }
+    ),
+}
+DECIMAL_SCHEMAS = {n: ibis.Schema.from_pyarrow(t.schema) for n, t in DECIMAL_TABLES.items()}
+
+#: Queries of `sum` of a decimal (spark-sum-decimal) and of a `CAST` to a decimal that
+#: keeps or widens the scale (spark-cast-decimal).
+DECIMAL_QUERIES = {
+    "Sum": "SELECT k, sum(x) AS s, CAST(sum(x) AS DECIMAL(18,2)) AS c, sum(y) AS t "
+    "FROM m GROUP BY k",
+    "Sum of all": "SELECT 'all' AS k, sum(x) AS s, sum(y) AS t FROM m",
+    "Cast": "SELECT k, CAST(x AS DECIMAL(20,4)) AS w, CAST(y AS DECIMAL(18,2)) AS n, "
+    "CAST(x AS DECIMAL(38,10)) AS v, CAST(i AS DECIMAL(38,2)) AS j, i FROM m",
+}
+
+#: Queries over decimals Spark raises on, with ANSI mode: the reference raises too.
+DECIMAL_RAISES = {
+    "sum cast back": "SELECT k, CAST(sum(x) AS DECIMAL(18,2)) AS c FROM w GROUP BY k",
+    "narrower precision": "SELECT CAST(y AS DECIMAL(18,2)) AS n FROM w",
+    "integer": "SELECT CAST(i AS DECIMAL(18,2)) AS n FROM m",
+}
+
+
+def test_a_decimal_sum_has_spark_s_type() -> None:
+    """Spark's `sum` of a `DECIMAL(p, s)` is a `DECIMAL(min(38, p + 10), s)`
+    (spark-decimal-arith, spark-sum-decimal), the reference's
+    `Measure.sumDigits`. Past `DECIMAL(28, s)` it is refused: a partial sum past
+    38 digits raises in Spark by the order of the rows."""
+    for p, want in ((3, 13), (18, 28), (28, 38)):
+        schemas = {"m": ibis.schema({"x": f"decimal({p}, 2)"})}
+        got = lift_spark("SELECT sum(x) AS s FROM m", schemas).schema["s"]
+        assert isinstance(got, dt.Decimal)
+        assert (got.precision, got.scale) == (want, 2)
+    with pytest.raises(Unsupported, match="866"):
+        lift_spark("SELECT sum(x) AS s FROM m", {"m": ibis.schema({"x": "decimal(29, 2)"})})
 
 
 FACTS = Path(__file__).resolve().parents[1] / "facts"
@@ -228,6 +290,16 @@ def test_portable_refuses_the_generated_constructs(query: str) -> None:
         "SELECT TRY_CAST(f AS BIGINT) AS r FROM t",
         "SELECT CAST(round(f) AS BIGINT) AS r FROM t",
         "SELECT 1.5D AS r FROM t",
+        # Decimals outside a column, `sum` and a cast that keeps or widens the
+        # scale: #866's next slice, and a narrower scale rounds (#322).
+        "SELECT CAST(x AS DECIMAL(18,1)) AS r FROM m",
+        "SELECT x + x AS r FROM m",
+        "SELECT avg(x) AS r FROM m",
+        "SELECT x = y AS r FROM m",
+        "SELECT x, count(*) AS n FROM m GROUP BY x",
+        "SELECT x FROM m ORDER BY x",
+        "SELECT CAST(x AS DOUBLE) AS r FROM m",
+        "SELECT CAST(d AS DECIMAL(18,2)) AS r FROM t",
     ],
 )
 def test_refused(query: str) -> None:
@@ -235,7 +307,7 @@ def test_refused(query: str) -> None:
     fact (`sum`: a partial sum of BIGINT raises in Spark, spark-sum-int), an
     order no fact states, a narrow integer and a unary plus."""
     with pytest.raises(Unsupported):
-        lift_spark(query, {**SCHEMAS, "s": ibis.schema({"n": "int8"})})
+        lift_spark(query, {**SCHEMAS, **DECIMAL_SCHEMAS, "s": ibis.schema({"n": "int8"})})
 
 
 def _spark_rows(spark, query: str, tables: dict[str, pa.Table]) -> list[tuple]:
@@ -393,3 +465,21 @@ def test_the_lift_raises_where_spark_does(spark, query: str) -> None:
         spark.query(query)
     with pytest.raises(LeanRaised):
         _lean(query)
+
+
+@pytest.mark.parametrize("query", list(DECIMAL_QUERIES.values()), ids=list(DECIMAL_QUERIES))
+def test_the_decimal_lift_gives_what_spark_computes(spark, query: str) -> None:
+    """H2 for decimals: the same exact values, as bags of rows."""
+    got = _lean_rows(query, DECIMAL_TABLES)
+    want = _spark_rows(spark, query, DECIMAL_TABLES)
+    assert sorted(got, key=repr) == sorted(want, key=repr)
+
+
+@pytest.mark.parametrize("query", list(DECIMAL_RAISES.values()), ids=list(DECIMAL_RAISES))
+def test_the_decimal_lift_raises_where_spark_does(spark, query: str) -> None:
+    """A sum or a cast past its type raises in Spark under ANSI
+    (`NUMERIC_VALUE_OUT_OF_RANGE`, spark-cast-decimal) and in the model."""
+    with pytest.raises(Exception):  # noqa: B017, PT011 - Spark's ArithmeticException
+        _spark_rows(spark, query, DECIMAL_TABLES)
+    with pytest.raises(LeanRaised):
+        _lean_rows(query, DECIMAL_TABLES)
