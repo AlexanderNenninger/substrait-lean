@@ -320,3 +320,13 @@ def max_nan_greatest(maximum: pl.Expr, has_nan: pl.Expr) -> pl.Expr:
     either zero of two (polars-min-max-zero, `Polars.max_nan_greatest`). NULL
     without values, as Polars gives."""
     return pl.when(has_nan).then(pl.lit(float("nan"))).otherwise(maximum)
+
+
+def min_ignore_nan(minimum: pl.Expr, has_values: pl.Expr) -> pl.Expr:
+    """`MIN` of doubles from the minimum of the values that are not NaN
+    (`None` where every value is NaN or there are none) and whether there are
+    values: Polars's `min`, which skips NaN unless every value is NaN
+    (`MinIgnoreNan`, polars-min-max-nan), and with NaN the greatest double
+    (`nan_order = GREATEST`) that is the reference's `MIN`, either zero of two
+    (polars-min-max-zero, `Polars.min_ignore_nan`). NULL without values."""
+    return pl.when(has_values).then(minimum.fill_null(float("nan")))
