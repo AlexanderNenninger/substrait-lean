@@ -354,6 +354,28 @@ def test_upper_and_lower_are_the_references(fn: str) -> None:
     )
 
 
+def test_upper_and_lower_keep_their_mapping_in_a_turkish_locale() -> None:
+    """Under `tr`, Spark's plain `upper` and `lower` map `I` and `i` of a string
+    with a non-ASCII letter otherwise; the written form does not (spark-case,
+    spark-case-collated). The plain call shows that the input tells them apart."""
+    spark = spark_engine.session()
+    jvm: Any = spark._jvm
+    locale = jvm.java.util.Locale
+    before = locale.getDefault()
+    locale.setDefault(locale("tr"))
+    try:
+        plain = spark.sql("SELECT upper(s) AS u FROM VALUES ('ié') t(s)").first()
+        assert plain is not None and plain.u != "IÉ"
+        for fn in ("upper", "lower"):
+            _agree_by_row(
+                {"s": pa.string()},
+                [("Ié",), ("iÉ",)],
+                lambda r, fn=fn: r.select("i", o=getattr(r.s, fn)()),
+            )
+    finally:
+        locale.setDefault(before)
+
+
 @pytest.mark.parametrize("offset", [0, 1, 2, 3, -1, -2, -3, -4])
 def test_a_list_element_past_either_end_is_null(offset: int) -> None:
     """`element_at` raises out of range under ANSI (spark-list-index)."""

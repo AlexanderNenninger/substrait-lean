@@ -85,6 +85,9 @@ def test_the_profile_is_the_checkers(tables: dict) -> None:
         # `first` and `last` without NULLs (D78), tracked until #2902 (ruling 348).
         "agg_nulls",
         "collect_nulls_empty",
+        # The writer's own sort in an ordered `first`, `last` and `array_agg`: a named
+        # exception, tested and not proved (#2824).
+        "writer_sort",
     }
     # A shim Polars writes the same way cites the shared lemma (`Shims.lean`).
     proofs = {

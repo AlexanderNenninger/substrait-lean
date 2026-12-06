@@ -30,10 +30,8 @@ def test_a_plain_projection_takes_branch_i_on_duckdb_and_polars() -> None:
     assert got["duckdb"]["branch"] == got["polars"]["branch"] == "i"
 
 
-def test_spark_waits_on_s6() -> None:
-    branch = branches(T.select("k"))["spark"]
-    assert branch["branch"] == "ii"
-    assert any("S6" in r for r in branch["reasons"])
+def test_a_plain_projection_takes_branch_i_on_spark() -> None:
+    assert branches(T.select("k", "x"))["spark"]["branch"] == "i"
 
 
 def test_distinct_stays_on_branch_ii() -> None:
