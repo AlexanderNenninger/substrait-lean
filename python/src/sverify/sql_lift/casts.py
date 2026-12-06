@@ -256,10 +256,10 @@ def _cast(lf: _Lift, node: sge.Cast, sub: Sub, scope: list[Column]) -> E:
     exact = not (t.is_integer() and not a.type.is_integer())
     if a.constant and a.value is not None and _numeric(a.type) and _numeric(t) and exact:
         with contextlib.suppress(Unsupported):
-            return lf.to(a, t)
+            return lf.to(a, t, written=True)
     if a.constant and a.type.is_date() and t.is_timestamp():
-        return lf.to(a, t)  # the timestamp at the date's midnight
-    return lf.to(E(a.json, a.type), t)
+        return lf.to(a, t, written=True)  # the timestamp at the date's midnight
+    return lf.to(E(a.json, a.type), t, written=True)
 
 
 register(

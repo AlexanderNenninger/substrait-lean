@@ -1,0 +1,47 @@
+{
+  "id": "spark-cast-decimal",
+  "engine": "spark",
+  "engine_version": "4.3.0",
+  "title": "`CAST` to a decimal of a decimal or an integer, at the same or a wider scale: the value, or out of range",
+  "verdict": "native: the exact value; past the type `ERROR` (ANSI) or NULL",
+  "area": "casts",
+  "constructs": [
+    "CAST AS DECIMAL"
+  ],
+  "settings": {
+    "spark.sql.ansi.enabled": [
+      true,
+      false
+    ]
+  },
+  "description": [
+    "`CAST(x AS DECIMAL(p, s))` of a decimal whose scale is `s` or less, or of an integer, gives the exact value: `DECIMAL(28,2)` values ±1234.56 and ±9999999999999999.99 to `DECIMAL(18,2)` keep their values, 12345678.91 and -0.01 to `DECIMAL(12,4)` and `DECIMAL(38,10)` gain zeros, and the integers 123 and -7 to `DECIMAL(18,2)` are 123.00 and -7.00. NULL stays NULL.",
+    "A value with more integer digits than `p - s` raises `NUMERIC_VALUE_OUT_OF_RANGE` under ANSI and is NULL without it: ±10000000000000000.00 to `DECIMAL(18,2)`, 12345678.91 to `DECIMAL(10,4)` and 123 to `DECIMAL(3,1)`. The folded and the codegen path agree.",
+    "A cast to a smaller scale rounds half away from zero (spark-decimal-arith); this fact doesn't cover it."
+  ],
+  "reference": "`UnFn.decimal p s`: the value at scale `s`, which needs no rounding here, and `overflow: ERROR` where it has more than `p` digits. Spark under ANSI gives the reference's value and raises where it raises.",
+  "status": "no-finding",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-12-06",
+      "method": "probe",
+      "checked_by": "engines/spark/probes/decimal_sum_cast.py (session weaver-design, #866)",
+      "evidence": [
+        {
+          "file": "engines/spark/probes/decimal_sum_cast.py",
+          "note": "cast-narrow-precision, cast-narrow-over, cast-narrow-under, cast-widen-scale, cast-widen-scale-over, cast-int and cast-int-over, with ANSI on and off, on the folded and the codegen path."
+        },
+        {
+          "file": "engines/spark/tests/test_sql_lift_spark.py",
+          "note": "test_the_decimal_lift_gives_what_spark_computes[Cast] and test_the_decimal_lift_raises_where_spark_does: the lifted plans' `Rel.eval` against Spark's rows."
+        }
+      ],
+      "notes": "pyspark 4.3.0, Java 21.0.13.1, macOS arm64, `local[2]`, session time zone UTC."
+    }
+  ],
+  "issues": [
+    866,
+    2977
+  ]
+}
