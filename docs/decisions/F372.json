@@ -1,0 +1,13 @@
+{
+  "id": "F372",
+  "date": "2026-12-07",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "A quantile of several fractions runs on Polars and Spark through a list constructor: each writer reads a chain of `list_prepend` ending in a list literal and writes the engine's own constructor (`pl.concat_list`, `array`), pinned by polars-list-constructor and spark-list-constructor (NULL elements, order and type kept). A `list_prepend` outside that form stays refused. The coverage case `quantile of several` is verified on both.",
+  "issues": [
+    2540
+  ],
+  "source": "fable-ruling-372-374-2540-last-three.md",
+  "note": "No D-number, no Lean."
+}

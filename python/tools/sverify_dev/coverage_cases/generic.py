@@ -6,7 +6,7 @@ from __future__ import annotations
 import ibis
 
 from sverify_dev.coverage_cases._common import (
-    DUCKDB_ONLY,
+    STRING_CASTS,
     Case,
     R,
     V,
@@ -21,7 +21,7 @@ CASES: list[Case] = [
         V,
         lambda: t.select(x=t.amount.try_cast("int64"), y=t.qty.try_cast("int8")),
     ),
-    # Parsing strings is not modelled.
+    # Parsing strings is not modelled: a cast of a string column is DuckDB's black box (ruling 373).
     case("generic", "try_cast string", V, lambda: t.select(x=t.name.try_cast("int64"))),
     case("generic", "param", R, lambda: t.filter(t.qty > ibis.param(ibis.dtype("int64")))),
     case("generic", "typeof", V, lambda: t.select(x=t.qty.typeof())),
@@ -34,7 +34,7 @@ CASES: list[Case] = [
 REFUSED: dict[str, dict[str, str]] = {
     # DuckDB only until the generated lowerings (#271).
     "try_cast": {"snowflake": "Snowflake is out of tree"},
-    "try_cast string": DUCKDB_ONLY,
+    "try_cast string": STRING_CASTS,
 }
 
 NO_DUCKDB_SQL = {

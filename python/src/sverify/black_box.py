@@ -22,6 +22,9 @@ from typing import Literal
 
 from sverify._unsupported import not_yet
 
+#: Where #806 is: the black boxes of a string's casts.
+ISSUE_806 = "see #806, https://github.com/AlexanderNenninger/substrait-lean/issues/806"
+
 #: The URN of sverify's black-box functions (`BlackBox.blackBoxUrn`).
 URN = "extension:io.sverify:black_box"
 
@@ -282,9 +285,27 @@ AGGREGATES: dict[str, BlackBox] = {b.name: b for b in TABLE if b.kind == "aggreg
 NAMES = frozenset(SCALARS) | frozenset(AGGREGATES)
 
 
+#: Why Polars and Spark refuse a cast of a string column, `CAST` and `TRY_CAST` (ruling 373,
+#: #806): the core has no semantics of parsing, so the cast is DuckDB's black box, and an
+#: engine that parses by its own rules (whitespace, signs, separators, special values, date
+#: formats) would change values at the edges.
+_CAST_RULE = "parses by DuckDB's rules (#806), which {engine} does not share"
+
+
 def refusal(name: str, engine: str) -> str:
-    """Why `engine` refuses the black box `name`: only DuckDB has them yet."""
+    """Why `engine` refuses the black box `name`: only DuckDB has them yet; the casts of a
+    string are refused by design (ruling 373) on every engine but DuckDB."""
+    if _is_string_cast(name) and engine.lower() in ("polars", "spark"):
+        return (
+            f"a cast of a string column (the black box {name}) "
+            + _CAST_RULE.format(engine=engine.capitalize())
+            + f"; it runs on DuckDB: run it with engine='duckdb' (ruling 373, {ISSUE_806})"
+        )
     return (
         f"the black box {name} is not yet supported on {engine}; "
         f"run it with engine='duckdb' ({not_yet(engine)})"
     )
+
+
+def _is_string_cast(name: str) -> bool:
+    return name.removeprefix("try_").startswith("varchar_")

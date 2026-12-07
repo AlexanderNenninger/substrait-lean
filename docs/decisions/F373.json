@@ -1,0 +1,14 @@
+{
+  "id": "F373",
+  "date": "2026-12-07",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "A cast of a non-constant string, `CAST` and `TRY_CAST` alike, is refused on Polars and Spark for 1.0, by design: it is DuckDB's black box (#806) under DuckDB's parsing rules, and the core has no semantics of parsing. The refusal names the construct and #806 and says the cast runs on DuckDB; a constant string is folded and runs everywhere. String parsing enters after 1.0 only as a reference decision with a D-number, if users ask.",
+  "issues": [
+    2540,
+    806
+  ],
+  "source": "fable-ruling-372-374-2540-last-three.md",
+  "note": "No D-number, no Lean."
+}
