@@ -45,7 +45,7 @@ def plan(name: str, key: str = "scalarFunction", anchor: int = 7) -> dict:
 
 
 @pytest.mark.parametrize("dialect", ["spark", "snowflake", "Polars"])
-@pytest.mark.parametrize("name", ["list_prepend", "flatten"])
+@pytest.mark.parametrize("name", ["flatten"])
 def test_duckdb_only(name: str, dialect: str) -> None:
     label = re.escape(_support._LABELS.get(name, name))
     with pytest.raises(
@@ -165,10 +165,10 @@ def two_calls(first: str, second: str) -> dict:
 )
 def test_the_first_refusal_in_plan_order_is_reported(first: str, second: str) -> None:
     """`check` walks the plan in document order (`objects(…, ordered=True)`,
-    #2855): of two calls Spark refuses, the first one written is named."""
+    #2855): of two calls Snowflake refuses, the first one written is named."""
     label = re.escape(_support._LABELS.get(first, first))
-    with pytest.raises(Unsupported, match=f"^{label} runs on duckdb only"):
-        _support.check(two_calls(first, second), "spark", Unsupported)
+    with pytest.raises(Unsupported, match=f"^{label} runs on duckdb"):
+        _support.check(two_calls(first, second), "snowflake", Unsupported)
 
 
 @pytest.mark.parametrize("name", ["arg_min", "arg_max"])

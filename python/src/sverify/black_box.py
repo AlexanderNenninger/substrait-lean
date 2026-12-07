@@ -20,7 +20,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from sverify._unsupported import not_yet
+from sverify._unsupported import ISSUE_2540, not_yet
 
 #: Where #806 is: the black boxes of a string's casts.
 ISSUE_806 = "see #806, https://github.com/AlexanderNenninger/substrait-lean/issues/806"
@@ -295,7 +295,7 @@ _CAST_RULE = "parses by DuckDB's rules (#806), which {engine} does not share"
 def refusal(name: str, engine: str) -> str:
     """Why `engine` refuses the black box `name`: only DuckDB has them yet; the casts of a
     string are refused by design (ruling 373) on every engine but DuckDB."""
-    if _is_string_cast(name) and engine.lower() in ("polars", "spark"):
+    if _is_string_cast(name) and not_yet(engine) == ISSUE_2540:
         return (
             f"a cast of a string column (the black box {name}) "
             + _CAST_RULE.format(engine=engine.capitalize())
