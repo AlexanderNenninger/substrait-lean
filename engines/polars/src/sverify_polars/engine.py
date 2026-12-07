@@ -2567,48 +2567,58 @@ class Measure:
         """`AggFn.cov` and `AggFn.corr` of the pairs (#54, #2540): Polars's own
         `pl.cov` and `pl.corr` (`stat_algo = SCHUBERT_GERTZ`, polars-cov,
         polars-corr-2) over the pairs with no NULL side, within the plan's bound
-        of the exact moments (D30). The reference's NULLs and the clamp are
-        written here: Polars gives NaN for one pair of a `CORR` or a side whose
-        values are all equal, and does not clamp (`corrOf`, `Stat.clamp_near`);
-        the flat side is read from its values, so ungrouped and grouped agree
-        where Polars's own NaN, 0 or residue does not
-        (polars-corr-degenerate-ungrouped)."""
+        of the exact moments (D30). The reference's NULL and NaN cases are decided
+        from counts, `min`, `max` and the NaNs, which Polars computes exactly in
+        any thread count, so ungrouped and grouped agree where Polars's own value
+        does not (polars-corr-degenerate-ungrouped, ruling 374): `shims.cov_guard`
+        and `shims.corr_degenerate_null`."""
         pair = pl.col(name)
         x, y = pair.struct.field("x"), pair.struct.field("y")
-        n, bad, fin = f"{name}_n", f"{name}_bad", f"{name}_fin"
+        n, bad, fin, nan = f"{name}_n", f"{name}_bad", f"{name}_fin", f"{name}_nan"
         aggs = {
             n: x.count().cast(pl.Int64),
             bad: x.is_infinite().any() | y.is_infinite().any(),
             fin: x.is_finite().all() & y.is_finite().all(),
+            nan: x.is_nan().any() | y.is_nan().any(),
         }
-        count = pl.col(n)
+        pairs, has_nan = pl.col(n), pl.col(nan)
         if self.fn == "corr":
             aggs[name] = pl.corr(x, y)
-
-            def flat(z: pl.Expr) -> pl.Expr:
-                # All values equal: NaN counts as one value (`Value.le`).
-                non_nan = z.is_not_nan().sum()
-                return (non_nan == 0) | ((non_nan == z.count()) & (z.min() == z.max()))
-
-            aggs[f"{name}_flat"] = flat(x) | flat(y)
-            none = (count < 2) | pl.col(f"{name}_flat").fill_null(False)
-            r = pl.col(name)
-            value = pl.when(r.is_nan()).then(r).otherwise(r.clip(-1.0, 1.0))
+            for side, z in (("x", x), ("y", y)):
+                aggs[f"{name}_nan_{side}"] = z.is_nan().all()
+                aggs[f"{name}_any_{side}"] = z.is_nan().any()
+                aggs[f"{name}_min_{side}"] = z.min()
+                aggs[f"{name}_max_{side}"] = z.max()
+            flat = [
+                shims.flat_side(
+                    pl.col(f"{name}_nan_{side}"),
+                    pl.col(f"{name}_any_{side}"),
+                    pl.col(f"{name}_min_{side}"),
+                    pl.col(f"{name}_max_{side}"),
+                ).fill_null(False)
+                for side in ("x", "y")
+            ]
+            result = shims.corr_degenerate_null(pl.col(name), pairs, flat[0], flat[1], has_nan)
         else:
-            ddof = 1 if self.fn == "cov_samp" else 0
-            aggs[name] = pl.cov(x, y, ddof=ddof)
-            none = count <= ddof
-            value = pl.col(name)
-        result = pl.when(none).then(None).otherwise(value)
+            aggs[name] = pl.cov(x, y, ddof=1 if self.fn == "cov_samp" else 0)
+            result = shims.cov_guard(pl.col(name), pairs, self.fn == "cov_samp", has_nan)
         return NativeAgg(
             aggs,
             result,
-            ((pl.col(bad), DomainError, f"{self.fn} of an infinity would make a NaN"),
-             (pl.col(fin) & result.is_infinite(), InfiniteAggregate,
-              f"{self.fn} overflows to infinity (the result, or a step of Polars's algorithm)"),
-             (pl.col(fin) & result.is_nan(), VarianceNaN,
-              f"{self.fn} of finite values: Polars's algorithm overflows to NaN")),
-        )  # fmt: skip
+            (
+                (pl.col(bad), DomainError, f"{self.fn} of an infinity would make a NaN"),
+                (
+                    pl.col(fin) & result.is_infinite(),
+                    InfiniteAggregate,
+                    f"{self.fn} overflows to infinity (the result, or a step of Polars's own)",
+                ),
+                (
+                    pl.col(fin) & result.is_nan(),
+                    VarianceNaN,
+                    f"{self.fn} of finite values: Polars's algorithm overflows to NaN",
+                ),
+            ),
+        )
 
 
 #: The aggregates whose algorithm the profile states for the streaming engine
