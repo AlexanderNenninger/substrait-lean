@@ -159,7 +159,12 @@ def Lowering.sparkRenderings : List Rendering :=
     { construct := "BinFn.like", hook := "like_pattern", facts := ["spark-match-functions"], test },
     { construct := "BinFn.substr", hook := "substring", facts := ["spark-substring"], test },
     { construct := "UnFn.bucket", hook := "date_bin", facts := ["spark-temporal-renderings"], test },
-    { construct := "UnFn.strftime", hook := "strftime", facts := ["spark-temporal-renderings"], test } ]
+    { construct := "UnFn.strftime", hook := "strftime", facts := ["spark-temporal-renderings"], test },
+    -- A named exception (ruling 369, R2): an aggregate the writer composes from a sort and a
+    -- rank, which a plan's reads cannot label without demoting the group's `MIN` and `MAX`.
+    { construct := "quantile_disc", hook := "quantile", exception := true,
+      facts := ["spark-quantile", "spark-nan-order"],
+      test := "engines/spark/tests/test_spark_quantile_mode.py" } ]
 
 #guard Rendering.onNative Lowering.sparkRenderings sparkOn.coverage
 

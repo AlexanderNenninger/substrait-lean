@@ -203,3 +203,22 @@ def test_a_rendered_polars_function_is_not_missing() -> None:
     by_ctor = {r["ctor"]: r["name"] for r in _checker_json("--functions") if r.get("ctor")}
     missing = {m["function"] for m in _checker_json("--options")["profiles"]["polars"]["missing"]}
     assert rendered and not {by_ctor[c] for c in rendered if c in by_ctor} & missing
+
+
+def test_every_named_exception_has_its_row() -> None:
+    """A function the writer translates outside every proof (ruling 369, R2) is an
+    `exception` of its engine's renderings, listed in the coverage and named by a
+    `Python glue` row of the page, with each fact it cites."""
+    export = _checker_json("--lowering-table")
+    glue = [line for line in PAGE.read_text().splitlines() if line.startswith("| Python glue | ")]
+    for engine in ("duckdb", "polars", "spark"):
+        golden = (ROOT / "tests" / "lowering" / f"{engine}.expected").read_text()
+        named = {r["construct"]: r for r in export[f"{engine}_renderings"] if r["exception"]}
+        labelled = set(re.findall(r"^(\w+)\texception: ", golden, re.M))
+        assert labelled == set(named), engine
+        for construct, r in named.items():
+            rows = [
+                g for g in glue if f"`{construct}` in" in g and f"Lowering.{engine}Renderings" in g
+            ]
+            assert rows, (engine, construct)
+            assert all(f"{fact}.json" in rows[0] for fact in r["facts"]), (engine, construct)
