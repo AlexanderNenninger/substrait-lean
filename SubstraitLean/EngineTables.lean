@@ -61,7 +61,7 @@ def sparkRows : EngineProfile :=
 #guard (duckdbRows.rerunAt? "win.agg" "window_sum_algo").map (·.1) ==
   some (.upTo { floats := .within "plan" })
 #guard (polarsRows.rerunAt? "win.agg" "window_sum_algo").map (·.1) == some (.upTo Obs.exact)
-#guard (polarsRows.rerunAt? "agg.stat" "stat_degenerate").map (·.1) == some RerunStmt.«open»
+#guard (polarsRows.rerunAt? "agg.stat" "stat_degenerate").map (·.1) == some (.upTo Obs.exact)
 #guard (polarsRows.rerunAt? "cmp" "zero_sign").map (·.1) == some (.upTo Obs.exact)
 -- An engine's zero may change from run to run where it picks the member: `MIN`, `MAX` and
 -- keys, and Polars's `+` and `-`, whose literal kernels depend on the morsel (ruling 301).

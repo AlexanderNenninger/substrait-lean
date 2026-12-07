@@ -187,16 +187,16 @@ def Profile.polars.obs : ObsTable := [
   -- `dp_xy / √(dp_xx · dp_yy)`, within `corrErr` (`core_corr_polars`), for two-pass
   -- blocks, single pairs and Schubert and Gertz's merge in any tree (ruling 271,
   -- #1808). `VAR_*` and `STDDEV_*` read the `agg.var` row below.
-  (none, "stat_algo", ({ ObsRow.approxWithin "plan" ["polars-var-std-streaming", "polars-cov", "polars-corr-2", "polars-var-bound"] with
-    rerun := some { floats := .within "plan" } }).proved "FloatBounds.StdModel.core_cov_polars"),
-  -- The reference's NULL for a degenerate `CORR` (no pairs, one, or a side whose values
-  -- are all equal) and its NaN where a value is NaN are decided by the run from counts,
-  -- `min`, `max` and the NaNs, which Polars computes exactly in any thread count, where
-  -- Polars's own `corr` is NaN grouped and NaN, 0 or a number ungrouped
-  -- (polars-corr-degenerate-ungrouped, ruling 374). `COVAR_*` take the NULL and NaN
-  -- cases the same way (`Polars.covGuard_covStat`).
-  (some "agg.stat", "stat_degenerate", (ObsRow.shimmed "corr_degenerate_null"
-    ["polars-corr-2", "polars-corr-degenerate-ungrouped"]).proved "Polars.corr_degenerate_null"),
+  -- The run decides `CORR`'s NULL and NaN cases itself, from counts, `min`, `max` and the
+  -- NaNs, which Polars computes exactly in any thread count, where Polars's own value is
+  -- NaN grouped and NaN, 0 or a number ungrouped (polars-corr-degenerate-ungrouped,
+  -- ruling 374); `COVAR_*` take their NULL and NaN cases the same way
+  -- (`Polars.covGuard_covStat`). `stat_degenerate` is outside the slice, so the shim sits
+  -- on this row and `reruns` states that value exact.
+  (none, "stat_algo", ({ ObsRow.approxWithin "plan" ["polars-var-std-streaming", "polars-cov", "polars-corr-2", "polars-var-bound", "polars-corr-degenerate-ungrouped"] with
+    shim := some "corr_degenerate_null",
+    rerun := some { floats := .within "plan" },
+    note := "COVAR_* and CORR: Polars's cov and corr meet StatProps on finite values (FloatBounds.StdModel.core_cov_polars, core_corr_polars; ruling 271). The run writes the NULL and NaN cases itself (Polars.corr_degenerate_null, Polars.covGuard_covStat; ruling 374)." }).proved "FloatBounds.StdModel.core_cov_polars"),
   -- Two-pass blocks, Welford's update and Schubert and Gertz's merge in any
   -- tree meet `StatProps`: `float-bounds` proves `VAR_*` within `varTol`
   -- (`core_var_polars`, #1808), the fuzz (polars-var-bound) two orders of
@@ -329,6 +329,8 @@ choices, as their facts pin. -/
 def Profile.polars.reruns : RerunTable := [
   rerunExactOn (some "cmp") "zero_sign" ["polars-zero-order"],
   rerunOneZeroOn (some "rel.keys") "zero_sign" ["polars-zero-order"],
+  rerunExactOn (some "agg.stat") "stat_degenerate"
+    ["polars-corr-2", "polars-corr-degenerate-ungrouped"],
   rerunExactOn (some "agg.var") "stat_degenerate"
     ["polars-var-std", "polars-corr-degenerate-ungrouped"],
   rerunExactOn (some "agg.var") "distribution" ["polars-var-std"],
