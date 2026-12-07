@@ -62,6 +62,7 @@ poe release-set-version <version>
 #   the `==` pins between them); main carries `<next minor>.0.dev0` (#1606)
 # python/README.md (the PyPI page): poe release-pin-links <version>
 #   points its blob/main and tree/main links at the tag
+# docs/templates/pipelines/.github/workflows/check.yml: the sverify action's @v<version>
 # docs/CHANGELOG.md: rename "## Unreleased" to "## <version> (<YYYY-MM-DD>)", append the
 #   docs/changelog.d/*.md fragments (file-name order) under it, then git rm the fragments
 #   (keep docs/changelog.d/README.md)

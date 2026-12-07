@@ -1,3 +1,0 @@
-### Each engine states what a rerun gives
-
-Every engine option a rerun of a catalogue plan can vary now has a statement in that engine's table: exact, up to a lens (the sign of zero, the plan's float bound), or open, each with its facts. The rerun check reads them, so a route that reads a statement it can't meet is refused, and the refusal names the option and its facts. A Polars degenerate `CORR` (NULL against NaN between runs) is open and refused on a rerun. `MIN` and `MAX` of a column that holds no doubles no longer read the sign of zero. An option with no statement still passes the rerun check until [#2741](https://github.com/AlexanderNenninger/substrait-lean/issues/2741) ([#2628](https://github.com/AlexanderNenninger/substrait-lean/issues/2628)).

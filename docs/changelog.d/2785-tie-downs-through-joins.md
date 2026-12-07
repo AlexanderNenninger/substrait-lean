@@ -1,3 +1,0 @@
-### A tie-down below a join fixes the zero's sign
-
-A tie-down of a picked double, `CASE WHEN m = 0.0 THEN 0.0 WHEN isnan(m) THEN CAST('NaN' AS DOUBLE) ELSE m END`, is now recognised through cross products and through inner, left, semi and anti joins whose condition no open member can change, as with a join on integer or string keys. A plan that ties a `MIN`, `MAX` or key down in a CTE and joins it then reports `deterministic` exactly and reruns under `sv.equivalent(zeros="exact")`. A tie-down below an aggregate, a window or an unnest, or over a computed value, is recognised later ([#2949](https://github.com/AlexanderNenninger/substrait-lean/issues/2949)); above them it is recognised already ([#2785](https://github.com/AlexanderNenninger/substrait-lean/issues/2785)).

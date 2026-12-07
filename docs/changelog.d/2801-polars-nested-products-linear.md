@@ -1,3 +1,0 @@
-### Polars runs nested decimal products in linear-size plans
-
-On Polars, a decimal product whose operand is itself a product now reads that operand as a column of its own. Before, the operand's whole expression was copied into each place the product's guarded form reads it, so the plan grew with each level of nesting. For TPC-H Q1, `SUM(l_extendedprice * (1 - l_discount) * (1 + l_tax))`, the plan's longest line goes from 384,642 characters to 2,808. Polars can describe the plan again: past 65,535 characters its formatter panics (PL-20), and sverify had reported the plan as uninspectable. The query also runs about 15 times faster on 20,000 rows. Results are the same ([#2801](https://github.com/AlexanderNenninger/substrait-lean/issues/2801)).

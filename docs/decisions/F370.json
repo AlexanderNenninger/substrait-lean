@@ -9,6 +9,9 @@
     3016,
     2977
   ],
+  "amended_by": [
+    "F371"
+  ],
   "source": "fable-ruling-370-tsql-lift-design.md",
   "note": "Conditions C1 to C4, K1 to K4, B1 to B3 and V1 are on #3016. `semantics=\"fabric\"` is refused until a Lean `Profile.fabric` exists. Probe results and Fabric recordings stay out of public history until the maintainer has read the SQL Server licence and Fabric's terms. No D-number. After 1.0."
 }

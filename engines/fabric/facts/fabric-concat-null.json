@@ -3,7 +3,7 @@
   "engine": "fabric",
   "engine_version": "unknown",
   "title": "`CONCAT` skips NULLs; `+` on strings depends on a session setting",
-  "verdict": "open (docs): CONCAT reads with COALESCE per argument; + on strings waits for a probe",
+  "verdict": "confirmed on Fabric (recorded privately): CONCAT reads with COALESCE per argument (F370); + on strings recorded privately",
   "area": "strings",
   "options": [
     "null_handling"
@@ -20,8 +20,8 @@
   "reference": [
     "The reference's `str_concat` gives NULL for a NULL argument (`null_handling`). The T-SQL lift reads `CONCAT` with `COALESCE(x, '')` around each argument (F370), and `+` on strings only once a probe pins the setting."
   ],
-  "status": "open",
-  "evidence": "docs",
+  "status": "decided",
+  "evidence": "probe",
   "provenance": [
     {
       "checked_at": "2026-12-06",
@@ -38,6 +38,11 @@
         }
       ],
       "notes": "Open until a Fabric run confirms it (F370 C3): no lift rule reads it before then."
+    },
+    {
+      "checked_at": "2026-12-06",
+      "method": "probe",
+      "checked_by": "probe on Fabric, recorded privately"
     }
   ],
   "issues": [
