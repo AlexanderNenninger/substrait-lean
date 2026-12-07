@@ -302,7 +302,9 @@ def Profile.polars.obs : ObsTable := [
   -- which the translation checks (`fit_decimal`).
   (some "dec.arith", "overflow", (ObsRow.native ["polars-decimal-arith"]).tracking 2544),
   -- A product's scale is the sum of the operands' there, computed on the
-  -- unscaled values; a cast to a smaller scale rounds half away from zero.
+  -- unscaled values; a decimal's cast to a smaller scale rounds half away from zero
+  -- (`decimal_round_half_away`). A double's cast rounds its double product half away
+  -- (`round_half_away`, in the `UnFn.ftod` rendering `double_to_decimal`).
   (none, "decimal_rescale", (ObsRow.shimmed "decimal_round_half_away"
     ["polars-decimal-arith", "polars-decimal-casts"]).proved "Polars.decimal_round_half_away"),
   -- `AVG` of decimals and `sverify_decimal_div`: Polars's `mean` is a

@@ -34,11 +34,16 @@ def Rendering.label (rs : List Rendering) (construct how : String) : String :=
   | some r => s!"rendered: {r.hook} ({", ".intercalate r.facts})"
   | none => how
 
-/-- Each rendering of a whole construct names one the table lowers natively. A
-rendering of a family (`params`) is checked per value by its engine's `#guard`,
-since the coverage has one row for the family. -/
-def Rendering.onNative (rs : List Rendering) (coverage : List (String × String × Nat)) : Bool :=
-  rs.all fun r => r.params.isSome || coverage.any fun (c, how, _) => c == r.construct && how == "native"
+/-- Each rendering of a whole construct names one the table lowers natively, or one
+the lowering refuses where `stated` says the profile states the engine's own function
+for it (`UnFn.polarsTmpl`'s `ftod`, ruling 369, P2): the lowering never reaches the
+construct, and the run path writes the rendering instead. A rendering of a family
+(`params`) is checked per value by its engine's `#guard`, since the coverage has one
+row for the family. -/
+def Rendering.onNative (rs : List Rendering) (coverage : List (String × String × Nat))
+    (stated : String → Bool := fun _ => false) : Bool :=
+  rs.all fun r => r.params.isSome || coverage.any fun (c, how, _) =>
+    c == r.construct && (how == "native" || (how == "refused" && stated c))
 
 /-- The renderings, as JSON: the construct, the hook, the facts and the range
 (`--lowering-table`'s `"<engine>_renderings"`). -/
