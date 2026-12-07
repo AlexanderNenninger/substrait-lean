@@ -398,7 +398,7 @@
   "engines": {
    "duckdb": "runs (Lean's rows: degenerate_statistic)",
    "polars": "runs (Lean's rows: degenerate_statistic)",
-   "snowflake": "refused: corr runs on duckdb and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
+   "snowflake": "refused: corr runs on duckdb, polars and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
   },
   "contract": {
    "proved": true,
