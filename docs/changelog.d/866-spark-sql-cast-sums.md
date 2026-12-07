@@ -1,3 +1,0 @@
-### Spark SQL reads CAST(DOUBLE AS BIGINT), sum and avg
-
-`sverify_spark`'s SQL front end reads `CAST` of a `DOUBLE` to `BIGINT`, `sum` of a `DOUBLE`, and `avg` of a `DOUBLE` or an integer, each through an entry of Spark's generated lift table proved in Lean to give what `Profile.spark` computes ([#866](https://github.com/AlexanderNenninger/substrait-lean/issues/866)). `CAST` is read as ANSI mode's, which raises out of range; a written `TRY_CAST` stays refused. The double `2⁶³`, where Spark saturates and the reference raises, is left out of the lifted cast. `sum` of an integer stays refused: a partial sum of `BIGINT`s raises in Spark ([spark-sum-int](../engines/spark/facts/spark-sum-int.json)).

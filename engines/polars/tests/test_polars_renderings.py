@@ -197,50 +197,6 @@ def test_p3_integer_power(b):
         assert got == [want[0][0]], (b, e)
 
 
-# P11: a double to a decimal, `x · 10ˢ` rounded to a double and then half away
-# from zero (`FloatCode.toDecimal?`; Polars rounds half to even,
-# polars-decimal-casts). Reached by a proved plan (ruling 278: the translation's
-# shim, not a generated entry).
-@pytest.mark.parametrize("scale", [0, 1, 2, 3, 9, 18, 22])
-def test_p11_double_to_decimal(scale):
-    xs = [
-        0.0,
-        -0.0,
-        0.5,
-        -0.5,
-        1.5,
-        2.5,
-        -2.5,
-        0.125,
-        1.005,
-        2.675,
-        123.456,
-        -0.004,
-        1e-9,
-        99999.99,
-    ]
-    rows = [(x,) for x in xs]
-    con = connect()
-    put_table(con, "r", pa.table({"x": pa.array(xs, pa.float64())}))
-    sql = f"SELECT CAST(x AS DECIMAL(38, {scale})) AS o FROM r"
-    plan = substrait_json(con, sql, "portable")
-    lean = [r[0] for r in lean_values(json.dumps(inline_tables(json.loads(plan), {"r": rows})))]
-    got = run_plan(con, written_plan(plan), "polars").column("o").to_pylist()
-    assert got == lean
-
-
-def test_p11_nan_and_a_decimal_too_small_raise():
-    con = connect()
-    for x, target, message in [(math.nan, "DECIMAL(10, 2)", "NaN or infinity"),
-                               (1e9, "DECIMAL(5, 2)", "DECIMAL")]:  # fmt: skip
-        put_table(con, "r", pa.table({"x": pa.array([x], pa.float64())}))
-        plan = written_plan(
-            substrait_json(con, f"SELECT CAST(x AS {target}) AS o FROM r", "portable")
-        )
-        with pytest.raises(Exception, match=message):
-            run_plan(con, plan, "polars")
-
-
 #: The ends of the reference's timestamps (D32), and instants around the epoch
 #: and around a 15-minute boundary, before it and after.
 TIMES = [None, -62135596800000000, -62135596799999999, -900_000_001, -900_000_000, -1, 0, 1,

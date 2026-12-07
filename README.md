@@ -197,11 +197,11 @@ links between notebooks work:
 
 ```bash
 # skip: opens an editor server
-uvx marimo edit --sandbox notebooks              # from the project root
+uvx marimo edit --sandbox docs/notebooks            # from the project root
 ```
 ```bash
 # skip: opens a server
-uvx marimo run --sandbox --include-code notebooks   # read-only apps
+uvx marimo run --sandbox --include-code docs/notebooks # read-only apps
 ```
 
 `--sandbox` runs each notebook in its own environment, with `sverify` installed
