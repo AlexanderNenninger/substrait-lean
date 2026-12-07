@@ -727,10 +727,11 @@ def realization(engine: str, verdict: Mapping[str, Any] | None, report: Report) 
     if worst not in CLASSES:
         raise ValueError(f"the checker gave an unknown class {worst!r} on {engine}")
     shims = [f"{_where(x['group'], x['option'])}: {x['shim']}" for x in got.get("shims", ())]
-    # A function the writer translates outside every proof, named by the checker (#2824).
+    # A function the writer translates outside every proof, named by the checker (#2824). The
+    # verdict carries them beside `realized`, not inside it.
     shims += [
         f"{x['function']}: the writer's translation, outside every proof ({', '.join(x['facts'])})"
-        for x in got.get("exceptions", ())
+        for x in verdict.get("exceptions", ())
     ]
     problems = [_problem(engine, p, report) for p in got.get("problems", ())]
     seen = got.get("observation")
