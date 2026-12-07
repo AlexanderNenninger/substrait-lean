@@ -2344,7 +2344,7 @@ class Measure:
             return pl.List(materialize(self.arg.dtype))
         if self.fn == "concat":
             return pl.String
-        if self.fn in ("var_samp", "var_pop", "std_samp", "std_pop"):
+        if self.fn in _STAT_FNS:
             return pl.Float64
         if self.fn in ("dsum", "davg"):
             p, s = self.arg.dtype.precision, self.arg.dtype.scale  # pyrefly: ignore
@@ -2559,7 +2559,56 @@ class Measure:
                  (pl.col(fin) & r.is_nan(), VarianceNaN,
                   f"{self.fn} of finite values: Polars's algorithm overflows to NaN")),
             )  # fmt: skip
+        if self.fn in _PAIR_FNS:
+            return self.pair_native(name)
         return None
+
+    def pair_native(self, name: str) -> NativeAgg:
+        """`AggFn.cov` and `AggFn.corr` of the pairs (#54, #2540): Polars's own
+        `pl.cov` and `pl.corr` (`stat_algo = SCHUBERT_GERTZ`, polars-cov,
+        polars-corr-2) over the pairs with no NULL side, within the plan's bound
+        of the exact moments (D30). The reference's NULLs and the clamp are
+        written here: Polars gives NaN for one pair of a `CORR` or a side whose
+        values are all equal, and does not clamp (`corrOf`, `Stat.clamp_near`);
+        the flat side is read from its values, so ungrouped and grouped agree
+        where Polars's own NaN, 0 or residue does not
+        (polars-corr-degenerate-ungrouped)."""
+        pair = pl.col(name)
+        x, y = pair.struct.field("x"), pair.struct.field("y")
+        n, bad, fin = f"{name}_n", f"{name}_bad", f"{name}_fin"
+        aggs = {
+            n: x.count().cast(pl.Int64),
+            bad: x.is_infinite().any() | y.is_infinite().any(),
+            fin: x.is_finite().all() & y.is_finite().all(),
+        }
+        count = pl.col(n)
+        if self.fn == "corr":
+            aggs[name] = pl.corr(x, y)
+
+            def flat(z: pl.Expr) -> pl.Expr:
+                # All values equal: NaN counts as one value (`Value.le`).
+                non_nan = z.is_not_nan().sum()
+                return (non_nan == 0) | ((non_nan == z.count()) & (z.min() == z.max()))
+
+            aggs[f"{name}_flat"] = flat(x) | flat(y)
+            none = (count < 2) | pl.col(f"{name}_flat").fill_null(False)
+            r = pl.col(name)
+            value = pl.when(r.is_nan()).then(r).otherwise(r.clip(-1.0, 1.0))
+        else:
+            ddof = 1 if self.fn == "cov_samp" else 0
+            aggs[name] = pl.cov(x, y, ddof=ddof)
+            none = count <= ddof
+            value = pl.col(name)
+        result = pl.when(none).then(None).otherwise(value)
+        return NativeAgg(
+            aggs,
+            result,
+            ((pl.col(bad), DomainError, f"{self.fn} of an infinity would make a NaN"),
+             (pl.col(fin) & result.is_infinite(), InfiniteAggregate,
+              f"{self.fn} overflows to infinity (the result, or a step of Polars's algorithm)"),
+             (pl.col(fin) & result.is_nan(), VarianceNaN,
+              f"{self.fn} of finite values: Polars's algorithm overflows to NaN")),
+        )  # fmt: skip
 
 
 #: The aggregates whose algorithm the profile states for the streaming engine
@@ -2568,8 +2617,14 @@ class Measure:
 #: The measures read from the group's list of values (`Measure.result`).
 _LISTED = frozenset({"collect", "concat", "first", "last", "qdisc", "qcont", "mode"})
 #: The variances `Windows.framewise` computes.
+#: The plan's names of the pair aggregates, and `Measure.fn`'s.
+_PAIR_NAMES = {"covar_samp": "cov_samp", "covar_pop": "cov_pop", "corr": "corr"}
 _WINDOW_VARS = frozenset({"var_samp", "var_pop", "std_samp", "std_pop"})
-_STREAMED_ONLY = frozenset({"fsum", "avg", "var_samp", "var_pop", "std_samp", "std_pop"})
+#: `COVAR_*` and `CORR` read a pair of doubles (a struct, NULL where a side is).
+_PAIR_FNS = frozenset({"cov_samp", "cov_pop", "corr"})
+#: The statistics, whose result is a double read from Polars's own algorithm.
+_STAT_FNS = _WINDOW_VARS | _PAIR_FNS
+_STREAMED_ONLY = frozenset({"fsum", "avg"}) | _STAT_FNS
 
 
 @dataclass(frozen=True)
@@ -3499,6 +3554,8 @@ class Translator:
             q = _fraction(args.pop())
         elif name == "median":
             q = (1, 2)
+        if name in _PAIR_NAMES and len(args) == 2:
+            return self.pair_measure(j, name, args, ex, invocation)
         if len(args) != 1:
             raise Unsupported(f"{name} takes one argument in Lean's written form")
         if name == "mode" and not _by_value(m, args[0]):
@@ -3560,6 +3617,26 @@ class Translator:
         # A `MODE`'s sort decided it above; the native mode reads no keys.
         keys = () if fn == "mode" else tuple(sorts)
         return Measure(fn, arg, distinct, cond, keys, sep or "", q)
+
+    @staticmethod
+    def pair_measure(j: dict, name: str, args: list[dict], ex: Exprs, invocation: str) -> Measure:
+        """`COVAR_SAMP`, `COVAR_POP` and `CORR` of two doubles (`Parse.parseMeasure`,
+        #54): the argument is the pair, a struct that is NULL where a side is."""
+        if invocation == "AGGREGATION_INVOCATION_DISTINCT":
+            raise Unsupported(f"a DISTINCT {name} is not supported")
+        x, y = ex(args[0]), ex(args[1])
+        if x.dtype != pl.Float64 or y.dtype != pl.Float64:
+            raise Unsupported(f"{name} of {x.dtype} and {y.dtype}: Lean pairs two doubles")
+        cond = ex(j["filter"]) if "filter" in j else None
+        if cond is not None and cond.dtype not in (pl.Boolean, pl.Null):
+            raise Unsupported(f"aggregate filter of type {cond.dtype}")
+        # The filter goes into the sides: a struct's own NULL is not read by its fields.
+        whole = x.expr.is_not_null() & y.expr.is_not_null()
+        if cond is not None:
+            whole = whole & is_true(cond.expr)
+        pair = pl.struct(x=pl.when(whole).then(x.expr), y=pl.when(whole).then(y.expr))
+        arg = Val(pair, pl.Struct({"x": pl.Float64, "y": pl.Float64}), issues(x, y))
+        return Measure(_PAIR_NAMES[name], arg, False, cond)
 
     def sort_column(self, ex: Exprs, s: dict) -> Val:
         """The key column of a sort field. A key that holds a list is refused:
