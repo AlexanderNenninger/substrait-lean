@@ -199,9 +199,9 @@ The causes, largest first:
 4. On a Lean change, `checker` rebuilt `substrait-check` in a median 3.5 min
    (up to 16), and every job that runs sverify waits for it. Without one it
    takes 0.2 min, from the cache.
-5. Waiting for a runner (the repository runs at most 20 jobs at once, and a
-   full run has about 25) took a median under a minute per job, with a 90th
-   percentile of 3 to 6 min on the test jobs.
+5. Waiting for a runner (the repository then ran at most 20 jobs at once,
+   40 since 2026-12-08, and a full run has about 25) took a median under a
+   minute per job, with a 90th percentile of 3 to 6 min on the test jobs.
 
 Each job's setup (checkout, uv, the checker's download) takes 5 to 10 s.
 The `core` shards run 4.4 to 5.0 min each, and failed most often, in 19 of
