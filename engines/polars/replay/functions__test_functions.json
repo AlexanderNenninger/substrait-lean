@@ -4,17 +4,17 @@
   "license": "MIT",
   "module": "functions__test_functions",
   "summary": {
-    "agree": 11,
+    "agree": 14,
     "disagree": 0,
     "unattributed": 0,
     "refused": 0,
-    "unproved": 2,
-    "skipped": 65
+    "unproved": 3,
+    "skipped": 61
   },
   "results": {
     "test_align_frames": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function SumHorizontal"
     },
     "test_align_frames_duplicate_key": {
       "outcome": "skipped",
@@ -273,24 +273,24 @@
       "collects": 7
     },
     "test_first_last[Boolean]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 8
     },
     "test_first_last[Categorical]": {
       "outcome": "skipped",
       "reason": "translator: inputs: a categorical column"
     },
     "test_first_last[Int32]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 8
     },
     "test_first_last[List]": {
       "outcome": "agree",
       "collects": 8
     },
     "test_first_last[String]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 8
     },
     "test_head_tail": {
       "outcome": "skipped",
@@ -298,7 +298,7 @@
     },
     "test_lazy_functions": {
       "outcome": "skipped",
-      "reason": "translator: RenameAlias"
+      "reason": "translator: Function AsStruct"
     },
     "test_null_handling_correlation": {
       "outcome": "skipped",
@@ -313,8 +313,9 @@
       "reason": "translator: Function Range"
     },
     "test_spearman_propagate_nans_with_all_nulls_does_not_panic": {
-      "outcome": "skipped",
-      "reason": "translator: Function Correlation"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64; column … is null, the plan expects int64",
+      "collects": 3
     },
     "test_var_std_lit_23156[std]": {
       "outcome": "unproved",

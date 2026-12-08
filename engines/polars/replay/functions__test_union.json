@@ -82,7 +82,7 @@
     },
     "test_union_align_lazy_frames": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: Join Full coalescing its keys"
     },
     "test_union_align_no_common_columns": {
       "outcome": "skipped",

@@ -30,7 +30,7 @@
     },
     "test_nested_when_then_and_wildcard_expansion_6284": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function AnyHorizontal"
     },
     "test_object_when_then_4702": {
       "outcome": "skipped",
@@ -38,7 +38,7 @@
     },
     "test_predicate_broadcast": {
       "outcome": "skipped",
-      "reason": "translator: SignatureValidationError: Aggregate(<ibis.expr.operations.relations.DatabaseTable object at 0x79e0d4171a30>, {…: <ibis.expr.operations.relations.Fie"
+      "reason": "translator: SignatureValidationError: Aggregate(<ibis.expr.operations.relations.DatabaseTable object at 0x7e96c01b2e70>, {…: <ibis.expr.operations.relations.Fie"
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr0-mask_expr0]": {
       "outcome": "agree",
@@ -62,17 +62,17 @@
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr0-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr0-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr0-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr1-mask_expr0]": {
@@ -97,57 +97,57 @@
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr1-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr1-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr1-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr2-mask_expr0]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr2-mask_expr1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr2-mask_expr2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr2-mask_expr3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr2-mask_expr4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr2-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr2-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr0-truthy_expr2-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr0-mask_expr0]": {
@@ -172,17 +172,17 @@
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr0-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr0-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr0-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr1-mask_expr0]": {
@@ -207,177 +207,177 @@
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr1-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr1-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr1-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr2-mask_expr0]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr2-mask_expr1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr2-mask_expr2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr2-mask_expr3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr2-mask_expr4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr2-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr2-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr1-truthy_expr2-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr0-mask_expr0]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr0-mask_expr1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr0-mask_expr2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr0-mask_expr3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr0-mask_expr4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr0-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr0-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr0-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr1-mask_expr0]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr1-mask_expr1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr1-mask_expr2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr1-mask_expr3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr1-mask_expr4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr1-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr1-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr1-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr2-mask_expr0]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr2-mask_expr1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr2-mask_expr2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr2-mask_expr3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr2-mask_expr4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr2-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr2-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[False-falsy_expr2-truthy_expr2-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr0-mask_expr0]": {
@@ -402,17 +402,17 @@
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr0-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr0-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr0-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr1-mask_expr0]": {
@@ -437,57 +437,57 @@
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr1-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr1-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr1-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr2-mask_expr0]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr2-mask_expr1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr2-mask_expr2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr2-mask_expr3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr2-mask_expr4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr2-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr2-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr0-truthy_expr2-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr0-mask_expr0]": {
@@ -512,17 +512,17 @@
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr0-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr0-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr0-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr1-mask_expr0]": {
@@ -547,177 +547,177 @@
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr1-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr1-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr1-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr2-mask_expr0]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr2-mask_expr1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr2-mask_expr2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr2-mask_expr3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr2-mask_expr4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr2-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr2-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr1-truthy_expr2-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr0-mask_expr0]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr0-mask_expr1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr0-mask_expr2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr0-mask_expr3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr0-mask_expr4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr0-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr0-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr0-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr1-mask_expr0]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr1-mask_expr1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr1-mask_expr2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr1-mask_expr3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr1-mask_expr4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr1-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr1-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr1-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr2-mask_expr0]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr2-mask_expr1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr2-mask_expr2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr2-mask_expr3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr2-mask_expr4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr2-mask_expr5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr2-mask_expr6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_single_element_broadcast[True-falsy_expr2-truthy_expr2-mask_expr7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_struct_when_then_broadcasting_combinations_19122[values0]": {
@@ -1206,7 +1206,7 @@
     },
     "test_when_then_binary_op_predicate_agg_12526": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_chained": {
       "outcome": "agree",
@@ -1218,7 +1218,7 @@
     },
     "test_when_then_chunked_structs_18673": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: SignatureValidationError: Aggregate(<ibis.expr.operations.relations.DatabaseTable object at 0x776de45e8110>, {}, {…: <ibis.expr.operations.logical.I"
     },
     "test_when_then_complex_conditional_22959": {
       "outcome": "skipped",
@@ -1242,7 +1242,7 @@
     },
     "test_when_then_else_struct_18961": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_empty_list_5547": {
       "outcome": "skipped",
@@ -1304,7 +1304,7 @@
     },
     "test_when_then_in_group_by_aggregated_22922": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_invalid_chains": {
       "outcome": "skipped",
@@ -1392,17 +1392,17 @@
     },
     "test_when_then_parametric[broadcast0-IntArray-100]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 8
     },
     "test_when_then_parametric[broadcast0-IntArray-10]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 8
     },
     "test_when_then_parametric[broadcast0-IntArray-1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 8
     },
     "test_when_then_parametric[broadcast0-IntArray-500]": {
@@ -1443,17 +1443,17 @@
     },
     "test_when_then_parametric[broadcast0-StrArray-100]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(String, shape=(N,)), the plan expects List(String); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(String, shape=(N,)), the plan expects List(String); run it with engine=… (see the open coverage issues, ",
       "collects": 8
     },
     "test_when_then_parametric[broadcast0-StrArray-10]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(String, shape=(N,)), the plan expects List(String); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(String, shape=(N,)), the plan expects List(String); run it with engine=… (see the open coverage issues, ",
       "collects": 8
     },
     "test_when_then_parametric[broadcast0-StrArray-1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(String, shape=(N,)), the plan expects List(String); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(String, shape=(N,)), the plan expects List(String); run it with engine=… (see the open coverage issues, ",
       "collects": 8
     },
     "test_when_then_parametric[broadcast0-StrArray-500]": {
@@ -1478,17 +1478,17 @@
     },
     "test_when_then_parametric[broadcast0-Struct-100]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32, …: String}), the plan expects Struct({…: Int64, …: String}); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32, …: String}), the plan expects Struct({…: Int64, …: String}); run it with engine=… (see the open ",
       "collects": 8
     },
     "test_when_then_parametric[broadcast0-Struct-10]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32, …: String}), the plan expects Struct({…: Int64, …: String}); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32, …: String}), the plan expects Struct({…: Int64, …: String}); run it with engine=… (see the open ",
       "collects": 8
     },
     "test_when_then_parametric[broadcast0-Struct-1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32, …: String}), the plan expects Struct({…: Int64, …: String}); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32, …: String}), the plan expects Struct({…: Int64, …: String}); run it with engine=… (see the open ",
       "collects": 8
     },
     "test_when_then_parametric[broadcast0-Struct-500]": {
@@ -1573,15 +1573,15 @@
     },
     "test_when_then_parametric[broadcast1-Boolean-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-Boolean-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-Boolean-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-Boolean-500]": {
       "outcome": "skipped",
@@ -1589,15 +1589,15 @@
     },
     "test_when_then_parametric[broadcast1-Float32-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-Float32-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-Float32-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-Float32-500]": {
       "outcome": "skipped",
@@ -1605,15 +1605,15 @@
     },
     "test_when_then_parametric[broadcast1-Float64-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-Float64-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-Float64-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-Float64-500]": {
       "outcome": "skipped",
@@ -1621,15 +1621,15 @@
     },
     "test_when_then_parametric[broadcast1-IntArray-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-IntArray-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-IntArray-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-IntArray-500]": {
       "outcome": "skipped",
@@ -1637,15 +1637,15 @@
     },
     "test_when_then_parametric[broadcast1-List-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-List-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-List-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-List-500]": {
       "outcome": "skipped",
@@ -1669,15 +1669,15 @@
     },
     "test_when_then_parametric[broadcast1-StrArray-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-StrArray-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-StrArray-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-StrArray-500]": {
       "outcome": "skipped",
@@ -1685,15 +1685,15 @@
     },
     "test_when_then_parametric[broadcast1-String-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-String-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-String-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-String-500]": {
       "outcome": "skipped",
@@ -1701,15 +1701,15 @@
     },
     "test_when_then_parametric[broadcast1-Struct-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-Struct-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-Struct-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-Struct-500]": {
       "outcome": "skipped",
@@ -1717,15 +1717,15 @@
     },
     "test_when_then_parametric[broadcast1-UInt16-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-UInt16-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-UInt16-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-UInt16-500]": {
       "outcome": "skipped",
@@ -1733,15 +1733,15 @@
     },
     "test_when_then_parametric[broadcast1-UInt32-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-UInt32-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-UInt32-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-UInt32-500]": {
       "outcome": "skipped",
@@ -1749,15 +1749,15 @@
     },
     "test_when_then_parametric[broadcast1-UInt64-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-UInt64-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-UInt64-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-UInt64-500]": {
       "outcome": "skipped",
@@ -1765,15 +1765,15 @@
     },
     "test_when_then_parametric[broadcast1-UInt8-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-UInt8-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-UInt8-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast1-UInt8-500]": {
       "outcome": "skipped",
@@ -1781,15 +1781,15 @@
     },
     "test_when_then_parametric[broadcast2-Boolean-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-Boolean-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-Boolean-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-Boolean-500]": {
       "outcome": "skipped",
@@ -1797,15 +1797,15 @@
     },
     "test_when_then_parametric[broadcast2-Float32-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-Float32-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-Float32-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-Float32-500]": {
       "outcome": "skipped",
@@ -1813,15 +1813,15 @@
     },
     "test_when_then_parametric[broadcast2-Float64-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-Float64-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-Float64-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-Float64-500]": {
       "outcome": "skipped",
@@ -1829,15 +1829,15 @@
     },
     "test_when_then_parametric[broadcast2-IntArray-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-IntArray-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-IntArray-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-IntArray-500]": {
       "outcome": "skipped",
@@ -1845,15 +1845,15 @@
     },
     "test_when_then_parametric[broadcast2-List-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-List-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-List-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-List-500]": {
       "outcome": "skipped",
@@ -1877,15 +1877,15 @@
     },
     "test_when_then_parametric[broadcast2-StrArray-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-StrArray-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-StrArray-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-StrArray-500]": {
       "outcome": "skipped",
@@ -1893,15 +1893,15 @@
     },
     "test_when_then_parametric[broadcast2-String-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-String-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-String-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-String-500]": {
       "outcome": "skipped",
@@ -1909,15 +1909,15 @@
     },
     "test_when_then_parametric[broadcast2-Struct-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-Struct-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-Struct-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-Struct-500]": {
       "outcome": "skipped",
@@ -1925,15 +1925,15 @@
     },
     "test_when_then_parametric[broadcast2-UInt16-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-UInt16-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-UInt16-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-UInt16-500]": {
       "outcome": "skipped",
@@ -1941,15 +1941,15 @@
     },
     "test_when_then_parametric[broadcast2-UInt32-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-UInt32-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-UInt32-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-UInt32-500]": {
       "outcome": "skipped",
@@ -1957,15 +1957,15 @@
     },
     "test_when_then_parametric[broadcast2-UInt64-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-UInt64-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-UInt64-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-UInt64-500]": {
       "outcome": "skipped",
@@ -1973,15 +1973,15 @@
     },
     "test_when_then_parametric[broadcast2-UInt8-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-UInt8-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-UInt8-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast2-UInt8-500]": {
       "outcome": "skipped",
@@ -1989,15 +1989,15 @@
     },
     "test_when_then_parametric[broadcast3-Boolean-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-Boolean-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-Boolean-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-Boolean-500]": {
       "outcome": "skipped",
@@ -2005,15 +2005,15 @@
     },
     "test_when_then_parametric[broadcast3-Float32-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-Float32-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-Float32-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-Float32-500]": {
       "outcome": "skipped",
@@ -2021,15 +2021,15 @@
     },
     "test_when_then_parametric[broadcast3-Float64-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-Float64-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-Float64-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-Float64-500]": {
       "outcome": "skipped",
@@ -2037,15 +2037,15 @@
     },
     "test_when_then_parametric[broadcast3-IntArray-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-IntArray-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-IntArray-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-IntArray-500]": {
       "outcome": "skipped",
@@ -2053,15 +2053,15 @@
     },
     "test_when_then_parametric[broadcast3-List-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-List-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-List-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-List-500]": {
       "outcome": "skipped",
@@ -2085,15 +2085,15 @@
     },
     "test_when_then_parametric[broadcast3-StrArray-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-StrArray-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-StrArray-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-StrArray-500]": {
       "outcome": "skipped",
@@ -2101,15 +2101,15 @@
     },
     "test_when_then_parametric[broadcast3-String-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-String-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-String-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-String-500]": {
       "outcome": "skipped",
@@ -2117,15 +2117,15 @@
     },
     "test_when_then_parametric[broadcast3-Struct-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-Struct-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-Struct-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-Struct-500]": {
       "outcome": "skipped",
@@ -2133,15 +2133,15 @@
     },
     "test_when_then_parametric[broadcast3-UInt16-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-UInt16-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-UInt16-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-UInt16-500]": {
       "outcome": "skipped",
@@ -2149,15 +2149,15 @@
     },
     "test_when_then_parametric[broadcast3-UInt32-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-UInt32-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-UInt32-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-UInt32-500]": {
       "outcome": "skipped",
@@ -2165,15 +2165,15 @@
     },
     "test_when_then_parametric[broadcast3-UInt64-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-UInt64-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-UInt64-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-UInt64-500]": {
       "outcome": "skipped",
@@ -2181,15 +2181,15 @@
     },
     "test_when_then_parametric[broadcast3-UInt8-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-UInt8-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-UInt8-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast3-UInt8-500]": {
       "outcome": "skipped",
@@ -2197,15 +2197,15 @@
     },
     "test_when_then_parametric[broadcast4-Boolean-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-Boolean-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-Boolean-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-Boolean-500]": {
       "outcome": "skipped",
@@ -2213,15 +2213,15 @@
     },
     "test_when_then_parametric[broadcast4-Float32-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-Float32-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-Float32-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-Float32-500]": {
       "outcome": "skipped",
@@ -2229,15 +2229,15 @@
     },
     "test_when_then_parametric[broadcast4-Float64-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-Float64-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-Float64-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-Float64-500]": {
       "outcome": "skipped",
@@ -2245,15 +2245,15 @@
     },
     "test_when_then_parametric[broadcast4-IntArray-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-IntArray-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-IntArray-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-IntArray-500]": {
       "outcome": "skipped",
@@ -2261,15 +2261,15 @@
     },
     "test_when_then_parametric[broadcast4-List-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-List-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-List-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-List-500]": {
       "outcome": "skipped",
@@ -2293,15 +2293,15 @@
     },
     "test_when_then_parametric[broadcast4-StrArray-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-StrArray-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-StrArray-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-StrArray-500]": {
       "outcome": "skipped",
@@ -2309,15 +2309,15 @@
     },
     "test_when_then_parametric[broadcast4-String-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-String-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-String-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-String-500]": {
       "outcome": "skipped",
@@ -2325,15 +2325,15 @@
     },
     "test_when_then_parametric[broadcast4-Struct-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-Struct-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-Struct-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-Struct-500]": {
       "outcome": "skipped",
@@ -2341,15 +2341,15 @@
     },
     "test_when_then_parametric[broadcast4-UInt16-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-UInt16-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-UInt16-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-UInt16-500]": {
       "outcome": "skipped",
@@ -2357,15 +2357,15 @@
     },
     "test_when_then_parametric[broadcast4-UInt32-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-UInt32-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-UInt32-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-UInt32-500]": {
       "outcome": "skipped",
@@ -2373,15 +2373,15 @@
     },
     "test_when_then_parametric[broadcast4-UInt64-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-UInt64-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-UInt64-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-UInt64-500]": {
       "outcome": "skipped",
@@ -2389,15 +2389,15 @@
     },
     "test_when_then_parametric[broadcast4-UInt8-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-UInt8-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-UInt8-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast4-UInt8-500]": {
       "outcome": "skipped",
@@ -2405,15 +2405,15 @@
     },
     "test_when_then_parametric[broadcast5-Boolean-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-Boolean-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-Boolean-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-Boolean-500]": {
       "outcome": "skipped",
@@ -2421,15 +2421,15 @@
     },
     "test_when_then_parametric[broadcast5-Float32-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-Float32-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-Float32-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-Float32-500]": {
       "outcome": "skipped",
@@ -2437,15 +2437,15 @@
     },
     "test_when_then_parametric[broadcast5-Float64-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-Float64-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-Float64-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-Float64-500]": {
       "outcome": "skipped",
@@ -2453,15 +2453,15 @@
     },
     "test_when_then_parametric[broadcast5-IntArray-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-IntArray-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-IntArray-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-IntArray-500]": {
       "outcome": "skipped",
@@ -2469,15 +2469,15 @@
     },
     "test_when_then_parametric[broadcast5-List-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-List-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-List-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-List-500]": {
       "outcome": "skipped",
@@ -2501,15 +2501,15 @@
     },
     "test_when_then_parametric[broadcast5-StrArray-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-StrArray-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-StrArray-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-StrArray-500]": {
       "outcome": "skipped",
@@ -2517,15 +2517,15 @@
     },
     "test_when_then_parametric[broadcast5-String-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-String-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-String-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-String-500]": {
       "outcome": "skipped",
@@ -2533,15 +2533,15 @@
     },
     "test_when_then_parametric[broadcast5-Struct-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-Struct-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-Struct-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-Struct-500]": {
       "outcome": "skipped",
@@ -2549,15 +2549,15 @@
     },
     "test_when_then_parametric[broadcast5-UInt16-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-UInt16-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-UInt16-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-UInt16-500]": {
       "outcome": "skipped",
@@ -2565,15 +2565,15 @@
     },
     "test_when_then_parametric[broadcast5-UInt32-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-UInt32-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-UInt32-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-UInt32-500]": {
       "outcome": "skipped",
@@ -2581,15 +2581,15 @@
     },
     "test_when_then_parametric[broadcast5-UInt64-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-UInt64-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-UInt64-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-UInt64-500]": {
       "outcome": "skipped",
@@ -2597,15 +2597,15 @@
     },
     "test_when_then_parametric[broadcast5-UInt8-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-UInt8-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-UInt8-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast5-UInt8-500]": {
       "outcome": "skipped",
@@ -2613,15 +2613,15 @@
     },
     "test_when_then_parametric[broadcast6-Boolean-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-Boolean-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-Boolean-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-Boolean-500]": {
       "outcome": "skipped",
@@ -2629,15 +2629,15 @@
     },
     "test_when_then_parametric[broadcast6-Float32-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-Float32-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-Float32-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-Float32-500]": {
       "outcome": "skipped",
@@ -2645,15 +2645,15 @@
     },
     "test_when_then_parametric[broadcast6-Float64-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-Float64-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-Float64-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-Float64-500]": {
       "outcome": "skipped",
@@ -2661,15 +2661,15 @@
     },
     "test_when_then_parametric[broadcast6-IntArray-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-IntArray-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-IntArray-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-IntArray-500]": {
       "outcome": "skipped",
@@ -2677,15 +2677,15 @@
     },
     "test_when_then_parametric[broadcast6-List-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-List-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-List-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-List-500]": {
       "outcome": "skipped",
@@ -2709,15 +2709,15 @@
     },
     "test_when_then_parametric[broadcast6-StrArray-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-StrArray-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-StrArray-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-StrArray-500]": {
       "outcome": "skipped",
@@ -2725,15 +2725,15 @@
     },
     "test_when_then_parametric[broadcast6-String-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-String-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-String-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-String-500]": {
       "outcome": "skipped",
@@ -2741,15 +2741,15 @@
     },
     "test_when_then_parametric[broadcast6-Struct-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-Struct-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-Struct-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-Struct-500]": {
       "outcome": "skipped",
@@ -2757,15 +2757,15 @@
     },
     "test_when_then_parametric[broadcast6-UInt16-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-UInt16-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-UInt16-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-UInt16-500]": {
       "outcome": "skipped",
@@ -2773,15 +2773,15 @@
     },
     "test_when_then_parametric[broadcast6-UInt32-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-UInt32-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-UInt32-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-UInt32-500]": {
       "outcome": "skipped",
@@ -2789,15 +2789,15 @@
     },
     "test_when_then_parametric[broadcast6-UInt64-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-UInt64-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-UInt64-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-UInt64-500]": {
       "outcome": "skipped",
@@ -2805,15 +2805,15 @@
     },
     "test_when_then_parametric[broadcast6-UInt8-100]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-UInt8-10]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-UInt8-1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_when_then_parametric[broadcast6-UInt8-500]": {
       "outcome": "skipped",
@@ -3033,12 +3033,12 @@
     },
     "test_when_then_scalar_condition_skips_unselected_branch[in-memory]": {
       "outcome": "refused",
-      "construct": "run: refused on polars: the black box varchar_bigint is not yet supported on polars; run it with engine=… (see #2540, ",
+      "construct": "run: refused on polars: a cast of a string column (the black box varchar_bigint) parses by DuckDB…duckdb' (ruling N, see #806, ",
       "collects": 1
     },
     "test_when_then_scalar_condition_skips_unselected_branch[streaming]": {
       "outcome": "refused",
-      "construct": "run: refused on polars: the black box varchar_bigint is not yet supported on polars; run it with engine=… (see #2540, ",
+      "construct": "run: refused on polars: a cast of a string column (the black box varchar_bigint) parses by DuckDB…duckdb' (ruling N, see #806, ",
       "collects": 1
     },
     "test_when_then_scalar_condition_with_cse_scalar_branch[0]": {
@@ -3101,7 +3101,7 @@
     },
     "test_when_then_string_literal_categorical_join_29816": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: a categorical column"
     },
     "test_when_then_struct_field_and_column_in_with_fields[1-in-memory]": {
       "outcome": "skipped",

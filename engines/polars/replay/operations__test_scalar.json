@@ -92,11 +92,11 @@
     },
     "test_elementwise_over_broadcast_scalar[expr5]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_elementwise_over_broadcast_scalar[expr6]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_elementwise_over_broadcast_scalar_array[expr0]": {
       "outcome": "skipped",
@@ -108,7 +108,7 @@
     },
     "test_elementwise_over_broadcast_scalar_array[expr2]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_elementwise_over_empty_scalar": {
       "outcome": "agree",

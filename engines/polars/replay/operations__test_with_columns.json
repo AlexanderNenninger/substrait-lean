@@ -18,7 +18,7 @@
     },
     "test_with_columns": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Function PctChange"
     },
     "test_with_columns_empty": {
       "outcome": "agree",
@@ -42,7 +42,7 @@
     },
     "test_with_columns_zero_width_input_29320": {
       "outcome": "skipped",
-      "reason": "translator: IbisTypeError: You must select at least one column for a valid projection"
+      "reason": "translator: a select of literals only: one row in Polars"
     }
   }
 }

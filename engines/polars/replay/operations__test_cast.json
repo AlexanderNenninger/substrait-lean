@@ -4,12 +4,12 @@
   "license": "MIT",
   "module": "operations__test_cast",
   "summary": {
-    "agree": 4,
+    "agree": 80,
     "disagree": 0,
     "unattributed": 0,
-    "refused": 25,
+    "refused": 192,
     "unproved": 10,
-    "skipped": 926
+    "skipped": 683
   },
   "results": {
     "test_all_null_cast_5826": {
@@ -195,1355 +195,1355 @@
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype0-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype0-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype0-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype0-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype0-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype0-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype0-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype0-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype0-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype0-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype0-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype0-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype0-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype1-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype1-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype1-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype1-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype1-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype1-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype1-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype1-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype1-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype1-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype1-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype1-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype1-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype10-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype10-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype10-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype10-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype10-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype10-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype10-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype10-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype10-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype10-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype10-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype10-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype10-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype11-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype11-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype11-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype11-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype11-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype11-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype11-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype11-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype11-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype11-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype11-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype11-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype11-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype12-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype12-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype12-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype12-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype12-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype12-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype12-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype12-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype12-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype12-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype12-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype12-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype12-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype2-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype2-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype2-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype2-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype2-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype2-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype2-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype2-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype2-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype2-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype2-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype2-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype2-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype3-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype3-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype3-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype3-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype3-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype3-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype3-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype3-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype3-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype3-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype3-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype3-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype3-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype4-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype4-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype4-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype4-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype4-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype4-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype4-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype4-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype4-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype4-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype4-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype4-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype4-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype5-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype5-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype5-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype5-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype5-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype5-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype5-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype5-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype5-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype5-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype5-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype5-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype5-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype6-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype6-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype6-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype6-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype6-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype6-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype6-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype6-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype6-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype6-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype6-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype6-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype6-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype7-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype7-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype7-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype7-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype7-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype7-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype7-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype7-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype7-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype7-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype7-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype7-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype7-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype8-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype8-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype8-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype8-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype8-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype8-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype8-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype8-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype8-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype8-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype8-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype8-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype8-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype9-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype9-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype9-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype9-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype9-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype9-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype9-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype9-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype9-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype9-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype9-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype9-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[mul-inner_dtype9-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype0-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype0-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype0-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype0-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype0-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype0-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype0-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype0-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype0-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype0-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype0-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype0-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype0-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype1-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype1-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype1-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype1-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype1-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype1-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype1-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype1-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype1-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype1-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype1-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype1-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype1-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype10-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype10-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype10-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype10-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype10-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype10-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype10-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype10-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype10-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype10-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype10-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype10-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype10-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype11-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype11-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype11-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype11-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype11-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype11-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype11-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype11-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype11-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype11-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype11-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype11-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype11-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype12-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype12-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype12-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype12-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype12-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype12-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype12-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype12-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype12-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype12-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype12-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype12-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype12-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype2-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype2-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype2-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype2-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype2-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype2-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype2-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype2-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype2-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype2-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype2-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype2-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype2-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype3-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype3-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype3-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype3-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype3-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype3-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype3-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype3-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype3-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype3-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype3-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype3-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype3-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype4-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype4-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype4-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype4-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype4-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype4-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype4-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype4-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype4-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype4-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype4-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype4-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype4-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype5-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype5-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype5-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype5-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype5-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype5-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype5-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype5-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype5-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype5-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype5-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype5-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype5-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype6-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype6-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype6-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype6-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype6-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype6-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype6-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype6-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype6-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype6-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype6-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype6-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype6-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype7-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype7-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype7-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype7-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype7-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype7-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype7-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype7-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype7-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype7-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype7-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype7-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype7-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype8-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype8-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype8-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype8-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype8-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype8-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype8-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype8-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype8-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype8-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype8-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype8-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype8-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype9-target_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype9-target_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype9-target_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype9-target_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype9-target_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype9-target_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype9-target_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype9-target_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype9-target_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype9-target_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype9-target_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype9-target_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Eval"
     },
     "test_cast_optimizer_in_list_eval_23924[truediv-inner_dtype9-target_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_python_dtypes": {
       "outcome": "skipped",
@@ -1791,107 +1791,107 @@
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[mul-col_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: …}}"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[mul-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[mul-col_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: …}}"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[mul-col_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: …}}"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[mul-col_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: …}}"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[mul-col_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: …}}"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[mul-col_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: …}}"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[mul-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[mul-col_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: …}}"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[mul-col_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: …}}"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[mul-col_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: …}}"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[mul-col_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: …}}"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[mul-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[truediv-col_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: …}}"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[truediv-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[truediv-col_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: …}}"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[truediv-col_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: …}}"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[truediv-col_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: …}}"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[truediv-col_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: …}}"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[truediv-col_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: …}}"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[truediv-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[truediv-col_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: …}}"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[truediv-col_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: …}}"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[truediv-col_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: …}}"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[truediv-col_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: …}}"
     },
     "test_cast_to_unknown_arithmetic_matrix_schema_24431[truediv-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_err_on_invalid_time_zone_cast": {
       "outcome": "skipped",
@@ -2002,1576 +2002,1743 @@
       "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-Unknown-Unknown]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-Unknown-col_dtype0]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "run: multiply of Int64 and Int8; run it with engine=… (see the open coverage issues, ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-Unknown-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-Unknown-col_dtype11]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: multiply of FLOAT (fp32) values is not modelled; cast them to DOUBLE first. Lean's model does not",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-Unknown-col_dtype12]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-Unknown-col_dtype1]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "run: multiply of Int64 and Int16; run it with engine=… (see the open coverage issues, ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-Unknown-col_dtype2]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "run: multiply of Int64 and Int32; run it with engine=… (see the open coverage issues, ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-Unknown-col_dtype3]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-Unknown-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-Unknown-col_dtype5]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-Unknown-col_dtype6]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-Unknown-col_dtype7]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-Unknown-col_dtype8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-Unknown-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype0-Unknown]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype0-col_dtype0]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "run: multiply of Int64 and Int8; run it with engine=… (see the open coverage issues, ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype0-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype0-col_dtype11]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: multiply of FLOAT (fp32) values is not modelled; cast them to DOUBLE first. Lean's model does not",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype0-col_dtype12]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype0-col_dtype1]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "run: multiply of Int64 and Int16; run it with engine=… (see the open coverage issues, ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype0-col_dtype2]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "run: multiply of Int64 and Int32; run it with engine=… (see the open coverage issues, ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype0-col_dtype3]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype0-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype0-col_dtype5]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype0-col_dtype6]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype0-col_dtype7]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype0-col_dtype8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype0-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype1-Unknown]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype1-col_dtype0]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "run: multiply of Int64 and Int16; run it with engine=… (see the open coverage issues, ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype1-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype1-col_dtype11]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: multiply of FLOAT (fp32) values is not modelled; cast them to DOUBLE first. Lean's model does not",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype1-col_dtype12]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype1-col_dtype1]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "run: multiply of Int64 and Int16; run it with engine=… (see the open coverage issues, ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype1-col_dtype2]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "run: multiply of Int64 and Int32; run it with engine=… (see the open coverage issues, ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype1-col_dtype3]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype1-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype1-col_dtype5]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype1-col_dtype6]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype1-col_dtype7]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype1-col_dtype8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype1-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype10-Unknown]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype10-col_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype10-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype10-col_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype10-col_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype10-col_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype10-col_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype10-col_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype10-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype10-col_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype10-col_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype10-col_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype10-col_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype10-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype11-Unknown]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: casts to FLOAT (fp32) are not modelled; they round to N bits. Lean's model does not cover it yet:",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype11-col_dtype0]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: casts to FLOAT (fp32) are not modelled; they round to N bits. Lean's model does not cover it yet:",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype11-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype11-col_dtype11]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: multiply of FLOAT (fp32) values is not modelled; cast them to DOUBLE first. Lean's model does not",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype11-col_dtype12]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype11-col_dtype1]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: casts to FLOAT (fp32) are not modelled; they round to N bits. Lean's model does not cover it yet:",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype11-col_dtype2]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: casts to FLOAT (fp32) are not modelled; they round to N bits. Lean's model does not cover it yet:",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype11-col_dtype3]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: casts to FLOAT (fp32) are not modelled; they round to N bits. Lean's model does not cover it yet:",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype11-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype11-col_dtype5]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype11-col_dtype6]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype11-col_dtype7]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype11-col_dtype8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype11-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype12-Unknown]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype12-col_dtype0]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype12-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype12-col_dtype11]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype12-col_dtype12]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype12-col_dtype1]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype12-col_dtype2]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype12-col_dtype3]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype12-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype12-col_dtype5]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype12-col_dtype6]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype12-col_dtype7]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype12-col_dtype8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype12-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype2-Unknown]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype2-col_dtype0]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "run: multiply of Int64 and Int32; run it with engine=… (see the open coverage issues, ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype2-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype2-col_dtype11]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: multiply of FLOAT (fp32) values is not modelled; cast them to DOUBLE first. Lean's model does not",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype2-col_dtype12]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype2-col_dtype1]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "run: multiply of Int64 and Int32; run it with engine=… (see the open coverage issues, ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype2-col_dtype2]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "run: multiply of Int64 and Int32; run it with engine=… (see the open coverage issues, ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype2-col_dtype3]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype2-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype2-col_dtype5]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype2-col_dtype6]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype2-col_dtype7]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype2-col_dtype8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype2-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype3-Unknown]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype3-col_dtype0]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype3-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype3-col_dtype11]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: multiply of FLOAT (fp32) values is not modelled; cast them to DOUBLE first. Lean's model does not",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype3-col_dtype12]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype3-col_dtype1]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype3-col_dtype2]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype3-col_dtype3]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype3-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype3-col_dtype5]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype3-col_dtype6]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype3-col_dtype7]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype3-col_dtype8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype3-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype4-Unknown]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype4-col_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype4-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype4-col_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype4-col_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype4-col_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype4-col_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype4-col_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype4-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype4-col_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype4-col_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype4-col_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype4-col_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype4-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype5-Unknown]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype5-col_dtype0]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype5-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype5-col_dtype11]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype5-col_dtype12]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype5-col_dtype1]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype5-col_dtype2]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype5-col_dtype3]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype5-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype5-col_dtype5]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype5-col_dtype6]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype5-col_dtype7]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype5-col_dtype8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype5-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype6-Unknown]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype6-col_dtype0]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype6-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype6-col_dtype11]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype6-col_dtype12]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype6-col_dtype1]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype6-col_dtype2]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype6-col_dtype3]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype6-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype6-col_dtype5]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype6-col_dtype6]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype6-col_dtype7]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype6-col_dtype8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype6-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype7-Unknown]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype7-col_dtype0]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype7-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype7-col_dtype11]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype7-col_dtype12]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype7-col_dtype1]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype7-col_dtype2]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype7-col_dtype3]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype7-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype7-col_dtype5]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype7-col_dtype6]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype7-col_dtype7]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype7-col_dtype8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype7-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype8-Unknown]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype8-col_dtype0]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype8-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype8-col_dtype11]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype8-col_dtype12]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype8-col_dtype1]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype8-col_dtype2]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype8-col_dtype3]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype8-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype8-col_dtype5]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype8-col_dtype6]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype8-col_dtype7]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype8-col_dtype8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype8-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype9-Unknown]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype9-col_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype9-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype9-col_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype9-col_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype9-col_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype9-col_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype9-col_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype9-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype9-col_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype9-col_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype9-col_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype9-col_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[mul-lit_dtype9-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-Unknown-Unknown]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-Unknown-col_dtype0]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-Unknown-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-Unknown-col_dtype11]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-Unknown-col_dtype12]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-Unknown-col_dtype1]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-Unknown-col_dtype2]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-Unknown-col_dtype3]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-Unknown-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-Unknown-col_dtype5]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-Unknown-col_dtype6]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-Unknown-col_dtype7]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-Unknown-col_dtype8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-Unknown-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype0-Unknown]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype0-col_dtype0]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype0-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype0-col_dtype11]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype0-col_dtype12]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype0-col_dtype1]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype0-col_dtype2]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype0-col_dtype3]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype0-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype0-col_dtype5]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype0-col_dtype6]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype0-col_dtype7]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype0-col_dtype8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype0-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype1-Unknown]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype1-col_dtype0]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype1-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype1-col_dtype11]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype1-col_dtype12]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype1-col_dtype1]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype1-col_dtype2]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype1-col_dtype3]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype1-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype1-col_dtype5]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype1-col_dtype6]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype1-col_dtype7]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype1-col_dtype8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype1-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype10-Unknown]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype10-col_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype10-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype10-col_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype10-col_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype10-col_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype10-col_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype10-col_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype10-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype10-col_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype10-col_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype10-col_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype10-col_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype10-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype11-Unknown]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype11-col_dtype0]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype11-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype11-col_dtype11]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype11-col_dtype12]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype11-col_dtype1]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype11-col_dtype2]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype11-col_dtype3]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype11-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype11-col_dtype5]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype11-col_dtype6]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype11-col_dtype7]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype11-col_dtype8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype11-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype12-Unknown]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype12-col_dtype0]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype12-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype12-col_dtype11]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype12-col_dtype12]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype12-col_dtype1]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype12-col_dtype2]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype12-col_dtype3]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype12-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype12-col_dtype5]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype12-col_dtype6]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype12-col_dtype7]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype12-col_dtype8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype12-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype2-Unknown]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype2-col_dtype0]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype2-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype2-col_dtype11]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype2-col_dtype12]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype2-col_dtype1]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype2-col_dtype2]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype2-col_dtype3]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype2-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype2-col_dtype5]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype2-col_dtype6]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype2-col_dtype7]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype2-col_dtype8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype2-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype3-Unknown]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype3-col_dtype0]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype3-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype3-col_dtype11]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype3-col_dtype12]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype3-col_dtype1]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype3-col_dtype2]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype3-col_dtype3]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype3-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype3-col_dtype5]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype3-col_dtype6]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype3-col_dtype7]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype3-col_dtype8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype3-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype4-Unknown]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype4-col_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype4-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype4-col_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype4-col_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype4-col_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype4-col_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype4-col_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype4-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype4-col_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype4-col_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype4-col_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype4-col_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype4-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype5-Unknown]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype5-col_dtype0]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype5-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype5-col_dtype11]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype5-col_dtype12]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype5-col_dtype1]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype5-col_dtype2]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype5-col_dtype3]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype5-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype5-col_dtype5]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype5-col_dtype6]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype5-col_dtype7]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype5-col_dtype8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype5-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype6-Unknown]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype6-col_dtype0]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype6-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype6-col_dtype11]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype6-col_dtype12]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype6-col_dtype1]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype6-col_dtype2]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype6-col_dtype3]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype6-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype6-col_dtype5]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype6-col_dtype6]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype6-col_dtype7]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype6-col_dtype8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype6-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype7-Unknown]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype7-col_dtype0]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype7-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype7-col_dtype11]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype7-col_dtype12]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype7-col_dtype1]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype7-col_dtype2]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype7-col_dtype3]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype7-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype7-col_dtype5]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype7-col_dtype6]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype7-col_dtype7]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype7-col_dtype8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype7-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype8-Unknown]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype8-col_dtype0]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype8-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype8-col_dtype11]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype8-col_dtype12]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype8-col_dtype1]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype8-col_dtype2]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype8-col_dtype3]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype8-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype8-col_dtype5]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype8-col_dtype6]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype8-col_dtype7]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype8-col_dtype8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype8-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype9-Unknown]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype9-col_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype9-col_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype9-col_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype9-col_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype9-col_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype9-col_dtype2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype9-col_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype9-col_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype9-col_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype9-col_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype9-col_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype9-col_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: N}}"
     },
     "test_lit_cast_arithmetic_matrix_schema[truediv-lit_dtype9-col_dtype9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_lit_unknown_dtype_consistency_24431": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 6
     },
     "test_nested_strict_casts_failing[values0-from_dtype0-to_dtype0-None]": {
       "outcome": "skipped",

@@ -30,15 +30,15 @@
     },
     "test_fill_null_f32_with_lit": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Selector Union"
     },
     "test_fill_null_int_dtype_15546": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Selector Union"
     },
     "test_fill_null_lit_": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: []}}"
+      "reason": "translator: Function NullCount"
     },
     "test_fill_null_minimal_upcast_4056": {
       "outcome": "agree",
@@ -46,11 +46,11 @@
     },
     "test_fill_null_non_lit": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: []}}"
+      "reason": "translator: Function NullCount"
     },
     "test_fill_null_null_dtype_24451": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Selector Union"
     },
     "test_fill_null_static_schema_4843": {
       "outcome": "skipped",

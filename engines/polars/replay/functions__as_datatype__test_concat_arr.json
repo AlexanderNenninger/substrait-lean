@@ -4,12 +4,12 @@
   "license": "MIT",
   "module": "functions__as_datatype__test_concat_arr",
   "summary": {
-    "agree": 0,
+    "agree": 1,
     "disagree": 0,
     "unattributed": 0,
     "refused": 0,
     "unproved": 0,
-    "skipped": 10
+    "skipped": 9
   },
   "results": {
     "test_concat_arr": {
@@ -21,8 +21,8 @@
       "reason": "raises"
     },
     "test_concat_arr_expansion_23267": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 3
     },
     "test_concat_arr_logical_types_20917": {
       "outcome": "skipped",
@@ -30,7 +30,7 @@
     },
     "test_concat_arr_scalar": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArrayExpr"
     },
     "test_concat_arr_validity_combination[inner_dtype0]": {
       "outcome": "skipped",

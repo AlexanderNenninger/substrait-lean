@@ -54,7 +54,7 @@
     },
     "test_duration_time_units[ms-expected0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_duration_time_units[ns-expected2]": {
       "outcome": "skipped",
@@ -62,7 +62,7 @@
     },
     "test_duration_time_units[us-expected1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_duration_wildcard_expansion": {
       "outcome": "skipped",

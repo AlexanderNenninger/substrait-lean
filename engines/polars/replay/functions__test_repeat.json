@@ -194,7 +194,7 @@
     },
     "test_repeat_expr_input_lazy": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function Repeat"
     },
     "test_repeat_n_empty": {
       "outcome": "skipped",
@@ -242,7 +242,7 @@
     },
     "test_repeat_value_first": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function Repeat"
     },
     "test_zeros[0-0-Int32]": {
       "outcome": "skipped",

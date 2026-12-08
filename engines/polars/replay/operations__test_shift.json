@@ -90,11 +90,11 @@
     },
     "test_shift_fill_value_decimal_30544[fill_value3-expected3-dtype3-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "reason": "translator: Function ShiftAndFill"
     },
     "test_shift_fill_value_decimal_30544[fill_value3-expected3-dtype3-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "reason": "translator: Function ShiftAndFill"
     },
     "test_shift_fill_value_decimal_30544[fill_value4-expected4-dtype4-in-memory]": {
       "outcome": "skipped",

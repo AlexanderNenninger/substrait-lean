@@ -22,75 +22,75 @@
     },
     "test_cross_join_filter_decimal_scales_29762[left_dtype0-right_dtype0-predicate0-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Cross"
     },
     "test_cross_join_filter_decimal_scales_29762[left_dtype0-right_dtype0-predicate0-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Cross"
     },
     "test_cross_join_filter_decimal_scales_29762[left_dtype0-right_dtype0-predicate1-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Cross"
     },
     "test_cross_join_filter_decimal_scales_29762[left_dtype0-right_dtype0-predicate1-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Cross"
     },
     "test_cross_join_filter_decimal_scales_29762[left_dtype0-right_dtype0-predicate2-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Cross"
     },
     "test_cross_join_filter_decimal_scales_29762[left_dtype0-right_dtype0-predicate2-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Cross"
     },
     "test_cross_join_filter_decimal_scales_29762[left_dtype1-right_dtype1-predicate0-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Cross"
     },
     "test_cross_join_filter_decimal_scales_29762[left_dtype1-right_dtype1-predicate0-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Cross"
     },
     "test_cross_join_filter_decimal_scales_29762[left_dtype1-right_dtype1-predicate1-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Cross"
     },
     "test_cross_join_filter_decimal_scales_29762[left_dtype1-right_dtype1-predicate1-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Cross"
     },
     "test_cross_join_filter_decimal_scales_29762[left_dtype1-right_dtype1-predicate2-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Cross"
     },
     "test_cross_join_filter_decimal_scales_29762[left_dtype1-right_dtype1-predicate2-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Cross"
     },
     "test_cross_join_filter_decimal_scales_29762[left_dtype2-right_dtype2-predicate0-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Cross"
     },
     "test_cross_join_filter_decimal_scales_29762[left_dtype2-right_dtype2-predicate0-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Cross"
     },
     "test_cross_join_filter_decimal_scales_29762[left_dtype2-right_dtype2-predicate1-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Cross"
     },
     "test_cross_join_filter_decimal_scales_29762[left_dtype2-right_dtype2-predicate1-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Cross"
     },
     "test_cross_join_filter_decimal_scales_29762[left_dtype2-right_dtype2-predicate2-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Cross"
     },
     "test_cross_join_filter_decimal_scales_29762[left_dtype2-right_dtype2-predicate2-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Cross"
     },
     "test_cross_join_filter_decimal_scales_sorted_input[left_dtype0-right_dtype0-predicates0-range-join-False]": {
       "outcome": "agree",
@@ -252,75 +252,75 @@
     },
     "test_full_join_where_downgraded_by_filter[predicate0-non_null0-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_full_join_where_downgraded_by_filter[predicate0-non_null0-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_full_join_where_downgraded_by_filter[predicate0-non_null1-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_full_join_where_downgraded_by_filter[predicate0-non_null1-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_full_join_where_downgraded_by_filter[predicate0-non_null2-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_full_join_where_downgraded_by_filter[predicate0-non_null2-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_full_join_where_downgraded_by_filter[predicate1-non_null0-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_full_join_where_downgraded_by_filter[predicate1-non_null0-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_full_join_where_downgraded_by_filter[predicate1-non_null1-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_full_join_where_downgraded_by_filter[predicate1-non_null1-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_full_join_where_downgraded_by_filter[predicate1-non_null2-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_full_join_where_downgraded_by_filter[predicate1-non_null2-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_full_join_where_downgraded_by_filter[predicate2-non_null0-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_full_join_where_downgraded_by_filter[predicate2-non_null0-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_full_join_where_downgraded_by_filter[predicate2-non_null1-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_full_join_where_downgraded_by_filter[predicate2-non_null1-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_full_join_where_downgraded_by_filter[predicate2-non_null2-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_full_join_where_downgraded_by_filter[predicate2-non_null2-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_full_join_where_slice[0-2]": {
       "outcome": "refused",
@@ -523,35 +523,35 @@
     },
     "test_join_where_predicate_column_loses_suffix[full-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_join_where_predicate_column_loses_suffix[full-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_join_where_predicate_column_loses_suffix[inner-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_join_where_predicate_column_loses_suffix[inner-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_join_where_predicate_column_loses_suffix[left-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_join_where_predicate_column_loses_suffix[left-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_join_where_predicate_column_loses_suffix[right-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_join_where_predicate_column_loses_suffix[right-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_join_where_predicates[range_constraint0]": {
       "outcome": "agree",
@@ -571,11 +571,11 @@
     },
     "test_outer_join_where_aggregate_condition_keeps_filter_above[full-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_aggregate_condition_keeps_filter_above[full-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_aggregate_condition_keeps_filter_above[left-in-memory]": {
       "outcome": "skipped",
@@ -603,267 +603,267 @@
     },
     "test_outer_join_where_key_kinds[predicates0-nested_loop_hows0-full-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_kinds[predicates0-nested_loop_hows0-full-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_kinds[predicates0-nested_loop_hows0-left-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_kinds[predicates0-nested_loop_hows0-left-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_kinds[predicates0-nested_loop_hows0-right-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_outer_join_where_key_kinds[predicates0-nested_loop_hows0-right-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_outer_join_where_key_kinds[predicates1-nested_loop_hows1-full-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_kinds[predicates1-nested_loop_hows1-full-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_kinds[predicates1-nested_loop_hows1-left-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_kinds[predicates1-nested_loop_hows1-left-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_kinds[predicates1-nested_loop_hows1-right-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_outer_join_where_key_kinds[predicates1-nested_loop_hows1-right-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_outer_join_where_key_kinds[predicates2-nested_loop_hows2-full-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_kinds[predicates2-nested_loop_hows2-full-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_kinds[predicates2-nested_loop_hows2-left-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_kinds[predicates2-nested_loop_hows2-left-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_kinds[predicates2-nested_loop_hows2-right-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_outer_join_where_key_kinds[predicates2-nested_loop_hows2-right-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_outer_join_where_key_kinds[predicates3-nested_loop_hows3-full-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_kinds[predicates3-nested_loop_hows3-full-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_kinds[predicates3-nested_loop_hows3-left-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_kinds[predicates3-nested_loop_hows3-left-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_kinds[predicates3-nested_loop_hows3-right-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_outer_join_where_key_kinds[predicates3-nested_loop_hows3-right-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_outer_join_where_key_kinds[predicates4-nested_loop_hows4-full-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_kinds[predicates4-nested_loop_hows4-full-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_kinds[predicates4-nested_loop_hows4-left-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_kinds[predicates4-nested_loop_hows4-left-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_kinds[predicates4-nested_loop_hows4-right-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_outer_join_where_key_kinds[predicates4-nested_loop_hows4-right-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_outer_join_where_key_with_both_inputs_condition[in-memory-None-False-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_both_inputs_condition[in-memory-None-False-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_both_inputs_condition[in-memory-None-False-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_outer_join_where_key_with_both_inputs_condition[in-memory-None-True-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_both_inputs_condition[in-memory-None-True-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_both_inputs_condition[in-memory-None-True-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_outer_join_where_key_with_both_inputs_condition[streaming-100000-False-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_both_inputs_condition[streaming-100000-False-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_both_inputs_condition[streaming-100000-False-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_outer_join_where_key_with_both_inputs_condition[streaming-100000-True-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_both_inputs_condition[streaming-100000-True-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_both_inputs_condition[streaming-100000-True-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_outer_join_where_key_with_both_inputs_condition[streaming-2-False-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_both_inputs_condition[streaming-2-False-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_both_inputs_condition[streaming-2-False-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_outer_join_where_key_with_both_inputs_condition[streaming-2-True-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_both_inputs_condition[streaming-2-True-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_both_inputs_condition[streaming-2-True-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_outer_join_where_key_with_one_input_condition[both-full-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_one_input_condition[both-full-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_one_input_condition[both-left-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_one_input_condition[both-left-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_one_input_condition[both-right-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_outer_join_where_key_with_one_input_condition[both-right-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_outer_join_where_key_with_one_input_condition[left-full-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_one_input_condition[left-full-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_one_input_condition[left-left-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_one_input_condition[left-left-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_one_input_condition[left-right-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_outer_join_where_key_with_one_input_condition[left-right-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_outer_join_where_key_with_one_input_condition[right-full-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_one_input_condition[right-full-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_one_input_condition[right-left-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_one_input_condition[right-left-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_key_with_one_input_condition[right-right-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_outer_join_where_key_with_one_input_condition[right-right-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_outer_join_where_matches_reference[predicate0-None-full-in-memory]": {
       "outcome": "refused",
@@ -1767,19 +1767,19 @@
     },
     "test_outer_join_where_non_elementwise_inequality[Int32-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_non_elementwise_inequality[Int32-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_non_elementwise_inequality[Int64-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_non_elementwise_inequality[Int64-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_null_extended_scalar_sortedness[in-memory]": {
       "outcome": "agree",
@@ -1807,67 +1807,67 @@
     },
     "test_outer_join_where_pushes_non_preserved_input_filter[False-False-False-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_pushes_non_preserved_input_filter[False-False-False-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_pushes_non_preserved_input_filter[False-False-True-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_pushes_non_preserved_input_filter[False-False-True-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_pushes_non_preserved_input_filter[False-True-False-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_pushes_non_preserved_input_filter[False-True-False-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_pushes_non_preserved_input_filter[False-True-True-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_pushes_non_preserved_input_filter[False-True-True-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_pushes_non_preserved_input_filter[True-False-False-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_pushes_non_preserved_input_filter[True-False-False-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_pushes_non_preserved_input_filter[True-False-True-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_pushes_non_preserved_input_filter[True-False-True-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_pushes_non_preserved_input_filter[True-True-False-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_pushes_non_preserved_input_filter[True-True-False-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_pushes_non_preserved_input_filter[True-True-True-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_pushes_non_preserved_input_filter[True-True-True-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_outer_join_where_scalar_condition[False-False-False-False-in-memory]": {
       "outcome": "agree",
@@ -2183,27 +2183,27 @@
     },
     "test_range_join_dtypes[s10-<->=]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_dtypes[s10-<->]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_dtypes[s10-<-None]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_dtypes[s10-<=->=]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_dtypes[s10-<=->]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_dtypes[s10-<=-None]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_dtypes[s11-<->=]": {
       "outcome": "refused",
@@ -2507,27 +2507,27 @@
     },
     "test_range_join_dtypes[s20-<->=]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_dtypes[s20-<->]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_dtypes[s20-<-None]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_dtypes[s20-<=->=]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_dtypes[s20-<=->]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_dtypes[s20-<=-None]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_dtypes[s21-<->=]": {
       "outcome": "refused",
@@ -2591,27 +2591,27 @@
     },
     "test_range_join_dtypes[s4-<->=]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_dtypes[s4-<->]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_dtypes[s4-<-None]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_dtypes[s4-<=->=]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_dtypes[s4-<=->]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_dtypes[s4-<=-None]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_dtypes[s5-<->=]": {
       "outcome": "refused",
@@ -2735,27 +2735,27 @@
     },
     "test_range_join_dtypes[s9-<->=]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_dtypes[s9-<->]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_dtypes[s9-<-None]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_dtypes[s9-<=->=]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_dtypes[s9-<=->]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_dtypes[s9-<=-None]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_range_join_single_parametric[<=]": {
       "outcome": "skipped",

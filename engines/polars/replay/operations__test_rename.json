@@ -8,8 +8,8 @@
     "disagree": 0,
     "unattributed": 0,
     "refused": 0,
-    "unproved": 0,
-    "skipped": 5
+    "unproved": 1,
+    "skipped": 4
   },
   "results": {
     "test_rename_df": {
@@ -41,8 +41,9 @@
       "collects": 1
     },
     "test_rename_schema_order_6660": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64; column … is null, the plan expects int64",
+      "collects": 2
     },
     "test_rename_swap": {
       "outcome": "agree",

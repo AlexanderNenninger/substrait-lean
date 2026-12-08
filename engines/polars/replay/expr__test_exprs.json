@@ -194,59 +194,59 @@
     },
     "test_entropy_dtypes[False-Float16-Float16]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_entropy_dtypes[False-Float32-Float32]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Entropy"
     },
     "test_entropy_dtypes[False-Float64-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Entropy"
     },
     "test_entropy_dtypes[False-Int32-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Entropy"
     },
     "test_entropy_dtypes[False-Int64-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Entropy"
     },
     "test_entropy_dtypes[False-UInt8-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Entropy"
     },
     "test_entropy_dtypes[False-dtype_in6-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Entropy"
     },
     "test_entropy_dtypes[True-Float16-Float16]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_entropy_dtypes[True-Float32-Float32]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Entropy"
     },
     "test_entropy_dtypes[True-Float64-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Entropy"
     },
     "test_entropy_dtypes[True-Int32-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Entropy"
     },
     "test_entropy_dtypes[True-Int64-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Entropy"
     },
     "test_entropy_dtypes[True-UInt8-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Entropy"
     },
     "test_entropy_dtypes[True-dtype_in6-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Entropy"
     },
     "test_entropy_empty_30688[Float32-False-0.0]": {
       "outcome": "skipped",
@@ -603,7 +603,7 @@
     },
     "test_null_count_expr": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function NullCount"
     },
     "test_operators_vs_expressions": {
       "outcome": "unproved",
@@ -664,23 +664,23 @@
     },
     "test_reinterpret_numeric_dtype_13659[compatible_set0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Reinterpret"
     },
     "test_reinterpret_numeric_dtype_13659[compatible_set1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Reinterpret"
     },
     "test_reinterpret_numeric_dtype_13659[compatible_set2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Reinterpret"
     },
     "test_reinterpret_numeric_dtype_13659[compatible_set3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Reinterpret"
     },
     "test_reinterpret_numeric_dtype_13659[compatible_set4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_removed_methods[agg_groups-use `df.with_row_index().group_by(...).agg(pl.col('index'))`]": {
       "outcome": "skipped",
@@ -776,43 +776,43 @@
     },
     "test_x_log_y_dtype[Boolean-UInt8-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function XLogY"
     },
     "test_x_log_y_dtype[Float16-Float32-Float32]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: …}"
     },
     "test_x_log_y_dtype[Float32-Float64-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function XLogY"
     },
     "test_x_log_y_dtype[Float32-Int16-Float32]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function XLogY"
     },
     "test_x_log_y_dtype[Float32-Int64-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function XLogY"
     },
     "test_x_log_y_dtype[Int16-Float32-Float32]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function XLogY"
     },
     "test_x_log_y_dtype[Int32-Float16-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: …}"
     },
     "test_x_log_y_dtype[Int64-Int64-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function XLogY"
     },
     "test_x_log_y_dtype[UInt8-Float16-Float16]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: …}"
     },
     "test_x_log_y_dtype[x_dtype2-Int64-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: [N, N]}}"
     },
     "test_x_log_y_invalid_dtype": {
       "outcome": "skipped",

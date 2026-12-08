@@ -4,12 +4,12 @@
   "license": "MIT",
   "module": "operations__namespaces__string__test_string",
   "summary": {
-    "agree": 10,
+    "agree": 11,
     "disagree": 0,
     "unattributed": 0,
     "refused": 1,
     "unproved": 1,
-    "skipped": 209
+    "skipped": 208
   },
   "results": {
     "test_base64_decode_return_dtype": {
@@ -94,7 +94,7 @@
     },
     "test_count_matches_many": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_decode_strict": {
       "outcome": "skipped",
@@ -114,7 +114,7 @@
     },
     "test_extract_all_many": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_extract_binary": {
       "outcome": "skipped",
@@ -238,7 +238,7 @@
     },
     "test_replace_expressions": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function Replace"
     },
     "test_replace_lit_n_char_13385[data0-expected_data0]": {
       "outcome": "skipped",
@@ -782,8 +782,8 @@
       "reason": "raises"
     },
     "test_str_to_integer_dtype": {
-      "outcome": "skipped",
-      "reason": "translator: Function ToInteger"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_str_to_integer_invalid_base[False]": {
       "outcome": "skipped",

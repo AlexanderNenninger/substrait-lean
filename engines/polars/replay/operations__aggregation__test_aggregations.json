@@ -4,12 +4,12 @@
   "license": "MIT",
   "module": "operations__aggregation__test_aggregations",
   "summary": {
-    "agree": 23,
+    "agree": 261,
     "disagree": 0,
     "unattributed": 0,
-    "refused": 39,
-    "unproved": 4,
-    "skipped": 1187
+    "refused": 148,
+    "unproved": 29,
+    "skipped": 815
   },
   "results": {
     "test_agg_empty_sum_after_filter_14734": {
@@ -38,11 +38,11 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df0-arg_max-expr4]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMax"
     },
     "test_agg_invalid_same_engines_behavior[False-df0-arg_min-expr5]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMin"
     },
     "test_agg_invalid_same_engines_behavior[False-df0-bitwise_and-expr18]": {
       "outcome": "skipped",
@@ -57,24 +57,27 @@
       "reason": "raises"
     },
     "test_agg_invalid_same_engines_behavior[False-df0-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int32, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df0-is_empty-expr2]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df0-is_empty_ignore_nulls-expr3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df0-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int32, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df0-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: max of this type is not supported. Lean's model does not cover it yet: rewrite the step, or find ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df0-mean-expr8]": {
       "outcome": "skipped",
@@ -85,8 +88,9 @@
       "reason": "raises"
     },
     "test_agg_invalid_same_engines_behavior[False-df0-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: min of this type is not supported. Lean's model does not cover it yet: rewrite the step, or find ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df0-product-expr10]": {
       "outcome": "skipped",
@@ -122,11 +126,11 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df1-arg_max-expr4]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMax"
     },
     "test_agg_invalid_same_engines_behavior[False-df1-arg_min-expr5]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMin"
     },
     "test_agg_invalid_same_engines_behavior[False-df1-bitwise_and-expr18]": {
       "outcome": "skipped",
@@ -141,24 +145,27 @@
       "reason": "raises"
     },
     "test_agg_invalid_same_engines_behavior[False-df1-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32}), the plan expects Struct({…: Int64}); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df1-is_empty-expr2]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df1-is_empty_ignore_nulls-expr3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df1-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32}), the plan expects Struct({…: Int64}); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df1-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: max of this type is not supported. Lean's model does not cover it yet: rewrite the step, or find ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df1-mean-expr8]": {
       "outcome": "skipped",
@@ -169,8 +176,9 @@
       "reason": "raises"
     },
     "test_agg_invalid_same_engines_behavior[False-df1-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: min of this type is not supported. Lean's model does not cover it yet: rewrite the step, or find ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df1-product-expr10]": {
       "outcome": "skipped",
@@ -370,15 +378,15 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df12-approx_n_unique-expr17]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ApproxNUnique"
     },
     "test_agg_invalid_same_engines_behavior[False-df12-arg_max-expr4]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMax"
     },
     "test_agg_invalid_same_engines_behavior[False-df12-arg_min-expr5]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMin"
     },
     "test_agg_invalid_same_engines_behavior[False-df12-bitwise_and-expr18]": {
       "outcome": "skipped",
@@ -393,24 +401,24 @@
       "reason": "raises"
     },
     "test_agg_invalid_same_engines_behavior[False-df12-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df12-is_empty-expr2]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df12-is_empty_ignore_nulls-expr3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df12-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df12-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df12-mean-expr8]": {
       "outcome": "skipped",
@@ -421,8 +429,8 @@
       "reason": "raises"
     },
     "test_agg_invalid_same_engines_behavior[False-df12-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df12-product-expr10]": {
       "outcome": "skipped",
@@ -446,23 +454,23 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df13-all-expr1]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function All"
     },
     "test_agg_invalid_same_engines_behavior[False-df13-any-expr0]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Any"
     },
     "test_agg_invalid_same_engines_behavior[False-df13-approx_n_unique-expr17]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ApproxNUnique"
     },
     "test_agg_invalid_same_engines_behavior[False-df13-arg_max-expr4]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMax"
     },
     "test_agg_invalid_same_engines_behavior[False-df13-arg_min-expr5]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMin"
     },
     "test_agg_invalid_same_engines_behavior[False-df13-bitwise_and-expr18]": {
       "outcome": "skipped",
@@ -478,35 +486,37 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df13-first-expr15]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_agg_invalid_same_engines_behavior[False-df13-is_empty-expr2]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df13-is_empty_ignore_nulls-expr3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df13-last-expr16]": {
       "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "reason": "translator: Agg Last of an input that may hold NULL"
     },
     "test_agg_invalid_same_engines_behavior[False-df13-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df13-mean-expr8]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: AttributeError: … object has no attribute …"
     },
     "test_agg_invalid_same_engines_behavior[False-df13-median-expr9]": {
       "outcome": "skipped",
       "reason": "translator: Agg Median"
     },
     "test_agg_invalid_same_engines_behavior[False-df13-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df13-product-expr10]": {
       "outcome": "skipped",
@@ -514,39 +524,39 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df13-quantile-expr11]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Quantile"
     },
     "test_agg_invalid_same_engines_behavior[False-df13-std-expr12]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: AttributeError: … object has no attribute …"
     },
     "test_agg_invalid_same_engines_behavior[False-df13-sum-expr14]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: AttributeError: … object has no attribute …"
     },
     "test_agg_invalid_same_engines_behavior[False-df13-var-expr13]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: AttributeError: … object has no attribute …"
     },
     "test_agg_invalid_same_engines_behavior[False-df14-all-expr1]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function All"
     },
     "test_agg_invalid_same_engines_behavior[False-df14-any-expr0]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Any"
     },
     "test_agg_invalid_same_engines_behavior[False-df14-approx_n_unique-expr17]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ApproxNUnique"
     },
     "test_agg_invalid_same_engines_behavior[False-df14-arg_max-expr4]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMax"
     },
     "test_agg_invalid_same_engines_behavior[False-df14-arg_min-expr5]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMin"
     },
     "test_agg_invalid_same_engines_behavior[False-df14-bitwise_and-expr18]": {
       "outcome": "skipped",
@@ -561,56 +571,59 @@
       "reason": "raises"
     },
     "test_agg_invalid_same_engines_behavior[False-df14-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df14-is_empty-expr2]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df14-is_empty_ignore_nulls-expr3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df14-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df14-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df14-mean-expr8]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: avg of a DECIMAL with more than N digits is not supported: its DECIMAL(p + N, s + N) result does ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df14-median-expr9]": {
       "outcome": "skipped",
       "reason": "translator: Agg Median"
     },
     "test_agg_invalid_same_engines_behavior[False-df14-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df14-product-expr10]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Product"
     },
     "test_agg_invalid_same_engines_behavior[False-df14-quantile-expr11]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Quantile"
     },
     "test_agg_invalid_same_engines_behavior[False-df14-std-expr12]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: unsupported aggregate function: std_dev. Lean's model does not cover it yet: rewrite the step, or",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df14-sum-expr14]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df14-var-expr13]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: unsupported aggregate function: variance. Lean's model does not cover it yet: rewrite the step, o",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df15-all-expr1]": {
       "outcome": "skipped",
@@ -622,15 +635,15 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df15-approx_n_unique-expr17]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ApproxNUnique"
     },
     "test_agg_invalid_same_engines_behavior[False-df15-arg_max-expr4]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMax"
     },
     "test_agg_invalid_same_engines_behavior[False-df15-arg_min-expr5]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMin"
     },
     "test_agg_invalid_same_engines_behavior[False-df15-bitwise_and-expr18]": {
       "outcome": "skipped",
@@ -645,36 +658,36 @@
       "reason": "raises"
     },
     "test_agg_invalid_same_engines_behavior[False-df15-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df15-is_empty-expr2]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df15-is_empty_ignore_nulls-expr3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df15-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df15-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df15-mean-expr8]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: AttributeError: … object has no attribute …"
     },
     "test_agg_invalid_same_engines_behavior[False-df15-median-expr9]": {
       "outcome": "skipped",
       "reason": "translator: Agg Median"
     },
     "test_agg_invalid_same_engines_behavior[False-df15-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df15-product-expr10]": {
       "outcome": "skipped",
@@ -682,7 +695,7 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df15-quantile-expr11]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Quantile"
     },
     "test_agg_invalid_same_engines_behavior[False-df15-std-expr12]": {
       "outcome": "skipped",
@@ -706,15 +719,15 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df16-approx_n_unique-expr17]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ApproxNUnique"
     },
     "test_agg_invalid_same_engines_behavior[False-df16-arg_max-expr4]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMax"
     },
     "test_agg_invalid_same_engines_behavior[False-df16-arg_min-expr5]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMin"
     },
     "test_agg_invalid_same_engines_behavior[False-df16-bitwise_and-expr18]": {
       "outcome": "skipped",
@@ -729,36 +742,36 @@
       "reason": "raises"
     },
     "test_agg_invalid_same_engines_behavior[False-df16-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df16-is_empty-expr2]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df16-is_empty_ignore_nulls-expr3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df16-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df16-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df16-mean-expr8]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: AttributeError: … object has no attribute …"
     },
     "test_agg_invalid_same_engines_behavior[False-df16-median-expr9]": {
       "outcome": "skipped",
       "reason": "translator: Agg Median"
     },
     "test_agg_invalid_same_engines_behavior[False-df16-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df16-product-expr10]": {
       "outcome": "skipped",
@@ -766,7 +779,7 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df16-quantile-expr11]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Quantile"
     },
     "test_agg_invalid_same_engines_behavior[False-df16-std-expr12]": {
       "outcome": "skipped",
@@ -790,15 +803,15 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df17-approx_n_unique-expr17]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ApproxNUnique"
     },
     "test_agg_invalid_same_engines_behavior[False-df17-arg_max-expr4]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMax"
     },
     "test_agg_invalid_same_engines_behavior[False-df17-arg_min-expr5]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMin"
     },
     "test_agg_invalid_same_engines_behavior[False-df17-bitwise_and-expr18]": {
       "outcome": "skipped",
@@ -813,36 +826,40 @@
       "reason": "raises"
     },
     "test_agg_invalid_same_engines_behavior[False-df17-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df17-is_empty-expr2]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df17-is_empty_ignore_nulls-expr3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df17-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df17-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df17-mean-expr8]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: AttributeError: … object has no attribute …"
     },
     "test_agg_invalid_same_engines_behavior[False-df17-median-expr9]": {
       "outcome": "skipped",
       "reason": "translator: Agg Median"
     },
     "test_agg_invalid_same_engines_behavior[False-df17-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df17-product-expr10]": {
       "outcome": "skipped",
@@ -850,7 +867,7 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df17-quantile-expr11]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Quantile"
     },
     "test_agg_invalid_same_engines_behavior[False-df17-std-expr12]": {
       "outcome": "skipped",
@@ -858,7 +875,7 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df17-sum-expr14]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: AttributeError: … object has no attribute …"
     },
     "test_agg_invalid_same_engines_behavior[False-df17-var-expr13]": {
       "outcome": "skipped",
@@ -866,87 +883,87 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df2-all-expr1]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function All"
     },
     "test_agg_invalid_same_engines_behavior[False-df2-any-expr0]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Any"
     },
     "test_agg_invalid_same_engines_behavior[False-df2-approx_n_unique-expr17]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ApproxNUnique"
     },
     "test_agg_invalid_same_engines_behavior[False-df2-arg_max-expr4]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMax"
     },
     "test_agg_invalid_same_engines_behavior[False-df2-arg_min-expr5]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMin"
     },
     "test_agg_invalid_same_engines_behavior[False-df2-bitwise_and-expr18]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Bitwise"
     },
     "test_agg_invalid_same_engines_behavior[False-df2-bitwise_or-expr19]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Bitwise"
     },
     "test_agg_invalid_same_engines_behavior[False-df2-bitwise_xor-expr20]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Bitwise"
     },
     "test_agg_invalid_same_engines_behavior[False-df2-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df2-is_empty-expr2]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df2-is_empty_ignore_nulls-expr3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df2-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df2-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df2-mean-expr8]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df2-median-expr9]": {
       "outcome": "skipped",
       "reason": "translator: Agg Median"
     },
     "test_agg_invalid_same_engines_behavior[False-df2-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df2-product-expr10]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Product"
     },
     "test_agg_invalid_same_engines_behavior[False-df2-quantile-expr11]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Quantile"
     },
     "test_agg_invalid_same_engines_behavior[False-df2-std-expr12]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df2-sum-expr14]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df2-var-expr13]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df3-all-expr1]": {
       "outcome": "skipped",
@@ -1042,15 +1059,15 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df4-approx_n_unique-expr17]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ApproxNUnique"
     },
     "test_agg_invalid_same_engines_behavior[False-df4-arg_max-expr4]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMax"
     },
     "test_agg_invalid_same_engines_behavior[False-df4-arg_min-expr5]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMin"
     },
     "test_agg_invalid_same_engines_behavior[False-df4-bitwise_and-expr18]": {
       "outcome": "skipped",
@@ -1065,24 +1082,27 @@
       "reason": "raises"
     },
     "test_agg_invalid_same_engines_behavior[False-df4-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: an opaque column (of a type sverify does not read, such as binary or a map) can only be carried t",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df4-is_empty-expr2]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df4-is_empty_ignore_nulls-expr3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df4-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: an opaque column (of a type sverify does not read, such as binary or a map) can only be carried t",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df4-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: max of this type is not supported. Lean's model does not cover it yet: rewrite the step, or find ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df4-mean-expr8]": {
       "outcome": "skipped",
@@ -1093,8 +1113,9 @@
       "reason": "raises"
     },
     "test_agg_invalid_same_engines_behavior[False-df4-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: min of this type is not supported. Lean's model does not cover it yet: rewrite the step, or find ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df4-product-expr10]": {
       "outcome": "skipped",
@@ -1126,15 +1147,15 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df5-approx_n_unique-expr17]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ApproxNUnique"
     },
     "test_agg_invalid_same_engines_behavior[False-df5-arg_max-expr4]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMax"
     },
     "test_agg_invalid_same_engines_behavior[False-df5-arg_min-expr5]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMin"
     },
     "test_agg_invalid_same_engines_behavior[False-df5-bitwise_and-expr18]": {
       "outcome": "skipped",
@@ -1149,24 +1170,24 @@
       "reason": "raises"
     },
     "test_agg_invalid_same_engines_behavior[False-df5-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df5-is_empty-expr2]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df5-is_empty_ignore_nulls-expr3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df5-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df5-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df5-mean-expr8]": {
       "outcome": "skipped",
@@ -1177,8 +1198,8 @@
       "reason": "raises"
     },
     "test_agg_invalid_same_engines_behavior[False-df5-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df5-product-expr10]": {
       "outcome": "skipped",
@@ -1202,87 +1223,87 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df6-all-expr1]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function All"
     },
     "test_agg_invalid_same_engines_behavior[False-df6-any-expr0]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Any"
     },
     "test_agg_invalid_same_engines_behavior[False-df6-approx_n_unique-expr17]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ApproxNUnique"
     },
     "test_agg_invalid_same_engines_behavior[False-df6-arg_max-expr4]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMax"
     },
     "test_agg_invalid_same_engines_behavior[False-df6-arg_min-expr5]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMin"
     },
     "test_agg_invalid_same_engines_behavior[False-df6-bitwise_and-expr18]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Bitwise"
     },
     "test_agg_invalid_same_engines_behavior[False-df6-bitwise_or-expr19]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Bitwise"
     },
     "test_agg_invalid_same_engines_behavior[False-df6-bitwise_xor-expr20]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Bitwise"
     },
     "test_agg_invalid_same_engines_behavior[False-df6-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df6-is_empty-expr2]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df6-is_empty_ignore_nulls-expr3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df6-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df6-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df6-mean-expr8]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df6-median-expr9]": {
       "outcome": "skipped",
       "reason": "translator: Agg Median"
     },
     "test_agg_invalid_same_engines_behavior[False-df6-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df6-product-expr10]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Product"
     },
     "test_agg_invalid_same_engines_behavior[False-df6-quantile-expr11]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Quantile"
     },
     "test_agg_invalid_same_engines_behavior[False-df6-std-expr12]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df6-sum-expr14]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df6-var-expr13]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df7-all-expr1]": {
       "outcome": "skipped",
@@ -1370,23 +1391,23 @@
     },
     "test_agg_invalid_same_engines_behavior[False-df8-all-expr1]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function All"
     },
     "test_agg_invalid_same_engines_behavior[False-df8-any-expr0]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Any"
     },
     "test_agg_invalid_same_engines_behavior[False-df8-approx_n_unique-expr17]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ApproxNUnique"
     },
     "test_agg_invalid_same_engines_behavior[False-df8-arg_max-expr4]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMax"
     },
     "test_agg_invalid_same_engines_behavior[False-df8-arg_min-expr5]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMin"
     },
     "test_agg_invalid_same_engines_behavior[False-df8-bitwise_and-expr18]": {
       "outcome": "skipped",
@@ -1401,76 +1422,80 @@
       "reason": "raises"
     },
     "test_agg_invalid_same_engines_behavior[False-df8-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df8-is_empty-expr2]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df8-is_empty_ignore_nulls-expr3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df8-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df8-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df8-mean-expr8]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: avg of FLOAT (fp32) values is not modelled; cast them to DOUBLE first. Lean's model does not cove",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df8-median-expr9]": {
       "outcome": "skipped",
       "reason": "translator: Agg Median"
     },
     "test_agg_invalid_same_engines_behavior[False-df8-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df8-product-expr10]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Product"
     },
     "test_agg_invalid_same_engines_behavior[False-df8-quantile-expr11]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Quantile"
     },
     "test_agg_invalid_same_engines_behavior[False-df8-std-expr12]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: std_dev of FLOAT (fp32) values is not modelled; cast them to DOUBLE first. Lean's model does not ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df8-sum-expr14]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: sum of FLOAT (fp32) values is not modelled; cast them to DOUBLE first. Lean's model does not cove",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df8-var-expr13]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: variance of FLOAT (fp32) values is not modelled; cast them to DOUBLE first. Lean's model does not",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df9-all-expr1]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function All"
     },
     "test_agg_invalid_same_engines_behavior[False-df9-any-expr0]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Any"
     },
     "test_agg_invalid_same_engines_behavior[False-df9-approx_n_unique-expr17]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ApproxNUnique"
     },
     "test_agg_invalid_same_engines_behavior[False-df9-arg_max-expr4]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMax"
     },
     "test_agg_invalid_same_engines_behavior[False-df9-arg_min-expr5]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ArgMin"
     },
     "test_agg_invalid_same_engines_behavior[False-df9-bitwise_and-expr18]": {
       "outcome": "skipped",
@@ -1485,140 +1510,163 @@
       "reason": "raises"
     },
     "test_agg_invalid_same_engines_behavior[False-df9-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df9-is_empty-expr2]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df9-is_empty_ignore_nulls-expr3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function IsEmpty"
     },
     "test_agg_invalid_same_engines_behavior[False-df9-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df9-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df9-mean-expr8]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df9-median-expr9]": {
       "outcome": "skipped",
       "reason": "translator: Agg Median"
     },
     "test_agg_invalid_same_engines_behavior[False-df9-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df9-product-expr10]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Product"
     },
     "test_agg_invalid_same_engines_behavior[False-df9-quantile-expr11]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Quantile"
     },
     "test_agg_invalid_same_engines_behavior[False-df9-std-expr12]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "std(a)",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df9-sum-expr14]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[False-df9-var-expr13]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "var(a)",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df0-all-expr1]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int32, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df0-any-expr0]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int32, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df0-approx_n_unique-expr17]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int32, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df0-arg_max-expr4]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int32, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df0-arg_min-expr5]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int32, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df0-bitwise_and-expr18]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int32, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df0-bitwise_or-expr19]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int32, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df0-bitwise_xor-expr20]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int32, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df0-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int32, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df0-is_empty-expr2]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int32, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df0-is_empty_ignore_nulls-expr3]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int32, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df0-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int32, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df0-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int32, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df0-mean-expr8]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int32, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df0-median-expr9]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Median"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int32, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df0-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int32, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df0-product-expr10]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int32, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df0-quantile-expr11]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int32, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df0-std-expr12]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int32, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df0-sum-expr14]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int32, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df0-var-expr13]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int32, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df1-all-expr1]": {
       "outcome": "skipped",
@@ -1629,80 +1677,99 @@
       "reason": "fails, skips or is xfailed in Polars's own run"
     },
     "test_agg_invalid_same_engines_behavior[True-df1-approx_n_unique-expr17]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32}), the plan expects Struct({…: Int64}); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df1-arg_max-expr4]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32}), the plan expects Struct({…: Int64}); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df1-arg_min-expr5]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32}), the plan expects Struct({…: Int64}); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df1-bitwise_and-expr18]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32}), the plan expects Struct({…: Int64}); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df1-bitwise_or-expr19]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32}), the plan expects Struct({…: Int64}); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df1-bitwise_xor-expr20]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32}), the plan expects Struct({…: Int64}); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df1-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32}), the plan expects Struct({…: Int64}); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df1-is_empty-expr2]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32}), the plan expects Struct({…: Int64}); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df1-is_empty_ignore_nulls-expr3]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32}), the plan expects Struct({…: Int64}); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df1-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32}), the plan expects Struct({…: Int64}); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df1-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32}), the plan expects Struct({…: Int64}); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df1-mean-expr8]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32}), the plan expects Struct({…: Int64}); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df1-median-expr9]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Median"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32}), the plan expects Struct({…: Int64}); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df1-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32}), the plan expects Struct({…: Int64}); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df1-product-expr10]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32}), the plan expects Struct({…: Int64}); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df1-quantile-expr11]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32}), the plan expects Struct({…: Int64}); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df1-std-expr12]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32}), the plan expects Struct({…: Int64}); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df1-sum-expr14]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32}), the plan expects Struct({…: Int64}); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df1-var-expr13]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32}), the plan expects Struct({…: Int64}); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df10-all-expr1]": {
       "outcome": "skipped",
@@ -1873,592 +1940,634 @@
       "reason": "translator: inputs: ArrowInvalid"
     },
     "test_agg_invalid_same_engines_behavior[True-df12-all-expr1]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df12-any-expr0]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df12-approx_n_unique-expr17]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df12-arg_max-expr4]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df12-arg_min-expr5]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df12-bitwise_and-expr18]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df12-bitwise_or-expr19]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df12-bitwise_xor-expr20]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df12-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df12-is_empty-expr2]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df12-is_empty_ignore_nulls-expr3]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df12-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df12-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df12-mean-expr8]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df12-median-expr9]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Median"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df12-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df12-product-expr10]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df12-quantile-expr11]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df12-std-expr12]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df12-sum-expr14]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df12-var-expr13]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df13-all-expr1]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df13-any-expr0]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df13-approx_n_unique-expr17]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df13-arg_max-expr4]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df13-arg_min-expr5]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df13-bitwise_and-expr18]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df13-bitwise_or-expr19]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df13-bitwise_xor-expr20]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df13-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df13-is_empty-expr2]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df13-is_empty_ignore_nulls-expr3]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df13-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df13-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df13-mean-expr8]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df13-median-expr9]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Median"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df13-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df13-product-expr10]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df13-quantile-expr11]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df13-std-expr12]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df13-sum-expr14]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df13-var-expr13]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df14-all-expr1]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df14-any-expr0]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df14-approx_n_unique-expr17]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df14-arg_max-expr4]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df14-arg_min-expr5]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df14-bitwise_and-expr18]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df14-bitwise_or-expr19]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df14-bitwise_xor-expr20]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df14-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df14-is_empty-expr2]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df14-is_empty_ignore_nulls-expr3]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df14-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df14-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df14-mean-expr8]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df14-median-expr9]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Median"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df14-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df14-product-expr10]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df14-quantile-expr11]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df14-std-expr12]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df14-sum-expr14]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df14-var-expr13]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df15-all-expr1]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df15-any-expr0]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df15-approx_n_unique-expr17]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df15-arg_max-expr4]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df15-arg_min-expr5]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df15-bitwise_and-expr18]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df15-bitwise_or-expr19]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df15-bitwise_xor-expr20]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df15-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df15-is_empty-expr2]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df15-is_empty_ignore_nulls-expr3]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df15-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df15-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df15-mean-expr8]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df15-median-expr9]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Median"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df15-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df15-product-expr10]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df15-quantile-expr11]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df15-std-expr12]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df15-sum-expr14]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df15-var-expr13]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df16-all-expr1]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df16-any-expr0]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df16-approx_n_unique-expr17]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df16-arg_max-expr4]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df16-arg_min-expr5]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df16-bitwise_and-expr18]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df16-bitwise_or-expr19]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df16-bitwise_xor-expr20]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df16-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df16-is_empty-expr2]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df16-is_empty_ignore_nulls-expr3]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df16-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df16-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df16-mean-expr8]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df16-median-expr9]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Median"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df16-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df16-product-expr10]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df16-quantile-expr11]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df16-std-expr12]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df16-sum-expr14]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df16-var-expr13]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df17-all-expr1]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df17-any-expr0]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df17-approx_n_unique-expr17]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df17-arg_max-expr4]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df17-arg_min-expr5]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df17-bitwise_and-expr18]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df17-bitwise_or-expr19]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df17-bitwise_xor-expr20]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df17-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df17-is_empty-expr2]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df17-is_empty_ignore_nulls-expr3]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df17-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df17-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df17-mean-expr8]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df17-median-expr9]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Median"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df17-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df17-product-expr10]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df17-quantile-expr11]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df17-std-expr12]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df17-sum-expr14]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df17-var-expr13]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df2-all-expr1]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df2-any-expr0]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df2-approx_n_unique-expr17]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df2-arg_max-expr4]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df2-arg_min-expr5]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df2-bitwise_and-expr18]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df2-bitwise_or-expr19]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df2-bitwise_xor-expr20]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df2-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df2-is_empty-expr2]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df2-is_empty_ignore_nulls-expr3]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df2-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df2-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df2-mean-expr8]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df2-median-expr9]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Median"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df2-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df2-product-expr10]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df2-quantile-expr11]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df2-std-expr12]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df2-sum-expr14]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df2-var-expr13]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df3-all-expr1]": {
       "outcome": "skipped",
@@ -2545,256 +2654,277 @@
       "reason": "translator: inputs: a categorical column"
     },
     "test_agg_invalid_same_engines_behavior[True-df4-all-expr1]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: an opaque column (of a type sverify does not read, such as binary or a map) can only be carried t",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df4-any-expr0]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: an opaque column (of a type sverify does not read, such as binary or a map) can only be carried t",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df4-approx_n_unique-expr17]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: an opaque column (of a type sverify does not read, such as binary or a map) can only be carried t",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df4-arg_max-expr4]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: an opaque column (of a type sverify does not read, such as binary or a map) can only be carried t",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df4-arg_min-expr5]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: an opaque column (of a type sverify does not read, such as binary or a map) can only be carried t",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df4-bitwise_and-expr18]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: an opaque column (of a type sverify does not read, such as binary or a map) can only be carried t",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df4-bitwise_or-expr19]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: an opaque column (of a type sverify does not read, such as binary or a map) can only be carried t",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df4-bitwise_xor-expr20]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: an opaque column (of a type sverify does not read, such as binary or a map) can only be carried t",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df4-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: an opaque column (of a type sverify does not read, such as binary or a map) can only be carried t",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df4-is_empty-expr2]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: an opaque column (of a type sverify does not read, such as binary or a map) can only be carried t",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df4-is_empty_ignore_nulls-expr3]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: an opaque column (of a type sverify does not read, such as binary or a map) can only be carried t",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df4-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: an opaque column (of a type sverify does not read, such as binary or a map) can only be carried t",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df4-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: an opaque column (of a type sverify does not read, such as binary or a map) can only be carried t",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df4-mean-expr8]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: an opaque column (of a type sverify does not read, such as binary or a map) can only be carried t",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df4-median-expr9]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Median"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: an opaque column (of a type sverify does not read, such as binary or a map) can only be carried t",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df4-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: an opaque column (of a type sverify does not read, such as binary or a map) can only be carried t",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df4-product-expr10]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: an opaque column (of a type sverify does not read, such as binary or a map) can only be carried t",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df4-quantile-expr11]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: an opaque column (of a type sverify does not read, such as binary or a map) can only be carried t",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df4-std-expr12]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: an opaque column (of a type sverify does not read, such as binary or a map) can only be carried t",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df4-sum-expr14]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: an opaque column (of a type sverify does not read, such as binary or a map) can only be carried t",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df4-var-expr13]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: an opaque column (of a type sverify does not read, such as binary or a map) can only be carried t",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df5-all-expr1]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df5-any-expr0]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df5-approx_n_unique-expr17]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df5-arg_max-expr4]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df5-arg_min-expr5]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df5-bitwise_and-expr18]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df5-bitwise_or-expr19]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df5-bitwise_xor-expr20]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df5-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df5-is_empty-expr2]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df5-is_empty_ignore_nulls-expr3]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df5-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df5-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df5-mean-expr8]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df5-median-expr9]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Median"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df5-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df5-product-expr10]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df5-quantile-expr11]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df5-std-expr12]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df5-sum-expr14]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df5-var-expr13]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df6-all-expr1]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df6-any-expr0]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df6-approx_n_unique-expr17]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df6-arg_max-expr4]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df6-arg_min-expr5]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df6-bitwise_and-expr18]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df6-bitwise_or-expr19]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df6-bitwise_xor-expr20]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df6-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df6-is_empty-expr2]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df6-is_empty_ignore_nulls-expr3]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df6-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df6-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df6-mean-expr8]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df6-median-expr9]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Median"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df6-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df6-product-expr10]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df6-quantile-expr11]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df6-std-expr12]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df6-sum-expr14]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df6-var-expr13]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df7-all-expr1]": {
       "outcome": "skipped",
@@ -2881,176 +3011,176 @@
       "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_agg_invalid_same_engines_behavior[True-df8-all-expr1]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df8-any-expr0]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df8-approx_n_unique-expr17]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df8-arg_max-expr4]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df8-arg_min-expr5]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df8-bitwise_and-expr18]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df8-bitwise_or-expr19]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df8-bitwise_xor-expr20]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df8-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df8-is_empty-expr2]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df8-is_empty_ignore_nulls-expr3]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df8-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df8-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df8-mean-expr8]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df8-median-expr9]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Median"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df8-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df8-product-expr10]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df8-quantile-expr11]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df8-std-expr12]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df8-sum-expr14]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df8-var-expr13]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df9-all-expr1]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df9-any-expr0]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df9-approx_n_unique-expr17]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df9-arg_max-expr4]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df9-arg_min-expr5]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df9-bitwise_and-expr18]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df9-bitwise_or-expr19]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df9-bitwise_xor-expr20]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df9-first-expr15]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df9-is_empty-expr2]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df9-is_empty_ignore_nulls-expr3]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df9-last-expr16]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df9-max-expr7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df9-mean-expr8]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df9-median-expr9]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Median"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df9-min-expr6]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df9-product-expr10]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df9-quantile-expr11]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df9-std-expr12]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df9-sum-expr14]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_invalid_same_engines_behavior[True-df9-var-expr13]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_agg_scalar_empty_groups_20115": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_agg_with_filter_then_cast_23682[False-False]": {
       "outcome": "skipped",
@@ -3118,51 +3248,51 @@
     },
     "test_approx_quantile_dtypes[values0-Int64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function ApproxQuantile"
     },
     "test_approx_quantile_dtypes[values1-Int32]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function ApproxQuantile"
     },
     "test_approx_quantile_dtypes[values10-Boolean]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function ApproxQuantile"
     },
     "test_approx_quantile_dtypes[values11-dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function ApproxQuantile"
     },
     "test_approx_quantile_dtypes[values2-UInt64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function ApproxQuantile"
     },
     "test_approx_quantile_dtypes[values3-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function ApproxQuantile"
     },
     "test_approx_quantile_dtypes[values4-Float32]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function ApproxQuantile"
     },
     "test_approx_quantile_dtypes[values5-Date]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function ApproxQuantile"
     },
     "test_approx_quantile_dtypes[values6-Datetime]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function ApproxQuantile"
     },
     "test_approx_quantile_dtypes[values7-Duration]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function ApproxQuantile"
     },
     "test_approx_quantile_dtypes[values8-String]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function ApproxQuantile"
     },
     "test_approx_quantile_dtypes[values9-Binary]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function ApproxQuantile"
     },
     "test_approx_quantile_dyn_literal_input": {
       "outcome": "skipped",
@@ -3298,21 +3428,21 @@
     },
     "test_approx_quantile_null_in_fraction_list_grouped": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_approx_quantile_orders_like_sort[s0]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Categorical), the plan expects List(String); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Categorical), the plan expects List(String); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_approx_quantile_orders_like_sort[s1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Enum(categories=[…, …, …])), the plan expects List(String); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Enum(categories=[…, …, …])), the plan expects List(String); run it with engine=… (see the open coverage issue",
       "collects": 7
     },
     "test_approx_quantile_orders_like_sort[s2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Null), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Null), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 6
     },
     "test_approx_quantile_orders_like_sort[s3]": {
@@ -3321,12 +3451,12 @@
     },
     "test_approx_quantile_orders_like_sort[s4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(List(Categorical)), the plan expects List(List(String)); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(List(Categorical)), the plan expects List(List(String)); run it with engine=… (see the open coverage issues, ",
       "collects": 7
     },
     "test_approx_quantile_orders_like_sort[s5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Array(Int64, shape=(N,))), the plan expects List(List(Int64)); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Array(Int64, shape=(N,))), the plan expects List(List(Int64)); run it with engine=… (see the open coverage is",
       "collects": 7
     },
     "test_approx_quantile_orders_like_sort[s6]": {
@@ -3415,7 +3545,7 @@
     },
     "test_binary_op_agg_context_no_simplify_expr_12423": {
       "outcome": "refused",
-      "construct": "run: multiply of Int8 and Int8; run it with engine=… (see #2540, ",
+      "construct": "run: multiply of Int8 and Int8; run it with engine=… (see the open coverage issues, ",
       "collects": 2
     },
     "test_boolean_aggs": {
@@ -3450,12 +3580,12 @@
       "collects": 2
     },
     "test_first_last_nested[Date-first_value3-last_value3-False-False]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_first_last_nested[Date-first_value3-last_value3-False-True]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_first_last_nested[Date-first_value3-last_value3-True-False]": {
       "outcome": "skipped",
@@ -3466,12 +3596,12 @@
       "reason": "translator: Agg FirstNonNull"
     },
     "test_first_last_nested[Float32-1.0-2.0-False-False]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_first_last_nested[Float32-1.0-2.0-False-True]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_first_last_nested[Float32-1.0-2.0-True-False]": {
       "outcome": "skipped",
@@ -3482,12 +3612,13 @@
       "reason": "translator: Agg FirstNonNull"
     },
     "test_first_last_nested[dtype0-first_value0-last_value0-False-False]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Enum(categories=[…, …]), …: Float32}), the plan expects Struct({…: String, …: Float64}); run it with en",
+      "collects": 2
     },
     "test_first_last_nested[dtype0-first_value0-last_value0-False-True]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_first_last_nested[dtype0-first_value0-last_value0-True-False]": {
       "outcome": "skipped",
@@ -3498,12 +3629,13 @@
       "reason": "translator: Agg FirstNonNull"
     },
     "test_first_last_nested[dtype1-first_value1-last_value1-False-False]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 2
     },
     "test_first_last_nested[dtype1-first_value1-last_value1-False-True]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_first_last_nested[dtype1-first_value1-last_value1-True-False]": {
       "outcome": "skipped",
@@ -3514,12 +3646,13 @@
       "reason": "translator: Agg FirstNonNull"
     },
     "test_first_last_nested[dtype2-first_value2-last_value2-False-False]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Array(Int16, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
+      "collects": 2
     },
     "test_first_last_nested[dtype2-first_value2-last_value2-False-True]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_first_last_nested[dtype2-first_value2-last_value2-True-False]": {
       "outcome": "skipped",
@@ -3694,47 +3827,47 @@
     },
     "test_horizontal_mean_single_column[Boolean-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function MeanHorizontal"
     },
     "test_horizontal_mean_single_column[Float32-Float32]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function MeanHorizontal"
     },
     "test_horizontal_mean_single_column[Float64-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function MeanHorizontal"
     },
     "test_horizontal_mean_single_column[Int16-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function MeanHorizontal"
     },
     "test_horizontal_mean_single_column[Int32-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function MeanHorizontal"
     },
     "test_horizontal_mean_single_column[Int64-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function MeanHorizontal"
     },
     "test_horizontal_mean_single_column[Int8-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function MeanHorizontal"
     },
     "test_horizontal_mean_single_column[UInt16-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function MeanHorizontal"
     },
     "test_horizontal_mean_single_column[UInt32-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function MeanHorizontal"
     },
     "test_horizontal_mean_single_column[UInt64-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function MeanHorizontal"
     },
     "test_horizontal_mean_single_column[UInt8-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function MeanHorizontal"
     },
     "test_horizontal_sum_bool_dtype": {
       "outcome": "skipped",
@@ -3750,7 +3883,7 @@
     },
     "test_implode_and_agg": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_int16_max_12904[Int16]": {
       "outcome": "skipped",
@@ -4210,7 +4343,7 @@
     },
     "test_multi_arg_structify_15834": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32, …: Float64}), the plan expects Struct({…: Int64, …: Float64}); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Int32, …: Float64}), the plan expects Struct({…: Int64, …: Float64}); run it with engine=… (see the ope",
       "collects": 2
     },
     "test_multi_quantile_group_by_unsupported_26956": {
@@ -4317,7 +4450,7 @@
     },
     "test_quantile_date": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Quantile"
     },
     "test_quantile_date_without_values[s0]": {
       "outcome": "skipped",
@@ -4329,51 +4462,51 @@
     },
     "test_quantile_datetime[Asia/Tokyo-ms]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Quantile"
     },
     "test_quantile_datetime[Asia/Tokyo-ns]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Quantile"
     },
     "test_quantile_datetime[Asia/Tokyo-us]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Quantile"
     },
     "test_quantile_datetime[None-ms]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Quantile"
     },
     "test_quantile_datetime[None-ns]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Quantile"
     },
     "test_quantile_datetime[None-us]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Quantile"
     },
     "test_quantile_datetime[UTC-ms]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Quantile"
     },
     "test_quantile_datetime[UTC-ns]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Quantile"
     },
     "test_quantile_datetime[UTC-us]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Quantile"
     },
     "test_quantile_duration[ms]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Quantile"
     },
     "test_quantile_duration[ns]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Quantile"
     },
     "test_quantile_duration[us]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Quantile"
     },
     "test_quantile_empty_quantile[Float64]": {
       "outcome": "skipped",
@@ -4393,7 +4526,7 @@
     },
     "test_quantile_expr_input": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_quantile_ignores_nulls[0.24999999999999997-equiprobable]": {
       "outcome": "skipped",
@@ -4469,7 +4602,7 @@
     },
     "test_quantile_literal_values_per_group_quantile": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function Quantile"
     },
     "test_quantile_non_numeric_fraction[True-approx_quantile]": {
       "outcome": "skipped",
@@ -4569,27 +4702,27 @@
     },
     "test_quantile_null_fraction_grouped[approx_quantile-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_quantile_null_fraction_grouped[approx_quantile-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_quantile_null_fraction_grouped[quantile-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_quantile_null_fraction_grouped[quantile-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_quantile_null_literal_empty[approx_quantile]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function ApproxQuantile"
     },
     "test_quantile_null_literal_empty[quantile]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Quantile"
     },
     "test_quantile_out_of_range_grouped[-0.1-False]": {
       "outcome": "skipped",
@@ -4717,7 +4850,7 @@
     },
     "test_quantile_time": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Unsupported: column a: times in nanoseconds (time64[ns]) are not supported; cast them to microseconds (time64[us])"
     },
     "test_quantile_varying_per_group_20951[idx-equiprobable]": {
       "outcome": "refused",
@@ -4994,8 +5127,9 @@
       "collects": 1
     },
     "test_struct_enum_agg_streaming_24936": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "refused",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Enum(categories=[…])}), the plan expects Struct({…: String}); run it with engine=… (see the open covera",
+      "collects": 1
     },
     "test_sum_empty_and_null_set": {
       "outcome": "refused",
