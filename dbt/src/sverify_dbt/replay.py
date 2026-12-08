@@ -29,6 +29,9 @@ waiting on a closed issue (asked of `gh`, skipped without it), which CI
 turns into a warning. Either exits 2 on an `unsound` entry, read from the
 fresh run, never from a ledger, so re-recording cannot hide it: CI fails on
 it, since a wrong proof is a correctness bug.
+
+`--jobs N` builds and checks N projects at once, each in a process of its
+own, the suites' projects and the packages' alike; CI runs four.
 """
 
 from __future__ import annotations
@@ -36,6 +39,7 @@ from __future__ import annotations
 import argparse
 import collections
 import json
+import multiprocessing
 import os
 import re
 import shutil
@@ -43,6 +47,7 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Callable
+from concurrent.futures import Executor, Future, ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -229,17 +234,35 @@ def dbt_error(output: str, project: Path) -> str:
     return normalize(first, limit=240)
 
 
-def run(source: Source) -> dict[str, Any]:
+def run(source: Source, pool: Executor | None = None) -> dict[str, Any]:
     """Build the source's project with dbt, check it with sverify-dbt, and
-    the record of each test."""
+    the record of each test. `pool` runs the projects (the suites have
+    dozens), side by side when it has several workers."""
+    pool = pool or _Serial()
     if source.kind in ("suite", "repo-suite"):
-        return _run_suite(source)
+        return _run_suite(source, pool)
+    return pool.submit(_run_package, source).result()
+
+
+def _run_package(source: Source) -> dict[str, Any]:
     with tempfile.TemporaryDirectory() as tmp:
         project = extract(source, Path(tmp) / source.name)
         _dbt(project, "deps")
         packages = _packages(project / "package-lock.yml")
         results = _replay(project)
     return {"packages": packages, "results": results}
+
+
+class _Serial(Executor):
+    """Runs each task as it is submitted, in this process."""
+
+    def submit(self, fn: Callable[..., Any], /, *args: Any, **kwargs: Any) -> Future[Any]:
+        done: Future[Any] = Future()
+        try:
+            done.set_result(fn(*args, **kwargs))
+        except BaseException as e:  # noqa: BLE001 - handed to the caller through the future
+            done.set_exception(e)
+        return done
 
 
 def _replay(project: Path, source: Source | None = None, quiet: bool = False) -> dict[str, Any]:
@@ -261,14 +284,13 @@ def _replay(project: Path, source: Source | None = None, quiet: bool = False) ->
     return _records(proj, result, statuses)
 
 
-def _run_suite(source: Source) -> dict[str, Any]:
+def _run_suite(source: Source, pool: Executor) -> dict[str, Any]:
     """Every distinct project of an installed pytest suite, built and checked
-    one after the other; the classes it cannot read are listed beside."""
+    on `pool`; the classes it cannot read are listed beside."""
     import importlib
     import importlib.metadata
 
     from sverify_dbt import replay_suites
-    from sverify_dbt.manifest import ProjectError
 
     if source.kind == "suite":
         installed = importlib.metadata.version(source.name)
@@ -288,27 +310,36 @@ def _run_suite(source: Source) -> dict[str, Any]:
         unextracted |= missed
     results: dict[str, Any] = {}
     with tempfile.TemporaryDirectory() as tmp:
+        futures = []
         for case in cases:
             if not case.has_tests:
                 continue  # nothing to check: no build, no `docs generate`
             project = Path(tmp) / re.sub(r"\W", "_", case.name)
             replay_suites.write(case, project)
-            label = case.name.removeprefix(package + ".")
-            try:
-                records = _replay(project, source, quiet=True)
-            except DbtRefused as e:
-                unextracted[case.name] = str(e)
-                continue
-            except (ProjectError, ValueError) as e:
-                unextracted[case.name] = f"not replayed: {_unpathed(e, tmp)}"
-                continue
-            except Exception as e:  # noqa: BLE001 - one project's crash must not end the replay
-                # A sverify-dbt bug: listed, to be fixed.
-                unextracted[case.name] = f"crashed: {type(e).__name__}: {_unpathed(e, tmp)}"
-                continue
+            futures.append((case.name, pool.submit(_case, project, source, tmp)))
+        for name, future in futures:
+            records, why = future.result()
+            if why is not None:
+                unextracted[name] = why
+            label = name.removeprefix(package + ".")
             for key, rec in records.items():
                 results[f"{label}::{key}"] = rec
     return {"packages": [], "results": results, "unextracted": dict(sorted(unextracted.items()))}
+
+
+def _case(project: Path, source: Source, tmp: str) -> tuple[dict[str, Any], str | None]:
+    """A suite project's records, or why it has none."""
+    from sverify_dbt.manifest import ProjectError
+
+    try:
+        return _replay(project, source, quiet=True), None
+    except DbtRefused as e:
+        return {}, str(e)
+    except (ProjectError, ValueError) as e:
+        return {}, f"not replayed: {_unpathed(e, tmp)}"
+    except Exception as e:  # noqa: BLE001 - one project's crash must not end the replay
+        # A sverify-dbt bug: listed, to be fixed.
+        return {}, f"crashed: {type(e).__name__}: {_unpathed(e, tmp)}"
 
 
 def _unpathed(error: Exception, tmp: str) -> str:
@@ -505,12 +536,25 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("sources", nargs="*", default=list(SOURCES))
     ap.add_argument("--write", action="store_true", help="rewrite the ledgers")
     ap.add_argument("--check", action="store_true", help="compare with the ledgers")
+    ap.add_argument(
+        "-j", "--jobs", type=int, default=1, help="projects built and checked side by side"
+    )
     args = ap.parse_args(argv)
+    if args.jobs > 1:
+        # Each source in a thread that waits on the pool, so the suites'
+        # projects and the packages share the workers.
+        with (
+            ProcessPoolExecutor(args.jobs, mp_context=multiprocessing.get_context("spawn")) as pool,
+            ThreadPoolExecutor(max(1, len(args.sources))) as threads,
+        ):
+            runs = list(threads.map(lambda name: run(SOURCES[name], pool), args.sources))
+    else:
+        runs = [run(SOURCES[name]) for name in args.sources]
     found = []
     unsound = []
-    for name in args.sources:
+    for name, ran in zip(args.sources, runs, strict=True):
         source = SOURCES[name]
-        fresh = ledger(source, run(source))
+        fresh = ledger(source, ran)
         print(f"{name} {source.tag}: {json.dumps(fresh['summary'])}, unsound {fresh['unsound']}")
         path = LEDGERS / f"{name}.json"
         stored = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}

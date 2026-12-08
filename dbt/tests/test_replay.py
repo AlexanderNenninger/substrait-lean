@@ -194,3 +194,46 @@ def test_dbt_runs_under_the_source_s_environment_and_vars(monkeypatch, tmp_path)
     }
     replay._dbt(tmp_path, "deps")
     assert "--vars" not in seen["cmd"] and seen["env"] is None
+
+
+def test_projects_side_by_side_give_the_serial_run_s_records_in_its_order(
+    monkeypatch, tmp_path
+) -> None:
+    """`--jobs`: a suite's projects finish out of order on a pool, and its
+    records, their order and the projects it could not read are the serial
+    run's."""
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    from sverify_dbt import replay_suites
+
+    source = replay.SOURCES["dbt-core"]
+    cases = [
+        replay_suites.Case(f"tests.functional.m.Test{i}", {"tests/t.sql": "select 1"}, {})
+        for i in range(8)
+    ]
+
+    def projects(root: Path, pkg: str) -> tuple[list, dict]:
+        # Every folder of the suite gives the same classes, under its own package.
+        return [
+            replay_suites.Case(c.name.replace(".m.", f".{root.name}."), c.files, {}) for c in cases
+        ], {}
+
+    def fake_replay(project: Path, src, quiet: bool = False) -> dict:
+        i = int(project.name[-1])
+        time.sleep(0.01 * (8 - i))  # the later projects finish first
+        if i == 3:
+            raise replay.DbtRefused("dbt refuses the project: no manifest written")
+        return {f"t{i}": {"test": f"unique(id{i})", "outcome": "proved", "dbt": "pass"}}
+
+    monkeypatch.setattr(replay, "_clone", lambda s: tmp_path)
+    monkeypatch.setattr(replay_suites, "projects", projects)
+    monkeypatch.setattr(replay_suites, "write", lambda case, project: project.mkdir(parents=True))
+    monkeypatch.setattr(replay, "_replay", fake_replay)
+    serial = replay.run(source)
+    with ThreadPoolExecutor(4) as pool:
+        side_by_side = replay.run(source, pool)
+    assert side_by_side == serial
+    assert list(side_by_side["results"]) == list(serial["results"])
+    assert len(serial["results"]) == 7 * len(source.folders)
+    assert len(serial["unextracted"]) == len(source.folders)
