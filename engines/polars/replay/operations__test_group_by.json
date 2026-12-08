@@ -4,12 +4,12 @@
   "license": "MIT",
   "module": "operations__test_group_by",
   "summary": {
-    "agree": 105,
+    "agree": 117,
     "disagree": 0,
     "unattributed": 2,
-    "refused": 29,
-    "unproved": 12,
-    "skipped": 542
+    "refused": 35,
+    "unproved": 13,
+    "skipped": 523
   },
   "results": {
     "test_absence_of_null_prop_8224": {
@@ -42,11 +42,11 @@
     },
     "test_double_aggregations[False]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_double_aggregations[True]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_enum_perfect_group_by_21360": {
       "outcome": "skipped",
@@ -273,8 +273,9 @@
       "collects": 5
     },
     "test_group_by_22328": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: avg of FLOAT (fp32) values is not modelled; cast them to DOUBLE first. Lean's model does not cove",
+      "collects": 3
     },
     "test_group_by_agg_19173": {
       "outcome": "skipped",
@@ -339,7 +340,7 @@
     },
     "test_group_by_apply_first_input_is_literal": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Int32), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 2
     },
     "test_group_by_arg_max_arg_min_binary_27171": {
@@ -376,21 +377,21 @@
     },
     "test_group_by_args": {
       "outcome": "skipped",
-      "reason": "translator: SignatureValidationError: Aggregate(<ibis.expr.operations.relations.DatabaseTable object at 0x7b8b003672f0>, {…: <ibis.expr.operations.relations.Fie"
+      "reason": "translator: SignatureValidationError: Aggregate(<ibis.expr.operations.relations.DatabaseTable object at 0x7989401e60f0>, {…: <ibis.expr.operations.relations.Fie"
     },
     "test_group_by_arrays_22574[False]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 2
     },
     "test_group_by_arrays_22574[True]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 2
     },
     "test_group_by_binary_agg_with_literal": {
       "outcome": "refused",
-      "construct": "run: add of Int8 and Int8; run it with engine=… (see #2540, ",
+      "construct": "run: add of Int8 and Int8; run it with engine=… (see the open coverage issues, ",
       "collects": 5
     },
     "test_group_by_bool_agg_any_all_single_chunk_28684[0.0-False-all]": {
@@ -691,16 +692,16 @@
       "reason": "translator: Explode"
     },
     "test_group_by_f16_agg_28353[first-args0]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 3
     },
     "test_group_by_f16_agg_28353[kurtosis-args9]": {
       "outcome": "skipped",
       "reason": "translator: Cast to {…: …}"
     },
     "test_group_by_f16_agg_28353[last-args1]": {
-      "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "outcome": "agree",
+      "collects": 3
     },
     "test_group_by_f16_agg_28353[max-args3]": {
       "outcome": "agree",
@@ -750,243 +751,243 @@
     },
     "test_group_by_filter_parametric[first-rhs0-lhs0]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs0-lhs1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs0-lhs2]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs0-lhs3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs0-lhs4]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs1-lhs0]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs1-lhs1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs1-lhs2]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs1-lhs3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs1-lhs4]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs10-lhs0]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs10-lhs1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs10-lhs2]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs10-lhs3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs10-lhs4]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs11-lhs0]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs11-lhs1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs11-lhs2]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs11-lhs3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs11-lhs4]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs2-lhs0]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs2-lhs1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs2-lhs2]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs2-lhs3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs2-lhs4]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs3-lhs0]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs3-lhs1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs3-lhs2]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs3-lhs3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs3-lhs4]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs4-lhs0]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs4-lhs1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs4-lhs2]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs4-lhs3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs4-lhs4]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs5-lhs0]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs5-lhs1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs5-lhs2]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs5-lhs3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs5-lhs4]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs6-lhs0]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs6-lhs1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs6-lhs2]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs6-lhs3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs6-lhs4]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs7-lhs0]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs7-lhs1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs7-lhs2]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs7-lhs3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs7-lhs4]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs8-lhs0]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs8-lhs1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs8-lhs2]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs8-lhs3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs8-lhs4]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs9-lhs0]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs9-lhs1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs9-lhs2]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs9-lhs3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[first-rhs9-lhs4]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_filter_parametric[implode-rhs0-lhs0]": {
       "outcome": "skipped",
@@ -1482,7 +1483,7 @@
     },
     "test_group_by_first_last[Boolean-10-False]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_first_last[Boolean-10-True]": {
       "outcome": "skipped",
@@ -1530,7 +1531,7 @@
     },
     "test_group_by_first_last[Int32-10-False]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_first_last[Int32-10-True]": {
       "outcome": "skipped",
@@ -1554,7 +1555,7 @@
     },
     "test_group_by_first_last[String-10-False]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_first_last[String-10-True]": {
       "outcome": "skipped",
@@ -1681,8 +1682,8 @@
       "collects": 8
     },
     "test_group_by_first_nondet_24278": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 8
     },
     "test_group_by_forward_backward_fill[<lambda>-False0]": {
       "outcome": "agree",
@@ -1734,11 +1735,11 @@
     },
     "test_group_by_head_tail_24215[False]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Selector ByDType"
     },
     "test_group_by_head_tail_24215[True]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Selector ByDType"
     },
     "test_group_by_implode_22870": {
       "outcome": "skipped",
@@ -1760,11 +1761,11 @@
     },
     "test_group_by_length_preserving_on_scalar": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function Reverse"
     },
     "test_group_by_list_column": {
       "outcome": "refused",
-      "construct": "run: sort keys with lists are not supported on Polars (#3004); run it with engine=… (see #2540, ",
+      "construct": "run: sort keys with lists are not supported on Polars (#3004); run it with engine=… (see the open coverage issues, ",
       "collects": 2
     },
     "test_group_by_list_scalar_11749": {
@@ -1959,140 +1960,145 @@
       "collects": 2
     },
     "test_group_by_mean_by_dtype[input0-expected0-UInt8-Float64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_group_by_mean_by_dtype[input1-expected1-Int8-Float64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_group_by_mean_by_dtype[input10-expected10-Date-output_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: AttributeError: … object has no attribute …"
     },
     "test_group_by_mean_by_dtype[input11-expected11-input_dtype11-output_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: AttributeError: … object has no attribute …"
     },
     "test_group_by_mean_by_dtype[input12-expected12-input_dtype12-output_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: AttributeError: … object has no attribute …"
     },
     "test_group_by_mean_by_dtype[input13-expected13-input_dtype13-output_dtype13]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: AttributeError: … object has no attribute …"
     },
     "test_group_by_mean_by_dtype[input14-expected14-input_dtype14-output_dtype14]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: AttributeError: … object has no attribute …"
     },
     "test_group_by_mean_by_dtype[input15-expected15-input_dtype15-output_dtype15]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: AttributeError: … object has no attribute …"
     },
     "test_group_by_mean_by_dtype[input16-expected16-input_dtype16-output_dtype16]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: AttributeError: … object has no attribute …"
     },
     "test_group_by_mean_by_dtype[input2-expected2-UInt16-Float64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_group_by_mean_by_dtype[input3-expected3-Int16-Float64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_group_by_mean_by_dtype[input4-expected4-UInt32-Float64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_group_by_mean_by_dtype[input5-expected5-Int32-Float64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_group_by_mean_by_dtype[input6-expected6-UInt64-Float64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_group_by_mean_by_dtype[input7-expected7-Float32-Float32]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: avg of FLOAT (fp32) values is not modelled; cast them to DOUBLE first. Lean's model does not cove",
+      "collects": 1
     },
     "test_group_by_mean_by_dtype[input8-expected8-Float64-Float64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_group_by_mean_by_dtype[input9-expected9-Boolean-Float64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_group_by_median_by_dtype[input0-expected0-UInt8-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Agg Median"
     },
     "test_group_by_median_by_dtype[input1-expected1-Int8-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Agg Median"
     },
     "test_group_by_median_by_dtype[input10-expected10-Date-output_dtype10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Agg Median"
     },
     "test_group_by_median_by_dtype[input11-expected11-input_dtype11-output_dtype11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Agg Median"
     },
     "test_group_by_median_by_dtype[input12-expected12-input_dtype12-output_dtype12]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Agg Median"
     },
     "test_group_by_median_by_dtype[input13-expected13-input_dtype13-output_dtype13]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Agg Median"
     },
     "test_group_by_median_by_dtype[input14-expected14-input_dtype14-output_dtype14]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Agg Median"
     },
     "test_group_by_median_by_dtype[input15-expected15-input_dtype15-output_dtype15]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Agg Median"
     },
     "test_group_by_median_by_dtype[input16-expected16-input_dtype16-output_dtype16]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Agg Median"
     },
     "test_group_by_median_by_dtype[input2-expected2-UInt16-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Agg Median"
     },
     "test_group_by_median_by_dtype[input3-expected3-Int16-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Agg Median"
     },
     "test_group_by_median_by_dtype[input4-expected4-UInt32-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Agg Median"
     },
     "test_group_by_median_by_dtype[input5-expected5-Int32-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Agg Median"
     },
     "test_group_by_median_by_dtype[input6-expected6-UInt64-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Agg Median"
     },
     "test_group_by_median_by_dtype[input7-expected7-Float32-Float32]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Agg Median"
     },
     "test_group_by_median_by_dtype[input8-expected8-Float64-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Agg Median"
     },
     "test_group_by_median_by_dtype[input9-expected9-Boolean-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Agg Median"
     },
     "test_group_by_multiple_column_reference": {
       "outcome": "agree",
@@ -2151,7 +2157,7 @@
     },
     "test_group_by_per_group_scalar_set_like_inputs": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_group_by_per_group_scalar_small_and_large_groups[False-3-in-memory]": {
       "outcome": "skipped",
@@ -2215,51 +2221,51 @@
     },
     "test_group_by_quantile_date": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Quantile"
     },
     "test_group_by_quantile_datetime[Asia/Tokyo-ms]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Quantile"
     },
     "test_group_by_quantile_datetime[Asia/Tokyo-ns]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Quantile"
     },
     "test_group_by_quantile_datetime[Asia/Tokyo-us]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Quantile"
     },
     "test_group_by_quantile_datetime[None-ms]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Quantile"
     },
     "test_group_by_quantile_datetime[None-ns]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Quantile"
     },
     "test_group_by_quantile_datetime[None-us]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Quantile"
     },
     "test_group_by_quantile_duration[ms]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Quantile"
     },
     "test_group_by_quantile_duration[ns]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Quantile"
     },
     "test_group_by_quantile_duration[us]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Quantile"
     },
     "test_group_by_quantile_time": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Unsupported: column value: times in nanoseconds (time64[ns]) are not supported; cast them to microseconds (time64[us])"
     },
     "test_group_by_reduce_value_per_group": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_repeat_literal_on_empty[in-memory]": {
       "outcome": "skipped",
@@ -2299,43 +2305,44 @@
     },
     "test_group_by_shorthand_quantile": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Quantile"
     },
     "test_group_by_shorthands[all-expected0]": {
       "outcome": "skipped",
-      "reason": "translator: SignatureValidationError: Aggregate(<ibis.expr.operations.relations.DatabaseTable object at 0x7b8b35536ab0>, {…: <ibis.expr.operations.relations.Fie"
+      "reason": "translator: SignatureValidationError: Aggregate(<ibis.expr.operations.relations.DatabaseTable object at 0x7989401e5eb0>, {…: <ibis.expr.operations.relations.Fie"
     },
     "test_group_by_shorthands[first-expected2]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_group_by_shorthands[last-expected3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "reason": "translator: Agg Last of an input that may hold NULL"
     },
     "test_group_by_shorthands[len-expected1]": {
       "outcome": "agree",
       "collects": 2
     },
     "test_group_by_shorthands[max-expected4]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_group_by_shorthands[mean-expected5]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_group_by_shorthands[median-expected6]": {
       "outcome": "skipped",
       "reason": "translator: Agg Median"
     },
     "test_group_by_shorthands[min-expected7]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_group_by_shorthands[n_unique-expected8]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "overflow",
+      "collects": 2
     },
     "test_group_by_signed_transmutes": {
       "outcome": "agree",
@@ -2387,7 +2394,7 @@
     },
     "test_group_by_when_then_with_binary_and_agg_in_pred_6202": {
       "outcome": "skipped",
-      "reason": "translator: SignatureValidationError: Aggregate(<ibis.expr.operations.relations.DatabaseTable object at 0x7b8b3417a930>, {…: <ibis.expr.operations.relations.Fie"
+      "reason": "translator: SignatureValidationError: Aggregate(<ibis.expr.operations.relations.DatabaseTable object at 0x7989401e78f0>, {…: <ibis.expr.operations.relations.Fie"
     },
     "test_group_by_when_then_with_mutated_idxs": {
       "outcome": "skipped",
@@ -2398,12 +2405,12 @@
       "reason": "translator: RenameAlias"
     },
     "test_group_by_with_expr_as_key": {
-      "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "outcome": "agree",
+      "collects": 6
     },
     "test_group_by_with_null": {
       "outcome": "skipped",
-      "reason": "translator: SignatureValidationError: Aggregate(<ibis.expr.operations.relations.DatabaseTable object at 0x735da87d9bb0>, {…: <ibis.expr.operations.relations.Fie"
+      "reason": "translator: SignatureValidationError: Aggregate(<ibis.expr.operations.relations.DatabaseTable object at 0x7430a01dfb90>, {…: <ibis.expr.operations.relations.Fie"
     },
     "test_grouped_agg_parametric[all]": {
       "outcome": "skipped",
@@ -2503,11 +2510,11 @@
     },
     "test_grouped_slice_literals[False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_grouped_slice_literals[True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_lazy_group_by_reuse_11767": {
       "outcome": "agree",
@@ -2752,7 +2759,7 @@
     },
     "test_sorted_group_by": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function RLEID"
     },
     "test_sorted_group_by_clipped_key[False]": {
       "outcome": "skipped",
@@ -2764,23 +2771,23 @@
     },
     "test_sorted_group_by_key_merges_values[key0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: MapFunction Hint"
     },
     "test_sorted_group_by_key_merges_values[key1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: MapFunction Hint"
     },
     "test_sorted_group_by_key_merges_values[key2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: MapFunction Hint"
     },
     "test_sorted_group_by_key_merges_values[key3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: MapFunction Hint"
     },
     "test_sorted_group_by_key_merges_values[key4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: MapFunction Hint"
     },
     "test_sorted_group_by_more_keys_than_sorted_columns": {
       "outcome": "skipped",

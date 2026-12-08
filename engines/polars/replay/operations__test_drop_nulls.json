@@ -18,11 +18,11 @@
     },
     "test_drop_nulls_in_agg_25349[False]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_drop_nulls_in_agg_25349[True]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_drop_nulls_on_literal_25355[False]": {
       "outcome": "skipped",

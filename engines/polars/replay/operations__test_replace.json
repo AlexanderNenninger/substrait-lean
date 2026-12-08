@@ -178,7 +178,7 @@
     },
     "test_replace_strict_list_input_infers_dtype_from_new": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
     }
   }
 }

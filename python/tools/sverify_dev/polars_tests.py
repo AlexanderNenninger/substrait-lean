@@ -61,6 +61,7 @@ import io
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -213,6 +214,154 @@ def _frame(raw: Sequence[int]) -> Any:
     return pl.read_ipc_stream(io.BytesIO(bytes(raw)))
 
 
+def _unwrapped(node: Any) -> Any:
+    """`node` without the `IR` wrapper a plan keeps once Polars has resolved
+    it (`collect_schema`, an eager operation): the DSL it was resolved from.
+    The wrapper's own `version` is a counter of that cache, not a format's, so
+    the check is that Polars is the release the translator was written for."""
+    while _key(node) == "IR":
+        import polars as pl
+
+        if pl.__version__ != TAG.removeprefix("py-"):
+            raise Untranslated(f"IR of Polars {pl.__version__}")
+        node = node["IR"]["dsl"]
+    return node
+
+
+def _selectors(e: Any) -> list[Any]:
+    """The distinct selectors in the expression `e`."""
+    found: list[Any] = []
+    if isinstance(e, dict):
+        if "Selector" in e:
+            return [e["Selector"]]
+        for v in e.values():
+            found += [s for s in _selectors(v) if s not in found]
+    elif isinstance(e, list):
+        for v in e:
+            found += [s for s in _selectors(v) if s not in found]
+    return found
+
+
+def _selected(columns: Sequence[str], sel: Any) -> list[str]:
+    """The columns the selector `sel` picks among `columns`, in Polars's order."""
+    if sel == "Wildcard":
+        return list(columns)
+    k = _key(sel)
+    v = sel[k]
+    if k == "ByName":
+        names = [n for n in v["names"] if v.get("strict", True) or n in columns]
+        if any(n not in columns for n in names):
+            raise Untranslated("Selector ByName of a missing column")
+        return names
+    if k == "ByIndex":
+        if any(not -len(columns) <= i < len(columns) for i in v["indices"]):
+            raise Untranslated("Selector ByIndex out of range")
+        return [columns[i] for i in v["indices"]]
+    if k == "Matches":
+        # Polars's patterns are Rust's; the ones its tests write read alike here.
+        return [c for c in columns if re.search(v, c)]
+    if k == "Difference":
+        drop = set(_selected(columns, v[1]))
+        return [c for c in _selected(columns, v[0]) if c not in drop]
+    raise Untranslated(f"Selector {k}")
+
+
+def _substituted(e: Any, sel: Any, column: str) -> Any:
+    """`e` with the selector `sel` replaced by `column`."""
+    if isinstance(e, dict):
+        if "Selector" in e and e["Selector"] == sel:
+            return {"Column": column}
+        return {k: _substituted(v, sel, column) for k, v in e.items()}
+    if isinstance(e, list):
+        return [_substituted(v, sel, column) for v in e]
+    return e
+
+
+def _spliced(columns: Sequence[str], e: Any) -> Any:
+    """`e` with each selector among a `coalesce`'s arguments or a window's
+    partition keys as one argument per column: there Polars expands it in place,
+    not into several outputs."""
+    if isinstance(e, list):
+        return [_spliced(columns, v) for v in e]
+    if not isinstance(e, dict):
+        return e
+    e = {k: _spliced(columns, v) for k, v in e.items()}
+    f = e.get("Function")
+    if isinstance(f, dict) and f.get("function") == "Coalesce":
+        return {"Function": {**f, "input": _flat(columns, f["input"])}}
+    over = e.get("Over")
+    if isinstance(over, dict):
+        return {"Over": {**over, "partition_by": _flat(columns, over["partition_by"])}}
+    return e
+
+
+def _flat(columns: Sequence[str], args: list[Any]) -> list[Any]:
+    out: list[Any] = []
+    for a in args:
+        if "Selector" in a:
+            out += [{"Column": c} for c in _selected(columns, a["Selector"])]
+        else:
+            out.append(a)
+    return out
+
+
+def _expanded(columns: Sequence[str], exprs: Iterable[Any]) -> list[Any]:
+    """`exprs` over a frame of `columns`, each selector expanded as Polars
+    expands it: an expression of one becomes one per column it picks."""
+    out: list[Any] = []
+    for e in exprs:
+        e = _spliced(columns, e)
+        found = _selectors(e)
+        if not found:
+            out.append(e)
+        elif len(found) == 1:
+            out += [_substituted(e, found[0], c) for c in _selected(columns, found[0])]
+        else:
+            raise Untranslated("Selector: two different ones in an expression")
+    return out
+
+
+def _members(e: Any) -> list[Any]:
+    """The values of `is_in`'s literal list, without its NULLs: Polars's `is_in`
+    is NULL for a NULL input and otherwise says whether a value matches."""
+    lit = e.get("Literal") if isinstance(e, dict) else None
+    raw = None
+    if isinstance(lit, dict):
+        scalar = lit.get("Scalar")
+        raw = lit.get("Series") or (scalar.get("List") if isinstance(scalar, dict) else None)
+    if raw is None:
+        raise Untranslated("Function IsIn of a list that is not a literal")
+    values = [v for v in _frame(raw).to_series().to_list() if v is not None]
+    if not values or not all(isinstance(v, int | str | bool) for v in values):
+        raise Untranslated("Function IsIn of no values, or of ones that are not exact")
+    return values
+
+
+def _null_free(node: Any, column: str) -> bool:
+    """The column holds no NULL in the frame `node` gives, as far as the plan's
+    shape tells: from an input without one, through nodes that add none."""
+    k = _key(node)
+    v = node[k]
+    if k == "DataFrameScan":
+        frame = _frame(v["df"])
+        return column in frame.columns and frame[column].null_count() == 0
+    if k == "IR":
+        return _null_free(v["dsl"], column)
+    if k in ("Filter", "Sort", "Slice", "Distinct"):
+        return _null_free(v["input"], column)
+    if k in ("Select", "HStack"):
+        exprs = v["expr"] if k == "Select" else v["exprs"]
+        for e in exprs:
+            if _selectors(e):
+                return False
+            if output_name(e) == column:
+                while _key(e) == "Alias":
+                    e = e["Alias"][0]
+                return _key(e) == "Column" and _null_free(v["input"], e["Column"])
+        return k == "HStack" and _null_free(v["input"], column)
+    return False
+
+
 #: Polars's binary operators, as Ibis's.
 _BINARY: dict[str, Callable[[Any, Any], Any]] = {
     "Plus": lambda a, b: a + b,
@@ -355,6 +504,8 @@ class Translator:
     def __init__(self, con: Any) -> None:
         self.con = con
         self.inputs: dict[str, Any] = {}
+        #: The plan node whose rows the aggregates being read reduce.
+        self.source: Any = None
 
     def relation(self, node: Any) -> Any:
         k = _key(node)
@@ -365,6 +516,9 @@ class Translator:
         return method(v)
 
     # Relations
+
+    def rel_IR(self, v: Any) -> Any:
+        return self.relation(_unwrapped({"IR": v}))
 
     def rel_DataFrameScan(self, v: Any) -> Any:
         import pyarrow as pa
@@ -388,19 +542,22 @@ class Translator:
 
     def rel_Select(self, v: Any) -> Any:
         rel = self.relation(v["input"])
-        kinds = {_aggregates(e) for e in v["expr"]}
+        self.source = v["input"]
+        exprs = _expanded(rel.columns, v["expr"])
+        kinds = {_aggregates(e) for e in exprs}
         if kinds == {True}:
             # A select of aggregates only is one row, as an aggregate of no keys.
-            return rel.aggregate(self.named(rel, v["expr"], aggregate=True))
+            return rel.aggregate(self.named(rel, exprs, aggregate=True))
         if True in kinds:
             raise Untranslated("a select of aggregates and columns (a broadcast)")
-        if not any(_reads_columns(e) for e in v["expr"]):
+        if not any(_reads_columns(e) for e in exprs):
             raise Untranslated("a select of literals only: one row in Polars")
-        return rel.select(*self.named(rel, v["expr"]))
+        return rel.select(*self.named(rel, exprs))
 
     def rel_HStack(self, v: Any) -> Any:
         rel = self.relation(v["input"])
-        return rel.mutate(*self.named(rel, v["exprs"]))
+        self.source = v["input"]
+        return rel.mutate(*self.named(rel, _expanded(rel.columns, v["exprs"])))
 
     def rel_Filter(self, v: Any) -> Any:
         rel = self.relation(v["input"])
@@ -412,7 +569,10 @@ class Translator:
         rel = self.relation(v["input"])
         opts = v["sort_options"]
         keys = []
-        for i, e in enumerate(v["by_column"]):
+        by = _expanded(rel.columns, v["by_column"])
+        if len(by) != len(v["by_column"]):
+            raise Untranslated("Sort by a selector")
+        for i, e in enumerate(by):
             x = self.expr(rel, e)
             nulls_first = not opts["nulls_last"][i]
             keys.append(
@@ -423,9 +583,13 @@ class Translator:
         return rel.order_by(keys)
 
     def rel_Slice(self, v: Any) -> Any:
-        if _key(v["input"]) != "Sort" or v["offset"] < 0:
+        if _key(_unwrapped(v["input"])) != "Sort":
             raise Untranslated("Slice without a Sort below it")
-        return self.relation(v["input"]).limit(v["len"], offset=v["offset"])
+        # `Positive` counts from the start; a slice from the end is another shape.
+        part = v["slice"].get("Positive")
+        if part is None:
+            raise Untranslated("Slice from the end")
+        return self.relation(v["input"]).limit(part["len"], offset=part["offset"])
 
     def rel_GroupBy(self, v: Any) -> Any:
         opts = v.get("options") or {}
@@ -434,8 +598,12 @@ class Translator:
         if v.get("predicates"):
             raise Untranslated("GroupBy with predicates")
         rel = self.relation(v["input"])
-        keys = self.named(rel, v["keys"])
-        aggs = self.named(rel, v["aggs"], aggregate=True)
+        by = _expanded(rel.columns, v["keys"])
+        keys = self.named(rel, by)
+        self.source = v["input"]
+        # In an aggregation a selector leaves out the keys.
+        rest = [c for c in rel.columns if c not in {output_name(e) for e in by}]
+        aggs = self.named(rel, _expanded(rest, v["aggs"]), aggregate=True)
         return rel.group_by(keys).aggregate(aggs)
 
     def rel_Distinct(self, v: Any) -> Any:
@@ -455,18 +623,25 @@ class Translator:
 
     def rel_Join(self, v: Any) -> Any:
         args = v["options"]["args"]
-        how = {"Inner": "inner", "Left": "left", "Semi": "semi", "Anti": "anti"}.get(args["how"])
+        how = {
+            "Inner": "inner",
+            "Left": "left",
+            "Full": "outer",
+            "Semi": "semi",
+            "Anti": "anti",
+        }.get(args["how"])
         if how is None or args.get("slice") is not None or args.get("nulls_equal"):
             raise Untranslated(f"Join {args['how']}")
         cond = v.get("condition") or {}
         if _key(cond) != "Equi":
             raise Untranslated("Join without an equi condition")
         left, right = self.relation(v["input_left"]), self.relation(v["input_right"])
-        lk = [self.expr(left, e) for e in cond["Equi"]["left_on"]]
-        rk = [self.expr(right, e) for e in cond["Equi"]["right_on"]]
+        left_on = _expanded(left.columns, cond["Equi"]["left_on"])
+        right_on = _expanded(right.columns, cond["Equi"]["right_on"])
+        lk = [self.expr(left, e) for e in left_on]
+        rk = [self.expr(right, e) for e in right_on]
         same_names = [
-            output_name(a) == output_name(b)
-            for a, b in zip(cond["Equi"]["left_on"], cond["Equi"]["right_on"], strict=True)
+            output_name(a) == output_name(b) for a, b in zip(left_on, right_on, strict=True)
         ]
         joined = left.join(
             right,
@@ -476,13 +651,21 @@ class Translator:
         )
         if how in ("semi", "anti"):
             return joined
+        suffix = args.get("suffix", "_right")
+        if how == "outer":
+            # A full join keeps both keys unless asked to coalesce them.
+            if args.get("coalesce") == "CoalesceColumns":
+                raise Untranslated("Join Full coalescing its keys")
+            names = list(left.columns) + [
+                (c + suffix if c in left.columns else c) for c in right.columns
+            ]
+            return joined.select(*[joined[n] for n in names])
         # Polars keeps the left key and drops the right one of the same name
         # (`coalesce` for inner and left joins); every other right column that
         # clashes takes the suffix.
         if not all(same_names) or args.get("coalesce") == "KeepColumns":
             raise Untranslated("Join on keys of different names, or keeping both keys")
-        keys = {output_name(e) for e in cond["Equi"]["right_on"]}
-        suffix = args.get("suffix", "_right")
+        keys = {output_name(e) for e in right_on}
         names = list(left.columns) + [
             (c + suffix if c in left.columns else c) for c in right.columns if c not in keys
         ]
@@ -499,26 +682,7 @@ class Translator:
     # Expressions
 
     def named(self, rel: Any, exprs: Iterable[Any], aggregate: bool = False) -> list[Any]:
-        out = []
-        for e in exprs:
-            if _key(e) == "Selector":
-                out += [rel[c] for c in self.selected(rel, e["Selector"])]
-                continue
-            x = self.expr(rel, e, aggregate=aggregate)
-            out.append(x.name(output_name(e)))
-        return out
-
-    def selected(self, rel: Any, sel: Any) -> list[str]:
-        if sel == "Wildcard":
-            return list(rel.columns)
-        k = _key(sel)
-        v = sel[k]
-        if k == "ByName":
-            return list(v["names"])
-        if k == "Difference":
-            drop = set(self.selected(rel, v[1]))
-            return [c for c in self.selected(rel, v[0]) if c not in drop]
-        raise Untranslated(f"Selector {k}")
+        return [self.expr(rel, e, aggregate=aggregate).name(output_name(e)) for e in exprs]
 
     def expr(self, rel: Any, e: Any, aggregate: bool = False) -> Any:
         import ibis
@@ -609,6 +773,14 @@ class Translator:
             if isinstance(a, dict) and a.get("propagate_nans"):
                 raise Untranslated(f"Agg {k} propagating NaN")
             return _AGGS[k](self.expr(rel, inner))
+        if k in ("First", "Last"):
+            # Polars's keeps a NULL, Ibis's skips it (`include_null` is not
+            # supported, #2156): read only where there is none to differ on.
+            inner = a["input"] if isinstance(a, dict) and "input" in a else a
+            if _key(inner) != "Column" or not _null_free(self.source, inner["Column"]):
+                raise Untranslated(f"Agg {k} of an input that may hold NULL")
+            x = self.expr(rel, inner)
+            return x.first() if k == "First" else x.last()
         if k == "Count":
             x = self.expr(rel, a["input"])
             return rel.count() if a["include_nulls"] else x.count()
@@ -627,6 +799,10 @@ class Translator:
         body = None if isinstance(f, str) else f[name]
         if name in ("Boolean", "StringExpr") and body is not None:
             name, body = (body, None) if isinstance(body, str) else (_key(body), body[_key(body)])
+        if name == "IsIn" and len(args) == 2:
+            if body is None or body.get("nulls_equal"):
+                raise Untranslated("Function IsIn matching NULL")
+            return self.expr(rel, args[0], aggregate).isin(_members(args[1]))
         xs = [self.expr(rel, a, aggregate) for a in args]
         if name in _UNARY and len(xs) == 1 and body is None:
             return _UNARY[name](xs[0])
@@ -740,8 +916,9 @@ def keys_in_order(xs: Sequence[tuple], ys: Sequence[tuple], keys: Sequence[int])
 def sort_keys(plan: Any, columns: Sequence[str]) -> list[int] | None:
     """The positions of the result's sort keys where the plan's last node is a
     sort (or a slice of one) by plain columns, else None: the result is a bag."""
+    plan = _unwrapped(plan)
     if _key(plan) == "Slice":
-        plan = plan["Slice"]["input"]
+        plan = _unwrapped(plan["Slice"]["input"])
     if _key(plan) != "Sort":
         return None
     out = []

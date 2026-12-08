@@ -36,7 +36,7 @@
     },
     "test_first_last_over": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_implode_explode_list_over_24616[col0]": {
       "outcome": "skipped",
@@ -88,7 +88,7 @@
     },
     "test_over_duplicate_name_27443[expr6]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "lean: the data leaves a choice not listed"
     },
     "test_over_duplicate_name_27443[expr7]": {
       "outcome": "skipped",

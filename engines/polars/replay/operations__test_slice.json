@@ -4,17 +4,17 @@
   "license": "MIT",
   "module": "operations__test_slice",
   "summary": {
-    "agree": 3,
+    "agree": 5,
     "disagree": 0,
     "unattributed": 0,
     "refused": 0,
     "unproved": 1,
-    "skipped": 225
+    "skipped": 223
   },
   "results": {
     "test_double_sort_slice_pushdown_15779": {
-      "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_expr_chained_slices_offset_beyond_i64": {
       "outcome": "skipped",
@@ -22,7 +22,7 @@
     },
     "test_expr_last_through_elementwise_onto_sliced_column": {
       "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "reason": "translator: Agg Last of an input that may hold NULL"
     },
     "test_expr_slice_negative_length_raises": {
       "outcome": "skipped",
@@ -118,7 +118,7 @@
     },
     "test_group_by_slice_all_keys": {
       "outcome": "skipped",
-      "reason": "translator: Slice"
+      "reason": "translator: MapFunction Explode"
     },
     "test_hconcat_slice_pushdown": {
       "outcome": "skipped",
@@ -158,611 +158,611 @@
     },
     "test_schema_gather_get_on_literal_24101[lit0-0-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_gather_get_on_literal_24101[lit0-0-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Gather"
     },
     "test_schema_gather_get_on_literal_24101[lit0-idx1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_gather_get_on_literal_24101[lit0-idx1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Gather"
     },
     "test_schema_gather_get_on_literal_24101[lit0-idx2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Gather"
     },
     "test_schema_gather_get_on_literal_24101[lit0-idx2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Gather"
     },
     "test_schema_gather_get_on_literal_24101[lit1-0-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_gather_get_on_literal_24101[lit1-0-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Gather"
     },
     "test_schema_gather_get_on_literal_24101[lit1-idx1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_gather_get_on_literal_24101[lit1-idx1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Gather"
     },
     "test_schema_gather_get_on_literal_24101[lit1-idx2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Gather"
     },
     "test_schema_gather_get_on_literal_24101[lit1-idx2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Gather"
     },
     "test_schema_gather_get_on_literal_24101[lit2-0-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_gather_get_on_literal_24101[lit2-0-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Gather"
     },
     "test_schema_gather_get_on_literal_24101[lit2-idx1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_gather_get_on_literal_24101[lit2-idx1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Gather"
     },
     "test_schema_gather_get_on_literal_24101[lit2-idx2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Gather"
     },
     "test_schema_gather_get_on_literal_24101[lit2-idx2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Gather"
     },
     "test_schema_gather_get_on_literal_24101[lit3-0-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_gather_get_on_literal_24101[lit3-0-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Gather"
     },
     "test_schema_gather_get_on_literal_24101[lit3-idx1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_gather_get_on_literal_24101[lit3-idx1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Gather"
     },
     "test_schema_gather_get_on_literal_24101[lit3-idx2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Gather"
     },
     "test_schema_gather_get_on_literal_24101[lit3-idx2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Gather"
     },
     "test_schema_gather_get_on_literal_24101[lit4-0-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Gather"
     },
     "test_schema_gather_get_on_literal_24101[lit4-0-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Gather"
     },
     "test_schema_gather_get_on_literal_24101[lit4-idx1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Gather"
     },
     "test_schema_gather_get_on_literal_24101[lit4-idx1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Gather"
     },
     "test_schema_gather_get_on_literal_24101[lit4-idx2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Gather"
     },
     "test_schema_gather_get_on_literal_24101[lit4-idx2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Gather"
     },
     "test_schema_head_tail_on_literal_24102[lit0-1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_head_tail_on_literal_24102[lit0-1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_head_tail_on_literal_24102[lit0-len1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_head_tail_on_literal_24102[lit0-len1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_head_tail_on_literal_24102[lit0-len2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_head_tail_on_literal_24102[lit0-len2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_head_tail_on_literal_24102[lit1-1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_head_tail_on_literal_24102[lit1-1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_head_tail_on_literal_24102[lit1-len1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_head_tail_on_literal_24102[lit1-len1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_head_tail_on_literal_24102[lit1-len2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_head_tail_on_literal_24102[lit1-len2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_head_tail_on_literal_24102[lit2-1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_head_tail_on_literal_24102[lit2-1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_head_tail_on_literal_24102[lit2-len1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_head_tail_on_literal_24102[lit2-len1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_head_tail_on_literal_24102[lit2-len2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_head_tail_on_literal_24102[lit2-len2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_head_tail_on_literal_24102[lit3-1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_head_tail_on_literal_24102[lit3-1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_head_tail_on_literal_24102[lit3-len1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_head_tail_on_literal_24102[lit3-len1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_head_tail_on_literal_24102[lit3-len2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_head_tail_on_literal_24102[lit3-len2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_head_tail_on_literal_24102[lit4-1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_head_tail_on_literal_24102[lit4-1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_head_tail_on_literal_24102[lit4-len1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_head_tail_on_literal_24102[lit4-len1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_head_tail_on_literal_24102[lit4-len2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_head_tail_on_literal_24102[lit4-len2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit0-0-0-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_slice_on_literal_23999[lit0-0-0-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit0-0-len1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_slice_on_literal_23999[lit0-0-len1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit0-0-len2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit0-0-len2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit0-offset1-0-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_slice_on_literal_23999[lit0-offset1-0-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit0-offset1-len1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_slice_on_literal_23999[lit0-offset1-len1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit0-offset1-len2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit0-offset1-len2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit0-offset2-0-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit0-offset2-0-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit0-offset2-len1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit0-offset2-len1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit0-offset2-len2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit0-offset2-len2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit1-0-0-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_slice_on_literal_23999[lit1-0-0-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit1-0-len1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_slice_on_literal_23999[lit1-0-len1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit1-0-len2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit1-0-len2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit1-offset1-0-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_slice_on_literal_23999[lit1-offset1-0-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit1-offset1-len1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_slice_on_literal_23999[lit1-offset1-len1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit1-offset1-len2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit1-offset1-len2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit1-offset2-0-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit1-offset2-0-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit1-offset2-len1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit1-offset2-len1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit1-offset2-len2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit1-offset2-len2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit2-0-0-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_slice_on_literal_23999[lit2-0-0-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit2-0-len1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_slice_on_literal_23999[lit2-0-len1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit2-0-len2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit2-0-len2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit2-offset1-0-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_slice_on_literal_23999[lit2-offset1-0-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit2-offset1-len1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_slice_on_literal_23999[lit2-offset1-len1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit2-offset1-len2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit2-offset1-len2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit2-offset2-0-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit2-offset2-0-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit2-offset2-len1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit2-offset2-len1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit2-offset2-len2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit2-offset2-len2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit3-0-0-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_slice_on_literal_23999[lit3-0-0-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit3-0-len1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_slice_on_literal_23999[lit3-0-len1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit3-0-len2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit3-0-len2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit3-offset1-0-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_slice_on_literal_23999[lit3-offset1-0-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit3-offset1-len1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_schema_slice_on_literal_23999[lit3-offset1-len1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit3-offset1-len2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit3-offset1-len2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit3-offset2-0-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit3-offset2-0-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit3-offset2-len1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit3-offset2-len1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit3-offset2-len2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit3-offset2-len2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit4-0-0-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit4-0-0-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit4-0-len1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit4-0-len1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit4-0-len2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit4-0-len2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit4-offset1-0-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit4-offset1-0-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit4-offset1-len1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit4-offset1-len1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit4-offset1-len2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit4-offset1-len2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit4-offset2-0-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit4-offset2-0-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit4-offset2-len1-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit4-offset2-len1-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit4-offset2-len2-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_schema_slice_on_literal_23999[lit4-offset2-len2-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice"
     },
     "test_series_slice_neg_offset_29183": {
       "outcome": "skipped",
       "reason": "collects nothing"
     },
     "test_slice_after_sort_with_nulls_20079": {
-      "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_slice_empty_morsel_input": {
       "outcome": "unproved",

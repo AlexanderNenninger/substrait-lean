@@ -18,7 +18,7 @@
     },
     "test_exclude_name_from_dtypes": {
       "outcome": "skipped",
-      "reason": "translator: RenameAlias"
+      "reason": "translator: Selector ByDType"
     },
     "test_fold_regex_expand": {
       "outcome": "skipped",
@@ -26,7 +26,7 @@
     },
     "test_multiple_columns_length_9137": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: SignatureValidationError: Aggregate(<ibis.expr.operations.relations.DatabaseTable object at 0x78d0149362d0>, {…: <ibis.expr.operations.relations.Fie"
     },
     "test_regex_in_cols": {
       "outcome": "skipped",

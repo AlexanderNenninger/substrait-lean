@@ -4,12 +4,12 @@
   "license": "MIT",
   "module": "operations__rolling__test_rolling",
   "summary": {
-    "agree": 29,
+    "agree": 31,
     "disagree": 0,
     "unattributed": 0,
-    "refused": 28,
+    "refused": 31,
     "unproved": 0,
-    "skipped": 293
+    "skipped": 288
   },
   "results": {
     "test_by_different_length": {
@@ -18,27 +18,27 @@
     },
     "test_empty_groups_drop_sorted_flag_30426[group_by_slice-<lambda>0-v0-False]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_empty_groups_drop_sorted_flag_30426[group_by_slice-<lambda>0-v1-False]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_empty_groups_drop_sorted_flag_30426[group_by_slice-<lambda>0-v2-False]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_empty_groups_drop_sorted_flag_30426[group_by_slice-<lambda>0-v3-True]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_empty_groups_drop_sorted_flag_30426[group_by_slice-<lambda>0-v4-True]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_empty_groups_drop_sorted_flag_30426[group_by_slice-<lambda>0-v5-True]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_empty_groups_drop_sorted_flag_30426[group_by_slice-<lambda>1-v0-False]": {
       "outcome": "skipped",
@@ -547,28 +547,31 @@
       "reason": "translator: inputs: more than N rows"
     },
     "test_rolling_extrema[Date]": {
-      "outcome": "skipped",
-      "reason": "translator: Function Reverse"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: unsupported cast from Substrait.Kind.int to Substrait.Kind.date. Lean's model does not cover it y",
+      "collects": 8
     },
     "test_rolling_extrema[Float32]": {
-      "outcome": "skipped",
-      "reason": "translator: Function Reverse"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: casts to FLOAT (fp32) are not modelled; they round to N bits. Lean's model does not cover it yet:",
+      "collects": 8
     },
     "test_rolling_extrema[Float64]": {
-      "outcome": "skipped",
-      "reason": "translator: Function Reverse"
+      "outcome": "agree",
+      "collects": 8
     },
     "test_rolling_extrema[Int64]": {
-      "outcome": "skipped",
-      "reason": "translator: Function Reverse"
+      "outcome": "agree",
+      "collects": 8
     },
     "test_rolling_extrema[Time]": {
       "outcome": "skipped",
       "reason": "translator: Cast to {…: …}"
     },
     "test_rolling_extrema[UInt8]": {
-      "outcome": "skipped",
-      "reason": "translator: Function Reverse"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 8
     },
     "test_rolling_extrema[dtype10]": {
       "outcome": "skipped",
@@ -761,7 +764,7 @@
     },
     "test_rolling_group_by_extrema[Float32]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Float32), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Float32), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 8
     },
     "test_rolling_group_by_extrema[Float64]": {

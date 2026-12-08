@@ -4,12 +4,12 @@
   "license": "MIT",
   "module": "operations__test_top_k",
   "summary": {
-    "agree": 10,
+    "agree": 19,
     "disagree": 0,
     "unattributed": 0,
     "refused": 0,
     "unproved": 0,
-    "skipped": 31
+    "skipped": 22
   },
   "results": {
     "test_bottom_k_by": {
@@ -22,15 +22,15 @@
     },
     "test_sort_head_maintain_order": {
       "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "reason": "lean: the data leaves a choice not listed"
     },
     "test_sorted_top_k_20719[False]": {
       "outcome": "agree",
-      "collects": 3
+      "collects": 5
     },
     "test_sorted_top_k_20719[True]": {
       "outcome": "agree",
-      "collects": 3
+      "collects": 5
     },
     "test_sorted_top_k_duplicates[False-bottom_k-False-expect3]": {
       "outcome": "agree",
@@ -69,8 +69,8 @@
       "reason": "raises"
     },
     "test_top_k_9385": {
-      "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_top_k_bottom_k_categorical_lexical_28344": {
       "outcome": "skipped",
@@ -85,40 +85,40 @@
       "reason": "translator: IbisInputError: Duplicate column name … in result set"
     },
     "test_top_k_decimal_single_row_row_group[False]": {
-      "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "outcome": "agree",
+      "collects": 6
     },
     "test_top_k_decimal_single_row_row_group[True]": {
-      "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "outcome": "agree",
+      "collects": 6
     },
     "test_top_k_descending_removed": {
       "outcome": "skipped",
       "reason": "collects nothing"
     },
     "test_top_k_df[df0-df20-<lambda>0]": {
-      "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "outcome": "agree",
+      "collects": 8
     },
     "test_top_k_df[df0-df20-<lambda>1]": {
-      "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "outcome": "agree",
+      "collects": 8
     },
     "test_top_k_df[df0-df20-<lambda>2]": {
-      "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "outcome": "agree",
+      "collects": 8
     },
     "test_top_k_df[df1-df21-<lambda>0]": {
-      "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "outcome": "agree",
+      "collects": 8
     },
     "test_top_k_df[df1-df21-<lambda>1]": {
-      "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "outcome": "agree",
+      "collects": 8
     },
     "test_top_k_df[df1-df21-<lambda>2]": {
-      "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "outcome": "agree",
+      "collects": 8
     },
     "test_top_k_dyn_pred_pushdown": {
       "outcome": "skipped",
@@ -134,7 +134,7 @@
     },
     "test_top_k_non_elementwise_by_24163": {
       "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "reason": "lean: the data leaves a choice not listed"
     },
     "test_top_k_nulls": {
       "outcome": "skipped",
@@ -142,31 +142,31 @@
     },
     "test_top_k_repeated_key_30081[optimizations0-a]": {
       "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "reason": "translator: Function AsStruct"
     },
     "test_top_k_repeated_key_30081[optimizations0-b]": {
       "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "reason": "translator: Function AsStruct"
     },
     "test_top_k_repeated_key_30081[optimizations1-a]": {
       "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "reason": "translator: Function AsStruct"
     },
     "test_top_k_repeated_key_30081[optimizations1-b]": {
       "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "reason": "translator: Function AsStruct"
     },
     "test_top_k_repeated_key_30081[optimizations2-a]": {
       "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "reason": "translator: Function AsStruct"
     },
     "test_top_k_repeated_key_30081[optimizations2-b]": {
       "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "reason": "translator: Function AsStruct"
     },
     "test_top_k_reverse": {
       "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "reason": "translator: IndexError: list index out of range"
     },
     "test_top_k_sorted_21260": {
       "outcome": "skipped",
@@ -174,7 +174,7 @@
     },
     "test_top_k_union_null": {
       "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "reason": "translator: RelationError: Table schemas must be equal for set operations."
     }
   }
 }

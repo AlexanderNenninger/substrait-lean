@@ -4,12 +4,12 @@
   "license": "MIT",
   "module": "operations__test_join",
   "summary": {
-    "agree": 93,
+    "agree": 122,
     "disagree": 0,
     "unattributed": 0,
     "refused": 52,
-    "unproved": 2,
-    "skipped": 449
+    "unproved": 3,
+    "skipped": 419
   },
   "results": {
     "test_array_explode_join_19763": {
@@ -18,7 +18,7 @@
     },
     "test_coalesce_full_join_upcast_key_schema_29903": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Full coalescing its keys"
     },
     "test_computed_join_key_uses_own_input_schema[Int32-in-memory]": {
       "outcome": "skipped",
@@ -58,21 +58,21 @@
     },
     "test_empty_join_result_with_array_15474": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 1
     },
     "test_empty_join_result_with_chunked_array_29093": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 1
     },
     "test_empty_outer_join_22206": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 4
     },
     "test_full_join_coalesce_computed_payload_filter_28264": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: Join Full coalescing its keys"
     },
     "test_full_join_coalesce_empty_suffix_non_key_collision_27368": {
       "outcome": "skipped",
@@ -80,47 +80,47 @@
     },
     "test_full_join_coalesce_empty_suffix_succeeds_27368": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: Join Full coalescing its keys"
     },
     "test_full_join_filter_rewrite_suffix_collision[in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: Join Full coalescing its keys"
     },
     "test_full_join_filter_rewrite_suffix_collision[streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: Join Full coalescing its keys"
     },
     "test_full_join_rewrite_to_right_with_cast": {
-      "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_full_join_slice_pushdown_no_maintain_order_28551[0-2]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function SumHorizontal"
     },
     "test_full_join_slice_pushdown_no_maintain_order_28551[0-4]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function SumHorizontal"
     },
     "test_full_join_slice_pushdown_no_maintain_order_28551[1-2]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function SumHorizontal"
     },
     "test_full_join_slice_pushdown_no_maintain_order_28551[2-5]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function SumHorizontal"
     },
     "test_full_outer_join_bool": {
-      "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_full_outer_join_coalesce_different_names_13450": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: Join Full coalescing its keys"
     },
     "test_full_outer_join_list_": {
-      "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_jit_sort_joins": {
       "outcome": "agree",
@@ -172,11 +172,11 @@
     },
     "test_join_coalesce_22498": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: Join Full coalescing its keys"
     },
     "test_join_coalesce_column_order_23177": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: Join Full coalescing its keys"
     },
     "test_join_coalesce_empty_suffix_28783": {
       "outcome": "agree",
@@ -187,28 +187,28 @@
       "reason": "translator: another number of columns"
     },
     "test_join_computed_key_no_temp_column_leak_28264[anti-expected5]": {
-      "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_join_computed_key_no_temp_column_leak_28264[full-expected3]": {
-      "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_join_computed_key_no_temp_column_leak_28264[inner-expected0]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Join on keys of different names, or keeping both keys"
     },
     "test_join_computed_key_no_temp_column_leak_28264[left-expected1]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Join on keys of different names, or keeping both keys"
     },
     "test_join_computed_key_no_temp_column_leak_28264[right-expected2]": {
       "outcome": "skipped",
       "reason": "translator: Join Right"
     },
     "test_join_computed_key_no_temp_column_leak_28264[semi-expected4]": {
-      "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_join_concat_projection_pd_case_7071": {
       "outcome": "agree",
@@ -219,8 +219,9 @@
       "reason": "raises"
     },
     "test_join_empties[full]": {
-      "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64; column … is null, the plan expects int64",
+      "collects": 1
     },
     "test_join_empties[inner]": {
       "outcome": "unproved",
@@ -242,27 +243,27 @@
     },
     "test_join_filter_pushdown_asof_join": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_filter_pushdown_categorical_28426": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Cross"
     },
     "test_join_filter_pushdown_cross_join": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Cross"
     },
     "test_join_filter_pushdown_full_join": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function AllHorizontal"
     },
     "test_join_filter_pushdown_full_join_rewrite": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 8
     },
     "test_join_filter_pushdown_iejoin": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join without an equi condition"
     },
     "test_join_filter_pushdown_iejoin_cse_23469": {
       "outcome": "skipped",
@@ -273,8 +274,8 @@
       "collects": 8
     },
     "test_join_filter_pushdown_join_rewrite_equality_above_and": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_join_filter_pushdown_left_join": {
       "outcome": "agree",
@@ -282,7 +283,7 @@
     },
     "test_join_filter_pushdown_left_join_rewrite": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join on keys of different names, or keeping both keys"
     },
     "test_join_filter_pushdown_left_join_rewrite_23133": {
       "outcome": "skipped",
@@ -290,11 +291,11 @@
     },
     "test_join_filter_pushdown_right_join": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_join_filter_pushdown_right_join_rewrite": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_join_filter_pushdown_semi_join": {
       "outcome": "skipped",
@@ -306,7 +307,7 @@
     },
     "test_join_full_19814": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: a categorical column"
     },
     "test_join_i128_23688[False-False-anti-expected5]": {
       "outcome": "skipped",
@@ -314,7 +315,7 @@
     },
     "test_join_i128_23688[False-False-full-expected3]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_i128_23688[False-False-inner-expected0]": {
       "outcome": "skipped",
@@ -338,7 +339,7 @@
     },
     "test_join_i128_23688[False-True-full-expected3]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_i128_23688[False-True-inner-expected0]": {
       "outcome": "skipped",
@@ -362,7 +363,7 @@
     },
     "test_join_i128_23688[True-False-full-expected3]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_i128_23688[True-False-inner-expected0]": {
       "outcome": "skipped",
@@ -386,7 +387,7 @@
     },
     "test_join_i128_23688[True-True-full-expected3]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_i128_23688[True-True-inner-expected0]": {
       "outcome": "skipped",
@@ -415,11 +416,11 @@
     },
     "test_join_key_downgrades_outer_join_below[full-inner-amount-LEFT]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Full coalescing its keys"
     },
     "test_join_key_downgrades_outer_join_below[full-inner-reason-RIGHT]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Full coalescing its keys"
     },
     "test_join_key_downgrades_outer_join_below[left-anti-reason-LEFT]": {
       "outcome": "agree",
@@ -439,7 +440,7 @@
     },
     "test_join_key_downgrades_outer_join_below[left-right-reason-INNER]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_join_key_downgrades_outer_join_below[left-semi-reason-INNER]": {
       "outcome": "agree",
@@ -447,39 +448,39 @@
     },
     "test_join_key_keeps_outer_join_when_nulls_match": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Inner"
     },
     "test_join_key_predicate_keeps_key_dtype[in-memory-False-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join on keys of different names, or keeping both keys"
     },
     "test_join_key_predicate_keeps_key_dtype[in-memory-False-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_join_key_predicate_keeps_key_dtype[in-memory-True-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join on keys of different names, or keeping both keys"
     },
     "test_join_key_predicate_keeps_key_dtype[in-memory-True-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_join_key_predicate_keeps_key_dtype[streaming-False-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join on keys of different names, or keeping both keys"
     },
     "test_join_key_predicate_keeps_key_dtype[streaming-False-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_join_key_predicate_keeps_key_dtype[streaming-True-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join on keys of different names, or keeping both keys"
     },
     "test_join_key_predicate_keeps_key_dtype[streaming-True-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_join_key_type_coercion_19597": {
       "outcome": "skipped",
@@ -515,7 +516,7 @@
     },
     "test_join_nested_key_nulls_not_equal_28584[dtype1-present1-None-inner_null1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 8
     },
     "test_join_nested_key_nulls_not_equal_28584[dtype2-present2-None-inner_null2]": {
@@ -580,15 +581,15 @@
     },
     "test_join_numeric_key_upcast_15338[False-dtypes0]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[False-dtypes10]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[False-dtypes11]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[False-dtypes12]": {
       "outcome": "agree",
@@ -629,7 +630,7 @@
     },
     "test_join_numeric_key_upcast_15338[False-dtypes1]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[False-dtypes20]": {
       "outcome": "refused",
@@ -680,39 +681,39 @@
     },
     "test_join_numeric_key_upcast_15338[False-dtypes2]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[False-dtypes30]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[False-dtypes31]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[False-dtypes32]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[False-dtypes33]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[False-dtypes34]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[False-dtypes35]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[False-dtypes36]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[False-dtypes37]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[False-dtypes38]": {
       "outcome": "refused",
@@ -726,7 +727,7 @@
     },
     "test_join_numeric_key_upcast_15338[False-dtypes3]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[False-dtypes40]": {
       "outcome": "refused",
@@ -754,11 +755,11 @@
     },
     "test_join_numeric_key_upcast_15338[False-dtypes45]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_join_numeric_key_upcast_15338[False-dtypes4]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[False-dtypes5]": {
       "outcome": "refused",
@@ -782,19 +783,19 @@
     },
     "test_join_numeric_key_upcast_15338[False-dtypes9]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[True-dtypes0]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[True-dtypes10]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[True-dtypes11]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[True-dtypes12]": {
       "outcome": "agree",
@@ -835,7 +836,7 @@
     },
     "test_join_numeric_key_upcast_15338[True-dtypes1]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[True-dtypes20]": {
       "outcome": "refused",
@@ -886,39 +887,39 @@
     },
     "test_join_numeric_key_upcast_15338[True-dtypes2]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[True-dtypes30]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[True-dtypes31]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[True-dtypes32]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[True-dtypes33]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[True-dtypes34]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[True-dtypes35]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[True-dtypes36]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[True-dtypes37]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[True-dtypes38]": {
       "outcome": "refused",
@@ -932,7 +933,7 @@
     },
     "test_join_numeric_key_upcast_15338[True-dtypes3]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[True-dtypes40]": {
       "outcome": "refused",
@@ -960,11 +961,11 @@
     },
     "test_join_numeric_key_upcast_15338[True-dtypes45]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_join_numeric_key_upcast_15338[True-dtypes4]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_15338[True-dtypes5]": {
       "outcome": "refused",
@@ -988,7 +989,7 @@
     },
     "test_join_numeric_key_upcast_15338[True-dtypes9]": {
       "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_join_numeric_key_upcast_forbid_float_int": {
       "outcome": "skipped",
@@ -996,7 +997,7 @@
     },
     "test_join_numeric_key_upcast_order": {
       "outcome": "refused",
-      "construct": "run: add of Int64 and Int16; run it with engine=… (see #2540, ",
+      "construct": "run: add of Int64 and Int16; run it with engine=… (see the open coverage issues, ",
       "collects": 8
     },
     "test_join_on_and_left_right_on[on_args0]": {
@@ -1037,8 +1038,8 @@
       "collects": 8
     },
     "test_join_on_nth": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_join_on_regex_string": {
       "outcome": "agree",
@@ -1089,8 +1090,8 @@
       "reason": "translator: Join on keys of different names, or keeping both keys"
     },
     "test_join_preserve_order_full": {
-      "outcome": "skipped",
-      "reason": "translator: Join Full"
+      "outcome": "agree",
+      "collects": 4
     },
     "test_join_preserve_order_inner": {
       "outcome": "agree",
@@ -1122,19 +1123,19 @@
     },
     "test_join_rewrite_forbid_exprs[expr_first_input0-<lambda>]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_join_rewrite_forbid_exprs[expr_first_input1-<lambda>]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_join_rewrite_forbid_exprs[expr_first_input2-<lambda>]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_join_rewrite_null_preserving_exprs[1-<lambda>]": {
-      "outcome": "skipped",
-      "reason": "translator: Function IsClose"
+      "outcome": "agree",
+      "collects": 6
     },
     "test_join_rewrite_null_preserving_exprs[expr_first_input0-<lambda>]": {
       "outcome": "agree",
@@ -1145,24 +1146,24 @@
       "collects": 6
     },
     "test_join_rewrite_null_preserving_exprs[expr_first_input10-<lambda>]": {
-      "outcome": "skipped",
-      "reason": "translator: Function IsNotNan"
+      "outcome": "agree",
+      "collects": 6
     },
     "test_join_rewrite_null_preserving_exprs[expr_first_input11-<lambda>]": {
-      "outcome": "skipped",
-      "reason": "translator: AttributeError: … object has no attribute …"
+      "outcome": "agree",
+      "collects": 6
     },
     "test_join_rewrite_null_preserving_exprs[expr_first_input12-<lambda>]": {
-      "outcome": "skipped",
-      "reason": "translator: AttributeError: … object has no attribute …"
+      "outcome": "agree",
+      "collects": 6
     },
     "test_join_rewrite_null_preserving_exprs[expr_first_input13-<lambda>]": {
       "outcome": "agree",
       "collects": 6
     },
     "test_join_rewrite_null_preserving_exprs[expr_first_input14-<lambda>]": {
-      "outcome": "skipped",
-      "reason": "translator: Function IsNotNan"
+      "outcome": "agree",
+      "collects": 6
     },
     "test_join_rewrite_null_preserving_exprs[expr_first_input15-<lambda>]": {
       "outcome": "agree",
@@ -1181,24 +1182,24 @@
       "collects": 6
     },
     "test_join_rewrite_null_preserving_exprs[expr_first_input4-<lambda>]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 6
     },
     "test_join_rewrite_null_preserving_exprs[expr_first_input5-<lambda>]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 6
     },
     "test_join_rewrite_null_preserving_exprs[expr_first_input6-<lambda>]": {
-      "outcome": "skipped",
-      "reason": "translator: Function IsBetween"
+      "outcome": "agree",
+      "collects": 6
     },
     "test_join_rewrite_null_preserving_exprs[expr_first_input7-<lambda>]": {
-      "outcome": "skipped",
-      "reason": "translator: Function IsClose"
+      "outcome": "agree",
+      "collects": 6
     },
     "test_join_rewrite_null_preserving_exprs[expr_first_input9-<lambda>]": {
-      "outcome": "skipped",
-      "reason": "translator: AttributeError: … object has no attribute …"
+      "outcome": "agree",
+      "collects": 6
     },
     "test_join_rewrite_panic_23307": {
       "outcome": "agree",
@@ -1217,8 +1218,8 @@
       "reason": "translator: inputs: a categorical column"
     },
     "test_join_selector_coalescing": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_join_selector_empty_expansion": {
       "outcome": "agree",
@@ -1261,28 +1262,28 @@
       "reason": "collects nothing"
     },
     "test_join_selector_keyed_variants[anti]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 4
     },
     "test_join_selector_keyed_variants[full]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 4
     },
     "test_join_selector_keyed_variants[inner]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 4
     },
     "test_join_selector_keyed_variants[left]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 4
     },
     "test_join_selector_keyed_variants[right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_join_selector_keyed_variants[semi]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 4
     },
     "test_join_selector_order_is_positional": {
       "outcome": "agree",
@@ -1294,875 +1295,875 @@
     },
     "test_join_slice_maintain_order_negative_offset_overshoot_28538": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_maintain_order_unordered_consumer_30668": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-left-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-left-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-left-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-left-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-left-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-left-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-left_right-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-left_right-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-left_right-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-left_right-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-left_right-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-left_right-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-right-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-right-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-right-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-right-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-right-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-right-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-right_left-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-right_left-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-right_left-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-right_left-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-right_left-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-1-1-right_left-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-left-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-left-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-left-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-left-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-left-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-left-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-left_right-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-left_right-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-left_right-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-left_right-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-left_right-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-left_right-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-right-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-right-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-right-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-right-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-right-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-right-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-right_left-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-right_left-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-right_left-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-right_left-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-right_left-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-100-3-right_left-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-left-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-left-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-left-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-left-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-left-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-left-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-left_right-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-left_right-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-left_right-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-left_right-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-left_right-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-left_right-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-right-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-right-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-right-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-right-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-right-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-right-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-right_left-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-right_left-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-right_left-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-right_left-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-right_left-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[-3-2-right_left-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-left-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-left-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-left-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-left-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-left-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-left-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-left_right-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-left_right-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-left_right-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-left_right-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-left_right-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-left_right-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-right-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-right-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-right-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-right-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-right-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-right-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-right_left-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-right_left-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-right_left-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-right_left-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-right_left-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-1-right_left-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-left-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-left-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-left-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-left-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-left-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-left-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-left_right-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-left_right-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-left_right-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-left_right-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-left_right-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-left_right-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-right-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-right-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-right-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-right-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-right-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-right-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-right_left-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-right_left-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-right_left-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-right_left-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-right_left-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-100-right_left-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-left-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-left-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-left-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-left-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-left-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-left-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-left_right-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-left_right-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-left_right-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-left_right-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-left_right-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-left_right-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-right-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-right-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-right-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-right-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-right-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-right-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-right_left-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-right_left-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-right_left-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-right_left-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-right_left-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[0-3-right_left-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-left-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-left-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-left-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-left-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-left-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-left-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-left_right-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-left_right-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-left_right-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-left_right-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-left_right-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-left_right-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-right-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-right-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-right-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-right-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-right-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-right-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-right_left-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-right_left-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-right_left-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-right_left-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-right_left-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[1-2-right_left-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-left-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-left-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-left-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-left-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-left-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-left-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-left_right-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-left_right-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-left_right-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-left_right-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-left_right-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-left_right-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-right-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-right-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-right-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-right-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-right-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-right-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-right_left-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-right_left-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-right_left-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-right_left-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-right_left-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[2-4-right_left-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-left-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-left-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-left-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-left-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-left-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-left-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-left_right-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-left_right-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-left_right-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-left_right-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-left_right-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-left_right-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-right-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-right-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-right-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-right-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-right-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-right-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-right_left-anti]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-right_left-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-right_left-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-right_left-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-right_left-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_slice_pushdown_maintain_order_matrix_28551[3-10-right_left-semi]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_sorted_fast_paths_nan_30076[Float32]": {
       "outcome": "agree",
@@ -2186,11 +2187,11 @@
     },
     "test_join_suffixed_output_named_like_right_key_30329[in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join on keys of different names, or keeping both keys"
     },
     "test_join_suffixed_output_named_like_right_key_30329[streaming]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join on keys of different names, or keeping both keys"
     },
     "test_join_validation": {
       "outcome": "agree",
@@ -2261,36 +2262,36 @@
       "collects": 2
     },
     "test_merge_join_coalesce_right_payload_name_collision[False-full]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_merge_join_coalesce_right_payload_name_collision[False-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join on keys of different names, or keeping both keys"
     },
     "test_merge_join_coalesce_right_payload_name_collision[False-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join on keys of different names, or keeping both keys"
     },
     "test_merge_join_coalesce_right_payload_name_collision[False-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_merge_join_coalesce_right_payload_name_collision[True-full]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Full coalescing its keys"
     },
     "test_merge_join_coalesce_right_payload_name_collision[True-inner]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join on keys of different names, or keeping both keys"
     },
     "test_merge_join_coalesce_right_payload_name_collision[True-left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join on keys of different names, or keeping both keys"
     },
     "test_merge_join_coalesce_right_payload_name_collision[True-right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_multi_leftjoin_empty_right_21701": {
       "outcome": "agree",
@@ -2334,35 +2335,35 @@
     },
     "test_redundant_join_key_filter_does_not_filter_anti_join_21710": {
       "outcome": "agree",
-      "collects": 2
+      "collects": 3
     },
     "test_redundant_join_key_filter_does_not_filter_preserved_side_21710[full]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_redundant_join_key_filter_does_not_filter_preserved_side_21710[left]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join on keys of different names, or keeping both keys"
     },
     "test_redundant_join_key_filter_does_not_filter_preserved_side_21710[right]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_redundant_join_key_filter_inner_join_21710": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join on keys of different names, or keeping both keys"
     },
     "test_redundant_join_key_filter_partial_reduction_21710": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join on keys of different names, or keeping both keys"
     },
     "test_redundant_join_key_filter_respects_nulls_equal_21710": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Inner"
     },
     "test_redundant_join_key_filter_restores_schema_21710": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join on keys of different names, or keeping both keys"
     },
     "test_redundant_join_key_filter_semi_join_duplicate_left_21710": {
       "outcome": "agree",
@@ -2374,7 +2375,7 @@
     },
     "test_redundant_join_key_filter_semi_join_duplicate_left_nulls_equal_21710[True-FILTER col(\"x\") ==v col(\"y\")]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Semi"
     },
     "test_redundant_join_key_filter_semi_join_duplicate_right_21710": {
       "outcome": "agree",
@@ -2386,7 +2387,7 @@
     },
     "test_redundant_join_key_filter_semi_join_nulls_equal_21710[True-FILTER col(\"a\") ==v col(\"b\")]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Semi"
     },
     "test_right_join_filter_rewrite_suffix_collision[in-memory]": {
       "outcome": "skipped",
@@ -2402,19 +2403,19 @@
     },
     "test_right_join_to_inner_keeps_right_key_dtype[in-memory-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_right_join_to_inner_keeps_right_key_dtype[in-memory-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_right_join_to_inner_keeps_right_key_dtype[streaming-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_right_join_to_inner_keeps_right_key_dtype[streaming-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Join Right"
     },
     "test_select_after_join_where_20831": {
       "outcome": "agree",

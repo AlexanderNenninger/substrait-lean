@@ -18,11 +18,11 @@
     },
     "test_cum_count_multi_arg": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function CumCount"
     },
     "test_cum_count_multi_arg_reverse": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function CumCount"
     },
     "test_cum_count_single_arg[False-output0]": {
       "outcome": "skipped",

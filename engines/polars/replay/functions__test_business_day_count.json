@@ -30,7 +30,7 @@
     },
     "test_business_day_count_schema": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
     },
     "test_business_day_count_w_holidays": {
       "outcome": "skipped",
@@ -50,27 +50,27 @@
     },
     "test_business_functions_scalar_in_agg[holidays0-<lambda>-Boolean]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
     },
     "test_business_functions_scalar_in_agg[holidays0-<lambda>-Date]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
     },
     "test_business_functions_scalar_in_agg[holidays0-<lambda>-Int32]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
     },
     "test_business_functions_scalar_in_agg[holidays1-<lambda>-Boolean]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
     },
     "test_business_functions_scalar_in_agg[holidays1-<lambda>-Date]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
     },
     "test_business_functions_scalar_in_agg[holidays1-<lambda>-Int32]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
     },
     "test_unequal_length_22018": {
       "outcome": "skipped",
