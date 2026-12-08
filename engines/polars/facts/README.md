@@ -79,7 +79,7 @@ untriaged collect or a test that no longer agrees, as `duckdb-replay` does for D
 below is rewritten on main from the ledgers (`--write-summary`).
 
 <!-- replay:start -->
-Totals over 14804 tests of Polars's `py-2.2.0` suite: 1157 agree, 0 disagree, 5 unattributed, 1113 refused, 58 unproved, 12471 skipped.
+Totals over 14804 tests of Polars's `py-2.2.0` suite: 1573 agree, 0 disagree, 6 unattributed, 1455 refused, 93 unproved, 11677 skipped.
 
 | Module | Agree | Disagree | Unattributed | Refused | Unproved | Skipped |
 |---|---:|---:|---:|---:|---:|---:|
@@ -97,7 +97,7 @@ Totals over 14804 tests of Polars's `py-2.2.0` suite: 1157 agree, 0 disagree, 5 
 | [expr/test_scalar_arguments](../replay/expr__test_scalar_arguments.json) | 0 | 0 | 0 | 0 | 0 | 249 |
 | [expr/test_serde](../replay/expr__test_serde.json) | 0 | 0 | 0 | 0 | 0 | 13 |
 | [expr/test_udfs](../replay/expr__test_udfs.json) | 0 | 0 | 0 | 0 | 0 | 8 |
-| [functions/as_datatype/test_concat_arr](../replay/functions__as_datatype__test_concat_arr.json) | 0 | 0 | 0 | 0 | 0 | 10 |
+| [functions/as_datatype/test_concat_arr](../replay/functions__as_datatype__test_concat_arr.json) | 1 | 0 | 0 | 0 | 0 | 9 |
 | [functions/as_datatype/test_concat_list](../replay/functions__as_datatype__test_concat_list.json) | 1 | 0 | 0 | 0 | 0 | 33 |
 | [functions/as_datatype/test_concat_str](../replay/functions__as_datatype__test_concat_str.json) | 0 | 0 | 0 | 0 | 0 | 16 |
 | [functions/as_datatype/test_datetime](../replay/functions__as_datatype__test_datetime.json) | 0 | 0 | 0 | 0 | 0 | 23 |
@@ -119,33 +119,33 @@ Totals over 14804 tests of Polars's `py-2.2.0` suite: 1157 agree, 0 disagree, 5 
 | [functions/test_cumulative_eval](../replay/functions__test_cumulative_eval.json) | 0 | 0 | 0 | 0 | 0 | 15 |
 | [functions/test_date_diff](../replay/functions__test_date_diff.json) | 0 | 0 | 0 | 0 | 0 | 9 |
 | [functions/test_ewm_by](../replay/functions__test_ewm_by.json) | 0 | 0 | 0 | 0 | 0 | 3 |
-| [functions/test_functions](../replay/functions__test_functions.json) | 11 | 0 | 0 | 0 | 2 | 65 |
+| [functions/test_functions](../replay/functions__test_functions.json) | 14 | 0 | 0 | 0 | 3 | 61 |
 | [functions/test_horizontal](../replay/functions__test_horizontal.json) | 0 | 0 | 0 | 0 | 0 | 5 |
 | [functions/test_lit](../replay/functions__test_lit.json) | 0 | 0 | 0 | 0 | 0 | 43 |
 | [functions/test_nth](../replay/functions__test_nth.json) | 4 | 0 | 0 | 0 | 0 | 1 |
 | [functions/test_repeat](../replay/functions__test_repeat.json) | 0 | 0 | 0 | 0 | 0 | 68 |
 | [functions/test_union](../replay/functions__test_union.json) | 19 | 0 | 0 | 0 | 0 | 14 |
 | [functions/test_when_then](../replay/functions__test_when_then.json) | 175 | 0 | 0 | 135 | 4 | 434 |
-| [functions/test_wildcard_expansion](../replay/functions__test_wildcard_expansion.json) | 0 | 0 | 0 | 0 | 0 | 10 |
-| [operations/aggregation/test_aggregations](../replay/operations__aggregation__test_aggregations.json) | 23 | 0 | 0 | 39 | 4 | 1187 |
+| [functions/test_wildcard_expansion](../replay/functions__test_wildcard_expansion.json) | 4 | 0 | 0 | 0 | 1 | 5 |
+| [operations/aggregation/test_aggregations](../replay/operations__aggregation__test_aggregations.json) | 261 | 0 | 0 | 148 | 29 | 815 |
 | [operations/aggregation/test_folds](../replay/operations__aggregation__test_folds.json) | 0 | 0 | 0 | 0 | 0 | 4 |
 | [operations/aggregation/test_horizontal](../replay/operations__aggregation__test_horizontal.json) | 26 | 0 | 0 | 2 | 2 | 66 |
 | [operations/aggregation/test_implode](../replay/operations__aggregation__test_implode.json) | 1 | 0 | 0 | 1 | 0 | 3 |
 | [operations/aggregation/test_quantile](../replay/operations__aggregation__test_quantile.json) | 24 | 0 | 0 | 0 | 0 | 108 |
-| [operations/aggregation/test_vertical](../replay/operations__aggregation__test_vertical.json) | 4 | 0 | 0 | 1 | 0 | 11 |
-| [operations/arithmetic/test_arithmetic](../replay/operations__arithmetic__test_arithmetic.json) | 32 | 0 | 0 | 27 | 5 | 400 |
-| [operations/arithmetic/test_array](../replay/operations__arithmetic__test_array.json) | 0 | 0 | 0 | 0 | 0 | 117 |
-| [operations/arithmetic/test_list](../replay/operations__arithmetic__test_list.json) | 0 | 0 | 0 | 6 | 0 | 154 |
+| [operations/aggregation/test_vertical](../replay/operations__aggregation__test_vertical.json) | 7 | 0 | 0 | 1 | 0 | 8 |
+| [operations/arithmetic/test_arithmetic](../replay/operations__arithmetic__test_arithmetic.json) | 45 | 0 | 0 | 79 | 10 | 330 |
+| [operations/arithmetic/test_array](../replay/operations__arithmetic__test_array.json) | 0 | 0 | 0 | 1 | 0 | 116 |
+| [operations/arithmetic/test_list](../replay/operations__arithmetic__test_list.json) | 0 | 0 | 0 | 7 | 0 | 153 |
 | [operations/arithmetic/test_neg](../replay/operations__arithmetic__test_neg.json) | 8 | 0 | 0 | 2 | 1 | 2 |
 | [operations/arithmetic/test_pos](../replay/operations__arithmetic__test_pos.json) | 1 | 0 | 0 | 0 | 0 | 2 |
 | [operations/arithmetic/test_pow](../replay/operations__arithmetic__test_pow.json) | 0 | 0 | 0 | 0 | 0 | 1 |
-| [operations/namespaces/string/test_string](../replay/operations__namespaces__string__test_string.json) | 10 | 0 | 0 | 1 | 1 | 209 |
+| [operations/namespaces/string/test_string](../replay/operations__namespaces__string__test_string.json) | 11 | 0 | 0 | 1 | 1 | 208 |
 | [operations/namespaces/temporal/test_datetime](../replay/operations__namespaces__temporal__test_datetime.json) | 1 | 0 | 0 | 2 | 0 | 349 |
 | [operations/namespaces/temporal/test_truncate](../replay/operations__namespaces__temporal__test_truncate.json) | 0 | 0 | 0 | 0 | 0 | 35 |
-| [operations/rolling/test_rolling](../replay/operations__rolling__test_rolling.json) | 29 | 0 | 0 | 28 | 0 | 293 |
+| [operations/rolling/test_rolling](../replay/operations__rolling__test_rolling.json) | 31 | 0 | 0 | 31 | 0 | 288 |
 | [operations/test_abs](../replay/operations__test_abs.json) | 8 | 0 | 0 | 6 | 1 | 5 |
 | [operations/test_bitwise](../replay/operations__test_bitwise.json) | 3 | 0 | 0 | 0 | 0 | 132 |
-| [operations/test_cast](../replay/operations__test_cast.json) | 4 | 0 | 0 | 25 | 10 | 926 |
+| [operations/test_cast](../replay/operations__test_cast.json) | 80 | 0 | 0 | 192 | 10 | 683 |
 | [operations/test_clip](../replay/operations__test_clip.json) | 4 | 0 | 0 | 0 | 0 | 9 |
 | [operations/test_comparison](../replay/operations__test_comparison.json) | 217 | 0 | 0 | 146 | 1 | 590 |
 | [operations/test_cross_join](../replay/operations__test_cross_join.json) | 5 | 0 | 0 | 0 | 0 | 4 |
@@ -154,28 +154,28 @@ Totals over 14804 tests of Polars's `py-2.2.0` suite: 1157 agree, 0 disagree, 5 
 | [operations/test_drop_nulls](../replay/operations__test_drop_nulls.json) | 0 | 0 | 0 | 0 | 0 | 6 |
 | [operations/test_fill_null](../replay/operations__test_fill_null.json) | 2 | 0 | 0 | 0 | 0 | 16 |
 | [operations/test_filter](../replay/operations__test_filter.json) | 9 | 0 | 0 | 2 | 1 | 2832 |
-| [operations/test_group_by](../replay/operations__test_group_by.json) | 105 | 0 | 2 | 29 | 12 | 542 |
+| [operations/test_group_by](../replay/operations__test_group_by.json) | 117 | 0 | 2 | 35 | 13 | 523 |
 | [operations/test_has_nulls](../replay/operations__test_has_nulls.json) | 6 | 0 | 0 | 0 | 0 | 5 |
 | [operations/test_inequality_join](../replay/operations__test_inequality_join.json) | 87 | 0 | 0 | 302 | 0 | 231 |
-| [operations/test_is_in](../replay/operations__test_is_in.json) | 0 | 0 | 0 | 0 | 0 | 690 |
+| [operations/test_is_in](../replay/operations__test_is_in.json) | 14 | 0 | 1 | 1 | 1 | 673 |
 | [operations/test_is_null](../replay/operations__test_is_null.json) | 1 | 0 | 0 | 0 | 1 | 1 |
-| [operations/test_join](../replay/operations__test_join.json) | 93 | 0 | 0 | 52 | 2 | 449 |
+| [operations/test_join](../replay/operations__test_join.json) | 122 | 0 | 0 | 52 | 3 | 419 |
 | [operations/test_join_asof](../replay/operations__test_join_asof.json) | 17 | 0 | 0 | 1 | 0 | 203 |
 | [operations/test_join_right](../replay/operations__test_join_right.json) | 0 | 0 | 0 | 0 | 0 | 5 |
 | [operations/test_over](../replay/operations__test_over.json) | 1 | 0 | 0 | 2 | 0 | 41 |
-| [operations/test_queries](../replay/operations__test_queries.json) | 5 | 0 | 0 | 9 | 0 | 16 |
+| [operations/test_queries](../replay/operations__test_queries.json) | 7 | 0 | 0 | 9 | 0 | 14 |
 | [operations/test_rank](../replay/operations__test_rank.json) | 2 | 0 | 0 | 0 | 0 | 6 |
-| [operations/test_rename](../replay/operations__test_rename.json) | 6 | 0 | 0 | 0 | 0 | 5 |
+| [operations/test_rename](../replay/operations__test_rename.json) | 6 | 0 | 0 | 0 | 1 | 4 |
 | [operations/test_replace](../replay/operations__test_replace.json) | 4 | 0 | 0 | 0 | 0 | 38 |
 | [operations/test_rolling](../replay/operations__test_rolling.json) | 9 | 0 | 0 | 10 | 0 | 82 |
 | [operations/test_scalar](../replay/operations__test_scalar.json) | 27 | 0 | 0 | 0 | 2 | 31 |
 | [operations/test_select](../replay/operations__test_select.json) | 2 | 0 | 0 | 0 | 0 | 6 |
 | [operations/test_sets](../replay/operations__test_sets.json) | 0 | 0 | 0 | 1 | 0 | 17 |
 | [operations/test_shift](../replay/operations__test_shift.json) | 0 | 0 | 0 | 0 | 0 | 33 |
-| [operations/test_slice](../replay/operations__test_slice.json) | 3 | 0 | 0 | 0 | 1 | 225 |
-| [operations/test_sort](../replay/operations__test_sort.json) | 82 | 0 | 2 | 26 | 1 | 162 |
-| [operations/test_statistics](../replay/operations__test_statistics.json) | 3 | 0 | 0 | 0 | 1 | 44 |
-| [operations/test_top_k](../replay/operations__test_top_k.json) | 10 | 0 | 0 | 0 | 0 | 31 |
+| [operations/test_slice](../replay/operations__test_slice.json) | 5 | 0 | 0 | 0 | 1 | 223 |
+| [operations/test_sort](../replay/operations__test_sort.json) | 89 | 0 | 2 | 26 | 1 | 155 |
+| [operations/test_statistics](../replay/operations__test_statistics.json) | 3 | 0 | 0 | 2 | 0 | 43 |
+| [operations/test_top_k](../replay/operations__test_top_k.json) | 19 | 0 | 0 | 0 | 0 | 22 |
 | [operations/test_window](../replay/operations__test_window.json) | 6 | 0 | 1 | 5 | 3 | 116 |
 | [operations/test_with_columns](../replay/operations__test_with_columns.json) | 3 | 0 | 0 | 0 | 0 | 5 |
 | [operations/unique/test_is_unique](../replay/operations__unique__test_is_unique.json) | 1 | 0 | 0 | 0 | 0 | 11 |
