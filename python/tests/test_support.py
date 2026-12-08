@@ -58,6 +58,21 @@ def test_duckdb_only(name: str, dialect: str) -> None:
     _support.check(plan(name, "measure"), "duckdb", Unsupported)
 
 
+def test_list_prepend_runs_on_polars_and_spark_not_snowflake() -> None:
+    """A list of computed values (ruling 372): DuckDB, Polars and Spark run it; the writers
+    read only the constructor's form, so the gate stays per function."""
+    label = re.escape(_support._LABELS["list_prepend"])
+    with pytest.raises(
+        Unsupported,
+        match=f"^{label} runs on duckdb, polars and spark only: run it with engine='duckdb' "
+        f"\\(snowflake does not run it yet; "
+        f"{re.escape(_unsupported.not_yet('snowflake'))}\\)$",
+    ):
+        _support.check(plan("list_prepend", "measure"), "snowflake", Unsupported)
+    for engine in ("duckdb", "polars", "spark"):
+        _support.check(plan("list_prepend", "measure"), engine, Unsupported)
+
+
 def test_some_engines() -> None:
     """A function DuckDB, Polars and Spark run (#2540), and a digest Polars has none of."""
     with pytest.raises(
