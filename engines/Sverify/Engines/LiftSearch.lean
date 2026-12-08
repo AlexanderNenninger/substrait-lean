@@ -477,8 +477,11 @@ def measureTerm (m : Measure) : MetaM Lean.Expr := do
 both sides, `cheap` closes the entries whose two sides compute alike, `fin`
 closes the goals left after the splits, `codes` are the special double codes'
 values, which `omega` needs for `canon`'s cases, and `has` is the types'
-membership, unfolded on the arguments. -/
+membership, unfolded on the arguments. `once` runs both sides' evaluation as
+far as it can without knowing which `-0.0` or NaN an argument is, so that the
+cases below share the work; it is empty to skip the step. -/
 structure Lemmas where
+  once : Array Name := #[]
   ev : Array Name
   cheap : Array Name
   fin : Array Name
@@ -487,7 +490,8 @@ structure Lemmas where
 
 set_option hygiene false in
 /-- The proof tactic: split on the arguments' kinds (dropping those outside
-their types), evaluate both sides, split on the comparisons, and compute. -/
+their types), evaluate both sides (`once`, then in each of the doubles' cases),
+split on the comparisons, and compute. -/
 def liftTac (lem : Lemmas) (n : Nat) (extra : Array Name) : TermElabM Syntax := do
   let ev ← simpArgs (lem.ev ++ extra)
   let fin ← simpArgs (lem.fin ++ extra)
@@ -500,12 +504,16 @@ def liftTac (lem : Lemmas) (n : Nat) (extra : Array Name) : TermElabM Syntax := 
   let split3 ← if n == 1 then `(tactic| (all_goals try rcases hx with hx | rfl | rfl))
     else `(tactic| (all_goals try rcases hx with hx | rfl | rfl; all_goals try rcases hy with hy | rfl | rfl))
   let cheap ← simpArgs lem.cheap
+  let onceArgs ← simpArgs lem.once
+  let once ← if lem.once.isEmpty then `(tactic| skip)
+    else `(tactic| all_goals simp (config := { failIfUnchanged := false }) only [$onceArgs,*])
   -- The special codes' values, for `omega` alone: as rewrite rules they
   -- would expand the constants into their numerals.
   let codes ← lem.codes.foldlM (fun acc c => `(tactic| ($acc:tactic; have := $(mkIdent c):ident)))
     (← `(tactic| skip))
   `(tactic| (
     $intro:tactic
+    $once:tactic
     $split3:tactic
     all_goals try (simp only [$cheap,*]; exact Outcome.agree_refl _)
     all_goals have := FloatCode.negInf_lt_zero

@@ -393,6 +393,10 @@
    "cpu_s": 30,
    "rss_mb": 1536
   },
+  "Sverify.Spark.Lift.Arith": {
+   "cpu_s": 389,
+   "rss_mb": 5165
+  },
   "Sverify.Spark.Profile": {
    "cpu_s": 30,
    "rss_mb": 1536
