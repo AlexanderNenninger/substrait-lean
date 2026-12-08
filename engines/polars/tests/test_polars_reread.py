@@ -82,15 +82,29 @@ def test_any_chain_of_joins(hows: list[str], residual: bool, bits: int) -> None:
     agrees(con, chain(tables(con, bits, len(hows)), hows, residual))
 
 
-def test_a_framewise_window_over_left_joins() -> None:
+@pytest.mark.parametrize("joins", [0, 3])
+@pytest.mark.parametrize("stacked", [False, True], ids=["one_node", "stacked"])
+def test_framewise_windows_read_their_own_rows(joins: int, stacked: bool) -> None:
     """A `STRING_AGG` window reads its frames' values by position. Over rows that
-    all tie, a frame of the current row alone still holds that row's value."""
+    all tie, a frame that ends at the current row still ends with its value."""
     con = sv.connect()
-    joined = chain(tables(con, 10, 3), ["left"] * 3)
-    t = joined.mutate(s=joined.v0.cast("string"), tie=ibis.literal(1))
-    window = ibis.window(order_by="tie", preceding=0, following=0)
-    query = t.mutate(own=t.s.group_concat().over(window))
+    ts = tables(con, 6, max(joins, 1))
+    base = chain(ts[: joins + 1], ["left"] * joins)
+    t = base.mutate(s=base.v0.cast("string"), tie=ibis.literal(1))
+
+    def agg(over: ibis.Table, n: int) -> ibis.Column:
+        window = ibis.window(order_by="tie", preceding=n, following=0)
+        return over.s.group_concat().over(window)
+
+    names = [f"o{n}" for n in range(4)]
+    if stacked:
+        query = t
+        for n, name in enumerate(names):
+            query = query.mutate(**{name: agg(query, n)})
+    else:
+        query = t.mutate(**{name: agg(t, n) for n, name in enumerate(names)})
     report = sv.verify(query)
     for _ in range(3):
-        out = report.run(con, "polars")
-        assert out.column("own").to_pylist() == out.column("s").to_pylist()
+        out = report.run(con, "polars").to_pydict()
+        for name in names:
+            assert all(v.endswith(s) for v, s in zip(out[name], out["s"], strict=True))
