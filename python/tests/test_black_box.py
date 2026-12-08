@@ -226,7 +226,7 @@ def test_other_engines_refuse(query, engine):
     con.create("t", schema, [("a", 1), (None, 2)])
     plan = written_plan(json.dumps(lift(query, {"t": schema}).plan))
     # Each engine's own `Unsupported`, a `ValueError`.
-    with pytest.raises(ValueError, match="see #2540"):
+    with pytest.raises(ValueError, match="see the open coverage issues"):
         run_plan(con, plan, engine)
 
 

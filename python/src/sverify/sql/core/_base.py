@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
 from sverify import _case_tables, _decimals, _functions, _plan_read, _support, black_box
 from sverify._functions import FixedKind
-from sverify._support import ISSUE_2540
+from sverify._support import OPEN_COVERAGE
 from sverify._unsupported import DECIMAL_38_38, DECIMAL_MOD_38, ISSUE_1725, unstated_sort
 from sverify._unsupported import Unsupported as _Unsupported
 from sverify.black_box import BlackBox
@@ -209,9 +209,9 @@ class Dialect:
     the model's exact one does not (ruling 200 A4(2)), so only the aggregates
     keep the check. `False` writes none."""
 
-    not_yet: ClassVar[str] = ISSUE_2540
+    not_yet: ClassVar[str] = OPEN_COVERAGE
     """What this dialect's refusals of what its writer does not write yet
-    name: #2540, or the dialect's own."""
+    name: the open coverage issues, or the dialect's own."""
 
     def to_duckdb(self, reason: str, issue: str | None = None, rewrite: str = "") -> Unsupported:
         """A refusal of this dialect for `reason`, where DuckDB's writer
