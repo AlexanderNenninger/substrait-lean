@@ -1,0 +1,7 @@
+### Wrong rows from Polars runs of chained joins
+
+- A Polars run of a plan with three or more chained left joins could give a
+  right table's values to the wrong rows, with a proved verdict; semi and anti
+  joins over such a chain could keep the wrong rows. This affected 0.10.0,
+  where the result needs no order. Run such plans again
+  ([#3072](https://github.com/AlexanderNenninger/substrait-lean/issues/3072)).
