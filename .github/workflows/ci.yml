@@ -524,16 +524,7 @@ jobs:
             echo "a Boxes.Ambient instance in the core, the analysis, the frontend or engines-common" >&2
             exit 1
           fi
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          # ARM (Hetzner) runs restore only (setup-lean says why).
-          save-cache: ${{ runner.arch == 'X64' && 'auto' || 'false' }}
-          cache-dependency-glob: uv.lock
-          # The cache keeps the wheels uv built, and the rest come from PyPI:
-          # 9-12 s for setup and sync against 19-26 s with every wheel cached.
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       # Check every proof, the generated entries' included
       # (engines/Sverify/Engines/Generated.lean), warnings failing the build (what
       # `poe check-proofs` runs, for every default target), before `uv run`'s
@@ -585,14 +576,7 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          # The cache keeps the wheels uv built, and the rest come from PyPI:
-          # 9-12 s for setup and sync against 19-26 s with every wheel cached.
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       - run: uv sync --locked --project python --no-install-project
       - run: uv run --no-sync --project python poe -e simple lint
       - run: uv run --no-sync --project python poe -e simple typecheck
@@ -618,14 +602,7 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          # The cache keeps the wheels uv built, and the rest come from PyPI:
-          # 9-12 s for setup and sync against 19-26 s with every wheel cached.
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       - env:
           BACKENDS: ${{ matrix.backends }}
           SVERIFY_SHARD: ${{ matrix.shard }}
@@ -719,12 +696,7 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       - run: bash python/scripts/ci/marquez.sh start | tee -a "$GITHUB_ENV"
       - working-directory: python
         env:
@@ -750,17 +722,10 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: ./.github/actions/setup-uv
         with:
           python-version: "3.12"
-          enable-cache: true
-          # ARM (Hetzner) runs restore only (setup-lean says why).
-          save-cache: ${{ runner.arch == 'X64' && 'auto' || 'false' }}
           cache-dependency-glob: python/pyproject.toml
-          # The cache keeps the wheels uv built, and the rest come from PyPI:
-          # 9-12 s for setup and sync against 19-26 s with every wheel cached.
-          prune-cache: true
-          cache-suffix: pruned
       - run: bash python/scripts/release/wheel_tests.sh --editable python --fast -n 4 --dist worksteal
 
   # The `sverify check` action (`distribution/github-action/`, #770) on its example pipelines, with the
@@ -931,13 +896,10 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: ./.github/actions/setup-uv
         with:
           python-version: "3.12"
-          enable-cache: true
           cache-dependency-glob: python/pyproject.toml
-          prune-cache: true
-          cache-suffix: pruned
       - name: The base install has no DuckDB, and its tests pass
         run: |
           uv run --isolated --no-project --with-editable python --with-editable engines/duckdb \
@@ -969,14 +931,7 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          # The cache keeps the wheels uv built, and the rest come from PyPI:
-          # 9-12 s for setup and sync against 19-26 s with every wheel cached.
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       # DuckDB's test/sql at the version uv.lock pins (`slt.fetch`).
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -1007,12 +962,7 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       # The suite at the Polars release uv.lock pins (8 MB of sources), cached by its tag.
       - id: polars
         run: echo "key=$(sed -n 's/^TAG = "\(.*\)"$/\1/p' python/tools/sverify_dev/polars_tests.py)" >> "$GITHUB_OUTPUT"
@@ -1050,14 +1000,7 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          # The cache keeps the wheels uv built, and the rest come from PyPI:
-          # 9-12 s for setup and sync against 19-26 s with every wheel cached.
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       - run: uv run --locked --project python poe test-notebooks
 
   # How long a check takes (#745, #825): every catalogue transform and the
@@ -1073,14 +1016,7 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          # The cache keeps the wheels uv built, and the rest come from PyPI:
-          # 9-12 s for setup and sync against 19-26 s with every wheel cached.
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       - working-directory: python
         run: uv run --locked python -m sverify_dev.bench --notebooks --budgets --json ../bench.json
       - if: always()
@@ -1103,14 +1039,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          # The cache keeps the wheels uv built, and the rest come from PyPI:
-          # 9-12 s for setup and sync against 19-26 s with every wheel cached.
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       - working-directory: python
         run: |
           uv run --locked python -m sverify_dev.facts --strict
@@ -1182,14 +1111,7 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          # ARM (Hetzner) runs restore only (setup-lean says why).
-          save-cache: ${{ runner.arch == 'X64' && 'auto' || 'false' }}
-          cache-dependency-glob: uv.lock
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       # The validator's build, pinned: its commit, the Rust toolchain, maturin
       # and protoc (28.3, as its own CI uses), all in the wheel's cache key.
       - id: validator
@@ -1338,16 +1260,7 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          # ARM (Hetzner) runs restore only (setup-lean says why).
-          save-cache: ${{ runner.arch == 'X64' && 'auto' || 'false' }}
-          cache-dependency-glob: uv.lock
-          # The cache keeps the wheels uv built, and the rest come from PyPI:
-          # 9-12 s for setup and sync against 19-26 s with every wheel cached.
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       # sverify-dbt and its dev group from the workspace's one lock, which
       # holds this checkout's sverify too.
       - run: uv sync --locked
@@ -1396,7 +1309,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}  # the closed-issue check asks `gh`
         run: |
           code=0
-          uv run --no-sync python -m sverify_dbt.replay --check > "$RUNNER_TEMP/replay.txt" 2>&1 || code=$?
+          uv run --no-sync python -m sverify_dbt.replay --check --jobs 4 > "$RUNNER_TEMP/replay.txt" 2>&1 || code=$?
           cat "$RUNNER_TEMP/replay.txt"
           { echo "### dbt replays (#859)"; echo '```'; cat "$RUNNER_TEMP/replay.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           if [ "$code" = 2 ]; then
@@ -1427,14 +1340,7 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          # The cache keeps the wheels uv built, and the rest come from PyPI:
-          # 9-12 s for setup and sync against 19-26 s with every wheel cached.
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       # actionlint is the release's binary, checked against the release's
       # checksum and cached: a Docker Hub pull failed a merge batch (#2090).
       # The path is under the workspace, so a cache saved on another runner
