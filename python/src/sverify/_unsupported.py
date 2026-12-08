@@ -10,12 +10,12 @@ name for `UnsupportedError`.
 from collections.abc import Mapping
 from typing import ClassVar
 
-#: Where a refusal points when an engine's writer does not run something yet: the open
-#: coverage issues, as the checker's refusals do.
-OPEN_COVERAGE = (
-    "see the open coverage issues, "
+#: Where what sverify does not cover yet is tracked: the open coverage issues.
+COVERAGE_ISSUES = (
     "https://github.com/AlexanderNenninger/substrait-lean/issues?q=is%3Aopen+label%3Acoverage"
 )
+#: Where a refusal points when an engine's writer does not run something yet.
+OPEN_COVERAGE = f"see the open coverage issues, {COVERAGE_ISSUES}"
 #: Where #2849 is: native `make_date` and month addition, which Polars's and Spark's date
 #: guards wait for.
 ISSUE_2849 = "see #2849, https://github.com/AlexanderNenninger/substrait-lean/issues/2849"
