@@ -165,8 +165,17 @@ def cheapLemmas : Array Name := #[``Substrait.Expr.evalP, ``List.getD_cons_zero,
     ``Outcome.ok_bind, ``SparkFn.eval, ``SparkFn.meaning, ``SparkSQL.spark_bin, ``SparkSQL.spark_un,
     ``sparkBin, ``sparkUn, ``Option.getD_none, ``LiftLemmas.ref_itof]
 
+/-- The evaluation of both sides that holds whatever the arguments' doubles
+are, run once before the cases of `-0.0` and the negative NaN (`Lemmas.once`).
+It leaves the comparisons and `canon` alone: unfolding those here makes
+`power`'s proof slower. -/
+def onceLemmas : Array Name := cheapLemmas ++ #[``sparkPow, ``Lowering.ref_eq, ``Lowering.ref_lt,
+    ``Lowering.ref_and, ``Lowering.ref_or, ``Lowering.ref_not, ``LiftLemmas.ref_ffloor_float,
+    ``LiftLemmas.ref_ffloor_null, ``isTrue_and3, ``isTrue_or3]
+
 /-- Spark's lemmas for `LiftGen.liftTac`. -/
 def lemmas : LiftGen.Lemmas where
+  once := onceLemmas
   ev := evLemmas
   cheap := cheapLemmas
   fin := #[``Outcome.Agree, ``Issue.isError]
