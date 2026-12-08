@@ -192,6 +192,11 @@ PLUGIN = ProfilePlugin(
             "quantile_cont",
             "median",
             "mode",
+            # `COVAR_*` and `CORR` of a pair of doubles (polars-cov, polars-corr-2).
+            "covar_samp",
+            "covar_pop",
+            "corr",
+            "sverify_pair",
             "regexp_extract",
             "regexp_replace",
         }

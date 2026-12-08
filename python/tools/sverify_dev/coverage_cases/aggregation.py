@@ -6,7 +6,6 @@ from ibis import _
 
 from sverify_dev.coverage_cases._common import (
     NO_LISTS_SNOWFLAKE,
-    NOT_ON_POLARS,
     Case,
     R,
     V,
@@ -150,7 +149,7 @@ CASES: list[Case] = [
 ]
 
 REFUSED: dict[str, dict[str, str]] = {
-    "cov, corr": NOT_ON_POLARS,
+    "cov, corr": {"snowflake": "Snowflake is out of tree"},
     "first, last ordered": {"snowflake": "Snowflake is out of tree"},
     "distinct(on=)": {"snowflake": "Snowflake is out of tree"},
     "arbitrary": {"snowflake": "Snowflake is out of tree"},

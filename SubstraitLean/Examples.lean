@@ -224,6 +224,9 @@ end Substrait.Examples
 #print axioms Substrait.Rel.writeSorts_writeSorts
 #print axioms Substrait.Rel.AllowedI.writeSorts
 #print axioms Substrait.builtinEntries_honoursNulls
+#print axioms Substrait.Polars.flatSide_iff
+#print axioms Substrait.Polars.corr_degenerate_null
+#print axioms Substrait.Polars.covGuard_covStat
 #print axioms Substrait.Rel.eval_arity
 #print axioms Substrait.Rel.kinds_sound
 #print axioms Substrait.Expr.robust_of_kinds

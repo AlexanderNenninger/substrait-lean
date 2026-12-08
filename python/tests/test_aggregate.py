@@ -779,7 +779,7 @@ def test_covariance_of_booleans_is_written_and_agrees(fn, where, how):
 
 def test_correlation_is_null_where_the_standard_says():
     """Fewer than two pairs, or a side whose values are all equal: NULL (DuckDB's
-    own CORR gives NaN); other engines refuse it for now (#271)."""
+    own CORR gives NaN); Polars decides it the same way (ruling 374)."""
     con = connect()
     rows = [
         (1, 1.0, 2.0),
@@ -798,8 +798,8 @@ def test_correlation_is_null_where_the_standard_says():
         (3, None, None, None),
         (4, None, 0.0, None),
     ]
-    with pytest.raises(Exception, match="see #2540"):
-        run_plan(con, written, "polars")
+    on_polars = sorted(tuple(r.values()) for r in run_plan(con, written, "polars").to_pylist())
+    assert on_polars == got
 
 
 def test_covariance_of_an_infinity_raises():

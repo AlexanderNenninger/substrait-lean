@@ -558,7 +558,7 @@ def stats(t):
     )
 
 
-@pytest.mark.parametrize("engine", ["duckdb"])  # Polars refuses COVAR (#271)
+@pytest.mark.parametrize("engine", ["duckdb"])
 @pytest.mark.parametrize("seed", range(2))
 def test_maintained_statistics_are_exact(seed, engine):
     """`VAR`, `STDDEV`, `COVAR` and `CORR` of doubles, maintained from exact

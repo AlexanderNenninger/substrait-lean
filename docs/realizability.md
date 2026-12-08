@@ -40,7 +40,7 @@ the tables only. The shim count per engine is D9's measure of few shims.
 | Engine | Version | Sound by | Under | Shims | native | observed | observed (tolerance) | precondition | refused | not characterized | Refused functions |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | DuckDB | 2.0.0 | `Engine.duckdb_sound` | `Engine.NoRaiseSide` | 12 | 29 | 1 | 4 | 6 | 0 | 16 | 0 |
-| Polars | 2.2.0 | `Engine.polars_sound` | `Engine.PolarsSide` | 15 | 22 | 1 | 7 | 10 | 3 | 17 | 5 |
+| Polars | 2.2.0 | `Engine.polars_sound` | `Engine.PolarsSide` | 16 | 22 | 1 | 6 | 10 | 3 | 17 | 5 |
 | Spark | 4.3.0 | `Engine.spark_sound` | `Engine.SparkSide` | 10 | 32 | 1 | 7 | 5 | 5 | 17 | 0 |
 
 Rows per evidence level:
@@ -73,6 +73,7 @@ Rows per evidence level:
 | Polars | `decimal_div_half_away` | expression | dec.div: `decimal_rescale` |
 | Polars | `round_half_away` | argument | fp.round: `rounding` |
 | Polars | `max_nan_greatest` | expression | agg.order: `nan_order` |
+| Polars | `corr_degenerate_null` | expression | `stat_algo` |
 | Polars | `avg_int_declared` | expression | `avg_int_result` |
 | Polars | `quantile_guard` | sort | `quantile_interp` |
 | Polars | `null_order` | argument | `null_order` |
@@ -171,7 +172,7 @@ Rows per evidence level:
 
 ## Polars 2.2.0
 
-15 shims (2 argument, 11 expression, 2 sort). Its run is proved sound by `Engine.polars_sound`, under `Engine.PolarsSide`.
+16 shims (2 argument, 12 expression, 2 sort). Its run is proved sound by `Engine.polars_sound`, under `Engine.PolarsSide`.
 
 | Group | Option | Reference's tool | Reference | Polars | Case | Level | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -226,7 +227,7 @@ Rows per evidence level:
 | agg.order | `list_null_order` | choose | `GREATEST` | `LEAST` | refused | probe | tested: [polars-list-order-2](../engines/polars/facts/polars-list-order-2.json) |
 | list.order | `list_null_order` | choose | `NULL` | `LEAST` | refused | probe | tested: [polars-list-order-2](../engines/polars/facts/polars-list-order-2.json) |
 | every | `sum_order` | choose | `EXACT` | `SEQUENTIAL`, `ANY` | observed: within the plan's bound | proof | proved `FloatBounds.StdModel.epsilon_sum_cr`; [polars-sum-float-streaming](../engines/polars/facts/polars-sum-float-streaming.json), [polars-mean-float-streaming](../engines/polars/facts/polars-mean-float-streaming.json) |
-| every | `stat_algo` | choose | `EXACT` | `SCHUBERT_GERTZ` | observed: within the plan's bound | proof | proved `FloatBounds.StdModel.core_cov_polars`; [polars-var-std-streaming](../engines/polars/facts/polars-var-std-streaming.json), [polars-cov](../engines/polars/facts/polars-cov.json), [polars-corr-2](../engines/polars/facts/polars-corr-2.json), [polars-var-bound](../engines/polars/facts/polars-var-bound.json) |
+| every | `stat_algo` | choose | `EXACT` | `SCHUBERT_GERTZ` | shim `corr_degenerate_null` (expression) | proof | proved `FloatBounds.StdModel.core_cov_polars`; [polars-var-std-streaming](../engines/polars/facts/polars-var-std-streaming.json), [polars-cov](../engines/polars/facts/polars-cov.json), [polars-corr-2](../engines/polars/facts/polars-corr-2.json), [polars-var-bound](../engines/polars/facts/polars-var-bound.json), [polars-corr-degenerate-ungrouped](../engines/polars/facts/polars-corr-degenerate-ungrouped.json) |
 | agg.var | `stat_algo` | choose | `EXACT` | `SCHUBERT_GERTZ` | observed: within the plan's bound | proof | proved `FloatBounds.StdModel.core_var_polars`; [polars-var-std-streaming](../engines/polars/facts/polars-var-std-streaming.json), [polars-var-bound](../engines/polars/facts/polars-var-bound.json), [polars-var-pop-one-nan-2](../engines/polars/facts/polars-var-pop-one-nan-2.json) |
 | every | `window_sum_algo` | choose | `RECOMPUTE` | `RUNNING_ADD`, `TREE` | observed: within the plan's bound | probe | tested: [polars-window-agg](../engines/polars/facts/polars-window-agg.json), [polars-cum-sum-float-2](../engines/polars/facts/polars-cum-sum-float-2.json), [polars-fp-ieee](../engines/polars/facts/polars-fp-ieee.json) |
 | every | `stat_degenerate` | choose | `NULL` | `NULL`, `NAN`, `ERROR` | not characterized | missing |  |
