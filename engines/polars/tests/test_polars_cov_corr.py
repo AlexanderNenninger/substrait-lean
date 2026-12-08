@@ -12,8 +12,8 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pytest
 
-from sverify.errors import UnsupportedError
 from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
+from sverify.errors import UnsupportedError
 
 pytestmark = pytest.mark.backend("polars")
 
