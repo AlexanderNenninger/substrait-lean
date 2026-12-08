@@ -4,12 +4,12 @@
   "license": "MIT",
   "module": "operations__test_sort",
   "summary": {
-    "agree": 82,
+    "agree": 89,
     "disagree": 0,
     "unattributed": 2,
     "refused": 26,
     "unproved": 1,
-    "skipped": 162
+    "skipped": 155
   },
   "results": {
     "test_arg_sort_by_descending": {
@@ -104,16 +104,16 @@
       "collects": 3
     },
     "test_limit_larger_than_sort[<lambda>0]": {
-      "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_limit_larger_than_sort[<lambda>1]": {
-      "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_limit_larger_than_sort[<lambda>2]": {
-      "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_merge_sorted": {
       "outcome": "refused",
@@ -228,31 +228,31 @@
     },
     "test_sort_by_first_last_head_with_cse": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_by_first_last_null_key[Int64-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_by_first_last_null_key[Int64-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_by_first_last_null_key[Null-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_by_first_last_null_key[Null-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_by_first_last_shared_by_streaming[False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: RenameAlias"
     },
     "test_sort_by_first_last_shared_by_streaming[True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: RenameAlias"
     },
     "test_sort_by_first_last_streaming_evictions[by0]": {
       "outcome": "skipped",
@@ -296,11 +296,11 @@
     },
     "test_sort_by_first_maintain_order[in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_by_first_maintain_order[streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_by_head_after_group_op_30551[expr0-expected0]": {
       "outcome": "skipped",
@@ -320,11 +320,11 @@
     },
     "test_sort_by_last_nan_under_null[in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "reason": "translator: Agg Last of an input that may hold NULL"
     },
     "test_sort_by_last_nan_under_null[streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "reason": "translator: Agg Last of an input that may hold NULL"
     },
     "test_sort_by_logical": {
       "outcome": "agree",
@@ -340,12 +340,12 @@
     },
     "test_sort_by_multiple_nested_keys[key0]": {
       "outcome": "refused",
-      "construct": "run: sort keys with lists are not supported on Polars (#3004); run it with engine=… (see #2540, ",
+      "construct": "run: sort keys with lists are not supported on Polars (#3004); run it with engine=… (see the open coverage issues, ",
       "collects": 6
     },
     "test_sort_by_multiple_nested_keys[key1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 6
     },
     "test_sort_by_multiple_nested_keys[key2]": {
@@ -354,17 +354,17 @@
     },
     "test_sort_by_nested_categorical_keys[key0]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Categorical(Categories(…))), the plan expects List(String); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Categorical(Categories(…))), the plan expects List(String); run it with engine=… (see the open coverage issue",
       "collects": 5
     },
     "test_sort_by_nested_categorical_keys[key1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Categorical(Categories(…)), shape=(N,)), the plan expects List(String); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Categorical(Categories(…)), shape=(N,)), the plan expects List(String); run it with engine=… (see the open c",
       "collects": 5
     },
     "test_sort_by_nested_categorical_keys[key2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Struct({…: Categorical(Categories(…))}), the plan expects Struct({…: String}); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Struct({…: Categorical(Categories(…))}), the plan expects Struct({…: String}); run it with engine=… (see the open ",
       "collects": 5
     },
     "test_sort_by_nulls_last_agg_map_batches": {
@@ -381,7 +381,7 @@
     },
     "test_sort_by_reordered_input_29630": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: SortBy"
     },
     "test_sort_by_reordered_key_29630": {
       "outcome": "skipped",
@@ -608,11 +608,11 @@
     },
     "test_sort_first_last_to_total_min_max[Boolean-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_first_last_to_total_min_max[Boolean-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_first_last_to_total_min_max[Categorical-in-memory]": {
       "outcome": "skipped",
@@ -624,51 +624,51 @@
     },
     "test_sort_first_last_to_total_min_max[Date-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_first_last_to_total_min_max[Date-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_first_last_to_total_min_max[Float32-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_first_last_to_total_min_max[Float32-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_first_last_to_total_min_max[Float64-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_first_last_to_total_min_max[Float64-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_first_last_to_total_min_max[Int64-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_first_last_to_total_min_max[Int64-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_first_last_to_total_min_max[String-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_first_last_to_total_min_max[String-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_first_last_to_total_min_max[dtype6-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_first_last_to_total_min_max[dtype6-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_first_last_to_total_min_max[dtype8-in-memory]": {
       "outcome": "skipped",
@@ -716,35 +716,35 @@
     },
     "test_sort_head_uses_limit[0-1-False-False-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_head_uses_limit[0-1-False-False-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_head_uses_limit[0-1-False-True-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_head_uses_limit[0-1-False-True-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_head_uses_limit[0-1-True-False-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_head_uses_limit[0-1-True-False-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_head_uses_limit[0-1-True-True-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_head_uses_limit[0-1-True-True-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_sort_head_uses_limit[0-20-False-False-in-memory]": {
       "outcome": "skipped",
@@ -880,12 +880,12 @@
     },
     "test_sort_maintain_order_nested_keys_28586[key0]": {
       "outcome": "refused",
-      "construct": "run: sort keys with lists are not supported on Polars (#3004); run it with engine=… (see #2540, ",
+      "construct": "run: sort keys with lists are not supported on Polars (#3004); run it with engine=… (see the open coverage issues, ",
       "collects": 2
     },
     "test_sort_maintain_order_nested_keys_28586[key1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 2
     },
     "test_sort_maintain_order_nested_keys_28586[key2]": {
@@ -923,7 +923,7 @@
     },
     "test_sort_nested_multi_column": {
       "outcome": "refused",
-      "construct": "run: sort keys with lists are not supported on Polars (#3004); run it with engine=… (see #2540, ",
+      "construct": "run: sort keys with lists are not supported on Polars (#3004); run it with engine=… (see the open coverage issues, ",
       "collects": 1
     },
     "test_sort_reverse_head_returns_top_values_not_nulls_27917": {
@@ -1029,24 +1029,24 @@
       "reason": "collects nothing"
     },
     "test_sort_slice_fast_path_5245[<lambda>0]": {
-      "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_sort_slice_fast_path_5245[<lambda>1]": {
-      "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_sort_slice_fast_path_5245[<lambda>2]": {
-      "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_sort_string_nulls": {
       "outcome": "skipped",
       "reason": "collects nothing"
     },
     "test_sort_top_k_fast_path": {
-      "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_sort_type_coercion_6892": {
       "outcome": "agree",
@@ -1139,7 +1139,7 @@
     },
     "test_sorted_slice_after_function_20712": {
       "outcome": "skipped",
-      "reason": "translator: KeyError: …"
+      "reason": "translator: Function Extract"
     },
     "test_struct_item_streaming": {
       "outcome": "skipped",

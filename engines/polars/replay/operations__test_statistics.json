@@ -7,9 +7,9 @@
     "agree": 3,
     "disagree": 0,
     "unattributed": 0,
-    "refused": 0,
-    "unproved": 1,
-    "skipped": 44
+    "refused": 2,
+    "unproved": 0,
+    "skipped": 43
   },
   "results": {
     "test_corr": {
@@ -49,8 +49,8 @@
       "reason": "raises"
     },
     "test_count": {
-      "outcome": "unproved",
-      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
       "collects": 5
     },
     "test_cov": {
@@ -58,56 +58,57 @@
       "reason": "translator: Function Correlation"
     },
     "test_cov_corr_f32_type": {
-      "outcome": "skipped",
-      "reason": "translator: Function Correlation"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: casts to FLOAT (fp32) are not modelled; they round to N bits. Lean's model does not cover it yet:",
+      "collects": 3
     },
     "test_cov_corr_mixed_float_schema[in-memory-expr0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Correlation"
     },
     "test_cov_corr_mixed_float_schema[in-memory-expr1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Correlation"
     },
     "test_cov_corr_mixed_float_schema[in-memory-expr2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Correlation"
     },
     "test_cov_corr_mixed_float_schema[in-memory-expr3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Correlation"
     },
     "test_cov_corr_mixed_float_schema[in-memory-expr4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Correlation"
     },
     "test_cov_corr_mixed_float_schema[in-memory-expr5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Correlation"
     },
     "test_cov_corr_mixed_float_schema[streaming-expr0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Correlation"
     },
     "test_cov_corr_mixed_float_schema[streaming-expr1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Correlation"
     },
     "test_cov_corr_mixed_float_schema[streaming-expr2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Correlation"
     },
     "test_cov_corr_mixed_float_schema[streaming-expr3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Correlation"
     },
     "test_cov_corr_mixed_float_schema[streaming-expr4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Correlation"
     },
     "test_cov_corr_mixed_float_schema[streaming-expr5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Correlation"
     },
     "test_cov_one_row[in-memory]": {
       "outcome": "skipped",
@@ -175,7 +176,7 @@
     },
     "test_quantile_schema_dtypes_29030[values1-0.5-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Quantile"
     },
     "test_quantile_schema_dtypes_29030[values2-quantile_input2-expected_dtype2]": {
       "outcome": "skipped",

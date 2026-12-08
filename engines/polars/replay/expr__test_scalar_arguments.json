@@ -430,7 +430,7 @@
     },
     "test_scalar_argument[approx_quantile-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function ApproxQuantile"
     },
     "test_scalar_argument[approx_quantile-item]": {
       "outcome": "skipped",
@@ -462,7 +462,7 @@
     },
     "test_scalar_argument[bottom_k-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function TopK"
     },
     "test_scalar_argument[bottom_k-item]": {
       "outcome": "skipped",
@@ -478,7 +478,7 @@
     },
     "test_scalar_argument[bottom_k_by-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function TopKBy"
     },
     "test_scalar_argument[bottom_k_by-item]": {
       "outcome": "skipped",
@@ -494,7 +494,7 @@
     },
     "test_scalar_argument[date_range-start-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function Range"
     },
     "test_scalar_argument[date_range-start-item]": {
       "outcome": "skipped",
@@ -510,7 +510,7 @@
     },
     "test_scalar_argument[diff-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function Diff"
     },
     "test_scalar_argument[diff-item]": {
       "outcome": "skipped",
@@ -526,7 +526,7 @@
     },
     "test_scalar_argument[extend_constant-n-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function ExtendConstant"
     },
     "test_scalar_argument[extend_constant-n-item]": {
       "outcome": "skipped",
@@ -542,7 +542,7 @@
     },
     "test_scalar_argument[extend_constant-value-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function ExtendConstant"
     },
     "test_scalar_argument[extend_constant-value-item]": {
       "outcome": "skipped",
@@ -590,7 +590,7 @@
     },
     "test_scalar_argument[index_of-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function IndexOf"
     },
     "test_scalar_argument[index_of-item]": {
       "outcome": "skipped",
@@ -606,7 +606,7 @@
     },
     "test_scalar_argument[int_range-end-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function Range"
     },
     "test_scalar_argument[int_range-end-item]": {
       "outcome": "skipped",
@@ -622,7 +622,7 @@
     },
     "test_scalar_argument[int_range-start-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function Range"
     },
     "test_scalar_argument[int_range-start-item]": {
       "outcome": "skipped",
@@ -638,7 +638,7 @@
     },
     "test_scalar_argument[linear_space-num_samples-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function Range"
     },
     "test_scalar_argument[linear_space-num_samples-item]": {
       "outcome": "skipped",
@@ -654,7 +654,7 @@
     },
     "test_scalar_argument[list.count_matches-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function ListExpr"
     },
     "test_scalar_argument[list.count_matches-item]": {
       "outcome": "skipped",
@@ -670,7 +670,7 @@
     },
     "test_scalar_argument[pct_change-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function PctChange"
     },
     "test_scalar_argument[pct_change-item]": {
       "outcome": "skipped",
@@ -686,7 +686,7 @@
     },
     "test_scalar_argument[quantile-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function Quantile"
     },
     "test_scalar_argument[quantile-item]": {
       "outcome": "skipped",
@@ -702,7 +702,7 @@
     },
     "test_scalar_argument[repeat-n-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function Repeat"
     },
     "test_scalar_argument[repeat-n-item]": {
       "outcome": "skipped",
@@ -718,7 +718,7 @@
     },
     "test_scalar_argument[repeat-value-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function Repeat"
     },
     "test_scalar_argument[repeat-value-item]": {
       "outcome": "skipped",
@@ -734,7 +734,7 @@
     },
     "test_scalar_argument[replace-old-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function Replace"
     },
     "test_scalar_argument[replace-old-implode]": {
       "outcome": "skipped",
@@ -750,7 +750,7 @@
     },
     "test_scalar_argument[replace_strict-new-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function ReplaceStrict"
     },
     "test_scalar_argument[replace_strict-new-implode]": {
       "outcome": "skipped",
@@ -766,7 +766,7 @@
     },
     "test_scalar_argument[sample-fraction-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function Random"
     },
     "test_scalar_argument[sample-fraction-item]": {
       "outcome": "skipped",
@@ -782,7 +782,7 @@
     },
     "test_scalar_argument[sample-n-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function Random"
     },
     "test_scalar_argument[sample-n-item]": {
       "outcome": "skipped",
@@ -798,7 +798,7 @@
     },
     "test_scalar_argument[shift-fill_value-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function ShiftAndFill"
     },
     "test_scalar_argument[shift-fill_value-item]": {
       "outcome": "skipped",
@@ -814,7 +814,7 @@
     },
     "test_scalar_argument[shift-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function Shift"
     },
     "test_scalar_argument[shift-item]": {
       "outcome": "skipped",
@@ -862,7 +862,7 @@
     },
     "test_scalar_argument[str.contains_any-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function ContainsAny"
     },
     "test_scalar_argument[str.contains_any-implode]": {
       "outcome": "skipped",
@@ -882,7 +882,7 @@
     },
     "test_scalar_argument[str.replace_many-patterns-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Literal {…: {…: [N, N, N, N,"
     },
     "test_scalar_argument[str.replace_many-patterns-implode]": {
       "outcome": "skipped",
@@ -938,7 +938,7 @@
     },
     "test_scalar_argument[top_k-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function TopK"
     },
     "test_scalar_argument[top_k-item]": {
       "outcome": "skipped",
@@ -954,7 +954,7 @@
     },
     "test_scalar_argument[top_k_by-first]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function TopKBy"
     },
     "test_scalar_argument[top_k_by-item]": {
       "outcome": "skipped",

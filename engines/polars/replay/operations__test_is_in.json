@@ -4,21 +4,21 @@
   "license": "MIT",
   "module": "operations__test_is_in",
   "summary": {
-    "agree": 0,
+    "agree": 14,
     "disagree": 0,
-    "unattributed": 0,
-    "refused": 0,
-    "unproved": 0,
-    "skipped": 690
+    "unattributed": 1,
+    "refused": 1,
+    "unproved": 1,
+    "skipped": 673
   },
   "results": {
     "test_cat_is_in_from_str[Categorical]": {
-      "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N, N"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_cat_is_in_from_str[dtype1]": {
-      "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N, N"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_cat_is_in_series[False-Categorical]": {
       "outcome": "skipped",
@@ -142,43 +142,43 @@
     },
     "test_is_in_all_null_literal_haystack": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_bool[False]": {
-      "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_is_in_bool[True]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_bool_11216": {
-      "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_is_in_boolean[False]": {
-      "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "outcome": "agree",
+      "collects": 4
     },
     "test_is_in_boolean[True]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_boolean_list[False-dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_boolean_list[False-dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_boolean_list[True-dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_boolean_list[True-dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_casts_the_needle_to_the_element_dtype[datetime-coarser-arr.contains]": {
       "outcome": "skipped",
@@ -186,11 +186,11 @@
     },
     "test_is_in_casts_the_needle_to_the_element_dtype[datetime-coarser-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_casts_the_needle_to_the_element_dtype[datetime-coarser-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_casts_the_needle_to_the_element_dtype[datetime-coarser-list.contains]": {
       "outcome": "skipped",
@@ -202,11 +202,11 @@
     },
     "test_is_in_casts_the_needle_to_the_element_dtype[datetime-finer-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_casts_the_needle_to_the_element_dtype[datetime-finer-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_casts_the_needle_to_the_element_dtype[datetime-finer-list.contains]": {
       "outcome": "skipped",
@@ -218,11 +218,11 @@
     },
     "test_is_in_casts_the_needle_to_the_element_dtype[duration-finer-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_casts_the_needle_to_the_element_dtype[duration-finer-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_casts_the_needle_to_the_element_dtype[duration-finer-list.contains]": {
       "outcome": "skipped",
@@ -234,11 +234,11 @@
     },
     "test_is_in_casts_the_needle_to_the_element_dtype[int-narrowing-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_casts_the_needle_to_the_element_dtype[int-narrowing-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_casts_the_needle_to_the_element_dtype[int-narrowing-list.contains]": {
       "outcome": "skipped",
@@ -250,11 +250,11 @@
     },
     "test_is_in_casts_the_needle_to_the_element_dtype[int-sign-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_casts_the_needle_to_the_element_dtype[int-sign-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_casts_the_needle_to_the_element_dtype[int-sign-list.contains]": {
       "outcome": "skipped",
@@ -282,11 +282,11 @@
     },
     "test_is_in_categorical_needle_in_null_data[False-Categorical-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_categorical_needle_in_null_data[False-Categorical-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_categorical_needle_in_null_data[False-Categorical-list.contains]": {
       "outcome": "skipped",
@@ -298,11 +298,11 @@
     },
     "test_is_in_categorical_needle_in_null_data[False-needle_dtype1-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_categorical_needle_in_null_data[False-needle_dtype1-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_categorical_needle_in_null_data[False-needle_dtype1-list.contains]": {
       "outcome": "skipped",
@@ -314,11 +314,11 @@
     },
     "test_is_in_categorical_needle_in_null_data[True-Categorical-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_categorical_needle_in_null_data[True-Categorical-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_categorical_needle_in_null_data[True-Categorical-list.contains]": {
       "outcome": "skipped",
@@ -330,11 +330,11 @@
     },
     "test_is_in_categorical_needle_in_null_data[True-needle_dtype1-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_categorical_needle_in_null_data[True-needle_dtype1-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_categorical_needle_in_null_data[True-needle_dtype1-list.contains]": {
       "outcome": "skipped",
@@ -349,8 +349,8 @@
       "reason": "translator: inputs: more than N rows"
     },
     "test_is_in_collection": {
-      "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "outcome": "agree",
+      "collects": 3
     },
     "test_is_in_compares_instants_across_time_zones[ms-arr.contains]": {
       "outcome": "skipped",
@@ -450,11 +450,11 @@
     },
     "test_is_in_date_range": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Function IsIn of no values, or of ones that are not exact"
     },
     "test_is_in_decimal[False]": {
-      "outcome": "skipped",
-      "reason": "raises"
+      "outcome": "agree",
+      "collects": 4
     },
     "test_is_in_decimal[True]": {
       "outcome": "skipped",
@@ -482,11 +482,11 @@
     },
     "test_is_in_decimal_of_another_scale[hit-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_decimal_of_another_scale[hit-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_decimal_of_another_scale[hit-list.contains]": {
       "outcome": "skipped",
@@ -498,11 +498,11 @@
     },
     "test_is_in_decimal_of_another_scale[reverse-overflow-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_decimal_of_another_scale[reverse-overflow-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_decimal_of_another_scale[reverse-overflow-list.contains]": {
       "outcome": "skipped",
@@ -514,35 +514,35 @@
     },
     "test_is_in_decimal_of_another_scale[rounded-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_decimal_of_another_scale[rounded-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_decimal_of_another_scale[rounded-list.contains]": {
       "outcome": "skipped",
       "reason": "translator: Function ListExpr"
     },
     "test_is_in_df": {
-      "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_is_in_does_not_match_null_on_temporal_overflow": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_empty_list_4559[False]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Function IsIn of no values, or of ones that are not exact"
     },
     "test_is_in_empty_list_4559[True]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_empty_list_4639": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Function IsIn of no values, or of ones that are not exact"
     },
     "test_is_in_error_names_the_materialized_needle_dtype[arr.contains]": {
       "outcome": "skipped",
@@ -562,15 +562,15 @@
     },
     "test_is_in_expr_list_series[df0-matches0-None]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_expr_list_series[df1-matches1-None]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_expr_list_series[df2-matches2-None]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_expr_list_series[df3-None-'is_in' cannot check for String values in List\\\\(Int64\\\\) data]": {
       "outcome": "skipped",
@@ -582,39 +582,39 @@
     },
     "test_is_in_expr_list_series_nonullpropagate[df0-matches0]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_expr_list_series_nonullpropagate[df1-matches1]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_expr_list_series_nonullpropagate[df2-matches2]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_expr_list_series_nonullpropagate[df3-matches3]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_float[Float32]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Function IsIn of no values, or of ones that are not exact"
     },
     "test_is_in_float[Float64]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Function IsIn of no values, or of ones that are not exact"
     },
     "test_is_in_float_list_10764": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_haystack_of_another_dtype_is_not_a_filter_constraint[decimal-scale]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Function IsIn of no values, or of ones that are not exact"
     },
     "test_is_in_haystack_of_another_dtype_is_not_a_filter_constraint[string-enum]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N, N"
+      "reason": "translator: Function IsIn of no values, or of ones that are not exact"
     },
     "test_is_in_inexact_literal_needle_keeps_the_shape[arr.contains]": {
       "outcome": "skipped",
@@ -622,11 +622,11 @@
     },
     "test_is_in_inexact_literal_needle_keeps_the_shape[is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_inexact_literal_needle_keeps_the_shape[is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_inexact_literal_needle_keeps_the_shape[list.contains]": {
       "outcome": "skipped",
@@ -634,11 +634,11 @@
     },
     "test_is_in_inexact_needle_with_a_scalar_haystack": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_int_range": {
-      "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_is_in_integer_column_needle_out_of_range[decimal-False-arr.contains]": {
       "outcome": "skipped",
@@ -678,11 +678,11 @@
     },
     "test_is_in_integer_column_needle_out_of_range[int64-int8-False-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_integer_column_needle_out_of_range[int64-int8-False-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_integer_column_needle_out_of_range[int64-int8-False-list.contains]": {
       "outcome": "skipped",
@@ -694,11 +694,11 @@
     },
     "test_is_in_integer_column_needle_out_of_range[int64-int8-True-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_integer_column_needle_out_of_range[int64-int8-True-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_integer_column_needle_out_of_range[int64-int8-True-list.contains]": {
       "outcome": "skipped",
@@ -710,11 +710,11 @@
     },
     "test_is_in_integer_column_needle_out_of_range[int8-uint8-False-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_integer_column_needle_out_of_range[int8-uint8-False-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_integer_column_needle_out_of_range[int8-uint8-False-list.contains]": {
       "outcome": "skipped",
@@ -726,11 +726,11 @@
     },
     "test_is_in_integer_column_needle_out_of_range[int8-uint8-True-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_integer_column_needle_out_of_range[int8-uint8-True-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_integer_column_needle_out_of_range[int8-uint8-True-list.contains]": {
       "outcome": "skipped",
@@ -774,11 +774,11 @@
     },
     "test_is_in_integer_needle_in_decimal_data[is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_integer_needle_in_decimal_data[is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_integer_needle_in_decimal_data[list.contains]": {
       "outcome": "skipped",
@@ -789,24 +789,25 @@
       "reason": "raises"
     },
     "test_is_in_large_uint64_21966": {
-      "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 8
     },
     "test_is_in_list_rhs": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Function IsIn of no values, or of ones that are not exact"
     },
     "test_is_in_literal_array_haystack_with_an_unrepresentable_element": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Function IsIn of no values, or of ones that are not exact"
     },
     "test_is_in_literal_haystack_array_dtype[in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Function IsIn of no values, or of ones that are not exact"
     },
     "test_is_in_literal_haystack_array_dtype[streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Function IsIn of no values, or of ones that are not exact"
     },
     "test_is_in_literal_haystack_categorical_mismatch": {
       "outcome": "skipped",
@@ -814,11 +815,11 @@
     },
     "test_is_in_literal_haystack_chunked_needle_with_nulls[in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_literal_haystack_chunked_needle_with_nulls[streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_literal_haystack_edge_cases[Binary-needles17-haystack17-False-in-memory]": {
       "outcome": "skipped",
@@ -1237,8 +1238,15 @@
       "reason": "translator: Agg Implode"
     },
     "test_is_in_literal_haystack_in_group_by": {
-      "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "outcome": "unattributed",
+      "reason": "3 rows, Polars 3",
+      "plan": "2d6ee5e74d918a70",
+      "triaged": {
+        "as": "fact",
+        "fact": "polars-sum-int",
+        "reason": "Polars's sum of a group whose values are all NULL is 0; semantics=\"polars\" gives the reference's NULL"
+      },
+      "collects": 1
     },
     "test_is_in_literal_haystack_many_chunks[in-memory]": {
       "outcome": "skipped",
@@ -1570,35 +1578,35 @@
     },
     "test_is_in_literal_haystack_paths[Int64-needles3-haystack3-False-False-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Function IsIn of no values, or of ones that are not exact"
     },
     "test_is_in_literal_haystack_paths[Int64-needles3-haystack3-False-False-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Function IsIn of no values, or of ones that are not exact"
     },
     "test_is_in_literal_haystack_paths[Int64-needles3-haystack3-False-True-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_literal_haystack_paths[Int64-needles3-haystack3-False-True-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_literal_haystack_paths[Int64-needles3-haystack3-True-False-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Function IsIn of no values, or of ones that are not exact"
     },
     "test_is_in_literal_haystack_paths[Int64-needles3-haystack3-True-False-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Function IsIn of no values, or of ones that are not exact"
     },
     "test_is_in_literal_haystack_paths[Int64-needles3-haystack3-True-True-in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_literal_haystack_paths[Int64-needles3-haystack3-True-True-streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_literal_haystack_paths[Int64-needles4-haystack4-False-False-in-memory]": {
       "outcome": "skipped",
@@ -1865,8 +1873,8 @@
       "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_is_in_literal_haystack_streaming_filter_and_group_by": {
-      "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_is_in_literal_haystack_takes_the_column_dtype[datetime-other-zone]": {
       "outcome": "skipped",
@@ -1970,11 +1978,11 @@
     },
     "test_is_in_literal_nested_needle_with_a_null_container[None-inner0-False-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_literal_nested_needle_with_a_null_container[None-inner0-False-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_literal_nested_needle_with_a_null_container[None-inner0-False-list.contains]": {
       "outcome": "skipped",
@@ -1986,11 +1994,11 @@
     },
     "test_is_in_literal_nested_needle_with_a_null_container[None-inner0-True-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_literal_nested_needle_with_a_null_container[None-inner0-True-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_literal_nested_needle_with_a_null_container[None-inner0-True-list.contains]": {
       "outcome": "skipped",
@@ -2002,11 +2010,11 @@
     },
     "test_is_in_literal_nested_needle_with_a_null_container[None-inner1-False-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_literal_nested_needle_with_a_null_container[None-inner1-False-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_literal_nested_needle_with_a_null_container[None-inner1-False-list.contains]": {
       "outcome": "skipped",
@@ -2018,11 +2026,11 @@
     },
     "test_is_in_literal_nested_needle_with_a_null_container[None-inner1-True-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_literal_nested_needle_with_a_null_container[None-inner1-True-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_literal_nested_needle_with_a_null_container[None-inner1-True-list.contains]": {
       "outcome": "skipped",
@@ -2050,11 +2058,11 @@
     },
     "test_is_in_literal_nested_needle_with_a_null_container[needle0-inner0-True-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_literal_nested_needle_with_a_null_container[needle0-inner0-True-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_literal_nested_needle_with_a_null_container[needle0-inner0-True-list.contains]": {
       "outcome": "skipped",
@@ -2082,11 +2090,11 @@
     },
     "test_is_in_literal_nested_needle_with_a_null_container[needle0-inner1-True-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_literal_nested_needle_with_a_null_container[needle0-inner1-True-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_literal_nested_needle_with_a_null_container[needle0-inner1-True-list.contains]": {
       "outcome": "skipped",
@@ -2094,11 +2102,11 @@
     },
     "test_is_in_multi_row_literal_haystack[in-memory]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Function IsIn of no values, or of ones that are not exact"
     },
     "test_is_in_multi_row_literal_haystack[streaming]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Function IsIn of no values, or of ones that are not exact"
     },
     "test_is_in_narrows_a_float_needle[f32-f16-arr.contains]": {
       "outcome": "skipped",
@@ -2138,11 +2146,11 @@
     },
     "test_is_in_narrows_a_float_needle[f64-f32-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_narrows_a_float_needle[f64-f32-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_narrows_a_float_needle[f64-f32-list.contains]": {
       "outcome": "skipped",
@@ -2154,7 +2162,7 @@
     },
     "test_is_in_native_pair_with_a_scalar_haystack[decimal-other-scale]": {
       "outcome": "skipped",
-      "reason": "translator: Agg Implode"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_native_pair_with_a_scalar_haystack[enum-in-string]": {
       "outcome": "skipped",
@@ -2298,11 +2306,11 @@
     },
     "test_is_in_needle_with_an_inexact_cast_never_matches[overflow-True-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Cast to {…: {…: […, None]}}"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_needle_with_an_inexact_cast_never_matches[overflow-True-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Cast to {…: {…: […, None]}}"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_needle_with_an_inexact_cast_never_matches[overflow-True-list.contains]": {
       "outcome": "skipped",
@@ -2314,11 +2322,11 @@
     },
     "test_is_in_nested_needle_with_a_null_container[list-False-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_nested_needle_with_a_null_container[list-False-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_nested_needle_with_a_null_container[list-False-list.contains]": {
       "outcome": "skipped",
@@ -2330,11 +2338,11 @@
     },
     "test_is_in_nested_needle_with_a_null_container[list-True-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_nested_needle_with_a_null_container[list-True-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_nested_needle_with_a_null_container[list-True-list.contains]": {
       "outcome": "skipped",
@@ -2346,11 +2354,11 @@
     },
     "test_is_in_nested_needle_with_a_null_container[list-of-null-False-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_nested_needle_with_a_null_container[list-of-null-False-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_nested_needle_with_a_null_container[list-of-null-False-list.contains]": {
       "outcome": "skipped",
@@ -2362,11 +2370,11 @@
     },
     "test_is_in_nested_needle_with_a_null_container[list-of-null-True-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_nested_needle_with_a_null_container[list-of-null-True-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_nested_needle_with_a_null_container[list-of-null-True-list.contains]": {
       "outcome": "skipped",
@@ -2378,11 +2386,11 @@
     },
     "test_is_in_nested_needle_with_a_null_container[struct-False-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_nested_needle_with_a_null_container[struct-False-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_nested_needle_with_a_null_container[struct-False-list.contains]": {
       "outcome": "skipped",
@@ -2394,11 +2402,11 @@
     },
     "test_is_in_nested_needle_with_a_null_container[struct-True-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_nested_needle_with_a_null_container[struct-True-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_nested_needle_with_a_null_container[struct-True-list.contains]": {
       "outcome": "skipped",
@@ -2410,11 +2418,11 @@
     },
     "test_is_in_nested_needle_with_a_null_container[struct-of-null-False-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_nested_needle_with_a_null_container[struct-of-null-False-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_nested_needle_with_a_null_container[struct-of-null-False-list.contains]": {
       "outcome": "skipped",
@@ -2426,11 +2434,11 @@
     },
     "test_is_in_nested_needle_with_a_null_container[struct-of-null-True-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_nested_needle_with_a_null_container[struct-of-null-True-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_nested_needle_with_a_null_container[struct-of-null-True-list.contains]": {
       "outcome": "skipped",
@@ -2462,47 +2470,48 @@
     },
     "test_is_in_non_literal_scalar_haystack[holds-null-False]": {
       "outcome": "skipped",
-      "reason": "translator: Gather"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_non_literal_scalar_haystack[holds-null-True]": {
       "outcome": "skipped",
-      "reason": "translator: Gather"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_non_literal_scalar_haystack[implode-False]": {
       "outcome": "skipped",
-      "reason": "translator: Agg Implode"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_non_literal_scalar_haystack[implode-True]": {
       "outcome": "skipped",
-      "reason": "translator: Agg Implode"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_non_literal_scalar_haystack[null-False]": {
       "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_non_literal_scalar_haystack[null-True]": {
       "outcome": "skipped",
-      "reason": "translator: Agg Last"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_non_literal_scalar_haystack[values-False]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_non_literal_scalar_haystack[values-True]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_non_nested_container": {
       "outcome": "skipped",
       "reason": "raises"
     },
     "test_is_in_null[False]": {
-      "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 2
     },
     "test_is_in_null[True]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_null_category_does_not_match_an_unknown_label[arr.contains]": {
       "outcome": "skipped",
@@ -2570,7 +2579,7 @@
     },
     "test_is_in_null_needle_in_a_literal_struct_haystack": {
       "outcome": "skipped",
-      "reason": "translator: Agg Implode"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_null_needle_in_null_data_keeps_null_containers_null[False]": {
       "outcome": "skipped",
@@ -2582,15 +2591,15 @@
     },
     "test_is_in_null_prop": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Function IsIn of no values, or of ones that are not exact"
     },
     "test_is_in_null_series[False]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Function IsIn of no values, or of ones that are not exact"
     },
     "test_is_in_null_series[True]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_is_in_other_time_zone_does_not_skip_row_groups": {
       "outcome": "skipped",
@@ -2598,11 +2607,11 @@
     },
     "test_is_in_other_time_zone_is_not_a_filter_constraint": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_other_time_zone_with_a_scalar_haystack": {
       "outcome": "skipped",
-      "reason": "translator: Agg Implode"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_rejects_a_decimal_needle_in_primitive_numeric_data[float-arr.contains]": {
       "outcome": "skipped",
@@ -2654,11 +2663,11 @@
     },
     "test_is_in_row_wise_series_is_not_elementwise": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Function IsIn of no values, or of ones that are not exact"
     },
     "test_is_in_series": {
-      "outcome": "skipped",
-      "reason": "raises"
+      "outcome": "agree",
+      "collects": 8
     },
     "test_is_in_shows_the_needle_cast_on_the_function[arr.contains]": {
       "outcome": "skipped",
@@ -2678,11 +2687,11 @@
     },
     "test_is_in_single_row_series_over_groups_23995": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
+      "reason": "translator: Function IsIn of no values, or of ones that are not exact"
     },
     "test_is_in_struct": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_struct_enum_17618[False]": {
       "outcome": "skipped",
@@ -2714,11 +2723,11 @@
     },
     "test_is_in_widens_a_numeric_needle_exactly[f32-f64-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_widens_a_numeric_needle_exactly[f32-f64-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_widens_a_numeric_needle_exactly[f32-f64-list.contains]": {
       "outcome": "skipped",
@@ -2730,35 +2739,35 @@
     },
     "test_is_in_widens_a_numeric_needle_exactly[i8-i64-is_in-array]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_widens_a_numeric_needle_exactly[i8-i64-is_in-list]": {
       "outcome": "skipped",
-      "reason": "translator: Function IsIn"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_is_in_widens_a_numeric_needle_exactly[i8-i64-list.contains]": {
       "outcome": "skipped",
       "reason": "translator: Function ListExpr"
     },
     "test_is_in_with_wildcard_13809": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 1
     },
     "test_null_propagate_all_paths[False]": {
-      "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "outcome": "agree",
+      "collects": 4
     },
     "test_null_propagate_all_paths[True]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_null_propagate_all_paths_cat[False]": {
-      "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "outcome": "agree",
+      "collects": 4
     },
     "test_null_propagate_all_paths_cat[True]": {
       "outcome": "skipped",
-      "reason": "translator: Literal {…: {…: [N, N, N, N,"
+      "reason": "translator: Function IsIn matching NULL"
     },
     "test_single_value_list_agg_state_edge_cases_23995": {
       "outcome": "skipped",

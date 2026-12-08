@@ -18,7 +18,7 @@
     },
     "test_concat_str_wildcard_expansion": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ConcatHorizontal"
     },
     "test_concat_str_with_non_utf8_col": {
       "outcome": "skipped",
@@ -30,51 +30,51 @@
     },
     "test_simplify_str_addition_concat_str[expr0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_simplify_str_addition_concat_str[expr10]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_simplify_str_addition_concat_str[expr11]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_simplify_str_addition_concat_str[expr1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_simplify_str_addition_concat_str[expr2]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_simplify_str_addition_concat_str[expr3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_simplify_str_addition_concat_str[expr4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_simplify_str_addition_concat_str[expr5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_simplify_str_addition_concat_str[expr6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_simplify_str_addition_concat_str[expr7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_simplify_str_addition_concat_str[expr8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_simplify_str_addition_concat_str[expr9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: a frame with no columns"
     }
   }
 }

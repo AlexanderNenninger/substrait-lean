@@ -31,17 +31,17 @@
     },
     "test_abs_builtin[dtype3]": {
       "outcome": "refused",
-      "construct": "run: divide of Int64 and Int8; run it with engine=… (see #2540, ",
+      "construct": "run: divide of Int64 and Int8; run it with engine=… (see the open coverage issues, ",
       "collects": 2
     },
     "test_abs_builtin[dtype4]": {
       "outcome": "refused",
-      "construct": "run: divide of Int64 and Int16; run it with engine=… (see #2540, ",
+      "construct": "run: divide of Int64 and Int16; run it with engine=… (see the open coverage issues, ",
       "collects": 2
     },
     "test_abs_builtin[dtype5]": {
       "outcome": "refused",
-      "construct": "run: divide of Int64 and Int32; run it with engine=… (see #2540, ",
+      "construct": "run: divide of Int64 and Int32; run it with engine=… (see the open coverage issues, ",
       "collects": 2
     },
     "test_abs_builtin[dtype6]": {

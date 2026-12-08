@@ -70,7 +70,7 @@
     },
     "test_int_range_schema": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: a frame with no columns"
     },
     "test_int_range_short_syntax": {
       "outcome": "skipped",
@@ -126,11 +126,11 @@
     },
     "test_int_ranges_schema_dtype_arg": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Range"
     },
     "test_int_ranges_schema_dtype_default": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Range"
     },
     "test_int_ranges_short_syntax": {
       "outcome": "skipped",

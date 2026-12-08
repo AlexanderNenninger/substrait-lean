@@ -50,7 +50,7 @@
     },
     "test_time_range_schema": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Unsupported: column start: times in nanoseconds (time64[ns]) are not supported; cast them to microseconds (time64[us])"
     },
     "test_time_range_start_equals_end": {
       "outcome": "skipped",

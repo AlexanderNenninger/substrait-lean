@@ -30,7 +30,7 @@
     },
     "test_concat_list_broadcast_rhs": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Agg First of an input that may hold NULL"
     },
     "test_concat_list_decimal": {
       "outcome": "skipped",
@@ -134,7 +134,7 @@
     },
     "test_list_concat_supertype": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ListExpr"
     },
     "test_list_function": {
       "outcome": "skipped",

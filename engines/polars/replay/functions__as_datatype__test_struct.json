@@ -38,7 +38,7 @@
     },
     "test_struct_aggstates_in_apply_expr_24168[False-0-rhs0-lhs3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function AsStruct"
     },
     "test_struct_aggstates_in_apply_expr_24168[False-0-rhs1-lhs0]": {
       "outcome": "skipped",
@@ -54,7 +54,7 @@
     },
     "test_struct_aggstates_in_apply_expr_24168[False-0-rhs1-lhs3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function AsStruct"
     },
     "test_struct_aggstates_in_apply_expr_24168[False-0-rhs2-lhs0]": {
       "outcome": "skipped",
@@ -70,15 +70,15 @@
     },
     "test_struct_aggstates_in_apply_expr_24168[False-0-rhs2-lhs3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function Range"
     },
     "test_struct_aggstates_in_apply_expr_24168[False-0-rhs3-lhs0]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function AsStruct"
     },
     "test_struct_aggstates_in_apply_expr_24168[False-0-rhs3-lhs1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function AsStruct"
     },
     "test_struct_aggstates_in_apply_expr_24168[False-0-rhs3-lhs2]": {
       "outcome": "skipped",
@@ -86,7 +86,7 @@
     },
     "test_struct_aggstates_in_apply_expr_24168[False-0-rhs3-lhs3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function AsStruct"
     },
     "test_struct_aggstates_in_apply_expr_24168[False-1-rhs0-lhs0]": {
       "outcome": "refused",
@@ -342,7 +342,7 @@
     },
     "test_struct_aggstates_in_apply_expr_24168[True-0-rhs0-lhs3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function AsStruct"
     },
     "test_struct_aggstates_in_apply_expr_24168[True-0-rhs1-lhs0]": {
       "outcome": "skipped",
@@ -358,7 +358,7 @@
     },
     "test_struct_aggstates_in_apply_expr_24168[True-0-rhs1-lhs3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function AsStruct"
     },
     "test_struct_aggstates_in_apply_expr_24168[True-0-rhs2-lhs0]": {
       "outcome": "skipped",
@@ -374,15 +374,15 @@
     },
     "test_struct_aggstates_in_apply_expr_24168[True-0-rhs2-lhs3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function Range"
     },
     "test_struct_aggstates_in_apply_expr_24168[True-0-rhs3-lhs0]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function AsStruct"
     },
     "test_struct_aggstates_in_apply_expr_24168[True-0-rhs3-lhs1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function AsStruct"
     },
     "test_struct_aggstates_in_apply_expr_24168[True-0-rhs3-lhs2]": {
       "outcome": "skipped",
@@ -390,7 +390,7 @@
     },
     "test_struct_aggstates_in_apply_expr_24168[True-0-rhs3-lhs3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function AsStruct"
     },
     "test_struct_aggstates_in_apply_expr_24168[True-1-rhs0-lhs0]": {
       "outcome": "refused",
@@ -814,7 +814,7 @@
     },
     "test_struct_nested_naming_in_group_by_23701": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Range"
     },
     "test_struct_with_lit": {
       "outcome": "skipped",

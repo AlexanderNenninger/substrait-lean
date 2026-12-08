@@ -18,7 +18,7 @@
     },
     "test_asof_join_by_schema": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_asof_join_inline_cast_6438": {
       "outcome": "skipped",
@@ -78,7 +78,7 @@
     },
     "test_join_as_of_by_schema": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_23751": {
       "outcome": "skipped",
@@ -86,7 +86,7 @@
     },
     "test_join_asof_buffer_ordering_27619": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_by_argument_parsing": {
       "outcome": "agree",
@@ -155,35 +155,35 @@
     },
     "test_join_asof_int_dtypes_24383[Int16]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_int_dtypes_24383[Int32]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_int_dtypes_24383[Int64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_int_dtypes_24383[Int8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_int_dtypes_24383[UInt16]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_int_dtypes_24383[UInt32]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_int_dtypes_24383[UInt64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_int_dtypes_24383[UInt8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_invalid_args": {
       "outcome": "skipped",
@@ -191,35 +191,35 @@
     },
     "test_join_asof_key_filter_pushdown[backward-2-FILTER (col(\"t\") >= 2) & (col(\"t\") <= 6)]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown[backward-None-FILTER col(\"t\") <= 6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown[forward-2-FILTER (col(\"t\") >= 4) & (col(\"t\") <= 8)]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown[forward-None-FILTER col(\"t\") >= 4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown[nearest--2-FILTER (col(\"t\") >= 2) & (col(\"t\") <= 8)]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown[nearest-2-FILTER (col(\"t\") >= 2) & (col(\"t\") <= 8)]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown[nearest-None-None]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown_128_bit_keys": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown_calendar_range[Date-value0-2147463648-backward]": {
       "outcome": "agree",
@@ -247,27 +247,27 @@
     },
     "test_join_asof_key_filter_pushdown_chained_filters": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown_dtypes[Date-left_t0-right_t0-36h-predicate0-FILTER col(\"t\") >= 2024-01-04]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown_dtypes[Float64-left_t6-right_t6-1.0-predicate6-None]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown_dtypes[Int64-left_t4-right_t4--9223372036854775808-predicate4-None]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown_dtypes[Time-left_t2-right_t2-2h-predicate2-FILTER (col(\"t\") <= 01:00:00) | (col(\"t\") >= 21:00:00)]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown_dtypes[UInt8-left_t3-right_t3-3-predicate3-FILTER (col(\"t\") <= 1) | (col(\"t\") >= 251)]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown_dtypes[dtype1-left_t1-right_t1-tolerance1-predicate1-FILTER col(\"t\") >= 2024-01-01 03:00:00 CET]": {
       "outcome": "skipped",
@@ -275,67 +275,67 @@
     },
     "test_join_asof_key_filter_pushdown_dtypes[dtype5-left_t5-right_t5-2ms-predicate5-FILTER col(\"t\") >= 3ms]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown_hive_pruning": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown_names[s-True-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown_names[t-False-True]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown_names[t-True-False]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown_random": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown_scan": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown_shapes[predicate0-FILTER (col(\"t\") <= 2) | (col(\"t\") >= 10)]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown_shapes[predicate1-FILTER col(\"t\") <= 9]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown_shapes[predicate2-FILTER (col(\"t\") >= 3) & (col(\"t\") <= 9)]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown_shapes[predicate3-FILTER (col(\"t\") >= 3) & (col(\"t\") <= 5)]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown_shapes[predicate4-FILTER (col(\"t\") <= 2) | (col(\"t\") >= 10)]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown_shapes[predicate5-None]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown_shapes[predicate6-None]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown_shapes[predicate7-None]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_key_filter_pushdown_shapes[predicate8-None]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unhashable type: …"
     },
     "test_join_asof_large_int_21276[backward-False-dtypes0]": {
       "outcome": "skipped",
@@ -795,7 +795,7 @@
     },
     "test_join_asof_selector": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: MapFunction Hint"
     },
     "test_join_asof_selector_cardinality[selector0-left join keys expanded to zero expressions]": {
       "outcome": "skipped",
@@ -807,11 +807,11 @@
     },
     "test_join_asof_slice_23583[None]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_asof_slice_23583[constant]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Slice without a Sort below it"
     },
     "test_join_asof_streaming_by_set_sorted_28538[False-groups0-expected_v0]": {
       "outcome": "skipped",

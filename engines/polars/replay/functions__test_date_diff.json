@@ -14,7 +14,7 @@
   "results": {
     "test_date_diff_broadcast_and_group_by": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "translator: Function TemporalExpr"
     },
     "test_date_diff_dates": {
       "outcome": "skipped",
@@ -46,7 +46,7 @@
     },
     "test_date_diff_times": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Unsupported: column start: times in nanoseconds (time64[ns]) are not supported; cast them to microseconds (time64[us])"
     }
   }
 }

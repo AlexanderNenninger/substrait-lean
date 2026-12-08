@@ -494,15 +494,15 @@
     },
     "test_bitwise_boolean[expr0-result0]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Bitwise"
     },
     "test_bitwise_boolean[expr1-result1]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Bitwise"
     },
     "test_bitwise_boolean[expr2-result2]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Bitwise"
     },
     "test_bitwise_boolean_evict_path": {
       "outcome": "skipped",
@@ -534,15 +534,15 @@
     },
     "test_bool_bitwise_with_nulls_23314[expr0-result0]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Bitwise"
     },
     "test_bool_bitwise_with_nulls_23314[expr1-result1]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Bitwise"
     },
     "test_bool_bitwise_with_nulls_23314[expr2-result2]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Bitwise"
     },
     "test_bool_xor_group_by_with_nulls": {
       "outcome": "skipped",

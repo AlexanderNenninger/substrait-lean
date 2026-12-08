@@ -4,53 +4,54 @@
   "license": "MIT",
   "module": "functions__test_wildcard_expansion",
   "summary": {
-    "agree": 0,
+    "agree": 4,
     "disagree": 0,
     "unattributed": 0,
     "refused": 0,
-    "unproved": 0,
-    "skipped": 10
+    "unproved": 1,
+    "skipped": 5
   },
   "results": {
     "test_all_horizontal_expansion": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function AllHorizontal"
     },
     "test_any_horizontal_expansion": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function AnyHorizontal"
     },
     "test_coalesce_expansion": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "unproved",
+      "reason": "data: table polars_input_0 differs from the schema the plan was verified for: column … is null, the plan expects int64: refused before the run. Declare the colu",
+      "collects": 3
     },
     "test_concat_list_expansion": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ListExpr"
     },
     "test_concat_str_expansion": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function ConcatHorizontal"
     },
     "test_cum_sum_horizontal_expansion": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 3
     },
     "test_max_horizontal_expansion": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 3
     },
     "test_mean_horizontal_expansion": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function MeanHorizontal"
     },
     "test_min_horizontal_expansion": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 3
     },
     "test_sum_horizontal_expansion": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 3
     }
   }
 }

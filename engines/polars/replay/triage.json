@@ -35,6 +35,11 @@
       "as": "fact",
       "fact": "polars-sum-int",
       "reason": "Polars's sum of a group whose values are all NULL is 0; semantics=\"polars\" gives the reference's NULL"
+    },
+    "tests/unit/operations/test_is_in.py::test_is_in_literal_haystack_in_group_by@2d6ee5e74d918a70": {
+      "as": "fact",
+      "fact": "polars-sum-int",
+      "reason": "Polars's sum of a group whose values are all NULL is 0; semantics=\"polars\" gives the reference's NULL"
     }
   }
 }

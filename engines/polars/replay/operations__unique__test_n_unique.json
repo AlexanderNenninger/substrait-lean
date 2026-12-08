@@ -18,7 +18,7 @@
     },
     "test_n_unique_array": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Int64, shape=(N,)), the plan expects List(Int64); run it with engine=… (see the open coverage issues, ",
       "collects": 2
     },
     "test_n_unique_categorical[input0-0]": {
@@ -35,7 +35,7 @@
     },
     "test_n_unique_empty": {
       "outcome": "skipped",
-      "reason": "translator: IbisTypeError: You must select at least one column for a valid projection"
+      "reason": "translator: a select of literals only: one row in Polars"
     },
     "test_n_unique_empty_subset": {
       "outcome": "skipped",

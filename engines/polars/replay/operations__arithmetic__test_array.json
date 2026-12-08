@@ -7,18 +7,18 @@
     "agree": 0,
     "disagree": 0,
     "unattributed": 0,
-    "refused": 0,
+    "refused": 1,
     "unproved": 0,
-    "skipped": 117
+    "skipped": 116
   },
   "results": {
     "test_array_add_supertype[exec_op_with_expr]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_add_supertype[exec_op_with_expr_no_type_coercion]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_add_supertype[exec_op_with_series]": {
       "outcome": "skipped",
@@ -42,263 +42,264 @@
     },
     "test_array_arithmetic_literal_dtype[lhs_dtype0-1-add-expected_dtype0]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: SignatureValidationError: ArrayConcat((r0 := DatabaseTable: polars_input_0"
     },
     "test_array_arithmetic_literal_dtype[lhs_dtype1-1-sub-expected_dtype1]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unsupported operand type(s) for -: … and …"
     },
     "test_array_arithmetic_literal_dtype[lhs_dtype2-2-mul-expected_dtype2]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "ProducerUnsupported: ArrayRepeat is not supported yet (see #60, ",
+      "collects": 1
     },
     "test_array_arithmetic_literal_dtype[lhs_dtype3-1-add-expected_dtype3]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: SignatureValidationError: ArrayConcat((r0 := DatabaseTable: polars_input_0"
     },
     "test_array_arithmetic_literal_dtype[lhs_dtype4-1-mod-expected_dtype4]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unsupported operand type(s) for %: … and …"
     },
     "test_array_arithmetic_literal_dtype[lhs_dtype5-2-floordiv-expected_dtype5]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unsupported operand type(s) for //: … and …"
     },
     "test_array_arithmetic_literal_dtype[lhs_dtype6-1-truediv-expected_dtype6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unsupported operand type(s) for /: … and …"
     },
     "test_array_arithmetic_literal_dtype[lhs_dtype7-2-truediv-expected_dtype7]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: TypeError: unsupported operand type(s) for /: … and …"
     },
     "test_array_arithmetic_literal_dtype[lhs_dtype8-1.5-add-expected_dtype8]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: SignatureValidationError: ArrayConcat((r0 := DatabaseTable: polars_input_0"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_both-both3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N, N"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_both-both]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_both-left3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_both-left]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_both-none]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_both-right3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N, N"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_both-right]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_left-both3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N, N"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_left-both]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_left-left3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_left-left]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_left-none]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_left-right3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N, N"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_left-right]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_none-both3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N, N"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_none-both]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_none-left3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_none-left]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_none-none]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_none-right3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N, N"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_none-right]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_right-both3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N, N"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_right-both]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_right-left3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_right-left]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_right-none]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_right-right3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N, N"
     },
     "test_array_arithmetic_values[exec_op_with_expr-broadcast_right-right]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_both-both3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N, N"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_both-both]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_both-left3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_both-left]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_both-none]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_both-right3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N, N"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_both-right]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_left-both3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N, N"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_left-both]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_left-left3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_left-left]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_left-none]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_left-right3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N, N"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_left-right]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_none-both3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N, N"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_none-both]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_none-left3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_none-left]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_none-none]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_none-right3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N, N"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_none-right]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_right-both3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N, N"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_right-both]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_right-left3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_right-left]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_right-none]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_right-right3]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N, N"
     },
     "test_array_arithmetic_values[exec_op_with_expr_no_type_coercion-broadcast_right-right]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_arithmetic_values[exec_op_with_series-broadcast_both-both3]": {
       "outcome": "skipped",
@@ -422,11 +423,11 @@
     },
     "test_array_numeric_op_validity_combination[broadcast_both-exec_op_with_expr]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_numeric_op_validity_combination[broadcast_both-exec_op_with_expr_no_type_coercion]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_numeric_op_validity_combination[broadcast_both-exec_op_with_series]": {
       "outcome": "skipped",
@@ -434,11 +435,11 @@
     },
     "test_array_numeric_op_validity_combination[broadcast_left-exec_op_with_expr]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_numeric_op_validity_combination[broadcast_left-exec_op_with_expr_no_type_coercion]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_numeric_op_validity_combination[broadcast_left-exec_op_with_series]": {
       "outcome": "skipped",
@@ -446,11 +447,11 @@
     },
     "test_array_numeric_op_validity_combination[broadcast_none-exec_op_with_expr]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_numeric_op_validity_combination[broadcast_none-exec_op_with_expr_no_type_coercion]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_numeric_op_validity_combination[broadcast_none-exec_op_with_series]": {
       "outcome": "skipped",
@@ -458,11 +459,11 @@
     },
     "test_array_numeric_op_validity_combination[broadcast_right-exec_op_with_expr]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_numeric_op_validity_combination[broadcast_right-exec_op_with_expr_no_type_coercion]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_array_numeric_op_validity_combination[broadcast_right-exec_op_with_series]": {
       "outcome": "skipped",

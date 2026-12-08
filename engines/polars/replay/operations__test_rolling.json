@@ -220,7 +220,7 @@
     },
     "test_rolling_non_aggregation_24012": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Rolling"
     },
     "test_rolling_non_negative_offset_9077[0d-both-expected_values2-America/Chicago]": {
       "outcome": "skipped",

@@ -38,7 +38,7 @@
     },
     "test_datetime_ranges_no_alias_schema_9037": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_null_lit_combinations_start_end_interval": {
       "outcome": "skipped",
@@ -46,195 +46,195 @@
     },
     "test_datetime_ranges_schema[ms-None-ms-Asia/Kathmandu-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ms-None-ms-Asia/Kathmandu-None-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ms-None-ms-None-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ms-None-ms-None-None-None]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ms-ms-ms-Asia/Kathmandu-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ms-ms-ms-Asia/Kathmandu-None-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ms-ms-ms-None-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ms-ms-ms-None-None-None]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ms-ns-ns-Asia/Kathmandu-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ms-ns-ns-Asia/Kathmandu-None-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ms-ns-ns-None-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ms-ns-ns-None-None-None]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ms-us-us-Asia/Kathmandu-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ms-us-us-Asia/Kathmandu-None-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ms-us-us-None-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ms-us-us-None-None-None]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ns-None-ns-Asia/Kathmandu-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ns-None-ns-Asia/Kathmandu-None-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ns-None-ns-None-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ns-None-ns-None-None-None]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ns-ms-ms-Asia/Kathmandu-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ns-ms-ms-Asia/Kathmandu-None-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ns-ms-ms-None-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ns-ms-ms-None-None-None]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ns-ns-ns-Asia/Kathmandu-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ns-ns-ns-Asia/Kathmandu-None-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ns-ns-ns-None-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ns-ns-ns-None-None-None]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ns-us-us-Asia/Kathmandu-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ns-us-us-Asia/Kathmandu-None-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ns-us-us-None-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[ns-us-us-None-None-None]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[us-None-us-Asia/Kathmandu-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[us-None-us-Asia/Kathmandu-None-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[us-None-us-None-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[us-None-us-None-None-None]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[us-ms-ms-Asia/Kathmandu-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[us-ms-ms-Asia/Kathmandu-None-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[us-ms-ms-None-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[us-ms-ms-None-None-None]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[us-ns-ns-Asia/Kathmandu-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[us-ns-ns-Asia/Kathmandu-None-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[us-ns-ns-None-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[us-ns-ns-None-None-None]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[us-us-us-Asia/Kathmandu-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[us-us-us-Asia/Kathmandu-None-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[us-us-us-None-Asia/Kathmandu-Asia/Kathmandu]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema[us-us-us-None-None-None]": {
       "outcome": "skipped",
-      "reason": "translator: Function TemporalExpr"
+      "reason": "translator: Function Range"
     },
     "test_datetime_ranges_schema_upcasts_to_datetime[None-Asia/Kathmandu-output_dtype5-1s1d-expected_datetime_range5]": {
       "outcome": "skipped",

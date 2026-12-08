@@ -4,12 +4,12 @@
   "license": "MIT",
   "module": "operations__arithmetic__test_arithmetic",
   "summary": {
-    "agree": 32,
+    "agree": 45,
     "disagree": 0,
     "unattributed": 0,
-    "refused": 27,
-    "unproved": 5,
-    "skipped": 400
+    "refused": 79,
+    "unproved": 10,
+    "skipped": 330
   },
   "results": {
     "test_add_large_dyn_int_to_typed_int_20829[-18446744073709551616-dtype0]": {
@@ -181,8 +181,9 @@
       "reason": "raises"
     },
     "test_arithmetic_duration_div_multiply": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_arithmetic_i128[dtype0]": {
       "outcome": "skipped",
@@ -268,223 +269,249 @@
     },
     "test_arithmetic_supertype[Int128-Int128-Int128]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_arithmetic_supertype[Int128-UInt128-Int128]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_arithmetic_supertype[Int16-Int128-Int128]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_arithmetic_supertype[Int16-Int16-Int16]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 4
     },
     "test_arithmetic_supertype[Int16-Int32-Int32]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 4
     },
     "test_arithmetic_supertype[Int16-Int64-Int64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 4
     },
     "test_arithmetic_supertype[Int16-UInt128-Int128]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_arithmetic_supertype[Int16-UInt16-Int32]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 4
     },
     "test_arithmetic_supertype[Int16-UInt32-Int64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 4
     },
     "test_arithmetic_supertype[Int16-UInt64-Int128]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 3
     },
     "test_arithmetic_supertype[Int16-UInt8-Int16]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 4
     },
     "test_arithmetic_supertype[Int32-Int128-Int128]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_arithmetic_supertype[Int32-Int32-Int32]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 4
     },
     "test_arithmetic_supertype[Int32-Int64-Int64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 4
     },
     "test_arithmetic_supertype[Int32-UInt128-Int128]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_arithmetic_supertype[Int32-UInt16-Int32]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 4
     },
     "test_arithmetic_supertype[Int32-UInt32-Int64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 4
     },
     "test_arithmetic_supertype[Int32-UInt64-Int128]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 3
     },
     "test_arithmetic_supertype[Int32-UInt8-Int32]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 4
     },
     "test_arithmetic_supertype[Int64-Int128-Int128]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_arithmetic_supertype[Int64-Int64-Int64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 4
     },
     "test_arithmetic_supertype[Int64-UInt128-Int128]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_arithmetic_supertype[Int64-UInt16-Int64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 4
     },
     "test_arithmetic_supertype[Int64-UInt32-Int64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 4
     },
     "test_arithmetic_supertype[Int64-UInt64-Int128]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 3
     },
     "test_arithmetic_supertype[Int64-UInt8-Int64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 4
     },
     "test_arithmetic_supertype[Int8-Int128-Int128]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_arithmetic_supertype[Int8-Int16-Int16]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 4
     },
     "test_arithmetic_supertype[Int8-Int32-Int32]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 4
     },
     "test_arithmetic_supertype[Int8-Int64-Int64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 4
     },
     "test_arithmetic_supertype[Int8-Int8-Int8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 4
     },
     "test_arithmetic_supertype[Int8-UInt128-Int128]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_arithmetic_supertype[Int8-UInt16-Int32]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 4
     },
     "test_arithmetic_supertype[Int8-UInt32-Int64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 4
     },
     "test_arithmetic_supertype[Int8-UInt64-Int128]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 3
     },
     "test_arithmetic_supertype[Int8-UInt8-Int16]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 4
     },
     "test_arithmetic_supertype[UInt128-UInt128-UInt128]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_arithmetic_supertype[UInt16-Int128-Int128]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_arithmetic_supertype[UInt16-UInt128-UInt128]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_arithmetic_supertype[UInt16-UInt16-UInt16]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 4
     },
     "test_arithmetic_supertype[UInt16-UInt32-UInt32]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 4
     },
     "test_arithmetic_supertype[UInt16-UInt64-UInt64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint16) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 4
     },
     "test_arithmetic_supertype[UInt32-Int128-Int128]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_arithmetic_supertype[UInt32-UInt128-UInt128]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_arithmetic_supertype[UInt32-UInt32-UInt32]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 4
     },
     "test_arithmetic_supertype[UInt32-UInt64-UInt64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint32) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 4
     },
     "test_arithmetic_supertype[UInt64-Int128-Int128]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_arithmetic_supertype[UInt64-UInt128-UInt128]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_arithmetic_supertype[UInt64-UInt64-UInt64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 4
     },
     "test_arithmetic_supertype[UInt8-Int128-Int128]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_arithmetic_supertype[UInt8-UInt128-UInt128]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: inputs: ArrowInvalid"
     },
     "test_arithmetic_supertype[UInt8-UInt16-UInt16]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 4
     },
     "test_arithmetic_supertype[UInt8-UInt32-UInt32]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 4
     },
     "test_arithmetic_supertype[UInt8-UInt64-UInt64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 4
     },
     "test_arithmetic_supertype[UInt8-UInt8-UInt8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 4
     },
     "test_arithmetic_u128[dtype0]": {
       "outcome": "skipped",
@@ -577,16 +604,17 @@
       "reason": "collects nothing"
     },
     "test_bool_mul_float_literal_schema_28505": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_boolean_addition": {
       "outcome": "skipped",
       "reason": "translator: Function SumHorizontal"
     },
     "test_compound_duration_21389": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: type interval(…) is not supported; cast the column to a supported type in the source query; only a column the query never reads is l",
+      "collects": 2
     },
     "test_date_datetime_sub": {
       "outcome": "skipped",
@@ -598,11 +626,11 @@
     },
     "test_df_series_division": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Literal {…: [N, N, N, N, N, N,"
     },
     "test_duration_division_schema": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: …}}"
     },
     "test_float_truediv_output_type": {
       "outcome": "skipped",
@@ -674,124 +702,146 @@
       "reason": "collects nothing"
     },
     "test_literal_lhs_arithmetic_schema[in-memory-expr0-Int64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "unproved",
+      "reason": "overflow",
+      "collects": 1
     },
     "test_literal_lhs_arithmetic_schema[in-memory-expr1-Int64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_literal_lhs_arithmetic_schema[in-memory-expr10-Int64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_literal_lhs_arithmetic_schema[in-memory-expr11-Int64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_literal_lhs_arithmetic_schema[in-memory-expr12-UInt64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_literal_lhs_arithmetic_schema[in-memory-expr13-UInt8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_literal_lhs_arithmetic_schema[in-memory-expr14-Float32]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "lean: ValueError: a row of polars_input_0 has N values, and the plan reads N columns (i32, f32): give the rows as mappings from column name to value"
     },
     "test_literal_lhs_arithmetic_schema[in-memory-expr2-Int64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_literal_lhs_arithmetic_schema[in-memory-expr3-Int64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: ZeroDivisionError: integer modulo by zero"
     },
     "test_literal_lhs_arithmetic_schema[in-memory-expr4-Int16]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_literal_lhs_arithmetic_schema[in-memory-expr5-UInt16]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_literal_lhs_arithmetic_schema[in-memory-expr6-Int64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "lean: ValueError: a row of polars_input_0 has N values, and the plan reads N columns (i32, f32): give the rows as mappings from column name to value"
     },
     "test_literal_lhs_arithmetic_schema[in-memory-expr7-Int16]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_literal_lhs_arithmetic_schema[in-memory-expr8-UInt16]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_literal_lhs_arithmetic_schema[in-memory-expr9-Int64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: BinaryExpr Xor"
     },
     "test_literal_lhs_arithmetic_schema[streaming-expr0-Int64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "unproved",
+      "reason": "overflow",
+      "collects": 1
     },
     "test_literal_lhs_arithmetic_schema[streaming-expr1-Int64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_literal_lhs_arithmetic_schema[streaming-expr10-Int64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_literal_lhs_arithmetic_schema[streaming-expr11-Int64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_literal_lhs_arithmetic_schema[streaming-expr12-UInt64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_literal_lhs_arithmetic_schema[streaming-expr13-UInt8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_literal_lhs_arithmetic_schema[streaming-expr14-Float32]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "lean: ValueError: a row of polars_input_0 has N values, and the plan reads N columns (i32, f32): give the rows as mappings from column name to value"
     },
     "test_literal_lhs_arithmetic_schema[streaming-expr2-Int64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a ",
+      "collects": 1
     },
     "test_literal_lhs_arithmetic_schema[streaming-expr3-Int64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: ZeroDivisionError: integer modulo by zero"
     },
     "test_literal_lhs_arithmetic_schema[streaming-expr4-Int16]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_literal_lhs_arithmetic_schema[streaming-expr5-UInt16]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_literal_lhs_arithmetic_schema[streaming-expr6-Int64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "lean: ValueError: a row of polars_input_0 has N values, and the plan reads N columns (i32, f32): give the rows as mappings from column name to value"
     },
     "test_literal_lhs_arithmetic_schema[streaming-expr7-Int16]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_literal_lhs_arithmetic_schema[streaming-expr8-UInt16]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: column … of …: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table; only a c",
+      "collects": 1
     },
     "test_literal_lhs_arithmetic_schema[streaming-expr9-Int64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: BinaryExpr Xor"
     },
     "test_literal_no_upcast": {
       "outcome": "refused",
@@ -1621,20 +1671,22 @@
       "reason": "translator: Function TemporalExpr"
     },
     "test_truediv_decimal_schema_28372": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_truediv_float_decimal_schema[Float16]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_truediv_float_decimal_schema[Float32]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "unproved",
+      "reason": "f / DECIMAL_TO_DOUBLE_2(d)",
+      "collects": 1
     },
     "test_truediv_float_decimal_schema[Float64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "unproved",
+      "reason": "f / DECIMAL_TO_DOUBLE_2(d)",
+      "collects": 1
     },
     "test_truediv_float_string_raises[False-Float16]": {
       "outcome": "skipped",
@@ -1662,11 +1714,12 @@
     },
     "test_truediv_int_literal_float_schema[Float16]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: NotImplementedException: Not implemented Error: Unsupported Internal Arrow Type e"
     },
     "test_truediv_int_literal_float_schema[Float32]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "unproved",
+      "reason": "N / f",
+      "collects": 1
     },
     "test_truediv_numeric_by_temporal_raises[d-bool]": {
       "outcome": "skipped",
@@ -1849,36 +1902,40 @@
       "reason": "raises"
     },
     "test_truncdiv_dtype_matches_floordiv[Float32-UInt8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 2
     },
     "test_truncdiv_dtype_matches_floordiv[Int32-Float32]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "UnsupportedError: substrait-check --contract refuses the plan: casts to FLOAT (fp32) are not modelled; they round to N bits. Lean's model does not cover it yet:",
+      "collects": 2
     },
     "test_truncdiv_dtype_matches_floordiv[Int32-Int64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_truncdiv_dtype_matches_floordiv[Int8-UInt64]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint64) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 2
     },
     "test_truncdiv_dtype_matches_floordiv[Int8-UInt8]": {
-      "outcome": "skipped",
-      "reason": "translator: IR"
+      "outcome": "refused",
+      "construct": "Unsupported: unsigned integers (uint8) are not supported yet (#350); cast the column to a signed integer before sverify reads the table",
+      "collects": 2
     },
     "test_truncdiv_dtype_matches_floordiv[left5-Int16]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: [N, N]}}"
     },
     "test_truncdiv_dtype_matches_floordiv[left6-right6]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: [N, N]}}"
     },
     "test_truncdiv_dtype_matches_floordiv[left7-Float64]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Cast to {…: {…: [N, N]}}"
     },
     "test_truncdiv_float": {
       "outcome": "skipped",

@@ -4,29 +4,29 @@
   "license": "MIT",
   "module": "operations__aggregation__test_vertical",
   "summary": {
-    "agree": 4,
+    "agree": 7,
     "disagree": 0,
     "unattributed": 0,
     "refused": 1,
     "unproved": 0,
-    "skipped": 11
+    "skipped": 8
   },
   "results": {
     "test_alias_for_col_agg[^a|b$-cum_sum]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function CumSum"
     },
     "test_alias_for_col_agg[^a|b$-max]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_alias_for_col_agg[^a|b$-min]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_alias_for_col_agg[^a|b$-sum]": {
-      "outcome": "skipped",
-      "reason": "translator: Selector"
+      "outcome": "agree",
+      "collects": 2
     },
     "test_alias_for_col_agg[a-cum_sum]": {
       "outcome": "skipped",
@@ -46,11 +46,11 @@
     },
     "test_alias_for_col_agg_bool[^a|b$-all]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function All"
     },
     "test_alias_for_col_agg_bool[^a|b$-any]": {
       "outcome": "skipped",
-      "reason": "translator: Selector"
+      "reason": "translator: Function Any"
     },
     "test_alias_for_col_agg_bool[a-all]": {
       "outcome": "skipped",

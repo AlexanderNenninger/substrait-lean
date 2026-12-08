@@ -14,27 +14,27 @@
   "results": {
     "test_aggregate_gather_over_dtype_24632[query0-explode]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Over with an order or another mapping"
     },
     "test_aggregate_gather_over_dtype_24632[query0-group_to_rows]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Over of Gather"
     },
     "test_aggregate_gather_over_dtype_24632[query0-join]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Over with an order or another mapping"
     },
     "test_aggregate_gather_over_dtype_24632[query1-explode]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Over with an order or another mapping"
     },
     "test_aggregate_gather_over_dtype_24632[query1-group_to_rows]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Over of Gather"
     },
     "test_aggregate_gather_over_dtype_24632[query1-join]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Over with an order or another mapping"
     },
     "test_cached_windows_sync_8803": {
       "outcome": "skipped",
@@ -163,7 +163,7 @@
     },
     "test_mapping_strategy_scalar_matrix[expr6-group_to_rows-result6]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "lean: the data leaves a choice not listed"
     },
     "test_mapping_strategy_scalar_matrix[expr7-join-result7]": {
       "outcome": "skipped",
@@ -219,7 +219,7 @@
     },
     "test_over_literal_or_scalar_24756[over0-expr1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "lean: the data leaves a choice not listed"
     },
     "test_over_literal_or_scalar_24756[over0-expr2]": {
       "outcome": "skipped",
@@ -227,7 +227,7 @@
     },
     "test_over_literal_or_scalar_24756[over0-expr3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "lean: the data leaves a choice not listed"
     },
     "test_over_literal_or_scalar_24756[over1-expr0]": {
       "outcome": "skipped",
@@ -235,7 +235,7 @@
     },
     "test_over_literal_or_scalar_24756[over1-expr1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "lean: the data leaves a choice not listed"
     },
     "test_over_literal_or_scalar_24756[over1-expr2]": {
       "outcome": "skipped",
@@ -243,7 +243,7 @@
     },
     "test_over_literal_or_scalar_24756[over1-expr3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "lean: the data leaves a choice not listed"
     },
     "test_over_literal_or_scalar_24756[over2-expr0]": {
       "outcome": "skipped",
@@ -267,7 +267,7 @@
     },
     "test_over_literal_or_scalar_24756[over3-expr1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "lean: the data leaves a choice not listed"
     },
     "test_over_literal_or_scalar_24756[over3-expr2]": {
       "outcome": "skipped",
@@ -275,7 +275,7 @@
     },
     "test_over_literal_or_scalar_24756[over3-expr3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "lean: the data leaves a choice not listed"
     },
     "test_over_literal_or_scalar_24756[over4-expr0]": {
       "outcome": "skipped",
@@ -283,7 +283,7 @@
     },
     "test_over_literal_or_scalar_24756[over4-expr1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "lean: the data leaves a choice not listed"
     },
     "test_over_literal_or_scalar_24756[over4-expr2]": {
       "outcome": "skipped",
@@ -291,7 +291,7 @@
     },
     "test_over_literal_or_scalar_24756[over4-expr3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "lean: the data leaves a choice not listed"
     },
     "test_over_literal_or_scalar_24756[over5-expr0]": {
       "outcome": "skipped",
@@ -299,7 +299,7 @@
     },
     "test_over_literal_or_scalar_24756[over5-expr1]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "lean: the data leaves a choice not listed"
     },
     "test_over_literal_or_scalar_24756[over5-expr2]": {
       "outcome": "skipped",
@@ -307,7 +307,7 @@
     },
     "test_over_literal_or_scalar_24756[over5-expr3]": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "lean: the data leaves a choice not listed"
     },
     "test_over_literal_or_scalar_24756[over6-expr0]": {
       "outcome": "skipped",
@@ -331,7 +331,7 @@
     },
     "test_over_multiple_keys_non_numeric_output": {
       "outcome": "skipped",
-      "reason": "translator: Agg First"
+      "reason": "lean: the data leaves a choice not listed"
     },
     "test_quantile_as_window": {
       "outcome": "skipped",
@@ -339,7 +339,7 @@
     },
     "test_quantile_as_window_date": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Over of Function"
     },
     "test_quantile_as_window_datetime[Asia/Tokyo-ms]": {
       "outcome": "skipped",
@@ -355,31 +355,31 @@
     },
     "test_quantile_as_window_datetime[None-ms]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Over of Function"
     },
     "test_quantile_as_window_datetime[None-ns]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Over of Function"
     },
     "test_quantile_as_window_datetime[None-us]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Over of Function"
     },
     "test_quantile_as_window_duration[ms]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Over of Function"
     },
     "test_quantile_as_window_duration[ns]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Over of Function"
     },
     "test_quantile_as_window_duration[us]": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Over of Function"
     },
     "test_quantile_as_window_time": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Unsupported: column value: times in nanoseconds (time64[ns]) are not supported; cast them to microseconds (time64[us])"
     },
     "test_shape_mismatch[expr0]": {
       "outcome": "skipped",
@@ -497,7 +497,7 @@
     },
     "test_window_function_implode_contention_8536": {
       "outcome": "skipped",
-      "reason": "translator: Over with an order or another mapping"
+      "reason": "translator: Function IsIn of a list that is not a literal"
     },
     "test_window_functions_list_types": {
       "outcome": "skipped",
@@ -549,7 +549,7 @@
     },
     "test_windows_not_cached": {
       "outcome": "skipped",
-      "reason": "translator: IR"
+      "reason": "translator: Over of Function"
     }
   }
 }
