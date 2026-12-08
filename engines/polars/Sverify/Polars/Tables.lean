@@ -323,14 +323,16 @@ def Profile.polars.obs : ObsTable := [
 /-- What reruns give at the options a plan may read without an observation row here
 (ruling 291). Comparisons hold the zeros equal on every run; a group's key is the zero
 it saw first, which may change from run to run (polars-zero-order). The sample variance of
-one value is NULL on every run, and a degenerate `CORR` is the run's own NULL (the
-`stat_degenerate` row of `agg.stat`, ruling 374). The others are functions of each row's values, or fixed
+one value is NULL on every run, and a degenerate `CORR` is the run's own NULL, decided by
+the guard on the `stat_algo` row of `agg.stat` (`corr_degenerate_null`, ruling 374). The others are functions of each row's values, or fixed
 choices, as their facts pin. -/
 def Profile.polars.reruns : RerunTable := [
   rerunExactOn (some "cmp") "zero_sign" ["polars-zero-order"],
   rerunOneZeroOn (some "rel.keys") "zero_sign" ["polars-zero-order"],
-  rerunExactOn (some "agg.stat") "stat_degenerate"
-    ["polars-corr-2", "polars-corr-degenerate-ungrouped"],
+  -- Polars's own value there varies (polars-corr-2, polars-corr-degenerate-ungrouped); the
+  -- run's is exact because the guard decides the case (`Polars.corr_degenerate_null`).
+  (some "agg.stat", "stat_degenerate", .upTo Obs.exact,
+    .proved "Polars.corr_degenerate_null" ["polars-corr-2", "polars-corr-degenerate-ungrouped"]),
   rerunExactOn (some "agg.var") "stat_degenerate"
     ["polars-var-std", "polars-corr-degenerate-ungrouped"],
   rerunExactOn (some "agg.var") "distribution" ["polars-var-std"],
