@@ -117,33 +117,34 @@ unsafe def evalSparkAggImpl (e : Lean.Expr) : TermElabM SparkAgg :=
 
 /-! ## Proving -/
 
+/-- What closes an entry whose two sides compute alike. -/
+def cheapLemmas : Array Name := #[``Substrait.Expr.evalP, ``List.getD_cons_zero, ``List.getD_cons_succ,
+    ``Outcome.ok_bind, ``SparkFn.eval, ``SparkFn.meaning, ``SparkSQL.spark_bin, ``SparkSQL.spark_un,
+    ``sparkBin, ``sparkUn, ``Option.getD_none, ``LiftLemmas.ref_itof]
+
 /-- What the proofs evaluate both sides with (`LiftGen.liftTac`): Spark's
 profile over the reference, and the reference's functions and the double
 codes' cases (`LiftLemmas`). -/
-def evLemmas : Array Name := #[``Substrait.Expr.evalP, ``List.getD_cons_zero, ``List.getD_cons_succ,
-    ``Outcome.ok_bind, ``SparkFn.eval, ``SparkFn.meaning,
-    ``SparkSQL.spark_bin, ``SparkSQL.spark_un, ``sparkBin, ``sparkUn, ``sparkPow, ``FMath.sparkNull,
-    ``Option.getD_some, ``Option.getD_none,
-    ``nanCase, ``negInfPow, ``powOneInf, ``isInfCode, ``LiftLemmas.ref_itof_null, ``LiftLemmas.ref_fdiv_float,
-    ``LiftLemmas.ofInt_zero, ``LiftLemmas.ofInt_pos, ``LiftLemmas.ofInt_eq_zero, ``LiftLemmas.fdiv_nan_r,
-    ``LiftLemmas.fdiv_negNan_r, ``LiftLemmas.fdiv_nan_l, ``LiftLemmas.fdiv_negNan_l, ``LiftLemmas.ref_fmod_float,
-    ``LiftLemmas.ref_fdiv_null_l, ``LiftLemmas.ref_fdiv_null_r,
-    ``LiftLemmas.ref_fmod_null_l, ``LiftLemmas.ref_fmod_null_r, ``LiftLemmas.apply_eq_int,
-    ``LiftLemmas.apply_lt_int, ``LiftLemmas.apply_eq_float, ``LiftLemmas.apply_lt_float,
-    ``LiftLemmas.apply_eq_null_l, ``LiftLemmas.apply_eq_null_r,
-    ``LiftLemmas.apply_lt_null_l, ``LiftLemmas.apply_lt_null_r, ``Lowering.ref_eq, ``Lowering.ref_lt,
-    ``Lowering.ref_greatest, ``Lowering.ref_least,
-    ``BinFn.apply, ``Value.numPair, ``Value.pick, ``Value.ltB,
-    ``Lowering.ref_and, ``Lowering.ref_or, ``FloatCode.ofInt_ne_nan, ``LiftLemmas.ref_fpow_float,
-    ``LiftLemmas.ref_fpow_null_l, ``LiftLemmas.ref_fpow_null_r, ``LiftLemmas.ref_ffloor_float,
-    ``LiftLemmas.ref_ffloor_null, ``LiftLemmas.ref_fadd_float, ``LiftLemmas.ref_fsub_float,
-    ``LiftLemmas.ref_fmul_float, ``LiftLemmas.ref_fadd_null_l, ``LiftLemmas.ref_fadd_null_r,
-    ``LiftLemmas.ref_fsub_null_l, ``LiftLemmas.ref_fsub_null_r, ``LiftLemmas.ref_fmul_null_l,
-    ``LiftLemmas.ref_fmul_null_r, ``LiftLemmas.fmod_of_inf,
-    ``LiftLemmas.ite_or, ``FloatCode.canon_zero, ``FloatCode.canon_posInf, ``FloatCode.canon_negInf,
-    ``LiftLemmas.canon_of_has, ``LiftLemmas.canon_floor_of_has, ``FloatCode.floor_negZero,
-    ``FloatCode.floor_negNan, ``LiftLemmas.canon_negZero, ``LiftLemmas.canon_negNan, ``LiftLemmas.canon_nan,
-    ``LiftLemmas.canon_one, ``LiftLemmas.canon_negOne,
+def evLemmas : Array Name := cheapLemmas ++ #[
+    ``sparkPow, ``FMath.sparkNull, ``Option.getD_some, ``nanCase, ``negInfPow, ``powOneInf, ``isInfCode,
+    ``LiftLemmas.ref_itof_null, ``LiftLemmas.ref_fdiv_float, ``LiftLemmas.ofInt_zero,
+    ``LiftLemmas.ofInt_pos, ``LiftLemmas.ofInt_eq_zero, ``LiftLemmas.fdiv_nan_r, ``LiftLemmas.fdiv_negNan_r,
+    ``LiftLemmas.fdiv_nan_l, ``LiftLemmas.fdiv_negNan_l, ``LiftLemmas.ref_fmod_float,
+    ``LiftLemmas.ref_fdiv_null_l, ``LiftLemmas.ref_fdiv_null_r, ``LiftLemmas.ref_fmod_null_l,
+    ``LiftLemmas.ref_fmod_null_r, ``LiftLemmas.apply_eq_int, ``LiftLemmas.apply_lt_int,
+    ``LiftLemmas.apply_eq_float, ``LiftLemmas.apply_lt_float, ``LiftLemmas.apply_eq_null_l,
+    ``LiftLemmas.apply_eq_null_r, ``LiftLemmas.apply_lt_null_l, ``LiftLemmas.apply_lt_null_r,
+    ``Lowering.ref_eq, ``Lowering.ref_lt, ``Lowering.ref_greatest, ``Lowering.ref_least, ``BinFn.apply,
+    ``Value.numPair, ``Value.pick, ``Value.ltB, ``Lowering.ref_and, ``Lowering.ref_or,
+    ``FloatCode.ofInt_ne_nan, ``LiftLemmas.ref_fpow_float, ``LiftLemmas.ref_fpow_null_l,
+    ``LiftLemmas.ref_fpow_null_r, ``LiftLemmas.ref_ffloor_float, ``LiftLemmas.ref_ffloor_null,
+    ``LiftLemmas.ref_fadd_float, ``LiftLemmas.ref_fsub_float, ``LiftLemmas.ref_fmul_float,
+    ``LiftLemmas.ref_fadd_null_l, ``LiftLemmas.ref_fadd_null_r, ``LiftLemmas.ref_fsub_null_l,
+    ``LiftLemmas.ref_fsub_null_r, ``LiftLemmas.ref_fmul_null_l, ``LiftLemmas.ref_fmul_null_r,
+    ``LiftLemmas.fmod_of_inf, ``LiftLemmas.ite_or, ``FloatCode.canon_zero, ``FloatCode.canon_posInf,
+    ``FloatCode.canon_negInf, ``LiftLemmas.canon_of_has, ``LiftLemmas.canon_floor_of_has,
+    ``FloatCode.floor_negZero, ``FloatCode.floor_negNan, ``LiftLemmas.canon_negZero,
+    ``LiftLemmas.canon_negNan, ``LiftLemmas.canon_nan, ``LiftLemmas.canon_one, ``LiftLemmas.canon_negOne,
     ``LiftLemmas.zero_ne_negZero, ``LiftLemmas.negZero_ne_zero, ``LiftLemmas.zero_ne_negNan,
     ``LiftLemmas.negNan_ne_zero, ``LiftLemmas.posInf_ne_negZero, ``LiftLemmas.negZero_ne_posInf,
     ``LiftLemmas.posInf_ne_negNan, ``LiftLemmas.negNan_ne_posInf, ``LiftLemmas.negInf_ne_negZero,
@@ -152,21 +153,24 @@ def evLemmas : Array Name := #[``Substrait.Expr.evalP, ``List.getD_cons_zero, ``
     ``LiftLemmas.negNan_ne_nan, ``LiftLemmas.one_ne_negZero, ``LiftLemmas.negZero_ne_one,
     ``LiftLemmas.one_ne_negNan, ``LiftLemmas.negNan_ne_one, ``LiftLemmas.negOne_ne_negZero,
     ``LiftLemmas.negZero_ne_negOne, ``LiftLemmas.negOne_ne_negNan, ``LiftLemmas.negNan_ne_negOne,
-    ``FloatCode.canon_ofInt, ``FloatCode.canon_idem,
-    ``Value.isTrue, ``and3, ``or3, ``Lowering.beq_int, ``Lowering.ref_isNull,
-    ``Lowering.ref_not, ``Issue.isError, ``LiftLemmas.ref_itof, ``LiftLemmas.ref_fmath_float,
+    ``FloatCode.canon_ofInt, ``FloatCode.canon_idem, ``Value.isTrue, ``and3, ``or3, ``Lowering.beq_int,
+    ``Lowering.ref_isNull, ``Lowering.ref_not, ``Issue.isError, ``LiftLemmas.ref_fmath_float,
     ``LiftLemmas.ref_fmath_null, ``FloatCode.ofInt_ne_posInf, ``FloatCode.ofInt_ne_negInf,
-    ``Bool.false_eq_true, ``ite_false, ``ite_true, ``Bool.or_false, ``Bool.false_or,
-    ``Bool.and_false, ``Bool.false_and, ``Bool.or_true, ``Bool.true_and,
-    ``Outcome.agree_refl]
+    ``Bool.false_eq_true, ``ite_false, ``ite_true, ``Bool.or_false, ``Bool.false_or, ``Bool.and_false,
+    ``Bool.false_and, ``Bool.or_true, ``Bool.true_and, ``Outcome.agree_refl]
 
-/-- What closes an entry whose two sides compute alike. -/
-def cheapLemmas : Array Name := #[``Substrait.Expr.evalP, ``List.getD_cons_zero, ``List.getD_cons_succ,
-    ``Outcome.ok_bind, ``SparkFn.eval, ``SparkFn.meaning, ``SparkSQL.spark_bin, ``SparkSQL.spark_un,
-    ``sparkBin, ``sparkUn, ``Option.getD_none, ``LiftLemmas.ref_itof]
+/-- The evaluation of both sides that holds whatever the arguments' doubles
+are, run once before the cases of `-0.0` and the negative NaN (`Lemmas.once`).
+It takes `=` and `<` only as far as `BinFn.apply` and leaves their comparison
+of two values, and `canon`, to the cases: unfolding those here makes `power`'s
+proof slower. -/
+def onceLemmas : Array Name := cheapLemmas ++ #[``sparkPow, ``Lowering.ref_eq, ``Lowering.ref_lt,
+    ``Lowering.ref_and, ``Lowering.ref_or, ``Lowering.ref_not, ``LiftLemmas.ref_ffloor_float,
+    ``LiftLemmas.ref_ffloor_null, ``isTrue_and3, ``isTrue_or3]
 
 /-- Spark's lemmas for `LiftGen.liftTac`. -/
 def lemmas : LiftGen.Lemmas where
+  once := onceLemmas
   ev := evLemmas
   cheap := cheapLemmas
   fin := #[``Outcome.Agree, ``Issue.isError]
