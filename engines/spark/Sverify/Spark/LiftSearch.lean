@@ -161,8 +161,9 @@ def evLemmas : Array Name := cheapLemmas ++ #[
 
 /-- The evaluation of both sides that holds whatever the arguments' doubles
 are, run once before the cases of `-0.0` and the negative NaN (`Lemmas.once`).
-It leaves the comparisons and `canon` alone: unfolding those here makes
-`power`'s proof slower. -/
+It takes `=` and `<` only as far as `BinFn.apply` and leaves their comparison
+of two values, and `canon`, to the cases: unfolding those here makes `power`'s
+proof slower. -/
 def onceLemmas : Array Name := cheapLemmas ++ #[``sparkPow, ``Lowering.ref_eq, ``Lowering.ref_lt,
     ``Lowering.ref_and, ``Lowering.ref_or, ``Lowering.ref_not, ``LiftLemmas.ref_ffloor_float,
     ``LiftLemmas.ref_ffloor_null, ``isTrue_and3, ``isTrue_or3]
