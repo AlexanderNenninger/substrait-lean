@@ -970,402 +970,402 @@
     },
     "test_linear_spaces_as_array[Float32-both-5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-both-num_samples1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-both-num_samples2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-both-num_samples3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-both-num_samples4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-both-num_samples5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-both-num_samples6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-both-num_samples7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-both-num_samples8]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-both-num_samples9]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-left-5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-left-num_samples1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-left-num_samples2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-left-num_samples3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-left-num_samples4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-left-num_samples5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-left-num_samples6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-left-num_samples7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-left-num_samples8]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-left-num_samples9]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-none-5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-none-num_samples1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-none-num_samples2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-none-num_samples3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-none-num_samples4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-none-num_samples5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-none-num_samples6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-none-num_samples7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-none-num_samples8]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-none-num_samples9]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-right-5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-right-num_samples1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-right-num_samples2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-right-num_samples3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-right-num_samples4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-right-num_samples5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-right-num_samples6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-right-num_samples7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-right-num_samples8]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float32-right-num_samples9]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float32, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-both-5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-both-num_samples1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-both-num_samples2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-both-num_samples3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-both-num_samples4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-both-num_samples5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-both-num_samples6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-both-num_samples7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-both-num_samples8]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-both-num_samples9]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-left-5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-left-num_samples1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-left-num_samples2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-left-num_samples3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-left-num_samples4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-left-num_samples5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-left-num_samples6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-left-num_samples7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-left-num_samples8]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-left-num_samples9]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-none-5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-none-num_samples1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-none-num_samples2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-none-num_samples3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-none-num_samples4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-none-num_samples5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-none-num_samples6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-none-num_samples7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-none-num_samples8]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-none-num_samples9]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-right-5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-right-num_samples1]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-right-num_samples2]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-right-num_samples3]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-right-num_samples4]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-right-num_samples5]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-right-num_samples6]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-right-num_samples7]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-right-num_samples8]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_as_array[Float64-right-num_samples9]": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type Array(Float64, shape=(N,)), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 4
     },
     "test_linear_spaces_date": {
@@ -1378,7 +1378,7 @@
     },
     "test_linear_spaces_f32": {
       "outcome": "refused",
-      "construct": "run: polars_input_0 column N: column has type List(Float32), the plan expects List(Float64); run it with engine=… (see #2540, ",
+      "construct": "run: polars_input_0 column N: column has type List(Float32), the plan expects List(Float64); run it with engine=… (see the open coverage issues, ",
       "collects": 2
     },
     "test_linear_spaces_incompatible_dtypes[Date-dtype20-Date-Datetime('ms')]": {

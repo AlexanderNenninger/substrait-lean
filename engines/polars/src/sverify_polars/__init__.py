@@ -30,7 +30,7 @@ if getattr(_meta, "PLUGIN_API", None) != 5:
         "install both from the same release (`pip install -U sverify sverify-polars`)"
     )
 
-from sverify._unsupported import ISSUE_2540, MIN_MOD_GUARD
+from sverify._unsupported import ISSUE_2849, MIN_MOD_GUARD
 from sverify.profiles import Finite, ProfilePlugin, Setting
 from sverify_polars.store import PolarsStore
 
@@ -155,6 +155,12 @@ def _restore(setting: Setting) -> str:
     return f"set {setting.name} back to {setting.expected[0]!r}"
 
 
+#: Where the fact is that Polars has no digests.
+_NO_STRING_FN = (
+    "see https://github.com/AlexanderNenninger/substrait-lean/blob/main/"
+    "engines/polars/facts/polars-string-functions-missing.json"
+)
+
 PLUGIN = ProfilePlugin(
     "polars",
     store=PolarsStore,
@@ -204,7 +210,7 @@ PLUGIN = ProfilePlugin(
     # Polars has no digests, and engine paths compute nothing in Python.
     refuses={
         **{
-            fn: (f"Polars has no {fn} (polars-string-functions-missing)", ISSUE_2540)
+            fn: (f"Polars has no {fn} (polars-string-functions-missing)", _NO_STRING_FN)
             for fn in ("md5", "sha256")
         },
         # As on Spark: the date guard is the plan's expanded arithmetic, 27-30 KB of
@@ -213,7 +219,7 @@ PLUGIN = ProfilePlugin(
         "sverify_raise": (
             "Polars's evaluation of the date guards outgrows memory (the guard is 30 KB "
             "of nested CASEs, every copy computed: #2210)",
-            "see #2849, https://github.com/AlexanderNenninger/substrait-lean/issues/2849",
+            ISSUE_2849,
         ),
     },
     # Only the integer `%` guard (#2058); the date and RANGE guards stay refused.

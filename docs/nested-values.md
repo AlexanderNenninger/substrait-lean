@@ -223,8 +223,8 @@ DuckDB's SQL runs list columns and literals, list elements (`l[i + 1]`, and
 ORDER BY …) FILTER (WHERE …)` with the plan's filter, which skips NULLs, the ordinal
 breaking ties as the model's list order does) and `UNNEST` (a lateral `UNNEST(l) WITH ORDINALITY`, so an
 order-dependent operation above sees each row's elements in order).
-Snowflake and Spark refuse them; running them there is tracked in
-[issue #2540](https://github.com/AlexanderNenninger/substrait-lean/issues/2540).
+Snowflake and Spark refuse them, and the message points to the
+[open coverage issues](https://github.com/AlexanderNenninger/substrait-lean/issues?q=is%3Aopen+label%3Acoverage).
 
 Polars also runs struct fields, list elements, `cardinality` and the
 higher-order functions (the body on `pl.element()` in `list.eval`; a body's

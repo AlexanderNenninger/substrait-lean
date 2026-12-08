@@ -209,11 +209,11 @@ def test_null_and_key_hints(con) -> None:
 def test_an_engine_refusal_names_the_users_function(con) -> None:
     t = con.table("t")
     report = sv.verify(t.select(m=t.s.hexdigest("md5")))
-    # Polars has no digests (polars-string-functions-missing, #2540).
+    # Polars has no digests (polars-string-functions-missing).
     with pytest.raises(
         RouteError,
         match=r"hexdigest\('md5'\) \(SQL md5\): Polars has no md5 .*run it with engine='duckdb' "
-        r".*https://github.com/AlexanderNenninger/substrait-lean/issues/2540",
+        r".*engines/polars/facts/polars-string-functions-missing\.json",
     ):
         report.run(con, "polars")
 
