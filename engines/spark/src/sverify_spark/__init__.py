@@ -272,6 +272,8 @@ PLUGIN = ProfilePlugin(
             # `arg_min`/`arg_max`, which Lean writes as an ordered `first`.
             "arg_min",
             "arg_max",
+            # `[a, b, …]` of computed values: `list_prepend` chains ending in `[]`.
+            "list_prepend",
             "covar_samp",
             "covar_pop",
             "corr",

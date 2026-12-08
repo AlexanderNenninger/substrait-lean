@@ -814,6 +814,9 @@ class Dialect:
         empty list (`Rel.unnest`, #94)."""
         raise self.to_duckdb(f"unnest is not yet supported on {self.name}")
 
+    #: Writes `[a, b, …]` of computed values with `list_lit` (ruling 372).
+    list_constructor: ClassVar[bool] = False
+
     def list_lit(self, items: list[str], kind: Lst) -> str:
         """A list literal of the SQL items, of kind `kind` (#94)."""
         raise self.to_duckdb(f"lists are not yet supported on {self.name}")

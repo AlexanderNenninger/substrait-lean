@@ -185,6 +185,9 @@ PLUGIN = ProfilePlugin(
             # `arg_min`/`arg_max`, which Lean writes as an ordered `first`.
             "arg_min",
             "arg_max",
+            # `[a, b, …]` of computed values: `list_prepend` chains ending in `[]`
+            # (polars-list-constructor).
+            "list_prepend",
             "quantile_disc",
             "quantile_cont",
             "median",
