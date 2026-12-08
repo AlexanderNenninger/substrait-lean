@@ -37,7 +37,7 @@ Names are verb-object, grouped by their first word:
 | `build-*` | `build-checker` | An incremental `lake build substrait-check` | Laptop, two slots |
 | `test*` | `test`, `test-all`, `test-cov`, `test-core`, `test-duckdb`, `test-polars`, `test-snowflake`, `test-spark`, `test-golden`, `test-notebooks`, `test-wheel`, `test-chaos` | `test`: the fast set on 2 workers; `test-all` takes every core with full Hypothesis counts | `test` and `test-golden` on the laptop; the rest in CI, `test-chaos` on homelab |
 | `lint`, `fmt`, `typecheck` | ruff and pyrefly over python/, the notebooks and the engine packages | Seconds | Laptop, before every push |
-| `regen-*` | `regen-lowering`, `regen-lift`, `regen-trusted-base`, `regen-tables` | The lowering and lift searches cap Lean at 8 GB | The lowering and lift on a GitHub runner ([Generated files](#generated-files)) |
+| `regen-*` | `regen-lowering`, `regen-lift`, `regen-trusted-base`, `regen-tables` | The lowering and lift searches cap Lean at 8 GB | `regen-lowering` and `regen-lift` on a GitHub runner ([Generated files](#generated-files)); `regen-trusted-base` and `regen-tables` on homelab (`homelab-run --detach`) |
 | `bench*` | `bench NAME`, `bench-lean`, `bench-checker`, `bench-memory` | Minutes to hours | Homelab, `--exclusive` |
 | `replay-*`, `fuzz-*` | `replay-duckdb`, `replay-spark`, `replay-ibis`, `replay-substrait`, `fuzz-queries`, `fuzz-duckdb` | Many checker calls, whose memory grows past the laptop's | CI or homelab |
 | `docs-*` | `docs-pages`, `docs-build`, `docs-preview` | Needs [Quarto](https://quarto.org) and `uv sync --group docs` | Laptop |
@@ -114,10 +114,11 @@ full checked build, on a GitHub runner for a pushed branch:
 ```bash
 # skip: starts a workflow run on GitHub
 gh workflow run regen.yml -f branch=claude/my-branch -f task=regen-lift
-gh run watch "$(gh run list --workflow regen.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
+gh run list --workflow regen.yml --json databaseId,displayTitle \
+  --jq '.[] | select(.displayTitle == "regen-lift on claude/my-branch") | .databaseId'
 ```
 
-`task` is `regen-lowering`, `regen-lift` or `check-proofs`. The run restores
+`task` is `regen-lowering`, `regen-lift` or `check-proofs`, and each run is named after its task and branch, so `gh run watch` takes the id the second command prints. The run restores
 CI's Lean cache, runs the poe task of that name, and commits what changed to
 the branch in one commit; when nothing changed it pushes nothing. It refuses
 main and `release/*`. GitHub starts no CI for the workflow's own push, so the

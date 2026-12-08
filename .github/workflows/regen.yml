@@ -19,6 +19,8 @@ name: Regenerate Lean
 # The commit is pushed with GITHUB_TOKEN, and GitHub starts no workflow for a
 # push by GITHUB_TOKEN: the pull request's CI runs on the author's next push.
 # The workflow refuses main and release/* as targets; it never pushes there.
+run-name: ${{ inputs.task }} on ${{ inputs.branch }}
+
 on:
   workflow_dispatch:
     inputs:
@@ -56,6 +58,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/heads/${{ inputs.branch }}
+          # The token reaches only the push in the last step.
+          persist-credentials: false
       - uses: ./.github/actions/setup-lean
         with:
           save: "false"
@@ -73,6 +77,8 @@ jobs:
           bash -eo pipefail -c "$cmd"
           echo "$TASK took $((SECONDS - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Commit and push what changed
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git add -A
           git status --short
@@ -87,4 +93,4 @@ jobs:
           git diff --stat HEAD~1 | tee -a "$GITHUB_STEP_SUMMARY"
           # No force: if the branch moved during the run, the push fails and
           # the regen runs again on the new head.
-          git push origin "HEAD:refs/heads/$BRANCH"
+          git push "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" "HEAD:refs/heads/$BRANCH"
