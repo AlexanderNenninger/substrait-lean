@@ -24,12 +24,11 @@ from pathlib import Path
 
 from sverify import _proof_cache, _stages
 from sverify._meta import PROTOCOL
-from sverify._unsupported import MemoryLimitError, SverifyError, UnsupportedError
-
-#: Where the constructs Lean's model does not cover yet are tracked: the exit
-#: of a checker refusal that names none of its own.
-COVERAGE_ISSUES = (
-    "https://github.com/AlexanderNenninger/substrait-lean/issues?q=is%3Aopen+label%3Acoverage"
+from sverify._unsupported import (
+    COVERAGE_ISSUES,
+    MemoryLimitError,
+    SverifyError,
+    UnsupportedError,
 )
 
 
