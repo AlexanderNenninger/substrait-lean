@@ -100,10 +100,7 @@ def test_some_engines() -> None:
 def test_messages() -> None:
     bb = sorted(black_box.NAMES)[0]
     assert _support.refusal(bb, "spark") == black_box.refusal(bb, "spark")
-    assert _support.refusal("sverify_pair", "polars").startswith(
-        "covariance and correlation (Ibis cov, corr) runs on duckdb and spark only: "
-        "run it with engine='duckdb' (polars does not run it yet; see #2540, https://"
-    )
+    assert _support.supported("sverify_pair", "polars")
     assert _support.refusal("sverify_raise", "snowflake").endswith(
         ": Snowflake's SQL of the date guards grows past what it runs: a date from "
         "columns writes 208 MB of nested CASEs; run it with engine='duckdb' "

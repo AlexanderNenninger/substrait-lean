@@ -330,3 +330,49 @@ def min_ignore_nan(minimum: pl.Expr, has_values: pl.Expr) -> pl.Expr:
     (`nan_order = GREATEST`) that is the reference's `MIN`, either zero of two
     (polars-min-max-zero, `Polars.min_ignore_nan`). NULL without values."""
     return pl.when(has_values).then(minimum.fill_null(float("nan")))
+
+
+def flat_side(all_nan: pl.Expr, any_nan: pl.Expr, minimum: pl.Expr, maximum: pl.Expr) -> pl.Expr:
+    """Are a side's values all the same double (`Polars.flatSide`): every value
+    NaN, or none NaN and Polars's `min` equal to its `max` (`==` of two
+    doubles: one zero). Polars's `min` and `max` skip NaN (polars-min-max-nan),
+    so `min = max` alone would call `[NaN, 1, 1]` flat."""
+    return all_nan | (~any_nan & (minimum == maximum))
+
+
+def corr_degenerate_null(
+    corr: pl.Expr, pairs: pl.Expr, flat_x: pl.Expr, flat_y: pl.Expr, has_nan: pl.Expr
+) -> pl.Expr:
+    """`CORR` from Polars's `corr`, the number of pairs and whether a side is
+    flat (`flat_side`): NULL for fewer than two pairs or a flat side, as the
+    reference gives (D30), where Polars's own value is NaN grouped and NaN, 0
+    or a number ungrouped, by thread count and morsel size
+    (polars-corr-degenerate-ungrouped, ruling 291); NaN where a value is NaN;
+    else Polars's `corr`, at most 1 in magnitude with NaN kept (D30's clamp,
+    `Stat.clamp_near`). The guard is `Polars.corrGuard`, sound by
+    `Polars.corr_degenerate_null`."""
+    clamped = pl.when(corr.is_nan()).then(corr).otherwise(corr.clip(-1.0, 1.0))
+    return (
+        pl.when((pairs < 2) | flat_x | flat_y)
+        .then(pl.lit(None, pl.Float64))
+        .when(has_nan)
+        .then(pl.lit(float("nan")))
+        .otherwise(clamped)
+    )
+
+
+def cov_guard(cov: pl.Expr, pairs: pl.Expr, sample: bool, has_nan: pl.Expr) -> pl.Expr:
+    """`COVAR_SAMP` (`sample`) and `COVAR_POP` from Polars's `cov` and the
+    number of pairs: NULL without pairs or, for a sample, with one, as the
+    reference gives; NaN where a value is NaN; else Polars's `cov`. The guard is
+    `Polars.covGuard`, sound by `Polars.covGuard_covStat`."""
+    none = pairs == 0
+    if sample:
+        none = none | (pairs == 1)
+    return (
+        pl.when(none)
+        .then(pl.lit(None, pl.Float64))
+        .when(has_nan)
+        .then(pl.lit(float("nan")))
+        .otherwise(cov)
+    )

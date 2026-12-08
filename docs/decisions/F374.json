@@ -1,0 +1,13 @@
+{
+  "id": "F374",
+  "date": "2026-12-07",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "Polars's degenerate CORR is decided exactly, ungrouped as grouped, neither refused nor left open: the run writes NULL for fewer than two pairs or a side whose values are all equal (every value NaN, or none NaN and min = max), NaN where a value is NaN, else Polars's corr clamped to [-1, 1], from counts, min, max and the NaNs, which Polars computes exactly in any thread count (Polars.flatSide_iff, Polars.corr_degenerate_null). Polars's stat_degenerate row in agg.stat is shimmed by corr_degenerate_null and its rerun statement reads exact; a path the guard does not reach refuses CORR. Near-flat sides stay stat_algo's.",
+  "issues": [
+    2540
+  ],
+  "source": "fable-ruling-372-374-2540-last-three.md",
+  "note": "No D-number: the reference's value is unchanged. Rulings 372 (quantile of several fractions) and 373 (a cast of a non-constant string) are the second pull request's."
+}
