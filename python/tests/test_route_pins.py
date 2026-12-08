@@ -41,7 +41,6 @@ def test_every_route_is_as_pinned(engine: str) -> None:
             changed.append(f"{ident} on {engine}: no longer recorded")
         elif record[ident][engine] != per[engine]:
             changed.append(f"{ident} on {engine}")
-            print("PINROW", ident, json.dumps(per[engine], sort_keys=True))
     assert not changed, "routes changed: " + "; ".join(changed[:20])
 
 
