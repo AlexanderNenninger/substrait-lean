@@ -34,10 +34,12 @@ generate_lift liftReference : Semantics.reference
   cache liftCache
   writing "engines/duckdb/Sverify/DuckDB/Lift/Reference"
 
--- Spark's lift (#866 C): its profile, no black boxes.
+-- Spark's lift (#866 C): its profile, no black boxes. The search gets half the
+-- generated check's budget, as under the reference: the check also elaborates
+-- the statement, and `power` fits the whole of it in the search but not there.
 section
 attribute [local instance] Boxes.Ambient.none
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 400000 in
 generate_spark_lift liftSpark : SparkSem.spark
   using [FMath.apply, FMath.inDomain, FMath.lo?, FMath.hi?, Option.all, Value.pick, Value.ltB]
   cache sparkLiftCache

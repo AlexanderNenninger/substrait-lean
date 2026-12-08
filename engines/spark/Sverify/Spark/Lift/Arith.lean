@@ -257,7 +257,7 @@ abbrev Substrait.liftSpark.mulDouble : Substrait.SparkLiftEntry Substrait.SparkS
     (Substrait.Expr.bin Substrait.BinFn.fmul (Substrait.Expr.field 0) (Substrait.Expr.field 1))),
     Substrait.SparkLiftEntry.of₂ rfl Substrait.liftSpark.mulDouble_agree⟩
 
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 3200000 in
 theorem Substrait.liftSpark.power_agree : ∀ (x y : Substrait.Value),
   Substrait.SparkType.Has Substrait.SparkType.double x →
     Substrait.SparkType.Has Substrait.SparkType.double y →
