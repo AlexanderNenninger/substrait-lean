@@ -9,7 +9,6 @@ import sys
 
 import ibis
 import pyarrow as pa
-import pyarrow.compute as pc
 import pytest
 
 from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
@@ -103,7 +102,7 @@ def test_the_degenerate_cases_are_the_references_ungrouped(key):
     q = T.aggregate(
         cs=T.x.cov(T.y), cp=T.x.cov(T.y, how="pop"), r=T.x.corr(T.y), rp=T.x.corr(T.y, how="pop")
     )
-    duck, got = both(DEGENERATE.filter(pc.equal(DEGENERATE["k"], key)), q)
+    duck, got = both(DEGENERATE.filter([k == key for k in DEGENERATE["k"].to_pylist()]), q)
     assert len(got) == 1 and all(close(a, b) for a, b in zip(got[0], duck[0], strict=True)), (
         got,
         duck,
