@@ -2921,6 +2921,9 @@ class Windows:
         polars-var-over); `STRING_AGG` joins them in the frame's order. The
         result joins back by frame, NULL for a frame without values."""
         lo, hi, _ = self.frame(fr)
+        # Read three times below, matched by position (`self.g`): one evaluation,
+        # so a position names the same row in each (#3072).
+        self.lf = self.lf.cache()
         name = f"__wf{next(_WINDOW_IDS)}"
         at, flo, fhi = f"{name}_at", f"{name}_lo", f"{name}_hi"
         frames = self.lf.select(lo.alias(flo), hi.alias(fhi)).unique()
@@ -3707,9 +3710,10 @@ class Translator:
         """`Rel.join`, and `Rel.semi` for semi and anti joins. Equalities
         between a left and a right column become hash-join keys with NULLs
         never matching (`nulls_equal=False`, as `isTrue (eq NULL _)` is
-        false); the rest of the condition filters the matches. Row indices
-        tie each match to its left row, and under `rows="sequence"` restore
-        `Rel.eval`'s order."""
+        false); the rest of the condition filters the matches. A condition of
+        keys alone is Polars's own join of that kind. Otherwise row indices
+        tie each match to its left row. Under `rows="sequence"` the indices
+        restore `Rel.eval`'s order."""
         how = {
             "JOIN_TYPE_INNER": "inner",
             "JOIN_TYPE_LEFT": "left",
@@ -3738,12 +3742,19 @@ class Translator:
                 keys_r.append(pair[1])
         left = left.with_row_index(_LEFT)
         right = right.with_row_index(_RIGHT)
+        # Polars's own left, semi or anti join reads each input once.
+        native = bool(keys_l) and not rest
+        if how != "inner" and not native:
+            # `left` is read twice below, and `_LEFT` must name the same row in
+            # both: without the cache each read numbers the rows in the order the
+            # joins under it give that time (`maintain_order="none"`, #3072).
+            left = left.cache()
         if keys_l:
             matches = left.join(
                 right,
                 left_on=keys_l,
                 right_on=keys_r,
-                how="inner",
+                how="left" if native and how == "left" else "inner",
                 nulls_equal=False,
                 coalesce=False,
                 maintain_order=self.join_order,
@@ -3762,16 +3773,25 @@ class Translator:
             matches = self.guard(matches, conds).filter(is_true(on))
         if how in ("semi", "anti"):
             # `Rel.semi`: the left rows with (`anti`: without) a match, in order.
-            left_cols = [col(i) for i in range(n)]
-            if not self.sequence:
-                kept = left.join(matches.select(_LEFT).unique(), on=_LEFT, how=how)
-                return kept.select(left_cols), dtypes[:n]
-            kept = left.join(
-                matches.select(_LEFT).unique(), on=_LEFT, how=how, maintain_order="left"
-            )
-            return kept.sort(_LEFT, maintain_order=True).select(left_cols), dtypes[:n]
+            order: Literal["left", "none"] = "left" if self.sequence else "none"
+            if native:
+                kept = left.join(
+                    right,
+                    left_on=keys_l,
+                    right_on=keys_r,
+                    how=how,
+                    nulls_equal=False,
+                    maintain_order=order,
+                )
+            else:
+                kept = left.join(
+                    matches.select(_LEFT).unique(), on=_LEFT, how=how, maintain_order=order
+                )
+            if self.sequence:
+                kept = kept.sort(_LEFT, maintain_order=True)
+            return kept.select([col(i) for i in range(n)]), dtypes[:n]
         cols = [col(i) for i in range(len(dtypes))]
-        if how == "left":
+        if how == "left" and not native:
             # One read of the matches: a left join of the rows to them on the row index,
             # NULLs for the right columns of a row without one. Reading them twice (an
             # anti join, then a union) makes Polars cache them and fuse the filter into a
