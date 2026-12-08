@@ -218,6 +218,23 @@ def test_an_engine_refusal_names_the_users_function(con) -> None:
         report.run(con, "polars")
 
 
+@pytest.mark.parametrize("engine", ["polars", "spark"])
+def test_a_cast_of_a_string_column_is_refused_by_design(con, engine) -> None:
+    """Ruling 373: DuckDB's parsing rules are a black box (#806), refused on the engines
+    that parse by their own; the refusal names the cast and says it runs on DuckDB."""
+    t = con.table("t")
+    report = sv.verify(t.select(m=t.s.try_cast("int64")))
+    with pytest.raises(
+        RouteError,
+        match=rf"a cast of a string column \(the black box try_varchar_bigint\) parses by "
+        rf"DuckDB's rules \(#806\), which {engine.capitalize()} does not share; it runs on "
+        rf"DuckDB: run it with engine='duckdb' \(ruling 373, .*issues/806\)",
+    ):
+        report.run(con, engine)
+    # A constant string is folded by Lean and runs everywhere.
+    assert sv.verify(t.select(m=ibis.literal("12").cast("int64"))).verdict == sv.Verdict.PROVED
+
+
 def test_the_lift_quotes_the_sql(con) -> None:
     t = con.table("t")
     with pytest.raises(Unsupported, match=r"^TRANSLATE\(t.s, 'x', 'y'\) is not supported yet"):

@@ -1336,11 +1336,39 @@ class Exprs:
                     raise Unsupported(f"substring with negative_start = {start}")
                 wrap = start == "WRAP_FROM_END"
                 return self.substring(self(arg_js[0]), self(arg_js[1]), n, wrap)
+            if name == "list_prepend" and len(arg_js) == 2:
+                return self.list_constructor(f)
             args = [self(a) for a in arg_js]
             if any(is_decimal(v.dtype) for v in args):
                 return self.decimal_call(name, args, f.get("outputType"))
             return self.call(name, args)
         raise Unsupported(f"unsupported expression {json.dumps(j)[:80]}")
+
+    def list_constructor(self, f: dict) -> Val:
+        """`[a, b, …]` of computed values, which the producer writes as
+        `list_prepend(a, list_prepend(b, … []))` (#1955): a chain of
+        `list_prepend` ending in an empty list literal, so no list in it is NULL
+        (ruling 372). Polars's own `concat_list` of the elements (polars-list-constructor).
+        A `list_prepend` onto anything else is refused."""
+        items: list[Val] = []
+        while True:
+            a, rest = (v["value"] for v in f["arguments"])
+            items.append(self(a))
+            if "literal" in rest and "emptyList" in rest["literal"]:
+                break
+            g = rest.get("scalarFunction")
+            if g is None or self.function(g.get("functionReference")) != "list_prepend":
+                raise Unsupported(
+                    "list_prepend onto a list that is not a constructor's tail (a list of "
+                    "computed values is `[a, b, …]`): its NULL list is not pinned on Polars"
+                )
+            f = g
+        elem: DType = pl.Null
+        for v in items:
+            elem = unify(elem, v.dtype, "list elements")
+        elem = materialize(elem)
+        parts = [v.expr.cast(elem) if v.dtype != elem else v.expr for v in items]
+        return Val(pl.concat_list(parts), pl.List(elem), issues(*items))
 
     def decimal_call(self, name: str, args: list[Val], out_ty: dict | None) -> Val:
         """A call with a `DECIMAL` argument (#27), as `Parse.decimalCall` reads

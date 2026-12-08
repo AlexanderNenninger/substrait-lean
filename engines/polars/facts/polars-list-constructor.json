@@ -1,0 +1,34 @@
+{
+  "id": "polars-list-constructor",
+  "engine": "polars",
+  "engine_version": "py-2.2.0",
+  "title": "`pl.concat_list` of scalar elements keeps NULL elements in place, and the order and type of its elements",
+  "verdict": "native",
+  "area": "nested",
+  "constructs": [
+    "list_prepend"
+  ],
+  "settings": {
+    "engine": [
+      "in-memory",
+      "streaming"
+    ]
+  },
+  "description": "`pl.concat_list([a, b, …])` of scalar columns or literals is the list of its elements in argument order, typed as the elements' common type. A NULL element stays in the list wherever it stands (first, middle, last, all of them, a single one); NaN, -0.0, 0.0 and inf are kept as they are. Probed over literals in a `select` and over `first()` aggregates in a `group_by().agg()`, in memory and streaming, at Polars 2.1.0 and 2.2.0.",
+  "reference": "`list_prepend(a, list_prepend(b, []))`, the producer's `[a, b]` (#1955): the list `[a, b]`, a NULL element kept in its place. The chain's tail is the empty list literal, so a NULL list is never prepended to.",
+  "status": "no-finding",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-12-07",
+      "method": "probe",
+      "checked_by": "Claude session for #2540 (ruling 372), polars probe on macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/list_constructor.py"
+        }
+      ],
+      "notes": "The probe (`engines/polars/probes/list_constructor.py`) gives the same lists at 2.1.0 and 2.2.0, in memory and streaming, for a `select` and an aggregation: NULL first, middle, last, all and alone, one element, and doubles with NaN, -0.0 and inf. The writer (`Translator.list_constructor`) reads a `list_prepend` chain ending in `[]` and writes `concat_list`; any other `list_prepend` stays refused."
+    }
+  ]
+}

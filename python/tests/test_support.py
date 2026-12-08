@@ -45,7 +45,7 @@ def plan(name: str, key: str = "scalarFunction", anchor: int = 7) -> dict:
 
 
 @pytest.mark.parametrize("dialect", ["spark", "snowflake", "Polars"])
-@pytest.mark.parametrize("name", ["list_prepend", "flatten"])
+@pytest.mark.parametrize("name", ["flatten"])
 def test_duckdb_only(name: str, dialect: str) -> None:
     label = re.escape(_support._LABELS.get(name, name))
     with pytest.raises(
@@ -56,6 +56,21 @@ def test_duckdb_only(name: str, dialect: str) -> None:
     ):
         _support.check(plan(name, "measure"), dialect, Unsupported)
     _support.check(plan(name, "measure"), "duckdb", Unsupported)
+
+
+def test_list_prepend_runs_on_polars_and_spark_not_snowflake() -> None:
+    """A list of computed values (ruling 372): DuckDB, Polars and Spark run it; the writers
+    read only the constructor's form, so the gate stays per function."""
+    label = re.escape(_support._LABELS["list_prepend"])
+    with pytest.raises(
+        Unsupported,
+        match=f"^{label} runs on duckdb, polars and spark only: run it with engine='duckdb' "
+        f"\\(snowflake does not run it yet; "
+        f"{re.escape(_unsupported.not_yet('snowflake'))}\\)$",
+    ):
+        _support.check(plan("list_prepend", "measure"), "snowflake", Unsupported)
+    for engine in ("duckdb", "polars", "spark"):
+        _support.check(plan("list_prepend", "measure"), engine, Unsupported)
 
 
 def test_some_engines() -> None:
@@ -162,10 +177,10 @@ def two_calls(first: str, second: str) -> dict:
 )
 def test_the_first_refusal_in_plan_order_is_reported(first: str, second: str) -> None:
     """`check` walks the plan in document order (`objects(…, ordered=True)`,
-    #2855): of two calls Spark refuses, the first one written is named."""
+    #2855): of two calls Snowflake refuses, the first one written is named."""
     label = re.escape(_support._LABELS.get(first, first))
-    with pytest.raises(Unsupported, match=f"^{label} runs on duckdb only"):
-        _support.check(two_calls(first, second), "spark", Unsupported)
+    with pytest.raises(Unsupported, match=f"^{label} runs on duckdb"):
+        _support.check(two_calls(first, second), "snowflake", Unsupported)
 
 
 @pytest.mark.parametrize("name", ["arg_min", "arg_max"])
