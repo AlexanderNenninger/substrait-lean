@@ -9,8 +9,10 @@ import sys
 
 import ibis
 import pyarrow as pa
+import pyarrow.compute as pc
 import pytest
 
+from sverify.errors import UnsupportedError
 from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
 
 pytestmark = pytest.mark.backend("polars")
@@ -95,6 +97,23 @@ def test_the_degenerate_cases_are_the_references():
     assert math.isnan(by["mix"][3])
 
 
+@pytest.mark.parametrize("key", sorted(set(DEGENERATE["k"].to_pylist())))
+def test_the_degenerate_cases_are_the_references_ungrouped(key):
+    """The same cases as above, one group at a time and ungrouped (ruling 374, C3)."""
+    q = T.aggregate(
+        cs=T.x.cov(T.y), cp=T.x.cov(T.y, how="pop"), r=T.x.corr(T.y), rp=T.x.corr(T.y, how="pop")
+    )
+    duck, got = both(DEGENERATE.filter(pc.equal(DEGENERATE["k"], key)), q)
+    assert len(got) == 1 and all(close(a, b) for a, b in zip(got[0], duck[0], strict=True)), (
+        got,
+        duck,
+    )
+    if key == "mix":
+        assert math.isnan(got[0][2])
+    else:
+        assert got[0][2] is None and got[0][3] is None, key
+
+
 _FLAT = """
 import os, sys
 import ibis, pyarrow as pa
@@ -105,19 +124,27 @@ con = connect()
 put_table(con, "t", pa.table({"x": pa.array([0.1] * n), "y": pa.array(range(n), pa.int64())}))
 plan = written_plan(plan_json(con, t.aggregate(r=t.x.corr(t.y))))
 print(run_plan(con, plan, "polars", tie_free=False).to_pylist())
+g = ibis.table({"k": "int64", "x": "float64", "y": "int64"}, name="g")
+put_table(con, "g", pa.table({"k": pa.array([i % 2 for i in range(n)], pa.int64()),
+                              "x": pa.array([0.1] * n), "y": pa.array(range(n), pa.int64())}))
+plan = written_plan(plan_json(con, g.group_by("k").aggregate(r=g.x.corr(g.y))))
+print(sorted(map(repr, run_plan(con, plan, "polars", tie_free=False).to_pylist())))
 """
 
 
 @pytest.mark.parametrize(("threads", "morsel"), [("1", "64"), ("4", "1000"), ("12", "100000")])
-def test_an_ungrouped_flat_side_is_null_in_every_setting(threads, morsel):
+def test_a_flat_side_is_null_in_every_setting(threads, morsel):
     """Polars's ungrouped `corr` of a flat side is NaN, 0 or a residue by thread
     count and morsel size (polars-corr-degenerate-ungrouped); the writer decides the
-    case from `min` and `max`, so each setting gives the reference's NULL (ruling 374)."""
+    case from `min` and `max`, so each setting gives the reference's NULL, ungrouped and
+    grouped (ruling 374)."""
     env = {**os.environ, "POLARS_MAX_THREADS": threads, "POLARS_IDEAL_MORSEL_SIZE": morsel}
     out = subprocess.run(
         [sys.executable, "-c", _FLAT], env=env, capture_output=True, text=True, check=True
     )
-    assert out.stdout.strip() == "[{'r': None}]", out.stderr
+    ungrouped, grouped = out.stdout.strip().splitlines()
+    assert ungrouped == "[{'r': None}]", out.stderr
+    assert grouped == "[\"{'k': 0, 'r': None}\", \"{'k': 1, 'r': None}\"]", out.stderr
 
 
 def test_an_infinite_side_raises():
@@ -127,3 +154,18 @@ def test_an_infinite_side_raises():
     plan = written_plan(plan_json(con, T.group_by("k").aggregate(c=T.x.cov(T.y))))
     with pytest.raises(Exception, match="of an infinity"):
         run_plan(con, plan, "polars", tie_free=False)
+
+
+@pytest.mark.parametrize("how", ["sample", "pop"])
+def test_a_window_covariance_or_correlation_is_refused(how):
+    """No path writes `COVAR_*` or `CORR` over a window: Lean's model has no window form of
+    them, so the guard (ruling 374, C1) has no frame to miss and the plan is refused before
+    any engine reads it."""
+    con = connect()
+    put_table(con, "t", ROWS)
+    for e in (
+        T.mutate(r=T.x.corr(T.y).over(group_by="k")),
+        T.mutate(r=T.x.cov(T.y, how=how).over(group_by="k")),
+    ):
+        with pytest.raises(UnsupportedError, match="unsupported window function"):
+            written_plan(plan_json(con, e))
