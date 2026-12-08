@@ -89,7 +89,7 @@ into another branch (a stack) runs `static` only. The header of `ci.yml` has
 the paths of each job.
 
 GitHub runs at most 40 jobs at once for the repository, and a full run is
-about 25, so a third run waits behind the first two. Merge main into a
+about 25, so a second run already waits for slots. Merge main into a
 branch only when it conflicts.
 
 ## Generated files
