@@ -23,6 +23,17 @@ FRAME = pl.LazyFrame(
 )
 
 
+#: A frame without a NULL, for what is read only there.
+DENSE = pl.LazyFrame({"k": [1, 1, 2], "v": [3, 4, 5]})
+
+
+def _resolved() -> pl.LazyFrame:
+    """A plan whose input Polars has resolved, which it keeps as an `IR` node."""
+    lf = FRAME.sort("a", nulls_last=True)
+    lf.collect_schema()
+    return lf.head(2)
+
+
 def _plan(lf: pl.LazyFrame) -> str:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -43,8 +54,34 @@ def _plan(lf: pl.LazyFrame) -> str:
         FRAME.select(pl.col("a") // 2, pl.col("a").fill_null(0).alias("z")),
         FRAME.select(pl.col("a").sum(), pl.col("a").max().alias("m")),
         FRAME.select((pl.col("a") == pl.lit(None)).alias("eq")),
+        _resolved(),
+        FRAME.select(pl.all()),
+        FRAME.select(pl.exclude("b").is_null()),
+        FRAME.group_by("b").agg(pl.all().max()),
+        FRAME.select(pl.coalesce(pl.col("^a$"), pl.lit(0)).alias("c")),
+        DENSE.group_by("k").agg(pl.col("v").first().alias("f"), pl.col("v").last().alias("l")),
+        FRAME.filter(pl.col("a").is_in([1, -7, None])),
+        FRAME.join(FRAME.filter(pl.col("a") > 0).select("a", z="b"), on="a", how="full"),
     ],
-    ids=["filter", "group_by", "when", "sort", "join", "over", "floordiv", "aggregate", "eq_null"],
+    ids=[
+        "filter",
+        "group_by",
+        "when",
+        "sort",
+        "join",
+        "over",
+        "floordiv",
+        "aggregate",
+        "eq_null",
+        "ir",
+        "wildcard",
+        "exclude",
+        "selector_agg",
+        "selector_coalesce",
+        "first_last",
+        "is_in",
+        "full_join",
+    ],
 )
 def test_the_model_the_engine_and_polars_agree(lf: pl.LazyFrame) -> None:
     assert replay.replay_collect(_plan(lf), lf.collect()) == {"outcome": "agree"}
@@ -83,6 +120,27 @@ def test_the_translator_names_what_it_does_not_read() -> None:
     lf = FRAME.with_row_index()
     out = replay.replay_collect(_plan(lf), lf.collect())
     assert out == {"outcome": "skipped", "reason": "translator: MapFunction RowIndex"}
+
+
+@pytest.mark.parametrize(
+    ("lf", "reason"),
+    [
+        (FRAME.select(pl.col("a").first()), "Agg First of an input that may hold NULL"),
+        (
+            DENSE.select(pl.col("v").shift(1)).select(pl.col("v").last()),
+            "Function Shift",
+        ),
+        (FRAME.select(pl.col("a").is_in([1], nulls_equal=True)), "Function IsIn matching NULL"),
+        (
+            FRAME.join(FRAME, on="a", how="full", coalesce=True),
+            "Join Full coalescing its keys",
+        ),
+    ],
+    ids=["first_of_null", "unread_input", "is_in_null", "coalesced_full"],
+)
+def test_a_node_read_in_part_names_the_rest(lf: pl.LazyFrame, reason: str) -> None:
+    out = replay.replay_collect(_plan(lf), lf.collect())
+    assert out == {"outcome": "skipped", "reason": f"translator: {reason}"}
 
 
 def test_a_skipped_plan_counts_once(monkeypatch: pytest.MonkeyPatch) -> None:
