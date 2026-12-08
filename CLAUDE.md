@@ -119,9 +119,10 @@ main meanwhile.
 
 ### Runner slots
 
-GitHub runs at most 20 jobs at once for this repository, and a full CI run
-is about 25. Every push to a pull request queues a new run, so many open
-pull requests wait on each other.
+GitHub runs at most 40 jobs at once for this repository (the owner's
+GitHub Pro plan; macOS jobs at most 5), and a full CI run is about 25. Every
+push to a pull request queues a new run, so two runs at once fill it and
+many open pull requests wait on each other.
 
 - Merge main into your branch only when the pull request conflicts, or when
   the coordinator asks before merging it. Merging main after every push

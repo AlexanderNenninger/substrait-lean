@@ -1,7 +1,7 @@
 name: CodeQL
 
 # Code scanning of the Python package and the workflows. It runs on pushes to
-# main and once a week, not on pull requests: GitHub runs 20 jobs at once for
+# main and once a week, not on pull requests: GitHub runs 40 jobs at once for
 # this repository, and the default setup's run on every pull request push
 # held slots that CI needed (CLAUDE.md, "Runner slots"). A finding shows up
 # on main within one merge.
