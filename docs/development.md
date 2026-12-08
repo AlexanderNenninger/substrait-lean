@@ -88,8 +88,8 @@ batch (`batch/*`), main and the release branches run everything. A pull request
 into another branch (a stack) runs `static` only. The header of `ci.yml` has
 the paths of each job.
 
-GitHub runs at most 20 jobs at once for the repository, and a full run is
-about 25, so each push queues a run behind the others. Merge main into a
+GitHub runs at most 40 jobs at once for the repository, and a full run is
+about 25, so a third run waits behind the first two. Merge main into a
 branch only when it conflicts.
 
 ## Generated files
