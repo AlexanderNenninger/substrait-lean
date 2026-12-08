@@ -479,7 +479,7 @@ closes the goals left after the splits, `codes` are the special double codes'
 values, which `omega` needs for `canon`'s cases, and `has` is the types'
 membership, unfolded on the arguments. `once` runs both sides' evaluation as
 far as it can without knowing which `-0.0` or NaN an argument is, so that the
-cases below share the work; it is a part of `ev`, or empty to skip the step. -/
+cases below share the work; it is empty to skip the step. -/
 structure Lemmas where
   once : Array Name := #[]
   ev : Array Name
