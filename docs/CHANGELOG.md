@@ -2,7 +2,7 @@
 
 ## 0.10.1 (2026-12-08)
 
-A fix for Polars runs; nothing else changes.
+A fix for Polars runs. Upgrading recomputes every incremental sink once.
 
 ### Wrong rows from Polars runs of chained joins and windows
 
@@ -14,6 +14,9 @@ A fix for Polars runs; nothing else changes.
 - A Polars run with several `STRING_AGG` or variance windows over rows that
   tie on the window's order could give a row another row's values, with or
   without a join. Run these again too.
+- Sinks written by 0.10.0 are recomputed for you: the first refresh after the
+  upgrade recomputes every incremental sink once, on every engine and not only
+  Polars, and names #3072 as the reason.
 
 ## 0.10.0 (2026-12-06)
 
