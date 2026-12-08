@@ -105,7 +105,5 @@ STRING_CASTS = {
     "snowflake": "Snowflake is out of tree",
     "spark": "which Spark does not share; it runs on DuckDB",
 }
-#: Functions Spark runs and the Polars translation does not run yet (#2540).
-NOT_ON_POLARS = {e: why for e, why in DUCKDB_ONLY.items() if e != "spark"}
 #: Snowflake has no lists yet; DuckDB, Polars and Spark have (#94).
 NO_LISTS_SNOWFLAKE = {"snowflake": "Snowflake is out of tree"}
