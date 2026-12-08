@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.10.1 (2026-12-08)
+## 0.10.1 (2026-12-09)
 
 A fix for Polars runs. Upgrading recomputes every incremental sink once.
 
