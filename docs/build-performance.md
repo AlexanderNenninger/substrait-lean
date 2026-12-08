@@ -150,6 +150,63 @@ shards drift apart, record a run with those variables set and run
 Spark's table was first balanced from the 25 slowest tests of one run's
 `--durations` report, which hold about 90 % of its time.
 
+## CI's wall time
+
+A pull request waits on `qa`, the last job of
+[`ci.yml`](../.github/workflows/ci.yml), which ends when every job it needs
+has ended. Its wall time is the time from the run's creation to `qa`'s end,
+and the job that ends last before `qa` is the run's critical path. The jobs'
+times come from GitHub's API, the queue time of a job from its `created_at`
+to its `started_at` and its run time from `started_at` to `completed_at`, and
+the same for each step:
+
+```bash
+# skip: reads GitHub's API for this repository
+gh run list -w ci.yml -L 120 --json databaseId,event,headBranch,conclusion,createdAt
+gh api --paginate "repos/{owner}/{repo}/actions/runs/<id>/jobs?per_page=100"
+```
+
+Measured on 2026-12-08 over the 74 pull-request runs that finished between
+2026-12-05 18:55 and 2026-12-08 07:09 UTC (49 of a branch, 25 of a merge
+batch), on GitHub's runners (`ubuntu-latest`, 4 vCPU):
+
+| run | runs | median | max |
+|---|---:|---:|---:|
+| pull request, no Lean input changed, no `dbt` job | 7 | 8.7 min | 10.9 min |
+| pull request, no Lean input changed, `dbt` runs | 12 | 15.3 min | 21.2 min |
+| pull request, a Lean input changed | 19 | 20.6 min | 31.6 min |
+| merge batch, no Lean input changed | 12 | 7.8 to 12.2 min | 13.7 min |
+| merge batch, a Lean input changed | 10 | 22.9 min | 31.0 min |
+
+A pull request that takes an hour takes it in several runs: #3061 ran five
+times in ten hours, 18 to 25 minutes each, three of them red. Eighteen more
+runs in the window were cancelled by a newer push to the same branch.
+
+The causes, largest first:
+
+1. The `dbt` replay step (`python -m sverify_dbt.replay --check`) took a
+   median 630 s, building four sources' projects with dbt one after another;
+   the two dbt test suites hold 106 projects of them. `dbt` was the critical
+   path of 33 of the 63 passing runs. Its projects now run four at a time
+   (`--jobs 4`).
+2. On a Lean change, `lean`'s checked build took a median 17.4 min (11 to
+   30). It rebuilt 73 to 89 modules, 3800 to 4050 s of CPU on four cores,
+   and the four generated `Arith` modules of the lift and the lowerings took
+   500 to 620 s each. `lean` was the critical path of 12 runs.
+3. A red run reports late: the first job to fail ended a median 9.1 min
+   before `qa` did, since `qa` waits for every job. `gh pr checks --watch
+   --fail-fast` returns at the first failure.
+4. On a Lean change, `checker` rebuilt `substrait-check` in a median 3.5 min
+   (up to 16), and every job that runs sverify waits for it. Without one it
+   takes 0.2 min, from the cache.
+5. Waiting for a runner (the repository runs at most 20 jobs at once, and a
+   full run has about 25) took a median under a minute per job, with a 90th
+   percentile of 3 to 6 min on the test jobs.
+
+Each job's setup (checkout, uv, the checker's download) takes 5 to 10 s.
+The `core` shards run 4.4 to 5.0 min each, and failed most often, in 19 of
+the failed jobs.
+
 ## Patterns that cost
 
 - `simp` or `decide` unfolding a large constant. `canon`'s `2^2045`

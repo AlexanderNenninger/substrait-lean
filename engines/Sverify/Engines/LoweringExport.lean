@@ -19,26 +19,46 @@ table's coverage, `hook` the writer's method, `facts` the probe facts that
 describe the rendering as written, and `test` the differential test over the
 function's edge classes. `params` is, for a family over one integer (`froundTo`'s
 digit count), the inclusive range of it the hook renders; elsewhere the table's
-own entry stands. `docs/trusted-base.md` lists each one. -/
+own entry stands. `docs/trusted-base.md` lists each one.
+
+A named exception (ruling 369, K1; R2) has the same shape for a function whose
+writer composes relational steps (a sort, a rank), over a group the plan's reads
+share with proved functions, so that a row cannot carry the label. `construct`
+is then the function's name in `Functions`, the plan's functions find it
+(`Realize.enginesJson`), and the report says the verdict rests on the writer's
+translation of that function. -/
 structure Rendering where
   construct : String
   hook : String
   facts : List String
   test : String
   params : Option (Int × Int) := none
+  exception : Bool := false
 
 /-- A coverage row's label: `rendered: <hook> (<facts>)` where a rendering
 names the construct, else the table's own. -/
 def Rendering.label (rs : List Rendering) (construct how : String) : String :=
-  match rs.find? (·.construct == construct) with
+  match rs.find? (fun r => !r.exception && r.construct == construct) with
   | some r => s!"rendered: {r.hook} ({", ".intercalate r.facts})"
   | none => how
 
-/-- Each rendering of a whole construct names one the table lowers natively. A
-rendering of a family (`params`) is checked per value by its engine's `#guard`,
-since the coverage has one row for the family. -/
-def Rendering.onNative (rs : List Rendering) (coverage : List (String × String × Nat)) : Bool :=
-  rs.all fun r => r.params.isSome || coverage.any fun (c, how, _) => c == r.construct && how == "native"
+/-- The named exceptions' coverage lines, beside the `rendered` ones: `<function>\texception:
+<hook> (<facts>)` (ruling 369, K2). -/
+def Rendering.exceptionLines (rs : List Rendering) : List String :=
+  (rs.filter (·.exception)).map fun r =>
+    s!"{r.construct}\texception: {r.hook} ({", ".intercalate r.facts})"
+
+/-- Each rendering of a whole construct names one the table lowers natively, or one
+the lowering refuses where `stated` says the profile states the engine's own function
+for it (`UnFn.polarsTmpl`'s `ftod`, ruling 369, P2): the lowering never reaches the
+construct, and the run path writes the rendering instead. A rendering of a family
+(`params`) is checked per value by its engine's `#guard`, since the coverage has one
+row for the family. An exception (ruling 369, K1) is not checked here: the table has
+no row for its function. -/
+def Rendering.onNative (rs : List Rendering) (coverage : List (String × String × Nat))
+    (stated : String → Bool := fun _ => false) : Bool :=
+  rs.all fun r => r.params.isSome || r.exception || coverage.any fun (c, how, _) =>
+    c == r.construct && (how == "native" || (how == "refused" && stated c))
 
 /-- The renderings, as JSON: the construct, the hook, the facts and the range
 (`--lowering-table`'s `"<engine>_renderings"`). -/
@@ -47,7 +67,8 @@ def Rendering.json (rs : List Rendering) : Lean.Json :=
     ("hook", Lean.toJson r.hook), ("facts", Lean.toJson r.facts),
     ("params", match r.params with
       | some (lo, hi) => Lean.toJson [lo, hi]
-      | none => Lean.Json.null)]).toArray
+      | none => Lean.Json.null),
+    ("exception", Lean.toJson r.exception)]).toArray
 
 namespace LoweringExport
 

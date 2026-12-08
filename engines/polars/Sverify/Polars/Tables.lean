@@ -187,8 +187,16 @@ def Profile.polars.obs : ObsTable := [
   -- `dp_xy / √(dp_xx · dp_yy)`, within `corrErr` (`core_corr_polars`), for two-pass
   -- blocks, single pairs and Schubert and Gertz's merge in any tree (ruling 271,
   -- #1808). `VAR_*` and `STDDEV_*` read the `agg.var` row below.
-  (none, "stat_algo", ({ ObsRow.approxWithin "plan" ["polars-var-std-streaming", "polars-cov", "polars-corr-2", "polars-var-bound"] with
-    rerun := some { floats := .within "plan" } }).proved "FloatBounds.StdModel.core_cov_polars"),
+  -- The run decides `CORR`'s NULL and NaN cases itself, from counts, `min`, `max` and the
+  -- NaNs, which Polars computes exactly in any thread count, where Polars's own value is
+  -- NaN grouped and NaN, 0 or a number ungrouped (polars-corr-degenerate-ungrouped,
+  -- ruling 374); `COVAR_*` take their NULL and NaN cases the same way
+  -- (`Polars.covGuard_covStat`). `stat_degenerate` is outside the slice, so the shim sits
+  -- on this row and `reruns` states that value exact.
+  (none, "stat_algo", ({ ObsRow.approxWithin "plan" ["polars-var-std-streaming", "polars-cov", "polars-corr-2", "polars-var-bound", "polars-corr-degenerate-ungrouped"] with
+    shim := some "corr_degenerate_null",
+    rerun := some { floats := .within "plan" },
+    note := "COVAR_* and CORR: Polars's cov and corr meet StatProps on finite values (FloatBounds.StdModel.core_cov_polars, core_corr_polars; ruling 271). The run writes the NULL and NaN cases itself (Polars.corr_degenerate_null, Polars.covGuard_covStat; ruling 374)." }).proved "FloatBounds.StdModel.core_cov_polars"),
   -- Two-pass blocks, Welford's update and Schubert and Gertz's merge in any
   -- tree meet `StatProps`: `float-bounds` proves `VAR_*` within `varTol`
   -- (`core_var_polars`, #1808), the fuzz (polars-var-bound) two orders of
@@ -208,7 +216,7 @@ def Profile.polars.obs : ObsTable := [
   -- `max` is NaN where the group holds one; `min`, which skips NaN, agrees
   -- with NaN as the greatest double (`Polars.min_ignore_nan`).
   (some "agg.order", "nan_order", ({ ObsRow.shimmed "max_nan_greatest" ["polars-min-max-nan"] with
-    note := "MIN and MAX; QUANTILE_DISC sorts its values, NaN last (polars-nan-order). Over a window, the fold skips NaN and `shims.min_ignore_nan` reads NaN where every value of the frame is NaN (`Polars.min_ignore_nan`); MAX reads `shims.max_nan_greatest` of the frame." }).proved
+    note := "MIN and MAX. Over a window, the fold skips NaN and `shims.min_ignore_nan` reads NaN where every value of the frame is NaN (`Polars.min_ignore_nan`); MAX reads `shims.max_nan_greatest` of the frame." }).proved
     "Polars.max_nan_greatest"),
   -- A NULL element sorts least in Polars's sorts and in `min` and `max` of lists and structs
   -- (polars-list-order-2), where the reference's `<` gives NULL and its `MIN` and `MAX` order
@@ -302,7 +310,9 @@ def Profile.polars.obs : ObsTable := [
   -- which the translation checks (`fit_decimal`).
   (some "dec.arith", "overflow", (ObsRow.native ["polars-decimal-arith"]).tracking 2544),
   -- A product's scale is the sum of the operands' there, computed on the
-  -- unscaled values; a cast to a smaller scale rounds half away from zero.
+  -- unscaled values; a decimal's cast to a smaller scale rounds half away from zero
+  -- (`decimal_round_half_away`). A double's cast rounds its double product half away
+  -- (`round_half_away`, in the `UnFn.ftod` rendering `double_to_decimal`).
   (none, "decimal_rescale", (ObsRow.shimmed "decimal_round_half_away"
     ["polars-decimal-arith", "polars-decimal-casts"]).proved "Polars.decimal_round_half_away"),
   -- `AVG` of decimals and `sverify_decimal_div`: Polars's `mean` is a
@@ -312,17 +322,17 @@ def Profile.polars.obs : ObsTable := [
 
 /-- What reruns give at the options a plan may read without an observation row here
 (ruling 291). Comparisons hold the zeros equal on every run; a group's key is the zero
-it saw first, which may change from run to run (polars-zero-order). A degenerate `CORR`
-(`agg.stat`), ungrouped, gives NaN, an exact 0 or a number of either sign depending on the
-threads and morsels, so a rerun may give another kind of value; grouped it is stable, but
-the row cannot tell the two apart, so it is `open` for both. The sample variance of one
-value is NULL on every run. The others are functions of each row's values, or fixed
+it saw first, which may change from run to run (polars-zero-order). The sample variance of
+one value is NULL on every run, and a degenerate `CORR` is the run's own NULL, decided by
+the guard on the `stat_algo` row of `agg.stat` (`corr_degenerate_null`, ruling 374). The others are functions of each row's values, or fixed
 choices, as their facts pin. -/
 def Profile.polars.reruns : RerunTable := [
   rerunExactOn (some "cmp") "zero_sign" ["polars-zero-order"],
   rerunOneZeroOn (some "rel.keys") "zero_sign" ["polars-zero-order"],
-  (some "agg.stat", "stat_degenerate", RerunStmt.«open»,
-    .tested ["polars-corr-degenerate-ungrouped"] (some rerunIssue)),
+  -- Polars's own value there varies (polars-corr-2, polars-corr-degenerate-ungrouped); the
+  -- run's is exact because the guard decides the case (`Polars.corr_degenerate_null`).
+  (some "agg.stat", "stat_degenerate", .upTo Obs.exact,
+    .proved "Polars.corr_degenerate_null" ["polars-corr-2", "polars-corr-degenerate-ungrouped"]),
   rerunExactOn (some "agg.var") "stat_degenerate"
     ["polars-var-std", "polars-corr-degenerate-ungrouped"],
   rerunExactOn (some "agg.var") "distribution" ["polars-var-std"],
@@ -344,7 +354,8 @@ def Profile.polars.shimCosts : List (String × ShimCost) :=
    ("avg_int_declared", .expression), ("strpos from the split", .expression),
    ("substring from the slice", .expression),
    ("decimal_round_half_away", .expression), ("decimal_div_half_away", .expression),
-   ("max_nan_greatest", .expression), ("agg_nulls", .expression),
+   ("max_nan_greatest", .expression), ("corr_degenerate_null", .expression),
+   ("agg_nulls", .expression),
    ("sort on the keys", .sort), ("quantile_guard", .sort)]
 
 theorem Profile.polars_leB : Profile.polars.table.leB Profile.core.table = true := by

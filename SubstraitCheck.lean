@@ -514,6 +514,16 @@ def lawBreakRow : BlackBox.Scalar where
   sample := .int 0
   eval _ := .null
 
+/-- Each engine's named exceptions (ruling 369, K1): the function's name and the facts behind the
+writer's translation of it. The report says a plan that calls one rests on it (K3). -/
+def exceptionsOf (engine : String) : List (String × List String) :=
+  let rs := match engine with
+    | "duckdb" => Lowering.duckdbRenderings
+    | "polars" => Lowering.polarsRenderings
+    | "spark" => Lowering.sparkRenderings
+    | _ => []
+  (rs.filter (·.exception)).map fun r => (r.construct, r.facts)
+
 /-- `--contract`: try to prove a contract request's postconditions from its
 preconditions (`SubstraitLean/ContractCheck.lean` has the input format) and
 print a JSON report; exit 4 when one is not proved. The request is parsed once,
@@ -550,7 +560,7 @@ def contract (es : List EngineProfile) (input : String) : IO UInt32 := do
     -- The pair counts of its as-of joins (#1447).
     let asofs := (Epsilon.asofChecksJson P).toOption.getD (Lean.Json.arr #[])
     -- Per engine, the plan's class, evidence and what refuses it (#1166).
-    let engines := (Realize.enginesJson es P rowsExact report robust eps).toOption.getD []
+    let engines := (Realize.enginesJson es P rowsExact report robust eps exceptionsOf).toOption.getD []
     -- The plan an engine runs, or the gate that keeps the plan as
     -- written (#1787, `SubstraitLean/RunPlan.lean`).
     let runPlan := runPlan ++ [("assumed_check", R.assumedCheckJson R.kenv)]
@@ -841,12 +851,14 @@ def commands (entries : List EngineEntry) : List (Flag (Unit → IO UInt32)) :=
      run := fun _ => do
        for (c, how, _) in polarsOn.coverage do
          IO.println s!"{c}\t{Rendering.label Lowering.polarsRenderings c how}"
+       Rendering.exceptionLines Lowering.polarsRenderings |>.forM IO.println
        return 0 },
    { flag := "--lowering-coverage-spark", group := .tables,
      help := "how each construct is lowered to Spark (#271), one per line",
      run := fun _ => do
        for (c, how, _) in sparkOn.coverage do
          IO.println s!"{c}\t{Rendering.label Lowering.sparkRenderings c how}"
+       Rendering.exceptionLines Lowering.sparkRenderings |>.forM IO.println
        return 0 },
    prints "--lowering-table" .tables
      "the DuckDB lowering's templates, Polars's under \"polars\" and Spark's under \"spark\", as JSON (#241, #271)" fun _ =>

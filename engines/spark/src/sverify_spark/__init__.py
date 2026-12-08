@@ -34,7 +34,7 @@ if getattr(_meta, "PLUGIN_API", None) != 5:
         "install both from the same release (`pip install -U sverify sverify-spark`)"
     )
 
-from sverify._unsupported import ISSUE_2540, MIN_MOD_GUARD, RANGE_GUARD
+from sverify._unsupported import ISSUE_2849, MIN_MOD_GUARD, RANGE_GUARD
 from sverify.profiles import Finite, ProfilePlugin, Setting, SQLFrontEnd
 from sverify_spark.store import SparkStore
 
@@ -252,7 +252,7 @@ PLUGIN = ProfilePlugin(
         "sverify_raise": (
             "Spark's SQL of the date guards exhausts its JVM's heap (a date from columns "
             "is 38 KB of nested CASEs)",
-            ISSUE_2540,
+            ISSUE_2849,
         )
     },
     guards=(RANGE_GUARD, MIN_MOD_GUARD),
@@ -272,6 +272,8 @@ PLUGIN = ProfilePlugin(
             # `arg_min`/`arg_max`, which Lean writes as an ordered `first`.
             "arg_min",
             "arg_max",
+            # `[a, b, …]` of computed values: `list_prepend` chains ending in `[]`.
+            "list_prepend",
             "covar_samp",
             "covar_pop",
             "corr",

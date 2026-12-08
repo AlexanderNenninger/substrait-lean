@@ -154,8 +154,26 @@ def Lowering.polarsRenderings : List Rendering :=
       facts := ["polars-string-functions-missing"], test },
     { construct := "BinFn.strRepeat", hook := "string",
       facts := ["polars-string-functions-missing"], test },
-    { construct := "UnFn.bucket", hook := "date_bin", facts := ["polars-date-parts"], test } ]
+    { construct := "UnFn.bucket", hook := "date_bin", facts := ["polars-date-parts"], test },
+    -- A double cast to a decimal: the lowering refuses it (`ftod`'s generated entry would
+    -- rest on Polars's half-to-even product, ruling 278), and the run path writes the
+    -- reference's half away from zero (P11, ruling 369).
+    { construct := "UnFn.ftod", hook := "double_to_decimal", facts := ["polars-decimal-casts"],
+      test := "engines/polars/tests/test_polars_decimal.py" },
+    -- Named exceptions (ruling 369, R2): aggregates the writer composes from a sort and a rank,
+    -- which a plan's reads cannot label without demoting `MIN` and `MAX` of the group.
+    { construct := "quantile_disc", hook := "qdisc", exception := true,
+      facts := ["polars-quantile", "polars-nan-order"],
+      test := "engines/polars/tests/test_polars_quantile_mode.py" },
+    { construct := "mode", hook := "mode", exception := true,
+      facts := ["polars-mode", "polars-min-max-nan"],
+      test := "engines/polars/tests/test_polars_quantile_mode.py" } ]
 
-#guard Rendering.onNative Lowering.polarsRenderings polarsOn.coverage
+/-- The refused constructs a rendering stands for: those where Polars's profile states its
+own function (`UnFn.polarsTmpl`), which the run path does not call. -/
+def Lowering.polarsStated (c : String) : Bool :=
+  c == "UnFn.ftod" && (UnFn.polarsTmpl (.ftod 0)).isSome
+
+#guard Rendering.onNative Lowering.polarsRenderings polarsOn.coverage Lowering.polarsStated
 
 end Substrait

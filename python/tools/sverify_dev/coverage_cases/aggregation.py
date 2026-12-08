@@ -5,9 +5,7 @@ from __future__ import annotations
 from ibis import _
 
 from sverify_dev.coverage_cases._common import (
-    DUCKDB_ONLY,
     NO_LISTS_SNOWFLAKE,
-    NOT_ON_POLARS,
     Case,
     R,
     V,
@@ -151,7 +149,7 @@ CASES: list[Case] = [
 ]
 
 REFUSED: dict[str, dict[str, str]] = {
-    "cov, corr": NOT_ON_POLARS,
+    "cov, corr": {"snowflake": "Snowflake is out of tree"},
     "first, last ordered": {"snowflake": "Snowflake is out of tree"},
     "distinct(on=)": {"snowflake": "Snowflake is out of tree"},
     "arbitrary": {"snowflake": "Snowflake is out of tree"},
@@ -160,7 +158,7 @@ REFUSED: dict[str, dict[str, str]] = {
     "median, quantile": {"snowflake": "Snowflake is out of tree"},
     "mode": {"snowflake": "Snowflake is out of tree"},
     "mode of an expression": {"snowflake": "Snowflake is out of tree"},
-    "quantile of several": DUCKDB_ONLY,
+    "quantile of several": {"snowflake": "Snowflake is out of tree"},
     "argmin, argmax": {"snowflake": "Snowflake is out of tree"},
     "collect": NO_LISTS_SNOWFLAKE,
     "collect ordered": NO_LISTS_SNOWFLAKE,

@@ -1336,11 +1336,39 @@ class Exprs:
                     raise Unsupported(f"substring with negative_start = {start}")
                 wrap = start == "WRAP_FROM_END"
                 return self.substring(self(arg_js[0]), self(arg_js[1]), n, wrap)
+            if name == "list_prepend" and len(arg_js) == 2:
+                return self.list_constructor(f)
             args = [self(a) for a in arg_js]
             if any(is_decimal(v.dtype) for v in args):
                 return self.decimal_call(name, args, f.get("outputType"))
             return self.call(name, args)
         raise Unsupported(f"unsupported expression {json.dumps(j)[:80]}")
+
+    def list_constructor(self, f: dict) -> Val:
+        """`[a, b, …]` of computed values, which the producer writes as
+        `list_prepend(a, list_prepend(b, … []))` (#1955): a chain of
+        `list_prepend` ending in an empty list literal, so no list in it is NULL
+        (ruling 372). Polars's own `concat_list` of the elements (polars-list-constructor).
+        A `list_prepend` onto anything else is refused."""
+        items: list[Val] = []
+        while True:
+            a, rest = (v["value"] for v in f["arguments"])
+            items.append(self(a))
+            if "literal" in rest and "emptyList" in rest["literal"]:
+                break
+            g = rest.get("scalarFunction")
+            if g is None or self.function(g.get("functionReference")) != "list_prepend":
+                raise Unsupported(
+                    "list_prepend onto a list that is not a constructor's tail (a list of "
+                    "computed values is `[a, b, …]`): its NULL list is not pinned on Polars"
+                )
+            f = g
+        elem: DType = pl.Null
+        for v in items:
+            elem = unify(elem, v.dtype, "list elements")
+        elem = materialize(elem)
+        parts = [v.expr.cast(elem) if v.dtype != elem else v.expr for v in items]
+        return Val(pl.concat_list(parts), pl.List(elem), issues(*items))
 
     def decimal_call(self, name: str, args: list[Val], out_ty: dict | None) -> Val:
         """A call with a `DECIMAL` argument (#27), as `Parse.decimalCall` reads
@@ -2066,7 +2094,7 @@ class Exprs:
         if name == "levenshtein":
             raise Unsupported(
                 "levenshtein on Polars: Polars has no levenshtein "
-                "(polars-string-functions-missing); run it on DuckDB or Spark"
+                "(polars-string-functions-missing); run it with engine='duckdb' or engine='spark'"
             )
         if name in ("like", "ilike"):
             # A literal pattern is `Exprs.like`'s. One per row would need its
@@ -2344,7 +2372,7 @@ class Measure:
             return pl.List(materialize(self.arg.dtype))
         if self.fn == "concat":
             return pl.String
-        if self.fn in ("var_samp", "var_pop", "std_samp", "std_pop"):
+        if self.fn in _STAT_FNS:
             return pl.Float64
         if self.fn in ("dsum", "davg"):
             p, s = self.arg.dtype.precision, self.arg.dtype.scale  # pyrefly: ignore
@@ -2559,7 +2587,66 @@ class Measure:
                  (pl.col(fin) & r.is_nan(), VarianceNaN,
                   f"{self.fn} of finite values: Polars's algorithm overflows to NaN")),
             )  # fmt: skip
+        if self.fn in _PAIR_FNS:
+            return self.pair_native(name)
         return None
+
+    def pair_native(self, name: str) -> NativeAgg:
+        """`AggFn.cov` and `AggFn.corr` of the pairs (#54, #2540): Polars's own
+        `pl.cov` and `pl.corr` (`stat_algo = SCHUBERT_GERTZ`, polars-cov,
+        polars-corr-2) over the pairs with no NULL side, within the plan's bound
+        of the exact moments (D30). The reference's NULL and NaN cases are decided
+        from counts, `min`, `max` and the NaNs, which Polars computes exactly in
+        any thread count, so ungrouped and grouped agree where Polars's own value
+        does not (polars-corr-degenerate-ungrouped, ruling 374): `shims.cov_guard`
+        and `shims.corr_degenerate_null`."""
+        pair = pl.col(name)
+        x, y = pair.struct.field("x"), pair.struct.field("y")
+        n, bad, fin, nan = f"{name}_n", f"{name}_bad", f"{name}_fin", f"{name}_nan"
+        aggs = {
+            n: x.count().cast(pl.Int64),
+            bad: x.is_infinite().any() | y.is_infinite().any(),
+            fin: x.is_finite().all() & y.is_finite().all(),
+            nan: x.is_nan().any() | y.is_nan().any(),
+        }
+        pairs, has_nan = pl.col(n), pl.col(nan)
+        if self.fn == "corr":
+            aggs[name] = pl.corr(x, y)
+            for side, z in (("x", x), ("y", y)):
+                aggs[f"{name}_nan_{side}"] = z.is_nan().all()
+                aggs[f"{name}_any_{side}"] = z.is_nan().any()
+                aggs[f"{name}_min_{side}"] = z.min()
+                aggs[f"{name}_max_{side}"] = z.max()
+            flat = [
+                shims.flat_side(
+                    pl.col(f"{name}_nan_{side}"),
+                    pl.col(f"{name}_any_{side}"),
+                    pl.col(f"{name}_min_{side}"),
+                    pl.col(f"{name}_max_{side}"),
+                ).fill_null(False)
+                for side in ("x", "y")
+            ]
+            result = shims.corr_degenerate_null(pl.col(name), pairs, flat[0], flat[1], has_nan)
+        else:
+            aggs[name] = pl.cov(x, y, ddof=1 if self.fn == "cov_samp" else 0)
+            result = shims.cov_guard(pl.col(name), pairs, self.fn == "cov_samp", has_nan)
+        return NativeAgg(
+            aggs,
+            result,
+            (
+                (pl.col(bad), DomainError, f"{self.fn} of an infinity would make a NaN"),
+                (
+                    pl.col(fin) & result.is_infinite(),
+                    InfiniteAggregate,
+                    f"{self.fn} overflows to infinity (the result, or a step of Polars's own)",
+                ),
+                (
+                    pl.col(fin) & result.is_nan(),
+                    VarianceNaN,
+                    f"{self.fn} of finite values: Polars's algorithm overflows to NaN",
+                ),
+            ),
+        )
 
 
 #: The aggregates whose algorithm the profile states for the streaming engine
@@ -2568,8 +2655,14 @@ class Measure:
 #: The measures read from the group's list of values (`Measure.result`).
 _LISTED = frozenset({"collect", "concat", "first", "last", "qdisc", "qcont", "mode"})
 #: The variances `Windows.framewise` computes.
+#: The plan's names of the pair aggregates, and `Measure.fn`'s.
+_PAIR_NAMES = {"covar_samp": "cov_samp", "covar_pop": "cov_pop", "corr": "corr"}
 _WINDOW_VARS = frozenset({"var_samp", "var_pop", "std_samp", "std_pop"})
-_STREAMED_ONLY = frozenset({"fsum", "avg", "var_samp", "var_pop", "std_samp", "std_pop"})
+#: `COVAR_*` and `CORR` read a pair of doubles (a struct, NULL where a side is).
+_PAIR_FNS = frozenset({"cov_samp", "cov_pop", "corr"})
+#: The statistics, whose result is a double read from Polars's own algorithm.
+_STAT_FNS = _WINDOW_VARS | _PAIR_FNS
+_STREAMED_ONLY = frozenset({"fsum", "avg"}) | _STAT_FNS
 
 
 @dataclass(frozen=True)
@@ -2930,7 +3023,8 @@ class Windows:
                 raise Unsupported(
                     f"{name} over a frame that grows with its partition (an unbounded end, "
                     "or RANGE offsets) is not supported on Polars: write a ROWS frame with "
-                    "an offset at both ends, or one over the whole partition"
+                    "an offset at both ends, or one over the whole partition, or run it with "
+                    "engine='duckdb'"
                 )
             x = v if f.agg == "concat" else v.cast(pl.Float64)
             m = Measure(f.agg, Val(x, pl.String if f.agg == "concat" else pl.Float64), False,
@@ -3499,6 +3593,8 @@ class Translator:
             q = _fraction(args.pop())
         elif name == "median":
             q = (1, 2)
+        if name in _PAIR_NAMES and len(args) == 2:
+            return self.pair_measure(j, name, args, ex, invocation)
         if len(args) != 1:
             raise Unsupported(f"{name} takes one argument in Lean's written form")
         if name == "mode" and not _by_value(m, args[0]):
@@ -3560,6 +3656,26 @@ class Translator:
         # A `MODE`'s sort decided it above; the native mode reads no keys.
         keys = () if fn == "mode" else tuple(sorts)
         return Measure(fn, arg, distinct, cond, keys, sep or "", q)
+
+    @staticmethod
+    def pair_measure(j: dict, name: str, args: list[dict], ex: Exprs, invocation: str) -> Measure:
+        """`COVAR_SAMP`, `COVAR_POP` and `CORR` of two doubles (`Parse.parseMeasure`,
+        #54): the argument is the pair, a struct that is NULL where a side is."""
+        if invocation == "AGGREGATION_INVOCATION_DISTINCT":
+            raise Unsupported(f"a DISTINCT {name} is not supported")
+        x, y = ex(args[0]), ex(args[1])
+        if x.dtype != pl.Float64 or y.dtype != pl.Float64:
+            raise Unsupported(f"{name} of {x.dtype} and {y.dtype}: Lean pairs two doubles")
+        cond = ex(j["filter"]) if "filter" in j else None
+        if cond is not None and cond.dtype not in (pl.Boolean, pl.Null):
+            raise Unsupported(f"aggregate filter of type {cond.dtype}")
+        # The filter goes into the sides: a struct's own NULL is not read by its fields.
+        whole = x.expr.is_not_null() & y.expr.is_not_null()
+        if cond is not None:
+            whole = whole & is_true(cond.expr)
+        pair = pl.struct(x=pl.when(whole).then(x.expr), y=pl.when(whole).then(y.expr))
+        arg = Val(pair, pl.Struct({"x": pl.Float64, "y": pl.Float64}), issues(x, y))
+        return Measure(_PAIR_NAMES[name], arg, False, cond)
 
     def sort_column(self, ex: Exprs, s: dict) -> Val:
         """The key column of a sort field. A key that holds a list is refused:

@@ -245,6 +245,55 @@ def test_a_double_cast_to_decimal_runs_as_the_reference_on_polars():
     assert out.column("r").to_pylist() == [D("0.13"), D("-0.13"), D("0.38"), D("1.00")]
 
 
+#: Ruling 278's ties and negatives, zeros of both signs, near-ties and a plain value.
+CAST_DOUBLES = [
+    0.0, -0.0, 0.125, -0.125, 0.375, -0.375, 0.5, -0.5, 1.5, 2.5, -2.5, 0.625, 1.005, 2.675,
+    -2.675, 123.456, -0.004, 1e-9, 99999.99,
+]  # fmt: skip
+
+
+def _double_cast_plan(con, xs, target):
+    put_table(con, "r", pa.table({"x": pa.array(xs, pa.float64())}))
+    return written_plan(substrait_json(con, f"SELECT CAST(x AS {target}) AS o FROM r", "portable"))
+
+
+@pytest.mark.parametrize("scale", [0, 1, 2, 3, 9, 18, 22])
+def test_the_double_to_decimal_rendering_is_the_references(scale):
+    """`UnFn.ftod` is a named rendering on Polars (`double_to_decimal`,
+    docs/trusted-base.md): the lowering refuses it, and the run path writes the
+    reference's `x · 10ˢ` rounded half away from zero where Polars's own cast
+    rounds half to even (polars-decimal-casts)."""
+    con = connect()
+    plan = _double_cast_plan(con, CAST_DOUBLES, f"DECIMAL(38, {scale})")
+    rows = [(x,) for x in CAST_DOUBLES]
+    want = lean_values(json.dumps(inline_tables(json.loads(plan), {"r": rows})))
+    assert run_plan(con, plan, "polars").column("o").to_pylist() == [r[0] for r in want]
+
+
+def test_the_double_to_decimal_rendering_refuses_past_scale_22():
+    """Past `10²²` the double `10ˢ` is inexact and Polars's product rounds twice."""
+    con = connect()
+    plan = _double_cast_plan(con, [0.125], "DECIMAL(38, 23)")
+    with pytest.raises(polars_engine.Unsupported, match="22 decimal places"):
+        run_plan(con, plan, "polars")
+
+
+@pytest.mark.parametrize(
+    ("x", "target", "message"),
+    [
+        (float("nan"), "DECIMAL(10, 2)", "NaN or infinity"),
+        (float("inf"), "DECIMAL(10, 2)", "NaN or infinity"),
+        (float("-inf"), "DECIMAL(10, 2)", "NaN or infinity"),
+        (1e9, "DECIMAL(5, 2)", "DECIMAL"),  # a product of more than p digits
+        (1e30, "DECIMAL(38, 10)", "DECIMAL"),  # a product past 2¹²⁷
+    ],
+)
+def test_the_double_to_decimal_rendering_raises_where_the_reference_does(x, target, message):
+    con = connect()
+    with pytest.raises(Exception, match=message):
+        run_plan(con, _double_cast_plan(con, [x], target), "polars")
+
+
 def test_a_decimal_rescale_runs_as_the_reference_on_polars():
     """Polars's native cast of a decimal to a smaller scale rounds half to even
     (0.125 is 0.12, polars-decimal-casts), and the reference half away from zero.

@@ -284,13 +284,13 @@ def test_a_window_sum_reruns_within_the_plans_bound(con) -> None:
     )
 
 
-def test_a_degenerate_corr_on_polars_is_open_on_reruns(con) -> None:
-    """Polars's ungrouped `CORR` with an equal side gives NaN, 0 or a number by the threads
-    and morsels (polars-corr-degenerate-ungrouped): a rerun may give another kind of value,
-    which no lens absorbs, the sinks' default included."""
+def test_a_degenerate_corr_on_polars_is_exact_on_reruns(con) -> None:
+    """Polars's own ungrouped `CORR` with an equal side gives NaN, 0 or a number by the
+    threads and morsels (polars-corr-degenerate-ungrouped); the writer decides that case
+    itself from counts, `min` and `max` (ruling 374), so a rerun gives the same value."""
     con.put("p", pa.table({"k": [1, 1], "x": [1.0, 2.0], "y": [3.0, 5.0]}))
     p = con.table("p")
     report = sv.verify(p.aggregate(c=p.x.corr(p.y)))
     problems, _ = routes.reproducibility(report, "polars", PLAN_BOUND)
-    assert any("may give another kind of value" in q for q in problems), problems
+    assert not any("another kind of value" in q for q in problems), problems
     assert not routes.reproducibility(report, "duckdb", PLAN_BOUND)[0]

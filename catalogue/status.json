@@ -345,7 +345,7 @@
   "native": "runs",
   "engines": {
    "duckdb": "runs",
-   "polars": "refused: std_samp of doubles beside a list in one Polars grouping, which Polars runs on the in-memory engine (polars-exec-streaming-fallback); run it with engine='duckdb' (see #2540, https://github.com/Alexand",
+   "polars": "refused: std_samp of doubles beside a list in one Polars grouping, which Polars runs on the in-memory engine (polars-exec-streaming-fallback); run it with engine='duckdb' (see the open coverage issues, https:/",
    "snowflake": "refused: median() or quantile() (SQL median, quantile_cont) runs on duckdb, polars and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
   },
   "contract": {
@@ -397,8 +397,8 @@
   "native": "runs",
   "engines": {
    "duckdb": "runs (Lean's rows: degenerate_statistic)",
-   "polars": "refused: corr runs on duckdb and spark only: run it with engine='duckdb' (Polars does not run it yet; see #2540, https://github.com/AlexanderNenninger/substrait-lean/issues/2540)",
-   "snowflake": "refused: corr runs on duckdb and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
+   "polars": "runs (Lean's rows: degenerate_statistic)",
+   "snowflake": "refused: corr runs on duckdb, polars and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
   },
   "contract": {
    "proved": true,
@@ -542,7 +542,7 @@
   "native": "runs",
   "engines": {
    "duckdb": "runs (Lean's rows: null_at_extreme)",
-   "polars": "refused: avg of doubles beside a list in one Polars grouping, which Polars runs on the in-memory engine (polars-exec-streaming-fallback); run it with engine='duckdb' (see #2540, https://github.com/AlexanderNen",
+   "polars": "refused: avg of doubles beside a list in one Polars grouping, which Polars runs on the in-memory engine (polars-exec-streaming-fallback); run it with engine='duckdb' (see the open coverage issues, https://gith",
    "snowflake": "refused: first() (SQL first) runs on duckdb, polars and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
   }
  },
@@ -713,7 +713,7 @@
   "native": "runs",
   "engines": {
    "duckdb": "runs",
-   "polars": "refused: hexdigest('md5') (SQL md5): Polars has no md5 (polars-string-functions-missing); run it with engine='duckdb' (see #2540, https://github.com/AlexanderNenninger/substrait-lean/issues/2540)",
+   "polars": "refused: hexdigest('md5') (SQL md5): Polars has no md5 (polars-string-functions-missing); run it with engine='duckdb' (see https://github.com/AlexanderNenninger/substrait-lean/blob/main/engines/polars/facts/po",
    "snowflake": "refused: hexdigest('md5') (SQL md5) runs on duckdb and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
   }
  },

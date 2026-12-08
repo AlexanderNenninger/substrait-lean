@@ -91,14 +91,12 @@ V, R, X = "verified", "rejected", "upstream"
 #:   natively, within the plan's bound. FETCH and windows over a named table run
 #:   on Snowflake and Spark with ties open (`to_sql`'s `rows` follows the engine).
 #: * Spark has no TIME type before 4.1.
-#: Functions the Polars and Spark writers do not run yet (#2540); Snowflake's
-#: profile is out of tree.
-DUCKDB_ONLY = {
-    "polars": "see #2540",
+#: A cast of a string column: DuckDB's black box (#806), refused on Polars and Spark by
+#: design (ruling 373); a constant string folds and runs everywhere.
+STRING_CASTS = {
+    "polars": "which Polars does not share; it runs on DuckDB",
     "snowflake": "Snowflake is out of tree",
-    "spark": "see #2540",
+    "spark": "which Spark does not share; it runs on DuckDB",
 }
-#: Functions Spark runs and the Polars translation does not run yet (#2540).
-NOT_ON_POLARS = {e: why for e, why in DUCKDB_ONLY.items() if e != "spark"}
 #: Snowflake has no lists yet; DuckDB, Polars and Spark have (#94).
 NO_LISTS_SNOWFLAKE = {"snowflake": "Snowflake is out of tree"}

@@ -1,0 +1,18 @@
+{
+  "id": "F369",
+  "date": "2026-12-06",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "#2824's last four items: a double's cast to a decimal on Polars (P11) is a named rendering (R3); QUANTILE_DISC on Polars and Spark and Polars's MODE are named exceptions (R2), labelled by function in the renderings list (a class field, K1) and named in a report on a plan that calls them (K3), since an option row cannot label one function of a group without demoting MIN, MAX and the decimal rescale; Spark's MODE is native; the window VAR and STDDEV get a trusted-base row for the window translation, and the window MIN of doubles calls a shim (R1).",
+  "issues": [
+    2824
+  ],
+  "amends": [
+    "F314",
+    "F319",
+    "F358"
+  ],
+  "source": "fable-ruling-369-2824-last-four.md",
+  "note": "No D-number: no reference value or option changes. The window items are another session's."
+}

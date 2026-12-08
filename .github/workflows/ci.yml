@@ -94,77 +94,10 @@ permissions:
 # workflow on it (`workflow_dispatch`), which runs everything on its merge
 # with main.
 #
-# Jobs run on GitHub's runners (`ubuntu-latest`). The longest jobs (`lean`,
-# `evidence`, `dbt`, `outside-repo`) may run on the fixed Hetzner hosts
-# instead (agentic-tools/hetzner-runner: two x86 servers in Helsinki, six
-# slots of 4 vCPU and about 7.5 GB, each job in a fresh container, label
-# `hetzner`): only for pull requests from this repository (never a fork's;
-# never a batch branch `batch/*`, pushes, merge queue entries or dispatches,
-# whose `qa` the merge tooling waits for: a job queued for a busy slot would
-# stall it), when the repository variable `HETZNER_RUNNERS` is `on` and
-# `hetzner-probe` starts within 3 minutes; otherwise they run on GitHub's
-# runners too. Only those four: a whole run would take every slot at once.
-# `gh variable set HETZNER_RUNNERS --body on` turns it on, `off` (or deleting
-# it) off. (The checker and cache steps still handle an ARM runner, from the
-# first plan; on x86 those branches never run.)
-#
-# `changes`, `qa`, the Spark tests, `bench` (its budgets assume
-# GitHub's CPUs) and `float-bounds` always run on GitHub's
-# runners.
+# Jobs run on GitHub's runners (`ubuntu-latest`). The checker and cache
+# steps still handle an ARM runner, from the first self-hosted plan; on x86
+# those branches never run.
 jobs:
-  # Where the jobs below run (see the header): GitHub's runners (`runner`),
-  # and for the four longest jobs the Hetzner host when it picks
-  # `hetzner-probe` up in time (`heavy`, else the same as `runner`). Both are
-  # a JSON `runs-on`. This job never fails: any doubt answers GitHub's runners.
-  route:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: read # to read the probe's status
-    outputs:
-      runner: ${{ steps.pick.outputs.runner }}
-      heavy: ${{ steps.pick.outputs.heavy }}
-    steps:
-      - id: pick
-        continue-on-error: true
-        timeout-minutes: 4
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # GitHub's runners unless the loop below finds a self-hosted one.
-          echo 'runner="ubuntu-latest"' >> "$GITHUB_OUTPUT"
-          echo 'heavy="ubuntu-latest"' >> "$GITHUB_OUTPUT"
-          # The probe runs only for this repository's own pull requests (it is
-          # skipped for forks, batch branches and other events, and when
-          # HETZNER_RUNNERS is not `on`). Past 3 minutes it is still queued
-          # (every slot busy with other runs) and GitHub's runners take the
-          # long jobs.
-          url="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs"
-          hz=wait
-          for _ in $(seq 36); do
-            job=$(gh api "$url" --jq '.jobs[]|select(.name=="hetzner-probe")|.status+" "+(.conclusion//"")') || job=
-            case "$job" in
-              "in_progress"*|"completed success") hz=up;;
-              "completed "*) hz=no;;
-            esac
-            [ "$hz" != wait ] && break
-            sleep 5
-          done
-          echo "Hetzner probe: $hz."
-          [ "$hz" = up ] && echo 'heavy=["self-hosted","linux","X64","hetzner"]' >> "$GITHUB_OUTPUT"
-          [ "$hz" != wait ] || echo "::warning::No Hetzner runner picked up the probe in 3 minutes: the long jobs run on GitHub's runners."
-
-  # Starts a job on the Hetzner hosts (fixed servers, each job in a fresh
-  # container) so `route` can tell whether a slot is free: it queues until
-  # one is, and no other job needs it. Off unless the repository
-  # variable `HETZNER_RUNNERS` is `on`.
-  hetzner-probe:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'batch/') && vars.HETZNER_RUNNERS == 'on'
-    runs-on: [self-hosted, linux, x64, hetzner]
-    timeout-minutes: 2
-    steps:
-      - run: echo "Hetzner runner $(hostname) is up"
-
   changes:
     runs-on: ubuntu-latest
     permissions:
@@ -408,9 +341,9 @@ jobs:
   # build skips the generated proofs (`lean` checks them), so it restores the
   # lake cache without saving it: the cache keeps the checked build.
   checker:
-    needs: [route, changes]
+    needs: [changes]
     if: needs.changes.outputs.code == 'true' || needs.changes.outputs.ledger == 'true'
-    runs-on: ${{ fromJSON(needs.route.outputs.runner) }}
+    runs-on: ubuntu-latest
     # `actions: read` for main's checker, the artifact of main's last run.
     permissions:
       contents: read
@@ -468,9 +401,9 @@ jobs:
 
   # Every proof, the generated entries' included, when a Lean input changed.
   lean:
-    needs: [route, changes]
+    needs: [changes]
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.proofs == 'true'
-    runs-on: ${{ fromJSON(needs.route.outputs.heavy) }}
+    runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -524,16 +457,7 @@ jobs:
             echo "a Boxes.Ambient instance in the core, the analysis, the frontend or engines-common" >&2
             exit 1
           fi
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          # ARM (Hetzner) runs restore only (setup-lean says why).
-          save-cache: ${{ runner.arch == 'X64' && 'auto' || 'false' }}
-          cache-dependency-glob: uv.lock
-          # The cache keeps the wheels uv built, and the rest come from PyPI:
-          # 9-12 s for setup and sync against 19-26 s with every wheel cached.
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       # Check every proof, the generated entries' included
       # (engines/Sverify/Engines/Generated.lean), warnings failing the build (what
       # `poe check-proofs` runs, for every default target), before `uv run`'s
@@ -561,9 +485,9 @@ jobs:
 
   # The golden tests on the shared checker, when no Lean input changed.
   golden:
-    needs: [route, changes, checker]
+    needs: [changes, checker]
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.proofs != 'true'
-    runs-on: ${{ fromJSON(needs.route.outputs.runner) }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -577,22 +501,14 @@ jobs:
   # default executor would `uv run`, which installs it).
   static:
 
-    needs: route
-    runs-on: ${{ fromJSON(needs.route.outputs.runner) }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          # The cache keeps the wheels uv built, and the rest come from PyPI:
-          # 9-12 s for setup and sync against 19-26 s with every wheel cached.
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       - run: uv sync --locked --project python --no-install-project
       - run: uv run --no-sync --project python poe -e simple lint
       - run: uv run --no-sync --project python poe -e simple typecheck
@@ -601,7 +517,7 @@ jobs:
   # pay for the setup once. `changes` leaves out the engines a pull request
   # cannot affect.
   test:
-    needs: [route, changes, checker]
+    needs: [changes, checker]
     if: needs.changes.outputs.code == 'true'
     name: test (${{ matrix.backends }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
     strategy:
@@ -609,8 +525,7 @@ jobs:
       # `core` is split into three shards and `spark` into two (`SVERIFY_SHARD`,
       # tests/_suite.py) so that no job runs much longer than the others.
       matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}
-    # Spark stays on GitHub's runners for now: its runs were reclaimed twice on spot (#1737).
-    runs-on: ${{ contains(matrix.backends, 'spark') && 'ubuntu-latest' || fromJSON(needs.route.outputs.runner) }}
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -618,14 +533,7 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          # The cache keeps the wheels uv built, and the rest come from PyPI:
-          # 9-12 s for setup and sync against 19-26 s with every wheel cached.
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       - env:
           BACKENDS: ${{ matrix.backends }}
           SVERIFY_SHARD: ${{ matrix.shard }}
@@ -719,12 +627,7 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       - run: bash python/scripts/ci/marquez.sh start | tee -a "$GITHUB_ENV"
       - working-directory: python
         env:
@@ -740,9 +643,9 @@ jobs:
   # a package the wheel test lacks, fails here, on its own pull request,
   # instead of in a release's Wheels run (0.5.0, 0.6.0).
   outside-repo:
-    needs: [route, changes, checker]
+    needs: [changes, checker]
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.python == 'true'
-    runs-on: ${{ fromJSON(needs.route.outputs.heavy) }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -750,24 +653,17 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: ./.github/actions/setup-uv
         with:
           python-version: "3.12"
-          enable-cache: true
-          # ARM (Hetzner) runs restore only (setup-lean says why).
-          save-cache: ${{ runner.arch == 'X64' && 'auto' || 'false' }}
           cache-dependency-glob: python/pyproject.toml
-          # The cache keeps the wheels uv built, and the rest come from PyPI:
-          # 9-12 s for setup and sync against 19-26 s with every wheel cached.
-          prune-cache: true
-          cache-suffix: pruned
       - run: bash python/scripts/release/wheel_tests.sh --editable python --fast -n 4 --dist worksteal
 
   # The `sverify check` action (`distribution/github-action/`, #770) on its example pipelines, with the
   # PyPI release and with this checkout (editable, on the run's checker): the release does
   # not have what main has, and `require-proved` says so.
   action:
-    needs: [route, changes, checker]
+    needs: [changes, checker]
     if: needs.changes.outputs.action == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -931,13 +827,10 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: ./.github/actions/setup-uv
         with:
           python-version: "3.12"
-          enable-cache: true
           cache-dependency-glob: python/pyproject.toml
-          prune-cache: true
-          cache-suffix: pruned
       - name: The base install has no DuckDB, and its tests pass
         run: |
           uv run --isolated --no-project --with-editable python --with-editable engines/duckdb \
@@ -953,7 +846,7 @@ jobs:
   # the benchmarks and on every sqllogictest file the ledgers decided a query
   # of; a query that no longer agrees, or newly disagrees, fails the job.
   duckdb-replay:
-    needs: [route, changes, checker]
+    needs: [changes, checker]
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.replay == 'true'
     name: duckdb-replay (${{ matrix.shard }})
     strategy:
@@ -961,7 +854,7 @@ jobs:
       matrix:
         # The files split two ways (`--shard`); the benchmarks run in the first.
         shard: [1/2, 2/2]
-    runs-on: ${{ fromJSON(needs.route.outputs.runner) }}
+    runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -969,14 +862,7 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          # The cache keeps the wheels uv built, and the rest come from PyPI:
-          # 9-12 s for setup and sync against 19-26 s with every wheel cached.
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       # DuckDB's test/sql at the version uv.lock pins (`slt.fetch`).
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -994,12 +880,12 @@ jobs:
   # untriaged `unattributed` collect or a test that agreed and no longer does;
   # other changes only drift. A pull request runs six modules (about a
   # minute); a merge batch, main and release branches run every module (about
-  # 15 minutes at two workers, 6.7 GB at its peak), so it stays on GitHub's
-  # runners (16 GB), not the Hetzner slots (7.5 GB).
+  # 15 minutes at two workers, 6.7 GB at its peak; GitHub's runners have
+  # 16 GB).
   polars-replay:
-    needs: [route, changes, checker]
+    needs: [changes, checker]
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.replay == 'true'
-    runs-on: ${{ fromJSON(needs.route.outputs.runner) }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1007,12 +893,7 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       # The suite at the Polars release uv.lock pins (8 MB of sources), cached by its tag.
       - id: polars
         run: echo "key=$(sed -n 's/^TAG = "\(.*\)"$/\1/p' python/tools/sverify_dev/polars_tests.py)" >> "$GITHUB_OUTPUT"
@@ -1040,9 +921,9 @@ jobs:
           exit $code
 
   notebooks:
-    needs: [route, changes, checker]
+    needs: [changes, checker]
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.notebooks == 'true'
-    runs-on: ${{ fromJSON(needs.route.outputs.runner) }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1050,14 +931,7 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          # The cache keeps the wheels uv built, and the rest come from PyPI:
-          # 9-12 s for setup and sync against 19-26 s with every wheel cached.
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       - run: uv run --locked --project python poe test-notebooks
 
   # How long a check takes (#745, #825): every catalogue transform and the
@@ -1073,14 +947,7 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          # The cache keeps the wheels uv built, and the rest come from PyPI:
-          # 9-12 s for setup and sync against 19-26 s with every wheel cached.
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       - working-directory: python
         run: uv run --locked python -m sverify_dev.bench --notebooks --budgets --json ../bench.json
       - if: always()
@@ -1093,9 +960,9 @@ jobs:
   # The ledger class (see the header): the checkers of the facts and upstream
   # bugs, and the tests that read those files.
   ledger:
-    needs: [route, changes, checker]
+    needs: [changes, checker]
     if: needs.changes.outputs.ledger == 'true'
-    runs-on: ${{ fromJSON(needs.route.outputs.runner) }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1103,14 +970,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          # The cache keeps the wheels uv built, and the rest come from PyPI:
-          # 9-12 s for setup and sync against 19-26 s with every wheel cached.
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       - working-directory: python
         run: |
           uv run --locked python -m sverify_dev.facts --strict
@@ -1172,9 +1032,9 @@ jobs:
   # to the workspace, so `~` saved on one runner kind was restored elsewhere on
   # another (GitHub's /home/runner, a self-hosted runner's own directory).
   evidence:
-    needs: [route, changes, checker]
+    needs: [changes, checker]
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.evidence == 'true'
-    runs-on: ${{ fromJSON(needs.route.outputs.heavy) }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1182,14 +1042,7 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          # ARM (Hetzner) runs restore only (setup-lean says why).
-          save-cache: ${{ runner.arch == 'X64' && 'auto' || 'false' }}
-          cache-dependency-glob: uv.lock
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       # The validator's build, pinned: its commit, the Rust toolchain, maturin
       # and protoc (28.3, as its own CI uses), all in the wheel's cache key.
       - id: validator
@@ -1322,9 +1175,9 @@ jobs:
   # sample project, `dbt build` without the tests it proved, and `dbt test`
   # of those on the data.
   dbt:
-    needs: [route, changes, checker]
+    needs: [changes, checker]
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.dbt == 'true'
-    runs-on: ${{ fromJSON(needs.route.outputs.heavy) }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
@@ -1338,16 +1191,7 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          # ARM (Hetzner) runs restore only (setup-lean says why).
-          save-cache: ${{ runner.arch == 'X64' && 'auto' || 'false' }}
-          cache-dependency-glob: uv.lock
-          # The cache keeps the wheels uv built, and the rest come from PyPI:
-          # 9-12 s for setup and sync against 19-26 s with every wheel cached.
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       # sverify-dbt and its dev group from the workspace's one lock, which
       # holds this checkout's sverify too.
       - run: uv sync --locked
@@ -1396,7 +1240,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}  # the closed-issue check asks `gh`
         run: |
           code=0
-          uv run --no-sync python -m sverify_dbt.replay --check > "$RUNNER_TEMP/replay.txt" 2>&1 || code=$?
+          uv run --no-sync python -m sverify_dbt.replay --check --jobs 4 > "$RUNNER_TEMP/replay.txt" 2>&1 || code=$?
           cat "$RUNNER_TEMP/replay.txt"
           { echo "### dbt replays (#859)"; echo '```'; cat "$RUNNER_TEMP/replay.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           if [ "$code" = 2 ]; then
@@ -1417,9 +1261,9 @@ jobs:
   # with this checkout's sverify; a warning flags skills that differ from
   # the package's, and actionlint checks its workflows.
   template:
-    needs: [route, changes, checker]
+    needs: [changes, checker]
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ fromJSON(needs.route.outputs.runner) }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1427,14 +1271,7 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          # The cache keeps the wheels uv built, and the rest come from PyPI:
-          # 9-12 s for setup and sync against 19-26 s with every wheel cached.
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       # actionlint is the release's binary, checked against the release's
       # checksum and cached: a Docker Hub pull failed a merge batch (#2090).
       # The path is under the workspace, so a cache saved on another runner

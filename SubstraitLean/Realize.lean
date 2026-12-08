@@ -160,7 +160,7 @@ def sources (es : List EngineProfile) : List EngineProfile :=
 
 /-- One engine's verdict, as JSON. -/
 def engineJson (es : List EngineProfile) (E : EngineProfile) (ds : List Dep) (reads : List Read)
-    (rowsExact : Bool) : Json :=
+    (rowsExact : Bool) (exceptions : List (String × List String) := []) : Json :=
   let rows := rowsAt E ds
   let cls := planClass E rows rowsExact
   let facts := (rows.flatMap fun (_, r) => r.evidence.facts).eraseDups
@@ -180,12 +180,13 @@ def engineJson (es : List EngineProfile) (E : EngineProfile) (ds : List Dep) (re
     else none
   let threshold := if planClass.threshold E rows rowsExact
     then [Json.mkObj [("code", toJson "threshold")]] else []
-  Json.mkObj [
+  Json.mkObj ([
     ("class", toJson cls.name),
     -- The class is computed from the rows; no theorem connects it to the
     -- engine's refinement yet (#900).
     ("class_basis", toJson "computed"),
-    ("evidence", toJson (if planProved ds rows then "proved" else "tested")),
+    -- A named exception the plan reaches (ruling 369, K3) rests on the writer's translation.
+    ("evidence", toJson (if planProved ds rows && exceptions.isEmpty then "proved" else "tested")),
     ("rows", toJson rows.length),
     ("without_row", Json.arr ((withoutRow ds rows).map fun d => Json.mkObj (where_ d)).toArray),
     ("theorems", toJson theorems), ("facts", toJson facts),
@@ -198,10 +199,13 @@ def engineJson (es : List EngineProfile) (E : EngineProfile) (ds : List Dep) (re
     ("marks_theorem", toJson (marksTheorems.lookup E.name)),
     ("version", toJson E.table.version),
     ("shims", Json.arr shims.toArray), ("observed", Json.arr observed.toArray),
-    ("problems", Json.arr (refused ++ threshold).toArray),
+    ("problems", Json.arr (refused ++ threshold).toArray)] ++
+    (if exceptions.isEmpty then [] else
+      [("exceptions", Json.arr (exceptions.map fun (f, facts) =>
+        Json.mkObj [("function", toJson f), ("facts", toJson facts)]).toArray)]) ++ [
     ("transfer", Json.mkObj ((sources es).filter (·.name != E.name) |>.map fun P =>
       let fs := transferFailures P E reads
-      (P.name, Json.mkObj [("ok", toJson fs.isEmpty), ("failures", Json.arr fs.toArray)])))]
+      (P.name, Json.mkObj [("ok", toJson fs.isEmpty), ("failures", Json.arr fs.toArray)])))])
 
 /-- Whether the plan's result comes out of a sort: its root, under projections,
 is a sort or a fetch of one. -/
@@ -796,13 +800,17 @@ variable [Boxes.Ambient]
 (`EngineRobust.robust`). An engine the request names (`"engines"`) without a
 profile here gets `unprofiledJson`. -/
 def enginesJson (es : List EngineProfile) (P : Epsilon.Parsed) (rowsExact : Json)
-    (rep : ContractCheck.Report) (robust : Json) (eps : Json) :
+    (rep : ContractCheck.Report) (robust : Json) (eps : Json)
+    (exceptionsOf : String → List (String × List String) := fun _ => []) :
     Except String (List (String × Json)) := do
   let some reads ← Epsilon.dependsReads P | return []
   let some plan := P.R.transform | return []
   let input := P.R.input
   let all := plan.root.reads
   let ds := deps reads
+  -- The functions the plan calls, by name: those a named exception labels (ruling 369, K3).
+  let called : List String := (plan.root.ctors ++ plan.root.aggCtors).filterMap fun c =>
+    (Functions.rowOf c).map (·.name)
   -- Without the threshold analysis's answer, the rows may differ.
   let exact (e : String) : Bool := (rowsExact.getObjValAs? Bool e).toOption.getD false
   -- What the postcondition observes (#1071): `seen`, the double columns it holds to the
@@ -829,6 +837,7 @@ def enginesJson (es : List EngineProfile) (P : Epsilon.Parsed) (rowsExact : Json
   let profiled := es.map fun E =>
     let because := testedBecause E input rep robust
     let v := engineJson es E ds all (exact E.name)
+      ((exceptionsOf E.name).filter fun (f, _) => called.contains f)
     let proved := (v.getObjValAs? String "evidence").toOption == some "proved"
     let epsE := epsilonBounds (some E.name) eps
     let v := v.setObjVal! "profile" (toJson true)
