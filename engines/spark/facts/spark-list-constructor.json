@@ -1,0 +1,28 @@
+{
+  "id": "spark-list-constructor",
+  "engine": "spark",
+  "engine_version": "4.3.0",
+  "title": "`array(e1, …, en)` keeps NULL elements in place, and the order and type of its elements",
+  "verdict": "native",
+  "area": "nested",
+  "constructs": [
+    "list_prepend"
+  ],
+  "description": "`array(a, b, …)` is the list of its arguments in order, typed as their common type. A NULL argument stays in the array wherever it stands (first, middle, last, all of them, a single one); NaN, -0.0, 0.0 and inf are kept as they are. Probed over literals and over aggregates (`first`) in a grouped aggregation at Spark 4.3.0.",
+  "reference": "`list_prepend(a, list_prepend(b, []))`, the producer's `[a, b]` (#1955): the list `[a, b]`, a NULL element kept in its place. The chain's tail is the empty list literal, so a NULL list is never prepended to.",
+  "status": "no-finding",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-12-07",
+      "method": "probe",
+      "checked_by": "Claude session for #2540 (ruling 372), spark probe on macOS arm64",
+      "evidence": [
+        {
+          "file": "engines/spark/probes/list_constructor.py"
+        }
+      ],
+      "notes": "The probe (`engines/spark/probes/list_constructor.py`) gives each list as written: NULL first, middle, last, all and alone, one element, and doubles with NaN, -0.0 and inf. The writer (SQL dialect `list_constructor`) reads a `list_prepend` chain ending in `[]` and writes `array(…)`; any other `list_prepend` stays refused."
+    }
+  ]
+}

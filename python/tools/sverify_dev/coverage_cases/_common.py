@@ -98,6 +98,13 @@ DUCKDB_ONLY = {
     "snowflake": "Snowflake is out of tree",
     "spark": "see #2540",
 }
+#: A cast of a string column: DuckDB's black box (#806), refused on Polars and Spark by
+#: design (ruling 373); a constant string folds and runs everywhere.
+STRING_CASTS = {
+    "polars": "which Polars does not share; it runs on DuckDB",
+    "snowflake": "Snowflake is out of tree",
+    "spark": "which Spark does not share; it runs on DuckDB",
+}
 #: Functions Spark runs and the Polars translation does not run yet (#2540).
 NOT_ON_POLARS = {e: why for e, why in DUCKDB_ONLY.items() if e != "spark"}
 #: Snowflake has no lists yet; DuckDB, Polars and Spark have (#94).
