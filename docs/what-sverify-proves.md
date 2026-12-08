@@ -65,10 +65,7 @@ Sverify runs plans on DuckDB, Polars and Spark, and writes DuckDB, Spark
 and Snowflake SQL. [Engines](stability.md#engines)
 says which are in the 1.x promise, with their profiles and translations.
 
-Polars refuses what only DuckDB runs so far, with a message that links
-[issue #2540](https://github.com/AlexanderNenninger/substrait-lean/issues/2540),
-which tracks it: the functions that
-[`SUPPORT` and `WINDOW_SUPPORT`](../python/src/sverify/_support.py) list
-without `polars` (`md5`, `sha256`, `first`, `last`, `string_agg`, `median`,
-the quantiles, `mode`, `arg_min`, `arg_max`, the covariances, `corr`, and
-variances over a window), the black boxes, and `MIN` and `MAX` of doubles.
+Polars refuses a few things DuckDB runs, among them `md5`, `sha256` and the
+black boxes; [`SUPPORT` and `WINDOW_SUPPORT`](../python/src/sverify/_support.py)
+list the functions. Each message names its reason or links the
+[open coverage issues](https://github.com/AlexanderNenninger/substrait-lean/issues?q=is%3Aopen+label%3Acoverage).

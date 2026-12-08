@@ -10,15 +10,22 @@ name for `UnsupportedError`.
 from collections.abc import Mapping
 from typing import ClassVar
 
-#: Where #2540 is, for refusals: an engine whose writer does not run a function yet.
-ISSUE_2540 = "see #2540, https://github.com/AlexanderNenninger/substrait-lean/issues/2540"
+#: Where a refusal points when an engine's writer does not run something yet: the open
+#: coverage issues, as the checker's refusals do.
+OPEN_COVERAGE = (
+    "see the open coverage issues, "
+    "https://github.com/AlexanderNenninger/substrait-lean/issues?q=is%3Aopen+label%3Acoverage"
+)
+#: Where #2849 is: native `make_date` and month addition, which Polars's and Spark's date
+#: guards wait for.
+ISSUE_2849 = "see #2849, https://github.com/AlexanderNenninger/substrait-lean/issues/2849"
 #: Snowflake's, for the same: its profile is out of tree, with no public issue.
 SNOWFLAKE_OUT_OF_TREE = "Snowflake is out of tree (private profile)"
 
 
 def not_yet(engine: str) -> str:
     """What a refusal of a function `engine` does not run yet names."""
-    return SNOWFLAKE_OUT_OF_TREE if engine.lower() == "snowflake" else ISSUE_2540
+    return SNOWFLAKE_OUT_OF_TREE if engine.lower() == "snowflake" else OPEN_COVERAGE
 
 
 #: Where #1725 is: an engine that has no map for a UTC-zoned timestamp (an instant) yet.
@@ -44,7 +51,7 @@ DECIMAL_MOD_38 = (
     "supported; cast an operand to a DECIMAL with fewer digits"
 )
 #: The end of a refusal of what only DuckDB runs: its exit.
-DUCKDB_ONLY = f"run it with engine='duckdb' ({ISSUE_2540})"
+DUCKDB_ONLY = f"run it with engine='duckdb' ({OPEN_COVERAGE})"
 
 #: The start of the message of a RANGE frame's guard (#805): a bound that
 #: leaves its integer key's type. An engine whose dialect raises writes it

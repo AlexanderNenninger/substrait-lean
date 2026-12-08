@@ -2094,7 +2094,7 @@ class Exprs:
         if name == "levenshtein":
             raise Unsupported(
                 "levenshtein on Polars: Polars has no levenshtein "
-                "(polars-string-functions-missing); run it on DuckDB or Spark"
+                "(polars-string-functions-missing); run it with engine='duckdb' or engine='spark'"
             )
         if name in ("like", "ilike"):
             # A literal pattern is `Exprs.like`'s. One per row would need its
@@ -3023,7 +3023,8 @@ class Windows:
                 raise Unsupported(
                     f"{name} over a frame that grows with its partition (an unbounded end, "
                     "or RANGE offsets) is not supported on Polars: write a ROWS frame with "
-                    "an offset at both ends, or one over the whole partition"
+                    "an offset at both ends, or one over the whole partition, or run it with "
+                    "engine='duckdb'"
                 )
             x = v if f.agg == "concat" else v.cast(pl.Float64)
             m = Measure(f.agg, Val(x, pl.String if f.agg == "concat" else pl.Float64), False,

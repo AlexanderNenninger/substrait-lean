@@ -15,8 +15,8 @@ behind each choice are in the [decision log](decisions.md), for
 contributors.
 
 Status marks: ✓ holds on `main`. A row that holds "on DuckDB" runs there
-only: the other engines refuse it until their lowerings exist, tracked in
-[issue #2540](https://github.com/AlexanderNenninger/substrait-lean/issues/2540).
+only: the other engines refuse it until their lowerings exist; see the
+[open coverage issues](https://github.com/AlexanderNenninger/substrait-lean/issues?q=is%3Aopen+label%3Acoverage).
 
 Where this page and the code disagree, the code is what `verify` proves, and
 this page has a bug.

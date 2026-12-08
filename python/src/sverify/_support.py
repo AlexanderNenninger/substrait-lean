@@ -16,8 +16,8 @@ from typing import Any
 from sverify import _plan_read, black_box
 from sverify._unsupported import (  # noqa: F401  (re-exported)
     DUCKDB_ONLY,
-    ISSUE_2540,
     MIN_MOD_GUARD,
+    OPEN_COVERAGE,
     not_yet,
 )
 
