@@ -370,6 +370,7 @@ CROSS_METRIC = "metric of another dataset"
 NAMED_FORMAT = "named format"
 OTHER_TOOL = "another tool's rule language"
 FK_ENSURES = "foreign key in ensures"
+NESTED = "condition on a nested field"
 
 
 def _checks() -> tuple[Check, ...]:
@@ -1203,6 +1204,13 @@ ODCS_UNREAD: dict[tuple[str, str, str | None], dict[str, str]] = {
         "feature": ROW_COUNT_MIN,
         "note": "GE: row count at least 10",
     },
+    **{
+        ("xml_orders.odcs.yaml", "order", f"line_item.items.{field}"): {
+            "feature": NESTED,
+            "note": "required on a field of an array's items (#3135)",
+        }
+        for field in ("sku", "price", "price.currency")
+    },
     ("postgres.odcs.yaml", "my_table", "field_two"): {"feature": PERCENT, "note": "under 5% NULL"},
     ("postgres.odcs.yaml", "my_table", None): {
         "feature": COUNT_LIMIT,
@@ -1214,14 +1222,6 @@ ODCS_UNREAD: dict[tuple[str, str, str | None], dict[str, str]] = {
 #: contracts. `bug` names the issue to file where sverify should list them:
 #: `strict=True` then accepts a contract whose rules it did not all read.
 ODCS_NOT_LISTED: dict[str, dict[str, Any]] = {
-    "xml_orders.odcs.yaml": {
-        "rules": [
-            "line_item.items.sku: required",
-            "line_item.items.price: required",
-            "line_item.items.price.currency: required",
-        ],
-        "bug": "odcs.read drops the rules of nested properties without listing them in unread",
-    },
     "dbt_sync_orders.odcs.yaml": {
         "rules": ["order_status: customProperties enum [pending, shipped, delivered]"],
         "design": "a custom property is the vendor's own",

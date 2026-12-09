@@ -705,6 +705,18 @@ _UNDEFINED = "a reference to no single column the contract defines"
 contract, or two (`_resolver`), or whose two lists differ in length."""
 
 
+_RULE_KEYS = (
+    "required",
+    "unique",
+    "primaryKey",
+    "enum",
+    "logicalTypeOptions",
+    "relationships",
+    "quality",
+)
+"""The keys of a property that state rules (`_Reader.property`)."""
+
+
 class _Reader:
     def __init__(
         self,
@@ -960,6 +972,22 @@ class _Reader:
             self.rule(col, r)
         if p.get("required") and col not in self.valued:
             self.out.insert(start, _ident(col).is_(sg.exp.null()).not_().sql(_DIALECT))
+        self.nested(col, p)
+
+    def nested(self, path: str, p: Mapping[str, Any]) -> None:
+        """List the rules on the fields under `p` (an object's `properties`, an
+        array's `items`) as unread: sverify's conditions are on top-level
+        columns only."""
+        items = p.get("items")
+        children = [*(p.get("properties") or []), *([items] if isinstance(items, Mapping) else [])]
+        for child in children:
+            if not isinstance(child, Mapping):
+                continue
+            sub = f"{path}.{child.get('name', 'items')}"
+            rules = {k: child[k] for k in _RULE_KEYS if child.get(k)}
+            if rules:
+                self.skip(sub, rules, "a rule on a nested field")
+            self.nested(sub, child)
 
 
 def read(
