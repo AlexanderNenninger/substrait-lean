@@ -1,29 +1,68 @@
-name: dbt real project
+name: dbt real projects
+run-name: dbt real (${{ inputs.project }})
 
-# One real public dbt project checked with sverify-dbt on DuckDB (#177), as
-# guidance on what sverify-dbt cannot read yet. Called by the
-# `dbt-real-<project>` workflows, each started by hand (workflow_dispatch):
-# not part of CI, and nothing fails on what the check finds.
+# Real public dbt projects checked with sverify-dbt on DuckDB (#177), as
+# guidance on what sverify-dbt cannot read yet. Started by hand only
+# (workflow_dispatch), one project or all: not part of CI, and nothing fails
+# on what the check finds.
 #
-# `dbt/scripts/real_projects.py` fetches the project at its pinned commit,
+# `dbt/scripts/real_projects.py` fetches each project at its pinned commit,
 # rewrites its SQL to DuckDB's where it is another warehouse's, gives its
 # sources data (its seeds, TPC-H, or synthetic tables), runs `dbt build`, and
 # `sverify-dbt check --json --fail-on never`. The JSON and a markdown summary
-# (counts, and the refusals grouped by feature) are the run's artifact, and
-# the summary is the job's.
+# (counts, and the refusals grouped by feature) are each project's artifact,
+# and the summary is its job's. The script's PROJECTS is the list: `all`
+# reads it, and the choice below names the same projects.
 
 on:
-  workflow_call:
+  workflow_dispatch:
     inputs:
       project:
-        description: The project's name in dbt/scripts/real_projects.py
+        description: The project to check (dbt/scripts/real_projects.py), or all
         required: true
-        type: string
+        type: choice
+        options:
+          - all
+          - cagov
+          - calitp
+          - hubspot
+          - mitodl
+          - nba
+          - snowflake-demo
+          - stripe
+          - tuva
 
 permissions:
   contents: read
 
 jobs:
+  projects:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: list
+        env:
+          PROJECT: ${{ inputs.project }}
+        run: |
+          names=$(python3 - <<'PY'
+          import ast
+          tree = ast.parse(open("dbt/scripts/real_projects.py", encoding="utf-8").read())
+          for node in tree.body:
+              if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", "") == "PROJECTS":
+                  print("\n".join(k.value for k in node.value.keys))
+          PY
+          )
+          if [ "$PROJECT" != all ] && ! grep -qx "$PROJECT" <<< "$names"; then
+            echo "::error::$PROJECT is not in real_projects.py's PROJECTS"; exit 1
+          fi
+          [ "$PROJECT" = all ] && pick=$names || pick=$PROJECT
+          echo "list=$(jq -cnR '[inputs]' <<< "$pick")" >> "$GITHUB_OUTPUT"
+
   checker:
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -34,8 +73,12 @@ jobs:
       - uses: ./.github/actions/build-checker
 
   check:
-    needs: checker
-    name: check (${{ inputs.project }})
+    needs: [projects, checker]
+    name: check (${{ matrix.project }})
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.projects.outputs.list) }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     defaults:
@@ -50,7 +93,7 @@ jobs:
       # sverify and sverify-dbt from this checkout, dbt-duckdb from the dev group.
       - run: uv sync --locked
       - env:
-          PROJECT: ${{ inputs.project }}
+          PROJECT: ${{ matrix.project }}
           DO_NOT_TRACK: "1"
         run: |
           uv run --no-sync python scripts/real_projects.py run "$PROJECT" \
@@ -59,7 +102,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: dbt-real-${{ inputs.project }}
+          name: dbt-real-${{ matrix.project }}
           path: ${{ runner.temp }}/real-out
           retention-days: 30
           if-no-files-found: warn

@@ -17,7 +17,7 @@ prepared to run on dbt-duckdb, without a fork:
 Then `dbt build` (failures recorded, not fatal), `dbt compile` and
 `dbt docs generate`, and `sverify-dbt check --json --fail-on never`.
 `summary` writes the counts and the refusal reasons grouped by feature as
-markdown. The `dbt-real-<project>` workflows run it on GitHub:
+markdown. The `dbt-real` workflow runs it on GitHub, started by hand:
 
     uv run python scripts/real_projects.py run cagov --out out/
     uv run python scripts/real_projects.py summary out/cagov.json
