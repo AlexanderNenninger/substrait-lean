@@ -2421,6 +2421,11 @@ class Fact:
     rows: int | None = None
     """For a row-count fact, at most this many rows; its `condition` is then
     `TRUE` (the record counts of a table format's files)."""
+    trusted: bool = True
+    """Whether the fact rests on the table's writers (its metadata), so a
+    report marks what it proves `trusted` and `refresh(audit=True)` checks
+    that on the data. False for a fact that holds by construction, such as
+    a source's own filter, which its reader applies."""
     contradiction: str | None = None
     """Set where the metadata contradicts itself, such as a NOT NULL column
     whose files count NULLs: the table then has no metadata facts, and every
@@ -2551,12 +2556,19 @@ def discharge(
         audited.update(counted)
     todo = [c for c in todo if id(c) not in counted]
     if facts is not None:
+        # The schema first, then the facts that hold by construction, so a
+        # condition they prove is not marked trusted, then the metadata.
+        rowwise_facts = [f for f in facts if f.rows is None]
+        ordered = [f for f in rowwise_facts if not f.trusted] + [
+            f for f in rowwise_facts if f.trusted
+        ]
         stages: dict[str, list[str]] = {SCHEMA: []}
-        for f in facts:
-            if f.rows is None:
-                stages.setdefault(f.source, []).append(f.condition)
+        untrusted = {f.source for f in rowwise_facts if not f.trusted}
+        for f in ordered:
+            stages.setdefault(f.source, []).append(f.condition)
         assumed: list[str] = []
         for source, extra in stages.items():
+            trusted = source not in untrusted
             rowwise = [c for c in todo if not isinstance(c, TableCondition)]
             if not rowwise:
                 break
@@ -2567,11 +2579,11 @@ def discharge(
                 if ok
             }
             out += [
-                _Discharged(name, label(c), source, isinstance(c, Inferred), trusted=True)
+                _Discharged(name, label(c), source, isinstance(c, Inferred), trusted=trusted)
                 for c in rowwise
                 if id(c) in done
             ]
-            if auditing.get():
+            if trusted and auditing.get():
                 audited.update({id(c): source for c in rowwise if id(c) in done})
             todo = [c for c in todo if id(c) not in done]
     again = [c for c in conds if id(c) in audited]

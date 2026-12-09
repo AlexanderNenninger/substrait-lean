@@ -1055,7 +1055,7 @@ class _TableSource(Pipeable, ABC):
     ) -> list[Fact]:
         """The facts about every row read: the table's own (`table_facts`),
         those of the statistics of `files`, their row count, and `where`."""
-        filtered = [] if self.where is None else [Fact(self.where, FILTER)]
+        filtered = [] if self.where is None else [Fact(self.where, FILTER, trusted=False)]
         if (why := contradiction(table_facts, files, schema, source)) is not None:
             return [Fact("TRUE", source, contradiction=why)]
         return (

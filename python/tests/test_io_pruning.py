@@ -343,3 +343,21 @@ def test_a_contradiction_leaves_every_precondition_to_the_data():
     con.put("u", pa.table({"amount": [1, 2]}))
     [d] = discharge(con.table("u"), "u", [_.amount >= 0], None, facts, "row(s) of u")
     assert d.source.startswith("checked on data; metadata contradicts itself") and not d.trusted
+
+
+def test_a_source_filter_proves_untrusted_and_metadata_trusted():
+    """The source's own `where` holds by construction: what it proves is not
+    `trusted`, and the audit does not check it again; what the writers'
+    metadata proves is (ruling 380, T1)."""
+    con = sv.connect()
+    con.put("t", pa.table({"amount": [1, 2], "fee": [0, 1]}))
+    facts = [
+        Fact("amount > 0", "source filter", trusted=False),
+        Fact("fee >= 0", "Delta constraint"),
+    ]
+    found = discharge(con.table("t"), "t", [_.amount > 0, _.fee >= 0], None, facts, "rows")
+    assert {(d.source, d.trusted) for d in found} == {
+        ("source filter", False),
+        ("Delta constraint", True),
+    }
+    assert str(found[0]).endswith("(source filter)") or str(found[1]).endswith("(source filter)")
