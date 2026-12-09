@@ -93,7 +93,7 @@ from sverify._unsupported import ConditionError as _ConditionError
 from sverify._unsupported import SverifyWarning as _SverifyWarning
 from sverify._unsupported import Unsupported as _Unsupported
 from sverify._user_text import did_you_mean
-from sverify._verdict import split_assumed, verdict
+from sverify._verdict import open_measures, split_assumed, verdict
 from sverify.conditions import (
     ON_DATA,
     Inferred,
@@ -1711,19 +1711,9 @@ def _prove_once(
                 )
             )
         checked[-1].condition = c
-    no_facts = None
-    if out.get("closed") is not True:
-        # An open measure (`QUANTILE_CONT`), or an answer that does not say
-        # (fails closed): a proof covers the orders of the
-        # rows only, unless the condition is `allowed`; a key never is. The
-        # verdict promises every result the reference allows (ruling 377),
-        # and the column facts come from the same analysis (ruling 383).
-        boxes = [b["name"] for b in out.get("black_boxes") or ()]
-        opened = _user_text.open_measures(transform_plan, boxes)
-        no_facts = _user_text.no_facts(transform_plan, boxes)
-        for p in checked:
-            if p.proved and not p.allowed:
-                p.proved, p._open_measure = False, opened
+    # The verdict promises every result the reference allows: an open
+    # measure's proof covers one (rulings 377, 383).
+    no_facts = open_measures(out, transform_plan, checked)
     seen = _user_text.columns(transform_plan)
     # Every plan a shown expression's literals can come from: a text two
     # literals share (the transform's 3.0000001, a condition's 3.0) is dropped.

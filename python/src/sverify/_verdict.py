@@ -111,6 +111,29 @@ def _fk_joins(
     return out
 
 
+def open_measures(
+    out: Mapping[str, Any], plan: Mapping[str, Any], checked: Sequence[Any]
+) -> str | None:
+    """Apply an open measure to the checker's answer `out` (rulings 377, 383).
+
+    Where the answer doesn't say `"closed": true` (a quantile or an
+    aggregate black box, or an answer that doesn't say), a proof covers one
+    result of the measure: each postcondition in `checked` proved but not
+    `allowed`, and each key, becomes unproved with the reason
+    `open_measure`. Returns why the report keeps no column facts then, and
+    None where it keeps them."""
+    from sverify import _user_text
+
+    if out.get("closed") is True:
+        return None
+    boxes = [b["name"] for b in out.get("black_boxes") or ()]
+    opened = _user_text.open_measures(plan, boxes)
+    for p in checked:
+        if p.proved and not p.allowed:
+            p.proved, p._open_measure = False, opened
+    return _user_text.no_facts(plan, boxes)
+
+
 def split_assumed(report: Report) -> Report:
     """`report` with its assumed issues (`Issue.assumed`, the checker's: a
     `SUM` that may leave its type, an operation on finite doubles that may
