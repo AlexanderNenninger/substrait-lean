@@ -160,9 +160,10 @@ class Sink:
         reproducible: What a rerun of a state must reproduce
             (`sv.equivalent(...)`): the sink commits each epoch
             once, so a rerun has to give the same rows up to this. Default:
-            rows as a multiset, doubles within the bound the checker proves
-            for the plan (the bound `report.lenses` prints, `sv.equivalent(floats="plan")`),
-            other values exact. A sink whose consumers need the same bits
+            rows and list elements as multisets, one zero and one NaN
+            (`zeros="canon"`), doubles within the bound the checker proves
+            for the plan (the bound `report.lenses` prints) and other values
+            exact (`sverify.observation.PLAN_BOUND`). A sink whose consumers need the same bits
             on a rerun states `sv.equivalent()`; one with a fixed tolerance
             states it, for example `sv.equivalent(floats=sv.within(rel=1e-12))`.
 

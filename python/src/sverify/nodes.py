@@ -391,9 +391,10 @@ class Node:
         applied (`AuditError`).
 
         A stored node's sink commits each state once, by its epoch, so a
-        rerun must reproduce its rows up to the sink's `reproducible` (rows
-        as a multiset, doubles within the plan's bound and other values
-        exact by default): a node whose result is
+        rerun must reproduce its rows up to the sink's `reproducible` (by
+        default rows and list elements as multisets, one zero and one NaN,
+        doubles within the plan's bound and other values exact,
+        `sverify.observation.PLAN_BOUND`): a node whose result is
         not determined up to row order, or whose engine varies between runs
         more than that, is refused before anything runs.
         Each node with a contract is refused unless its report is proved,

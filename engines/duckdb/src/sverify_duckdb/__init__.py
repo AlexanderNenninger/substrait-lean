@@ -1,6 +1,7 @@
 """sverify's DuckDB engine (#1189): its SQL dialect (`sverify_duckdb.dialect`,
 `DUCKDB`), its runner on the process's database (`sverify_duckdb.engine`), the
-lowering proved for every plan, and the table store (`DuckDBStore`),
+lowering, whose entries are proved against a model of DuckDB's functions,
+and the table store (`DuckDBStore`),
 registered as the `ProfilePlugin` `PLUGIN` under the entry-point group
 `sverify.profiles`. DuckDB is sverify's default engine.
 
