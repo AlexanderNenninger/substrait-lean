@@ -274,7 +274,8 @@ end Substrait.Examples
 #print axioms Substrait.Knowledge.contract_sound
 #print axioms Substrait.Knowledge.contract_sound_all
 #print axioms Substrait.ContractCheck.check_proved_sound
-#print axioms Substrait.ContractCheck.check_allowed_sound
+#print axioms Substrait.ContractCheck.check_proved_allowed
+#print axioms Substrait.contract_sound_allowed_fk
 #print axioms Substrait.ContractCheck.check_keys_sound_allowed
 #print axioms Substrait.Rel.keys_sound_allowed
 #print axioms Substrait.Rel.aeval_sound_allowed

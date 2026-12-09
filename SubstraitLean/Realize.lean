@@ -219,10 +219,9 @@ def sortedRoot : Rel → Bool
 tests, beside the rows (`"without_row"`): `"robust_by_facts"` where, under
 the plan's bound, a postcondition holds on the engine's doubles by the
 engine's facts and not by a theorem (`"robust"`'s `"proved_on"`, #1045:
-Kahan sums, whose sign `TreeSum.sign` does not cover);
-`"allowed_orders_only"` where, under an observation that states its
-doubles, a postcondition is proved on every order of the reference but not
-on every result it allows (`Report.allowed`, #1071). -/
+Kahan sums, whose sign `TreeSum.sign` does not cover). A proved
+postcondition holds on every result the reference allows
+(`check_proved_allowed`), so no run rests on tests for its orders alone. -/
 def testedBecause (E : EngineProfile) (input : Json) (rep : ContractCheck.Report)
     (robust : Json) : List String :=
   let obs := (input.getObjVal? "observation").toOption
@@ -236,9 +235,7 @@ def testedBecause (E : EngineProfile) (input : Json) (rep : ContractCheck.Report
     proved.getD i false && !approxs.getD i false &&
       (r.getObjValAs? Bool "robust").toOption.getD false &&
       !(((r.getObjValAs? (Array String) "proved_on").toOption.getD #[]).contains E.name)
-  let ordersOnly := obs.isSome && !floatsPlan && (List.range proved.length).any fun i =>
-    proved.getD i false && !rep.allowed.getD i true && (rep.ignores.getD i none).isSome
-  (if byFacts then ["robust_by_facts"] else []) ++ (if ordersOnly then ["allowed_orders_only"] else [])
+  if byFacts then ["robust_by_facts"] else []
 
 /-- The verdict on an engine without a profile in this checker (an optional
 one, DataFusion): no option has a row, so the translation's tests stand for

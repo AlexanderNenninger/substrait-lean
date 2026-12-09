@@ -19,10 +19,10 @@ case, with no change to the analysis:
   reads a black box's column (E4). The facts and row bounds over the reference's
   table (`Rel.facts_sound_allI`, `Rel.maxRows_sound_allI`) give them.
 
-The window keys are `WindowKeys.none` (ruling 382): a key the analysis reads off a
-window is proved on every order, not yet on every allowed result (M3).
-`contract_sound_allowed_unkeyed` is the contract over every allowed result, with
-no side condition.
+`Rel.aeval_sound_allowedSz` takes window keys that are keys of every allowed
+result (`WindowKeys.SoundAllI`); `Rel.keyedWindows_soundAllI` (`KeysAllowed.lean`)
+gives the checker's. `contract_sound_allowed_unkeyed` is the contract over every
+allowed result without them, with no side condition.
 -/
 
 namespace Substrait
@@ -172,49 +172,142 @@ theorem mem_aggAllowed {gs : List Expr} {ms : List Measure} {rows out : Relation
 
 /-! ## Plans -/
 
+/-- **Keyed row bounds hold on every allowed result**, given a key oracle sound there. -/
+theorem Rel.maxRowsK_sound_allowed {cat : Catalog} (hcat : cat.WF) {T : WindowKeys}
+    (hT : T.SoundAllI Profile.reference.table cat) :
+    ∀ {r : Rel} {n : Nat}, r.WF cat → r.maxRowsK cat T = some n →
+      ∀ {out : Relation}, r.Allowed cat out → out.length ≤ n
+  | .read _, _, _, h, _, _ => by simp [maxRowsK] at h
+  | .values _ _, _, _, h, _, ho => by
+    simp only [maxRowsK, Option.some.injEq] at h; rw [ho.length_eq, h]; exact Nat.le_refl _
+  | .filter r _, _, hw, h, _, ⟨i, hi, rfl⟩ => by
+    simp only [maxRowsK] at h
+    exact Nat.le_trans (List.length_filter_le _ _) (maxRowsK_sound_allowed hcat hT (r := r) hw.1 h hi)
+  | .project r _, _, hw, h, _, ⟨i, hi, rfl⟩ | .emit r _, _, hw, h, _, ⟨i, hi, rfl⟩ => by
+    simp only [maxRowsK] at h; simp only [List.length_map]
+    exact maxRowsK_sound_allowed hcat hT (r := r) hw.1 h hi
+  | .orderBy r _, _, hw, h, _, ⟨i, hi, hp, _⟩ => by
+    simp only [maxRowsK] at h; rw [hp.length_eq]; exact maxRowsK_sound_allowed hcat hT (r := r) hw.1 h hi
+  | .distinct r, _, hw, h, _, ⟨i, hi, _, hd, hp⟩ => by
+    simp only [maxRowsK] at h; rw [hp.length_eq]
+    exact Nat.le_trans hd.length_le (maxRowsK_sound_allowed hcat hT (r := r) hw h hi)
+  | .semi r _ _ _, _, hw, h, _, ⟨i, _, hi, _, hp⟩ => by
+    simp only [maxRowsK] at h; rw [hp.length_eq]
+    exact Nat.le_trans (List.length_filter_le _ _) (maxRowsK_sound_allowed hcat hT (r := r) hw.1 h hi)
+  | .window r _ _ _, _, hw, h, _, ⟨i, hi, s, hs, _, o, hp, ho⟩ => by
+    simp only [maxRowsK] at h
+    rw [hp.length_eq, windowRowsA_length ho, hs.length_eq]
+    exact maxRowsK_sound_allowed hcat hT (r := r) hw.1 h hi
+  | .fetch r _ cnt, n, hw, h, _, ⟨i, hi, rfl⟩ => by
+    cases cnt with
+    | none =>
+      simp only [maxRowsK] at h
+      have := maxRowsK_sound_allowed hcat hT (r := r) hw h hi
+      simp only [List.length_drop]; omega
+    | some k =>
+      cases hr : r.maxRowsK cat T with
+      | none =>
+        simp only [maxRowsK, hr, Option.some.injEq] at h
+        subst h; simp only [List.length_take]; exact Nat.min_le_left _ _
+      | some m =>
+        simp only [maxRowsK, hr, Option.some.injEq] at h
+        subst h
+        have := maxRowsK_sound_allowed hcat hT (r := r) hw hr hi
+        simp only [List.length_take, List.length_drop]; omega
+  | .cross a b, n, hw, h, _, ⟨x, y, hx, hy, hp⟩ => by
+    simp only [maxRowsK, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨na, ha, nb, hb, rfl⟩ := h
+    rw [hp.length_eq, length_crossRows]
+    exact Nat.mul_le_mul (maxRowsK_sound_allowed hcat hT hw.1 ha hx)
+      (maxRowsK_sound_allowed hcat hT hw.2 hb hy)
+  | .join a b .inner on, n, hw, h, _, ⟨x, y, hx, hy, hp⟩ => by
+    simp only [maxRowsK] at h
+    rw [hp.length_eq]
+    split at h
+    · -- Each left row has at most one partner.
+      rename_i hk
+      have hkey : KeyOn (Rel.joinCols cat a b on) y := by
+        simpa using hT b _ [] hk hw.2.1 hy.toI
+      have hd : determines on (a.arity cat) (Rel.joinCols cat a b on) = true := by
+        simp [determines, Rel.joinCols, List.all_filter]
+      simp only [crossRows, List.filter_flatMap]
+      refine Nat.le_trans (length_flatMap_le (k := 1) fun r hr =>
+        partners_le_one (Rel.AllowedI.arity hcat hw.1 hx.toI r hr) hkey hd) ?_
+      rw [Nat.mul_one]; exact maxRowsK_sound_allowed hcat hT hw.1 h hx
+    · simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+      obtain ⟨na, ha, nb, hb, rfl⟩ := h
+      exact Nat.le_trans (List.length_filter_le _ _)
+        (by rw [length_crossRows]
+            exact Nat.mul_le_mul (maxRowsK_sound_allowed hcat hT hw.1 ha hx)
+              (maxRowsK_sound_allowed hcat hT hw.2.1 hb hy))
+  | .join _ _ .left _, _, _, h, _, _ => by simp [maxRowsK] at h
+  | .unionAll a b, n, hw, h, _, ⟨x, y, hx, hy, hp⟩ => by
+    simp only [maxRowsK, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨na, ha, nb, hb, rfl⟩ := h
+    rw [hp.length_eq, List.length_append]
+    exact Nat.add_le_add (maxRowsK_sound_allowed hcat hT hw.1 ha hx)
+      (maxRowsK_sound_allowed hcat hT hw.2.1 hb hy)
+  | .aggregate r gs _, n, hw, h, _, ⟨i, hi, o, hp, ho⟩ => by
+    simp only [maxRowsK] at h
+    rw [hp.length_eq]
+    unfold aggAllowed at ho
+    split at h
+    · rename_i hg
+      simp only [Option.some.injEq] at h; subst h
+      simp only [hg, ite_true] at ho
+      obtain ⟨_, rfl, _⟩ := ho; exact Nat.le_refl _
+    · rename_i hg
+      simp only [hg, Bool.false_eq_true, ite_false] at ho
+      obtain ⟨ks, hks, ho⟩ := ho
+      rw [← ho.length_eq]
+      exact Nat.le_trans hks.length_le (by simpa using maxRowsK_sound_allowed hcat hT (r := r) hw.1 h hi)
+  | .unnest _ _, _, _, h, _, _ => by simp [maxRowsK] at h
+
+
 mutual
 /-- **The abstract interpreter describes every row of every allowed result**,
-without window keys. -/
+given window keys that are keys there. -/
 theorem Rel.aeval_sound_allowedSz {cat : Catalog} (hcat : cat.WF) {A : String → List AVal}
     {F : String → List Fact}
     (hA : ∀ t, ∀ row ∈ (cat t).rows, EnvMem (A t) row)
-    (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {sz : Bool} :
+    (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {T : WindowKeys}
+    (hT : T.SoundAllI Profile.reference.table cat) {sz : Bool} :
     ∀ {r : Rel}, r.WF cat → (sz = true → r.SmallAllI Profile.reference.table cat) →
-      ∀ {out : Relation}, r.Allowed cat out → ∀ row ∈ out, EnvMem (r.aeval cat A F .none sz) row
+      ∀ {out : Relation}, r.Allowed cat out → ∀ row ∈ out, EnvMem (r.aeval cat A F T sz) row
   | .read t, _, _, _, h, row, hr =>
       useFacts_sound (hF t row (h.mem_iff.mp hr)) ((hA t row (h.mem_iff.mp hr)).fit _)
   | .values _ _, _, _, _, _, row, _ => EnvMem.replicate _ row
   | .filter r c, hwf, hsz, _, ⟨i, hi, rfl⟩, row, hr => by
       rw [List.mem_filter] at hr
-      exact useFacts_sound ((Rel.facts_sound_allI .reference hcat hF (WindowKeys.none_soundAllI _ cat)
+      exact useFacts_sound ((Rel.facts_sound_allI .reference hcat hF hT
         hwf.1 hi.toI row hr.1).append (c.factsOf_sound hr.2))
-        (Expr.refine_sound _ c (aeval_sound_allowedSz hcat hA hF hwf.1 hsz hi row hr.1) hr.2)
+        (Expr.refine_sound _ c (aeval_sound_allowedSz hcat hA hF hT hwf.1 hsz hi row hr.1) hr.2)
   | .project r es, hwf, hsz, _, ⟨i, hi, rfl⟩, row, hr => by
       obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hr
-      have hm := aeval_sound_allowedSz hcat hA hF hwf.1 hsz hi x hx
-      have hrp := ratioPart_sound_allowedSz hcat hA hF hwf.1 hsz hi x hx
+      have hm := aeval_sound_allowedSz hcat hA hF hT hwf.1 hsz hi x hx
+      have hrp := ratioPart_sound_allowedSz hcat hA hF hT hwf.1 hsz hi x hx
       exact hm.append (hm.mapF ((Rel.facts_sound_allI .reference hcat hF
-        (WindowKeys.none_soundAllI _ cat) hwf.1 hi.toI x hx).append hrp) es)
+        hT hwf.1 hi.toI x hx).append hrp) es)
         (by rw [aeval_length hwf.1, Rel.AllowedI.arity hcat hwf.1 hi.toI x hx])
   | .emit r m, hwf, hsz, _, ⟨i, hi, rfl⟩, row, hr => by
       obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hr
-      exact (aeval_sound_allowedSz hcat hA hF hwf.1 hsz hi x hx).emit m
+      exact (aeval_sound_allowedSz hcat hA hF hT hwf.1 hsz hi x hx).emit m
   | .cross a b, hwf, hsz, _, ⟨x, y, hx, hy, h⟩, row, hr => by
       obtain ⟨u, hu, v, hv, rfl⟩ := mem_crossRows.mp (h.mem_iff.mp hr)
-      exact (aeval_sound_allowedSz hcat hA hF hwf.1 (fun h => (hsz h).1) hx u hu).append
-        (aeval_sound_allowedSz hcat hA hF hwf.2 (fun h => (hsz h).2) hy v hv)
+      exact (aeval_sound_allowedSz hcat hA hF hT hwf.1 (fun h => (hsz h).1) hx u hu).append
+        (aeval_sound_allowedSz hcat hA hF hT hwf.2 (fun h => (hsz h).2) hy v hv)
         (by rw [aeval_length hwf.1, Rel.AllowedI.arity hcat hwf.1 hx.toI u hu])
   | .join a b .inner on, hwf, hsz, _, ⟨x, y, hx, hy, h⟩, row, hr => by
       obtain ⟨hc, ht⟩ := List.mem_filter.mp (h.mem_iff.mp hr)
       obtain ⟨u, hu, v, hv, rfl⟩ := mem_crossRows.mp hc
       exact Expr.refine_sound _ on
-        ((aeval_sound_allowedSz hcat hA hF hwf.1 (fun h => (hsz h).1) hx u hu).append
-          (aeval_sound_allowedSz hcat hA hF hwf.2.1 (fun h => (hsz h).2) hy v hv)
+        ((aeval_sound_allowedSz hcat hA hF hT hwf.1 (fun h => (hsz h).1) hx u hu).append
+          (aeval_sound_allowedSz hcat hA hF hT hwf.2.1 (fun h => (hsz h).2) hy v hv)
           (by rw [aeval_length hwf.1, Rel.AllowedI.arity hcat hwf.1 hx.toI u hu])) ht
   | .join a b .left on, hwf, hsz, _, ⟨x, y, hx, hy, h⟩, row, hr => by
       obtain ⟨u, hu, h⟩ := List.mem_flatMap.mp (h.mem_iff.mp hr)
-      have hum := aeval_sound_allowedSz hcat hA hF hwf.1 (fun h => (hsz h).1) hx u hu
-      have hl : (a.aeval cat A F .none sz).length = u.length := by
+      have hum := aeval_sound_allowedSz hcat hA hF hT hwf.1 (fun h => (hsz h).1) hx u hu
+      have hl : (a.aeval cat A F T sz).length = u.length := by
         rw [aeval_length hwf.1, Rel.AllowedI.arity hcat hwf.1 hx.toI u hu]
       unfold leftJoinRow at h
       simp only [] at h
@@ -224,48 +317,48 @@ theorem Rel.aeval_sound_allowedSz {cat : Catalog} (hcat : cat.WF) {A : String �
         exact hum.append (EnvMem.nulls _ _) hl
       · simp only [List.mem_filter, List.mem_map] at h
         obtain ⟨⟨v, hv, rfl⟩, _⟩ := h
-        exact hum.append (aeval_sound_allowedSz hcat hA hF hwf.2.1 (fun h => (hsz h).2) hy v hv).nullable hl
+        exact hum.append (aeval_sound_allowedSz hcat hA hF hT hwf.2.1 (fun h => (hsz h).2) hy v hv).nullable hl
   | .fetch r _ cnt, hwf, hsz, _, ⟨i, hi, rfl⟩, row, hr => by
-      have := aeval_sound_allowedSz hcat hA hF (r := r) hwf hsz hi
+      have := aeval_sound_allowedSz hcat hA hF hT (r := r) hwf hsz hi
       cases cnt with
       | none => exact this row (List.mem_of_mem_drop hr)
       | some _ => exact this row (List.mem_of_mem_drop (List.mem_of_mem_take hr))
   | .semi a _ _ _, hwf, hsz, _, ⟨x, _, hx, _, h⟩, row, hr =>
-      aeval_sound_allowedSz hcat hA hF hwf.1 (fun h => (hsz h).1) hx row
+      aeval_sound_allowedSz hcat hA hF hT hwf.1 (fun h => (hsz h).1) hx row
         (List.mem_filter.mp (h.mem_iff.mp hr)).1
   | .orderBy r _, hwf, hsz, _, ⟨i, hi, h, _⟩, row, hr =>
-      aeval_sound_allowedSz hcat hA hF (r := r) hwf.1 hsz hi row (h.mem_iff.mp hr)
+      aeval_sound_allowedSz hcat hA hF hT (r := r) hwf.1 hsz hi row (h.mem_iff.mp hr)
   | .distinct r, hwf, hsz, _, ⟨i, hi, _, hd, h⟩, row, hr => by
       obtain ⟨y, hy, he⟩ := hd.class_mem (h.mem_iff.mp hr)
-      exact (aeval_sound_allowedSz hcat hA hF (r := r) hwf hsz hi y hy).of_canon he
+      exact (aeval_sound_allowedSz hcat hA hF hT (r := r) hwf hsz hi y hy).of_canon he
   | .unnest r c, hwf, hsz, _, ⟨i, hi, h⟩, row, hr => by
       obtain ⟨x, hx, h⟩ := List.mem_flatMap.mp (h.mem_iff.mp hr)
       obtain ⟨_, v, hc, hv, rfl⟩ := mem_unnestRow h
-      exact (aeval_sound_allowedSz hcat hA hF hwf.1 hsz hi x hx).set_elem hc hv
+      exact (aeval_sound_allowedSz hcat hA hF hT hwf.1 hsz hi x hx).set_elem hc hv
   | .aggregate r gs ms, hwf, hsz, _, ⟨i, hi, o, h, ho⟩, row, hr => by
       obtain ⟨k, vs, grp, rfl, hv, hgrp, hk, hne, hglen⟩ := mem_aggAllowed ho (h.mem_iff.mp hr)
       have hfacts := fun y (hy : y ∈ i) => Rel.facts_sound_allI .reference hcat hF
-        (WindowKeys.none_soundAllI _ cat) hwf.1 hi.toI y hy
-      have hall : ∀ y ∈ grp, EnvMem (r.aeval cat A F .none sz) y ∧ FactsHold (r.facts cat F .none) y :=
-        fun y hy => ⟨aeval_sound_allowedSz hcat hA hF hwf.1 (fun h => (hsz h).2) hi y (hgrp y hy),
+        hT hwf.1 hi.toI y hy
+      have hall : ∀ y ∈ grp, EnvMem (r.aeval cat A F T sz) y ∧ FactsHold (r.facts cat F T) y :=
+        fun y hy => ⟨aeval_sound_allowedSz hcat hA hF hT hwf.1 (fun h => (hsz h).2) hi y (hgrp y hy),
           hfacts y (hgrp y hy)⟩
       have hm := EnvMem.measures_allowed hall hv (!gs.isEmpty) (fun hg => hne (by simpa using hg))
-        (rows := r.maxRowsK cat .none) (fun n hn => Nat.le_trans hglen
-          (Rel.maxRows_sound_allI (by rwa [Rel.maxRowsK_none] at hn) hi.toI))
+        (rows := r.maxRowsK cat T) (fun n hn => Nat.le_trans hglen
+          (Rel.maxRowsK_sound_allowed hcat hT hwf.1 hn hi))
       rcases hk with ⟨rfl, rfl⟩ | ⟨x, hx, he⟩
       · exact EnvMem.append (by intro j; simp [AVal.mem_top]) hm (by simp)
-      · exact ((EnvMem.mapD (aeval_sound_allowedSz hcat hA hF hwf.1 (fun h => (hsz h).2) hi x hx)
+      · exact ((EnvMem.mapD (aeval_sound_allowedSz hcat hA hF hT hwf.1 (fun h => (hsz h).2) hi x hx)
           (hfacts x hx) gs).of_canon he).append hm
           (by rw [Row.length_of_canon he]; simp [groupKey])
   | .unionAll a b, hwf, hsz, _, ⟨x, y, hx, hy, h⟩, row, hr => by
       rcases List.mem_append.mp (h.mem_iff.mp hr) with h | h
-      · exact (aeval_sound_allowedSz hcat hA hF hwf.1 (fun h => (hsz h).1) hx row h).zip_left
-      · exact (aeval_sound_allowedSz hcat hA hF hwf.2.1 (fun h => (hsz h).2) hy row h).zip_right
+      · exact (aeval_sound_allowedSz hcat hA hF hT hwf.1 (fun h => (hsz h).1) hx row h).zip_left
+      · exact (aeval_sound_allowedSz hcat hA hF hT hwf.2.1 (fun h => (hsz h).2) hy row h).zip_right
   | .window r _ _ fns, hwf, hsz, _, ⟨i, hi, s, hp, hs, o, h, ho⟩, row, hr => by
       obtain ⟨b, x, a, vs, hsplit, rfl, hvs, _, _, hin⟩ := mem_windowRowsA_sorted hs ho (h.mem_iff.mp hr)
       refine EnvMem.of_canon ?_ (WinFn.allowed_canon_row hvs)
-      have hall : ∀ y, (y = x ∨ y ∈ b ∨ y ∈ a) → EnvMem (r.aeval cat A F .none sz) y :=
-        fun y hy => aeval_sound_allowedSz hcat hA hF hwf.1 (fun h => (hsz h).2) hi y
+      have hall : ∀ y, (y = x ∨ y ∈ b ∨ y ∈ a) → EnvMem (r.aeval cat A F T sz) y :=
+        fun y hy => aeval_sound_allowedSz hcat hA hF hT hwf.1 (fun h => (hsz h).2) hi y
           (hp.mem_iff.mp (hin y hy))
       have hn : sz = true → b.length + 1 + a.length < 2 ^ 62 := by
         intro hz
@@ -280,10 +373,11 @@ theorem Rel.aeval_sound_allowedSz {cat : Catalog} (hcat : cat.WF) {A : String �
 theorem Rel.ratioPart_sound_allowedSz {cat : Catalog} (hcat : cat.WF) {A : String → List AVal}
     {F : String → List Fact}
     (hA : ∀ t, ∀ row ∈ (cat t).rows, EnvMem (A t) row)
-    (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {sz : Bool} :
+    (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {T : WindowKeys}
+    (hT : T.SoundAllI Profile.reference.table cat) {sz : Bool} :
     ∀ {r : Rel}, r.WF cat → (sz = true → r.SmallAllI Profile.reference.table cat) →
       ∀ {out : Relation}, r.Allowed cat out → ∀ row ∈ out,
-        FactsHold (r.ratioPart cat A F .none sz) row
+        FactsHold (r.ratioPart cat A F T sz) row
   | .aggregate r gs ms, hwf, hsz, _, ⟨i, hi, o, h, ho⟩, row, hr => by
       obtain ⟨k, vs, grp, rfl, hv, hgrp, hk, -⟩ := mem_aggAllowed ho (h.mem_iff.mp hr)
       have hkl : k.length = gs.length := by
@@ -291,8 +385,8 @@ theorem Rel.ratioPart_sound_allowedSz {cat : Catalog} (hcat : cat.WF) {A : Strin
         · rfl
         · rw [Row.length_of_canon he]; simp [groupKey]
       exact ratioFacts_sound_ofP (hkl ▸ aggCol_eq_allowed hv) fun y hy =>
-        ⟨aeval_sound_allowedSz hcat hA hF hwf.1 (fun h => (hsz h).2) hi y (hgrp y hy),
-          Rel.facts_sound_allI .reference hcat hF (WindowKeys.none_soundAllI _ cat) hwf.1 hi.toI y
+        ⟨aeval_sound_allowedSz hcat hA hF hT hwf.1 (fun h => (hsz h).2) hi y (hgrp y hy),
+          Rel.facts_sound_allI .reference hcat hF hT hwf.1 hi.toI y
             (hgrp y hy)⟩
   | .window r part _ fns, hwf, hsz, _, ⟨i, hi, s, hp, hs, o, h, ho⟩, row, hr => by
       obtain ⟨b, x, a, vs, -, rfl, hvs, _, _, hin⟩ := mem_windowRowsA_sorted hs ho (h.mem_iff.mp hr)
@@ -305,8 +399,8 @@ theorem Rel.ratioPart_sound_allowedSz {cat : Catalog} (hcat : cat.WF) {A : Strin
           rw [hv, hfv]
         · rw [hk] at hf; cases hf
       · have hy' := hp.mem_iff.mp (hin y (mem_frame_sides hy))
-        exact ⟨aeval_sound_allowedSz hcat hA hF hwf.1 (fun h => (hsz h).2) hi y hy',
-          Rel.facts_sound_allI .reference hcat hF (WindowKeys.none_soundAllI _ cat) hwf.1 hi.toI y hy'⟩
+        exact ⟨aeval_sound_allowedSz hcat hA hF hT hwf.1 (fun h => (hsz h).2) hi y hy',
+          Rel.facts_sound_allI .reference hcat hF hT hwf.1 hi.toI y hy'⟩
   | .read _, _, _, _, _, _, _ | .values _ _, _, _, _, _, _, _ | .filter _ _, _, _, _, _, _, _
   | .project _ _, _, _, _, _, _, _ | .emit _ _, _, _, _, _, _, _ | .cross _ _, _, _, _, _, _, _
   | .join _ _ _ _, _, _, _, _, _, _ | .fetch _ _ _, _, _, _, _, _, _
@@ -322,7 +416,7 @@ theorem Rel.aeval_sound_allowed {cat : Catalog} (hcat : cat.WF) {A : String → 
     (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row)
     {r : Rel} (hwf : r.WF cat) {out : Relation} (h : r.Allowed cat out) :
     ∀ row ∈ out, EnvMem (r.aeval cat A F .none) row :=
-  Rel.aeval_sound_allowedSz hcat hA hF (sz := false) hwf nofun h
+  Rel.aeval_sound_allowedSz hcat hA hF (WindowKeys.none_soundAllI _ cat) (sz := false) hwf nofun h
 
 /-! ## Row caps -/
 

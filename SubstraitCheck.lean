@@ -415,8 +415,9 @@ def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String
   let mark (k : String) (also : Bool) : Json :=
     match report.getObjValAs? (Array Json) k with
     | .ok xs => Json.arr (xs.map fun x =>
-        x.setObjVal! "proved"
-          (toJson ((x.getObjValAs? Bool "proved").toOption.getD false && ok && also)))
+        -- `allowed` is `proved` (`check_proved_allowed`), under the profile too.
+        let v := toJson ((x.getObjValAs? Bool "proved").toOption.getD false && ok && also)
+        (x.setObjVal! "proved" v).setObjVal! "allowed" v)
     | .error _ => Json.arr #[]
   -- Postconditions: `contract_sound_profile`; keys: `keys_sound_profile`, which needs
   -- every allowed result to be one of an order (`Rel.closedB`). With the assumed
