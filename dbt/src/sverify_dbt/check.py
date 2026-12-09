@@ -747,8 +747,9 @@ _WHY = {
     "may_be_null": "sverify cannot rule out a row that fails it, from the tests upstream",
     "not_proved_kind": "sverify checks this kind of condition on data only",
     "profile_open": (
-        "it holds in sverify's portable semantics, and DuckDB may compute other values "
-        "here (its own profile leaves an option open, such as the order of a sum of doubles)"
+        "it holds in sverify's portable semantics, and DuckDB sets an option the model "
+        "reads differently or may compute other values there, which the proof does not "
+        "cover yet"
     ),
 }
 
@@ -757,6 +758,9 @@ def _why(c: Any) -> str:
     """Why a condition is not proved, in a dbt user's terms
     (`Postcondition.reason`; its `why` speaks of `sv.unique` and
     `requires`)."""
+    if c.reason == "profile_open" and getattr(c, "_profile_why", None):
+        # Names the options, pinned or open (#3175).
+        return c._profile_why
     return _WHY.get(c.reason, f"sverify only knows it is {c.value}")
 
 
