@@ -80,6 +80,8 @@ class _Checker:
         self.created: dict[str, str | None] = {}
         """Per relation, None once it is a table or view of the scratch
         database, else why not."""
+        self.file_typed: set[str] = set()
+        """The sources whose column types were read from their files."""
 
     def run(self, select: set[str] | None) -> CheckResult:
         models = self.p.models
@@ -184,7 +186,10 @@ class _Checker:
                 f"{r.ref} is read from {path}, a URL sverify-dbt does not open: give each of "
                 "its columns a data_type in its YAML"
             )
-        con = duckdb.connect()
+        # No extension loads, so no URL scheme (httpfs, S3) can be read.
+        con = duckdb.connect(
+            config={"autoload_known_extensions": False, "autoinstall_known_extensions": False}
+        )
         try:
             con.execute("SET file_search_path = ?", [str(self.p.root)])
             rows = con.execute(f"DESCRIBE SELECT * FROM {path}").fetchall()
@@ -195,6 +200,7 @@ class _Checker:
             )
         finally:
             con.close()
+        self.file_typed.add(r.unique_id)
         return {row[0]: row[1] for row in rows}, None
 
     def _not_null(self, r: Relation) -> set[str]:
@@ -297,6 +303,11 @@ class _Checker:
             why = self._ensure_relation(r)
             if why:
                 return res.refuse(why)
+            if r.unique_id in self.file_typed:
+                res.notes.append(
+                    f"{r.ref} has the column types DuckDB reads from {r.relation_name}, "
+                    "since its YAML gives none"
+                )
         try:
             res.sql = _rewrite(
                 m.compiled_code,

@@ -685,6 +685,7 @@ def test_a_source_read_from_files_takes_the_files_types(make_project, tmp_path: 
     res = sverify_dbt.check(root, counterexamples=0)
     assert res["games"].refused is None
     assert statuses(res["games"]) == {"not_null(id)": "proved"}
+    assert any("reads from '../data/games.csv'" in n for n in res["games"].notes)
     assert "whose columns DuckDB cannot read" in (res["missing"].refused or "")
     assert "a URL sverify-dbt does not open" in (res["scores"].refused or "")
 
