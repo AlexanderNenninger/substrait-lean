@@ -9,6 +9,7 @@ import pytest
 import sverify as sv
 import sverify.engines
 import sverify.errors
+from sverify.contracts import input_schema
 from sverify.report import Needed
 
 
@@ -110,6 +111,20 @@ def test_tables_take_duckdb_type_names() -> None:
     assert report.output["n"] == ibis.dtype("decimal(38, 0)")
     with pytest.raises(ValueError, match="neither an Ibis type nor one of DuckDB's"):
         sv.verify("select a from t", tables={"t": {"a": "frob"}})
+
+
+def test_a_sql_query_reads_type_names_as_duckdb_does() -> None:
+    """DuckDB's `INT8` is BIGINT and its `FLOAT` a 4-byte REAL, also with
+    Ibis's `!` (#3144): a product proved over Ibis's 8-bit `int8` overflows
+    on DuckDB."""
+    schema = {"big": "INT8", "f": "FLOAT", "g": "!FLOAT", "h": "float64", "s": "!string"}
+    report = sv.verify("select big * 1000000 as y, f, g, h, s from t", tables={"t": schema})
+    assert report.verdict != sv.Verdict.PROVED, report
+    out = report.output
+    assert out["f"] == ibis.dtype("float32") and out["g"] == ibis.dtype("!float32")
+    assert out["h"] == ibis.dtype("float64") and out["s"] == ibis.dtype("!string")
+    # An Ibis expression's tables keep Ibis's names.
+    assert input_schema(schema)["big"] == ibis.dtype("int8")
 
 
 def test_checker_pipes_close() -> None:

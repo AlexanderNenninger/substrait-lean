@@ -107,7 +107,7 @@ def test_inferred_bounds_prove_the_contract(expr, requires, bounds):
 @pytest.mark.parametrize(
     ("dtype", "bounds"),
     [
-        ("int8", ["(_.v >= -127)"]),
+        ("TINYINT", ["(_.v >= -127)"]),
         ("int16", ["(_.v >= -32_767)"]),
         ("int32", ["(_.v >= -2 * 10**9)"]),
         ("int64", ["(_.v >= -9 * 10**18)"]),
@@ -123,7 +123,7 @@ def test_abs_of_a_narrow_integer_is_bounded_within_its_type(dtype, bounds):
 
 
 def test_abs_of_the_smallest_tinyint_may_fail():
-    report = verify("SELECT abs(v) AS a FROM t", tables={"t": {"v": "int8"}}, on_inferred="off")
+    report = verify("SELECT abs(v) AS a FROM t", tables={"t": {"v": "TINYINT"}}, on_inferred="off")
     assert report.verdict == sv.Verdict.UNPROVED
     assert any("WRAP8" in str(i) for i in report.errors), report
 
@@ -394,7 +394,7 @@ def test_arithmetic_without_the_cast_still_wraps_at_the_columns_width():
 
 
 def test_a_tinyint_cast_to_smallint_multiplies_at_16_bits():
-    tables = {"t": {"v": "int8"}}
+    tables = {"t": {"v": "TINYINT"}}
     ok = verify("SELECT CAST(v AS SMALLINT) * 4 AS y FROM t", tables=tables)
     assert ok.verdict == sv.Verdict.PROVED and inferred(ok) == [], ok
     big = verify("SELECT CAST(v AS SMALLINT) * CAST(1000 AS SMALLINT) AS y FROM t", tables=tables)

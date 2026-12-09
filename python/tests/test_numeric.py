@@ -418,7 +418,7 @@ def test_nested_narrow_arithmetic_overflows_as_duckdb(expr):
     with pytest.raises(duckdb.Error, match="Overflow"):
         native.execute(sql).fetchall()
     assert "overflow" in [
-        i.kind for i in sv.verify(sql, tables={"t": {"i": "int8"}}, on_inferred="off").issues
+        i.kind for i in sv.verify(sql, tables={"t": {"i": "TINYINT"}}, on_inferred="off").issues
     ]
     with pytest.raises(duckdb.Error, match="out of range"):
         run_plan(con, written_plan(substrait_json(con, sql, semantics="duckdb")), "duckdb")
