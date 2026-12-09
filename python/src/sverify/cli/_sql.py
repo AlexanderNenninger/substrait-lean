@@ -84,9 +84,7 @@ def load_sql(
     except ValueError as e:  # an unknown dialect or semantics
         raise UsageError(str(e)) from None
     schemas = read_schemas(Path(schema))
-    from sverify.sql_model import query_tables
-
-    missing = [t for t in query_tables(query, dialect) if t not in schemas]
+    missing = [t for t in step.tables if t not in schemas]
     if missing:
         raise UsageError(f"{Path(schema)} has no schema for: {', '.join(missing)}")
     report = sv.verify(

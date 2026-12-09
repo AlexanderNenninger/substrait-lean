@@ -1,0 +1,1328 @@
+{
+  "sources": {
+    "jaffle_shop": "https://github.com/dbt-labs/jaffle_shop/tree/fd7bfacae4f497ff044a6a0275268676bf1b64c3 (Apache-2.0)",
+    "openlineage": "https://github.com/OpenLineage/OpenLineage/tree/1.55.0 (Apache-2.0)"
+  },
+  "summary": {
+    "lineage assertions": 95,
+    "lineage datasets": 51,
+    "lineage items": 26,
+    "lineage requires": 20,
+    "lineage requires unsupported": 2,
+    "lineage types read": 110,
+    "lineage types unread": 1,
+    "lineage types wrong": 7,
+    "lineage wrong": 3,
+    "sql proved": 10,
+    "sql proved_with_checks": 3,
+    "sql refused (unsupported)": 1,
+    "sql refused (usage)": 2,
+    "sql unproved": 8,
+    "sql wrong": 7
+  },
+  "sql": {
+    "jaffle_shop/stg_customers.sql": {
+      "exit": 0,
+      "status": "proved",
+      "verdict": "proved",
+      "semantics": "portable",
+      "summary": {},
+      "output": {
+        "customer_id": "int32",
+        "first_name": "string",
+        "last_name": "string"
+      }
+    },
+    "jaffle_shop/stg_orders.sql": {
+      "exit": 0,
+      "status": "proved",
+      "verdict": "proved",
+      "semantics": "portable",
+      "summary": {},
+      "output": {
+        "customer_id": "int32",
+        "order_date": "date",
+        "order_id": "int32",
+        "status": "string"
+      }
+    },
+    "jaffle_shop/stg_payments.sql": {
+      "exit": 0,
+      "status": "proved",
+      "verdict": "proved",
+      "semantics": "portable",
+      "summary": {},
+      "output": {
+        "amount": "float64",
+        "order_id": "int32",
+        "payment_id": "int32",
+        "payment_method": "string"
+      }
+    },
+    "jaffle_shop/orders.sql": {
+      "exit": 1,
+      "status": "not_proved",
+      "verdict": "unproved",
+      "semantics": "portable",
+      "summary": {
+        "checks": [
+          "while it runs: IF (payment_method = \"credit_card\") THEN amount ELSE 0.0 stays finite on finite inputs (checked at run time: the plan raises and commits nothing if it overflows to ±inf; on_inferred=\"off\" makes it an error)",
+          "while it runs: IF (payment_method = \"coupon\") THEN amount ELSE 0.0 stays finite on finite inputs (checked at run time: the plan raises and commits nothing if it overflows to ±inf; on_inferred=\"off\" makes it an error)",
+          "while it runs: IF (payment_method = \"bank_transfer\") THEN amount ELSE 0.0 stays finite on finite inputs (checked at run time: the plan raises and commits nothing if it overflows to ±inf; on_inferred=\"off\" makes it an error)",
+          "while it runs: IF (payment_method = \"gift_card\") THEN amount ELSE 0.0 stays finite on finite inputs (checked at run time: the plan raises and commits nothing if it overflows to ±inf; on_inferred=\"off\" makes it an error)"
+        ],
+        "not_proved": [
+          "may fail: domain error: IF (payment_method = \"credit_card\") THEN amount ELSE 0.0",
+          "may fail: domain error: IF (payment_method = \"coupon\") THEN amount ELSE 0.0",
+          "may fail: domain error: IF (payment_method = \"bank_transfer\") THEN amount ELSE 0.0",
+          "may fail: domain error: IF (payment_method = \"gift_card\") THEN amount ELSE 0.0"
+        ]
+      },
+      "output": {
+        "amount": "float64",
+        "bank_transfer_amount": "float64",
+        "coupon_amount": "float64",
+        "credit_card_amount": "float64",
+        "customer_id": "int32",
+        "gift_card_amount": "float64",
+        "order_date": "date",
+        "order_id": "int32",
+        "status": "string"
+      }
+    },
+    "jaffle_shop/customers.sql": {
+      "exit": 1,
+      "status": "not_proved",
+      "verdict": "unproved",
+      "semantics": "portable",
+      "summary": {
+        "checks": [
+          "while it runs: sum(amount) stays finite on finite inputs (checked at run time: the plan raises and commits nothing if it overflows to ±inf; on_inferred=\"off\" makes it an error)"
+        ],
+        "not_proved": [
+          "may fail: domain error: $3"
+        ]
+      },
+      "output": {
+        "customer_id": "int32",
+        "customer_lifetime_value": "float64",
+        "first_name": "string",
+        "first_order": "date",
+        "last_name": "string",
+        "most_recent_order": "date",
+        "number_of_orders": "int64"
+      },
+      "note": "the domain error is a SUM of doubles that may meet +inf and -inf; the text names it by the plan's field `$3`, not by `sum(amount)`"
+    },
+    "jaffle_shop/stg_payments_jinja.sql": {
+      "exit": 2,
+      "status": "usage",
+      "refused": {
+        "code": "usage",
+        "reason": "stg_payments_jinja.sql: cannot parse the SQL: Expected table name but got <Token token_type: TokenType.L_BRACE, text: {, line: 7, col: 19, start: 165, end: 165, comments: []>. Line 7, Col: 19.",
+        "design": "the file is not SQL of the dialect: compile it first"
+      }
+    },
+    "cases/header_contract.sql": {
+      "exit": 0,
+      "status": "proved",
+      "verdict": "proved",
+      "semantics": "portable",
+      "summary": {},
+      "output": {
+        "amount": "!int32",
+        "id": "!int64"
+      },
+      "note": "comments carry no contract"
+    },
+    "cases/trailing_semicolon.sql": {
+      "exit": 2,
+      "status": "usage",
+      "refused": {
+        "code": "usage",
+        "reason": "trailing_semicolon.sql: one query per file, found 2 statements"
+      },
+      "bug": "wrong refusal: a comment after the last `;` counts as a second statement (SQLGlot parses it as a `Semicolon` of its own), and the lift reads the text with it as a Block (issue to file: a .sql file ending in `; -- comment` is refused)"
+    },
+    "cases/no_table.sql": {
+      "exit": 8,
+      "status": "error",
+      "refused": {
+        "code": "error",
+        "reason": "sverify.sql: the query reads no table, so a step has no input"
+      },
+      "bug": "wrong exit: a query that reads no table is exit 8 (an error in the file), where a target that is not one query over the schema is a usage error, exit 2 (issue to file, with the trailing comment)"
+    },
+    "cases/two_statements.sql": {
+      "exit": 2,
+      "status": "usage",
+      "refused": {
+        "code": "usage",
+        "reason": "two_statements.sql: one query per file, found 2 statements",
+        "design": "a .sql target is one query (#1362)"
+      }
+    },
+    "cases/cte_window.sql": {
+      "exit": 0,
+      "status": "proved",
+      "verdict": "proved",
+      "semantics": "portable",
+      "summary": {},
+      "output": {
+        "amount": "int32",
+        "customer_id": "int64",
+        "id": "!int64"
+      }
+    },
+    "cases/qualify.sql": {
+      "exit": 0,
+      "status": "proved",
+      "verdict": "proved",
+      "semantics": "portable",
+      "summary": {},
+      "output": {
+        "customer_id": "int64",
+        "n": "!int64"
+      }
+    },
+    "cases/select_exclude.sql": {
+      "exit": 0,
+      "status": "proved",
+      "verdict": "proved",
+      "semantics": "portable",
+      "summary": {},
+      "output": {
+        "amount": "int32",
+        "customer_id": "int64",
+        "id": "!int64",
+        "status": "string"
+      }
+    },
+    "cases/group_by_all.sql": {
+      "exit": 0,
+      "status": "proved",
+      "verdict": "proved_with_checks",
+      "semantics": "portable",
+      "summary": {
+        "checks": [
+          "while it runs: SUM of sum(amount) fits 64 bits in every group (checked at run time: the job raises if it does not; on_inferred=\"off\" makes it an error)"
+        ]
+      },
+      "output": {
+        "status": "string",
+        "total": "int64"
+      }
+    },
+    "cases/date_functions.sql": {
+      "exit": 0,
+      "status": "proved",
+      "verdict": "proved",
+      "semantics": "portable",
+      "summary": {},
+      "output": {
+        "id": "!int64",
+        "month": "timestamp(6)",
+        "year": "string"
+      }
+    },
+    "cases/in_subquery.sql": {
+      "exit": 0,
+      "status": "proved",
+      "verdict": "proved",
+      "semantics": "portable",
+      "summary": {},
+      "output": {
+        "id": "!int64"
+      }
+    },
+    "cases/divide_by_zero.sql": {
+      "exit": 1,
+      "status": "not_proved",
+      "verdict": "unproved",
+      "semantics": "portable",
+      "summary": {
+        "checks": [
+          "while it runs: amount / 0.0 stays finite on finite inputs (checked at run time: the plan raises and commits nothing if it overflows to ±inf; on_inferred=\"off\" makes it an error)"
+        ],
+        "not_proved": [
+          "may fail: division by zero: amount / 0.0"
+        ]
+      },
+      "output": {
+        "id": "!int64",
+        "ratio": "float64"
+      }
+    },
+    "cases/snowflake_iff.sql": {
+      "exit": 3,
+      "status": "unsupported",
+      "refused": {
+        "code": "unsupported",
+        "reason": "unknown function IFF(): DuckDB SQL here has no such function; check the name against DuckDB's functions, or write the step in Ibis",
+        "design": "another dialect's function, which DuckDB lacks"
+      }
+    },
+    "cases/postgres_cast_ilike.sql": {
+      "exit": 1,
+      "status": "not_proved",
+      "verdict": "unproved",
+      "semantics": "portable",
+      "summary": {
+        "not_proved": [
+          "(~_.status.re_search('[^\\\\x00-\\\\x7f]')) on orders, inferred from `status ILIKE \"paid%\"` (non-ASCII text otherwise): declare it in requires (each run then checks it on the data), or rewrite so no row needs it (`orders.filter((~_.status.re_search('[^\\\\x00-\\\\x7f]')))` first, or a CASE); on_inferred='warn' assumes it instead"
+        ]
+      },
+      "output": {
+        "a": "decimal(12, 2)",
+        "id": "!int64"
+      }
+    },
+    "cases/divide_by_zero.sql --semantics duckdb": {
+      "exit": 1,
+      "status": "not_proved",
+      "verdict": "unproved",
+      "semantics": "duckdb",
+      "summary": {
+        "not_proved": [
+          "may fail: division by zero: amount / 0.0"
+        ]
+      },
+      "output": {
+        "id": "!int64",
+        "ratio": "float64"
+      }
+    },
+    "cases/spark_double_quotes.sql --dialect spark": {
+      "exit": 0,
+      "status": "proved",
+      "verdict": "proved",
+      "semantics": "portable",
+      "summary": {},
+      "output": {
+        "id": "!int64",
+        "n": "int64"
+      },
+      "bug": "wrong: --dialect spark reads the file as Spark SQL to count its statements and tables, then verifies it as DuckDB's SQL, where \"amount\" is the column, not Spark's string literal; Spark raises CAST_INVALID_INPUT on every row (issue to file: check FILE.sql --dialect drops the dialect at verify)"
+    },
+    "cases/spark_double_quotes.sql": {
+      "exit": 0,
+      "status": "proved",
+      "verdict": "proved",
+      "semantics": "portable",
+      "summary": {},
+      "output": {
+        "id": "!int64",
+        "n": "int64"
+      }
+    },
+    "cases/spark_backticks.sql --dialect spark": {
+      "exit": 3,
+      "status": "unsupported",
+      "refused": {
+        "code": "unsupported",
+        "reason": "cannot parse the SQL as DuckDB's: Invalid expression / Unexpected token. Line 1, Col: 11.; check that DuckDB runs it, or write the step in Ibis"
+      },
+      "bug": "wrong refusal: Spark reads the backticks, and the file is refused as DuckDB's SQL (same issue as spark_double_quotes.sql --dialect spark)"
+    },
+    "cases/int8_column.sql": {
+      "exit": 0,
+      "status": "proved",
+      "verdict": "proved",
+      "semantics": "portable",
+      "summary": {},
+      "output": {
+        "scaled": "int64"
+      },
+      "bug": "wrong: --schema reads INT8 as Ibis's int8 (8 bits), DuckDB's INT8 is BIGINT; `big * 1000000` is proved free of overflow and DuckDB raises on big = 10**13 (issue to file: verify(tables=) reads INT, INT8 and FLOAT as Ibis's names, not DuckDB's)",
+      "duckdb": "raises: Out of Range Error: Overflow in multiplication of INT64 (10000000000000 * 1000000)!"
+    },
+    "cases/int_column.sql": {
+      "exit": 1,
+      "status": "not_proved",
+      "verdict": "unproved",
+      "semantics": "portable",
+      "summary": {
+        "not_proved": [
+          "(_.i < 9 * 10**18) on t, inferred from `i + 1` (overflow otherwise): declare it in requires (each run then checks it on the data), or rewrite so no row needs it (`t.filter((_.i < 9 * 10**18))` first, or a CASE); on_inferred='warn' assumes it instead"
+        ]
+      },
+      "output": {
+        "next": "int64"
+      },
+      "bug": "wrong: --schema reads INT as Ibis's int (64 bits), DuckDB's INT is INTEGER (32 bits): the bound inferred for `i + 1` is 2**63 - 1, and DuckDB raises at i = 2**31 - 1 (same issue as INT8)",
+      "duckdb": "raises: Out of Range Error: Overflow in addition of INT32 (2147483647 + 1)!"
+    },
+    "cases/float_column.sql": {
+      "exit": 0,
+      "status": "proved",
+      "verdict": "proved_with_checks",
+      "semantics": "portable",
+      "summary": {
+        "checks": [
+          "while it runs: f * 2.0 stays finite on finite inputs (checked at run time: the plan raises and commits nothing if it overflows to ±inf; on_inferred=\"off\" makes it an error)"
+        ]
+      },
+      "output": {
+        "doubled": "float64"
+      },
+      "bug": "wrong: --schema reads FLOAT as Ibis's float64, DuckDB's FLOAT is REAL (32 bits), so the output type is float64 where DuckDB's is FLOAT (same issue as INT8)"
+    },
+    "catalogue:tpch-q01": {
+      "exit": 1,
+      "status": "not_proved",
+      "verdict": "unproved",
+      "semantics": "portable",
+      "summary": {
+        "checks": [
+          "while it runs: SUM of CAST(l_quantity AS DECIMAL(15, 2)) fits DECIMAL(25, 2) in every group (checked at run time: the job raises if it does not; on_inferred=\"off\" makes it an error)",
+          "while it runs: SUM of CAST(l_discount AS DECIMAL(15, 2)) fits DECIMAL(25, 2) in every group (checked at run time: the job raises if it does not; on_inferred=\"off\" makes it an error)"
+        ],
+        "not_proved": [
+          "(_.l_extendedprice >= 0.00) and (_.l_extendedprice <= 0.00) on lineitem, inferred from `DECIMAL_18_6(DECIMAL_18_6((DECIMAL_18_4((l_extendedprice * DECIMAL_16_2(((1 * 100) - l_discount)))) * DECIMAL_16_2((l_tax + (1 * 100))))))` (overflow otherwise): declare them in requires (each run then checks them on the data), or rewrite so no row needs them (`lineitem.filter((_.l_extendedprice >= 0.00) & (_.l_extendedprice <= 0.00))` first, or a CASE); on_inferred='warn' assumes them instead"
+        ]
+      },
+      "output": {
+        "avg_disc": "float64",
+        "avg_price": "float64",
+        "avg_qty": "float64",
+        "count_order": "!int64",
+        "l_linestatus": "string",
+        "l_returnflag": "string",
+        "sum_base_price": "decimal(25, 2)",
+        "sum_charge": "decimal(28, 6)",
+        "sum_disc_price": "decimal(28, 4)",
+        "sum_qty": "decimal(25, 2)"
+      }
+    },
+    "catalogue:tpch-q03": {
+      "exit": 1,
+      "status": "not_proved",
+      "verdict": "unproved",
+      "semantics": "portable",
+      "summary": {
+        "guarantees": [
+          "at most 10 rows"
+        ],
+        "checks": [
+          "while it runs: SUM of DECIMAL_18_4(DECIMAL_18_4((l_extendedprice * DECIMAL_16_2(((1 * 100) - l_discount))))) fits DECIMAL(28, 4) in every group (checked at run time: the job raises if it does not; on_inferred=\"off\" makes it an error)"
+        ],
+        "not_proved": [
+          "(_.l_extendedprice >= -9.99) and (_.l_extendedprice <= 9.99) on lineitem, inferred from `DECIMAL_18_4(DECIMAL_18_4((l_extendedprice * DECIMAL_16_2(((1 * 100) - l_discount)))))` (overflow otherwise): declare them in requires (each run then checks them on the data), or rewrite so no row needs them (`lineitem.filter((_.l_extendedprice >= -9.99) & (_.l_extendedprice <= 9.99))` first, or a CASE); on_inferred='warn' assumes them instead"
+        ]
+      },
+      "output": {
+        "l_orderkey": "!int64",
+        "o_orderdate": "!date",
+        "o_shippriority": "int64",
+        "revenue": "decimal(28, 4)"
+      }
+    },
+    "catalogue:tpch-q06": {
+      "exit": 0,
+      "status": "proved",
+      "verdict": "proved_with_checks",
+      "semantics": "portable",
+      "summary": {
+        "guarantees": [
+          "at most 1 rows"
+        ],
+        "checks": [
+          "while it runs: SUM of DECIMAL_18_4(DECIMAL_18_4((l_extendedprice * l_discount))) fits DECIMAL(28, 4) in every group (checked at run time: the job raises if it does not; on_inferred=\"off\" makes it an error)"
+        ]
+      },
+      "output": {
+        "revenue": "decimal(28, 4)"
+      }
+    },
+    "catalogue:tpcds-q27": {
+      "exit": 0,
+      "status": "proved",
+      "verdict": "proved_with_checks",
+      "semantics": "portable",
+      "summary": {
+        "guarantees": [
+          "at most 100 rows"
+        ],
+        "checks": [
+          "while it runs: SUM of CAST(ss_list_price AS DECIMAL(7, 2)) fits DECIMAL(17, 2) in every group (checked at run time: the job raises if it does not; on_inferred=\"off\" makes it an error)",
+          "while it runs: SUM of CAST(ss_coupon_amt AS DECIMAL(7, 2)) fits DECIMAL(17, 2) in every group (checked at run time: the job raises if it does not; on_inferred=\"off\" makes it an error)",
+          "while it runs: SUM of CAST(ss_sales_price AS DECIMAL(7, 2)) fits DECIMAL(17, 2) in every group (checked at run time: the job raises if it does not; on_inferred=\"off\" makes it an error)"
+        ]
+      },
+      "output": {
+        "agg1": "float64",
+        "agg2": "float64",
+        "agg3": "float64",
+        "agg4": "float64",
+        "g_state": "!int64",
+        "i_item_id": "string",
+        "s_state": "string"
+      }
+    },
+    "catalogue:tpcds-q36": {
+      "exit": 1,
+      "status": "not_proved",
+      "verdict": "unproved",
+      "semantics": "portable",
+      "summary": {
+        "guarantees": [
+          "at most 100 rows"
+        ],
+        "checks": [
+          "while it runs: DECIMAL_TO_DOUBLE_2(sum(ss_net_profit)) / DECIMAL_TO_DOUBLE_2(sum(ss_ext_sales_price)) stays finite on finite inputs (checked at run time: the plan raises and commits nothing if it overflows to ±inf; on_inferred=\"off\" makes it an error)",
+          "while it runs: SUM of CAST(ss_net_profit AS DECIMAL(7, 2)) fits DECIMAL(17, 2) in every group (checked at run time: the job raises if it does not; on_inferred=\"off\" makes it an error)",
+          "while it runs: SUM of CAST(ss_ext_sales_price AS DECIMAL(7, 2)) fits DECIMAL(17, 2) in every group (checked at run time: the job raises if it does not; on_inferred=\"off\" makes it an error)"
+        ],
+        "not_proved": [
+          "(_.ss_ext_sales_price >= 0.01) on store_sales, inferred from `DECIMAL_TO_DOUBLE_2(sum(ss_net_profit)) / DECIMAL_TO_DOUBLE_2(sum(ss_ext_sales_price))` (division by zero otherwise): declare it in requires (each run then checks it on the data), or rewrite so no row needs it (`store_sales.filter((_.ss_ext_sales_price >= 0.01))` first, or a CASE); on_inferred='warn' assumes it instead"
+        ]
+      },
+      "output": {
+        "gross_margin": "float64",
+        "i_category": "string",
+        "i_class": "string",
+        "lochierarchy": "!int64",
+        "rank_within_parent": "!int64"
+      }
+    }
+  },
+  "lineage": {
+    "dbt-catalog-bigquery.json": {
+      "events": {
+        "COMPLETE": 1,
+        "START": 1
+      },
+      "datasets": {
+        "bigquery/random-gcp-project.dbt_test1.source_table": {
+          "types": {
+            "id": "INT64 -> int64"
+          },
+          "ignored": [
+            "dataSource"
+          ]
+        },
+        "bigquery/random-gcp-project.dbt_test1.test_model": {
+          "types": {
+            "id": "INT64 -> int64"
+          },
+          "producer": "job-namespace/random-gcp-project.dbt_test1.dbt_test.test_model",
+          "ignored": [
+            "dataSource",
+            "outputStatistics"
+          ]
+        }
+      }
+    },
+    "dbt-fail-bigquery.json": {
+      "events": {
+        "COMPLETE": 2,
+        "FAIL": 1,
+        "START": 3
+      },
+      "datasets": {
+        "bigquery/random-gcp-project.dbt_test1.source_table": {
+          "ignored": [
+            "dataSource"
+          ]
+        },
+        "bigquery/random-gcp-project.dbt_test1.test_second_parallel_dbt_model": {},
+        "bigquery/random-gcp-project.dbt_test1.test_first_dbt_model": {
+          "types": {
+            "id": "None -> unknown"
+          },
+          "producer": "job-namespace/random-gcp-project.dbt_test1.dbt_bigquery_test.test_first_dbt_model",
+          "ignored": [
+            "dataSource",
+            "outputStatistics"
+          ]
+        },
+        "bigquery/random-gcp-project.dbt_test1.test_second_dbt_model": {
+          "types": {
+            "id": "None -> unknown"
+          },
+          "producer": "job-namespace/random-gcp-project.dbt_test1.dbt_bigquery_test.test_second_dbt_model",
+          "ignored": [
+            "dataSource"
+          ]
+        }
+      }
+    },
+    "dbt-run-bigquery.json": {
+      "events": {
+        "COMPLETE": 2,
+        "START": 2
+      },
+      "datasets": {
+        "bigquery/example-bigquery-project.raw.raw_stores": {
+          "ignored": [
+            "dataSource"
+          ]
+        },
+        "bigquery/example-bigquery-project.jaffle_shop.stg_locations": {
+          "types": {
+            "location_id": "None -> unknown"
+          },
+          "producer": "dbt-test-namespace/model.jaffle_shop.stg_locations",
+          "ignored": [
+            "columnLineage",
+            "dataSource"
+          ]
+        }
+      }
+    },
+    "dbt-run-snowflake.json": {
+      "events": {
+        "COMPLETE": 3,
+        "START": 3
+      },
+      "datasets": {
+        "snowflake://mysnowflakeaccount.us-east-1.aws/REPORTING.TEST_GENERAL.stg_orders": {
+          "types": {
+            "order_id": "None -> unknown",
+            "status": "None -> unknown"
+          },
+          "ignored": [
+            "dataSource"
+          ]
+        },
+        "snowflake://mysnowflakeaccount.us-east-1.aws/REPORTING.TEST_GENERAL.stg_payments": {
+          "types": {
+            "payment_id": "None -> unknown",
+            "payment_method": "None -> unknown"
+          },
+          "ignored": [
+            "dataSource"
+          ]
+        },
+        "snowflake://mysnowflakeaccount.us-east-1.aws/REPORTING.TEST_GENERAL.orders": {
+          "types": {
+            "order_id": "None -> unknown",
+            "customer_id": "None -> unknown",
+            "order_date": "None -> unknown",
+            "status": "None -> unknown",
+            "amount": "None -> unknown",
+            "credit_card_amount": "None -> unknown",
+            "coupon_amount": "None -> unknown",
+            "bank_transfer_amount": "None -> unknown",
+            "gift_card_amount": "None -> unknown"
+          },
+          "producer": "dbt-test-namespace/model.jaffle_shop.orders",
+          "ignored": [
+            "dataSource",
+            "documentation"
+          ]
+        }
+      }
+    },
+    "dbt-spark-thrift.json": {
+      "events": {
+        "COMPLETE": 10,
+        "START": 10
+      },
+      "datasets": {
+        "spark://localhost:10000/default.stg_customers": {
+          "types": {
+            "customer_id": "long -> int64",
+            "first_name": "string -> string",
+            "last_name": "string -> string"
+          },
+          "producer": "job-namespace/default.jaffle_shop.stg_customers.build.run",
+          "assertions": [
+            "not_null on customer_id: passed",
+            "unique on customer_id: passed",
+            "not_null on customer_id: passed",
+            "unique on customer_id: passed"
+          ],
+          "ignored": [
+            "dataSource"
+          ]
+        },
+        "spark://localhost:10000/default.stg_orders": {
+          "types": {
+            "order_id": "long -> int64",
+            "customer_id": "long -> int64",
+            "order_date": "date -> date",
+            "status": "string -> string"
+          },
+          "producer": "job-namespace/default.jaffle_shop.stg_orders.build.run",
+          "assertions": [
+            "accepted_values on status: passed",
+            "not_null on order_id: passed",
+            "unique on order_id: passed",
+            "accepted_values on status: passed",
+            "not_null on order_id: passed",
+            "unique on order_id: passed"
+          ],
+          "ignored": [
+            "dataSource"
+          ]
+        },
+        "spark://localhost:10000/default.stg_payments": {
+          "types": {
+            "payment_id": "long -> int64",
+            "order_id": "long -> int64",
+            "payment_method": "string -> string",
+            "amount": "double -> float64"
+          },
+          "producer": "job-namespace/default.jaffle_shop.stg_payments.build.run",
+          "assertions": [
+            "accepted_values on payment_method: passed",
+            "not_null on payment_id: passed",
+            "unique on payment_id: passed",
+            "accepted_values on payment_method: passed",
+            "not_null on payment_id: passed",
+            "unique on payment_id: passed"
+          ],
+          "ignored": [
+            "dataSource"
+          ]
+        },
+        "spark://localhost:10000/default.customers": {
+          "types": {
+            "customer_id": "None -> unknown",
+            "first_name": "None -> unknown",
+            "last_name": "None -> unknown",
+            "first_order": "None -> unknown",
+            "most_recent_order": "None -> unknown",
+            "number_of_orders": "None -> unknown",
+            "total_order_amount": "None -> unknown"
+          },
+          "producer": "job-namespace/default.jaffle_shop.customers.build.run",
+          "assertions": [
+            "not_null on customer_id: passed",
+            "unique on customer_id: passed",
+            "not_null on customer_id: passed",
+            "unique on customer_id: passed"
+          ],
+          "ignored": [
+            "dataSource"
+          ]
+        },
+        "spark://localhost:10000/default.orders": {
+          "types": {
+            "order_id": "long -> int64",
+            "customer_id": "long -> int64",
+            "order_date": "date -> date",
+            "status": "string -> string",
+            "credit_card_amount": "double -> float64",
+            "coupon_amount": "double -> float64",
+            "bank_transfer_amount": "double -> float64",
+            "gift_card_amount": "double -> float64",
+            "amount": "double -> float64"
+          },
+          "producer": "job-namespace/default.jaffle_shop.orders.build.run",
+          "assertions": [
+            "accepted_values on status: passed",
+            "not_null on amount: passed",
+            "not_null on bank_transfer_amount: passed",
+            "not_null on coupon_amount: passed",
+            "not_null on credit_card_amount: passed",
+            "not_null on customer_id: passed",
+            "not_null on gift_card_amount: passed",
+            "not_null on order_id: passed",
+            "relationships on customer_id: passed",
+            "unique on order_id: passed",
+            "accepted_values on status: passed",
+            "not_null on amount: passed",
+            "not_null on bank_transfer_amount: passed",
+            "not_null on coupon_amount: passed",
+            "not_null on credit_card_amount: passed",
+            "not_null on customer_id: passed",
+            "not_null on gift_card_amount: passed",
+            "not_null on order_id: passed",
+            "relationships on customer_id: passed",
+            "unique on order_id: passed"
+          ],
+          "ignored": [
+            "dataSource",
+            "outputStatistics"
+          ]
+        }
+      },
+      "note": "each test's assertion is listed twice, from its START and its COMPLETE event"
+    },
+    "dbt-test-bigquery.json": {
+      "events": {
+        "COMPLETE": 3,
+        "FAIL": 2,
+        "START": 5
+      },
+      "datasets": {
+        "bigquery/random-gcp-project.dbt_test1.test_third_dbt_model": {
+          "assertions": [
+            "not_null on id: passed",
+            "not_null on second_id: passed",
+            "unique on id: passed",
+            "unique on second_id: passed"
+          ]
+        },
+        "bigquery/random-gcp-project.dbt_test1.test_second_parallel_dbt_model.test": {},
+        "bigquery/random-gcp-project.dbt_test1.test_second_dbt_model": {
+          "assertions": [
+            "not_null on id: passed",
+            "unique on id: failed"
+          ]
+        },
+        "bigquery/random-gcp-project.dbt_test1.test_first_dbt_model": {
+          "assertions": [
+            "expect_column_quantile_values_to_be_between on id: failed",
+            "expect_column_median_to_be_between on id: failed",
+            "expect_column_values_to_not_be_null on id: passed",
+            "not_null on id: passed",
+            "unique on id: failed"
+          ]
+        },
+        "bigquery/random-gcp-project.dbt_test2.source_table": {
+          "assertions": [
+            "not_null on id: passed"
+          ]
+        },
+        "bigquery/random-gcp-project.dbt_test1.test_second_parallel_dbt_model": {
+          "assertions": [
+            "not_null on id: passed",
+            "unique on id: passed"
+          ]
+        }
+      },
+      "note": "failed assertions stay evidence (`success: false`), never requires; the assertions are listed whatever run, event type or dataset version they came from"
+    },
+    "flink-failed.json": {
+      "events": {
+        "FAIL": 1
+      },
+      "datasets": {}
+    },
+    "flink-iceberg.json": {
+      "events": {
+        "START": 1
+      },
+      "datasets": {
+        "file//tmp/warehouse/db/source": {
+          "types": {
+            "x": "INTEGER -> int32",
+            "y": "INTEGER -> int32"
+          }
+        },
+        "file//tmp/warehouse/db/sink": {
+          "types": {
+            "x": "INTEGER -> int32",
+            "y": "INTEGER -> int32"
+          }
+        }
+      }
+    },
+    "flink-kafka.json": {
+      "events": {
+        "START": 1
+      },
+      "datasets": {
+        "kafka://kafka-cluster-prod:9092/io.openlineage.flink.kafka.input1": {
+          "types": {
+            "id": "string -> string",
+            "version": "long -> int64"
+          }
+        },
+        "kafka://kafka-cluster-prod:9092/io.openlineage.flink.kafka.input2": {
+          "types": {
+            "id": "string -> string",
+            "version": "long -> int64"
+          }
+        },
+        "kafka://kafka-cluster-prod:9092/io.openlineage.flink.kafka.output": {
+          "types": {
+            "id": "string -> string",
+            "version": "long -> int64",
+            "counter": "long -> int64"
+          }
+        }
+      }
+    },
+    "spark-cli-simple-complete.json": {
+      "events": {
+        "COMPLETE": 1
+      },
+      "datasets": {
+        "file/${json-unit.regex}.*/spark-warehouse/t2": {
+          "types": {
+            "a": "integer -> int32",
+            "b": "string -> string"
+          },
+          "producer": "default/cli_test_application.execute_create_hive_table_as_select_command.default_t2",
+          "ignored": [
+            "columnLineage",
+            "dataSource",
+            "lifecycleStateChange",
+            "symlinks"
+          ]
+        }
+      }
+    },
+    "spark-ctas-column-lineage.json": {
+      "events": {
+        "COMPLETE": 1
+      },
+      "datasets": {
+        "file//tmp/ctas_load/temp": {
+          "types": {
+            "a": "long -> int64",
+            "b": "long -> int64"
+          },
+          "ignored": [
+            "dataSource"
+          ]
+        },
+        "file//tmp/ctas_load/tbl1": {
+          "types": {
+            "a": "long -> int64",
+            "b": "long -> int64"
+          },
+          "producer": "testCreateAsSelectAndLoad/None",
+          "ignored": [
+            "columnLineage",
+            "dataSource",
+            "symlinks"
+          ]
+        }
+      }
+    },
+    "spark-delta-save-as-table.json": {
+      "events": {
+        "COMPLETE": 1
+      },
+      "datasets": {
+        "file//tmp/delta/movies": {
+          "types": {
+            "title": "string -> string",
+            "year": "integer -> int32",
+            "cast": "array -> unknown",
+            "genres": "array -> unknown"
+          },
+          "producer": "delta-namespace/None",
+          "ignored": [
+            "dataSource",
+            "lifecycleStateChange",
+            "symlinks"
+          ]
+        }
+      }
+    },
+    "spark-serde-event.json": {
+      "events": {
+        "START": 1
+      },
+      "datasets": {
+        "ins/input": {
+          "ignored": [
+            "dataQualityMetrics"
+          ]
+        },
+        "ons/output": {
+          "ignored": [
+            "outputStatistics"
+          ]
+        }
+      }
+    },
+    "spec-column-lineage.json": {
+      "events": {
+        "COMPLETE": 1
+      },
+      "datasets": {
+        "spec/spec-column-lineage": {
+          "producer": "corpus/spec-column-lineage",
+          "ignored": [
+            "columnLineage"
+          ]
+        }
+      }
+    },
+    "spec-data-quality-assertions.json": {
+      "events": {
+        "COMPLETE": 1
+      },
+      "datasets": {
+        "spec/spec-data-quality-assertions": {
+          "producer": "corpus/spec-data-quality-assertions",
+          "assertions": [
+            "accepted_values on status: passed",
+            "not_null on amount: passed",
+            "not_null on bank_transfer_amount: passed",
+            "not_null on coupon_amount: passed",
+            "not_null on credit_card_amount: passed",
+            "not_null on customer_id: passed",
+            "not_null on gift_card_amount: passed",
+            "not_null on order_id: passed",
+            "relationships on customer_id: passed",
+            "unique on order_id: passed"
+          ]
+        }
+      }
+    },
+    "spec-dataset-version.json": {
+      "events": {
+        "COMPLETE": 1
+      },
+      "datasets": {
+        "spec/spec-dataset-version": {
+          "version": "2",
+          "producer": "corpus/spec-dataset-version"
+        }
+      }
+    },
+    "own:bigquery-types": {
+      "events": {
+        "COMPLETE": 1
+      },
+      "datasets": {
+        "bigquery/bigquery-types": {
+          "types": {
+            "c0": "INT64 -> int64",
+            "c1": "INTEGER -> int32",
+            "c2": "FLOAT -> float32",
+            "c3": "FLOAT64 -> unknown",
+            "c4": "NUMERIC -> decimal(18, 3)",
+            "c5": "TIMESTAMP -> timestamp('UTC')",
+            "c6": "DATETIME -> timestamp(6)"
+          },
+          "wrong": {
+            "c1": "INTEGER means int64 on bigquery, read as int32",
+            "c2": "FLOAT means float64 on bigquery, read as float32",
+            "c4": "NUMERIC means decimal(38, 9) on bigquery, read as decimal(18, 3)"
+          },
+          "unread": [
+            "c3"
+          ],
+          "producer": "corpus/bigquery-types"
+        }
+      }
+    },
+    "own:snowflake-types": {
+      "events": {
+        "COMPLETE": 1
+      },
+      "datasets": {
+        "snowflake://acme.eu-west-1.aws/snowflake-types": {
+          "types": {
+            "c0": "NUMBER -> decimal(18, 3)",
+            "c1": "NUMBER(38,0) -> decimal(38, 0)",
+            "c2": "FLOAT -> float32",
+            "c3": "VARCHAR -> string",
+            "c4": "TIMESTAMP_NTZ -> timestamp",
+            "c5": "TIMESTAMP_LTZ -> timestamp('UTC')"
+          },
+          "wrong": {
+            "c0": "NUMBER means decimal(38, 0) on snowflake, read as decimal(18, 3)",
+            "c2": "FLOAT means float64 on snowflake, read as float32"
+          },
+          "producer": "corpus/snowflake-types"
+        }
+      }
+    },
+    "own:postgres-types": {
+      "events": {
+        "COMPLETE": 1
+      },
+      "datasets": {
+        "postgres://db:5432/postgres-types": {
+          "types": {
+            "c0": "int8 -> int64",
+            "c1": "integer -> int32",
+            "c2": "numeric -> decimal(18, 3)",
+            "c3": "timestamp -> timestamp('UTC')",
+            "c4": "timestamptz -> timestamp('UTC', 6)",
+            "c5": "real -> float32",
+            "c6": "text -> string"
+          },
+          "wrong": {
+            "c2": "numeric means decimal of any precision on postgres, read as decimal(18, 3)",
+            "c3": "timestamp means timestamp on postgres, read as timestamp('UTC')"
+          },
+          "producer": "corpus/postgres-types"
+        }
+      }
+    },
+    "own:dataset-event": {
+      "events": {
+        "None": 1
+      },
+      "datasets": {},
+      "note": "gap: read keeps the event and dataset() finds nothing in it: a DatasetEvent states its dataset under `dataset`, not `inputs` or `outputs`"
+    },
+    "sverify:as-written": {
+      "events": {
+        "COMPLETE": 1,
+        "START": 1
+      },
+      "datasets": {
+        "sverify/orders": {
+          "types": {
+            "id": "BIGINT -> int64",
+            "amount": "BIGINT -> int64"
+          },
+          "assertions": [
+            "unique(id): passed",
+            "(_.amount >= 0): passed",
+            "(_.amount < 1000): passed",
+            "\"id\" IS NOT NULL: passed"
+          ],
+          "ignored": [
+            "dataSource"
+          ]
+        },
+        "file/TMP/paid": {
+          "types": {
+            "id": "BIGINT -> int64",
+            "amount": "BIGINT -> int64"
+          },
+          "version": "2",
+          "producer": "upstream/paid",
+          "verified": true,
+          "requires": [
+            "amount > 10",
+            "amount < 1000",
+            "unique(id)",
+            "\"id\" IS NOT NULL"
+          ],
+          "ignored": [
+            "columnLineage",
+            "dataSource",
+            "outputStatistics"
+          ]
+        }
+      }
+    },
+    "sverify:sql-swapped": {
+      "events": {
+        "COMPLETE": 1,
+        "START": 1
+      },
+      "datasets": {
+        "sverify/orders": {
+          "types": {
+            "id": "BIGINT -> int64",
+            "amount": "BIGINT -> int64"
+          },
+          "assertions": [
+            "unique(id): passed",
+            "(_.amount >= 0): passed",
+            "(_.amount < 1000): passed",
+            "\"id\" IS NOT NULL: passed"
+          ],
+          "ignored": [
+            "dataSource"
+          ]
+        },
+        "file/TMP/paid": {
+          "types": {
+            "id": "BIGINT -> int64",
+            "amount": "BIGINT -> int64"
+          },
+          "version": "2",
+          "producer": "upstream/paid",
+          "verified": true,
+          "requires": [
+            "amount > 500",
+            "amount < 1000",
+            "unique(id)",
+            "\"id\" IS NOT NULL"
+          ],
+          "unsupported": [
+            "amount > 500"
+          ],
+          "ignored": [
+            "columnLineage",
+            "dataSource",
+            "outputStatistics"
+          ]
+        }
+      },
+      "bug": "wrong: requires takes the facet's `sql` as written once the entry's label is among the labels the checker proves of the facet's plan; the condition itself is never compared with the proved one, so `requires` states amount > 500, which nothing proved (issue to file: Upstream.requires reads sql and unique from the facet, unchecked against the re-proved plan)"
+    },
+    "sverify:unique-swapped": {
+      "events": {
+        "COMPLETE": 1,
+        "START": 1
+      },
+      "datasets": {
+        "sverify/orders": {
+          "types": {
+            "id": "BIGINT -> int64",
+            "amount": "BIGINT -> int64"
+          },
+          "assertions": [
+            "unique(id): passed",
+            "(_.amount >= 0): passed",
+            "(_.amount < 1000): passed",
+            "\"id\" IS NOT NULL: passed"
+          ],
+          "ignored": [
+            "dataSource"
+          ]
+        },
+        "file/TMP/paid": {
+          "types": {
+            "id": "BIGINT -> int64",
+            "amount": "BIGINT -> int64"
+          },
+          "version": "2",
+          "producer": "upstream/paid",
+          "verified": true,
+          "requires": [
+            "amount > 10",
+            "amount < 1000",
+            "unique(amount)",
+            "\"id\" IS NOT NULL"
+          ],
+          "unsupported": [
+            "unique(amount)"
+          ],
+          "ignored": [
+            "columnLineage",
+            "dataSource",
+            "outputStatistics"
+          ]
+        }
+      },
+      "bug": "wrong: requires takes the facet's `unique` as written once the entry's label is among the labels the checker proves of the facet's plan; the condition itself is never compared with the proved one, so `requires` states unique(amount), which nothing proved (issue to file: Upstream.requires reads sql and unique from the facet, unchecked against the re-proved plan)"
+    },
+    "sverify:plan-digest-changed": {
+      "events": {
+        "COMPLETE": 1,
+        "START": 1
+      },
+      "datasets": {
+        "sverify/orders": {
+          "types": {
+            "id": "BIGINT -> int64",
+            "amount": "BIGINT -> int64"
+          },
+          "assertions": [
+            "unique(id): passed",
+            "(_.amount >= 0): passed",
+            "(_.amount < 1000): passed",
+            "\"id\" IS NOT NULL: passed"
+          ],
+          "ignored": [
+            "dataSource"
+          ]
+        },
+        "file/TMP/paid": {
+          "types": {
+            "id": "BIGINT -> int64",
+            "amount": "BIGINT -> int64"
+          },
+          "version": "2",
+          "producer": "upstream/paid",
+          "verified": true,
+          "requires": [
+            "amount > 10",
+            "amount < 1000",
+            "unique(id)",
+            "\"id\" IS NOT NULL"
+          ],
+          "ignored": [
+            "columnLineage",
+            "dataSource",
+            "outputStatistics"
+          ]
+        }
+      },
+      "bug": "wrong: `verified` says the export is the plan the facet names, and the facet's `plan` digest is never compared with the export (issue to file, with sql-swapped)"
+    },
+    "sverify:claim-added": {
+      "events": {
+        "COMPLETE": 1,
+        "START": 1
+      },
+      "datasets": {
+        "sverify/orders": {
+          "types": {
+            "id": "BIGINT -> int64",
+            "amount": "BIGINT -> int64"
+          },
+          "assertions": [
+            "unique(id): passed",
+            "(_.amount >= 0): passed",
+            "(_.amount < 1000): passed",
+            "\"id\" IS NOT NULL: passed"
+          ],
+          "ignored": [
+            "dataSource"
+          ]
+        },
+        "file/TMP/paid": {
+          "types": {
+            "id": "BIGINT -> int64",
+            "amount": "BIGINT -> int64"
+          },
+          "version": "2",
+          "producer": "upstream/paid",
+          "verified": true,
+          "requires": [
+            "amount > 10",
+            "amount < 1000",
+            "unique(id)",
+            "\"id\" IS NOT NULL"
+          ],
+          "assertions": [
+            "sverify_contract: (_.amount > 500) (proved): passed"
+          ],
+          "assertions before requires": 0,
+          "ignored": [
+            "columnLineage",
+            "dataSource",
+            "outputStatistics"
+          ]
+        }
+      }
+    },
+    "sverify:no-plan": {
+      "events": {
+        "COMPLETE": 1,
+        "START": 1
+      },
+      "datasets": {
+        "sverify/orders": {
+          "types": {
+            "id": "BIGINT -> int64",
+            "amount": "BIGINT -> int64"
+          },
+          "assertions": [
+            "unique(id): passed",
+            "(_.amount >= 0): passed",
+            "(_.amount < 1000): passed",
+            "\"id\" IS NOT NULL: passed"
+          ],
+          "ignored": [
+            "dataSource"
+          ]
+        },
+        "file/TMP/paid": {
+          "types": {
+            "id": "BIGINT -> int64",
+            "amount": "BIGINT -> int64"
+          },
+          "version": "2",
+          "producer": "upstream/paid",
+          "verified": false,
+          "why": "the facet carries no plan to prove again",
+          "requires": [],
+          "assertions": [
+            "sverify_contract: (_.amount > 10) (proved): passed",
+            "sverify_contract: (_.amount < 1000) (proved): passed",
+            "sverify_contract: unique(id) (proved): passed",
+            "sverify_contract: \"id\" IS NOT NULL (proved): passed",
+            "sverify_contract: not_null (proved) on id: passed",
+            "sverify_contract: not_null (proved) on amount: passed"
+          ],
+          "assertions before requires": 0,
+          "ignored": [
+            "columnLineage",
+            "dataSource",
+            "outputStatistics"
+          ]
+        }
+      }
+    }
+  }
+}
