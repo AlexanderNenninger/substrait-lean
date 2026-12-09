@@ -4,6 +4,5 @@
   window's order or an ordered `first`, `last` or `array_agg`, could keep
   other rows than the reference where a struct field is NULL: Polars sorts
   the NULL field first, the reference last. The verdict said proved. Polars
-  now refuses such a sort, as it already refused list keys; run the plan on
-  DuckDB
+  now refuses such a sort, as it already refused list keys
   ([#3098](https://github.com/AlexanderNenninger/substrait-lean/issues/3098)).
