@@ -79,7 +79,7 @@ untriaged collect or a test that no longer agrees, as `duckdb-replay` does for D
 below is rewritten on main from the ledgers (`--write-summary`).
 
 <!-- replay:start -->
-Totals over 14804 tests of Polars's `py-2.2.0` suite: 1573 agree, 0 disagree, 6 unattributed, 1455 refused, 93 unproved, 11677 skipped.
+Totals over 14804 tests of Polars's `py-2.2.0` suite: 1571 agree, 0 disagree, 6 unattributed, 1457 refused, 93 unproved, 11677 skipped.
 
 | Module | Agree | Disagree | Unattributed | Refused | Unproved | Skipped |
 |---|---:|---:|---:|---:|---:|---:|
@@ -173,7 +173,7 @@ Totals over 14804 tests of Polars's `py-2.2.0` suite: 1573 agree, 0 disagree, 6 
 | [operations/test_sets](../replay/operations__test_sets.json) | 0 | 0 | 0 | 1 | 0 | 17 |
 | [operations/test_shift](../replay/operations__test_shift.json) | 0 | 0 | 0 | 0 | 0 | 33 |
 | [operations/test_slice](../replay/operations__test_slice.json) | 5 | 0 | 0 | 0 | 1 | 223 |
-| [operations/test_sort](../replay/operations__test_sort.json) | 89 | 0 | 2 | 26 | 1 | 155 |
+| [operations/test_sort](../replay/operations__test_sort.json) | 87 | 0 | 2 | 28 | 1 | 155 |
 | [operations/test_statistics](../replay/operations__test_statistics.json) | 3 | 0 | 0 | 2 | 0 | 43 |
 | [operations/test_top_k](../replay/operations__test_top_k.json) | 19 | 0 | 0 | 0 | 0 | 22 |
 | [operations/test_window](../replay/operations__test_window.json) | 6 | 0 | 1 | 5 | 3 | 116 |
