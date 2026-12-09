@@ -2,7 +2,7 @@
 
 ## 0.10.1 (2026-12-08)
 
-A fix for Polars runs; nothing else changes.
+Fixes for Polars runs; nothing else changes.
 
 ### Wrong rows from Polars runs of chained joins and windows
 
@@ -14,6 +14,15 @@ A fix for Polars runs; nothing else changes.
 - A Polars run with several `STRING_AGG` or variance windows over rows that
   tie on the window's order could give a row another row's values, with or
   without a join. Run these again too.
+
+### Polars refuses sorts on struct keys
+
+- A Polars run of a plan that sorts by a struct column, in an `ORDER BY`, a
+  window's order or an ordered `first`, `last` or `array_agg`, could keep
+  other rows than the reference where a struct field is NULL: Polars sorts
+  the NULL field first, the reference last. The verdict said proved. Polars
+  now refuses such a sort, as it already refused list keys
+  ([#3098](https://github.com/AlexanderNenninger/substrait-lean/issues/3098)).
 
 ## 0.10.0 (2026-12-06)
 
