@@ -58,6 +58,22 @@ def test_a_check_on_null_is_read_as_delta_rs_enforces_it(ledger) -> None:
     assert found["delta-rs, a NULL amount"].startswith("refuses")
 
 
+def test_metadata_that_contradicts_itself_proves_nothing(ledger) -> None:
+    """Ruling 380 (#3121): a NOT NULL reading beside a NULL count leaves
+    every precondition to the data (T2), and the audit checks what the
+    metadata proved (T3). Every case the corpus found wrong is caught."""
+    cases = ledger["cases"]
+    for key in (
+        "delta/payments_check_violated",
+        "delta/taxi_not_null_violated",
+        "iceberg/tpch_orders_required_violated",
+    ):
+        assert cases[key]["outcome"] == "caught", key
+        assert "metadata contradicts itself" in cases[key]["raised"], key
+    stats = cases["delta/taxi_stats_violated"]
+    assert stats["audit"].startswith("AuditError: 1 row(s) of trips violate"), stats["audit"]
+
+
 def test_the_ledger_is_whole(ledger) -> None:
     """Every wrong outcome names its bug, every bug is still wrong, every
     unread expression waits on something, and the summary counts them."""
@@ -66,7 +82,7 @@ def test_the_ledger_is_whole(ledger) -> None:
     assert set(ledger["expressions"]) == set(m.EXPRESSIONS)
     for key, c in ledger["cases"].items():
         assert (c["outcome"] == "wrong") == ("bug" in c), key
-        assert c.get("bug", "unchecked metadata") in m.BUGS, key
+        assert c.get("bug") in (None, *m.BUGS), key
     for name, e in ledger["expressions"].items():
         if e.get("read") is False:
             assert e["waits on"], name

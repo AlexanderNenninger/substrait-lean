@@ -361,7 +361,7 @@ def test_preconditions_come_from_metadata(tmp_path):
         # Neither format enforces keys.
         ("orders", "unique(id)"): ON_DATA,
     }
-    assert "requires orders: (_.amount <= 100) (file stats @v2)" in str(first)
+    assert "requires orders: (_.amount <= 100) (file stats @v2, trusted)" in str(first)
     # A batch is discharged from the statistics of the files it added.
     write_deltalake(src.uri, orders_table([(3, "cy", 50)]), mode="append")
     report = batch(node)
@@ -369,7 +369,7 @@ def test_preconditions_come_from_metadata(tmp_path):
     assert found[("orders", "(_.amount <= 100)")] == "file stats @v3 (new files)"
     assert found[("orders", "(_.amount >= 0)")] == "Delta constraint"
     assert found[("orders", "unique(id)")] == ON_DATA
-    assert "requires orders: (_.amount <= 100) (file stats @v3 (new files))" in str(report)
+    assert "requires orders: (_.amount <= 100) (file stats @v3 (new files), trusted)" in str(report)
     # Statistics that do not bound the batch leave it to the data.
     write_deltalake(src.uri, orders_table([(4, "dan", 500)]), mode="append")
     with pytest.raises(PreconditionError, match=r"inserted row\(s\) of orders violate"):
