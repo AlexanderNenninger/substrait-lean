@@ -58,6 +58,35 @@ def test_same_rows_is_a_bag_comparison_with_approximate_doubles():
     assert not same_rows([(1,), (2,)], [(2,), (1,)], ordered=True)
 
 
+def test_chained_left_joins_agree_with_lean():
+    # #3072's shape: three chained left joins, each right side matching some
+    # rows of the left only, so a value put on the wrong row shows.
+    sql = (
+        "SELECT i AS c0, v AS c1, w1 AS c2, w2 AS c3 FROM (SELECT t.i, t.j, t.s, u.k, u.v,"
+        " u1.v AS w1, u2.v AS w2 FROM t LEFT JOIN u ON t.i = u.k"
+        " LEFT JOIN u AS u1 ON t.j = u1.k LEFT JOIN u AS u2 ON u1.k = u2.k) AS q"
+    )
+    out = {"c0": fuzz.INT, "c1": fuzz.STRING, "c2": fuzz.STRING, "c3": fuzz.STRING}
+    t = [(i, i % 5, None, None, None, None) for i in range(-3, 4)]
+    u = [(k, str(k)) for k in (-3, -1, 0, 2, 3)]
+    # The engine may build a bag in another order each run.
+    for _ in range(3):
+        assert check(Query(sql, out), {"t": t, "u": u}) == []
+
+
+def test_the_cases_reach_chained_joins_and_wide_tables():
+    seen = set()
+
+    @settings(max_examples=200, derandomize=True, database=None, deadline=None)
+    @given(src=fuzz.source(), tables=fuzz.tables())
+    def draw(src, tables):
+        seen.add("chain" if " u AS u2 " in src[0] else "")
+        seen.add("wide" if len(tables["t"]) >= 64 else "")
+
+    draw()
+    assert {"chain", "wide"} <= seen
+
+
 def test_proved_postconditions_are_checked_on_the_output():
     q = Query("SELECT i AS c0 FROM t AS q WHERE i > 0", {"c0": fuzz.INT})
     rows = {"t": [(1, None, None, None, None, None), (-1, None, None, None, None, None)]}

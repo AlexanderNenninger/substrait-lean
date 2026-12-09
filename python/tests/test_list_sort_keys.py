@@ -1,6 +1,8 @@
-"""A sort on a key that holds a list (#3004). Polars and Spark order a NULL
-element lowest (polars-list-order-2, spark-list-order), the reference greatest
-(#209), so their writers refuse the key. DuckDB orders as the reference."""
+"""A sort on a key that holds a list (#3004) or is a struct (#3098). Polars
+and Spark order a NULL element or field lowest (polars-list-order-2,
+spark-list-order), the reference greatest (#209), so their writers refuse the
+key, as the checker's `Epsilon.mayListKind` does. DuckDB orders as the
+reference."""
 
 from __future__ import annotations
 
@@ -80,6 +82,49 @@ def test_polars_refuses_a_struct_key_that_holds_a_list() -> None:
     con.put("t", pa.table({"s": pa.array([{"a": [None]}, {"a": [0]}], kind)}))
     with pytest.raises(sv.errors.UnsupportedError, match="#3004"):
         report.run(con, "polars")
+
+
+#: A struct whose NULL field sorts it last under the reference, first on Polars.
+S = ibis.table({"x": "string", "s": "struct<a: int64, b: int64>"}, name="t")
+S_ROWS = [("nullfield", {"a": 1, "b": None}), ("plain", {"a": 1, "b": 2})]
+STRUCT_QUERIES = {
+    "limit": S.order_by(S.s).limit(1).select("x"),
+    "first": S.aggregate(f=S.x.first(order_by=S.s)),
+    "row_number": S.select("x", n=ibis.row_number().over(ibis.window(order_by=S.s))),
+}
+
+
+def struct_table() -> pa.Table:
+    kind = pa.struct([("a", pa.int64()), ("b", pa.int64())])
+    return pa.table({"x": [r[0] for r in S_ROWS], "s": pa.array([r[1] for r in S_ROWS], kind)})
+
+
+@pytest.mark.parametrize("name", list(STRUCT_QUERIES))
+def test_polars_refuses_a_struct_key(name: str) -> None:
+    """Polars sorts `{a: 1, b: NULL}` before `{a: 1, b: 2}`: the limit would keep
+    `nullfield`, where the reference keeps `plain` (#3098)."""
+    pytest.importorskip("sverify_polars")
+    report = sv.verify(STRUCT_QUERIES[name], counterexamples=0)
+    con = sv.connect()
+    con.put("t", struct_table())
+    with pytest.raises(sv.errors.UnsupportedError, match="#3098"):
+        report.run(con, "polars")
+
+
+@pytest.mark.parametrize("name", list(STRUCT_QUERIES))
+def test_spark_writes_no_struct_key(name: str) -> None:
+    """Spark's SQL has no struct columns yet (#94), so a struct key never reaches
+    `sort_key` (#3098). Checked on the written SQL: no Spark session."""
+    pytest.importorskip("sverify_spark")
+    report = sv.verify(STRUCT_QUERIES[name], counterexamples=0)
+    with pytest.raises(sv.errors.UnsupportedError, match="#94"):
+        report.to_sql("spark")
+
+
+def test_the_reference_sorts_the_null_field_last() -> None:
+    """The row the Polars writer would have kept is not the reference's."""
+    plan = json.loads(written_plan(to_substrait_json(STRUCT_QUERIES["limit"])))
+    assert lean_rows(json.dumps(inline_tables(plan, {"t": S_ROWS}))) == [("plain",)]
 
 
 @pytest.mark.parametrize("engine", ["polars", "spark"])

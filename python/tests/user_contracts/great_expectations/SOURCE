@@ -1,0 +1,9 @@
+Expectation suites of Great Expectations, at the tag 1.25.0
+(commit f24de74468d697a8ca074fe9e91e0661c4cd89a2) of
+https://github.com/great-expectations/great_expectations, Apache-2.0 (LICENSE):
+tests/test_sets/titanic_expectations.json,
+tests/integration/fixtures/failed_rows/great_expectations/expectations/visitors_exp.json,
+tests/test_fixtures/expectation_suites/parameterized_expectation_suite_fixture.json,
+tests/test_fixtures/expectation_suites/parameterized_expression_expectation_suite_fixture.json
+and tests/render/fixtures/BasicDatasetProfiler_expectations.json.
+Read by sverify_dev.user_contracts.
