@@ -575,6 +575,21 @@ Sverify's words claim no more than these theorems give
 - The table formats' change feeds (`ChangeFeed`, `TableFormat.lean`), a
   hypothesis of `Rel.cdf_sound` wherever sverify reads a Delta change data
   feed; it is proved when the change is computed from two snapshots.
+- The table formats' metadata: Delta's schema nullability, CHECK
+  constraints and add-action statistics, and Iceberg's required fields and
+  manifest statistics. Sverify trusts that every writer of the table followed
+  the format's protocol, which says that a CHECK expression "must return
+  `true` for each row" ([Delta's protocol](https://github.com/delta-io/delta/blob/master/PROTOCOL.md#check-constraints)),
+  so sverify reads a CHECK as NOT NULL of the columns it compares. The facts
+  feed `stats_facts` with `stats_table` (`TableFormat.lean`), and
+  `contract_sound` on the table through `discharge`, which proves a
+  precondition from them; a refresh report marks such a precondition
+  `trusted`. Metadata that contradicts itself discharges nothing: a column
+  the schema or a constraint makes NOT NULL whose files count a NULL drops
+  every fact of the table, and each precondition is checked on the data.
+  `refresh(audit=True)` checks every precondition the metadata discharged on
+  the data too, and fails the audit naming the precondition and its source
+  (ruling 380, [#3121](https://github.com/AlexanderNenninger/substrait-lean/issues/3121)).
 - An engine's run of a proved plan. `Engine.contract_sound` proves the
   contract on the rows the engine's model computes for the translated plan
   (`r'.eval cat E.impl`), under the engine's side condition

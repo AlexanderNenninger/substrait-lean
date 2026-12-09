@@ -1113,6 +1113,19 @@ _ISNAN = re.compile(r"_\.(\w+)\.isnan\(\)")
 DATA_CHECK = "checked on the output data"
 
 
+class AuditError(SverifyError):
+    """In audit mode, the change feed, a view or the table metadata disagrees
+    with the data.
+
+    Raised by `refresh(audit=True)`, which compares each batch with the new
+    snapshots, every node with its recomputation, and every precondition
+    proved from metadata with the rows, before committing anything: when
+    this is raised, nothing was applied.
+    """
+
+    code = "audit_failed"
+
+
 class PreconditionError(SverifyError):
     """Input data violates a precondition.
 
@@ -1353,7 +1366,11 @@ class Discharged:
     "file stats @v3"), or `"checked on data"`."""
     inferred: bool = False
     """The condition is a bound inferred to rule out overflow (#244)."""
+    trusted: bool = False
+    """Proved from table metadata, which sverify trusts its writers to have
+    kept true (`docs/trusted-base.md`); `refresh(audit=True)` checks it."""
 
     def __str__(self) -> str:
         how = f"inferred, {self.source}" if self.inferred else self.source
+        how = f"{how}, trusted" if self.trusted else how
         return f"{self.table}: {self.condition} ({how})"

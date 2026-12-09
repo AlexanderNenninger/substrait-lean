@@ -21,9 +21,10 @@ from pyiceberg.catalog.sql import SqlCatalog
 
 import sverify as sv
 from _pipelines import rows
+from sverify.contracts import Fact, discharge
 from sverify.incremental import arrow_rows
 from sverify.io import DeltaSource, IcebergSource
-from sverify.io._common import str_may_true
+from sverify.io._common import ColumnStats, contradiction, not_null_columns, str_may_true
 from sverify.io.iceberg import _live_files
 
 # -- The string criterion -------------------------------------------------------
@@ -295,3 +296,50 @@ def test_an_iceberg_source_reads_what_the_view_implies(catalog):
     assert src.implied == '("id" >= 3)'
     assert len(src.skipped) == 1
     assert rows(node) == [(3, 60), (4, 80)]
+
+
+@pytest.mark.parametrize(
+    ("condition", "cols"),
+    [
+        ("amount >= 0", {"amount"}),
+        ("refunded <= amount AND currency IN ('EUR', 'USD')", {"refunded", "amount", "currency"}),
+        ("x IS NOT NULL", {"x"}),
+        ("x IS NULL OR x > 0", set()),
+        ("coalesce(x, 0) >= 0", set()),
+        ("lo + 1 <= hi", {"lo", "hi"}),
+        ("not a condition (", set()),
+    ],
+)
+def test_the_columns_a_check_reads_as_not_null(condition, cols):
+    """A row whose CHECK is NULL breaks it: Delta's protocol asks the
+    expression to return `true` for each row (ruling 380, T4)."""
+    assert not_null_columns(condition) == cols
+
+
+def test_metadata_contradicting_itself_discharges_nothing():
+    """A NOT NULL reading beside a positive NULL count is a contradiction;
+    a bound below a CHECK's is not (ruling 380, T2)."""
+    schema = pa.schema([pa.field("id", pa.int64(), nullable=False), pa.field("amount", pa.int64())])
+    clean = [{"id": ColumnStats(1, 3, 0, 3), "amount": ColumnStats(-5, 9, 0, 3)}]
+    check = [Fact("amount >= 0", "Delta constraint")]
+    assert contradiction(check, clean, schema, "file stats @v1") is None
+    nulls = [{"id": ColumnStats(1, 3, 0, 3), "amount": ColumnStats(1, 9, 1, 3)}]
+    assert contradiction([], nulls, schema, "file stats @v1") is None
+    assert contradiction(check, nulls, schema, "file stats @v1") == (
+        "metadata contradicts itself: amount NOT NULL (Delta constraint) with 1 NULL(s) "
+        "counted (file stats @v1)"
+    )
+    required = [{"id": ColumnStats(1, 3, 2, 3)}]
+    assert "id NOT NULL (schema)" in (contradiction([], required, schema, "s") or "")
+
+
+def test_a_contradiction_leaves_every_precondition_to_the_data():
+    con = sv.connect()
+    con.put("t", pa.table({"amount": [1, None]}))
+    t = con.table("t")
+    facts = [Fact("TRUE", "file stats @v1", contradiction="metadata contradicts itself: …")]
+    with pytest.raises(sv.errors.PreconditionError, match="metadata contradicts itself"):
+        discharge(t, "t", [_.amount.notnull()], None, facts, "row(s) of t")
+    con.put("u", pa.table({"amount": [1, 2]}))
+    [d] = discharge(con.table("u"), "u", [_.amount >= 0], None, facts, "row(s) of u")
+    assert d.source.startswith("checked on data; metadata contradicts itself") and not d.trusted
