@@ -134,7 +134,10 @@ def main() -> None:
             row["optimized"] = plan_stats(report._optimized)
         if report._assumed_check is not None:
             row["assumed"] = plan_stats(report._assumed_check[0])
-        if rows and row.get("proved"):
+        # The synthetic keys repeat (0..5), so a join explodes at scale: only joinless plans are timed.
+        plan_text = report.internal_plan or ""
+        joinless = '"join"' not in plan_text and '"cross"' not in plan_text
+        if rows and row.get("proved") and joinless:
             try:
                 row["run_s"] = timed(lambda: report.run(con))
                 row["run_nocheck_s"] = timed(lambda: report.run(con, check_requires=False))
