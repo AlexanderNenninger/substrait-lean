@@ -748,8 +748,8 @@ _WHY = {
     "not_proved_kind": "sverify checks this kind of condition on data only",
     "profile_open": (
         "it holds in sverify's portable semantics, and DuckDB sets an option the model "
-        "reads differently or may compute other values there, which the proof does not "
-        "cover yet"
+        "reads differently, which the proof does not cover yet, or may compute other "
+        "values there"
     ),
 }
 
