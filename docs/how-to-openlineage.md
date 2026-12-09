@@ -99,13 +99,19 @@ it (`producer`), and
 - `requires`: the postconditions of its `sverify_contract` facet that
   sverify proves again, for a downstream transform's `requires`. The facet
   counts as proved only where it carries its exported plan and the checker
-  proves that plan's postconditions (`sv.Report.from_substrait`): a contract
-  chains across pipelines, repositories and teams, and each link is proved
-  where it is used.
-- `evidence`: everything else, as checked evidence: other
+  proves that plan's postconditions (`sv.Report.from_substrait`). Each
+  claim then becomes a precondition only where the checker proves it of
+  that plan as the facet writes it, a SQL condition over the dataset's
+  `schema`: a contract chains across pipelines, repositories and teams, and
+  each link is proved where it is used.
+- `assertions`: everything else, as checked evidence: other
   tools' `dataQualityAssertions` (a dbt test, a Great Expectations suite),
   and the claims of a facet sverify could not prove again
   (`why` says why).
+
+A warehouse's dataset has its types read as that warehouse names them, by
+its namespace: BigQuery's `INTEGER` (`bigquery`) is 64 bits, Postgres's
+(`postgres://…`) 32.
 
 ```python
 # Another pipeline, in another repository, reads what `shop` wrote.
