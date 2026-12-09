@@ -271,9 +271,10 @@ SYSTEM: dict[str, str] = {
 }
 
 #: What each system's type names mean, from its own documentation, as Ibis
-#: types without the timestamps' scale; `None` where the name alone does not
-#: say (an array without its element type). Postgres's `numeric` has no fixed
-#: precision, which no Ibis decimal states. A name not listed is not judged.
+#: types, with a timestamp's scale written only where it is not 6; `None`
+#: where the name alone does not say (an array without its element type).
+#: Postgres's `numeric` has no fixed precision, which no Ibis decimal states.
+#: A name not listed is not judged.
 MEANS: dict[str, dict[str, str | None]] = {
     "spark": {
         "long": "int64",
@@ -299,8 +300,9 @@ MEANS: dict[str, dict[str, str | None]] = {
         "NUMBER(38,0)": "decimal(38, 0)",
         "FLOAT": "float64",
         "VARCHAR": "string",
-        "TIMESTAMP_NTZ": "timestamp",
-        "TIMESTAMP_LTZ": "timestamp('UTC')",
+        # Snowflake's timestamps default to nanoseconds, a scale of 9 (#3165).
+        "TIMESTAMP_NTZ": "timestamp(9)",
+        "TIMESTAMP_LTZ": "timestamp('UTC', 9)",
     },
     "postgres": {
         "int8": "int64",

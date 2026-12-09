@@ -11,7 +11,7 @@
     "lineage requires unsupported": 0,
     "lineage types read": 110,
     "lineage types unread": 0,
-    "lineage types wrong": 5,
+    "lineage types wrong": 3,
     "lineage wrong": 3,
     "sql proved": 10,
     "sql proved_with_checks": 3,
@@ -1003,9 +1003,7 @@
           },
           "wrong": {
             "c0": "NUMBER means decimal(38, 0) on snowflake, read as int64",
-            "c1": "NUMBER(38,0) means decimal(38, 0) on snowflake, read as int64",
-            "c4": "TIMESTAMP_NTZ means timestamp on snowflake, read as timestamp(9)",
-            "c5": "TIMESTAMP_LTZ means timestamp('UTC') on snowflake, read as timestamp('UTC', 9)"
+            "c1": "NUMBER(38,0) means decimal(38, 0) on snowflake, read as int64"
           },
           "producer": "corpus/snowflake-types"
         }
