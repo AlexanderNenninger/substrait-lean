@@ -167,6 +167,11 @@ PROJECTS: dict[str, Project] = {
         ),
         "trino",
         "synthetic",
+        # BSD-3-Clause. Its ref() and source() overrides send every read on
+        # DuckDB to `glue__…` views a local tool registers, names no manifest
+        # has, which sverify-dbt refuses by design (#3170); without them the
+        # models read their refs and sources, and show their own gaps.
+        drop=("macros/override_source.sql", "macros/override_ref.sql"),
         note="MIT Open Learning's warehouse, on Trino",
     ),
     "nba": Project(
@@ -540,6 +545,13 @@ def run(name: str, out: Path, workdir: Path) -> dict[str, Any]:
     out.mkdir(parents=True, exist_ok=True)
     _step("dbt deps", started)
     _dbt(project, "deps")
+    lock = project / "package-lock.yml"
+    if lock.exists():
+        record["packages"] = {
+            q.get("package") or q.get("git") or q.get("local", "?"): q.get("version")
+            or q.get("revision")
+            for q in (yaml.safe_load(lock.read_text(encoding="utf-8")) or {}).get("packages", [])
+        }
     if p.stub:
         record["stubbed"] = stub(project, p.stub)
     _step("dbt parse", started)
@@ -641,6 +653,11 @@ def check(project: Path, started: list[float]) -> dict[str, Any]:
     """`sverify-dbt check` of the project's models, CHUNK at a time; the
     results merged, with the models of a chunk that failed recorded as
     `killed`."""
+    if not Path("/proc").is_dir():
+        # The watchdog reads memory from /proc: without it (macOS) nothing
+        # bounds a long checker run, which belongs on a Linux runner or
+        # homelab, never on a laptop (CLAUDE.md, #1074).
+        raise SystemExit("real_projects.py run needs Linux (/proc) for its memory watchdog")
     manifest = json.loads((project / "target" / "manifest.json").read_text(encoding="utf-8"))
     names = [
         name
@@ -747,6 +764,7 @@ def summary(result: dict[str, Any]) -> str:
         f"- rewrite: {rec.get('rewrite', 'none')}; files dropped: {rec.get('dropped', 0)}",
         f"- synthetic sources: {rec.get('synthetic', 'none')}",
         f"- stubbed macros: {', '.join(rec.get('stubbed', [])) or 'none'}",
+        f"- packages: {rec.get('packages') or 'none'}",
         f"- models: {len(items)}; proved {status['proved']}, unproved {status['not_proved']}, "
         f"refused {status['refused']}, killed {status['killed']}",
         f"- tests: proved {tests['proved']}, unproved {tests['not_proved']}, "
