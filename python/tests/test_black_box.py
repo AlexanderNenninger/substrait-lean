@@ -174,7 +174,14 @@ def test_the_laws_prove_contracts(query, ensures, semantics):
     report = sv.verify(
         query, tables=SCHEMAS, ensures=ensures, counterexamples=0, semantics=semantics
     )
-    assert report.verdict == sv.Verdict.PROVED, report
+    if "entropy" in query:
+        # An aggregate black box may receive its rows in another order, and
+        # the proof covers one order (ruling 377), until D1 covers the others.
+        assert report.verdict == sv.Verdict.UNPROVED, report
+        assert {c.reason for c in report.ensures} == {"open_measure"}, report
+        assert all("(a black box) may receive its rows" in c.why for c in report.ensures)
+    else:
+        assert report.verdict == sv.Verdict.PROVED, report
     assert not report.errors
     # The report names the laws the proof trusts, from the checker (#1484).
     name = "entropy" if "entropy" in query else "base64"
@@ -734,7 +741,13 @@ def test_the_326_laws_prove_contracts(query, ensures, semantics):
     report = sv.verify(
         query, tables=SCHEMAS, ensures=ensures, counterexamples=0, semantics=semantics
     )
-    assert report.verdict == sv.Verdict.PROVED, report
+    if "GROUP BY" in query:
+        # Aggregate black boxes: the proof covers one order of the rows
+        # (ruling 377), until D1 covers the others.
+        assert report.verdict == sv.Verdict.UNPROVED, report
+        assert {c.reason for c in report.ensures} == {"open_measure"}, report
+    else:
+        assert report.verdict == sv.Verdict.PROVED, report
 
 
 def test_moments_may_raise():

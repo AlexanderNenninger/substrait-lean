@@ -119,6 +119,11 @@ class SQLFrontEnd:
     """The engine version and settings the reading assumes, as a report
     names them after the front-end (`Spark 4.3.0, spark.sql.ansi.enabled=true,
     …`): what the SQL means where they differ from the engine's defaults."""
+    types: Any = None
+    """Ibis's type mapper of the dialect (`DuckDBType`), which reads the type
+    names of a schema file (`sverify check FILE.sql --schema`) as the dialect
+    names them: `INT8` is DuckDB's BIGINT and Spark's TINYINT. None reads them
+    as `sverify.verify(tables=)` does."""
 
 
 @dataclass(frozen=True)

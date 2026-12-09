@@ -1003,6 +1003,12 @@ class Postcondition:
     _inferred_used: bool = field(default=False, repr=False, compare=False)
     """Proved only with the preconditions sverify inferred: the stated ones
     alone do not prove it (`verify` sets `needs` from it, #701)."""
+    _open_measure: str | None = field(default=None, repr=False, compare=False)
+    """Proved on the orders of the rows, where the plan has an open measure
+    and the condition is not `allowed` (ruling 377): why, one clause per
+    measure, as "`quantile_cont(x)` may give another double between the two
+    neighbours, and the proof covers one". The verdict covers every result the reference allows
+    (`verdict_proved_sound` needs `closed`), so it is not proved."""
     detail: str | None = None
     """Why it is not proved, in the user's terms, where the report found
     more than the checker's value says (`_key_reasons`, `_null_reasons`,
@@ -1027,6 +1033,9 @@ class Postcondition:
         * `"needs"`: proved only with the preconditions sverify inferred,
           which `requires` does not state (`needs` lists them).
         * `"not_a_key"`: a `unique` the preconditions do not make a key.
+        * `"open_measure"`: proved on every order of the rows, but an
+          aggregate's result is open (`QUANTILE_CONT` interpolates between
+          two neighbours) and the proof does not cover every value it allows.
         * `"ties"`: rows may tie in an ORDER BY, so the result is not
           determined.
         * `"always_false"`: it is FALSE on every row.
@@ -1041,6 +1050,8 @@ class Postcondition:
         """
         if self.proved:
             return "lenses" if self.ignores else None
+        if self._open_measure is not None:
+            return "open_measure"
         if self._profile_open:
             return "profile_open"
         if self.value == "not shown to be a key":
@@ -1070,6 +1081,8 @@ class Postcondition:
         """Why it is not proved, in words: what the checker found the condition may
         be on a row that meets the preconditions, and, where it may be NULL,
         how to rule that out."""
+        if self._open_measure is not None:
+            return self._open_measure
         if self.detail is not None:
             return self.detail
         if self.value == "not shown to be a key":
@@ -1125,6 +1138,19 @@ _ISNAN = re.compile(r"_\.(\w+)\.isnan\(\)")
 
 #: How a report marks a postcondition `on_unproved="check"` checks on data.
 DATA_CHECK = "checked on the output data"
+
+
+class AuditError(SverifyError):
+    """In audit mode, the change feed, a view or the table metadata disagrees
+    with the data.
+
+    Raised by `refresh(audit=True)`, which compares each batch with the new
+    snapshots, every node with its recomputation, and every precondition
+    proved from metadata with the rows, before committing anything: when
+    this is raised, nothing was applied.
+    """
+
+    code = "audit_failed"
 
 
 class PreconditionError(SverifyError):
@@ -1367,7 +1393,11 @@ class Discharged:
     "file stats @v3"), or `"checked on data"`."""
     inferred: bool = False
     """The condition is a bound inferred to rule out overflow (#244)."""
+    trusted: bool = False
+    """Proved from table metadata, which sverify trusts its writers to have
+    kept true (`docs/trusted-base.md`); `refresh(audit=True)` checks it."""
 
     def __str__(self) -> str:
         how = f"inferred, {self.source}" if self.inferred else self.source
+        how = f"{how}, trusted" if self.trusted else how
         return f"{self.table}: {self.condition} ({how})"

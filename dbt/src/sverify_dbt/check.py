@@ -740,6 +740,7 @@ def _refusal(e: BaseException) -> str:
 _WHY = {
     "lenses": "proved only for some row orders DuckDB may pick",
     "not_a_key": "the tests upstream do not make it a key",
+    "open_measure": "a quantile, a median or a black box has results the proof does not cover yet",
     "ties": "rows may tie in an ORDER BY, so DuckDB picks which rows it keeps",
     "always_false": "every row fails it",
     "may_be_false": "sverify cannot rule out a row that fails it, from the tests upstream",

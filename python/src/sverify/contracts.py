@@ -65,6 +65,7 @@ backend is checked by Ibis there.
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import inspect
 import json
@@ -73,7 +74,8 @@ import os
 import re
 import warnings
 import weakref
-from collections.abc import Callable, Collection, Container, Mapping, Sequence
+from collections.abc import Callable, Collection, Container, Iterator, Mapping, Sequence
+from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Literal, get_args
@@ -110,6 +112,7 @@ from sverify.conditions import (
 )
 from sverify.conditions import Approx as _Approx
 from sverify.conditions import ArrivesWithin as _ArrivesWithin
+from sverify.conditions import AuditError as _AuditError
 from sverify.conditions import Discharged as _Discharged
 from sverify.conditions import Key as _Key
 from sverify.conditions import MaxRows as _MaxRows
@@ -1217,7 +1220,7 @@ def _key_reasons(
     ensured = []
     for c in report.ensures:
         key = keys.get(c.label)
-        if c.proved or key is None:
+        if c.proved or key is None or c._open_measure is not None:
             ensured.append(c)
             continue
         src = _key_sources(transform, key.cols, schemas)
@@ -1711,6 +1714,19 @@ def _prove_once(
                 )
             )
         checked[-1].condition = c
+    no_facts = None
+    if out.get("closed") is not True:
+        # An open measure (`QUANTILE_CONT`), or an answer that does not say
+        # (fails closed): a proof covers the orders of the
+        # rows only, unless the condition is `allowed`; a key never is. The
+        # verdict promises every result the reference allows (ruling 377),
+        # and the column facts come from the same analysis (ruling 383).
+        boxes = [b["name"] for b in out.get("black_boxes") or ()]
+        opened = _user_text.open_measures(transform_plan, boxes)
+        no_facts = _user_text.no_facts(transform_plan, boxes)
+        for p in checked:
+            if p.proved and not p.allowed:
+                p.proved, p._open_measure = False, opened
     seen = _user_text.columns(transform_plan)
     # Every plan a shown expression's literals can come from: a text two
     # literals share (the transform's 3.0000001, a condition's 3.0) is dropped.
@@ -1728,7 +1744,8 @@ def _prove_once(
 
     # The plan as the report keeps it, written once (#1088).
     plan_text = json.dumps(transform_plan)
-    facts = {f["name"]: describe(f) for f in out["facts"]}
+    raw_facts = [] if no_facts else out["facts"]
+    facts = {f["name"]: describe(f) for f in raw_facts}
     report = verdict(
         out,
         request=contract,
@@ -1751,10 +1768,11 @@ def _prove_once(
             finite=lambda e: _finite_bounds(e, schemas, assumable, dialect),
         ),
         _params=bound,
-        _bounds=_int_bounds(out["facts"], dtypes),
+        _bounds=_int_bounds(raw_facts, dtypes),
         _implied=_implied_sql(out.get("implied", []), schemas),
         internal_plan=plan_text,
         output=_typed(dtypes, facts),
+        _no_facts=no_facts,
         _postconditions=list(ensures),
         inputs=dict(schemas),
     )
@@ -1764,7 +1782,7 @@ def _prove_once(
         report._hints = overflow_hints(transform, requires, report)
     report._hints += and_or_hints(report.issues, transform)
     if not isinstance(transform, str):
-        report._hints += rounding_hints(transform, ensures, checked, out["facts"], dtypes)
+        report._hints += rounding_hints(transform, ensures, checked, raw_facts, dtypes)
         from sverify import profiles
 
         plugin = profiles.plugins().get(semantics)
@@ -2418,6 +2436,16 @@ class Fact:
     rows: int | None = None
     """For a row-count fact, at most this many rows; its `condition` is then
     `TRUE` (the record counts of a table format's files)."""
+    trusted: bool = True
+    """Whether the fact rests on the table's writers (its metadata), so a
+    report marks what it proves `trusted` and `refresh(audit=True)` checks
+    that on the data. False for a fact that holds by construction, such as
+    a source's own filter, which its reader applies."""
+    contradiction: str | None = None
+    """Set where the metadata contradicts itself, such as a NOT NULL column
+    whose files count NULLs: the table then has no metadata facts, and every
+    precondition is checked on the data (ruling 380). Its `condition` is
+    `TRUE`, and the text says why."""
 
 
 SCHEMA = "schema"
@@ -2488,6 +2516,21 @@ def _prove_from(
     return _proved_from[key]
 
 
+auditing: ContextVar[bool] = ContextVar("sverify_auditing", default=False)
+"""Whether `discharge` runs under `refresh(audit=True)`: then every
+precondition metadata discharged is also checked on the data."""
+
+
+@contextlib.contextmanager
+def audited(on: bool) -> Iterator[None]:
+    """Run `discharge` under `refresh(audit=on)`."""
+    token = auditing.set(on)
+    try:
+        yield
+    finally:
+        auditing.reset(token)
+
+
 def discharge(
     table: ir.Table,
     name: str,
@@ -2504,6 +2547,14 @@ def discharge(
     `PreconditionError` with "<n> <what> violate <condition>"."""
     out: list[Discharged] = []
     todo = list(conds)
+    # Metadata that contradicts itself discharges nothing (ruling 380).
+    void = next((f.contradiction for f in facts or [] if f.contradiction), None)
+    if void is not None:
+        facts = None
+    on_data = ON_DATA if void is None else f"{ON_DATA}; {void}"
+    # Under audit, what metadata discharged is checked on the data too, in
+    # the same plan as the rest (ruling 380, T3).
+    audited: dict[int, str] = {}
     # A row cap from a row-count fact of metadata.
     counts = [(f.rows, f.source) for f in facts or [] if f.rows is not None]
     counted = {
@@ -2513,15 +2564,26 @@ def discharge(
         for source in [next((s for n, s in counts if c.capped_by(n)), None)]
         if source is not None
     }
-    out += [_Discharged(name, label(c), counted[id(c)]) for c in todo if id(c) in counted]
+    out += [
+        _Discharged(name, label(c), counted[id(c)], trusted=True) for c in todo if id(c) in counted
+    ]
+    if auditing.get():
+        audited.update(counted)
     todo = [c for c in todo if id(c) not in counted]
     if facts is not None:
+        # The schema first, then the facts that hold by construction, so a
+        # condition they prove is not marked trusted, then the metadata.
+        rowwise_facts = [f for f in facts if f.rows is None]
+        ordered = [f for f in rowwise_facts if not f.trusted] + [
+            f for f in rowwise_facts if f.trusted
+        ]
         stages: dict[str, list[str]] = {SCHEMA: []}
-        for f in facts:
-            if f.rows is None:
-                stages.setdefault(f.source, []).append(f.condition)
+        untrusted = {f.source for f in rowwise_facts if not f.trusted}
+        for f in ordered:
+            stages.setdefault(f.source, []).append(f.condition)
         assumed: list[str] = []
         for source, extra in stages.items():
+            trusted = source not in untrusted
             rowwise = [c for c in todo if not isinstance(c, TableCondition)]
             if not rowwise:
                 break
@@ -2532,24 +2594,36 @@ def discharge(
                 if ok
             }
             out += [
-                _Discharged(name, label(c), source, isinstance(c, Inferred))
+                _Discharged(name, label(c), source, isinstance(c, Inferred), trusted=trusted)
                 for c in rowwise
                 if id(c) in done
             ]
+            if trusted and auditing.get():
+                audited.update({id(c): source for c in rowwise if id(c) in done})
             todo = [c for c in todo if id(c) not in done]
+    again = [c for c in conds if id(c) in audited]
     # One plan counts them all (`violation_counts`); a condition whose check
     # raised runs alone, so the engine's own error is the one raised.
-    for c, n, error in violation_counts(table, todo, engine) if todo else []:
+    checks = todo + again
+    for c, n, error in violation_counts(table, checks, engine) if checks else []:
         if error is not None:
             n = violations(table, c, engine)
+        if n and id(c) in audited:
+            raise _AuditError(
+                f"{n} {what} violate {label(c)}, which {audited[id(c)]} discharged: the "
+                "table's metadata is wrong; nothing was applied. Check the writers of "
+                f"{name}, or drop the metadata they wrote"
+            )
+        if id(c) in audited:
+            continue
         if n:
             raise _PreconditionError(
-                f"{n} {what} violate {label(c)}",
+                f"{n} {what} violate {label(c)}" + ("" if void is None else f" ({void})"),
                 source=name,
                 condition=c,
                 rows=violating_rows(table, c),
             )
-        out.append(_Discharged(name, label(c), ON_DATA, isinstance(c, Inferred)))
+        out.append(_Discharged(name, label(c), on_data, isinstance(c, Inferred)))
     return out
 
 

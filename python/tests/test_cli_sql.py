@@ -112,3 +112,35 @@ def test_the_sql_flags_are_refused_for_a_python_file(tmp_path, capsys) -> None:
     assert _run(capsys, "check", str(py), "--schema", "s.yaml")[0] == 2
     q, s = _files(tmp_path, "SELECT id FROM orders")
     assert _run(capsys, "check", q, "--schema", s, "--fix")[0] == 2
+
+
+def test_the_schema_names_types_as_the_dialect_does(tmp_path, capsys) -> None:
+    # DuckDB's INT8 is BIGINT and its INT is INTEGER, not Ibis's int8 and int64 (#3128).
+    schema = "t:\n  big: INT8\n  i: INT\n"
+    q, s = _files(tmp_path, "SELECT big * 1000000 AS scaled, i + 1 AS n FROM t", schema)
+    code, out = _run(capsys, "check", q, "--schema", s)
+    assert code == 1 and "_.big < 9 * 10**12" in out and "_.i < 2 * 10**9" in out
+
+
+def test_a_type_the_dialect_does_not_name_is_a_usage_error(tmp_path, capsys) -> None:
+    q, s = _files(tmp_path, "SELECT id FROM orders", "orders:\n  id: '!int64'\n")
+    code, out = _run(capsys, "check", q, "--schema", s)
+    assert code == 2 and "which duckdb does not name" in out
+
+
+def _dialects() -> list[str]:
+    from sverify.profiles import sql_front_ends
+
+    return sorted(sql_front_ends())
+
+
+@pytest.mark.parametrize("dialect", _dialects())
+def test_each_dialect_verifies_the_query_as_its_own(tmp_path, capsys, dialect: str) -> None:
+    # A double-quoted name is a column in DuckDB's SQL and a string in Spark's
+    # (#3129): Spark's lift reads the string, and refuses its cast by name.
+    q, s = _files(tmp_path, 'SELECT id, CAST("amount" AS BIGINT) AS n FROM orders')
+    code, out = _run(capsys, "check", q, "--schema", s, "--dialect", dialect)
+    if dialect == "spark":
+        assert code == 3 and "CAST('amount' AS BIGINT)" in out
+    else:
+        assert code == 0 and "proved" in out
