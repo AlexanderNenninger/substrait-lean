@@ -31,7 +31,7 @@ from sverify.plan_json import Unsupported as Refused
 from sverify.sql_lift import DUCKDB, PORTABLE
 from sverify.testing import LeanRaised, lean_values
 from sverify_dev import catalogue, slt
-from sverify_dev.lift import check, duckdb_result, score
+from sverify_dev.lift import check, duckdb_result, order_keys, same_rows, score
 from sverify_duckdb.sql import lift_duckdb as lift
 
 pytestmark = pytest.mark.backend("duckdb")
@@ -94,6 +94,22 @@ def test_the_reference_lift_is_checked_too(query):
     plan = json.dumps(lift(query, SCHEMAS, "portable").plan)
     code, out, err = run_checker((), plan)
     assert code == 0, err or out
+
+
+def test_the_checks_compare_order_by_keys_in_order():
+    # #3096: under an ORDER BY the checks compared bags, and missed a flipped
+    # DESC or NULLS order. Rows that tie on the keys may still come either way.
+    t = pa.table({"a": [1, 1, 2, None], "b": ["x", "y", "z", "w"]})
+    query = "SELECT a, b FROM t ORDER BY a NULLS LAST"
+    keys = order_keys(query, ["a", "b"])
+    assert keys == [0]
+    run = duckdb_result(query, {"t": t})
+    tied = duckdb_result(query + ", b DESC", {"t": t})
+    flipped = duckdb_result("SELECT a, b FROM t ORDER BY a DESC NULLS FIRST", {"t": t})
+    fmt = slt.Formatter()
+    assert same_rows(run, tied, keys, fmt)
+    assert not same_rows(run, flipped, keys, fmt)
+    assert same_rows(run, flipped, None, fmt)
 
 
 #: A comparison with a dialect's name: `== "duckdb"`, `in ("spark", …)`, `.read != …`.
