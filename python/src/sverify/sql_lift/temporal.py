@@ -793,7 +793,7 @@ def _epoch_ms(lf: _Lift, node: sge.UnixToTime, sub: Sub, scope: list[Column]) ->
     scale = node.args.get("scale")
     n = sub(node.this)
     if not (isinstance(scale, sge.Literal) and scale.this == "3") or not n.type.is_integer():
-        raise SqlUnsupported(f"{_shown(node)} is not supported yet", construct="EPOCH_MS")
+        raise SqlUnsupported(f"{_shown(node)} is not supported yet", construct="function epoch_ms")
     epoch = dt_.datetime(1970, 1, 1)
     ts = dt.timestamp(scale=6)
     ms = E(interval_json(0, 1000), dt.Interval(unit=IntervalUnit.MICROSECOND), (0, 1000))
