@@ -21,6 +21,7 @@ import Sverify.Analysis.AnalysisCongr
 import Sverify.Analysis.FixedMembers
 import Sverify.Analysis.LeftFk
 import Sverify.Analysis.Contracts.AllowedSound
+import Sverify.Analysis.KeysAllowed
 
 /-!
 # Checking a contract
@@ -288,6 +289,12 @@ structure Report where
   `check_allowed_sound`), beside `proved`'s every order. -/
   allowed : List Bool := []
   facts : List (String × String × Json)
+  /-- Do the facts hold on every result the reference allows: a closed plan's
+  come from the analysis with window keys, which every order covers
+  (`Rel.allowed_orderAllowed`), and an open plan's from the analysis without
+  them (`Rel.aeval_sound_allowed`, ruling 383). False in an answer that does not
+  say. -/
+  factsAllowed : Bool := false
   /-- The output columns' types as the writer types them (`Write.relKinds`, the
   reference's: a decimal `SUM` is `DECIMAL(min(38, p + 10), s)`, an `AVG` is
   `DECIMAL(p + 4, s + 4)`, p up to 34; an integer carries its width, a computed
@@ -464,7 +471,10 @@ def Report.json (r : Report) : Json :=
       Json.mkObj [("opened", Lean.toJson o), ("ignored", Lean.toJson g)]).toArray),
     ("outputKinds", Json.arr r.outputKinds.toArray),
     ("keys", Json.arr (r.keys.map fun (k, ok) =>
-      Json.mkObj [("cols", Lean.toJson k), ("proved", Lean.toJson ok)]).toArray),
+      -- A derived key holds on every allowed result (`check_keys_sound_allowed`).
+      Json.mkObj [("cols", Lean.toJson k), ("proved", Lean.toJson ok),
+        ("allowed", Lean.toJson ok)]).toArray),
+    ("facts_allowed", Lean.toJson r.factsAllowed),
     ("deterministic", Lean.toJson r.deterministic),
     ("closed", Lean.toJson r.closed),
     ("windows_total", Lean.toJson r.windowsTotal),
@@ -1529,7 +1539,9 @@ def Request.analyses (R : Request) (envs : List (List AVal)) (kenv : KnowledgeEn
     | some p =>
       if !p.root.checkWF cat then []
       else
-        let fenv := (p.root.capReads caps).aeval cat A F T
+        -- An open plan's facts come from the analysis without window keys,
+        -- which covers every allowed result (`factsAllowed`).
+        let fenv := (p.root.capReads caps).aeval cat A F (if p.root.closedB then T else .none)
         let fnames := if p.names.length == fenv.length then p.names
           else (List.range fenv.length).map (s!"#{·}")
         let decs := (p.root.kinds tables).map fun | .dec pr sc => some (pr, sc) | _ => none
@@ -1595,6 +1607,7 @@ def Request.analyses (R : Request) (envs : List (List AVal)) (kenv : KnowledgeEn
     ignores
     tableIgnores
     facts
+    factsAllowed := true
     outputKinds
     keys
     windowsTotal := windowsDet
@@ -1618,8 +1631,7 @@ def Request.analyses (R : Request) (envs : List (List AVal)) (kenv : KnowledgeEn
 /-- Where a postcondition column holds on every result the reference allows
 (`check_allowed_sound`): a closed plan's proved column (`Rel.allowed_orderAllowed`,
 then the proof on every order), else a column the analysis without window keys
-or the foreign-key rewrite proves (`Rel.allowed_true`, rulings 377, 381, 382).
-A window's keys are proved on every order only, so far (M3). -/
+or the foreign-key rewrite proves (`Rel.allowed_true`, rulings 377, 381, 382). -/
 def Request.allowedIn (R : Request) (K : KnowledgeEnv) (q : Plan) (env : List AVal) : List Bool :=
   if q.root.closedB then env.map (·.certainlyTrue)
   else ((q.root.capReads R.caps).aeval R.cat K.cols K.facts .none).map (·.certainlyTrue)
@@ -2166,6 +2178,25 @@ theorem check_keys_sound {input : Json} {R : Request} {rep : Report}
   have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
   rw [← Rel.keys_congr hD.arity] at hk'
   exact (Rel.keys_sound_all hD.wf hK.cols hK.facts hK.keys (check_transform_wf hR hc hD hT) k' hk'
+    ho).superset (by simpa [List.all_eq_true] using hsub)
+
+/-- **A key the checker reports proved is a key of every result the reference
+allows** for the transformation, whichever values its open measures take
+(`Rel.keys_sound_allowed`, M3): a key reads an aggregate's groups, never a
+measure. -/
+theorem check_keys_sound_allowed {input : Json} {R : Request} {rep : Report}
+    (hR : parse input = .ok R) (hc : check input = .ok rep)
+    {data : Catalog} (hD : DataMeets R data) {T : Plan} (hT : R.transform = some T)
+    {k : List Nat} (hk : (k, true) ∈ rep.keys) :
+    ∀ {out : Relation}, T.root.Allowed data out → KeyOn k out := by
+  intro out ho
+  rw [(Request.check_ok (check_parse hR hc)).keys] at hk
+  simp only [Request.keysIn, hT, List.mem_map, Prod.mk.injEq] at hk
+  obtain ⟨k0, -, rfl, hany⟩ := hk
+  obtain ⟨k', hk', hsub⟩ := List.any_eq_true.mp hany
+  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
+  rw [← Rel.keys_congr hD.arity] at hk'
+  exact (Rel.keys_sound_allowed hD.wf hK.cols hK.facts hK.keys (check_transform_wf hR hc hD hT) k' hk'
     ho).superset (by simpa [List.all_eq_true] using hsub)
 
 /-- **Every issue that can happen is reported** (`Rel.issuesCapped_sound`):

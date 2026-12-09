@@ -1,3 +1,8 @@
 ### Changed
 
-- A postcondition's `allowed` now covers plans with an open measure. A `QUANTILE_CONT` may give any double between its neighbours, and a black box any order's value, and a postcondition on either is `allowed` wherever the analysis without window keys proves it. Before, `allowed` needed a plan without open measures. A proof that needs a window's keys or a foreign key's rewrite is still proved on every order only.
+- Postconditions, keys and column facts of a plan with an open measure are
+  proved on every result the reference allows: a `QUANTILE_CONT` may give any
+  double between its neighbours, and a black box any order's value. A bound on
+  a median, a key beside an `entropy` and a count's NOT NULL beside a quantile
+  stay proved, and `allowed` is true wherever the analysis without window keys
+  proves the postcondition.

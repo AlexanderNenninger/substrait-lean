@@ -59,6 +59,7 @@ contract's preconditions.
 | A foreign-key match the optimizer relies on holds: every row of the child has a parent row the join condition accepts (a rewrite's side condition; `references` as a precondition has no theorem of its own) | `eval` | `Rel.fkMatch_sound` | `Semantic.lean` |
 | A derived key holds on the output | `eval`, `OrderAllowed` | [`Rel.keys_sound`](theorems/keys_sound.md), `Rel.keys_sound_all` | `Keys.lean` |
 | A derived functional dependency holds on the output, and a key it leads to is a key: a key a join or a `GROUP BY` loses survives as a dependency, so grouping by a key and its attributes keeps the key (#1993, rulings 194 and 196) | `eval`, `OrderAllowed` | `Rel.keysFds_sound_all`, `Rel.fds_sound`, `KeyOn.of_fd`, `closeKeys_sound` | `Keys.lean`, `FunctionalDeps.lean` |
+| … and on every result the reference allows: a key reads an aggregate's group columns, never an open measure's value (M3, ruling 382) | `Allowed` | `Rel.keysFds_sound_allowed`, `Rel.keys_sound_allowed`, `aggAllowed_key` | `KeysAllowed.lean` |
 | A left join or inner join on non-overlapping ranges gives each left row at most one partner, so the left side's keys stay keys (`sv.non_overlapping`, #814) | `eval`, `OrderAllowed` | `Rel.ranges_sound_all`, `partners_le_one_range`, `Rel.keys_sound_all` | `Keys.lean` |
 | `sv.asof_join`'s promises, stated in `ensures`: the match at or before it and within the tolerance; at most one output row per left row, so a key of the left table is a key of the output (`copiedFds_sound` carries the left key's dependency onto the row number through the ranking's projection, #1992). The join is a range join and a ranking window | `eval`, `OrderAllowed` | `contract_sound_all` | `Contracts/Sound.lean` |
 | `sv.asof_join(how="left")` keeps one row per left row: every allowed result has as many rows as the numbered left input, by three facts of one operator each (`ROW_NUMBER` gives 1 once per partition, a LEFT join gives every left row a row that starts with it, `ROW_NUMBER` over the whole input numbers its rows), for a site of the builder's shape (`AsofSite.leftExact`, the checker's `left_exact`) (#1992, ruling 194) | `Allowed` | `AsofSite.left_exactly_one` | `AsofExact.lean` |
@@ -267,6 +268,7 @@ as the guard. Engines-common and the modules below import it as
 | `FiniteSum.lean` | A finite double sum has finite addends, for the summation orders with a shape (`SumOrder.isFinCode`: `ANY`, `PAIRWISE`, `SEQUENTIAL`, `EXACT`); the writer's two-stage `SUM` and `AVG` reads it (ruling 212) |
 | `Rows.lean` | Row caps that rule out `SUM` overflow |
 | `Keys.lean` | Derived keys and functional dependencies, in one walk, and window tie-breaking |
+| `KeysAllowed.lean` | Derived keys and functional dependencies on every result the reference allows: `Rel.keysFds_sound_allowed` |
 | `FunctionalDeps.lean` | Functional dependencies (`FDOn`), their rules through each operator, `fdClosure` and the keys it adds (`closeKeys`), one node's dependencies (`Rel.fdsNode`) |
 | `Partition.lean` | Sharded evaluation and two-phase aggregates |
 | `Guards.lean` | Guard elimination for the SQL writers |
