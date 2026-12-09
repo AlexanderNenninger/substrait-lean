@@ -112,7 +112,7 @@ only if one applies:
 | Route | When |
 |---|---|
 | `native` | the plan was proved under the engine's own profile (`semantics="duckdb"` on DuckDB; under `"polars"` and `"spark"` the verdict on the profile is `Report.meaning`, and runs take the portable route) |
-| `translated` | the plan was proved under the reference, and sverify's translation to the engine writes the reference's choices (proved for DuckDB; shims proved for Polars and Spark). Before 0.6 this route was `reference`, which `route=` still takes, with a `DeprecationWarning` |
+| `translated` | the plan was proved under the reference, and sverify's translation to the engine writes the reference's choices (the expression lowering and its shims proved against each engine's model, the writer tested: [what a proved run covers](trusted-base.md#what-a-proved-engine-run-covers)). Before 0.6 this route was `reference`; that spelling raises `ValueError` |
 | `transfer` | the plan was proved under another profile, and at every option the plan reads, the engine's choices are within that profile's (the checker's transfer check) |
 | `recheck` | the checker proves the plan again under the engine's profile |
 
@@ -124,13 +124,16 @@ the evidence, and the route where it is not `translated`:
 
 | Class (`route.cls`) | What it means for you |
 |---|---|
-| `exact` | every result the engine gives is one the proof covers |
+| `exact` | every result the engine's model gives at the options the plan reads is one the proof covers |
 | `observed` | the result equals one the proof covers up to the report's lenses: doubles within the plan's bound (`floats="plan"`, the default; computed from the bounds `float-bounds/` proves over the reals, [what is trusted](trusted-base.md)), or what `ensures` states with `sv.equivalent(...)`, such as rows as a multiset, one zero, or a tolerance `floats=sv.within(...)` the plan's bound meets |
 | `shim` | either of the above after the translation adds a small fix (a truncating division, a NULL placement); it costs an expression per row or a sort |
 | `refused` | none of the above: the run raises `sverify.errors.RouteError` and nothing runs; for a plan that is not proved, `sverify.errors.UnverifiedRunError`, a `VerificationError` |
 
-`route.evidence` says whether each step rests on a Lean proof (`proved`)
-or on anything else, tests and probes among them (`tested`). `route.theorems`
+`route.evidence` says whether the options the plan reads on that engine rest
+on a Lean proof about the engine's model (`proved`) or on anything else, tests
+and probes among them (`tested`). The writer that prints the lowered plan is
+tested on every route, whatever the evidence
+([what a proved run covers](trusted-base.md#what-a-proved-engine-run-covers)). `route.theorems`
 names the proofs, and `route.engine_facts` and `route.probed_version` the engine facts and
 the engine version they were probed at. `print(report.details())` shows the same before
 any run, one `evidence:` line per engine:

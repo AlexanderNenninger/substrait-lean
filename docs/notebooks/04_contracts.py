@@ -661,7 +661,9 @@ def _(mo):
     Lean's model computes with exact integers, and `analysis/Sverify/Analysis/Safety.lean`
     lists, for every operation of a plan, which of these can happen. Theorem
     `Rel.mayIssues_sound` proves the list complete: if the report lists no
-    error, no input can trigger one. `@sv.transform` refuses a transformation
+    error and assumes none (`Report.assumed`), no input can trigger one.
+    Sverify checks an assumed issue on the data before the run, and stops
+    the run if the check fails. `@sv.transform` refuses a transformation
     that may fail, even with no postconditions.
 
     ### Guards
@@ -791,7 +793,10 @@ def _(VerificationError, ibis, mo, sv):
 def _(mo):
     mo.md(r"""
     `Report.errors` lists the issues a proof has to rule out. `Report.verdict`
-    is `proved` when every postcondition is proved and there are no errors.
+    is `proved` when every postcondition is proved and the report has no
+    `errors`, `needs`, `floats_unmet` or `assumed`. It is `proved_with_checks`
+    when the proof also rests on the issues in `Report.assumed`, which a run
+    checks on the data first.
 
     The timing of evaluation is trusted: when an engine evaluates an
     expression (lazy `CASE`, eager `AND`/`OR`, merged filters, and the

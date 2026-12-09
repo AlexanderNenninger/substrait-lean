@@ -83,7 +83,7 @@ As far as we found, no other project combines a mechanized semantics of plans wi
 | Materialize, Differential Dataflow | Incremental views at scale | Not proved |
 | Great Expectations, Soda, Deequ | Check rules on data while or after it runs | Sverify proves before data runs and checks only what it can't prove |
 | dbt model contracts, Gable | Check schemas and contracts statically | Schema level; sverify reasons about values |
-| Ibis, Narwhals, SQLGlot | One API or SQL across engines | Best effort; sverify proves the translation |
+| Ibis, Narwhals, SQLGlot | One API or SQL across engines | Best effort; sverify proves each engine's expression lowering against a model of its functions, and tests the SQL it writes |
 | [substrait-validator](https://github.com/substrait-io/substrait-validator) | Checks that a plan is well formed | Sverify gives the plan its meaning |
 | SQLancer, SQLancer++ | Find engine bugs with metamorphic oracles | Sverify's oracle compares engines with a proved reference |
 | "Bounded, Indeterminate, or a Bug" (Mandarapu, Kunkunuru, [arXiv 2609.00381](https://arxiv.org/abs/2609.00381)) | Tests SUM, AVG and VARIANCE across 8 engines against exact results and condition-number bounds | The closest neighbour to sverify's float bounds, which are machine-checked |

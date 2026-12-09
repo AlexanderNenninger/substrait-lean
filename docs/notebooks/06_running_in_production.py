@@ -149,8 +149,9 @@ def _(sverify):
 def _(mo):
     mo.md(r"""
     Now every refresh checks `qty ≠ 0` on the data before it runs. The
-    command has an exit code per outcome (3 for a refusal, 4 for a time
-    budget, which `SVERIFY_TIMEOUT` sets), `--format github` annotates the
+    command has an exit code per outcome (3 for a construct outside
+    sverify's model, 4 for a refusal, 5 for a time budget, which
+    `SVERIFY_TIMEOUT` sets), `--format github` annotates the
     pull request's lines, and `--format sarif` feeds code scanning
     ([the command line](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/how-to-command-line.md#the-command-line)).
 

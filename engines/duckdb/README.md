@@ -6,7 +6,9 @@ results.
 
 DuckDB as an engine of [sverify](https://github.com/AlexanderNenninger/substrait-lean),
 its default one: a plan verified in Lean is written as DuckDB SQL through a
-lowering proved for every plan, and runs on the process's DuckDB database.
+lowering whose entries are proved against a model of DuckDB's functions
+(the writer is tested,
+[what a proved run covers](../../docs/trusted-base.md#what-a-proved-engine-run-covers)), and runs on the process's DuckDB database.
 `pip install sverify` installs it with DuckDB (`sverify-duckdb[run]`): for now
 sverify's table store runs on DuckDB, so the base needs it. Sverify finds it
 through its `ProfilePlugin` in the entry-point group `sverify.profiles`.
