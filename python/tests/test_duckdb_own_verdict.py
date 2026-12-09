@@ -139,13 +139,17 @@ def test_an_open_option_leaves_the_native_run_undetermined():
     deterministic."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
+        # DuckDB's profile leaves an integer division by zero open; its
+        # decimal rounding is pinned (ruling 376).
         duck = sv.verify(
-            "SELECT g, d * d AS a FROM t",
-            tables={"t": {"g": "INTEGER NOT NULL", "d": "DECIMAL(10,2) NOT NULL"}},
+            "SELECT g, x / y AS a FROM t",
+            tables={
+                "t": {"g": "INTEGER NOT NULL", "x": "INTEGER NOT NULL", "y": "INTEGER NOT NULL"}
+            },
             semantics="duckdb",
             counterexamples=0,
         )
-    assert duck.deterministic and duck._own_open == ("decimal_rescale",)
+    assert duck.deterministic and duck._own_open == ("on_division_by_zero",)
     assert not routes.choose(duck, "duckdb", route="native").deterministic
     proved = _verify("duckdb", "SELECT g, MAX(x) AS a FROM t GROUP BY g")
     assert not proved._own_open and proved.verdict == sv.Verdict.PROVED
