@@ -674,13 +674,19 @@ def test_a_source_read_by_its_relation_name_is_an_input(make_project) -> None:
 def test_a_seed_loaded_as_a_sources_table_is_not_a_second_input(make_project) -> None:
     """Fivetran's integration tests load each source's table as a seed of the
     same name. A model reading the source, by `source()` or by name, has the
-    source as its input, never also the untyped seed (#3170)."""
+    source as its input, never also the untyped seed (#3170). A snapshot read
+    by name stays refused: dbt may refresh it after the model runs."""
     root = make_project(
         {
             "models/_sources.yml": SOURCES,
             "seeds/payments.csv": "id,cents,kind\n1,100,card\n",
             "models/by_source.sql": "select id from {{ source('raw', 'payments') }}\n",
             "models/by_name.sql": "select id from {{ target.database }}.main.payments\n",
+            "snapshots/snap.sql": (
+                "{% snapshot snap %}{{ config(target_schema='main', unique_key='id', "
+                "strategy='check', check_cols='all') }} select 1 as id {% endsnapshot %}\n"
+            ),
+            "models/reads_snapshot.sql": "select id from {{ target.database }}.main.snap\n",
             "models/_models.yml": """\
             version: 2
             models:
@@ -696,6 +702,7 @@ def test_a_seed_loaded_as_a_sources_table_is_not_a_second_input(make_project) ->
     res = sverify_dbt.check(root, counterexamples=0)
     assert statuses(res["by_source"]) == {"not_null(id)": "proved"}
     assert statuses(res["by_name"]) == {"not_null(id)": "proved"}
+    assert "no ref or source" in (res["reads_snapshot"].refused or "")
 
 
 def test_a_manifest_of_another_schema_version_warns(tmp_path: Path) -> None:

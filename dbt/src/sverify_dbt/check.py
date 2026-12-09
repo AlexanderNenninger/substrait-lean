@@ -80,14 +80,12 @@ class _Checker:
         self.created: dict[str, str | None] = {}
         """Per relation, None once it is a table or view of the scratch
         database, else why not."""
-        self.by_name: dict[tuple[str, ...], Relation] = {}
-        """Sources, seeds and snapshots by the parts of their relation name. A
-        seed loaded as a source's table shares its name; the source wins."""
-        for r in sorted(project.relations.values(), key=lambda r: r.resource_type != "source"):
-            if r.relation_name and r.resource_type in ("source", "seed", "snapshot"):
-                self.by_name.setdefault(
-                    _parts(sg.exp.to_table(r.relation_name, dialect="duckdb")), r
-                )
+        self.by_name = {
+            _parts(sg.exp.to_table(r.relation_name, dialect="duckdb")): r
+            for r in project.relations.values()
+            if r.relation_name and r.resource_type == "source"
+        }
+        """Sources by the parts of their relation name."""
 
     def run(self, select: set[str] | None) -> CheckResult:
         models = self.p.models
@@ -147,12 +145,13 @@ class _Checker:
         return list(out.values())
 
     def _read_by_name(self, sql: str, inputs: list[Relation]) -> list[Relation]:
-        """The sources, seeds and snapshots `sql` reads by their relation name
-        without `source()` or `ref()`, as a package macro writes them (Fivetran's
-        `union_data`, #3170). Their tests hold of the table read, so they are
-        inputs like the others. A model read so stays refused: dbt does not
-        build it first. A name no relation has (a view a macro points at)
-        stays refused too."""
+        """The sources `sql` reads by their relation name without `source()`,
+        as a package macro writes them (Fivetran's `union_data`, #3170). dbt
+        builds no source, so its tests hold of the table read, and it is an
+        input like the others. A model, seed or snapshot read so stays
+        refused: dbt builds those in order, and without `ref()` the model may
+        read one before its refresh while its tests check the new table. A
+        name no relation has (a view a macro points at) stays refused too."""
         try:
             tree = sg.parse_one(sql, read="duckdb")
         except sg.errors.SqlglotError:
