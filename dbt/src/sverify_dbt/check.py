@@ -157,8 +157,10 @@ class _Checker:
                     why = f"DuckDB cannot plan {r.ref}: {_first_line(e)}"
         else:
             types = r.declared_types()
+            if types is None and r.external:
+                types, why = self._file_types(r)
             if types is None:
-                why = (
+                why = why or (
                     f"{r.ref} has no column types: give each of its columns a data_type in "
                     "its YAML, or run `dbt seed` (for a seed) and then `dbt docs generate`, so "
                     "that target/catalog.json has the types of the loaded table"
@@ -171,6 +173,29 @@ class _Checker:
                     why = f"DuckDB does not know the column types of {r.ref}: {_first_line(e)}"
         self.created[r.unique_id] = why
         return why
+
+    def _file_types(self, r: Relation) -> tuple[dict[str, str] | None, str | None]:
+        """The column types of a source dbt-duckdb reads from files, as
+        DuckDB reads them, paths taken from the project's directory as dbt
+        runs it (#3171); or why there are none. A URL is never opened."""
+        path = r.relation_name or ""
+        if "://" in path:
+            return None, (
+                f"{r.ref} is read from {path}, a URL sverify-dbt does not open: give each of "
+                "its columns a data_type in its YAML"
+            )
+        con = duckdb.connect()
+        try:
+            con.execute("SET file_search_path = ?", [str(self.p.root)])
+            rows = con.execute(f"DESCRIBE SELECT * FROM {path}").fetchall()
+        except duckdb.Error as e:
+            return None, (
+                f"{r.ref} is read from {path}, whose columns DuckDB cannot read: "
+                f"{_first_line(e)}; give each of its columns a data_type in its YAML"
+            )
+        finally:
+            con.close()
+        return {row[0]: row[1] for row in rows}, None
 
     def _not_null(self, r: Relation) -> set[str]:
         """The columns of `r` its tests or contract keep from being NULL."""
