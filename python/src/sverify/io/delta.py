@@ -750,7 +750,7 @@ def _row_checks(contract: Contract) -> dict[str, str]:
 
 def _breaks_constraints(location: str, contract: Contract, broken: dict[str, int]) -> Exception:
     """The error for rows that break the constraints the sink would commit."""
-    from sverify.errors import PostconditionError
+    from sverify.report import PostconditionError
 
     checks = _row_checks(contract)
     what = "; ".join(f"{n} row(s) break {checks[k]}" for k, n in broken.items())
@@ -783,7 +783,7 @@ def _refuse_misread(
         shutil.rmtree(scratch, ignore_errors=True)
     wrong = {k: v for k, v in checks.items() if not _same_sql(stored.get(k), v, not_null)}
     if wrong:
-        from sverify.errors import UnsupportedError
+        from sverify._unsupported import UnsupportedError
 
         said = "; ".join(f"{v} as {stored.get(k)}" for k, v in wrong.items())
         raise UnsupportedError(
@@ -1263,6 +1263,8 @@ class DeltaSink(_TableSink[DeltaTable]):
             kept = read if isinstance(read, int) else -1
             # delta-rs checks the constraints only as it adds them, after
             # the rows are in: check them first, as the native path does.
+            # Where DuckDB cannot read one (None), delta-rs's check is the
+            # only one.
             broken = _engine.breaking_rows(rows, _row_checks(contract))
             if broken:
                 raise _breaks_constraints(self.location, contract, broken)
