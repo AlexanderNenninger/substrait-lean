@@ -1,0 +1,7 @@
+Soda Core's examples of checks, at the tag v3.5.6
+(commit 52d80e67a7b8248e60964a64dd3476630ed04592) of
+https://github.com/sodadata/soda-core, Apache-2.0 (LICENSE): docs/overview-main.md
+(SodaCL), docs/data-contracts-language.md and
+soda/contracts/examples/customers.contract.yml (Soda data contracts). Soda Core 4
+is under the Elastic License, so the corpus stays on 3.5.6.
+Read by sverify_dev.user_contracts.
