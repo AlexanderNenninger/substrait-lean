@@ -65,7 +65,7 @@ def verdict(
         _guard_free=out["guard_free"],
         _unchecked=out.get("unchecked"),
         _optimized=out.get("optimized"),
-        _rewrites=out.get("rewrites", []),
+        _rewrite_names=out.get("rewrites", []),
         _fk_joins=_fk_joins(out.get("fk_joins"), request.get("columns") or {}),
         _assumed_check=_assumed_check(out.get("assumed_check"), out["issues"]),
         _run_plan=out.get("run_plan"),

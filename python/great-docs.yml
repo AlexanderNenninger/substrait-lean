@@ -83,6 +83,7 @@ reference:
       - types.Within
       - types.Route
       - types.Meaning
+      - types.Rewrites
       - types.DialectDifference
 
   - title: Transforms, nodes and refresh

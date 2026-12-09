@@ -636,7 +636,7 @@ class Report:
     (`Rel.optimize_sound`); pass it to `sverify.engines.plan.to_sql`, or as JSON
     to `sverify.engines.run`, instead of the transformation. None if Lean
     did not return one."""
-    _rewrites: list[str] = field(default_factory=list, repr=False)
+    _rewrite_names: list[str] = field(default_factory=list, repr=False)
     """The rewrites in `optimized`, such as "DISTINCT on a key"."""
     _fk_joins: list[tuple[str, str, str, str, bool]] = field(default_factory=list, repr=False)
     """The transformation's left joins on a foreign key, as (table, column,
@@ -1154,7 +1154,7 @@ class Report:
         runs happen."""
         ids = {name: i for i, name in _REWRITE_RULES.items()}
         # A checker newer than this table names a rule by its sentence until it is added.
-        rules = tuple(dict.fromkeys(ids.get(n, n) for n in self._rewrites))
+        rules = tuple(dict.fromkeys(ids.get(n, n) for n in self._rewrite_names))
         return Rewrites(rules=rules, gate=self._run_gate, runs=dict(self._run_gates))
 
     @property
