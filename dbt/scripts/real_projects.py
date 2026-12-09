@@ -512,6 +512,11 @@ def _step(name: str, started: list[float]) -> None:
 def run(name: str, out: Path, workdir: Path) -> dict[str, Any]:
     """Prepare, build and check one project; write `<name>.json` (sverify-dbt's
     JSON with a `real_project` record beside it) and `<name>.md` to `out`."""
+    if not Path("/proc").is_dir():
+        # The watchdog reads memory from /proc: without it (macOS) nothing
+        # bounds a long checker run, which belongs on a Linux runner or
+        # homelab, never on a laptop (CLAUDE.md, #1074).
+        raise SystemExit("real_projects.py run needs Linux (/proc) for its memory watchdog")
     p = PROJECTS[name]
     if workdir.exists():
         shutil.rmtree(workdir)
@@ -653,11 +658,6 @@ def check(project: Path, started: list[float]) -> dict[str, Any]:
     """`sverify-dbt check` of the project's models, CHUNK at a time; the
     results merged, with the models of a chunk that failed recorded as
     `killed`."""
-    if not Path("/proc").is_dir():
-        # The watchdog reads memory from /proc: without it (macOS) nothing
-        # bounds a long checker run, which belongs on a Linux runner or
-        # homelab, never on a laptop (CLAUDE.md, #1074).
-        raise SystemExit("real_projects.py run needs Linux (/proc) for its memory watchdog")
     manifest = json.loads((project / "target" / "manifest.json").read_text(encoding="utf-8"))
     names = [
         name

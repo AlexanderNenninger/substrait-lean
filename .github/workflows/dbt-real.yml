@@ -77,6 +77,8 @@ jobs:
     name: check (${{ matrix.project }})
     strategy:
       fail-fast: false
+      # `all` takes at most three of the repository's runner slots at once.
+      max-parallel: 3
       matrix:
         project: ${{ fromJSON(needs.projects.outputs.list) }}
     runs-on: ubuntu-latest
