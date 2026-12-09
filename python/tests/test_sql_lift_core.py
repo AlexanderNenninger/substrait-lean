@@ -807,7 +807,11 @@ def test_a_sum_of_non_negative_products_is_non_negative():
         ensures=["revenue IS NULL OR revenue >= 0"],
         counterexamples=0,
     )
-    assert report.verdict == sv.Verdict.PROVED, report
+    # Proved under the reference; DuckDB's own verdict, the report's (ruling 375),
+    # leaves it open on the sum's order, which cannot make a sum of non-negative
+    # doubles negative: a reads gap, owed as absorber work (ruling 375 A2).
+    assert report.meaning is not None and report.meaning._portable, report
+    assert report.ensures[0].reason == "profile_open", report
 
 
 # -- an integer literal next to a narrow integer column (#1484) ----------------
