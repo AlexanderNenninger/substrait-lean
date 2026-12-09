@@ -193,6 +193,87 @@ _LIFTED = ("portable", "duckdb")
 _OWN_VERDICT = ("duckdb",)
 
 
+#: The behaviours that raise, as `Engine.refRaisesAt` lists them
+#: (`engines/Sverify/Engines/Engine.lean`): one definition, pinned by
+#: `test_duckdb_own_verdict.py` against it and against every behaviour of
+#: `core/Sverify/Core/Options.lean`.
+_RAISES = frozenset({"ERROR", "THROW_EXCEPTION"})
+
+#: The options whose raise a plan lifted from DuckDB's SQL carries as a guard
+#: already (D54), which a bound or a literal operand discharges: `MIN % -1`
+#: (`MIN_MOD_GUARD`, #2058). Every other option keeps its issue there too.
+_LIFT_GUARDED = frozenset({"min_mod_neg_one"})
+
+#: The kind of an issue where an engine's own profile raises and the reference's
+#: does not (ruling 378 R1).
+OWN_RAISE = "own_raise"
+
+
+def _literal_divisors(plan: Mapping[str, Any]) -> bool:
+    """Whether the plan has a remainder, and every remainder's divisor is an
+    integer literal other than -1 (under casts): then no row reaches
+    `MIN % -1`, the lift's own rule (D54) for its guard."""
+    from sverify import _plan_read
+
+    fns = _plan_read.function_names(plan)
+    divisors: list[Any] = []
+
+    def walk(o: Any) -> None:
+        if isinstance(o, dict):
+            f = o.get("scalarFunction")
+            if isinstance(f, dict):
+                name = _plan_read.base_name(fns.get(f.get("functionReference", 0), ""))
+                args = f.get("arguments") or []
+                if name == "modulus":
+                    divisors.append(args[1].get("value") if len(args) == 2 else None)
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+
+    def value(e: Any) -> int | None:
+        while isinstance(e, dict) and "cast" in e:
+            e = e["cast"].get("input")
+        lit = e.get("literal") if isinstance(e, dict) else None
+        ints = [v for k, v in (lit or {}).items() if k in ("i8", "i16", "i32", "i64")]
+        return int(ints[0]) if ints else None
+
+    walk(plan.get("relations"))
+    return bool(divisors) and all((v := value(d)) is not None and v != -1 for d in divisors)
+
+
+def _own_raises(
+    out: Mapping[str, Any], semantics: str, lifted: bool, plan: Mapping[str, Any]
+) -> list[Issue]:
+    """Under `semantics`'s own verdict, an error per option the plan reads
+    where that profile allows a raise the reference's does not, with no basis
+    (ruling 378 R1): the reference's errors do not list it. Fails closed:
+    no theorem says the plan never reaches it. A `lifted` plan (from the
+    engine's SQL) has none at an option of `_LIFT_GUARDED`, and a plan whose
+    divisors are literals other than -1 none at `min_mod_neg_one`."""
+    seen: dict[tuple[str, str], _Issue] = {}
+    for row in (out.get("meaning") or {}).get("options") or []:
+        own, ref = set(row.get(semantics) or ()), set(row.get("reference") or ())
+        if row.get("basis") or not own & _RAISES or ref & _RAISES:
+            continue
+        if lifted and row["option"] in _LIFT_GUARDED:
+            continue
+        if row["option"] == "min_mod_neg_one" and _literal_divisors(plan):
+            continue
+        g, o = row["group"], row["option"]
+        seen.setdefault(
+            (g, o),
+            _Issue(
+                OWN_RAISE,
+                f"{o} ({g})",
+                True,
+                shown=f"{semantics} may raise at {o} ({g}), which the reference does not",
+            ),
+        )
+    return list(seen.values())
+
+
 def _own_verdict(out: dict, semantics: str) -> dict:
     """The checker's answer `out` with the verdict under `semantics`'s own
     profile in place of the reference's (ruling 375 S1, S4): each
@@ -1796,6 +1877,11 @@ def _prove_once(
             guess=lambda e: _guess_bounds(e, schemas, assumable, dialect),
             dialect=dialect,
             finite=lambda e: _finite_bounds(e, schemas, assumable, dialect),
+        )
+        + (
+            _own_raises(out, semantics, dialect == "sql", transform_plan)
+            if semantics in _OWN_VERDICT
+            else []
         ),
         _params=bound,
         _bounds=_int_bounds(raw_facts, dtypes),
