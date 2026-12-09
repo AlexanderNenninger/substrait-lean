@@ -1,0 +1,11 @@
+ODCS contracts of the Data Contract CLI, at the tag v1.2.12
+(commit 095963c531aeed4f1a05f9a20cd56a878e0a582b) of
+https://github.com/datacontract/datacontract-cli, MIT (LICENSE), renamed by origin:
+sodacl.odcs.yaml               tests/fixtures/sodacl/datacontract.odcs.yaml
+bigquery_quality_rules.odcs.yaml  tests/fixtures/bigquery/datacontract_with_quality_rules.odcs.yaml
+great_expectations.odcs.yaml   tests/fixtures/great-expectations/odcs.yaml
+dbt_sync_orders.odcs.yaml      tests/fixtures/dbt_sync/orders.odcs.yaml
+user_interactions.odcs.yaml    examples/user_interactions/user_interactions.odcs.yaml
+postgres.odcs.yaml             tests/fixtures/postgres/odcs.yaml
+xml_orders.odcs.yaml           examples/testing/xml/orders.odcs.yaml
+Read by sverify_dev.user_contracts.
