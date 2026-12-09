@@ -21,6 +21,7 @@ from _repo import ROOT, needs_repo
 from sverify import contracts, routes
 from sverify._checker import _checker_file
 from sverify.errors import PreconditionError, UnsupportedError
+from sverify.report import _REWRITE_RULES
 from sverify.sql import to_sql
 from sverify_duckdb.dialect import DUCKDB
 
@@ -61,6 +62,18 @@ def test_accepted_rewrite_runs_and_shrinks_the_sql(rules):
     for engine in ["duckdb", "polars"]:
         assert sorted_rows(report.run(c, engine)) == sorted_rows(as_written.run(c, engine))
         assert engine not in report._run_gates
+
+
+def test_rewrites_names_the_rules_and_the_gates(rules):
+    rules(DISTINCT)
+    report = sv.verify(T.distinct(), requires=KEY)
+    assert report.rewrites.rules == ("distinct_key",)
+    assert report.rewrites.gate is None and not report.rewrites.runs
+    report.run(con(), "duckdb", check_requires=False)
+    assert report.rewrites.runs == {"duckdb": "unchecked"}
+    rules()
+    plain = sv.verify(T.distinct(), requires=KEY)
+    assert plain.rewrites.gate == "no_rewrite"
 
 
 def test_an_unchecked_run_runs_the_plan_as_written(rules):
@@ -254,6 +267,14 @@ def test_the_route_table_decides_which_plan_runs(rules, kind):
     # A native route runs the plan as written: "No, we want to reproduce the
     # user-written SQL closely" (maintainer, 2026-11-20, ruling 217 S5).
     assert routes.runs_rewrite(kind) == (kind in ("translated", "transfer"))
+
+
+@needs_repo
+def test_the_rule_ids_cover_the_checkers_rules():
+    out = subprocess.run(
+        [str(_checker_file()), "--rules"], capture_output=True, text=True, check=True
+    ).stdout
+    assert set(_REWRITE_RULES.values()) == {r["name"] for r in json.loads(out)}
 
 
 @needs_repo
