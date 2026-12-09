@@ -669,7 +669,14 @@ def test_current_timestamp_points_to_run_started_at(make_project) -> None:
               - name: started
                 columns:
                   - {name: id, data_tests: [not_null]}
+              - name: started_date
+                columns:
+                  - {name: id, data_tests: [not_null]}
             """,
+            "models/started_date.sql": (
+                "select id, '{{ run_started_at.date() }}'::date as d "
+                "from {{ source('raw', 'payments') }}\n"
+            ),
         }
     )
     res = sverify_dbt.check(root, counterexamples=0)
@@ -679,6 +686,8 @@ def test_current_timestamp_points_to_run_started_at(make_project) -> None:
     assert res["started"].refused is None
     assert "CAST('" in (res["started"].sql or "")
     assert statuses(res["started"]) == {"not_null(id)": "proved"}
+    assert statuses(res["started_date"]) == {"not_null(id)": "proved"}
+    assert "run_started_at.date()" in why
 
 
 def test_a_manifest_of_another_schema_version_warns(tmp_path: Path) -> None:

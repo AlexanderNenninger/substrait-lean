@@ -730,7 +730,8 @@ def _refusal(e: BaseException) -> str:
     msg = msg.replace(
         "no proof covers its result; pass the value in as a column or a constant",
         "no proof covers its result; write `'{{ run_started_at }}'::timestamptz` "
-        "(the run's start) or a `{{ var() }}`, which dbt compiles to a constant",
+        "(the run's start, in UTC), `'{{ run_started_at.date() }}'::date` (its date) "
+        "or a `{{ var() }}`, which dbt compiles to a constant",
     )
     m = re.match(r"(.*?) is not supported(?: yet)?;?(.*)", msg)
     if m:
