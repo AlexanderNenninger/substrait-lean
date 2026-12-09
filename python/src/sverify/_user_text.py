@@ -801,20 +801,17 @@ def _balanced(s: str) -> bool:
 
 
 def open_measures(plan: Mapping[str, Any] | None, boxes: Iterable[str] = ()) -> str:
-    """What the plan's open measures may give, in words, for a postcondition
-    its proof does not cover (ruling 377): a quantile (`quantile_cont(x)`)
-    another value between two neighbours, a black box in `boxes` any value
-    its declared laws allow."""
+    """Why a postcondition's proof does not cover the plan's open measures,
+    in words, one clause per measure (ruling 377): a quantile may give
+    another double between the two neighbours, and a black box in `boxes`
+    may receive its rows in another order; the proof covers one of each."""
     opened: list[tuple[str, bool]] = []
     if plan is not None:
         columns(plan, opened, frozenset(boxes))
-    found = list(dict.fromkeys(opened))
-    parts = []
-    for box, gives in (
-        (False, "another value between two neighbours"),
-        (True, "any value its declared laws allow"),
-    ):
-        names = [n for n, b in found if b is box]
-        if names:
-            parts.append(" and ".join(f"`{n}`" for n in names) + f" may give {gives}")
-    return " and ".join(parts) or "an aggregate whose result is open may give another value"
+    clauses = [
+        f"`{n}` (a black box) may receive its rows in another order, and the proof covers one order"
+        if box
+        else f"`{n}` may give another double between the two neighbours, and the proof covers one"
+        for n, box in dict.fromkeys(opened)
+    ]
+    return "; ".join(clauses) or "an aggregate's result is open, and the proof covers one value"

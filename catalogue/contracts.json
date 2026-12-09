@@ -627,19 +627,19 @@
     "engines": {
       "duckdb": {
         "outcome": "refused",
-        "reason": "not verified: ensures med is NULL or med.between(0, 100) is not proved: it holds on every order of the rows, and `quantile_cont(v3)` may give another value between two neighbours, which the proof does not cover yet (see report.unproved); run(..., unverified=True) runs it anyway"
+        "reason": "not verified: ensures med is NULL or med.between(0, 100) is not proved: `quantile_cont(v3)` may give another double between the two neighbours, and the proof covers one (see report.unproved); run(..., unverified=True) runs it anyway"
       },
       "polars": {
         "outcome": "refused",
-        "reason": "not verified: ensures med is NULL or med.between(0, 100) is not proved: it holds on every order of the rows, and `quantile_cont(v3)` may give another value between two neighbours, which the proof does not cover yet (see report.unproved); run(..., unverified=True) runs it anyway"
+        "reason": "not verified: ensures med is NULL or med.between(0, 100) is not proved: `quantile_cont(v3)` may give another double between the two neighbours, and the proof covers one (see report.unproved); run(..., unverified=True) runs it anyway"
       },
       "snowflake": {
         "outcome": "refused",
-        "reason": "not verified: ensures med is NULL or med.between(0, 100) is not proved: it holds on every order of the rows, and `quantile_cont(v3)` may give another value between two neighbours, which the proof does not cover yet (see report.unproved); run(..., unverified=True) runs it anyway"
+        "reason": "not verified: ensures med is NULL or med.between(0, 100) is not proved: `quantile_cont(v3)` may give another double between the two neighbours, and the proof covers one (see report.unproved); run(..., unverified=True) runs it anyway"
       },
       "spark": {
         "outcome": "refused",
-        "reason": "not verified: ensures med is NULL or med.between(0, 100) is not proved: it holds on every order of the rows, and `quantile_cont(v3)` may give another value between two neighbours, which the proof does not cover yet (see report.unproved); run(..., unverified=True) runs it anyway"
+        "reason": "not verified: ensures med is NULL or med.between(0, 100) is not proved: `quantile_cont(v3)` may give another double between the two neighbours, and the proof covers one (see report.unproved); run(..., unverified=True) runs it anyway"
       }
     },
     "pattern": "bound",
