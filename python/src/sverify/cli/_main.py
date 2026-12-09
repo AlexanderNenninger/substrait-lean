@@ -728,7 +728,8 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument(
         "--schema",
         metavar="FILE",
-        help="for a .sql file: the types of its tables, YAML or JSON, {table: {column: type}}",
+        help="for a .sql file: the types of its tables, YAML or JSON, {table: {column: type}}, "
+        "each type as the dialect names it",
     )
     c.add_argument("--dialect", help="for a .sql file: `sverify.sql`'s dialect (its default)")
     c.add_argument(
