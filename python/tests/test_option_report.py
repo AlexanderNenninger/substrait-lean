@@ -161,11 +161,22 @@ def test_options_rows_for_python():
     assert ref[(None, "tie_order")]["tool"] == "open"
     assert ref[(None, "tie_order")]["q"] == {"rows": "multiset", "elements": "multiset"}
     assert ref[(None, "rounding")]["q"] == {}
-    # Every engine row of the slice says how it relates to the reference.
+    # Every engine row of the slice says how it relates to the reference. A row
+    # outside the slice has no observation row: one a fact pins at the
+    # reference's choice is that choice (ruling 376).
+    pinned = {
+        ("duckdb", "str.sub", "substring_range"),
+        ("duckdb", "agg.var", "distribution"),
+        ("duckdb", "win.ntile", "ntile_spread"),
+    }
     for engine in ("duckdb", "polars", "spark"):
         for r in tables["choices"][engine]:
-            if r["choice"]["kind"] != "loose":
+            if (engine, r["group"], r["option"]) in pinned:
+                assert "class" not in r, (engine, r)
+                assert r["choice"] == ref[(None, r["option"])]["choice"], (engine, r)
+            elif r["choice"]["kind"] != "loose":
                 assert {"class", "q", "shim", "facts"} <= set(r), (engine, r)
+    assert pinned <= {("duckdb", r["group"], r["option"]) for r in tables["choices"]["duckdb"]}
     zero = {(r["group"], r["option"]): r for r in tables["choices"]["polars"]}[(None, "zero_sign")]
     # A zero result is a member of the zero class, as the reference's (ruling 301).
     assert (zero["class"], zero["q"]) == ("refines", {})
