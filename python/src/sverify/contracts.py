@@ -190,6 +190,48 @@ _LIFTED = ("portable", "duckdb")
 _OWN_VERDICT = ("duckdb",)
 
 
+#: The behaviours that raise, as `Engine.refRaisesAt` lists them
+#: (`engines/Sverify/Engines/Engine.lean`): one definition, pinned by
+#: `test_duckdb_own_verdict.py` against it and against every behaviour of
+#: `core/Sverify/Core/Options.lean`.
+_RAISES = frozenset({"ERROR", "THROW_EXCEPTION"})
+
+#: The options whose raise a plan lifted from DuckDB's SQL carries as a guard
+#: already (D54), which a bound or a literal operand discharges: `MIN % -1`
+#: (`MIN_MOD_GUARD`, #2058). Every other option keeps its issue there too.
+_LIFT_GUARDED = frozenset({"min_mod_neg_one"})
+
+#: The kind of an issue where an engine's own profile raises and the reference's
+#: does not (ruling 378 R1).
+OWN_RAISE = "own_raise"
+
+
+def _own_raises(out: Mapping[str, Any], semantics: str, lifted: bool) -> list[Issue]:
+    """Under `semantics`'s own verdict, an error per option the plan reads
+    where that profile allows a raise the reference's does not, with no basis
+    (ruling 378 R1): the reference's errors do not list it. Fails closed:
+    no theorem says the plan never reaches it. A `lifted` plan (from the
+    engine's SQL) has none at an option of `_LIFT_GUARDED`."""
+    seen: dict[tuple[str, str], _Issue] = {}
+    for row in (out.get("meaning") or {}).get("options") or []:
+        own, ref = set(row.get(semantics) or ()), set(row.get("reference") or ())
+        if row.get("basis") or not own & _RAISES or ref & _RAISES:
+            continue
+        if lifted and row["option"] in _LIFT_GUARDED:
+            continue
+        g, o = row["group"], row["option"]
+        seen.setdefault(
+            (g, o),
+            _Issue(
+                OWN_RAISE,
+                f"{o} ({g})",
+                True,
+                shown=f"{semantics} may raise at {o} ({g}), which the reference does not",
+            ),
+        )
+    return list(seen.values())
+
+
 def _own_verdict(out: dict, semantics: str) -> dict:
     """The checker's answer `out` with the verdict under `semantics`'s own
     profile in place of the reference's (ruling 375 S1, S4): each
@@ -1749,7 +1791,8 @@ def _prove_once(
             guess=lambda e: _guess_bounds(e, schemas, assumable, dialect),
             dialect=dialect,
             finite=lambda e: _finite_bounds(e, schemas, assumable, dialect),
-        ),
+        )
+        + (_own_raises(out, semantics, dialect == "sql") if semantics in _OWN_VERDICT else []),
         _params=bound,
         _bounds=_int_bounds(out["facts"], dtypes),
         _implied=_implied_sql(out.get("implied", []), schemas),
