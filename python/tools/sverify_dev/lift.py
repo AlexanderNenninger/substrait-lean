@@ -62,15 +62,42 @@ def duckdb_result(query: str, tables: Mapping[str, pa.Table]) -> pa.Table:
     return con.sql(query).to_arrow_table()
 
 
-def _ordered(query: str) -> bool:
+def order_keys(query: str, columns: Sequence[str]) -> list[int] | None:
+    """The result positions of the query's ORDER BY keys, None without an ORDER
+    BY. A key is found by ordinal, by output name (`columns`, DuckDB's, star
+    expanded) or as a select item; the keys after the first one not found are
+    dropped, since rows that tie on the ones before need not follow them."""
     tree = sg.parse_one(query, read="duckdb")
-    return isinstance(tree, sg.exp.Select) and tree.args.get("order") is not None
+    order = tree.args.get("order") if isinstance(tree, sg.exp.Select) else None
+    if order is None:
+        return None
+    items = tree.expressions
+    star = any(isinstance(i, sg.exp.Star) or i.is_star for i in items)
+    keys = []
+    for o in order.expressions:
+        e = o.this
+        if isinstance(e, sg.exp.Literal) and e.is_int:
+            at = [int(e.this) - 1]
+        elif isinstance(e, sg.exp.Column) and not e.table:
+            at = [i for i, c in enumerate(columns) if c.casefold() == e.name.casefold()]
+        else:
+            at = [] if star else [i for i, s in enumerate(items) if s.unalias() == e]
+        if len(at) != 1 or not 0 <= at[0] < len(columns):
+            break
+        keys.append(at[0])
+    return keys
 
 
-def _same(a: pa.Table, b: pa.Table, ordered: bool, fmt: slt.Formatter) -> bool:
+def same_rows(a: pa.Table, b: pa.Table, keys: list[int] | None, fmt: slt.Formatter) -> bool:
+    """`a` and `b` hold the same rows, and under an ORDER BY (`keys`, from
+    `order_keys`) the same key values at each position: rows that tie on the
+    keys may come in either order."""
     x, y = fmt.rows(a), fmt.rows(b)
-    # Ties under ORDER BY may come in either order.
-    return slt._same_bag(x, y, ordered) or (ordered and slt._same_bag(x, y, False))
+    if not slt._same_bag(x, y, False):
+        return False
+    return keys is None or all(
+        slt._same_value(r[k], s[k]) for r, s in zip(x, y, strict=True) for k in keys
+    )
 
 
 def check(query: str, tables: Mapping[str, pa.Table], semantics: str = "duckdb") -> Check:
@@ -95,7 +122,7 @@ def check(query: str, tables: Mapping[str, pa.Table], semantics: str = "duckdb")
     if code != 0:
         return Check("checker", ((err or out).strip().splitlines() or ["?"])[-1])
     fmt = slt.Formatter()
-    ordered = _ordered(query)
+    keys = order_keys(query, expected.column_names)
     schema = lifted.schema.to_pyarrow()
 
     rows = {n: [tuple(r.values()) for r in t.to_pylist()] for n, t in tables.items()}
@@ -104,14 +131,14 @@ def check(query: str, tables: Mapping[str, pa.Table], semantics: str = "duckdb")
         lean = slt._as_table(lean_values(json.dumps(inlined)), schema)
     except subprocess.CalledProcessError as e:
         return Check("eval", f"Lean: {((e.stderr or '') + (e.output or '')).strip()[-200:]}")
-    if not _same(expected, lean, ordered, fmt):
+    if not same_rows(expected, lean, keys, fmt):
         return Check("eval", f"DuckDB {fmt.rows(expected)[:3]} vs Lean {fmt.rows(lean)[:3]}")
 
     try:
         got = duckdb_engine.run(writer_plan(written_plan(plan), "duckdb", stated=True), tables)
     except Exception as e:  # noqa: BLE001 - the renderer or DuckDB refusing
         return Check("round trip", f"{type(e).__name__}: {str(e).splitlines()[0][:200]}")
-    if not _same(expected, got, ordered, fmt):
+    if not same_rows(expected, got, keys, fmt):
         return Check("round trip", f"DuckDB {fmt.rows(expected)[:3]} vs plan {fmt.rows(got)[:3]}")
     return Check("agree")
 
