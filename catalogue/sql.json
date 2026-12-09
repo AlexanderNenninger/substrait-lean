@@ -425,7 +425,8 @@
       ],
       "route": {
         "kinds": [
-          "domain error"
+          "domain error",
+          "own_raise"
         ],
         "outcome": "refused"
       },
@@ -634,7 +635,8 @@
       "route": {
         "kinds": [
           "division by zero",
-          "domain error"
+          "domain error",
+          "own_raise"
         ],
         "outcome": "refused"
       },
@@ -874,7 +876,8 @@
       ],
       "route": {
         "kinds": [
-          "an ensures not proved"
+          "an ensures not proved",
+          "own_raise"
         ],
         "outcome": "refused"
       },
@@ -950,7 +953,8 @@
       ],
       "route": {
         "kinds": [
-          "an ensures not proved"
+          "an ensures not proved",
+          "own_raise"
         ],
         "outcome": "refused"
       },
@@ -1580,7 +1584,8 @@
       ],
       "route": {
         "kinds": [
-          "domain error"
+          "domain error",
+          "own_raise"
         ],
         "outcome": "refused"
       },
