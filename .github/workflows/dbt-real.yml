@@ -1,0 +1,65 @@
+name: dbt real project
+
+# One real public dbt project checked with sverify-dbt on DuckDB (#177), as
+# guidance on what sverify-dbt cannot read yet. Called by the
+# `dbt-real-<project>` workflows, each started by hand (workflow_dispatch):
+# not part of CI, and nothing fails on what the check finds.
+#
+# `dbt/scripts/real_projects.py` fetches the project at its pinned commit,
+# rewrites its SQL to DuckDB's where it is another warehouse's, gives its
+# sources data (its seeds, TPC-H, or synthetic tables), runs `dbt build`, and
+# `sverify-dbt check --json --fail-on never`. The JSON and a markdown summary
+# (counts, and the refusals grouped by feature) are the run's artifact, and
+# the summary is the job's.
+
+on:
+  workflow_call:
+    inputs:
+      project:
+        description: The project's name in dbt/scripts/real_projects.py
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  checker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build-checker
+
+  check:
+    needs: checker
+    name: check (${{ inputs.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: dbt
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/checker
+      - uses: ./.github/actions/setup-uv
+      # sverify and sverify-dbt from this checkout, dbt-duckdb from the dev group.
+      - run: uv sync --locked
+      - env:
+          PROJECT: ${{ inputs.project }}
+          DO_NOT_TRACK: "1"
+        run: |
+          uv run --no-sync python scripts/real_projects.py run "$PROJECT" \
+            --out "$RUNNER_TEMP/real-out" --workdir "$RUNNER_TEMP/real-work/$PROJECT"
+          cat "$RUNNER_TEMP/real-out/$PROJECT.md" >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dbt-real-${{ inputs.project }}
+          path: ${{ runner.temp }}/real-out
+          retention-days: 30
+          if-no-files-found: warn
