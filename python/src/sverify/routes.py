@@ -856,17 +856,23 @@ def floats_on(report: Report) -> dict[str, list[str]]:
     table for, the problems that observation meets on the engine's doubles
     and the plan's bound (`epsilon`) does not: empty where the engine meets
     it (the checker's `"floats_added"`). Empty under any profile but the
-    reference's (a native route is exact), and for a plan without doubles."""
+    reference's (a native route is exact), and for a plan without doubles.
+
+    Fails closed (#3099): an engine the request named that the checker's
+    answer has no verdict for (a pass that failed leaves the section empty)
+    has that as its problem, and with no engine judged at all the
+    observation is unmet."""
     if report.lenses.floats == "plan" or report.semantics != "portable":
         return {}
     if not any(getattr(t, "is_floating", bool)() for t in report.output.values()):
         return {}
     out: dict[str, list[str]] = {}
     for e in translations():
-        if (v := verdict(report, e)) is None or v.get("profile") is False:
-            continue
-        out[e] = [_problem(e, p, report) for p in v.get("floats_added", ())]
-    return out
+        if (v := verdict(report, e)) is None:
+            out[e] = [f"the checker gave no verdict on {e}"]
+        elif v.get("profile") is not False:
+            out[e] = [_problem(e, p, report) for p in v.get("floats_added", ())]
+    return out or {"any engine": ["no engine has a table of choices for the plan's doubles"]}
 
 
 def evidence_on(report: Report) -> dict[str, Realized]:

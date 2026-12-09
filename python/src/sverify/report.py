@@ -125,6 +125,7 @@ UnprovedReason = Literal[
     "lenses",
     "needs",
     "not_a_key",
+    "open_measure",
     "ties",
     "always_false",
     "may_be_false",
@@ -614,8 +615,8 @@ class Report:
     reads a picked double and can tell the members apart (`atan2`), when the
     reference leaves a value open (the median of doubles), or where the
     checker has not proved an aggregate a function of its values. The
-    engine then picks, and a rerun may pick another. The postconditions are
-    proved for every choice. A rerun that must reproduce the result
+    engine then picks, and a rerun may pick another. The proved postconditions
+    hold for every choice. A rerun that must reproduce the result
     (`run(reproducible=sv.equivalent())`, a refresh, a sink's
     `reproducible=`) refuses such a plan and names each place; one whose
     observation reads the members of a class (exact doubles and zeros) also
@@ -897,6 +898,9 @@ class Report:
     covers."""
     # What an inferred precondition does (`verify(on_inferred=...)`): an error
     # unless the caller says otherwise (D23).
+    _no_facts: str | None = field(default=None, repr=False, compare=False)
+    """Why `facts` is empty, where the plan has an open measure: the analysis
+    covers one order of the rows (ruling 383). None where it keeps them."""
     _stated_facts: dict[str, ColumnFacts] | None = field(default=None, repr=False, compare=False)
     """`facts` under the stated preconditions alone, before sverify inferred
     any (#701); None where it inferred none."""
@@ -2463,6 +2467,8 @@ class Report:
             if self.rows is not None:
                 lines.append(f"  rows: at most {self.rows:,}")
             lines += [f"  {name}: {value}" for name, value in self.facts.items()]
+        if self._no_facts:
+            lines.append(self._no_facts[0].upper() + self._no_facts[1:])
         return "\n".join(lines)
 
     def _fk_notes(self) -> list[str]:
@@ -2601,6 +2607,8 @@ class Report:
             if self.rows is not None:
                 lines.append(f"  rows: at most {self.rows:,}")
             lines += [f"  {name}: {value}" for name, value in self.facts.items()]
+        if self._no_facts:
+            lines.append(self._no_facts[0].upper() + self._no_facts[1:])
         return "\n".join(lines)
 
     def _repr_markdown_(self) -> str:
@@ -2639,6 +2647,8 @@ class Report:
         ]
         rows += [f"| hint | {h.replace('|', '\\|')} |" for h in self._all_hints()]
         facts = [f"| `{n}` | {v} |" for n, v in self.facts.items()]
+        if self._no_facts:
+            facts.append(f"| | {self._no_facts} |")
         if self.rows is not None:
             facts.insert(0, f"| (rows) | at most {self.rows:,} |")
         note = [f"**{self._summary}**", ""]
@@ -2687,7 +2697,7 @@ _ORDERED = {
 TIES_HINT = (
     "rows may tie in the ORDER BY of a window, of a LIMIT or of {}, or the reference "
     "leaves a value open, so the engine decides and a rerun may give other rows. The "
-    "postconditions are proved for every choice"
+    "proved postconditions hold for every choice"
 )
 
 
