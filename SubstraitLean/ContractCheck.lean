@@ -20,6 +20,7 @@ import Sverify.Analysis.AllowedAnalysis
 import Sverify.Analysis.AnalysisCongr
 import Sverify.Analysis.FixedMembers
 import Sverify.Analysis.LeftFk
+import Sverify.Analysis.Contracts.AllowedSound
 
 /-!
 # Checking a contract
@@ -282,9 +283,9 @@ structure Report where
   expression, so `ignores` has no entry for it. The open ones apply where the condition is
   unproved, as for `ignores`. -/
   tableIgnores : List (List String × List String) := []
-  /-- For each postcondition: proved on every result the reference allows,
-  every order and grouping of a double `SUM` or `AVG` among them
-  (`contract_sound_allowed`, `postAllowed`), beside `proved`'s every order. -/
+  /-- For each postcondition column: proved on every result the reference
+  allows, whichever values its open measures take (`Request.allowedIn`,
+  `check_allowed_sound`), beside `proved`'s every order. -/
   allowed : List Bool := []
   facts : List (String × String × Json)
   /-- The output columns' types as the writer types them (`Write.relKinds`, the
@@ -913,21 +914,6 @@ def tableIgnores (cat : Catalog) (tables : Tables) (r : Rel) (coarsens : List St
       !(c == "floats" && floatsOk)
   (opened, ignored)
 
-/-- Where `contract_sound_allowed` carries a postcondition column of a plan
-`T.select(…)` from every order to every allowed result: `T` is closed
-(`Rel.closedB`, `contract_sound_allowed_closed`: no `QUANTILE_CONT`; a double
-`SUM`, `AVG` or statistical aggregate is order-free since D25 and D30), and the
-column is robust under the empty context without a tolerance (`Expr.robustB`),
-so it reads no open measure. A comparison of an open sum needs the shift of
-its tolerance (#929). -/
-def postAllowed (cat : Catalog) (r : Rel) (n : Nat) : List Bool :=
-  match r with
-  | .emit (.project t es) m =>
-    if t.closedB && m.length == n then
-      m.map fun j => (postExpr (t.arity cat) es j).robustB Obs.plan {} (fun _ => none)
-    else List.replicate n false
-  | _ => List.replicate n false
-
 /-- The issues' expressions under an `AND` or `OR` of the plan. -/
 def issuesUnderAndOr (transform : Option Plan) (issues : List (Issue × Expr)) : List Expr :=
   match transform with
@@ -1506,7 +1492,6 @@ def Request.analyses (R : Request) (envs : List (List AVal)) (kenv : KnowledgeEn
   let mut suggestions : List Infer.Bounds := []
   let mut tiesOnly : List Bool := []
   let mut depends : List (Option (List String)) := []
-  let mut allowed : List Bool := []
   -- The request's observation (#1071): the components it coarsens, whether
   -- doubles compare under the plan's bound, which postconditions are
   -- `approx`, and whether the transformation is SQL (whose open columns the
@@ -1522,7 +1507,6 @@ def Request.analyses (R : Request) (envs : List (List AVal)) (kenv : KnowledgeEn
   let mut qi := 0
   for (q, env) in ensures.zip envs do
     depends := depends ++ postDepends cat tables q.root env.length
-    allowed := allowed ++ postAllowed cat q.root env.length
     -- A proved column holds for every choice the plan leaves open (every
     -- order, `contract_sound_all`), so only an unproved one names them.
     ignoresPre := ignoresPre ++ ((postIgnores cat tables q.root env.length coarsens
@@ -1610,7 +1594,6 @@ def Request.analyses (R : Request) (envs : List (List AVal)) (kenv : KnowledgeEn
     depends
     ignores
     tableIgnores
-    allowed
     facts
     outputKinds
     keys
@@ -1631,6 +1614,15 @@ def Request.analyses (R : Request) (envs : List (List AVal)) (kenv : KnowledgeEn
     constant
     underAndOr := issuesUnderAndOr transform issues
     unchecked }
+
+/-- Where a postcondition column holds on every result the reference allows
+(`check_allowed_sound`): a closed plan's proved column (`Rel.allowed_orderAllowed`,
+then the proof on every order), else a column the analysis without window keys
+or the foreign-key rewrite proves (`Rel.allowed_true`, rulings 377, 381, 382).
+A window's keys are proved on every order only, so far (M3). -/
+def Request.allowedIn (R : Request) (K : KnowledgeEnv) (q : Plan) (env : List AVal) : List Bool :=
+  if q.root.closedB then env.map (·.certainlyTrue)
+  else ((q.root.capReads R.caps).aeval R.cat K.cols K.facts .none).map (·.certainlyTrue)
 
 /-- The report of a parsed request. Each postcondition is analysed once
 (`ensureEnv`); its verdicts are read from that analysis (`ensureResults`,
@@ -1671,7 +1663,8 @@ def Request.check (R : Request) : Except String Report :=
         | some p => (p.root.capReads R.caps).fkJoins R.cat K.cols K.facts (K.windows R.cat)
             R.foreignKeysOf
         | none => []
-      let rep := { rep with ensures, tiePlaces, deterministic, keys, issues, guardFree }
+      let allowed := (R.ensures.zip envs).flatMap fun (q, env) => R.allowedIn K q env
+      let rep := { rep with ensures, tiePlaces, deterministic, keys, issues, guardFree, allowed }
       .ok { rep with optimized, rewrites, fkJoins }
 
 /-- Check a `--contract` request. -/
@@ -1689,6 +1682,13 @@ theorem Request.postEnvs_eq (R : Request) (K : KnowledgeEnv) :
     R.postEnvs K = R.ensures.map (R.ensureEnvIn K) := by
   unfold Request.postEnvs Request.ensures
   split <;> simp [List.map_map, Function.comp_def, Request.ensureEnvIn_plan]
+
+theorem Request.zip_allowed (R : Request) : ∀ qs : List Plan,
+    (qs.zip (qs.map R.ensureEnv)).flatMap (fun (q, env) => R.allowedIn R.kenv q env) =
+      qs.flatMap fun q => R.allowedIn R.kenv q (R.ensureEnv q)
+  | [] => rfl
+  | q :: qs => by
+    simp only [List.map_cons, List.zip_cons_cons, List.flatMap_cons, R.zip_allowed qs]
 
 theorem Request.zip_results (R : Request) : ∀ qs : List Plan,
     ((qs.zip (qs.map R.ensureEnv)).map fun (q, env) => Request.ensureResults.resultsOf q env) =
@@ -1714,6 +1714,7 @@ structure Request.CheckOk (R : Request) (rep : Report) : Prop where
   issues : rep.issues = R.issuesIn R.kenv
   guardFree : rep.guardFree = R.guardFreeIn R.kenv
   optimized : (rep.optimized, rep.rewrites) = R.optimizedJson R.kenv
+  allowed : rep.allowed = R.ensures.flatMap fun q => R.allowedIn R.kenv q (R.ensureEnv q)
 
 theorem Request.check_ok {R : Request} {rep : Report} (hc : R.check = .ok rep) :
     R.CheckOk rep := by
@@ -1733,7 +1734,7 @@ theorem Request.check_ok {R : Request} {rep : Report} (hc : R.check = .ok rep) :
         rw [Request.postEnvs_eq]
         exact ⟨by simpa using hwf, by simpa using htw, R.zip_results R.ensures,
           (R.deterministicIn_eq _).symm, rfl, rfl, (R.classDeterminedIn_eq _).symm, rfl, rfl, rfl, rfl,
-          rfl, rfl⟩
+          rfl, rfl, R.zip_allowed R.ensures⟩
 
 theorem check_parse {input : Json} {R : Request} {rep : Report}
     (hR : parse input = .ok R) (hc : check input = .ok rep) : R.check = .ok rep := by
@@ -1895,6 +1896,47 @@ theorem check_proved_sound {input : Json} {R : Request} {rep : Report}
       Rel.fkLeft_congr hD.arity]
   exact Knowledge.contract_sound_all_fk hD.wf hK hD.fks hQ (henv ▸ hall)
     (Rel.orderAllowed_capReads hD.caps ho)
+
+/-- The report's `allowed` is `Request.allowedIn`'s, one list per postcondition
+plan, flattened as its `ensures`. -/
+theorem check_allowed {input : Json} {R : Request} {rep : Report}
+    (hR : parse input = .ok R) (hc : check input = .ok rep) :
+    rep.allowed = R.ensures.flatMap fun q => R.allowedIn R.kenv q (R.ensureEnv q) :=
+  (Request.check_ok (check_parse hR hc)).allowed
+
+/-- **A postcondition marked allowed holds on every result the reference
+allows** for its plan, whichever values the plan's open measures take
+(rulings 377, 381, 382), where `check_proved_sound` speaks of every order: for a
+closed plan through `Rel.allowed_orderAllowed`, else through `Rel.allowed_true`. -/
+theorem check_allowed_sound {input : Json} {R : Request} {rep : Report}
+    (hR : parse input = .ok R) (hc : check input = .ok rep)
+    {data : Catalog} (hD : DataMeets R data)
+    {T : Plan} (hT : R.transform = some T) {k : Nat} {p : Post} (hp : R.posts[k]? = some p)
+    (hal : (R.allowedIn R.kenv (p.plan T) (R.ensureEnv (p.plan T))).all id = true) :
+    ∀ {out : Relation}, (Rel.emit (.project T.root p.exprs) p.mapping).Allowed data out →
+      ∀ row ∈ out, ∀ v ∈ row, v = .bool true := by
+  intro out ho
+  let q := p.plan T
+  have hq : R.ensures[k]? = some q := by
+    simp [Request.ensures, hT, hp, q]
+  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
+  have hQ : (q.root.capReads R.caps).WF data :=
+    Rel.wf_congr hD.arity (Rel.checkWF_iff.mp (check_wf hR hc q (List.mem_of_getElem? hq)))
+  unfold Request.allowedIn at hal
+  split at hal
+  · rename_i hcl
+    have hall : (R.ensureEnv q).all AVal.certainlyTrue = true := by simpa [List.all_map] using hal
+    have henv : R.ensureEnv q = (((q.root.capReads R.caps).fkLeft data R.kenv.cols R.kenv.facts
+        (R.kenv.windows data) R.foreignKeysOf).analyse data R.kenv).cols := by
+      simp only [Request.ensureEnv, Request.ensureEnvIn, Rel.analyse, KnowledgeEnv.windows,
+        Rel.keyedWindows_congr hD.arity, (Rel.aeval_congr hD.arity _ _ _ false _).1,
+        Rel.fkLeft_congr hD.arity]
+    exact Knowledge.contract_sound_all_fk hD.wf hK hD.fks hQ (henv ▸ hall)
+      (Rel.orderAllowed_capReads hD.caps (Rel.allowed_orderAllowed hcl ho))
+  · have hall : ((q.root.capReads R.caps).aeval R.cat R.kenv.cols R.kenv.facts .none).all
+        AVal.certainlyTrue = true := by simpa [List.all_map] using hal
+    rw [← (Rel.aeval_congr hD.arity _ _ _ false _).1] at hall
+    exact Rel.allowed_true hD.wf hK.cols hK.facts hQ hall (Rel.allowed_capReads hD.caps ho)
 
 /-- `p` keeps each of its conditions: over a transformation of arity `n`, the
 column of every expression in `p.exprs` is among those `p.mapping` keeps.

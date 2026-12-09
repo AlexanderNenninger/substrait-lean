@@ -52,6 +52,7 @@ contract's preconditions.
 | The analysis is sound: what it knows of a relation holds of its rows | `eval`, `OrderAllowed` | `Rel.analyse_sound`, `Rel.analyse_sound_all` | `Knowledge.lean` |
 | The abstract evaluation bounds every column of every row | `eval`, `OrderAllowed` | `Rel.aeval_sound`, `Rel.aeval_sound_all` | `Contracts/Sound.lean` |
 | … and every result an engine's approximate table allows, with `approx := true` (#2539 C1) | `AllowedI` | `Rel.aeval_sound_approx`, `Rel.facts_sound_allI`, `Rel.maxRows_sound_allI` | `Contracts/Approx.lean` |
+| … and every result the reference allows, whichever values its open measures take (`QUANTILE_CONT` between its neighbours, a black box over any order), without window keys; a postcondition the checker marks `allowed` holds on every allowed result (rulings 377, 381, 382) | `Allowed` | `Rel.aeval_sound_allowed`, `Measure.abs_sound_allowed`, `Rel.allowed_true`, `contract_sound_allowed_unkeyed`, `check_allowed_sound` | `Contracts/AllowedSound.lean`, `ContractCheck.lean` |
 | The relational facts derived through a plan hold of its rows | `eval`, `OrderAllowed` | `Rel.facts_sound`, `Rel.facts_sound_all` | `Contracts/Facts.lean` |
 | A plan's row bound holds | `eval`, `OrderAllowed` | `Rel.maxRows_sound`, `Rel.maxRows_sound_all` | `Contracts/Plan.lean` |
 | A join whose condition determines a key of its right side has at most its left side's rows, and the abstract interpreter bounds an aggregate's input so (#2643, ruling 344) | `OrderAllowed` | `Rel.maxRowsK_sound_all`, `partners_le_one` | `Contracts/Plan.lean`, `Contracts/JoinCols.lean` |
@@ -258,6 +259,7 @@ as the guard. Engines-common and the modules below import it as
 | `Contracts/Plan.lean` | Abstract plan evaluation: `Rel.maxRows`, `Rel.maxRowsK`, `Rel.aeval` and its one pass, `Rel.lane` |
 | `Contracts/Sound.lean` | `Rel.aeval_sound`, `contract_sound` |
 | `Contracts/Approx.lean` | The analysis over an engine's approximate choices (`approx := true`): `ProfileTable.Approx`, `Rel.aeval_sound_approx` over `AllowedI` |
+| `Contracts/AllowedSound.lean` | The analysis over every result the reference allows, without window keys: `Rel.aeval_sound_allowed`, `Rel.allowed_true`, `contract_sound_allowed_unkeyed` |
 | `ApproxIssues.lean` | The issues on an engine's approximate results: `Rel.HasIssueAllI` (an approximate `SUM`'s `±∞`, `Measure.MakesInfI`), `Rel.mayIssuesA_sound`; `Rel.mayIssuesA_false` |
 | `ApproxGuards.lean` | Guard elimination over an engine's approximate results, through a lowering exact where no unassumed issue (`Expr.MapExact`): `Rel.looseSubI` (no `DISTINCT`), `Rel.AllowedI.mapExprs`, its instance `Rel.AllowedI.evalI`, `Rel.SmallAllI.mapExprs`, `Rel.AllowedI.guardFree` |
 | `Safety.lean` | Runtime errors and overflow; `Rel.mayIssues_sound`, and `Rel.mayIssues_sound_all` on every order |
