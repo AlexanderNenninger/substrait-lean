@@ -8,6 +8,7 @@ read the verdict of the profile the route realizes.
 
 from __future__ import annotations
 
+import re
 import warnings
 from dataclasses import replace
 
@@ -15,6 +16,7 @@ import pyarrow as pa
 import pytest
 
 import sverify as sv
+from _repo import ROOT, needs_repo
 from sverify import routes
 from sverify.errors import PostconditionError
 
@@ -139,14 +141,87 @@ def test_an_open_option_leaves_the_native_run_undetermined():
     deterministic."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
+        # DuckDB's profile leaves an integer division by zero open; its
+        # decimal rounding is pinned (ruling 376).
         duck = sv.verify(
-            "SELECT g, d * d AS a FROM t",
-            tables={"t": {"g": "INTEGER NOT NULL", "d": "DECIMAL(10,2) NOT NULL"}},
+            "SELECT g, x / y AS a FROM t",
+            tables={
+                "t": {"g": "INTEGER NOT NULL", "x": "INTEGER NOT NULL", "y": "INTEGER NOT NULL"}
+            },
             semantics="duckdb",
             counterexamples=0,
         )
-    assert duck.deterministic and duck._own_open == ("decimal_rescale",)
+    assert duck.deterministic and duck._own_open == ("on_division_by_zero",)
     assert not routes.choose(duck, "duckdb", route="native").deterministic
     proved = _verify("duckdb", "SELECT g, MAX(x) AS a FROM t GROUP BY g")
     assert not proved._own_open and proved.verdict == sv.Verdict.PROVED
     assert routes.choose(proved, "duckdb", route="native").deterministic
+
+
+def test_a_raise_duckdbs_profile_adds_is_an_error():
+    """Where DuckDB's profile allows a raise the reference's does not, with no
+    basis, the report lists it as an error (ruling 378 R1): `MIN % -1` raises
+    on DuckDB and is 0 under the reference. A plan lifted from DuckDB's SQL
+    carries the raise as a guard already (D54), which a literal divisor
+    discharges; a literal divisor other than -1 is a basis on any plan."""
+    import ibis
+
+    t = ibis.table({"a": "int64", "b": "int64"}, name="t")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        duck = sv.verify(t.select(m=t.a % t.b), semantics="duckdb", counterexamples=0)
+        lifted = sv.verify(
+            "SELECT a % 3 AS m FROM t", tables={"t": t}, semantics="duckdb", counterexamples=0
+        )
+    assert duck.verdict == sv.Verdict.UNPROVED
+    assert any(
+        e.kind == "own_raise" and "may raise at min_mod_neg_one (int.mod)" in str(e)
+        for e in duck.errors
+    )
+    assert not any(e.kind == "own_raise" for e in lifted.errors)
+    # A literal divisor other than -1 never meets `MIN % -1`, the lift's own
+    # rule: an Ibis plan's `% 2` or `% -3` has no error there, `% -1` and a
+    # column divisor beside a literal one keep it.
+    for expr, raises in [
+        (t.select(m=t.a % 2), False),
+        (t.select(m=t.a % -3), False),
+        (t.select(m=t.a % -1), True),
+        (t.select(m=t.a % 2, n=t.a % t.b), True),
+    ]:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            r = sv.verify(expr, semantics="duckdb", counterexamples=0)
+        assert any("min_mod_neg_one" in str(e) for e in r.errors if e.kind == "own_raise") is raises
+    # The lift guards no other option: a sample deviation keeps its issue.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        std = sv.verify(
+            "SELECT g, stddev_samp(x) AS s FROM t GROUP BY g",
+            tables=TABLES,
+            semantics="duckdb",
+            counterexamples=0,
+        )
+    assert any("stat_degenerate" in str(e) for e in std.errors if e.kind == "own_raise")
+    # The sums' open options raise less on DuckDB (NaN, infinity): no error.
+    assert not _verify("duckdb", ensures=[]).errors
+
+
+@needs_repo
+def test_one_definition_of_a_raise():
+    """`_RAISES` is `Engine.refRaisesAt`'s list, and every other behaviour the
+    core names returns a value: a new raising behaviour fails here until it
+    is classified."""
+    from sverify.contracts import _RAISES
+
+    engine = (ROOT / "engines/Sverify/Engines/Engine.lean").read_text()
+    listed = re.search(r"def refRaisesAt[^\n]*\n.*?\[([^\]]*)\]\.contains", engine, re.S)
+    assert listed and set(re.findall(r'"([A-Z_]+)"', listed.group(1))) == _RAISES
+    options = (ROOT / "core/Sverify/Core/Options.lean").read_text()
+    named = {
+        b
+        for lst in re.findall(r"core := \[([^\]]*)\]", options)
+        for b in re.findall(r'"([A-Z_0-9]+)"', lst)
+    }
+    returns_a_value = named - _RAISES
+    assert not {b for b in returns_a_value if re.search(r"ERROR|THROW|RAISE|FAIL|ABORT", b)}
+    assert named >= _RAISES

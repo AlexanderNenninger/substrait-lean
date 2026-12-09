@@ -25,6 +25,13 @@ CODES: dict[str, str] = {
         "of the output. Declare a key of the inputs (`sv.unique(...)` in `requires`) that "
         "the transform keeps, or deduplicate."
     ),
+    "open_measure": (
+        "The plan has an aggregate whose result the reference leaves open: `quantile_cont` "
+        "or `median`, which may give another double between the two neighbouring inputs, or a "
+        "black box, which may receive its rows in another order. A postcondition or key is "
+        "proved for one of those results, not yet for every one, so it is not proved. Check "
+        'it on the data with `on_unproved="check"`.'
+    ),
     "ties": (
         "Rows may tie in an ORDER BY (a window, `first`, a LIMIT), so the result is not "
         "determined by the inputs. Order by columns that are unique there; the report's "
@@ -78,6 +85,13 @@ CODES: dict[str, str] = {
     "domain_error": (
         "A math function may get an argument outside its domain (the logarithm of 0, the "
         "square root of a negative number): bound it in `requires`, or guard the call."
+    ),
+    "own_raise": (
+        'Under an engine\'s own semantics (`semantics="duckdb"`), the plan reads a case where '
+        "that engine may raise and the portable semantics does not, such as a shift past "
+        "the width or a degenerate variance. State a precondition in `requires` that rules "
+        "the case out, or verify under the portable semantics, where sverify's translation "
+        "gives the portable result on that engine."
     ),
     "overflow_to_infinity": (
         "An operation on finite doubles, or their SUM or AVG, may give ±infinity. Bound "

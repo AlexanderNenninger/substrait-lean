@@ -811,18 +811,25 @@ class Upstream:
 
     @property
     def schema(self) -> ibis.Schema:
-        """The `schema` facet as an Ibis schema: DuckDB's and Spark's type
-        names, and Ibis's own; a type none of them reads is `unknown`."""
+        """The `schema` facet as an Ibis schema. A warehouse's dataset, by its
+        namespace's scheme (`bigquery`, `snowflake://…`, `postgres://…`), has
+        its type names read as the warehouse's Ibis backend reads them, so
+        BigQuery's `INTEGER` is int64 (#3127); any other dataset's are read as
+        Spark's, DuckDB's or Ibis's. A type none of them reads is `unknown`."""
         import ibis
 
-        return ibis.schema({f["name"]: _ibis_type(f.get("type")) for f in self.fields})
+        scheme = self.namespace.partition("://")[0].lower()
+        mapper = _WAREHOUSES.get(scheme)
+        return ibis.schema({f["name"]: _ibis_type(f.get("type"), mapper) for f in self.fields})
 
     @property
     def verified(self) -> bool:
         """Whether sverify proved the `sverify_contract` facet's contract
-        again: the facet carries its plan exported to Substrait, the
-        checker proves the plan's postconditions (`sv.Report.from_substrait`), and
-        the export is the plan the facet names."""
+        again: the facet carries its plan exported to Substrait, and the
+        checker proves the plan's postconditions (`sv.Report.from_substrait`).
+        The facet's `plan` digest names the plan as the sink's contract record
+        has it, which the export does not reproduce, so `requires` proves each
+        claim of the export itself."""
         self._verify()
         return self._report is not None and self._report._proved
 
@@ -837,8 +844,10 @@ class Upstream:
     def requires(self) -> list[Condition]:
         """The postconditions of the `sverify_contract` facet that sverify
         proves again, as conditions for a downstream transform's
-        `requires`: SQL conditions, `sv.unique` and `sv.max_rows`. Empty
-        when the facet is absent or not verified."""
+        `requires`: SQL conditions, `sv.unique` and `sv.max_rows`. The
+        checker proves each of the exported plan as the facet writes it, a
+        SQL condition over `schema`; one it does not prove is an assertion
+        (#3127). Empty when the facet is absent or not verified."""
         self._verify()
         return list(self._requires or [])
 
@@ -856,6 +865,7 @@ class Upstream:
             return
         from sverify.conditions import max_rows, unique
         from sverify.report import Report
+        from sverify.substrait_export import assumable
 
         try:
             report = Report.from_substrait(export)
@@ -868,17 +878,26 @@ class Upstream:
             self._why = f"the checker does not prove the exported plan: {report._summary}"
             self._claims(c)
             return
-        proved = {e.label for e in report.ensures if e.proved}
-        unverified = []
-        for e in c.get("ensures", []):
-            if e.get("status") != "proved" or e.get("label") not in proved:
-                unverified.append(e)
-            elif "unique" in e:
-                self._requires.append(unique(*e["unique"]))
-            elif "max_rows" in e:
-                self._requires.append(max_rows(int(e["max_rows"])))
-            elif "sql" in e:
-                self._requires.append(e["sql"])
+        # A claim becomes a precondition only where the checker proves it of
+        # the exported plan, as the export states it or, for SQL, as the facet
+        # writes it over the dataset's schema: never by its label (#3127).
+        claimed = [e for e in c.get("ensures", []) if e.get("status") == "proved"]
+        sql = [e["sql"] for e in claimed if isinstance(e.get("sql"), str)]
+        try:
+            proved = assumable(export, report, self.schema, sql)
+        except Exception:  # noqa: BLE001 - claims the checker cannot read are evidence only
+            proved = []
+        unverified = [e for e in c.get("ensures", []) if e not in claimed]
+        for e in claimed:
+            cond: Any = (
+                unique(*e["unique"])
+                if isinstance(e.get("unique"), list)
+                else max_rows(int(e["max_rows"]))
+                if isinstance(e.get("max_rows"), int)
+                else e.get("sql")
+            )
+            if cond is not None and cond in proved:
+                self._requires.append(cond)
             else:
                 unverified.append(e)
         self._claims({**c, "ensures": unverified, "not_null": []})
@@ -908,13 +927,41 @@ class Upstream:
 _SPARK_TYPES = {"timestamp": "timestamp('UTC')", "timestamp_ntz": "timestamp"}
 
 
-def _ibis_type(t: Any) -> Any:
-    """A `schema` facet's type name as an Ibis type: Spark's names first, then
+#: The Ibis type mapper of each warehouse, by the scheme of its datasets'
+#: namespaces in OpenLineage's naming conventions.
+_WAREHOUSES = {
+    "bigquery": "BigQueryType",
+    "snowflake": "SnowflakeType",
+    "postgres": "PostgresType",
+    "mysql": "MySQLType",
+    "trino": "TrinoType",
+    "sqlserver": "MSSQLType",
+    "oracle": "OracleType",
+    "clickhouse": "ClickHouseType",
+}
+
+
+def _ibis_type(t: Any, mapper: str | None = None) -> Any:
+    """A `schema` facet's type name as an Ibis type: as the Ibis type mapper
+    `mapper` (`_WAREHOUSES`) reads it, or else Spark's names first, then
     DuckDB's, then Ibis's, also inside Spark's `array<…>`, `map<…>` and
     `struct<…>` (#2448); a name none of them reads is `unknown`."""
     import ibis.expr.datatypes as dt
 
-    return _parse_type(t.strip()) if isinstance(t, str) else dt.unknown
+    if not isinstance(t, str):
+        return dt.unknown
+    return _warehouse_type(t.strip(), mapper) if mapper else _parse_type(t.strip())
+
+
+@functools.lru_cache(maxsize=1024)
+def _warehouse_type(t: str, mapper: str) -> Any:
+    import ibis.backends.sql.datatypes as types
+    import ibis.expr.datatypes as dt
+
+    try:
+        return getattr(types, mapper).from_string(t)
+    except Exception:  # noqa: BLE001 - SQLGlot and Ibis raise several kinds
+        return dt.unknown
 
 
 _NESTED = re.compile(r"(array|map|struct)\s*<(.*)>", re.IGNORECASE | re.DOTALL)

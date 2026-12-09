@@ -163,6 +163,88 @@ def stats_facts(
     return out
 
 
+def not_null_columns(condition: str) -> set[str]:
+    """The columns `condition` reads as NOT NULL when it must hold on every
+    row: those where a NULL makes one of its top-level conjuncts NULL, and
+    those it states `IS NOT NULL`. Delta's writers refuse a row whose CHECK
+    is NULL (#3121, T4). Empty where it cannot be read."""
+    try:
+        tree = sg.parse_one(condition, read="postgres")
+    except sg.errors.ParseError:
+        return set()
+
+    def strict(n: sg.exp.Expr) -> set[str]:
+        # The columns whose NULL makes `n` NULL.
+        if isinstance(n, sg.exp.Column):
+            return {n.name}
+        if isinstance(n, sg.exp.Paren | sg.exp.Neg | sg.exp.Cast | sg.exp.Not):
+            return strict(n.this)
+        if isinstance(n, sg.exp.In | sg.exp.Between):
+            return strict(n.this)
+        if isinstance(
+            n,
+            sg.exp.EQ
+            | sg.exp.NEQ
+            | sg.exp.GT
+            | sg.exp.GTE
+            | sg.exp.LT
+            | sg.exp.LTE
+            | sg.exp.Add
+            | sg.exp.Sub
+            | sg.exp.Mul
+            | sg.exp.Div
+            | sg.exp.Like,
+        ):
+            return strict(n.this) | strict(n.expression)
+        return set()
+
+    out: set[str] = set()
+    for part in tree.flatten() if isinstance(tree, sg.exp.And) else [tree]:
+        part = part.unnest()
+        # `x IS NOT NULL`, as SQLGlot reads it (a negated `Is`, or `NOT x IS NULL`).
+        wrapped = isinstance(part, sg.exp.Not)
+        test = part.this if wrapped else part
+        if (
+            isinstance(test, sg.exp.Is)
+            and isinstance(test.expression, sg.exp.Null)
+            and isinstance(test.this, sg.exp.Column)
+        ):
+            if wrapped != bool(test.args.get("negate")):
+                out.add(test.this.name)
+        else:
+            out |= strict(part)
+    return out
+
+
+def contradiction(
+    table_facts: Sequence[Fact],
+    files: Sequence[Mapping[str, ColumnStats]],
+    schema: pa.Schema,
+    source: str,
+) -> str | None:
+    """Why the table's metadata contradicts itself, if it does: a column the
+    schema or a constraint makes NOT NULL whose files count a NULL. A count
+    above zero says a NULL exists, whatever the other files say (ruling 380)."""
+    nulls: dict[str, int] = {}
+    for file in files:
+        for col, stats in file.items():
+            if stats.nulls:
+                nulls[col] = nulls.get(col, 0) + stats.nulls
+    if not nulls:
+        return None
+    said = {f.name: "schema" for f in schema if not f.nullable}
+    for fact in table_facts:
+        for col in not_null_columns(fact.condition):
+            said.setdefault(col, fact.source)
+    for col, why in said.items():
+        if nulls.get(col):
+            return (
+                f"metadata contradicts itself: {col} NOT NULL ({why}) with {nulls[col]} "
+                f"NULL(s) counted ({source})"
+            )
+    return None
+
+
 def rows_fact(files: Sequence[Mapping[str, ColumnStats]], source: str) -> list[Fact]:
     """A cap on the rows of a table made of `files`: the sum of their record
     counts, when every file has one. A file's count covers its deleted
@@ -973,7 +1055,9 @@ class _TableSource(Pipeable, ABC):
     ) -> list[Fact]:
         """The facts about every row read: the table's own (`table_facts`),
         those of the statistics of `files`, their row count, and `where`."""
-        filtered = [] if self.where is None else [Fact(self.where, FILTER)]
+        filtered = [] if self.where is None else [Fact(self.where, FILTER, trusted=False)]
+        if (why := contradiction(table_facts, files, schema, source)) is not None:
+            return [Fact("TRUE", source, contradiction=why)]
         return (
             table_facts
             + stats_facts(files, schema, source, hi_slack=self._hi_slack)
