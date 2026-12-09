@@ -3132,9 +3132,12 @@ class ContractedTransform:
         tag: str,
         inputs: Collection[str] = (),
         infer: bool = False,
+        unread: Mapping[str, ibis.Schema] | None = None,
     ) -> Report:
         """Prove `ensures` of `body`, inferring bounds on the tables in
-        `inputs` with `infer` (`infer_bounds`)."""
+        `inputs` with `infer` (`infer_bounds`). `unread` holds the schemas
+        of inputs `body` does not read that a condition names, such as the
+        target of `references()` (#3132)."""
         params = [
             p for p in body.op().find(ops.ScalarParameter) if isinstance(p, ops.ScalarParameter)
         ]
@@ -3168,13 +3171,14 @@ class ContractedTransform:
             ),
             tuple(condition_key(c) for c in ensures),
             budget,
+            tuple(sorted((n, str(s)) for n, s in (unread or {}).items())),
         )
         if key not in self._cache:
             self._cache[key] = infer_bounds(
                 body,
                 requires=assumptions,
                 ensures=ensures,
-                tables=None,
+                tables=dict(unread) if unread else None,
                 counterexamples=budget,
                 params=[],
                 infer=infer,
@@ -3411,6 +3415,14 @@ class ContractedTransform:
         abstraction = _abstract(result, placeholders, taken)
         assumptions = {**abstraction.assumptions}
         _merge(assumptions, base)
+        # A `references()` target the transform takes but does not read.
+        read = leaf_tables(abstraction.body)
+        targets = {c.table for cs in assumptions.values() for c in cs if isinstance(c, _References)}
+        unread = {
+            t: value.schema()
+            for t, (_, value) in bound_inputs.items()
+            if t in targets and t not in read
+        }
         report = self.report = self._verify(
             abstraction.body,
             assumptions,
@@ -3418,6 +3430,7 @@ class ContractedTransform:
             "ensures",
             {*base, *plain},
             self.on_inferred != "off",
+            unread,
         )
         # Inferred bounds on the inputs are preconditions like the rest:
         # checked on the data (or proved from metadata) and passed on,
