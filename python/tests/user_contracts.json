@@ -9,8 +9,8 @@
     "outcomes": {
       "cannot express": 39,
       "odcs conditions": 26,
-      "odcs not listed": 4,
-      "odcs unread": 12,
+      "odcs not listed": 1,
+      "odcs unread": 15,
       "partial": 1,
       "proved": 38,
       "proved (sql refused)": 1,
@@ -45,6 +45,7 @@
       "row-count lower bound": 8,
       "count of failing rows above 0": 7,
       "another tool's rule language": 4,
+      "condition on a nested field": 3,
       "freshness against the clock": 3,
       "metric of another dataset": 3,
       "distribution test": 2,
@@ -1425,19 +1426,29 @@
             "NOT \"version\" IS NULL",
             "\"version\" >= 1"
           ],
-          "unread": [],
+          "unread": [
+            {
+              "column": "line_item.items.sku",
+              "reason": "a rule on a nested field",
+              "feature": "condition on a nested field",
+              "note": "required on a field of an array's items (#3135)"
+            },
+            {
+              "column": "line_item.items.price",
+              "reason": "a rule on a nested field",
+              "feature": "condition on a nested field",
+              "note": "required on a field of an array's items (#3135)"
+            },
+            {
+              "column": "line_item.items.price.currency",
+              "reason": "a rule on a nested field",
+              "feature": "condition on a nested field",
+              "note": "required on a field of an array's items (#3135)"
+            }
+          ],
           "kept": "refused: ConditionError: 6 condition(s) cannot be read: \"version\" >= 1: condition '\"version\" >= 1': column 'version' of 't': type !unknown(DataType(this=DType.USERDEFINED, kind=positiveInteger)) is not supported; cast the column to a supported type in the source query; only a column the query never reads is "
         }
-      },
-      "not listed": {
-        "rules": [
-          "line_item.items.sku: required",
-          "line_item.items.price: required",
-          "line_item.items.price.currency: required"
-        ],
-        "bug": "odcs.read drops the rules of nested properties without listing them in unread"
-      },
-      "strict read": "accepted"
+      }
     }
   },
   "mixed requires (#3087)": {
