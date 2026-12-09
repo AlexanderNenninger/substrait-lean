@@ -27,9 +27,10 @@ CODES: dict[str, str] = {
     ),
     "open_measure": (
         "A postcondition or key is proved on every order of the rows, but the plan has an "
-        "aggregate whose result the reference leaves open, such as `quantile_cont` or "
-        "`median`, which may give any value between two neighbouring inputs. The proof does "
-        "not cover those values yet, so it is not proved. Check it on the data with "
+        "aggregate whose result the reference leaves open: `quantile_cont` or `median`, which "
+        "may give any value between two neighbouring inputs, or a black box, which may give "
+        "any value its declared laws allow. The proof does not cover those values yet, so it "
+        "is not proved. Check it on the data with "
         '`on_unproved="check"`.'
     ),
     "ties": (

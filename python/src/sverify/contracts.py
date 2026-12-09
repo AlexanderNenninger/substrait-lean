@@ -1716,7 +1716,9 @@ def _prove_once(
         # (fails closed): a proof covers the orders of the
         # rows only, unless the condition is `allowed`; a key never is. The
         # verdict promises every result the reference allows (ruling 377).
-        opened = _user_text.open_measures(transform_plan)
+        opened = _user_text.open_measures(
+            transform_plan, (b["name"] for b in out.get("black_boxes") or ())
+        )
         for p in checked:
             if p.proved and not p.allowed:
                 p.proved, p._open_measure = False, opened

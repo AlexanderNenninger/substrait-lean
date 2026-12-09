@@ -17,7 +17,7 @@ import difflib
 import json
 import math
 import re
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from datetime import date, datetime, timedelta
 from typing import Any, Literal
 
@@ -182,11 +182,16 @@ def _settled(v: Any) -> str | None:
 _OPEN_MEASURES = ("quantile", "median", "percentile", "bit_")
 
 
-def columns(plan: Mapping[str, Any], opened: list[str] | None = None) -> Seen:
+def columns(
+    plan: Mapping[str, Any],
+    opened: list[tuple[str, bool]] | None = None,
+    boxes: frozenset[str] = frozenset(),
+) -> Seen:
     """Each relation that computes expressions, as its input's column names
     (None where unknown), the input columns its expressions read, and, for
     an aggregate, the measures over each column (`sum(x)`). `opened`, where
-    given, gets each open measure (`_OPEN_MEASURES`) as `quantile_cont(x)`."""
+    given, gets each open measure as `(quantile_cont(x), False)`: one of
+    `_OPEN_MEASURES`, or a black box in `boxes`, marked True."""
     fns = _plan_read.function_names(plan)
     out: Seen = []
 
@@ -269,14 +274,14 @@ def columns(plan: Mapping[str, Any], opened: list[str] | None = None) -> Seen:
                     name = _plan_read.base_name(fns.get(fn.get("functionReference", 0), "?"))
                     measures.setdefault(f, []).append(name)
                 base = _plan_read.base_name(fns.get(fn.get("functionReference", 0), "?"))
-                if opened is not None and base.startswith(_OPEN_MEASURES):
+                if opened is not None and (base.startswith(_OPEN_MEASURES) or base in boxes):
                     f = _field(args[0].get("value")) if args else None
                     col = (
                         _name(inp[f])
                         if inp is not None and f is not None and f < len(inp)
                         else None
                     )
-                    opened.append(f"{base}({col})" if col else base)
+                    opened.append((f"{base}({col})" if col else base, base in boxes))
             record(inp, {k: v for k, v in rel.items() if k != "input"}, measures)
             keys = [at(inp, g) for g in rel.get("groupingExpressions") or []]
             if not rel.get("groupingExpressions"):
@@ -795,13 +800,21 @@ def _balanced(s: str) -> bool:
     return depth == 0
 
 
-def open_measures(plan: Mapping[str, Any] | None) -> str:
-    """The plan's open measures in words (`quantile_cont(x)`), for a
-    postcondition its proof does not cover (ruling 377)."""
-    opened: list[str] = []
+def open_measures(plan: Mapping[str, Any] | None, boxes: Iterable[str] = ()) -> str:
+    """What the plan's open measures may give, in words, for a postcondition
+    its proof does not cover (ruling 377): a quantile (`quantile_cont(x)`)
+    another value between two neighbours, a black box in `boxes` any value
+    its declared laws allow."""
+    opened: list[tuple[str, bool]] = []
     if plan is not None:
-        columns(plan, opened)
-    names = list(dict.fromkeys(opened))
-    if not names:
-        return "an aggregate whose result is open"
-    return " and ".join(f"`{n}`" for n in names)
+        columns(plan, opened, frozenset(boxes))
+    found = list(dict.fromkeys(opened))
+    parts = []
+    for box, gives in (
+        (False, "another value between two neighbours"),
+        (True, "any value its declared laws allow"),
+    ):
+        names = [n for n, b in found if b is box]
+        if names:
+            parts.append(" and ".join(f"`{n}`" for n in names) + f" may give {gives}")
+    return " and ".join(parts) or "an aggregate whose result is open may give another value"
