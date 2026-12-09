@@ -1017,5 +1017,7 @@ def test_order_by_a_name_binds_as_duckdb_binds_it(query):
     schemas = {"t": ibis.Schema.from_pyarrow(data["t"].schema)}
     plan = json.dumps(lift_duckdb(query, schemas, "duckdb").plan)
     got = duckdb_engine.run(writer_plan(written_plan(plan), "duckdb", stated=True), data)
-    want = duckdb.connect().from_arrow(data["t"]).query("t", query).fetchall()
+    con = duckdb.connect()
+    con.register("t", data["t"])
+    want = con.execute(query).fetchall()
     assert [tuple(r.values()) for r in got.to_pylist()] == want
