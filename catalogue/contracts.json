@@ -626,36 +626,27 @@
   "median-range": {
     "engines": {
       "duckdb": {
-        "causes": [
-          "row tested: agg.quant's nan_order (#1985)",
-          "row tested: agg.quant's quantile_interp (#1985)"
-        ],
-        "class": "shim",
-        "outcome": "tested"
+        "outcome": "refused",
+        "reason": "not verified: ensures med is NULL or med.between(0, 100) is not proved: `quantile_cont(v3)` may give another double between the two neighbours, and the proof covers one (see report.unproved); run(..., unverified=True) runs it anyway"
       },
       "polars": {
-        "causes": [
-          "row tested: agg.quant's nan_order (#2544)",
-          "row tested: agg.quant's quantile_interp (#2824)"
-        ],
-        "class": "shim",
-        "outcome": "tested"
+        "outcome": "refused",
+        "reason": "not verified: ensures med is NULL or med.between(0, 100) is not proved: `quantile_cont(v3)` may give another double between the two neighbours, and the proof covers one (see report.unproved); run(..., unverified=True) runs it anyway"
       },
       "snowflake": {
         "outcome": "refused",
-        "reason": "median() or quantile() (SQL median, quantile_cont) runs on duckdb, polars and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
+        "reason": "not verified: ensures med is NULL or med.between(0, 100) is not proved: `quantile_cont(v3)` may give another double between the two neighbours, and the proof covers one (see report.unproved); run(..., unverified=True) runs it anyway"
       },
       "spark": {
-        "causes": [
-          "row tested: agg.quant's nan_order (#2544)",
-          "row tested: agg.quant's quantile_interp (#2824)"
-        ],
-        "class": "shim",
-        "outcome": "tested"
+        "outcome": "refused",
+        "reason": "not verified: ensures med is NULL or med.between(0, 100) is not proved: `quantile_cont(v3)` may give another double between the two neighbours, and the proof covers one (see report.unproved); run(..., unverified=True) runs it anyway"
       }
     },
     "pattern": "bound",
-    "proved": true
+    "proved": false,
+    "unproved": [
+      "(_.med.isnull() | _.med.between(0, 100))"
+    ]
   },
   "min-le-avg": {
     "engines": {

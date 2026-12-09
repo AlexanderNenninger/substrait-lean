@@ -516,6 +516,7 @@ def to_json(report: Report) -> Json:
         "needs": [needed_json(n) for n in report.needs],
         "facts": {c: facts_json(f) for c, f in report.facts.items()},
         "not_null": proved_not_null(report),
+        "no_facts": report._no_facts,
         "output": {k: str(v) for k, v in report.output.items()},
         "routes": {e: route_json(r) for e, r in report.routes.items()},
         "ties": {
@@ -586,6 +587,7 @@ def from_json(data: str | Mapping[str, Any]) -> Report:
         requires={t: list(labs) for t, labs in (d.get("requires") or {}).items()},
         ensures=[checked(c) for c in d.get("ensures", [])],
         facts=_facts(d.get("facts") or {}, output, d.get("not_null") or ()),
+        _no_facts=d.get("no_facts"),
         deterministic=d.get("deterministic", True),
         # A report written before D48 has one level, the exact one.
         _exact=d.get("deterministic_exact", d.get("deterministic", True)),

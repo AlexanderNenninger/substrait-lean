@@ -25,6 +25,13 @@ CODES: dict[str, str] = {
         "of the output. Declare a key of the inputs (`sv.unique(...)` in `requires`) that "
         "the transform keeps, or deduplicate."
     ),
+    "open_measure": (
+        "The plan has an aggregate whose result the reference leaves open: `quantile_cont` "
+        "or `median`, which may give another double between the two neighbouring inputs, or a "
+        "black box, which may receive its rows in another order. A postcondition or key is "
+        "proved for one of those results, not yet for every one, so it is not proved. Check "
+        'it on the data with `on_unproved="check"`.'
+    ),
     "ties": (
         "Rows may tie in an ORDER BY (a window, `first`, a LIMIT), so the result is not "
         "determined by the inputs. Order by columns that are unique there; the report's "
