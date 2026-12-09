@@ -97,6 +97,37 @@ def rows_count(rows: Resident) -> int:
         return int(_db().execute(f"SELECT count(*) FROM {rows.ref}").fetchall()[0][0])
 
 
+def breaking(sql: str, conditions: dict[str, str]) -> dict[str, int] | None:
+    """How many rows of `sql` break each of `conditions` (SQL expressions
+    over its columns, by name), in one scan: a row breaks one where it is
+    not TRUE, as Delta's CHECK constraints read it. Only the conditions with
+    such rows are in the result; None if DuckDB cannot evaluate one of them."""
+    if not conditions:
+        return {}
+    names = list(conditions)
+    counts = ", ".join(f"count(*) FILTER (WHERE ({conditions[n]}) IS NOT TRUE)" for n in names)
+    with _LOCK:
+        try:
+            row = _db().execute(f"SELECT {counts} FROM ({sql})").fetchall()[0]
+        except duckdb.Error:  # a condition DuckDB cannot read
+            return None
+    return {n: int(c) for n, c in zip(names, row, strict=True) if c}
+
+
+def breaking_rows(rows: pa.Table, conditions: dict[str, str]) -> dict[str, int] | None:
+    """`breaking` over the rows of an Arrow table."""
+    if not conditions:
+        return {}
+    name = f"sverify_rows_{uuid.uuid4().hex}"
+    with _LOCK:
+        _db().register(name, rows)
+    try:
+        return breaking(f"SELECT * FROM {_q(name)}", conditions)
+    finally:
+        with _LOCK:
+            _db().unregister(name)
+
+
 def copy(sql: str, path: str, schema: pa.Schema, field_ids: dict[str, int] | None = None) -> int:
     """Write the rows of `sql` (with the columns of `schema`) to the Parquet
     file `path`, in `schema`'s types. Returns the number of rows."""
