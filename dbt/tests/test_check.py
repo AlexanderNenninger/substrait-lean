@@ -647,6 +647,40 @@ def test_a_refusal_after_planning_is_isolated_to_its_test() -> None:
     assert out == "report" and bad.status == "not_checked" and good.status == "pending"
 
 
+def test_current_timestamp_points_to_run_started_at(make_project) -> None:
+    """CURRENT_TIMESTAMP stays refused (ruling 385); the refusal points to
+    dbt's `run_started_at`, which compiles to a literal the lift reads."""
+    root = make_project(
+        {
+            "models/_sources.yml": SOURCES,
+            "models/now.sql": (
+                "select id, current_timestamp as t from {{ source('raw', 'payments') }}\n"
+            ),
+            "models/started.sql": (
+                "select id, '{{ run_started_at }}'::timestamptz as t "
+                "from {{ source('raw', 'payments') }}\n"
+            ),
+            "models/_models.yml": """\
+            version: 2
+            models:
+              - name: now
+                columns:
+                  - {name: id, data_tests: [not_null]}
+              - name: started
+                columns:
+                  - {name: id, data_tests: [not_null]}
+            """,
+        }
+    )
+    res = sverify_dbt.check(root, counterexamples=0)
+    why = res["now"].refused or ""
+    assert "gives another value on every run" in why and "run_started_at" in why
+    assert "pass the value in" not in why
+    assert res["started"].refused is None
+    assert "CAST('" in (res["started"].sql or "")
+    assert statuses(res["started"]) == {"not_null(id)": "proved"}
+
+
 def test_a_manifest_of_another_schema_version_warns(tmp_path: Path) -> None:
     """sverify-dbt reads manifest v12; an older one reads, with a warning (#891, 1.8)."""
     import json

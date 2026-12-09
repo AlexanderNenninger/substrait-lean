@@ -725,6 +725,13 @@ def _refusal(e: BaseException) -> str:
     """sverify's refusal of a model, in the user's terms: all of its message,
     so the exit sverify names at its end stays."""
     msg = " ".join(str(e).split()) or type(e).__name__
+    # The lift's hint for CURRENT_TIMESTAMP and its kin, in dbt's terms:
+    # dbt renders the run's start, or a var, as a constant the lift reads.
+    msg = msg.replace(
+        "no proof covers its result; pass the value in as a column or a constant",
+        "no proof covers its result; write `'{{ run_started_at }}'::timestamptz` "
+        "(the run's start) or a `{{ var() }}`, which dbt compiles to a constant",
+    )
     m = re.match(r"(.*?) is not supported(?: yet)?;?(.*)", msg)
     if m:
         what = m[1].strip()
