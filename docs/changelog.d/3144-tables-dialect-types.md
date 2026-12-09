@@ -1,3 +1,10 @@
-### Fixed
+### Changed
 
-- `verify(sql, tables=...)` reads a type name as DuckDB names it: `INT8` is BIGINT and `FLOAT` is the 4-byte REAL, with a `NOT NULL` suffix or Ibis's `!` prefix. A name DuckDB does not name is Ibis's (`float64`, `!string`). Before, Ibis's reading came first, so `INT8` was 8-bit and `FLOAT` 64-bit, and a proof could miss a DuckDB overflow. sverify-dbt passes DuckDB's `DESCRIBE` types, so its `FLOAT` columns are now REAL. An Ibis expression's `tables` keep Ibis's names (#3144).
+- `verify(sql, tables=...)` reads type names as DuckDB names them, because the query is DuckDB's SQL. This is a breaking change for SQL schemas:
+  - `int8` (or `INT8`) is now BIGINT, not an 8-bit integer; write `TINYINT` for 8 bits;
+  - `float` (or `FLOAT`) is now the 4-byte REAL, not float64; write `DOUBLE` or `float64` for 64 bits;
+  - `int` is now INTEGER (32 bits).
+
+  A `NOT NULL` suffix or Ibis's `!` prefix still works, and a name DuckDB does not know is still read as Ibis's (`float64`, `!string`). Before, Ibis's reading came first, so a proof could miss an overflow DuckDB raises.
+- The `tables` of an Ibis expression keep Ibis's names, unchanged.
+- sverify-dbt passes DuckDB's `DESCRIBE` types, so its `FLOAT` columns are now REAL, as DuckDB stores them (#3144).
