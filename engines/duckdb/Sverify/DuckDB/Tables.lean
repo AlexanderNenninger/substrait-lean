@@ -294,7 +294,6 @@ def Profile.duckdb.reruns : RerunTable := [
   rerunOneZeroOn (some "rel.keys") "zero_sign" ["duckdb-minmax-zero-sign"],
   rerunExactOn (some "time.arith") "date_range" ["duckdb-date-range"],
   rerunExactOn (some "time.arith") "time_interval_months" ["duckdb-time-plus-interval"],
-  rerunExactOn (some "dec.arith") "decimal_rescale" ["duckdb-decimal-arith"],
   rerunExactOn (some "agg.var") "distribution" ["duckdb-var-distribution"],
   rerunExactOn (some "agg.var") "stat_degenerate" ["duckdb-var-pop-one-value"],
   rerunExactOn (some "agg.stat") "stat_degenerate" ["duckdb-corr"],
