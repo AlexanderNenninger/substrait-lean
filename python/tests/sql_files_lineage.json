@@ -4,14 +4,14 @@
     "openlineage": "https://github.com/OpenLineage/OpenLineage/tree/1.55.0 (Apache-2.0)"
   },
   "summary": {
-    "lineage assertions": 95,
+    "lineage assertions": 97,
     "lineage datasets": 51,
     "lineage items": 26,
-    "lineage requires": 20,
-    "lineage requires unsupported": 2,
+    "lineage requires": 18,
+    "lineage requires unsupported": 0,
     "lineage types read": 110,
-    "lineage types unread": 1,
-    "lineage types wrong": 7,
+    "lineage types unread": 0,
+    "lineage types wrong": 5,
     "lineage wrong": 3,
     "sql proved": 10,
     "sql proved_with_checks": 3,
@@ -976,21 +976,13 @@
         "bigquery/bigquery-types": {
           "types": {
             "c0": "INT64 -> int64",
-            "c1": "INTEGER -> int32",
-            "c2": "FLOAT -> float32",
-            "c3": "FLOAT64 -> unknown",
-            "c4": "NUMERIC -> decimal(18, 3)",
+            "c1": "INTEGER -> int64",
+            "c2": "FLOAT -> float64",
+            "c3": "FLOAT64 -> float64",
+            "c4": "NUMERIC -> decimal(38, 9)",
             "c5": "TIMESTAMP -> timestamp('UTC')",
-            "c6": "DATETIME -> timestamp(6)"
+            "c6": "DATETIME -> timestamp"
           },
-          "wrong": {
-            "c1": "INTEGER means int64 on bigquery, read as int32",
-            "c2": "FLOAT means float64 on bigquery, read as float32",
-            "c4": "NUMERIC means decimal(38, 9) on bigquery, read as decimal(18, 3)"
-          },
-          "unread": [
-            "c3"
-          ],
           "producer": "corpus/bigquery-types"
         }
       }
@@ -1002,16 +994,18 @@
       "datasets": {
         "snowflake://acme.eu-west-1.aws/snowflake-types": {
           "types": {
-            "c0": "NUMBER -> decimal(18, 3)",
-            "c1": "NUMBER(38,0) -> decimal(38, 0)",
-            "c2": "FLOAT -> float32",
+            "c0": "NUMBER -> int64",
+            "c1": "NUMBER(38,0) -> int64",
+            "c2": "FLOAT -> float64",
             "c3": "VARCHAR -> string",
-            "c4": "TIMESTAMP_NTZ -> timestamp",
-            "c5": "TIMESTAMP_LTZ -> timestamp('UTC')"
+            "c4": "TIMESTAMP_NTZ -> timestamp(9)",
+            "c5": "TIMESTAMP_LTZ -> timestamp('UTC', 9)"
           },
           "wrong": {
-            "c0": "NUMBER means decimal(38, 0) on snowflake, read as decimal(18, 3)",
-            "c2": "FLOAT means float64 on snowflake, read as float32"
+            "c0": "NUMBER means decimal(38, 0) on snowflake, read as int64",
+            "c1": "NUMBER(38,0) means decimal(38, 0) on snowflake, read as int64",
+            "c4": "TIMESTAMP_NTZ means timestamp on snowflake, read as timestamp(9)",
+            "c5": "TIMESTAMP_LTZ means timestamp('UTC') on snowflake, read as timestamp('UTC', 9)"
           },
           "producer": "corpus/snowflake-types"
         }
@@ -1026,15 +1020,14 @@
           "types": {
             "c0": "int8 -> int64",
             "c1": "integer -> int32",
-            "c2": "numeric -> decimal(18, 3)",
-            "c3": "timestamp -> timestamp('UTC')",
+            "c2": "numeric -> decimal",
+            "c3": "timestamp -> timestamp(6)",
             "c4": "timestamptz -> timestamp('UTC', 6)",
             "c5": "real -> float32",
             "c6": "text -> string"
           },
           "wrong": {
-            "c2": "numeric means decimal of any precision on postgres, read as decimal(18, 3)",
-            "c3": "timestamp means timestamp on postgres, read as timestamp('UTC')"
+            "c2": "numeric means decimal of any precision on postgres, read as decimal"
           },
           "producer": "corpus/postgres-types"
         }
@@ -1120,14 +1113,14 @@
           "producer": "upstream/paid",
           "verified": true,
           "requires": [
-            "amount > 500",
             "amount < 1000",
             "unique(id)",
             "\"id\" IS NOT NULL"
           ],
-          "unsupported": [
-            "amount > 500"
+          "assertions": [
+            "sverify_contract: (_.amount > 10) (proved): passed"
           ],
+          "assertions before requires": 0,
           "ignored": [
             "columnLineage",
             "dataSource",
@@ -1169,12 +1162,12 @@
           "requires": [
             "amount > 10",
             "amount < 1000",
-            "unique(amount)",
             "\"id\" IS NOT NULL"
           ],
-          "unsupported": [
-            "unique(amount)"
+          "assertions": [
+            "sverify_contract: unique(id) (proved): passed"
           ],
+          "assertions before requires": 0,
           "ignored": [
             "columnLineage",
             "dataSource",
