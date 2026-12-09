@@ -631,8 +631,9 @@ def verify(
             runtime errors.
         tables: Input schemas by table name, as Ibis schemas, anything
             `ibis.schema` accepts, Ibis tables, or mappings of column names
-            to DuckDB's type names (`{"id": "BIGINT", "name": "VARCHAR NOT
-            NULL"}`, `input_schema`). Needed for SQL transforms; an Ibis
+            to type names (`{"id": "BIGINT", "name": "VARCHAR NOT NULL"}`),
+            read as DuckDB's for a SQL query, so `"INT8"` is BIGINT and
+            `"FLOAT"` is REAL (`input_schema`). Needed for SQL transforms; an Ibis
             expression's own tables are found from it.
         counterexamples: How many small inputs to try per unproved
             postcondition when searching for one that breaks it; 0 skips the
@@ -744,40 +745,67 @@ def verify(
     )
 
 
-def input_schema(s: Any) -> ibis.Schema:
+def input_schema(s: Any, dialect: str | None = None) -> ibis.Schema:
     """An input of `verify(tables=...)` as an Ibis schema: an Ibis table or
-    schema, or a mapping of column names to types, each an Ibis type or
-    type name (`"int64"`, `"!string"`) or DuckDB's (`"BIGINT"`, `"HUGEINT"`,
-    `"VARCHAR NOT NULL"`), as `CREATE TABLE` and `DESCRIBE` write them."""
+    schema, or a mapping of column names to types, each an Ibis type or a
+    type name.
+
+    With a `dialect` (`verify` passes DuckDB's for a SQL query), a type name
+    the dialect names is read as the dialect names it (`"INT8"` is DuckDB's
+    BIGINT, `"FLOAT"` its 4-byte REAL), with a `NOT NULL` suffix or Ibis's
+    `!` prefix; any other name is Ibis's (`"float64"`, `"!string"`). Without
+    one, Ibis's names come first, then DuckDB's (`"HUGEINT"`), as `CREATE
+    TABLE` and `DESCRIBE` write them."""
     if isinstance(s, ir.Table):
         return s.schema()
     if isinstance(s, ibis.Schema) or not isinstance(s, Mapping):
         return ibis.schema(s)
-    return ibis.schema({c: _column_type(c, t) for c, t in s.items()})
+    types = None if dialect is None else _dialect_types(dialect)
+    return ibis.schema({c: _column_type(c, t, types) for c, t in s.items()})
 
 
-def _column_type(col: str, t: Any) -> Any:
-    """`t` as an Ibis type: Ibis's own names first, then DuckDB's."""
+def _dialect_types(dialect: str) -> Any:
+    """The type mapper of `dialect`'s SQL front-end (`SQLFrontEnd.types`)."""
+    from sverify.profiles import sql_front_end
+
+    return sql_front_end(dialect)[1].types
+
+
+def dialect_type(t: str, types: Any) -> dt.DataType | None:
+    """The type name `t`, with an optional `NOT NULL` suffix, as the type
+    mapper `types` reads it, or None where it names no type."""
+    m = re.fullmatch(r"(.*?)\s+NOT\s+NULL", t.strip(), re.IGNORECASE)
+    try:
+        dtype = types.from_string(m[1] if m else t.strip(), nullable=not m)
+    except Exception:  # noqa: BLE001 - SQLGlot and Ibis raise several kinds
+        return None
+    return None if dtype.is_unknown() else dtype
+
+
+def _column_type(col: str, t: Any, types: Any = None) -> Any:
+    """`t` as an Ibis type: the dialect's names first where `types` is a
+    dialect's mapper, else Ibis's names first, then DuckDB's."""
     if not isinstance(t, str):
         return t
+    if types is not None:
+        bare = t.strip()
+        nonnull = bare.startswith("!")
+        dtype = dialect_type(bare[1:] if nonnull else bare, types)
+        if dtype is not None:
+            return dtype.copy(nullable=False) if nonnull else dtype
     try:
         return ibis.dtype(t)
     except Exception:  # noqa: BLE001 - Ibis raises several kinds
         pass
     from ibis.backends.sql.datatypes import DuckDBType
 
-    text = t.strip()
-    m = re.fullmatch(r"(.*?)\s+NOT\s+NULL", text, re.IGNORECASE)
-    unknown = ValueError(
-        f"tables: column {col!r} has type {t!r}, which is neither an Ibis type nor one of DuckDB's"
-    )
-    try:
-        dtype = DuckDBType.from_string(m[1] if m else text)
-    except Exception as e:  # noqa: BLE001
-        raise unknown from e
-    if dtype.is_unknown():
-        raise unknown
-    return dtype.copy(nullable=not m)
+    dtype = dialect_type(t, DuckDBType) if types is None else None
+    if dtype is None:
+        raise ValueError(
+            f"tables: column {col!r} has type {t!r}, "
+            "which is neither an Ibis type nor one of DuckDB's"
+        )
+    return dtype
 
 
 def infer_bounds(
@@ -1410,7 +1438,9 @@ def _prove_once(
             f"semantics={semantics!r} checks Ibis transformations; "
             "SQL is DuckDB's, so its semantics is 'duckdb' or 'portable'"
         )
-    schemas = {name: input_schema(s) for name, s in (tables or {}).items()}
+    # A SQL query's type names are its dialect's, DuckDB's (#3144).
+    sql_names = "duckdb" if isinstance(transform, str) else None
+    schemas = {name: input_schema(s, sql_names) for name, s in (tables or {}).items()}
     if not isinstance(transform, str):
         schemas = {**leaf_tables(transform), **schemas}
     schemas = drop_unmentioned(schemas, mentioned())
