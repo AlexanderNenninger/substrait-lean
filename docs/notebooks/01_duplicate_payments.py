@@ -567,11 +567,11 @@ def _(mo):
     You might develop on DuckDB on a laptop and run the job elsewhere in
     production. The node's plan is the one Lean checked. Sverify runs it on
     each engine through its own translation, which keeps Lean's semantics
-    (NULL keys never match, integers don't wrap around, ties break one way)
-    or refuses the plan. Lean's reference profile is the reference, one of
+    (NULL keys never match, integers don't wrap around, ties stay open as
+    the reference leaves them) or refuses the plan. Lean's reference profile is the reference, one of
     the [profiles that refine the core](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/core-semantics.md#core-profiles-and-engines), and
-    [the engines](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/stability.md#engines) lists which engines run plans, each with a proved
-    profile. With `route="auto"`, `refresh` also says how the proof reaches
+    [the engines](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/stability.md#engines) lists which engines run plans, each with a profile
+    of its own. With `route="auto"`, `refresh` also says how the proof reaches
     the engine ([the guide](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/how-to-engines-and-sql.md#routes-classes-and-profiles)).
     A node refreshed with `engine=` has the same rows on each:
     """)

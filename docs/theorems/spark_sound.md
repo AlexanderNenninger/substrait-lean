@@ -1,7 +1,7 @@
 # `Rel.spark_sound`
 
-A plan Sverify has proved returns the reference's rows when it runs on Spark
-under ANSI, lowered by Spark's generated table.
+A plan Sverify has proved, lowered by Spark's generated table, returns the
+reference's rows on the model of Spark's functions under ANSI.
 
 Lean: `Substrait.Rel.spark_sound`, in
 [`engines/spark/Sverify/Spark/Engine.lean`](../../engines/spark/Sverify/Spark/Engine.lean).
@@ -79,6 +79,9 @@ theorem Rel.spark_sound {cat : Catalog} (hcat : cat.WF) (hdbl : cat.Dbl) {A : St
   `Profile.spark`, built from Spark's facts
   ([`engines/spark/facts/`](../../engines/spark/facts/)); that the model
   matches Spark rests on tests ([the trusted base](../trusted-base.md)).
+- Sverify's Spark SQL writer, which prints the lowered plan. The theorem is
+  about Lean's evaluator over the lowered plan; the SQL's joins, windows,
+  row numbering and CTEs are tested ([what a proved run covers](../trusted-base.md#what-a-proved-engine-run-covers)).
 - A plan with IEEE division: `Rel.spark_sound_or_raises`, the reference's
   rows where Spark does not raise.
 - A plan whose ties stay open or whose doubles Spark adds in another order:

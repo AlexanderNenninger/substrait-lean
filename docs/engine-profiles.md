@@ -341,7 +341,11 @@ theorems as their evidence. The
 
 `verify(semantics="polars")` and `semantics="spark"` give the verdict on the
 plan's meaning under the engine's profile as `Report.meaning`
-([#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)). The
+([#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)).
+Under `semantics="duckdb"` that verdict is the report's own, since the run on
+DuckDB is native: a postcondition the reference proves and DuckDB's profile
+leaves open is unproved, with the reason `profile_open`
+([#3086](https://github.com/AlexanderNenninger/substrait-lean/issues/3086)). The
 proof under the reference carries over where every option the plan reads is
 one of two kinds:
 
@@ -833,9 +837,9 @@ raises when it would answer differently:
   ([correctly rounded sums](reference-semantics.md#of-doubles));
   over a moving window frame the writer adds the frame's values anew
   (`window_float_sum`).
-  Windows and sorts are refused too, unless you pass `deterministic=True` to
-  promise there are no ties on their keys (a contract report's
-  `deterministic` says so for windows).
+- Under `rows="sequence"`, a window over ties is refused; a report whose
+  `deterministic` is True has it written with its sort keys alone
+  (`Report.to_sql`). A `FETCH` stays refused.
 - Interval-valued expressions (`ts1 - ts0`) are refused: Snowflake has no
   interval type.
 

@@ -35,6 +35,13 @@ CODES: dict[str, str] = {
         '`arrives_within`): no proof covers it. With `on_unproved="check"` each refresh '
         "checks it on the rows it writes."
     ),
+    "profile_open": (
+        'Under semantics="duckdb" the verdict is DuckDB\'s own: the postcondition holds '
+        "under the portable semantics, and DuckDB's profile allows other values at an "
+        "option the plan reads (an order of a double sum, a NaN). Write it as "
+        "`sv.approx(...)`, bound the inputs so the option is never reached, or verify "
+        'under semantics="portable", whose runs take the translated route.'
+    ),
     "unknown": (
         "The checker knows nothing that decides the postcondition. State more about the "
         'inputs in `requires`, or check it on the data with `on_unproved="check"`.'

@@ -104,6 +104,7 @@ from sverify.conditions import (
     TableCondition,
     Unique,
     condition_key,
+    distinct_labels,
     label,
     show_duration,
 )
@@ -2169,6 +2170,9 @@ class Pipeline:
             # By what each states, not by label: two callables share one (#3087).
             known = {condition_key(c) for c in self.requires.get(t, [])}
             new = [c for c in conds if condition_key(c) not in known]
+            # One transform's requires name each condition once; two transforms
+            # may each state a `<lambda>` of their own, and each is checked.
+            distinct_labels(conds, f"the requires of {t!r}")
             if new and self._quarantining(t) and t in self.sources:
                 self.requires.setdefault(t, []).extend(new)
                 try:

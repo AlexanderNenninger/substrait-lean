@@ -6751,8 +6751,7 @@ def to_sql(
 
     `deterministic=True` promises that no two rows tie on any window's
     PARTITION BY and ORDER BY columns (what a contract report's
-    `deterministic` says, and what `Report.run(deterministic=True)`
-    requires). Then windows need no ordinal tiebreak, so engines without a
+    `deterministic` says). Then windows need no ordinal tiebreak, so engines without a
     stable scan order can run them; FETCH still needs one.
 
     `rows` says what the SQL promises about the order of rows. `"multiset"`

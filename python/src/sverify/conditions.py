@@ -1007,6 +1007,10 @@ class Postcondition:
     """Why it is not proved, in the user's terms, where the report found
     more than the checker's value says (`_key_reasons`, `_null_reasons`,
     #688): `why` reads it first."""
+    _profile_open: tuple[str, ...] = field(default=(), repr=False, compare=False)
+    """Proved under the reference, and not under the engine's own profile the
+    report's verdict is under (`semantics="duckdb"`, ruling 375): the
+    options that profile leaves open with no basis."""
     ties: bool = False
     """Unproved only because rows may tie: the checker proves it where every
     window orders its rows totally (`Report.ties` names where they
@@ -1030,10 +1034,15 @@ class Postcondition:
         * `"may_be_null"`: it may be NULL on some rows, and is never FALSE.
         * `"not_proved_kind"`: a condition sverify checks on data only
           (`references`, `rows_per`, `arrives_within`).
+        * `"profile_open"`: it holds under the portable semantics, and the
+          engine's own profile the verdict is under (`semantics="duckdb"`)
+          allows other values at an option the plan reads.
         * `"unknown"`: Lean knows nothing that decides it.
         """
         if self.proved:
             return "lenses" if self.ignores else None
+        if self._profile_open:
+            return "profile_open"
         if self.value == "not shown to be a key":
             return "not_a_key"
         if self.ties or self.value.startswith("undetermined"):
@@ -1067,6 +1076,11 @@ class Postcondition:
             return "the preconditions do not make it a key"
         if self.ties:
             return "it holds where no rows tie in a window's ORDER BY, and rows may tie there"
+        if self._profile_open:
+            return (
+                "it holds under the portable semantics, and the engine's own profile, which "
+                f"its native run follows, allows other values at {', '.join(self._profile_open)}"
+            )
         if self.reason == "needs":
             used = ", ".join(f"`{n.code}`" for n in self.needs)
             return f"it is proved only with {used}, which requires does not state"
@@ -1253,7 +1267,10 @@ def condition_key(cond: Condition) -> Hashable:
         return ("approx", condition_key(cond.cond), cond.rel, cond.abs, cond.ulps)
     try:
         if isinstance(cond, Deferred):
-            key: Hashable = ("deferred", cond._resolver)
+            # A resolver's literals compare by Python's equality, where 2**53
+            # equals 2.0**53 and True equals 1; its text keeps their types, which
+            # change what the condition states (`x > 2**53` on an integer `x`).
+            key: Hashable = ("deferred", cond._resolver, repr(cond))
         elif isinstance(cond, ir.Expr):
             key = ("expr", cond.op())
         else:
