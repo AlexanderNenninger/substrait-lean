@@ -754,6 +754,11 @@ def _keep_case(tree: sge.Expr) -> None:
         for ident in idents:
             if isinstance(ident, sge.Identifier):
                 ident.meta["shown"] = ident.this
+    # A sort key's names as written: `qualify` writes an ordinal as the
+    # output's alias, which it makes up for an expression (`_names_output`).
+    for node in tree.find_all(sge.Ordered):
+        for col in node.find_all(sge.Column):
+            col.meta["written"] = True
 
 
 def _shown_name(e: sge.Expression, scope: list[Column]) -> str | None:
@@ -767,6 +772,14 @@ def _shown_name(e: sge.Expression, scope: list[Column]) -> str | None:
     elif isinstance(col := e.unalias(), sge.Column) and len(found := _find(col, scope)) == 1:
         shown = scope[found[0]].shown
     return shown if shown is not None and _normalized(shown) == e.alias_or_name else None
+
+
+def _names_output(e: sge.Expression) -> bool:
+    """Whether DuckDB's output column `e` has its `alias_or_name`: an alias
+    written in the query (`_note_shown`), or a bare column."""
+    if isinstance(e, sge.Alias) and e.args["alias"].meta.get("shown") is not None:
+        return True
+    return isinstance(e.unalias(), sge.Column)
 
 
 def _check_rules(s: Surface, tree: sge.Expr) -> None:
@@ -1356,13 +1369,21 @@ class _Lift:
         keys: list[Json] = []
         extra_keys: list[E] = []
         # In an ORDER BY expression, a bare name is the output column of that
-        # name, as in DuckDB (`qualify` leaves it bare).
+        # name, as in DuckDB (`qualify` leaves it bare). Only a written alias
+        # or a column names one: `qualify` aliases `i::BOOL` as `i`, which
+        # DuckDB names `CAST(i AS BOOLEAN)`, so `ORDER BY i` is the column `i`.
+        # An ordinal, which `qualify` writes as that made-up alias, keeps it.
+        by_name = [
+            n if _names_output(e) else "" for n, e in zip(names, node.expressions, strict=True)
+        ]
         aliased = Bound(bound, grouped=bound.grouped)
-        for n, e in zip(names, outs, strict=True):
-            aliased.setdefault(sge.column(n), e)
+        for n, e in zip(by_name, outs, strict=True):
+            if n:
+                aliased.setdefault(sge.column(n), e)
         if (order := node.args.get("order")) is not None:
             for o in order.expressions:
-                i = self.output_index(o.this, names, node.expressions)
+                written = o.this.meta.get("written", False)
+                i = self.output_index(o.this, by_name if written else names, node.expressions)
                 if i is None:
                     if distinct is not None:
                         raise Unsupported(
