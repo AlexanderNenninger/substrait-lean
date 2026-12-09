@@ -1,0 +1,124 @@
+"""Under `semantics="duckdb"` the verdict is DuckDB's own (#3086, ruling 375).
+
+DuckDB's `AVG` of three 0.1s is 0.10000000000000002: `a <= 0.1` holds under
+the reference and not on DuckDB, whose profile leaves the order of a double
+sum open. The verdict, each postcondition, the native run and every route
+read the verdict of the profile the route realizes.
+"""
+
+from __future__ import annotations
+
+import warnings
+from dataclasses import replace
+
+import pyarrow as pa
+import pytest
+
+import sverify as sv
+from sverify import routes
+from sverify.errors import PostconditionError
+
+SQL = "SELECT g, AVG(x) AS a FROM t GROUP BY g"
+TABLES = {"t": {"g": "INTEGER NOT NULL", "x": "DOUBLE NOT NULL"}}
+REQUIRES = {"t": ["x >= 0", "x <= 0.1"]}
+ROWS = pa.table({"g": pa.array([1, 1, 1], pa.int32()), "x": [0.1, 0.1, 0.1]})
+
+
+def _verify(semantics: str, sql: str = SQL, ensures: list | None = None) -> sv.Report:
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return sv.verify(
+            sql,
+            tables=TABLES,
+            requires=REQUIRES,
+            ensures=["a <= 0.1"] if ensures is None else ensures,
+            semantics=semantics,
+            counterexamples=0,
+        )
+
+
+def test_the_verdict_is_duckdbs_own():
+    portable, duck = _verify("portable"), _verify("duckdb")
+    assert portable.verdict == sv.Verdict.PROVED
+    assert duck.verdict == sv.Verdict.UNPROVED
+    [c] = duck.ensures
+    assert not c.proved and c.reason == "profile_open"
+    assert "sum_order" in c._profile_open
+    assert duck._profile == "duckdb" and portable._profile == "reference"
+    assert "Known about the output under the portable semantics:" in str(duck)
+
+
+def test_a_check_on_the_data_reports_the_violation():
+    """The run stays native and checks the unproved postcondition on the
+    data: three rows of 0.1 average to more than 0.1 on DuckDB."""
+    con = sv.connect()
+    con.put("t", ROWS)
+
+    @sv.transform(requires=REQUIRES, ensures=["a <= 0.1"], semantics="duckdb", on_unproved="check")
+    def means(t):
+        return sv.sql(SQL, semantics="duckdb", t=t)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        with pytest.raises(PostconditionError, match=r"a <= 0\.1"):
+            means(con.table("t")).to_pyarrow()
+
+
+def test_a_proved_duckdb_verdict_runs_natively():
+    report = _verify("duckdb", "SELECT g, MAX(x) AS a FROM t GROUP BY g")
+    assert report.verdict == sv.Verdict.PROVED
+    assert routes.choose(report, "duckdb").taken == "native"
+
+
+@pytest.mark.parametrize(
+    ("kind", "source", "cited"),
+    [
+        ("translated", "portable", "reference"),
+        ("native", "duckdb", "duckdb"),
+        ("transfer", "substrait", "substrait"),
+        ("transfer", "portable", "reference"),
+        ("recheck", "portable", None),
+    ],
+)
+def test_each_route_cites_the_verdict_of_the_profile_it_realizes(kind, source, cited):
+    assert routes._cited_profile(kind, "duckdb", source) == cited
+
+
+def test_native_is_refused_on_a_verdict_of_another_profile():
+    """A report under semantics="duckdb" whose verdict is labelled the
+    reference's (one written before ruling 375, read back) runs nowhere
+    natively."""
+    report = _verify("duckdb", "SELECT g, MAX(x) AS a FROM t GROUP BY g")
+    stale = replace(report, _profile="reference")
+    got = routes.choose(stale, "duckdb", route="native")
+    assert got.taken is None
+    assert "cites the verdict under duckdb's profile" in got.why
+
+
+def test_a_report_read_back_keeps_its_verdicts_profile():
+    report = _verify("duckdb", "SELECT g, MAX(x) AS a FROM t GROUP BY g")
+    assert sv.Report.from_json(report.to_json())._profile == "duckdb"
+    unproved = sv.Report.from_json(_verify("duckdb").to_json())
+    assert unproved.ensures[0].reason == "profile_open"
+
+
+def test_a_node_refreshes_on_duckdbs_verdict():
+    """Nodes and refresh go through the same `choose` (ruling 375 A4): a
+    proved step runs natively, and an unproved one is checked on the data."""
+    from sverify.io import StaticSource
+
+    @sv.transform(requires=REQUIRES, ensures=["a <= 0.1"], semantics="duckdb")
+    def maxes(t):
+        return sv.sql("SELECT g, MAX(x) AS a FROM t GROUP BY g", semantics="duckdb", t=t)
+
+    @sv.transform(requires=REQUIRES, ensures=["a <= 0.1"], semantics="duckdb", on_unproved="check")
+    def means(t):
+        return sv.sql(SQL, semantics="duckdb", t=t)
+
+    src = StaticSource(ROWS, name="t")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        out = src.pipe(maxes).refresh()
+        assert out["maxes"].route is not None and out["maxes"].route.taken == "native"
+        with pytest.raises(PostconditionError, match=r"a <= 0\.1"):
+            src.pipe(means).refresh()

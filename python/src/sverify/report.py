@@ -130,6 +130,7 @@ UnprovedReason = Literal[
     "may_be_false",
     "may_be_null",
     "not_proved_kind",
+    "profile_open",
     "unknown",
 ]
 """`Postcondition.reason`: why a postcondition is not proved."""
@@ -141,8 +142,11 @@ class Meaning:
     (`verify(semantics="polars")`). The proof under the portable semantics
     carries over where every option the plan reads is within it on that
     engine, or is one where the engine's value never matters for this plan
-    (`bases`). The report's other verdicts, and every run, rest on the
-    portable route ([engine profiles](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/engine-profiles.md))."""
+    (`bases`). Under `semantics="polars"` or `"spark"` the report's other
+    verdicts, and every run, rest on the portable route. Under
+    `semantics="duckdb"` this is the report's verdict, the one its native run
+    on DuckDB cites, and the portable route's is shown beside it
+    ([engine profiles](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/engine-profiles.md))."""
 
     profile: str
     """The engine whose profile the plan's meaning is under."""
@@ -166,6 +170,10 @@ class Meaning:
     _any_value: tuple[str, ...] = field(default=(), repr=False)
     """The open options whose every call is any value under the profile (ruling 295 W)."""
     _any_value_label: str = field(default="", repr=False)
+    _portable: bool | None = field(default=None, repr=False)
+    """The reference's verdict, where the report's verdict is this one
+    (`semantics="duckdb"`, ruling 375 S1): shown beside it, read by nothing
+    that runs. None where the report's verdict is the reference's."""
 
     @classmethod
     def _from_json(cls, j: Mapping[str, Any] | None) -> Meaning | None:
@@ -181,10 +189,13 @@ class Meaning:
             open=tuple(dict.fromkeys(o["option"] for o in opts if not o.get("basis"))),
             _any_value=tuple(dict.fromkeys(o["option"] for o in opts if o.get("open_scope"))),
             _any_value_label=next((o["open_scope"] for o in opts if o.get("open_scope")), ""),
+            _portable=j.get("portable"),
         )
 
     def line(self, portable: bool) -> str:
         """The verdict in one line, beside the portable route's (`portable`)."""
+        if self._portable is not None:
+            return self._own_line()
         if not self.proved:
             why = f": {', '.join(self.open)} allow more" if self.open else ""
             if self._any_value:
@@ -197,6 +208,20 @@ class Meaning:
             f"under {self.profile}'s own profile: proved{checks}, though not on the portable "
             "route, which runs rest on"
         )
+
+    def _own_line(self) -> str:
+        """The verdict in one line where it is the report's own, with the
+        reference's beside it."""
+        if self.proved:
+            checks = " with checks (the assumed issues, on the data)" if self.with_checks else ""
+            head = f"verdict under {self.profile}'s own profile: proved{checks}"
+        else:
+            why = f": {', '.join(self.open)} allow more" if self.open else ""
+            if self._any_value:
+                why += f"; at {', '.join(self._any_value)}, {self._any_value_label}"
+            head = f"verdict under {self.profile}'s own profile: not proved{why}"
+        tail = "proved" if self._portable else "not proved"
+        return f"{head}; under the portable semantics: {tail}"
 
 
 @dataclass(frozen=True)
@@ -680,10 +705,16 @@ class Report:
     the bounds Lean proves on its rows and, for an aggregate, on the rows
     of a group (#219)."""
     meaning: Meaning | None = None
-    """Under an engine's own profile (`verify(semantics="polars")`), the verdict
-    on the plan's meaning there. None under every other semantics, and in a
+    """Under an engine's own profile (`verify(semantics="polars")`, or
+    `"duckdb"`, where it is the report's verdict), the verdict on the plan's
+    meaning there. None under every other semantics, and in a
     report read back from its JSON form (`sverify.report_json`), which does not
     keep it."""
+    _profile: str = field(default="reference", repr=False, compare=False)
+    """The profile the checker's verdict is under, as its answer labels it:
+    `"reference"`, `"substrait"`, or under `semantics="duckdb"` `"duckdb"`
+    (ruling 375 S4). A route cites it only where it is the profile the route
+    realizes (`routes.choose`)."""
     semantics: Semantics = "portable"
     """The profile the report is under (`verify(semantics=...)`):
     `"portable"`, sverify's portable semantics (the reference profile); `"duckdb"`, what DuckDB
@@ -2001,6 +2032,15 @@ class Report:
         return Verdict.PROVED_WITH_CHECKS if self.assumed else Verdict.PROVED
 
     @property
+    def _reference_only(self) -> bool:
+        """The verdict is an engine's own (`semantics="duckdb"`) and its
+        profile leaves open an option no basis absorbs: what the reference's
+        evaluation fills in (determinism, the output's facts) speaks for the
+        reference alone, and no run reads it (ruling 375 S5)."""
+        m = self.meaning
+        return m is not None and m._portable is not None and not m.proved
+
+    @property
     def _proved(self) -> bool:
         """Either proved verdict: what a run, an export and a summary need."""
         return all(c.portable for c in self.ensures) and self._otherwise_sound
@@ -2335,7 +2375,10 @@ class Report:
         if notes:
             lines += ["Notes:", *[f"  {n}" for n in notes]]
         if self.facts or self.rows is not None:
-            lines.append("Known about the output:")
+            # Under an engine's own verdict with an option open, the facts are the
+            # reference's evaluation's (ruling 375 S5).
+            under = " under the portable semantics" if self._reference_only else ""
+            lines.append(f"Known about the output{under}:")
             if self.rows is not None:
                 lines.append(f"  rows: at most {self.rows:,}")
             lines += [f"  {name}: {value}" for name, value in self.facts.items()]
@@ -2472,7 +2515,8 @@ class Report:
             lines.append(f"route on {e}: {r}")
             lines += [f"  {w}" for w in r.warnings if w.startswith(_GUARD_FREE_RUN)]
         if self.facts or self.rows is not None:
-            lines.append("known about the output:")
+            under = " under the portable semantics" if self._reference_only else ""
+            lines.append(f"known about the output{under}:")
             if self.rows is not None:
                 lines.append(f"  rows: at most {self.rows:,}")
             lines += [f"  {name}: {value}" for name, value in self.facts.items()]

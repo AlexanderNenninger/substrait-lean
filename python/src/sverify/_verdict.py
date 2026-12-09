@@ -91,6 +91,7 @@ def verdict(
         _contract=dict(request),
         _transfer=(out.get("transfer") or {}).get("failures") if semantics == "substrait" else None,
         meaning=Meaning._from_json(out.get("meaning")),
+        _profile=out.get("profile") or "reference",
         engine_version=probed_version(semantics),
         **context,
     )

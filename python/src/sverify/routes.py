@@ -1236,6 +1236,22 @@ def unverified(report: Report, engine: Any, reason: str | None = None) -> Route:
     return Route(e, "unverified", report.semantics, reason, report.deterministic)
 
 
+def _cited_profile(kind: RouteKind, engine: str, source: str) -> str | None:
+    """The profile whose verdict a run on `engine` by route `kind` cites: the
+    one the route realizes (ruling 375 S3), as the checker labels it
+    (`Report._profile`). `translated` realizes the reference, with the
+    engine's realization; `native` the engine's own profile; `transfer` its
+    source's, `source`. None for `recheck`, which cites its own answer, whose
+    label `recheck` checks."""
+    if kind == "translated":
+        return "reference"
+    if kind == "native":
+        return engine
+    if kind == "transfer":
+        return "reference" if source == "portable" else source
+    return None
+
+
 def choose(
     report: Report,
     engine: Any,
@@ -1345,9 +1361,16 @@ def choose(
         return refuse(str(err))
 
     def taken(kind: RouteKind, profile: str, reason: str) -> Route:
+        cited = _cited_profile(kind, e, source)
+        if cited is not None and report._profile != cited:
+            return refuse(
+                f"the {kind} route cites the verdict under {cited}'s profile, and the "
+                f"report's verdict is under {report._profile}'s"
+            )
         if kind != "translated":
             # Verified under the engine's own profile, or transferred to it by
-            # monotonicity: every outcome is one the proof covers.
+            # monotonicity, and the verdict cited is that profile's: every
+            # outcome is one the proof covers.
             return Route(
                 e,
                 kind,

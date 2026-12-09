@@ -61,10 +61,10 @@ stg_orders (models/staging/stg_orders.sql)
     dbt_utils.accepted_range(amount)
 
 customer_revenue_by_category (models/marts/customer_revenue_by_category.sql)
-  proved before the model runs (dbt build may skip them):
-    dbt_utils.accepted_range(books)
+  not proved (dbt build still runs them):
+    dbt_utils.accepted_range(books): it holds in sverify's portable semantics, and DuckDB may compute other values here (its own profile leaves an option open, such as the order of a sum of doubles)
   contract: columns and types match
-    primary_key(customer_id): proved
+    primary_key(customer_id): not proved, it holds in sverify's portable semantics, and DuckDB may compute other values here (its own profile leaves an option open, such as the order of a sum of doubles)
   note: rows may tie in an ORDER BY of a window or ordered aggregate, so DuckDB picks the order: a test that depends on it is not proved
 
 orders_with_city (models/marts/orders_with_city.sql)

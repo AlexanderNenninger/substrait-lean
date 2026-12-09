@@ -51,6 +51,14 @@
         "null"
       ]
     },
+    "verdict_profile": {
+      "description": "The profile the verdict is under, where it is not the reference's: under semantics duckdb, duckdb. Absent: the reference's. A native run cites only its own engine's.",
+      "type": "string",
+      "examples": [
+        "duckdb",
+        "substrait"
+      ]
+    },
     "semantics": {
       "description": "The semantics the report is under. 1.x may add values. A report written before 1.0 says reference for portable.",
       "type": "string",
@@ -445,6 +453,7 @@
                 "may_be_false",
                 "may_be_null",
                 "not_proved_kind",
+                "profile_open",
                 "unknown"
               ]
             },
