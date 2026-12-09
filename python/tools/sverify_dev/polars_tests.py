@@ -983,7 +983,16 @@ def replay_collect(plan_text: str, result: Any) -> dict[str, Any]:
 
     theirs, engine = _rows(result.to_arrow()), _rows(ours)
     keys = sort_keys(plan, result.columns)
-    if engine and len(engine[0]) != len(result.columns):
+    # sverify's run gives the plan it verified, so a shape of its own is
+    # sverify's error; a translation of another shape is the translator's.
+    width = len(expr.schema())
+    if ours.num_columns != width:
+        return {
+            "outcome": "disagree",
+            "side": "engine",
+            "reason": f"sverify's run gives {ours.num_columns} columns, its plan {width}",
+        }
+    if width != len(result.columns):
         return {"outcome": "skipped", "reason": "translator: another number of columns"}
     lean_engine = allows_rows(engine, choices, same)
     lean_polars = allows_rows(theirs, choices, same)
