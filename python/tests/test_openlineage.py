@@ -749,3 +749,51 @@ def test_runs_are_off_without_lineage(tmp_path):
     log = tmp_path / "events.jsonl"
     r = ol.runs(str(log), [])
     assert r is not None and isinstance(r.lineage._transport, ol._File)
+
+
+def _edited(log: Path, edit) -> ol.Upstream:
+    lines = events(log)
+    edit(lines[-1]["outputs"][0]["facets"]["sverify_contract"])
+    out = lines[-1]["outputs"][0]
+    return ol.read(lines).dataset(out["namespace"], out["name"])
+
+
+def test_an_edited_claim_is_evidence_not_requires(tmp_path):
+    """A facet's claim becomes `requires` only where the checker proves it of
+    the exported plan, whatever its label (#3127)."""
+    log, _ = _upstream(tmp_path)
+
+    def swap_sql(facet):
+        e = next(e for e in facet["ensures"] if e.get("sql") == "amount > 10")
+        e["sql"] = "amount > 500"
+
+    up = _edited(log, swap_sql)
+    assert up.verified and "amount > 500" not in up.requires and "amount < 1000" in up.requires
+    assert any("amount > 10" in a.assertion for a in up.assertions)
+
+    def swap_unique(facet):
+        e = next(e for e in facet["ensures"] if "unique" in e)
+        e["unique"] = ["cust"]
+
+    up = _edited(log, swap_unique)
+    assert not any(isinstance(c, Unique) for c in up.requires) and "amount > 10" in up.requires
+
+
+def test_a_warehouse_reads_its_own_type_names():
+    """A dataset's types are read by the warehouse its namespace names (#3127):
+    BigQuery's INTEGER and FLOAT are 64 bits, Postgres's INTEGER is 32, and
+    elsewhere they are read as Spark and DuckDB read them."""
+
+    def schema(ns: str) -> dict[str, str]:
+        fields = [{"name": "i", "type": "INTEGER"}, {"name": "f", "type": "FLOAT"}]
+        event = {
+            "eventType": "COMPLETE",
+            "job": {"namespace": "j", "name": "j"},
+            "outputs": [{"namespace": ns, "name": "t", "facets": {"schema": {"fields": fields}}}],
+        }
+        up = ol.read([event]).dataset(ns, "t")
+        return {k: str(v) for k, v in up.schema.items()}
+
+    assert schema("bigquery") == {"i": "int64", "f": "float64"}
+    assert schema("postgres://db:5432") == {"i": "int32", "f": "float64"}
+    assert schema("s3://lake") == {"i": "int32", "f": "float32"}
