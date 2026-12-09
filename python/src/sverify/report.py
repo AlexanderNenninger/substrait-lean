@@ -509,6 +509,48 @@ class Issue:
         return f"{self.kind}: {self.shown or self.expr}"
 
 
+#: The checker's rewrite rules by stable id, with the sentence the checker names each by
+#: (`Rule` and `Rule.name` in `analysis/Sverify/Analysis/Semantic.lean`, `substrait-check
+#: --rules`). `tests/test_run_plan.py` checks the table against the checker.
+_REWRITE_RULES: dict[str, str] = {
+    "filter_implied": "filter implied by the contract",
+    "filter_ruled_out": "filter the contract rules out",
+    "left_null_rejecting": "left join under a filter rejecting NULLs",
+    "left_foreign_key": "left join on a foreign key",
+    "distinct_key": "DISTINCT on a key",
+    "group_by_key": "GROUP BY a key",
+    "distinct_agg_key": "DISTINCT aggregate of a key",
+    "join_foreign_key_unused": "join on a foreign key, no column used",
+    "left_key_unused": "left join on a key, no column used",
+    "group_by_determined": "GROUP BY columns that others determine",
+    "aggregate_below_join": "aggregate below a join on a key",
+}
+
+
+@dataclass(frozen=True)
+class Rewrites:
+    """What the checker rewrote in the plan, and whether a run took the rewrite:
+    `Report.rewrites`.
+
+    The rewrite rests on the preconditions (`requires`), so a run takes it only
+    where it checked them on its data (`docs/optimizations.md`, "The gate").
+    """
+
+    rules: tuple[str, ...]
+    """The rules the checker applied, by id such as `"distinct_key"`, in the order
+    it first applied them. Empty where it rewrote nothing."""
+    gate: str | None
+    """Why the plan stays as written where the checker gave no rewrite to run
+    (`"no_rewrite"`, `"profile"`, `"rows"`, `"issues"`, `"guard_free"`, `"near"`,
+    `"closed"`, `"reads"` or `"functions"`), or None where it gave one."""
+    runs: Mapping[str, str]
+    """Per engine, or `"to_sql"`, why its last run took the plan as written
+    where the checker gave a rewrite: `"route"` (a route that does not rest on
+    this report), `"unchecked"` (the run did not check the preconditions on its
+    data), `"optimize"` (`run(optimize=False)`) or `"writer"` (the engine's writer
+    refused the rewrite). An engine not in `runs` took the rewrite."""
+
+
 class Verdict(StrEnum):
     """What the checker proved about a transformation: `Report.verdict`.
 
@@ -620,7 +662,7 @@ class Report:
     (`Rel.optimize_sound`); pass it to `sverify.engines.plan.to_sql`, or as JSON
     to `sverify.engines.run`, instead of the transformation. None if Lean
     did not return one."""
-    _rewrites: list[str] = field(default_factory=list, repr=False)
+    _rewrite_names: list[str] = field(default_factory=list, repr=False)
     """The rewrites in `optimized`, such as "DISTINCT on a key"."""
     _fk_joins: list[tuple[str, str, str, str, bool]] = field(default_factory=list, repr=False)
     """The transformation's left joins on a foreign key, as (table, column,
@@ -1039,7 +1081,7 @@ class Report:
                 so pass it only for data you know meets them. The SQL then
                 starts with a comment naming each of them in the terms of
                 `requires`, and has none where the rewrite reads none. Default
-                False: the plan as written. The name is provisional (#1787).
+                False: the plan as written.
 
         Returns:
             One SQL query, reading the plan's tables by the names it was
@@ -1135,6 +1177,20 @@ class Report:
             else:
                 reads += labs
         return list(dict.fromkeys(reads))
+
+    @property
+    def rewrites(self) -> Rewrites:
+        """What the checker rewrote in the plan with the facts of `requires`, and
+        why a run took the plan as written where it did.
+
+        `run` takes the rewrite, and `to_sql(optimize=True)` writes it, where the
+        preconditions are checked on the data; every rewrite is proved to give the
+        plan's rows (`Rel.optimize_sound`). The read is a snapshot: `runs` fills as
+        runs happen."""
+        ids = {name: i for i, name in _REWRITE_RULES.items()}
+        # A checker newer than this table names a rule by its sentence until it is added.
+        rules = tuple(dict.fromkeys(ids.get(n, n) for n in self._rewrite_names))
+        return Rewrites(rules=rules, gate=self._run_gate, runs=dict(self._run_gates))
 
     @property
     def _rows(self) -> Literal["sequence", "multiset"]:
