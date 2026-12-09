@@ -2512,6 +2512,10 @@ def table_facts(table: ir.Table) -> list[Fact] | None:
 
 
 _proved_from: dict[tuple, tuple[bool, ...]] = {}
+_unread: dict[tuple[str, str], str] = {}
+"""The facts the checker cannot read, by the table's schema and the fact's
+SQL, with why: each is read once per snapshot, and drops alone (ruling 380,
+T5)."""
 
 
 def _prove_from(
@@ -2519,27 +2523,41 @@ def _prove_from(
 ) -> tuple[bool, ...]:
     """For each of `conds`, in order, whether Lean proves it about every row
     of `table` from its schema and `facts`. A fact the checker cannot read
-    proves nothing. Memoized by what the conditions state (`condition_key`),
-    never by their labels (#3087)."""
+    proves nothing and drops alone, into `_unread`; the others still count.
+    Memoized by what the conditions state (`condition_key`), never by their
+    labels (#3087)."""
     name = table.op().name  # type: ignore[attr-defined]
+    schema = str(table.schema())
     keys = tuple(condition_key(c) for c in conds)
-    key = (name, str(table.schema()), tuple(facts), keys)
+    key = (name, schema, tuple(facts), keys)
     memo = not any(is_identity(k) for k in keys)
     if not memo or key not in _proved_from:
-        try:
-            report = verify(
-                table,
-                requires={name: list(facts)},
-                ensures=conds,
-                counterexamples=0,
-                on_inferred="off",
-            )
+        proved = (False,) * len(conds)
+        readable = [f for f in facts if (schema, f) not in _unread]
+        # `verify` reads every condition before it proves anything and names
+        # each one it cannot read, so one retry without those is enough.
+        for _ in range(2):
+            try:
+                report = verify(
+                    table,
+                    requires={name: readable},
+                    ensures=conds,
+                    counterexamples=0,
+                    on_inferred="off",
+                )
+            except _ConditionError as e:
+                bad = [f for f in readable if f in e.errors]
+                if not bad:
+                    break
+                _unread.update({(schema, f): str(e.errors[f]) for f in bad})
+                readable = [f for f in readable if f not in bad]
+                continue
+            except Exception:
+                break
             # `report.ensures` is in the order of `conds`, one each.
-            proved = tuple(c.proved for c in report.ensures)
-            if len(proved) != len(conds):
-                proved = (False,) * len(conds)
-        except Exception:
-            proved = (False,) * len(conds)
+            if len(report.ensures) == len(conds):
+                proved = tuple(c.proved for c in report.ensures)
+            break
         if not memo:
             return proved
         _proved_from[key] = proved
@@ -2631,6 +2649,14 @@ def discharge(
             if trusted and auditing.get():
                 audited.update({id(c): source for c in rowwise if id(c) in done})
             todo = [c for c in todo if id(c) not in done]
+        schema = str(table.schema())
+        unread = [
+            f"{f.condition} ({f.source})"
+            for f in facts
+            if f.rows is None and (schema, f.condition) in _unread
+        ]
+        if unread:
+            on_data = f"{on_data}; unread: {', '.join(unread)}"
     again = [c for c in conds if id(c) in audited]
     # One plan counts them all (`violation_counts`); a condition whose check
     # raised runs alone, so the engine's own error is the one raised.
