@@ -198,8 +198,10 @@ def _(FILES, MODEL, compile_project, project, sverify_dbt):
 def _(mo):
     mo.md(r"""
     All four tests hold on every run now. The report keeps one line of
-    caution: `sum(amount)` can overflow a 64-bit integer, and DuckDB raises
-    where it does, so a run needs amounts that stay small.
+    caution: `sum(amount)` can overflow a 64-bit integer. DuckDB's `SUM`
+    returns a `HUGEINT` and does not raise there, so the proof holds only
+    while the amounts keep the sum within 64 bits: keep a test or a bound on
+    `amount`.
 
     ## 4. Leave the proved tests out of the build
 

@@ -3,17 +3,20 @@
 Maintainer tooling (`sverify_dev`): not in the wheel, and not part of sverify's
 API.
 
-A Hypothesis strategy draws well-typed SQL queries over two small tables (`t`
+A Hypothesis strategy draws well-typed SQL queries over two tables (`t`
 with integer, double, string, boolean and timestamp columns, `u` with an
-integer and a string) and random rows for them, NULLs included. Each query
+integer and a string), joins among them chained up to three deep, and random
+rows for them, NULLs included: a few rows, or one time in four 64 to 256 of
+`t` over a few keys. Each query
 is DuckDB's SQL and goes through the real producer (sverify's lift,
 `sverify.sql_lift`), and `check` compares:
 
 1. `rows`: if the checker accepts the plan, Lean's rows (`Rel.eval` on the
    plan with the tables inlined) equal DuckDB's on the SQL as bags, and those of the
-   engines (`ENGINES`) on the plan Lean writes back out; doubles
-   approximately (Lean prints six decimals). An `ORDER BY` over every output
-   column also fixes the order.
+   engines (`ENGINES`) on the plan Lean writes back out, run as `Report.run`
+   runs it (without an ORDER BY, as a bag); doubles approximately (Lean
+   prints six decimals). An `ORDER BY` over every output column also fixes
+   the order.
 2. `runtime`: if `verify` reports no possible runtime error, DuckDB does
    not raise.
 3. `ensures`: a postcondition `verify` proves (from a precondition the
@@ -53,10 +56,10 @@ from sverify._lean_eval import LeanRaised
 from sverify.contracts import verify
 from sverify.engine import (
     ENGINES,
+    _run_plan,
     connect,
     plain_schema,
     run_checker,
-    run_plan,
     substrait_json,
     written_plan,
 )
@@ -85,20 +88,51 @@ Scope = dict[str, str]
 
 # Small integers only: past 64 bits the model's unbounded integers and the
 # engines' wrap-around differ, a known gap (#72, #19).
-ints = st.one_of(st.none(), st.integers(-3, 3))
-doubles = st.one_of(
-    st.none(), st.sampled_from([0.0, -0.5, 1.5, 2.0, -3.25, math.inf, -math.inf, math.nan])
-)
-strings = st.one_of(st.none(), st.sampled_from(["", "a", "b", "ab", "B", "a b"]))
-bools = st.one_of(st.none(), st.booleans())
-timestamps = st.one_of(
-    st.none(), st.sampled_from([dt.datetime(2024, 1, 1), dt.datetime(2024, 1, 1, 12), EPOCH])
-)
-VALUES = {INT: ints, DOUBLE: doubles, STRING: strings, BOOL: bools, TS: timestamps}
+POOLS: dict[str, list[Any]] = {
+    INT: list(range(-3, 4)),
+    DOUBLE: [0.0, -0.5, 1.5, 2.0, -3.25, math.inf, -math.inf, math.nan],
+    STRING: ["", "a", "b", "ab", "B", "a b"],
+    BOOL: [False, True],
+    TS: [dt.datetime(2024, 1, 1), dt.datetime(2024, 1, 1, 12), EPOCH],
+}
+"""Each type's values, NULL besides."""
+VALUES = {
+    INT: st.one_of(st.none(), st.integers(min(POOLS[INT]), max(POOLS[INT]))),
+    BOOL: st.one_of(st.none(), st.booleans()),
+    **{ty: st.one_of(st.none(), st.sampled_from(POOLS[ty])) for ty in (DOUBLE, STRING, TS)},
+}
 
 
 def rows_of(name: str) -> st.SearchStrategy[list[tuple]]:
     return st.lists(st.tuples(*(VALUES[ty] for ty in TABLES[name].values())), max_size=6)
+
+
+#: The rows of `t` and `u` in a wide case: many rows over a few keys, so a
+#: join matches each row many times.
+WIDE_ROWS = {"t": (64, 256), "u": (2, 8)}
+
+
+@st.composite
+def wide_tables(draw: st.DrawFn) -> dict[str, list[tuple]]:
+    """Tables of `WIDE_ROWS` rows, each value from its type's pool or NULL,
+    drawn from one seed: Hypothesis's own lists of that size outgrow its
+    buffer. They shrink to fewer rows, not to simpler ones."""
+    rng = random.Random(draw(st.integers(0, 2**32 - 1)))
+    out = {}
+    for name, (lo, hi) in WIDE_ROWS.items():
+        n = draw(st.integers(lo, hi))
+        pools = [[None, *POOLS[ty]] for ty in TABLES[name].values()]
+        out[name] = [tuple(rng.choice(p) for p in pools) for _ in range(n)]
+    return out
+
+
+@st.composite
+def tables(draw: st.DrawFn) -> dict[str, list[tuple]]:
+    """Tables for a case: small ones, and one time in four wide ones
+    (`wide_tables`). A finding shrinks towards the small ones."""
+    if draw(st.integers(0, 3)) == 3:
+        return draw(wide_tables())
+    return draw(st.fixed_dictionaries({name: rows_of(name) for name in TABLES}))
 
 
 # --- expressions -------------------------------------------------------------
@@ -210,7 +244,7 @@ class Query:
 @st.composite
 def source(draw: st.DrawFn) -> tuple[str, Scope]:
     """A FROM item, aliased `q`, and its columns."""
-    kind = draw(st.sampled_from(["t", "t", "u", "join", "setop"]))
+    kind = draw(st.sampled_from(["t", "t", "u", "join", "chain", "setop"]))
     if kind in ("t", "u"):
         return f"{kind} AS q", dict(TABLES[kind])
     if kind == "join":
@@ -221,6 +255,20 @@ def source(draw: st.DrawFn) -> tuple[str, Scope]:
         cols = "t.i, t.j, t.s, u.k, u.v"
         scope = {"i": INT, "j": INT, "s": STRING, "k": INT, "v": STRING}
         return f"(SELECT {cols} FROM t {how} u ON {on}) AS q", scope
+    if kind == "chain":
+        # `t` joined to `u` and then to `u` again, once or twice (#3072: a
+        # third chained left join put values on the wrong rows). Each later
+        # join matches on a key of an earlier input.
+        hows = ["JOIN", "LEFT JOIN", "LEFT JOIN", "RIGHT JOIN", "FULL JOIN"]
+        joins = f"t {draw(st.sampled_from(hows))} u ON t.i = u.k"
+        cols = "t.i, t.j, t.s, u.k, u.v"
+        scope = {"i": INT, "j": INT, "s": STRING, "k": INT, "v": STRING}
+        for n in range(1, draw(st.integers(2, 3))):
+            key = draw(st.sampled_from(["t.i", "t.j", "u.k", *(f"u{m}.k" for m in range(1, n))]))
+            joins += f" {draw(st.sampled_from(hows))} u AS u{n} ON {key} = u{n}.k"
+            cols += f", u{n}.v AS w{n}"
+            scope[f"w{n}"] = STRING
+        return f"(SELECT {cols} FROM {joins}) AS q", scope
     op = draw(st.sampled_from(["UNION ALL", "UNION", "INTERSECT", "EXCEPT"]))
     left = f"SELECT i AS x, s AS y FROM t WHERE {draw(expr(TABLES['t'], BOOL, 1))}"
     right = f"SELECT k AS x, v AS y FROM u WHERE {draw(expr(TABLES['u'], BOOL, 1))}"
@@ -513,7 +561,11 @@ def check(
         written = written_plan(plan)
         for engine in ENGINES:
             try:
-                out = run_plan(s.con, written, engine)
+                # As `Report.run` runs it: a result whose order no ORDER BY
+                # fixes is a bag, which the engine may build in any order
+                # (`rows="multiset"`, #3072).
+                rows = None if query.ordered else "multiset"
+                out = _run_plan(s.con, written, engine, rows=rows)
             except REFUSALS:
                 continue
             except Exception as e:  # noqa: BLE001 - recorded
@@ -584,17 +636,17 @@ def check_contract(
 
 # --- search ----------------------------------------------------------------------
 
-cases = st.tuples(queries(), st.fixed_dictionaries({name: rows_of(name) for name in TABLES}))
+cases = st.tuples(queries(), tables())
 
 
 @st.composite
 def contract_cases(draw: st.DrawFn) -> tuple[Query, dict[str, list[tuple]], str | None, str]:
     q = draw(queries())
     pre = draw(st.one_of(st.none(), st.sampled_from(sorted(PRECONDITIONS))))
-    tables = draw(st.fixed_dictionaries({name: rows_of(name) for name in TABLES}))
+    data = draw(tables())
     if pre:
-        tables["t"] = [r for r in tables["t"] if PRECONDITIONS[pre](r)]
-    return q, tables, pre, draw(postconditions(q.out))
+        data["t"] = [r for r in data["t"] if PRECONDITIONS[pre](r)]
+    return q, data, pre, draw(postconditions(q.out))
 
 
 def note(case: tuple) -> None:

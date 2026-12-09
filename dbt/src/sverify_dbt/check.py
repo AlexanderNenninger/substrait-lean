@@ -746,6 +746,10 @@ _WHY = {
     "may_be_false": "sverify cannot rule out a row that fails it, from the tests upstream",
     "may_be_null": "sverify cannot rule out a row that fails it, from the tests upstream",
     "not_proved_kind": "sverify checks this kind of condition on data only",
+    "profile_open": (
+        "it holds in sverify's portable semantics, and DuckDB may compute other values "
+        "here (its own profile leaves an option open, such as the order of a sum of doubles)"
+    ),
 }
 
 

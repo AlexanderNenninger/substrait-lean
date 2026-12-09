@@ -968,7 +968,7 @@ def _(mo):
     order of ties. Plans come from one producer: the vendored Ibis
     producer, or sverify's lift of DuckDB's SQL (SQLGlot) for SQL strings.
     DuckDB (the default), Polars on its streaming engine and Spark 4.3 run
-    plans, each with a proved profile, and sverify writes DuckDB, Spark and
+    plans, each with a profile of its own, and sverify writes DuckDB, Spark and
     Snowflake SQL; Snowflake's profile and running plans on it come before
     1.0.
     [The engines](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/stability.md#engines) has the details. Lean's reference profile is the reference,
@@ -976,9 +976,9 @@ def _(mo):
     and the tests use DuckDB as their default oracle. DuckDB and Polars are
     characterized fact by fact, each fact with its evidence
     ([the ledgers](https://alexandernenninger.github.io/substrait-lean/ledgers/)). DuckDB and Polars run Lean's
-    written form of the plan, so what runs is what was checked, and their
-    translators spell out the reference's semantics, whatever the engine's
-    defaults.
+    written form of the plan, and their translators spell out the
+    reference's semantics, whatever the engine's defaults
+    ([what a proved run covers](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/trusted-base.md#what-a-proved-engine-run-covers)).
 
     We'll line the engines up. Pick a query: `sv.verify` checks it once, and
     `report.run(con, engine)` runs the same checked plan on each engine:
@@ -1229,9 +1229,9 @@ def _(mo):
     engine, and refuse the plan with the reason where nothing does
     ([how a route is chosen](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/verifying.md)).
     The route names the plan's class on the engine: `exact` (every result
-    the engine gives, the reference allows), `observed` (equal under
+    the engine's model gives, the reference allows), `observed` (equal under
     lenses the postcondition states, a float tolerance included),
-    `shim` (after a proved translation) or `refused`. Before the plan runs, its preconditions
+    `shim` (after a fix whose lowering is proved) or `refused`. Before the plan runs, its preconditions
     are checked on the data. We take the join to Polars:
     """)
     return
@@ -1352,8 +1352,8 @@ def _(mo):
     ### SQL for DuckDB, Snowflake and Spark
 
     When the data lives in a warehouse, the plan goes to the warehouse.
-    `report.to_sql(dialect)` writes the plan the report checked as SQL whose
-    result is `Rel.eval` of the plan. Columns are
+    `report.to_sql(dialect)` writes the plan the report checked as SQL that
+    computes the plan the proof covers, with every run-time check. Columns are
     positional (`c0`, `c1`, …), filters keep only TRUE rows (`IS TRUE`),
     integers are checked at their declared width and every `ORDER BY` says where
     NULLs go. Each engine's differences go through a `Dialect`:
@@ -1602,7 +1602,7 @@ def _(mo):
     The hint names the exit, `sv.approx`, which states the claim up to that
     rounding. With it the claim is proved, and the report's `lenses:` line
     says which results count as the same: the doubles within the plan's
-    bound (`floats="plan"`, the default of `sv.equivalent`):
+    bound (`floats="plan"`, as when `ensures` names no observation):
     """)
     return
 

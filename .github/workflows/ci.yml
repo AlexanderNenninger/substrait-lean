@@ -65,8 +65,9 @@ permissions:
 # package's code, the lock files, their own ledgers or a Lean input change. All three report and never fail a run, or
 # (`outside-repo`) repeat what `test` runs from the source. One exception: the
 # dbt replay fails the job on an `unsound` entry (a test sverify-dbt proves
-# that dbt's own run fails), read from the fresh run: a wrong proof is a
-# correctness bug, where a changed outcome only warns. And `evidence` fails a
+# that dbt's own run fails), read from the fresh run, and on a crash, which
+# hides such entries: a wrong proof is a correctness bug, where a changed
+# outcome only warns. And `evidence` fails a
 # merge batch on drift, a new disagreement or a lost agreement (#747).
 #
 # The other pull requests run `test (core)` and `test (duckdb)` always, and
@@ -146,10 +147,9 @@ jobs:
           # and `test (duckdb)`, can read.
           src=python/src/sverify
           tests=python/tests
-          # An engine package (#1189): its Python, tests, facts and probes.
-          spark="engines/spark/|$tests/spark_session\.py$"
           snowflake="$src/sql/snowflake\.py$|$tests/test_sql_snowflake\.py$"
-          # An engine package (#1189): its Python, tests, facts and probes.
+          # The engine packages (#1189): their Python, tests, facts and probes.
+          spark="engines/spark/|$tests/spark_session\.py$"
           polars="engines/polars/|python/tools/sverify_dev/probe_polars\.py$"
           io="$src/io/|$tests/test_io_"
           pytests="$tests/"
@@ -161,8 +161,9 @@ jobs:
           template='docs/templates/(pipelines|orchestrators)/'
           # Each job and the areas it skips. `duckdb-replay` runs `sverify_dev.duckdb_replay`
           # on the lift and DuckDB (with Polars's evaluator, `slt`), no pytest;
-          # the notebooks run sverify, neither tests nor `sverify_dev`.
-          skip_spark="$polars|$snowflake|$io|$nbs|$dbt|$template"
+          # the notebooks run sverify, neither tests nor `sverify_dev`. Spark
+          # reads `$io`: `test_io_native_spark.py` runs the scans it builds.
+          skip_spark="$polars|$snowflake|$nbs|$dbt|$template"
           skip_polars="$spark|$nbs|$dbt|$template"
           skip_replay="$spark|$snowflake|$io|$pytests|$nbs|$dbt|$template"
           skip_notebooks="$pytests|$tools|$dbt|$template"
@@ -539,11 +540,11 @@ jobs:
           SVERIFY_SHARD: ${{ matrix.shard }}
           # The slowest tests, to see which to mark `slow` or what unbalances
           # the shards. Outside pull requests (main, merge queue, release
-          # branches, a manual run), the coverage data of each shard for the
-          # `coverage` job (#750); tracing costs 1 to 2.8 min per job, which a
-          # pull request does not pay. `--cov-append` adds up the backends a
-          # shard runs one after another.
-          PYTEST_ADDOPTS: --durations=25${{ github.event_name != 'pull_request' && ' --cov --cov-append --cov-report=' || '' }}
+          # branches, a manual run) and in merge batches, the coverage data of
+          # each shard for the `coverage` job (#750); tracing costs 1 to 2.8 min
+          # per job, which any other pull request does not pay. `--cov-append`
+          # adds up the backends a shard runs one after another.
+          PYTEST_ADDOPTS: --durations=25${{ (github.event_name != 'pull_request' || needs.changes.outputs.batch == 'true') && ' --cov --cov-append --cov-report=' || '' }}
           COVERAGE_FILE: ${{ github.workspace }}/cov/.coverage.${{ strategy.job-index }}
         run: |
           status=0
@@ -574,7 +575,7 @@ jobs:
       # docs/coverage-targets.md), in the job summary; a gate from M6.
       - if: matrix.shard == '1/3'
         run: uv run --locked --project python python -m sverify_dev.coverage --targets >> "$GITHUB_STEP_SUMMARY"
-      - if: always() && github.event_name != 'pull_request'
+      - if: always() && (github.event_name != 'pull_request' || needs.changes.outputs.batch == 'true')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-${{ strategy.job-index }}
@@ -585,11 +586,13 @@ jobs:
 
   # The coverage of `sverify` over the shards of `test` (#750): combined, in the
   # job summary, outside pull requests (main, merge queue, release branches, a
-  # manual run). It warns when lines and branches together fall under 89 % and never fails, and `qa` does not wait
+  # manual run) and in merge batches, whose run main reuses (`tested()`). It warns when lines and branches together fall under 89 % and never fails, and `qa` does not wait
   # for it.
   coverage:
-    needs: [test]
-    if: always() && needs.test.result != 'skipped' && github.event_name != 'pull_request'
+    needs: [changes, test]
+    if: >-
+      always() && needs.test.result != 'skipped'
+      && (github.event_name != 'pull_request' || needs.changes.outputs.batch == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -614,11 +617,13 @@ jobs:
   # A refresh's OpenLineage events against Marquez (#865): the job, its
   # datasets, the run and the contract facet through Marquez's API. One
   # container pair per run, so it runs outside pull requests (main, merge
-  # queue, release branches, a manual run) and, like `coverage`, `qa` does
-  # not wait for it.
+  # queue, release branches, a manual run) and in merge batches, and, like
+  # `coverage`, `qa` does not wait for it.
   marquez:
     needs: [changes, checker]
-    if: needs.changes.outputs.python == 'true' && github.event_name != 'pull_request'
+    if: >-
+      needs.changes.outputs.python == 'true'
+      && (github.event_name != 'pull_request' || needs.changes.outputs.batch == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -730,6 +735,9 @@ jobs:
       - name: A dbt project, compiled and checked by sverify-dbt, beside a pipeline
         id: dbt
         if: steps.leg.outputs.run == 'true'
+        # The sample's primary_key on customer_revenue_by_category is a reads gap
+        # under DuckDB's own profile (#3086, ruling 376), so its contract gate fails.
+        continue-on-error: true
         uses: ./distribution/github-action
         with:
           targets: |
@@ -781,6 +789,7 @@ jobs:
           UNPROVED_OUTCOME: ${{ steps.unproved.outcome }}
           REQUIRED: ${{ steps.required.outputs.exit-code }}
           DBT: ${{ steps.dbt.outputs.exit-code }}
+          DBT_OUTCOME: ${{ steps.dbt.outcome }}
           DBT_SELECTORS: ${{ steps.dbt.outputs.selectors-file }}
           DBT_PROVED: ${{ steps.dbt.outputs.proved-tests }}
         run: |
@@ -798,9 +807,9 @@ jobs:
           assert {"may_be_false", "needs"} <= ids, ids
           assert {r["id"] for r in both["runs"][0]["tool"]["driver"]["rules"]} >= ids
           PY
-          # The dbt project: no contract fails, some tests are proved, and the merged SARIF
-          # names the models' files from the repository's root.
-          test "$DBT" = 0
+          # The dbt project: one constraint is unproved (a reads gap, #3086), some tests
+          # are proved, and the merged SARIF names the models' files from the root.
+          test "$DBT" = 1 && test "$DBT_OUTCOME" = failure
           test "$DBT_SELECTORS" = dbt/examples/shop/selectors.yml && test -f "$DBT_SELECTORS"
           test "$DBT_PROVED" -gt 0
           python - <<'PY'
@@ -969,6 +978,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - uses: ./.github/actions/checker
       - uses: ./.github/actions/setup-uv
       - working-directory: python
@@ -1220,14 +1230,18 @@ jobs:
           SHOP: --project-dir examples/shop --profiles-dir examples/shop
         run: |
           $DBT compile $SHOP
-          uv run --no-sync sverify-dbt check examples/shop --selectors
+          # --fail-on never: the sample's primary_key is a reads gap (#3086); the
+          # selectors are what this step tests.
+          uv run --no-sync sverify-dbt check examples/shop --selectors --fail-on never
           $DBT seed $SHOP
           $DBT build $SHOP --exclude selector:sverify_proved
           $DBT test $SHOP --select selector:sverify_proved
       # dbt packages' integration projects and dbt's own test suites (#859):
       # built with dbt on DuckDB and checked with sverify-dbt, against the
       # ledgers in dbt/replay/. A changed outcome warns (exit 1); an `unsound`
-      # entry, a proof dbt's run contradicts, fails the job (exit 2).
+      # entry, a proof dbt's run contradicts, fails the job (exit 2). So does
+      # a crash: a traceback, or a proved test whose record is gone (a project
+      # that crashes loses all its records, unsound ones too).
       - if: needs.changes.outputs.dbtreplay == 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -1245,6 +1259,9 @@ jobs:
           { echo "### dbt replays (#859)"; echo '```'; cat "$RUNNER_TEMP/replay.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           if [ "$code" = 2 ]; then
             echo "::error title=dbt replay: unsound::a test sverify-dbt proves fails in dbt's own run; see the step's log"
+            exit 1
+          elif grep -qE '^Traceback \(most recent call last\)|: proved/[^ ]* -> None/None$' "$RUNNER_TEMP/replay.txt"; then
+            echo "::error title=dbt replay: crashed::the replay or a project in it crashed, so its proved tests went unchecked; see the step's log"
             exit 1
           elif [ "$code" != 0 ]; then
             echo "::warning title=dbt replay gate::the replay check found something (an outcome that differs from dbt/replay/, or an entry on a closed issue); see the step's log and the summary"

@@ -15,9 +15,10 @@ string. A transformation states it in its `ensures`:
 
 An engine's result then counts as correct when it is equal, up to the
 observation, to a
-result the reference allows. Without `equivalent`, rows are a multiset,
+result the reference allows. Without `equivalent`, rows and list elements
+are multisets, with one zero and one NaN (`zeros="canon"`),
 doubles are within the plan's bound (`floats="plan"`) and every other value
-is exact.
+is exact (`PLAN_BOUND`).
 
 An observation is a product of components, each a short chain from exact
 to coarse. One refines another (`a.refines(b)`) when it is at least as fine
@@ -437,7 +438,7 @@ def _sortable(t: pa.DataType) -> bool:
 
 #: The identity: every component exact, rows as a sequence.
 EXACT = Lenses(rows="sequence")
-#: The default when `ensures` names none: rows as a multiset, values exact.
+#: Rows as a multiset, every value exact: `sv.equivalent()`.
 EXACT_MULTISET = Lenses()
 #: Rows and list elements as multisets, one zero and one NaN, doubles within
 #: the plan's bound (the bound `report.lenses` prints), other values exact: what `ensures`
@@ -461,9 +462,10 @@ def equivalent(
 
     Put it in a transformation's `ensures` (or `sv.verify`'s). An engine's
     result is then correct when it equals, up to this observation, a result
-    the reference allows. Without it, rows are a multiset, doubles are
+    the reference allows. Without it, rows and list elements are multisets,
+    with one zero and one NaN (`zeros="canon"`), doubles are
     within the plan's bound (`floats="plan"`) and every other value is
-    exact. With it, each component you leave out is exact: `floats="exact"`
+    exact (`PLAN_BOUND`). With it, each component you leave out is exact: `floats="exact"`
     asks for the same bits, which `verify` says which engines give.
 
     Args:

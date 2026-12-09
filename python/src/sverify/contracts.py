@@ -181,9 +181,59 @@ states the condition (None: unset)."""
 
 #: The semantics a plan is verified under besides the installed profiles:
 #: portable (the reference profile, `Profile.reference`), and DuckDB's,
-#: reached through its SQL lift until the checker evaluates under DuckDB's
-#: run profile (#2545, #1189).
+#: whose SQL is lifted with DuckDB's meaning and whose verdict is the one
+#: under DuckDB's own profile (`_own_verdict`).
 _LIFTED = ("portable", "duckdb")
+
+#: The semantics whose verdict is the checker's under that engine's own
+#: profile, which its run (`native`) realizes (ruling 375 S1).
+_OWN_VERDICT = ("duckdb",)
+
+
+def _own_verdict(out: dict, semantics: str) -> dict:
+    """The checker's answer `out` with the verdict under `semantics`'s own
+    profile in place of the reference's (ruling 375 S1, S4): each
+    postcondition and key as `meaning` gives it, and `"profile"` its label.
+    The reference's verdict stays beside it (`meaning`'s `"portable"`), for
+    display only. A postcondition proved under the reference and not under
+    the profile names the options left open (`"profile_open"`).
+
+    Raises:
+        ValueError: The answer has no verdict labelled `semantics`."""
+    meaning = out.get("meaning") or {}
+    if meaning.get("profile") != semantics:
+        raise ValueError(
+            f"the checker in use gives no verdict under {semantics}'s own profile: "
+            "set SVERIFY_CHECKER to a checker built with it"
+        )
+    opened = list(
+        dict.fromkeys(o["option"] for o in meaning.get("options") or [] if not o.get("basis"))
+    )
+    ensures = []
+    for ref, own in zip(out["ensures"], meaning["ensures"], strict=True):
+        row = {**ref, "proved": bool(own.get("proved"))}
+        if ref.get("proved") and not row["proved"]:
+            row["profile_open"] = opened or ["an option"]
+        ensures.append(row)
+    keys = [
+        {
+            **own,
+            **(
+                {"profile_open": opened or ["an option"]}
+                if ref.get("proved") and not own.get("proved")
+                else {}
+            ),
+        }
+        for ref, own in zip(out["keys"], meaning["keys"], strict=True)
+    ]
+    portable = all(e.get("proved") for e in [*out["ensures"], *out["keys"]])
+    return {
+        **out,
+        "ensures": ensures,
+        "keys": keys,
+        "profile": semantics,
+        "meaning": {**meaning, "portable": portable},
+    }
 
 
 #: The rewrite rules the checker may apply to the plan an engine runs, by
@@ -1566,6 +1616,8 @@ def _prove_once(
             f'the checker in use has no profile "{semantics}": install the package that '
             "registers it (sverify.profiles), or set SVERIFY_CHECKER to a checker built with it"
         )
+    elif semantics in _OWN_VERDICT:
+        out = _own_verdict(out, semantics)
     result = _result_schema(transform, schemas, semantics)
     dtypes = _checker_decimals(dict(result.items()), out.get("outputKinds"))
 
@@ -1604,10 +1656,14 @@ def _prove_once(
             )
             return None if found is None else found.value
 
+    key_open: list[str] = []
+
     def next_key() -> tuple[bool, Counterexample | None]:
-        ok = next(key_results)["proved"]
+        row = next(key_results)
+        ok = row["proved"]
+        key_open[:] = row.get("profile_open") or []
         cols = next(key_iter)
-        return ok, None if ok else find(cols)
+        return ok, None if ok or key_open else find(cols)
 
     from sverify import _user_text
 
@@ -1616,6 +1672,8 @@ def _prove_once(
     for c in ensures:
         if isinstance(c, TableCondition):
             checked.append(c.ensured(out, next_key))
+            if key_open and not checked[-1].proved:
+                checked[-1] = replace(checked[-1], _profile_open=tuple(key_open))
         else:
             e = next(rows)
             p = next(ens_iter)
@@ -1626,7 +1684,10 @@ def _prove_once(
             # It depends on how ties are ordered, which the search, on
             # `Rel.eval`'s one order, rarely shows; breaking the ties with
             # a key proves it (#691).
-            cex = None if e["proved"] or ties else find(p)
+            # The search runs `Rel.eval`, the reference's: it finds nothing
+            # where only the engine's own profile leaves the postcondition open.
+            opened = e.get("profile_open")
+            cex = None if e["proved"] or ties or opened else find(p)
             needs = tuple(
                 _needed(t, x, dialect, text=f"{label(x)} on {t} would prove {e['name']}")
                 for t, cs in _suggested(e.get("suggest"), schemas, assumable).items()
@@ -1646,6 +1707,7 @@ def _prove_once(
                     robust=holds_on_engines,
                     robust_on=proved_on,
                     _checker_ignores=None if (ig := e.get("ignores")) is None else tuple(ig),
+                    _profile_open=tuple(opened or ()),
                 )
             )
         checked[-1].condition = c
@@ -2756,7 +2818,7 @@ def view_contract(expr: ir.Table) -> ViewContract:
         proved_not_null(prov.report) if prov and prov.report._proved else [],
         {t: {lab: set(ps) for lab, ps in by.items()} for t, by in policies.items()},
         profile=prov.report.semantics if prov else "portable",
-        deterministic=bool(prov and prov.report.deterministic),
+        deterministic=bool(prov and prov.report.deterministic and not prov.report._reference_only),
         rows=prov.report._rows if prov else "multiset",
     )
 
