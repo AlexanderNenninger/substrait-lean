@@ -5,8 +5,7 @@
     "report": "a refresh report names the source of each precondition ('(Delta constraint)', '(schema)', '(file stats @v0)') without saying it is trusted; the change feed's line says 'trusted'"
   },
   "bugs": {
-    "unchecked metadata": "a precondition discharged from metadata the files contradict passes, and the output breaks `ensures` with no error; the files' NULL counts, which sverify already reads, show the NOT NULL and CHECK facts false. Issue to file: check the schema and constraint facts against the NULL counts of the files read",
-    "sink copies the constraint": "DeltaSink's local write commits the CHECK constraint the proof gives over rows that break it (delta-rs's own add_constraint refuses them), so the next job trusts it in turn. Issue to file: as above"
+    "unchecked metadata": "a precondition discharged from metadata the files contradict passes, and the output breaks `ensures` with no error; the files' NULL counts, which sverify already reads, show the NOT NULL and CHECK facts false. Issue to file: check the schema and constraint facts against the NULL counts of the files read"
   },
   "summary": {
     "cases caught": 1,
@@ -198,14 +197,7 @@
       "arrow read": "5 row(s)",
       "audit": "passes",
       "sink": {
-        "constraints": {
-          "sverify_1": "net_cents >= 0",
-          "sverify_2": "amount_cents >= 0"
-        },
-        "rows breaking them": {
-          "sverify_1": 2,
-          "sverify_2": 2
-        }
+        "raised": "PostconditionError: <path>: 2 row(s) break net_cents >= 0; 2 row(s) break amount_cents >= 0; 1 row(s) break \"amount_cents\" IS NOT NULL; 1 row(s) break \"net_cents\" IS NOT NULL, which the table would pr"
       },
       "bug": "unchecked metadata"
     },
