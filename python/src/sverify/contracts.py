@@ -199,7 +199,9 @@ def _own_verdict(out: dict, semantics: str) -> dict:
     postcondition and key as `meaning` gives it, and `"profile"` its label.
     The reference's verdict stays beside it (`meaning`'s `"portable"`), for
     display only. A postcondition proved under the reference and not under
-    the profile names the options left open (`"profile_open"`).
+    the profile names the options without a basis that reach it
+    (`"profile_open"`): the checker's `"tainted_by"` where it gives one
+    (ruling 384), else every such option of the plan.
 
     Raises:
         ValueError: The answer has no verdict labelled `semantics`."""
@@ -212,17 +214,21 @@ def _own_verdict(out: dict, semantics: str) -> dict:
     opened = list(
         dict.fromkeys(o["option"] for o in meaning.get("options") or [] if not o.get("basis"))
     )
+
+    def reached(own: dict) -> list[str]:
+        return own.get("tainted_by") or opened or ["an option"]
+
     ensures = []
     for ref, own in zip(out["ensures"], meaning["ensures"], strict=True):
         row = {**ref, "proved": bool(own.get("proved"))}
         if ref.get("proved") and not row["proved"]:
-            row["profile_open"] = opened or ["an option"]
+            row["profile_open"] = reached(own)
         ensures.append(row)
     keys = [
         {
-            **own,
+            **{k: v for k, v in own.items() if k != "tainted_by"},
             **(
-                {"profile_open": opened or ["an option"]}
+                {"profile_open": reached(own)}
                 if ref.get("proved") and not own.get("proved")
                 else {}
             ),

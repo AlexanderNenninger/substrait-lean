@@ -1,5 +1,6 @@
 import Lean.Data.Json
 import Sverify.Engines.Tables
+import Sverify.Analysis.Taint
 
 /-!
 # The options a plan meets, and the option-wise transfer check (#444, step 3c)
@@ -25,14 +26,6 @@ namespace Substrait
 open Functions (Ctor rowOf groups)
 
 /-! ## What a plan meets -/
-
-/-- The calls of an expression, by constructor. -/
-def Expr.ctors : Expr → List Ctor
-  | .lit _ | .field _ => []
-  | .un f a => .un f :: a.ctors
-  | .bin f a b => .bin f :: (a.ctors ++ b.ctors)
-  | .ifThen c t e => c.ctors ++ t.ctors ++ e.ctors
-  | .hof _ l b => l.ctors ++ b.ctors
 
 /-- A read of a profile's table: a group, an option and the plan's preferences. -/
 abbrev Read := String × String × List Behaviour
