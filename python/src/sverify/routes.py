@@ -1303,7 +1303,9 @@ def choose(
     notes += check_settings(e, values, depends=depends)
     read = tuple(sorted(values.items()))
     source = report.semantics
-    det = report.deterministic
+    # The reference's determinism stands for the engine's own profile only
+    # where that profile leaves no option open (ruling 375 S5).
+    det = report.deterministic and not report._own_open
 
     def refuse(reason: str, failures: Sequence[dict] = ()) -> Route:
         return Route(
@@ -1362,6 +1364,8 @@ def choose(
 
     def taken(kind: RouteKind, profile: str, reason: str) -> Route:
         cited = _cited_profile(kind, e, source)
+        if report._profile is None:
+            return refuse("the checker's answer names no profile its verdict is under")
         if cited is not None and report._profile != cited:
             return refuse(
                 f"the {kind} route cites the verdict under {cited}'s profile, and the "

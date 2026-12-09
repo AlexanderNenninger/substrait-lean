@@ -80,6 +80,14 @@ subscription_arr (models/marts/subscription_arr.sql)
     dbt_utils.accepted_range(arr)
 ```
 
+On this sample `check` exits 1, and that is the expected result.
+`customer_revenue_by_category`'s `primary_key` is not proved. Its sums are
+of doubles, whose order DuckDB leaves open, and sverify proves the model
+under DuckDB's own profile, which the model's run follows. It judges an open
+option per model, not per test, so the key and the `books` range lose their
+proof although neither depends on that order. They come back once sverify
+tells which tests read an open option.
+
 `--selectors` adds a selector, `sverify_proved`, to the project's
 `selectors.yml` (keeping the others), and `dbt build` skips the tests it
 selects:

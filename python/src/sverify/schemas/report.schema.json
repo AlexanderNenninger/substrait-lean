@@ -52,8 +52,8 @@
       ]
     },
     "verdict_profile": {
-      "description": "The profile the verdict is under, where it is not the reference's: under semantics duckdb, duckdb. Absent: the reference's. A native run cites only its own engine's.",
-      "type": "string",
+      "description": "The profile the verdict is under, where it is not the reference's: under semantics duckdb, duckdb. Absent: the reference's. Null: the checker's answer named none, and the verdict is unproved. A native run cites only its own engine's.",
+      "type": ["string", "null"],
       "examples": [
         "duckdb",
         "substrait"

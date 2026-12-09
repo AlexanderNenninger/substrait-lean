@@ -122,3 +122,31 @@ def test_a_node_refreshes_on_duckdbs_verdict():
         assert out["maxes"].route is not None and out["maxes"].route.taken == "native"
         with pytest.raises(PostconditionError, match=r"a <= 0\.1"):
             src.pipe(means).refresh()
+
+
+def test_an_unlabelled_answer_fails_closed():
+    """An answer that names no profile is no verdict a route can cite, nor a
+    proof (ruling 375 S4)."""
+    report = replace(_verify("duckdb", "SELECT g, MAX(x) AS a FROM t GROUP BY g"), _profile=None)
+    assert report.verdict == sv.Verdict.UNPROVED
+    assert any("names no profile" in r for r in report._unproved_reasons())
+    assert routes.choose(report, "duckdb", route="native").taken is None
+
+
+def test_an_open_option_leaves_the_native_run_undetermined():
+    """The reference's determinism stands for DuckDB's only where its profile
+    leaves no option open (ruling 375 S5): where one is, a native run is not
+    deterministic."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        duck = sv.verify(
+            "SELECT g, d * d AS a FROM t",
+            tables={"t": {"g": "INTEGER NOT NULL", "d": "DECIMAL(10,2) NOT NULL"}},
+            semantics="duckdb",
+            counterexamples=0,
+        )
+    assert duck.deterministic and duck._own_open == ("decimal_rescale",)
+    assert not routes.choose(duck, "duckdb", route="native").deterministic
+    proved = _verify("duckdb", "SELECT g, MAX(x) AS a FROM t GROUP BY g")
+    assert not proved._own_open and proved.verdict == sv.Verdict.PROVED
+    assert routes.choose(proved, "duckdb", route="native").deterministic

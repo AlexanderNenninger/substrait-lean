@@ -710,11 +710,12 @@ class Report:
     meaning there. None under every other semantics, and in a
     report read back from its JSON form (`sverify.report_json`), which does not
     keep it."""
-    _profile: str = field(default="reference", repr=False, compare=False)
+    _profile: str | None = field(default="reference", repr=False, compare=False)
     """The profile the checker's verdict is under, as its answer labels it:
     `"reference"`, `"substrait"`, or under `semantics="duckdb"` `"duckdb"`
     (ruling 375 S4). A route cites it only where it is the profile the route
-    realizes (`routes.choose`)."""
+    realizes (`routes.choose`). None for an answer with no label, which
+    fails closed: the verdict is unproved and every route refuses."""
     semantics: Semantics = "portable"
     """The profile the report is under (`verify(semantics=...)`):
     `"portable"`, sverify's portable semantics (the reference profile); `"duckdb"`, what DuckDB
@@ -2054,7 +2055,23 @@ class Report:
     @property
     def _otherwise_sound(self) -> bool:
         """What a proved verdict needs besides its postconditions."""
-        return not (self.errors or self._transfer or self.needs or self.floats_unmet)
+        return not (
+            self.errors
+            or self._transfer
+            or self.needs
+            or self.floats_unmet
+            or self._profile is None
+        )
+
+    @property
+    def _own_open(self) -> tuple[str, ...]:
+        """Under an engine's own verdict, the options its profile leaves open
+        (`Meaning.open`): the report's determinism is the reference's, and a
+        native run reads it only where none is open (ruling 375 S5). Empty
+        under the reference's verdict."""
+        if self._profile in (None, "reference") or self.meaning is None:
+            return ()
+        return self.meaning.open
 
     def _unmet_ensures(self) -> list[Postcondition]:
         """The postconditions that are neither proved nor checked on the data."""
@@ -2071,6 +2088,8 @@ class Report:
         reasons += [f"needs {n}" for n in self._needs_lines()]
         if self.floats_unmet:
             reasons.append(f"no engine meets the lenses' doubles: {self.floats_unmet}")
+        if self._profile is None:
+            reasons.append("the checker's answer names no profile its verdict is under")
         return reasons
 
     @property
