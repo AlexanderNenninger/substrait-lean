@@ -94,8 +94,11 @@ BUGS = {
 }
 
 
-def _first_line(e: BaseException) -> str:
-    lines = str(e).strip().splitlines() or [type(e).__name__]
+def _first_line(e: BaseException, path: Path | None = None) -> str:
+    """The first line of `e`'s message, with `path` (a temporary directory)
+    written `<path>` so the ledger stays the same from run to run."""
+    text = str(e) if path is None else str(e).replace(str(path), "<path>")
+    lines = text.strip().splitlines() or [type(e).__name__]
     return f"{type(e).__name__}: {lines[0]}"[:200]
 
 
@@ -601,7 +604,7 @@ def _sink(node: Any, d: Path) -> dict[str, Any]:
     try:
         node.write(DeltaSink(str(uri))).refresh()
     except Exception as e:  # noqa: BLE001 - a refusal is part of the record
-        return {"raised": _first_line(e)}
+        return {"raised": _first_line(e, uri)}
     sink = DeltaTable(uri)
     checks = {
         k.removeprefix("delta.constraints."): v
