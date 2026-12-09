@@ -774,7 +774,10 @@ def run_plan(
     DuckDB runs the SQL `sverify.engines.plan.to_sql` writes for the plan, Polars
     a translation to a lazy frame, Spark the Spark SQL
     `sverify.engines.plan.to_sql` writes in Spark's dialect
-    (`sverify_spark.dialect.SPARK`); each gives the result `Rel.eval` gives.
+    (`sverify_spark.dialect.SPARK`); each is written to give the result
+    `Rel.eval` gives. The lowering of the plan's expressions is proved against
+    a model of the engine's functions; the writers are tested against the
+    engines (`docs/trusted-base.md`, "What a proved engine run covers").
     A plugin engine runs what its package's runner writes.
     This is `sverify.engines.run`.
 
@@ -964,12 +967,14 @@ def run_guard_free(
     """Run a plan whose contract report is `guard_free` on `engine` without
     its other per-row checks, on data that meets its preconditions. The
     assumed issues keep their checks. The engine's plugin names the theorem
-    that covers its writer without them (`ProfilePlugin.guard_free_theorem`),
-    and the checker names it per engine (`"guard_free_theorem"`,
-    `SubstraitLean/Realize.lean`). `rows`: as `_run_plan`'s.
+    that covers the lowering without them
+    (`ProfilePlugin.guard_free_theorem`), and the checker names it per engine
+    (`"guard_free_theorem"`, `SubstraitLean/Realize.lean`). That the writer
+    computes the lowered plan is tested (`docs/trusted-base.md`, "What a
+    proved engine run covers"). `rows`: as `_run_plan`'s.
 
     Raises:
-        ValueError: No theorem covers the engine's writer without them, or
+        ValueError: No theorem covers the lowering on that engine without them, or
             `theorem` is not the one that does.
     """
     from sverify import profiles

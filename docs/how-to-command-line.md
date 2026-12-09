@@ -108,6 +108,7 @@ sverify check pipelines/*.py                 # several files, exiting with the w
 sverify check pipelines/orders.py --full     # with each node's full report
 sverify check pipelines/orders.py --diff     # the preconditions the proofs need, as a diff
 sverify check pipelines/orders.py --fix      # write them into requires=, then check again
+sverify check pipelines/orders.py --require-proved  # exit 1 where a postcondition is only checked on data
 sverify check models/orders.sql --schema schemas.yaml   # one SQL query, no Python
 sverify refresh pipelines/orders.py:paid     # run a node and report what changed
 sverify explain may_be_false                 # what a [code] of check's output means

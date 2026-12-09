@@ -1,7 +1,7 @@
 # `Rel.duckdb_sound`
 
-A plan Sverify has proved returns the reference's rows when it runs on DuckDB
-as the printer writes it, under DuckDB's default settings.
+A plan Sverify has proved, lowered for DuckDB, returns the reference's rows
+on the model of DuckDB's functions, under DuckDB's default settings.
 
 Lean: `Substrait.Rel.duckdb_sound`, in
 [`engines/duckdb/Sverify/DuckDB/Profile.lean`](../../engines/duckdb/Sverify/DuckDB/Profile.lean).
@@ -64,7 +64,9 @@ theorem Rel.duckdb_sound (s : DuckDBSettings) (hieee : s.ieeeOps = true) {cat : 
 - That the profile is DuckDB's. `Profile.duckdb` is probed, and the facts
   are in [`engines/duckdb/facts/`](../../engines/duckdb/facts/); that the
   SQL printer is faithful, and that DuckDB's aggregates are the Lean model's,
-  are trusted ([the trusted base](../trusted-base.md)).
+  are trusted ([the trusted base](../trusted-base.md)). The theorem is about
+  Lean's evaluator over the plan; the writer's joins, windows, row
+  numbering and CTEs are tested ([what a proved run covers](../trusted-base.md#what-a-proved-engine-run-covers)).
 - The exact digits of a double `SUM` or `AVG`: they are within a bound of the
   model.
 - Settings other than the defaults. `hieee` and the settings the run checks

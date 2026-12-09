@@ -95,9 +95,10 @@ def _(mo):
 
     `report.run(con, engine, route="auto")` runs the checked plan on an
     engine. Before it runs, `route="auto"` asks how the proof reaches that
-    engine: the plan's class there is `exact` (every result the engine can
-    give, the reference allows), `observed`, `shim` (the plan is rewritten by
-    a proved translation first) or `refused`. We run the rollup on each of
+    engine: the plan's class there is `exact` (every result the engine's
+    model can give, the reference allows), `observed`, `shim` (the plan is
+    rewritten first, by a fix whose lowering is proved) or `refused`
+    ([what a proved run covers](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/trusted-base.md#what-a-proved-engine-run-covers)). We run the rollup on each of
     the three:
     """)
     return

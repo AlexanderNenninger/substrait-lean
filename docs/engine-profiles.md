@@ -833,9 +833,9 @@ raises when it would answer differently:
   ([correctly rounded sums](reference-semantics.md#of-doubles));
   over a moving window frame the writer adds the frame's values anew
   (`window_float_sum`).
-  Windows and sorts are refused too, unless you pass `deterministic=True` to
-  promise there are no ties on their keys (a contract report's
-  `deterministic` says so for windows).
+- Under `rows="sequence"`, a window over ties is refused; a report whose
+  `deterministic` is True has it written with its sort keys alone
+  (`Report.to_sql`). A `FETCH` stays refused.
 - Interval-valued expressions (`ts1 - ts0`) are refused: Snowflake has no
   interval type.
 

@@ -2,9 +2,8 @@
 
 Will a plan give the same answer on every engine? Sverify asks that in one
 of two ways. Under the reference, the default, it proves the plan once and
-carries the proof to each engine through a translation: proved against the
-model of the engine's functions for DuckDB, tested for Polars and Spark
-([what is trusted](trusted-base.md)). Under an
+carries the proof to each engine through a translation
+([what a proved run covers](trusted-base.md#what-a-proved-engine-run-covers)). Under an
 engine's own profile, it proves what that one engine computes. The
 `semantics` argument of `verify` picks the path, and the report says which
 one a run took.
@@ -23,10 +22,11 @@ the plan under the reference profile
   the route `translated`: sverify writes the plan for the engine with every
   choice spelled out, and a shim wherever the engine's value differs from
   the reference's (a truncating division, a NULL placement). Lean theorems
-  prove the translation to DuckDB correct, and the Polars and Spark shims
-  sound
+  prove each engine's expression lowering, shims included, against a model
+  of the engine's functions. The writer that prints the lowered plan, with
+  its joins, windows and row numbering, is tested
   ([the proofs](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/proofs.md);
-  what they rest on: [the trusted base](trusted-base.md)).
+  [what a proved run covers](trusted-base.md#what-a-proved-engine-run-covers)).
 - Where the reference leaves a choice open (the order of tied rows, the
   order of a sum of doubles), each engine's pick is one the proof covers,
   or within the plan's bound on doubles.
@@ -83,13 +83,16 @@ and says why it fails.
 
 - `report.semantics` names the profile the proof is under.
 - `report.routes[engine]` records the route a run took, with its class:
-  `exact` (every result the engine gives is one the proof covers),
+  `exact` (every result the engine's model gives at the options the plan
+  reads is one the proof covers),
   `observed` (equal to one up to the report's lenses, such as doubles
   within the plan's bound), `shim` (either, after a proved fix) or
   `refused`.
-- `route.evidence` says whether each step rests on a Lean proof (`proved`)
-  or on tests and probes (`tested`); `route.theorems` names the proofs and
-  `route.engine_facts` the engine facts behind them.
+- `route.evidence` says whether the options the plan reads on that engine
+  rest on a Lean proof about the engine's model (`proved`) or on tests and
+  probes (`tested`); `route.theorems` names the proofs and
+  `route.engine_facts` the engine facts behind them. The writer is tested on
+  every route.
 - A refusal raises `sverify.errors.RouteError` and names its reason: the
   options where the engine's choices differ, with the facts that record
   them. A plan verified under one engine and run on another says which

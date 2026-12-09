@@ -20,7 +20,7 @@ and records the route in `Report.routes`. An explicit route
 (`route="transfer"`) is taken or refused, never replaced by another.
 
 Each route carries the plan's class on `E`: `exact` (every result
-`E` gives is one the reference allows), `observed` (equal to one up to an
+`E`'s model gives is one the reference allows), `observed` (equal to one up to an
 observation, `Route.lenses`: rows as a multiset, a tolerance on
 doubles, …), `shim` or `refused`, the worst over the options the proof
 depends on. The checker gives it, with its evidence, in its verdict on `E`
@@ -263,7 +263,10 @@ class Route:
     evidence: Evidence | None = None
     """`"proved"` where every option's class is proved in Lean, `"tested"`
     where one rests on anything else: a test, a probe, a row without
-    evidence. None where no class applies (a refusal, an unverified run)."""
+    evidence. None where no class applies (a refusal, an unverified run).
+    It speaks of the options alone: the writer that prints the lowered plan
+    (its joins, windows, row numbering and reused inputs) is tested on every
+    route (`docs/trusted-base.md`, "What a proved engine run covers")."""
     shims: tuple[str, ...] = ()
     """The shims the translation writes for this plan, by option."""
     reproducible: Lenses | None = None
@@ -893,8 +896,9 @@ def translated_evidence(v: Mapping[str, Any], got: Realized) -> Evidence | None:
 
 def seen_by(report: Report) -> Lenses:
     """What a run checks the engine's result against: the report's
-    observation (`ensures`'s, or else rows as a multiset, doubles within
-    the plan's bound and other values exact, `PLAN_BOUND`), without the
+    observation (`ensures`'s, or else rows and list elements as multisets,
+    one zero and one NaN, doubles within the plan's bound and other values
+    exact, `PLAN_BOUND`), without the
     bound the report prints. Under the plan's bound (`floats="plan"`), the
     checker holds the double columns a postcondition reads to their exact
     value (`"held"`): a condition proved of the reference's value need not

@@ -495,8 +495,9 @@ class Verdict(StrEnum):
     PROVED = "proved"
     """Every postcondition holds on every result the reference allows for the
     transformation, and no run raises (`verdict_proved_sound`). On an engine
-    they hold by its evidence line: that the model matches the engine rests on
-    tests (`docs/trusted-base.md`)."""
+    they hold by its evidence line: that the model matches the engine, and
+    that the writer computes the lowered plan, rest on tests
+    (`docs/trusted-base.md`)."""
     PROVED_WITH_CHECKS = "proved_with_checks"
     """Every run that finishes satisfies the postconditions. A run stops where
     a check of `Report.assumed` fails on the data."""
@@ -687,7 +688,9 @@ class Report:
     semantics: Semantics = "portable"
     """The profile the report is under (`verify(semantics=...)`):
     `"portable"`, sverify's portable semantics (the reference profile); `"duckdb"`, what DuckDB
-    computes; `"polars"`; `"spark"`; or `"substrait"`, Substrait's own."""
+    computes; or `"substrait"`, Substrait's own. `verify(semantics="polars")` and
+    `semantics="spark"` give a `"portable"` report, with the verdict under the
+    engine's own profile in `meaning`."""
     engine_version: str | None = None
     """The engine version the profile of `semantics` describes: the version
     its facts were probed at (the first, where they were probed at several).
@@ -1518,8 +1521,10 @@ class Report:
         runs on `engine` as `sverify.engines.run` runs a plan, with the
         meaning `Rel.eval` gives it.
 
-        A plan whose verdict is not `PROVED` is refused
-        (`UnverifiedRunError`), with what was not proved in the message;
+        A plan is refused (`UnverifiedRunError`), with what was not proved
+        in the message, unless its verdict is `PROVED` or
+        `PROVED_WITH_CHECKS`, or its only unproved postconditions are
+        checked on the output (`on_unproved="check"`);
         `unverified=True` runs it anyway, and
         says so: a warning (`UnverifiedRunWarning`), the route `"unverified"`
         in `routes`, and `sverify.verified: false` in the result's schema
@@ -1563,8 +1568,9 @@ class Report:
                 preconditions, and a batch that does not may raise on the
                 engine. With the check, a guard-free plan on the reference's
                 route runs without the per-row checks the checker discharged
-                on data that meets them, on an engine whose writer a theorem
-                covers without them (`guard_free`; Polars, `Rel.polars_sound_divided`);
+                on data that meets them, on an engine where a theorem covers
+                the lowering without them (`guard_free`; Polars, `Rel.polars_sound_divided`;
+                the writer itself is tested);
                 the checks of the assumed `SUM`s and `±∞` stay. Without it,
                 and on the other engines, every check stays.
             streaming: On Polars, `"require"` refuses a plan any of whose
@@ -1690,13 +1696,13 @@ class Report:
         # The checks the checker discharged (#1166): where the preconditions
         # were checked on these tables and the plan runs by the reference's
         # translation, a guard-free plan runs without its per-row checks on an
-        # engine whose writer a theorem covers without them, as the checker
+        # engine where a theorem covers the lowering without them, as the checker
         # names it (`"guard_free_theorem"`); the assumed issues keep theirs.
         name = chosen.engine if chosen is not None else ""
         theorem = ((self._engines or {}).get(name) or {}).get("guard_free_theorem")
         # Short of a guard-free plan, the expressions the checker marked run
         # without their checks, the one against `±∞` included, on an engine
-        # whose writer a theorem covers so (`"marks_theorem"`, ruling 223), on
+        # where a theorem covers the lowering so (`"marks_theorem"`, ruling 223), on
         # the same gate: the preconditions were checked on these tables.
         checked = check_requires and kind == "translated" and self.semantics == "portable"
         marked = (

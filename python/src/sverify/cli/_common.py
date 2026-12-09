@@ -13,7 +13,9 @@ class ExitCode(IntEnum):
     runs is their `max` (#2458).
 
     Attributes:
-        PROVED: 0, every node proved; a refresh committed every row.
+        PROVED: 0, every node proved, or its unproved postconditions
+            checked on the data (`on_unproved="check"`, unless
+            `--require-proved`); a refresh committed every row.
         NOT_PROVED: 1, a node is not proved.
         USAGE: 2, a flag, a missing file or a node the file lacks.
         UNSUPPORTED: 3, a construct outside sverify's model.
