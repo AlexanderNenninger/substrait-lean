@@ -342,6 +342,7 @@ def checked_json(c: Postcondition) -> Json:
             "label": c.label,
             "value": c.value,
             "detail": c.detail,
+            **({"profile_open": list(c._profile_open)} if c._profile_open else {}),
             "checked": c.checked,
             "ignores": list(c.ignores),
             "reads": None if c.reads is None else list(c.reads),
@@ -384,6 +385,7 @@ def checked(d: Mapping[str, Any]) -> Postcondition:
         approx=p.get("approx", False),
         nullable=None if p.get("nullable") is None else tuple(p["nullable"]),
         detail=p.get("detail"),
+        _profile_open=tuple(p.get("profile_open", ())),
     )
 
 
@@ -521,7 +523,7 @@ def to_json(report: Report) -> Json:
             "needs": suggested_json(report.ties),
         },
         "dialect_differences": [dataclasses.asdict(d) for d in report.dialect_differences],
-        "rewrites": list(report._rewrites),
+        "rewrites": list(report._rewrite_names),
         "fk_joins": [list(j) for j in report._fk_joins],
         "run_gate": report._run_gate,
         "implied": dict(report._implied),
@@ -542,6 +544,9 @@ def to_json(report: Report) -> Json:
             "asof_max_pairs": report._asof_max_pairs,
         },
         "black_boxes": black_boxes_json(report.black_boxes),
+        # The profile the verdict is under, where it is not the reference's
+        # (ruling 375): a native run cites only its own engine's.
+        **({} if report._profile == "reference" else {"verdict_profile": report._profile}),
     }
 
 
@@ -593,12 +598,16 @@ def from_json(data: str | Mapping[str, Any]) -> Report:
         assumed=[issue(i, assumed=True) for i in d.get("assumed", [])],
         _params=list(d.get("params", [])),
         _hints=list(dict.fromkeys(i.hint for i in issues if i.hint)),
-        _rewrites=list(d.get("rewrites", [])),
+        _rewrite_names=list(d.get("rewrites", [])),
         _fk_joins=[(j[0], j[1], j[2], j[3], bool(j[4])) for j in d.get("fk_joins", [])],
         _run_gate=d.get("run_gate"),
         dialect_differences=tuple(DialectDifference(**x) for x in d.get("dialect_differences", [])),
         rows=d.get("rows"),
         semantics=_portable(d.get("semantics", "portable"), fmt < 4),
+        # A verdict is the reference's unless the document says otherwise: a
+        # `semantics="duckdb"` report written before ruling 375 holds the
+        # reference's, and no native run cites it.
+        _profile=d.get("verdict_profile", "reference"),
         engine_version=d.get("engine_version"),
         # A report written before the name `lenses` calls them `equivalence`.
         lenses=lenses(lens) if (lens := d.get("lenses", d.get("equivalence"))) else _plan_bound(),

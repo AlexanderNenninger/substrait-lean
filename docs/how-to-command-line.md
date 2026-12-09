@@ -108,6 +108,7 @@ sverify check pipelines/*.py                 # several files, exiting with the w
 sverify check pipelines/orders.py --full     # with each node's full report
 sverify check pipelines/orders.py --diff     # the preconditions the proofs need, as a diff
 sverify check pipelines/orders.py --fix      # write them into requires=, then check again
+sverify check pipelines/orders.py --require-proved  # exit 1 where a postcondition is only checked on data
 sverify check models/orders.sql --schema schemas.yaml   # one SQL query, no Python
 sverify refresh pipelines/orders.py:paid     # run a node and report what changed
 sverify explain may_be_false                 # what a [code] of check's output means
@@ -132,7 +133,9 @@ usage error (exit 2). With `--format json` each target's document is one line
 
 A `.sql` file holds one query (a second statement is a usage error, exit 2).
 `--schema FILE` gives the types of the tables it reads, as YAML or JSON,
-`{table: {column: type}}` with the type strings of `sverify.verify(tables=)`.
+`{table: {column: type}}`, each type as the file's dialect names it
+(`BIGINT`, `VARCHAR NOT NULL`): in DuckDB's SQL `INT8` is BIGINT and `FLOAT`
+is REAL.
 The verdict is the one `verify` gives with no contract: what the query
 computes and what it can raise, with the preconditions it needs. A table the
 file does not describe is a usage error, and a construct the lift does not read is

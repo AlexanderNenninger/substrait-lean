@@ -1,7 +1,7 @@
 # `Rel.polars_sound`
 
-A plan Sverify has proved returns the reference's rows when it runs on Polars,
-lowered by Polars's generated table.
+A plan Sverify has proved, lowered by Polars's generated table, returns the
+reference's rows on the model of Polars's functions.
 
 Lean: `Substrait.Rel.polars_sound`, in
 [`engines/polars/Sverify/Polars/Engine.lean`](../../engines/polars/Sverify/Polars/Engine.lean).
@@ -87,6 +87,11 @@ theorem Rel.polars_sound {cat : Catalog} (hcat : cat.WF) {A : String → List AV
   its error side, probed, in
   [`engines/polars/facts/`](../../engines/polars/facts/)); that the model
   matches Polars rests on tests ([the trusted base](../trusted-base.md)).
+- Sverify's Polars translation, which turns the lowered plan into Polars
+  calls (`engines/polars/src/sverify_polars/engine.py`). The theorem is about
+  Lean's evaluator over the lowered plan; the translation's joins, windows,
+  row numbering and inputs read more than once are tested
+  ([what a proved run covers](../trusted-base.md#what-a-proved-engine-run-covers)).
 - A double `SUM` or `AVG`, whose order Polars does not fix: the reference
   leaves it open, and [`contract_sound_allowed`](contract_sound_allowed.md)
   covers it.

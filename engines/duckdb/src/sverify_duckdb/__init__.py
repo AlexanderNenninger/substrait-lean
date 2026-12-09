@@ -1,6 +1,7 @@
 """sverify's DuckDB engine (#1189): its SQL dialect (`sverify_duckdb.dialect`,
 `DUCKDB`), its runner on the process's database (`sverify_duckdb.engine`), the
-lowering proved for every plan, and the table store (`DuckDBStore`),
+lowering, whose entries are proved against a model of DuckDB's functions,
+and the table store (`DuckDBStore`),
 registered as the `ProfilePlugin` `PLUGIN` under the entry-point group
 `sverify.profiles`. DuckDB is sverify's default engine.
 
@@ -30,6 +31,7 @@ from importlib.util import find_spec
 from typing import TYPE_CHECKING, Any, Literal
 
 import pyarrow as pa
+from ibis.backends.sql.datatypes import DuckDBType
 
 from sverify import _meta
 
@@ -430,7 +432,7 @@ def _lift(query: str, schemas: Any, semantics: str) -> Any:
 
 PLUGIN = ProfilePlugin(
     "duckdb",
-    sql=SQLFrontEnd("duckdb", _lift),
+    sql=SQLFrontEnd("duckdb", _lift, types=DuckDBType),
     title="DuckDB",
     store=DuckDBStore,
     refuse_declared_types=refuse_base_table,

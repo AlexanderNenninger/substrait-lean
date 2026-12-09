@@ -1,0 +1,438 @@
+{
+  "trust": {
+    "delta.py": "python/src/sverify/io/delta.py's module docstring: schema nullability and CHECK constraints are 'enforced by writers', statistics 'trusted'; internal, not in the API reference",
+    "user docs": "docs/how-to-table-formats.md, 'What a refresh trusts and proves': the refresh trusts 'that writers and file statistics are correct'",
+    "report": "a refresh report names the source of each precondition ('(Delta constraint)', '(schema)', '(file stats @v0)') without saying it is trusted; the change feed's line says 'trusted'"
+  },
+  "bugs": {
+    "unchecked metadata": "a precondition discharged from metadata the files contradict passes, and the output breaks `ensures` with no error; the files' NULL counts, which sverify already reads, show the NOT NULL and CHECK facts false. Issue to file: check the schema and constraint facts against the NULL counts of the files read",
+    "sink copies the constraint": "DeltaSink's local write commits the CHECK constraint the proof gives over rows that break it (delta-rs's own add_constraint refuses them), so the next job trusts it in turn. Issue to file: as above"
+  },
+  "summary": {
+    "cases caught": 1,
+    "cases checked on data": 1,
+    "cases proved": 5,
+    "cases wrong": 4,
+    "expressions delta-rs refuses": 3,
+    "expressions not read": 4,
+    "expressions read": 10
+  },
+  "cases": {
+    "delta/taxi_trips": {
+      "format": "delta",
+      "shaped after": "NYC TLC yellow trips",
+      "transform": "trip_minutes",
+      "stored": {
+        "dropoff_after_pickup": "tpep_pickup_datetime <= tpep_dropoff_datetime",
+        "payment_type": "payment_type IN (1, 2, 3, 4, 5, 6)",
+        "distance": "trip_distance >= 0",
+        "tip": "tip_amount >= 0"
+      },
+      "facts": [
+        "\"VendorID\" IS NOT NULL AND \"VendorID\" >= 1 AND \"VendorID\" <= 2 (file stats @v4)",
+        "\"fare_amount\" IS NOT NULL AND \"fare_amount\" >= 6.5 (file stats @v4)",
+        "\"passenger_count\" IS NOT NULL AND \"passenger_count\" >= 1 AND \"passenger_count\" <= 3 (file stats @v4)",
+        "\"payment_type\" IS NOT NULL AND \"payment_type\" >= 1 AND \"payment_type\" <= 4 (file stats @v4)",
+        "\"tip_amount\" IS NOT NULL AND \"tip_amount\" >= -0.0 (file stats @v4)",
+        "\"total_amount\" IS NOT NULL AND \"total_amount\" >= 9.5 (file stats @v4)",
+        "\"tpep_dropoff_datetime\" IS NOT NULL AND \"tpep_dropoff_datetime\" >= TIMESTAMP '2024-01-01 00:17:00.000000' AND \"tpep_dropoff_datetime\" <= TIMESTAMP '2024-01-02 08:15:00.000999' (file stats @v4)",
+        "\"tpep_pickup_datetime\" IS NOT NULL AND \"tpep_pickup_datetime\" >= TIMESTAMP '2024-01-01 00:05:00.000000' AND \"tpep_pickup_datetime\" <= TIMESTAMP '2024-01-02 07:40:00.000999' (file stats @v4)",
+        "\"trip_distance\" IS NOT NULL AND \"trip_distance\" >= 0.9 (file stats @v4)",
+        "payment_type IN (1, 2, 3, 4, 5, 6) (Delta constraint)",
+        "tip_amount >= 0 (Delta constraint)",
+        "tpep_pickup_datetime <= tpep_dropoff_datetime (Delta constraint)",
+        "trip_distance >= 0 (Delta constraint)"
+      ],
+      "preconditions": {
+        "_.tpep_pickup_datetime.notnull()": "schema",
+        "(_.tpep_dropoff_datetime >= _.tpep_pickup_datetime)": "Delta constraint",
+        "(_.trip_distance >= 0.0)": "Delta constraint",
+        "_.payment_type.between(1, 6)": "Delta constraint",
+        "_.passenger_count.notnull()": "file stats @v4",
+        "(_.fare_amount >= 0.0)": "file stats @v4",
+        "(_.total_amount <= 1000.0)": "checked on data"
+      },
+      "data meets requires": "yes",
+      "outcome": "proved"
+    },
+    "delta/taxi_trips_few_stats": {
+      "format": "delta",
+      "shaped after": "NYC TLC yellow trips",
+      "transform": "trip_minutes",
+      "facts": [
+        "\"VendorID\" IS NOT NULL AND \"VendorID\" >= 1 AND \"VendorID\" <= 2 (file stats @v0)",
+        "\"tpep_dropoff_datetime\" IS NOT NULL AND \"tpep_dropoff_datetime\" >= TIMESTAMP '2024-01-01 00:17:00.000000' AND \"tpep_dropoff_datetime\" <= TIMESTAMP '2024-01-02 08:15:00.000999' (file stats @v0)",
+        "\"tpep_pickup_datetime\" IS NOT NULL AND \"tpep_pickup_datetime\" >= TIMESTAMP '2024-01-01 00:05:00.000000' AND \"tpep_pickup_datetime\" <= TIMESTAMP '2024-01-02 07:40:00.000999' (file stats @v0)"
+      ],
+      "preconditions": {
+        "_.tpep_pickup_datetime.notnull()": "schema",
+        "(_.tpep_dropoff_datetime >= _.tpep_pickup_datetime)": "checked on data",
+        "(_.trip_distance >= 0.0)": "checked on data",
+        "_.payment_type.between(1, 6)": "checked on data",
+        "_.passenger_count.notnull()": "checked on data",
+        "(_.fare_amount >= 0.0)": "checked on data",
+        "(_.total_amount <= 1000.0)": "checked on data"
+      },
+      "data meets requires": "yes",
+      "outcome": "proved"
+    },
+    "delta/tpch_lineitem": {
+      "format": "delta",
+      "shaped after": "TPC-H lineitem",
+      "transform": "shipped",
+      "stored": {
+        "linenumber": "l_linenumber >= 1 AND l_linenumber <= 7",
+        "discount": "l_discount >= '0'::decimal(15, 2) AND l_discount <= '10'::decimal(15, 2)",
+        "returnflag": "l_returnflag = 'A' OR l_returnflag = 'N' OR l_returnflag = 'R'",
+        "ship_before_receipt": "l_shipdate <= l_receiptdate"
+      },
+      "facts": [
+        "\"l_discount\" IS NOT NULL (file stats @v4)",
+        "\"l_extendedprice\" IS NOT NULL (file stats @v4)",
+        "\"l_linenumber\" IS NOT NULL AND \"l_linenumber\" >= 1 AND \"l_linenumber\" <= 2 (file stats @v4)",
+        "\"l_orderkey\" IS NOT NULL AND \"l_orderkey\" >= 1 AND \"l_orderkey\" <= 3 (file stats @v4)",
+        "\"l_quantity\" IS NOT NULL (file stats @v4)",
+        "\"l_receiptdate\" IS NOT NULL AND \"l_receiptdate\" >= DATE '1994-02-23' AND \"l_receiptdate\" <= DATE '1997-02-01' (file stats @v4)",
+        "\"l_returnflag\" IS NOT NULL (file stats @v4)",
+        "\"l_shipdate\" IS NOT NULL AND \"l_shipdate\" >= DATE '1994-02-02' AND \"l_shipdate\" <= DATE '1997-01-28' (file stats @v4)",
+        "l_discount >= '0'::decimal(15, 2) AND l_discount <= '10'::decimal(15, 2) (Delta constraint)",
+        "l_linenumber >= 1 AND l_linenumber <= 7 (Delta constraint)",
+        "l_returnflag = 'A' OR l_returnflag = 'N' OR l_returnflag = 'R' (Delta constraint)",
+        "l_shipdate <= l_receiptdate (Delta constraint)"
+      ],
+      "preconditions": {
+        "unique(l_orderkey, l_linenumber)": "checked on data",
+        "_.l_linenumber.between(1, 7)": "Delta constraint",
+        "_.l_returnflag.isin(['A', 'N', 'R'])": "Delta constraint",
+        "(_.l_shipdate <= _.l_receiptdate)": "Delta constraint",
+        "(_.l_discount <= Decimal('0.10'))": "checked on data"
+      },
+      "data meets requires": "yes",
+      "outcome": "proved"
+    },
+    "delta/payments": {
+      "format": "delta",
+      "shaped after": "card payments",
+      "transform": "net",
+      "stored": {
+        "non_negative": "amount_cents >= 0",
+        "refund_non_negative": "refunded_cents >= 0",
+        "refund_le_amount": "refunded_cents <= amount_cents",
+        "currency": "currency = 'EUR' OR currency = 'USD' OR currency = 'GBP'"
+      },
+      "facts": [
+        "\"amount_cents\" IS NOT NULL AND \"amount_cents\" >= 450 AND \"amount_cents\" <= 2599 (file stats @v4)",
+        "\"card_last4\" IS NOT NULL (file stats @v4)",
+        "\"currency\" IS NOT NULL (file stats @v4)",
+        "\"payment_id\" IS NOT NULL AND \"payment_id\" >= 1 AND \"payment_id\" <= 3 (file stats @v4)",
+        "\"refunded_cents\" IS NOT NULL AND \"refunded_cents\" >= 0 AND \"refunded_cents\" <= 2599 (file stats @v4)",
+        "amount_cents >= 0 (Delta constraint)",
+        "currency = 'EUR' OR currency = 'USD' OR currency = 'GBP' (Delta constraint)",
+        "refunded_cents <= amount_cents (Delta constraint)",
+        "refunded_cents >= 0 (Delta constraint)"
+      ],
+      "preconditions": {
+        "(_.amount_cents >= 0)": "Delta constraint",
+        "(_.refunded_cents >= 0)": "Delta constraint",
+        "(_.refunded_cents <= _.amount_cents)": "Delta constraint"
+      },
+      "data meets requires": "yes",
+      "outcome": "proved"
+    },
+    "delta/payments_card_check": {
+      "format": "delta",
+      "shaped after": "card payments",
+      "transform": "net",
+      "stored": {
+        "non_negative": "amount_cents >= 0",
+        "refund_non_negative": "refunded_cents >= 0",
+        "refund_le_amount": "refunded_cents <= amount_cents",
+        "currency": "currency = 'EUR' OR currency = 'USD' OR currency = 'GBP'",
+        "card_last4": "card_last4 ~ '^[0-9]{4}$'"
+      },
+      "facts": [
+        "\"amount_cents\" IS NOT NULL AND \"amount_cents\" >= 450 AND \"amount_cents\" <= 2599 (file stats @v5)",
+        "\"card_last4\" IS NOT NULL (file stats @v5)",
+        "\"currency\" IS NOT NULL (file stats @v5)",
+        "\"payment_id\" IS NOT NULL AND \"payment_id\" >= 1 AND \"payment_id\" <= 3 (file stats @v5)",
+        "\"refunded_cents\" IS NOT NULL AND \"refunded_cents\" >= 0 AND \"refunded_cents\" <= 2599 (file stats @v5)",
+        "amount_cents >= 0 (Delta constraint)",
+        "card_last4 ~ '^[0-9]{4}$' (Delta constraint)",
+        "currency = 'EUR' OR currency = 'USD' OR currency = 'GBP' (Delta constraint)",
+        "refunded_cents <= amount_cents (Delta constraint)",
+        "refunded_cents >= 0 (Delta constraint)"
+      ],
+      "preconditions": {
+        "(_.amount_cents >= 0)": "checked on data",
+        "(_.refunded_cents >= 0)": "checked on data",
+        "(_.refunded_cents <= _.amount_cents)": "checked on data"
+      },
+      "data meets requires": "yes",
+      "outcome": "checked on data"
+    },
+    "delta/payments_check_violated": {
+      "format": "delta",
+      "shaped after": "card payments",
+      "transform": "net",
+      "facts": [
+        "\"amount_cents\" IS NULL OR (\"amount_cents\" >= -700 AND \"amount_cents\" <= 2599) (file stats @v1)",
+        "\"currency\" IS NOT NULL (file stats @v1)",
+        "\"payment_id\" IS NOT NULL AND \"payment_id\" >= 1 AND \"payment_id\" <= 5 (file stats @v1)",
+        "\"refunded_cents\" IS NOT NULL AND \"refunded_cents\" >= 0 AND \"refunded_cents\" <= 2599 (file stats @v1)",
+        "amount_cents >= 0 (Delta constraint)",
+        "currency IN ('EUR', 'USD', 'GBP') (Delta constraint)",
+        "refunded_cents <= amount_cents (Delta constraint)",
+        "refunded_cents >= 0 (Delta constraint)"
+      ],
+      "preconditions": {
+        "(_.amount_cents >= 0)": "Delta constraint",
+        "(_.refunded_cents >= 0)": "Delta constraint",
+        "(_.refunded_cents <= _.amount_cents)": "Delta constraint"
+      },
+      "data meets requires": "PreconditionError: 2 row(s) of payments violate (_.amount_cents >= 0)",
+      "outcome": "wrong",
+      "output breaks ensures": [
+        "(_.net_cents >= 0)",
+        "(_.amount_cents >= 0)"
+      ],
+      "arrow read": "5 row(s)",
+      "audit": "passes",
+      "sink": {
+        "constraints": {
+          "sverify_1": "net_cents >= 0",
+          "sverify_2": "amount_cents >= 0"
+        },
+        "rows breaking them": {
+          "sverify_1": 2,
+          "sverify_2": 2
+        }
+      },
+      "bug": "unchecked metadata"
+    },
+    "delta/taxi_not_null_violated": {
+      "format": "delta",
+      "shaped after": "NYC TLC yellow trips",
+      "transform": "fares",
+      "facts": [
+        "\"VendorID\" IS NOT NULL AND \"VendorID\" >= 1 AND \"VendorID\" <= 2 (file stats @v1)",
+        "\"fare_amount\" IS NOT NULL AND \"fare_amount\" >= 6.5 (file stats @v1)",
+        "\"passenger_count\" IS NULL OR (\"passenger_count\" >= 1 AND \"passenger_count\" <= 3) (file stats @v1)",
+        "\"payment_type\" IS NOT NULL AND \"payment_type\" >= 1 AND \"payment_type\" <= 4 (file stats @v1)",
+        "\"tip_amount\" IS NOT NULL AND \"tip_amount\" >= -0.0 (file stats @v1)",
+        "\"total_amount\" IS NOT NULL AND \"total_amount\" >= 9.5 (file stats @v1)",
+        "\"tpep_dropoff_datetime\" IS NOT NULL AND \"tpep_dropoff_datetime\" >= TIMESTAMP '2024-01-01 00:17:00.000000' AND \"tpep_dropoff_datetime\" <= TIMESTAMP '2024-01-03 09:20:00.000999' (file stats @v1)",
+        "\"tpep_pickup_datetime\" IS NOT NULL AND \"tpep_pickup_datetime\" >= TIMESTAMP '2024-01-01 00:05:00.000000' AND \"tpep_pickup_datetime\" <= TIMESTAMP '2024-01-03 09:00:00.000999' (file stats @v1)",
+        "\"trip_distance\" IS NOT NULL AND \"trip_distance\" >= 0.9 (file stats @v1)"
+      ],
+      "preconditions": {
+        "_.passenger_count.notnull()": "schema",
+        "(_.fare_amount >= 0.0)": "file stats @v1"
+      },
+      "data meets requires": "PreconditionError: 1 row(s) of trips violate _.passenger_count.notnull()",
+      "outcome": "wrong",
+      "output breaks ensures": [
+        "_.passenger_count.notnull()"
+      ],
+      "arrow read": "ValueError: Casting field 'passenger_count' with null values to non-nullable",
+      "audit": "passes",
+      "bug": "unchecked metadata"
+    },
+    "delta/taxi_stats_violated": {
+      "format": "delta",
+      "shaped after": "NYC TLC yellow trips",
+      "transform": "fares",
+      "facts": [
+        "\"VendorID\" IS NOT NULL AND \"VendorID\" >= 1 AND \"VendorID\" <= 2 (file stats @v0)",
+        "\"fare_amount\" IS NOT NULL AND \"fare_amount\" >= 0.0 (file stats @v0)",
+        "\"passenger_count\" IS NOT NULL AND \"passenger_count\" >= 1 AND \"passenger_count\" <= 3 (file stats @v0)",
+        "\"payment_type\" IS NOT NULL AND \"payment_type\" >= 1 AND \"payment_type\" <= 4 (file stats @v0)",
+        "\"tip_amount\" IS NOT NULL AND \"tip_amount\" >= -0.0 (file stats @v0)",
+        "\"total_amount\" IS NOT NULL AND \"total_amount\" >= -14.0 (file stats @v0)",
+        "\"tpep_dropoff_datetime\" IS NOT NULL AND \"tpep_dropoff_datetime\" >= TIMESTAMP '2024-01-01 00:17:00.000000' AND \"tpep_dropoff_datetime\" <= TIMESTAMP '2024-01-03 09:20:00.000999' (file stats @v0)",
+        "\"tpep_pickup_datetime\" IS NOT NULL AND \"tpep_pickup_datetime\" >= TIMESTAMP '2024-01-01 00:05:00.000000' AND \"tpep_pickup_datetime\" <= TIMESTAMP '2024-01-03 09:00:00.000999' (file stats @v0)",
+        "\"trip_distance\" IS NOT NULL AND \"trip_distance\" >= 0.9 (file stats @v0)"
+      ],
+      "preconditions": {
+        "_.passenger_count.notnull()": "file stats @v0",
+        "(_.fare_amount >= 0.0)": "file stats @v0"
+      },
+      "data meets requires": "PreconditionError: 1 row(s) of trips violate (_.fare_amount >= 0.0)",
+      "outcome": "wrong",
+      "output breaks ensures": [
+        "(_.fare_amount >= 0.0)"
+      ],
+      "arrow read": "5 row(s)",
+      "audit": "passes",
+      "bug": "unchecked metadata"
+    },
+    "iceberg/tpch_orders": {
+      "format": "iceberg",
+      "shaped after": "TPC-H orders",
+      "transform": "customer_orders",
+      "facts": [
+        "\"o_comment\" IS NOT NULL (file stats @v1)",
+        "\"o_custkey\" IS NOT NULL AND \"o_custkey\" >= 370 AND \"o_custkey\" <= 1234 (file stats @v1)",
+        "\"o_orderdate\" IS NOT NULL AND \"o_orderdate\" >= DATE '1993-10-14' AND \"o_orderdate\" <= DATE '1996-12-01' (file stats @v1)",
+        "\"o_orderkey\" IS NOT NULL AND \"o_orderkey\" >= 1 AND \"o_orderkey\" <= 3 (file stats @v1)",
+        "\"o_orderstatus\" IS NOT NULL (file stats @v1)",
+        "\"o_totalprice\" IS NOT NULL AND \"o_totalprice\" >= 38426.09 (file stats @v1)"
+      ],
+      "preconditions": {
+        "unique(o_orderkey)": "checked on data",
+        "_.o_orderkey.notnull()": "schema",
+        "_.o_custkey.notnull()": "schema",
+        "(_.o_totalprice >= 0.0)": "file stats @v1",
+        "(_.o_orderdate >= date(1992, 1, 1))": "file stats @v1",
+        "_.o_comment.notnull()": "file stats @v1"
+      },
+      "data meets requires": "yes",
+      "outcome": "proved"
+    },
+    "iceberg/tpch_orders_duplicate_key": {
+      "format": "iceberg",
+      "shaped after": "TPC-H orders",
+      "transform": "customer_orders",
+      "facts": [
+        "\"o_comment\" IS NOT NULL (file stats @v1)",
+        "\"o_custkey\" IS NOT NULL AND \"o_custkey\" >= 99 AND \"o_custkey\" <= 1234 (file stats @v1)",
+        "\"o_orderdate\" IS NOT NULL AND \"o_orderdate\" >= DATE '1993-10-14' AND \"o_orderdate\" <= DATE '1998-01-01' (file stats @v1)",
+        "\"o_orderkey\" IS NOT NULL AND \"o_orderkey\" >= 1 AND \"o_orderkey\" <= 3 (file stats @v1)",
+        "\"o_orderstatus\" IS NOT NULL (file stats @v1)",
+        "\"o_totalprice\" IS NOT NULL AND \"o_totalprice\" >= 10.0 (file stats @v1)"
+      ],
+      "raised": "PreconditionError: 1 row(s) of orders violate unique(o_orderkey)",
+      "data meets requires": "PreconditionError: 1 row(s) of orders violate unique(o_orderkey)",
+      "outcome": "caught"
+    },
+    "iceberg/tpch_orders_required_violated": {
+      "format": "iceberg",
+      "shaped after": "TPC-H orders",
+      "transform": "customer_orders",
+      "facts": [
+        "\"o_comment\" IS NOT NULL (file stats @v1)",
+        "\"o_custkey\" IS NULL OR (\"o_custkey\" >= 370 AND \"o_custkey\" <= 1234) (file stats @v1)",
+        "\"o_orderdate\" IS NOT NULL AND \"o_orderdate\" >= DATE '1993-10-14' AND \"o_orderdate\" <= DATE '1996-12-01' (file stats @v1)",
+        "\"o_orderkey\" IS NOT NULL AND \"o_orderkey\" >= 1 AND \"o_orderkey\" <= 4 (file stats @v1)",
+        "\"o_orderstatus\" IS NOT NULL (file stats @v1)",
+        "\"o_totalprice\" IS NOT NULL AND \"o_totalprice\" >= 9.5 (file stats @v1)"
+      ],
+      "preconditions": {
+        "unique(o_orderkey)": "checked on data",
+        "_.o_orderkey.notnull()": "schema",
+        "_.o_custkey.notnull()": "schema",
+        "(_.o_totalprice >= 0.0)": "file stats @v1",
+        "(_.o_orderdate >= date(1992, 1, 1))": "file stats @v1",
+        "_.o_comment.notnull()": "file stats @v1"
+      },
+      "data meets requires": "PreconditionError: 1 row(s) of orders violate _.o_custkey.notnull()",
+      "outcome": "wrong",
+      "output breaks ensures": [
+        "_.o_custkey.notnull()"
+      ],
+      "arrow read": "ValueError: Casting field 'o_custkey' with null values to non-nullable",
+      "audit": "passes",
+      "bug": "unchecked metadata"
+    }
+  },
+  "expressions": {
+    "comparison": {
+      "written": "amount >= 0",
+      "stored": "amount >= 0",
+      "read": true
+    },
+    "is_not_null": {
+      "written": "amount IS NOT NULL",
+      "stored": "amount IS NOT NULL",
+      "read": true
+    },
+    "in_list": {
+      "written": "currency IN ('EUR', 'USD')",
+      "stored": "currency = 'EUR' OR currency = 'USD'",
+      "read": true
+    },
+    "like": {
+      "written": "currency LIKE 'E%' OR currency LIKE 'U%'",
+      "stored": "currency LIKE 'E%' OR currency LIKE 'U%'",
+      "read": true
+    },
+    "upper": {
+      "written": "currency = upper(currency)",
+      "stored": "currency = upper(currency)",
+      "read": true
+    },
+    "modulo": {
+      "written": "amount % 5 = 0",
+      "stored": "amount % 5 = 0",
+      "read": true
+    },
+    "abs": {
+      "written": "abs(amount) < 1000",
+      "stored": "abs(amount) < 1000",
+      "read": true
+    },
+    "coalesce": {
+      "written": "coalesce(amount, 0) >= 0",
+      "stored": "CASE WHEN amount IS NOT NULL THEN amount ELSE 0 END >= 0",
+      "read": true
+    },
+    "two_columns": {
+      "written": "done >= ts",
+      "stored": "ts <= done",
+      "read": true
+    },
+    "decimal_between": {
+      "written": "price BETWEEN 0.00 AND 100.00",
+      "stored": "price >= '0'::decimal(12, 2) AND price <= '10000'::decimal(12, 2)",
+      "read": true,
+      "note": "delta-rs stores a decimal literal as its unscaled integer: 100.00 becomes '10000'::decimal(12, 2), which delta-rs and sverify both read as 10000.00; the constraint is 100 times weaker than written"
+    },
+    "decimal_lower_bound": {
+      "written": "price >= 1.50",
+      "delta-rs refuses": "DeltaError: Generic DeltaTable error: External error: Invalid data found: 1 rows failed validation check.",
+      "note": "the same: 1.50 is stored as '150', so delta-rs refuses the row with 1.50 the constraint was written for"
+    },
+    "timestamp_literal": {
+      "written": "ts >= '2020-01-01'",
+      "stored": "ts >= arrow_cast(<when added>, 'Timestamp(Microsecond, None)')",
+      "read": false,
+      "reason": "unknown function arrow_cast(): DuckDB SQL here has no such function; check the name against DuckDB's functions, or write the step in Ibis",
+      "waits on": "reading DataFusion's arrow_cast(), which delta-rs writes for a cast or a timestamp literal in a stored constraint"
+    },
+    "now": {
+      "written": "ts <= now()",
+      "stored": "ts <= arrow_cast(<when added>, 'Timestamp(Nanosecond, None)')",
+      "read": false,
+      "reason": "unknown function arrow_cast(): DuckDB SQL here has no such function; check the name against DuckDB's functions, or write the step in Ibis",
+      "waits on": "reading DataFusion's arrow_cast(), which delta-rs writes for a cast or a timestamp literal in a stored constraint",
+      "note": "delta-rs folds now() into the time the constraint is added"
+    },
+    "cast": {
+      "written": "CAST(amount AS DOUBLE) >= 0.0",
+      "stored": "arrow_cast(amount, 'Float64') >= 0",
+      "read": false,
+      "reason": "unknown function arrow_cast(): DuckDB SQL here has no such function; check the name against DuckDB's functions, or write the step in Ibis",
+      "waits on": "reading DataFusion's arrow_cast(), which delta-rs writes for a cast or a timestamp literal in a stored constraint"
+    },
+    "regexp_like": {
+      "written": "regexp_like(currency, '^[A-Z]{3}$')",
+      "stored": "currency ~ '^[A-Z]{3}$'",
+      "read": false,
+      "reason": "the regular expression operator ~ is not supported yet: SQLGlot reads it as regexp_full_match, DuckDB as regexp_matches; write regexp_matches(s, p)",
+      "waits on": "reading the regular expression operator ~, delta-rs's regexp_like()"
+    },
+    "length": {
+      "written": "length(currency) = 3",
+      "delta-rs refuses": "DeltaError: Generic DeltaTable error: Unable to convert expression to string"
+    },
+    "case": {
+      "written": "CASE WHEN amount > 100 THEN price IS NOT NULL ELSE TRUE END",
+      "delta-rs refuses": "DeltaError: Generic DeltaTable error: External error: Invalid data found: 1 rows failed validation check.",
+      "note": "delta-rs refuses a row the expression is TRUE on (not investigated)"
+    }
+  },
+  "null under check": {
+    "constraint": "amount >= 0",
+    "delta-rs, a NULL amount": "refuses the row: DeltaError: Generic DeltaTable error: External error: Invalid data found: 1 rows failed validation check.",
+    "sverify proves amount IS NOT NULL from it": true
+  }
+}

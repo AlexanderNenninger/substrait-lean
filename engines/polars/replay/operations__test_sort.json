@@ -4,10 +4,10 @@
   "license": "MIT",
   "module": "operations__test_sort",
   "summary": {
-    "agree": 89,
+    "agree": 87,
     "disagree": 0,
     "unattributed": 2,
-    "refused": 26,
+    "refused": 28,
     "unproved": 1,
     "skipped": 155
   },
@@ -340,7 +340,7 @@
     },
     "test_sort_by_multiple_nested_keys[key0]": {
       "outcome": "refused",
-      "construct": "run: sort keys with lists are not supported on Polars (#3004); run it with engine=… (see the open coverage issues, ",
+      "construct": "run: sort keys with lists or structs are not supported on Polars (#3004, #3098); run it with engine=… (see the open coverage issues, ",
       "collects": 6
     },
     "test_sort_by_multiple_nested_keys[key1]": {
@@ -349,7 +349,8 @@
       "collects": 6
     },
     "test_sort_by_multiple_nested_keys[key2]": {
-      "outcome": "agree",
+      "outcome": "refused",
+      "construct": "run: sort keys with lists or structs are not supported on Polars (#3004, #3098); run it with engine=… (see the open coverage issues, ",
       "collects": 6
     },
     "test_sort_by_nested_categorical_keys[key0]": {
@@ -880,7 +881,7 @@
     },
     "test_sort_maintain_order_nested_keys_28586[key0]": {
       "outcome": "refused",
-      "construct": "run: sort keys with lists are not supported on Polars (#3004); run it with engine=… (see the open coverage issues, ",
+      "construct": "run: sort keys with lists or structs are not supported on Polars (#3004, #3098); run it with engine=… (see the open coverage issues, ",
       "collects": 2
     },
     "test_sort_maintain_order_nested_keys_28586[key1]": {
@@ -889,7 +890,8 @@
       "collects": 2
     },
     "test_sort_maintain_order_nested_keys_28586[key2]": {
-      "outcome": "agree",
+      "outcome": "refused",
+      "construct": "run: sort keys with lists or structs are not supported on Polars (#3004, #3098); run it with engine=… (see the open coverage issues, ",
       "collects": 2
     },
     "test_sort_multicolumn_null": {
@@ -923,7 +925,7 @@
     },
     "test_sort_nested_multi_column": {
       "outcome": "refused",
-      "construct": "run: sort keys with lists are not supported on Polars (#3004); run it with engine=… (see the open coverage issues, ",
+      "construct": "run: sort keys with lists or structs are not supported on Polars (#3004, #3098); run it with engine=… (see the open coverage issues, ",
       "collects": 1
     },
     "test_sort_reverse_head_returns_top_values_not_nulls_27917": {

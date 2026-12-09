@@ -15,10 +15,10 @@
     "lineage wrong": 3,
     "sql proved": 10,
     "sql proved_with_checks": 3,
-    "sql refused (unsupported)": 1,
+    "sql refused (unsupported)": 3,
     "sql refused (usage)": 2,
-    "sql unproved": 8,
-    "sql wrong": 7
+    "sql unproved": 11,
+    "sql wrong": 2
   },
   "sql": {
     "jaffle_shop/stg_customers.sql": {
@@ -293,16 +293,13 @@
       }
     },
     "cases/spark_double_quotes.sql --dialect spark": {
-      "exit": 0,
-      "status": "proved",
-      "verdict": "proved",
-      "semantics": "portable",
-      "summary": {},
-      "output": {
-        "id": "!int64",
-        "n": "int64"
-      },
-      "bug": "wrong: --dialect spark reads the file as Spark SQL to count its statements and tables, then verifies it as DuckDB's SQL, where \"amount\" is the column, not Spark's string literal; Spark raises CAST_INVALID_INPUT on every row (issue to file: check FILE.sql --dialect drops the dialect at verify)"
+      "exit": 3,
+      "status": "unsupported",
+      "refused": {
+        "code": "unsupported",
+        "reason": "CAST('amount' AS BIGINT) is a int64, a type Spark SQL is not read with yet; tracked in #866 (https://github.com/AlexanderNenninger/substrait-lean/issues/866); until then, write this step in Ibis",
+        "issue": 866
+      }
     },
     "cases/spark_double_quotes.sql": {
       "exit": 0,
@@ -316,24 +313,33 @@
       }
     },
     "cases/spark_backticks.sql --dialect spark": {
-      "exit": 3,
-      "status": "unsupported",
-      "refused": {
-        "code": "unsupported",
-        "reason": "cannot parse the SQL as DuckDB's: Invalid expression / Unexpected token. Line 1, Col: 11.; check that DuckDB runs it, or write the step in Ibis"
+      "exit": 1,
+      "status": "not_proved",
+      "verdict": "unproved",
+      "semantics": "portable",
+      "summary": {
+        "not_proved": [
+          "(_.amount < 2 * 10**9) on orders, inferred from `WRAP32((amount + 1))` (overflow otherwise): declare it in requires (each run then checks it on the data), or rewrite so no row needs it (`orders.filter((_.amount < 2 * 10**9))` first, or a CASE); on_inferred='warn' assumes it instead"
+        ]
       },
-      "bug": "wrong refusal: Spark reads the backticks, and the file is refused as DuckDB's SQL (same issue as spark_double_quotes.sql --dialect spark)"
+      "output": {
+        "id": "!int64",
+        "next_amount": "int64"
+      }
     },
     "cases/int8_column.sql": {
-      "exit": 0,
-      "status": "proved",
-      "verdict": "proved",
+      "exit": 1,
+      "status": "not_proved",
+      "verdict": "unproved",
       "semantics": "portable",
-      "summary": {},
+      "summary": {
+        "not_proved": [
+          "(_.big >= -9 * 10**12) and (_.big < 9 * 10**12) on t, inferred from `big * 1000000` (overflow otherwise): declare them in requires (each run then checks them on the data), or rewrite so no row needs them (`t.filter((_.big >= -9 * 10**12) & (_.big < 9 * 10**12))` first, or a CASE); on_inferred='warn' assumes them instead"
+        ]
+      },
       "output": {
         "scaled": "int64"
       },
-      "bug": "wrong: --schema reads INT8 as Ibis's int8 (8 bits), DuckDB's INT8 is BIGINT; `big * 1000000` is proved free of overflow and DuckDB raises on big = 10**13 (issue to file: verify(tables=) reads INT, INT8 and FLOAT as Ibis's names, not DuckDB's)",
       "duckdb": "raises: Out of Range Error: Overflow in multiplication of INT64 (10000000000000 * 1000000)!"
     },
     "cases/int_column.sql": {
@@ -343,29 +349,22 @@
       "semantics": "portable",
       "summary": {
         "not_proved": [
-          "(_.i < 9 * 10**18) on t, inferred from `i + 1` (overflow otherwise): declare it in requires (each run then checks it on the data), or rewrite so no row needs it (`t.filter((_.i < 9 * 10**18))` first, or a CASE); on_inferred='warn' assumes it instead"
+          "(_.i < 2 * 10**9) on t, inferred from `WRAP32((i + 1))` (overflow otherwise): declare it in requires (each run then checks it on the data), or rewrite so no row needs it (`t.filter((_.i < 2 * 10**9))` first, or a CASE); on_inferred='warn' assumes it instead"
         ]
       },
       "output": {
         "next": "int64"
       },
-      "bug": "wrong: --schema reads INT as Ibis's int (64 bits), DuckDB's INT is INTEGER (32 bits): the bound inferred for `i + 1` is 2**63 - 1, and DuckDB raises at i = 2**31 - 1 (same issue as INT8)",
       "duckdb": "raises: Out of Range Error: Overflow in addition of INT32 (2147483647 + 1)!"
     },
     "cases/float_column.sql": {
-      "exit": 0,
-      "status": "proved",
-      "verdict": "proved_with_checks",
-      "semantics": "portable",
-      "summary": {
-        "checks": [
-          "while it runs: f * 2.0 stays finite on finite inputs (checked at run time: the plan raises and commits nothing if it overflows to ±inf; on_inferred=\"off\" makes it an error)"
-        ]
-      },
-      "output": {
-        "doubled": "float64"
-      },
-      "bug": "wrong: --schema reads FLOAT as Ibis's float64, DuckDB's FLOAT is REAL (32 bits), so the output type is float64 where DuckDB's is FLOAT (same issue as INT8)"
+      "exit": 3,
+      "status": "unsupported",
+      "refused": {
+        "code": "unsupported",
+        "reason": "multiply of float32 and int32 is not supported yet; write this step in Ibis",
+        "issue": 417
+      }
     },
     "catalogue:tpch-q01": {
       "exit": 1,

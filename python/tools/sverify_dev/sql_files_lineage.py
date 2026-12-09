@@ -81,32 +81,6 @@ class SqlCase:
         return " ".join([self.file, *self.flags])
 
 
-_INT8 = (
-    "wrong: --schema reads INT8 as Ibis's int8 (8 bits), DuckDB's INT8 is BIGINT; "
-    "`big * 1000000` is proved free of overflow and DuckDB raises on big = 10**13 "
-    "(issue to file: verify(tables=) reads INT, INT8 and FLOAT as Ibis's names, "
-    "not DuckDB's)"
-)
-_INT = (
-    "wrong: --schema reads INT as Ibis's int (64 bits), DuckDB's INT is INTEGER "
-    "(32 bits): the bound inferred for `i + 1` is 2**63 - 1, and DuckDB raises at "
-    "i = 2**31 - 1 (same issue as INT8)"
-)
-_FLOAT = (
-    "wrong: --schema reads FLOAT as Ibis's float64, DuckDB's FLOAT is REAL "
-    "(32 bits), so the output type is float64 where DuckDB's is FLOAT (same "
-    "issue as INT8)"
-)
-_SPARK = (
-    "wrong: --dialect spark reads the file as Spark SQL to count its statements "
-    'and tables, then verifies it as DuckDB\'s SQL, where "amount" is the column, '
-    "not Spark's string literal; Spark raises CAST_INVALID_INPUT on every row "
-    "(issue to file: check FILE.sql --dialect drops the dialect at verify)"
-)
-_SPARK_REFUSED = (
-    "wrong refusal: Spark reads the backticks, and the file is refused as DuckDB's "
-    "SQL (same issue as spark_double_quotes.sql --dialect spark)"
-)
 _SEMICOLON = (
     "wrong refusal: a comment after the last `;` counts as a second statement (SQLGlot "
     "parses it as a `Semicolon` of its own), and the lift reads the text with it as a "
@@ -151,22 +125,20 @@ SQL_CASES: tuple[SqlCase, ...] = (
         )
     ),
     SqlCase("cases/divide_by_zero.sql", "cases/schemas.yaml", semantics="duckdb"),
-    SqlCase("cases/spark_double_quotes.sql", "cases/schemas.yaml", dialect="spark", bug=_SPARK),
+    SqlCase("cases/spark_double_quotes.sql", "cases/schemas.yaml", dialect="spark"),
     SqlCase("cases/spark_double_quotes.sql", "cases/schemas.yaml"),
-    SqlCase("cases/spark_backticks.sql", "cases/schemas.yaml", dialect="spark", bug=_SPARK_REFUSED),
+    SqlCase("cases/spark_backticks.sql", "cases/schemas.yaml", dialect="spark"),
     SqlCase(
         "cases/int8_column.sql",
         "cases/type_names.yaml",
-        bug=_INT8,
         witness=("INSERT INTO t VALUES (0, 10000000000000, 0)",),
     ),
     SqlCase(
         "cases/int_column.sql",
         "cases/type_names.yaml",
-        bug=_INT,
         witness=("INSERT INTO t VALUES (2147483647, 0, 0)",),
     ),
-    SqlCase("cases/float_column.sql", "cases/type_names.yaml", bug=_FLOAT),
+    SqlCase("cases/float_column.sql", "cases/type_names.yaml"),
     *(
         SqlCase(f"catalogue:{q}", "catalogue/schemas.toml")
         for q in ("tpch-q01", "tpch-q03", "tpch-q06", "tpcds-q27", "tpcds-q36")
@@ -178,6 +150,7 @@ WAITS_ON: tuple[tuple[str, dict[str, Any]], ...] = (
     ("one query per file", {"design": "a .sql target is one query (#1362)"}),
     ("cannot parse the SQL", {"design": "the file is not SQL of the dialect: compile it first"}),
     ("Spark SQL", {"issue": 866}),
+    ("of float32", {"issue": 417}),
     ("unknown function", {"design": "another dialect's function, which DuckDB lacks"}),
 )
 

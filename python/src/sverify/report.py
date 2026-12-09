@@ -130,6 +130,7 @@ UnprovedReason = Literal[
     "may_be_false",
     "may_be_null",
     "not_proved_kind",
+    "profile_open",
     "unknown",
 ]
 """`Postcondition.reason`: why a postcondition is not proved."""
@@ -141,8 +142,11 @@ class Meaning:
     (`verify(semantics="polars")`). The proof under the portable semantics
     carries over where every option the plan reads is within it on that
     engine, or is one where the engine's value never matters for this plan
-    (`bases`). The report's other verdicts, and every run, rest on the
-    portable route ([engine profiles](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/engine-profiles.md))."""
+    (`bases`). Under `semantics="polars"` or `"spark"` the report's other
+    verdicts, and every run, rest on the portable route. Under
+    `semantics="duckdb"` this is the report's verdict, the one its native run
+    on DuckDB cites, and the portable route's is shown beside it
+    ([engine profiles](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/engine-profiles.md))."""
 
     profile: str
     """The engine whose profile the plan's meaning is under."""
@@ -166,6 +170,10 @@ class Meaning:
     _any_value: tuple[str, ...] = field(default=(), repr=False)
     """The open options whose every call is any value under the profile (ruling 295 W)."""
     _any_value_label: str = field(default="", repr=False)
+    _portable: bool | None = field(default=None, repr=False)
+    """The reference's verdict, where the report's verdict is this one
+    (`semantics="duckdb"`, ruling 375 S1): shown beside it, read by nothing
+    that runs. None where the report's verdict is the reference's."""
 
     @classmethod
     def _from_json(cls, j: Mapping[str, Any] | None) -> Meaning | None:
@@ -181,10 +189,13 @@ class Meaning:
             open=tuple(dict.fromkeys(o["option"] for o in opts if not o.get("basis"))),
             _any_value=tuple(dict.fromkeys(o["option"] for o in opts if o.get("open_scope"))),
             _any_value_label=next((o["open_scope"] for o in opts if o.get("open_scope")), ""),
+            _portable=j.get("portable"),
         )
 
     def line(self, portable: bool) -> str:
         """The verdict in one line, beside the portable route's (`portable`)."""
+        if self._portable is not None:
+            return self._own_line()
         if not self.proved:
             why = f": {', '.join(self.open)} allow more" if self.open else ""
             if self._any_value:
@@ -197,6 +208,20 @@ class Meaning:
             f"under {self.profile}'s own profile: proved{checks}, though not on the portable "
             "route, which runs rest on"
         )
+
+    def _own_line(self) -> str:
+        """The verdict in one line where it is the report's own, with the
+        reference's beside it."""
+        if self.proved:
+            checks = " with checks (the assumed issues, on the data)" if self.with_checks else ""
+            head = f"verdict under {self.profile}'s own profile: proved{checks}"
+        else:
+            why = f": {', '.join(self.open)} allow more" if self.open else ""
+            if self._any_value:
+                why += f"; at {', '.join(self._any_value)}, {self._any_value_label}"
+            head = f"verdict under {self.profile}'s own profile: not proved{why}"
+        tail = "proved" if self._portable else "not proved"
+        return f"{head}; under the portable semantics: {tail}"
 
 
 @dataclass(frozen=True)
@@ -484,6 +509,48 @@ class Issue:
         return f"{self.kind}: {self.shown or self.expr}"
 
 
+#: The checker's rewrite rules by stable id, with the sentence the checker names each by
+#: (`Rule` and `Rule.name` in `analysis/Sverify/Analysis/Semantic.lean`, `substrait-check
+#: --rules`). `tests/test_run_plan.py` checks the table against the checker.
+_REWRITE_RULES: dict[str, str] = {
+    "filter_implied": "filter implied by the contract",
+    "filter_ruled_out": "filter the contract rules out",
+    "left_null_rejecting": "left join under a filter rejecting NULLs",
+    "left_foreign_key": "left join on a foreign key",
+    "distinct_key": "DISTINCT on a key",
+    "group_by_key": "GROUP BY a key",
+    "distinct_agg_key": "DISTINCT aggregate of a key",
+    "join_foreign_key_unused": "join on a foreign key, no column used",
+    "left_key_unused": "left join on a key, no column used",
+    "group_by_determined": "GROUP BY columns that others determine",
+    "aggregate_below_join": "aggregate below a join on a key",
+}
+
+
+@dataclass(frozen=True)
+class Rewrites:
+    """What the checker rewrote in the plan, and whether a run took the rewrite:
+    `Report.rewrites`.
+
+    The rewrite rests on the preconditions (`requires`), so a run takes it only
+    where it checked them on its data (`docs/optimizations.md`, "The gate").
+    """
+
+    rules: tuple[str, ...]
+    """The rules the checker applied, by id such as `"distinct_key"`, in the order
+    it first applied them. Empty where it rewrote nothing."""
+    gate: str | None
+    """Why the plan stays as written where the checker gave no rewrite to run
+    (`"no_rewrite"`, `"profile"`, `"rows"`, `"issues"`, `"guard_free"`, `"near"`,
+    `"closed"`, `"reads"` or `"functions"`), or None where it gave one."""
+    runs: Mapping[str, str]
+    """Per engine, or `"to_sql"`, why its last run took the plan as written
+    where the checker gave a rewrite: `"route"` (a route that does not rest on
+    this report), `"unchecked"` (the run did not check the preconditions on its
+    data), `"optimize"` (`run(optimize=False)`) or `"writer"` (the engine's writer
+    refused the rewrite). An engine not in `runs` took the rewrite."""
+
+
 class Verdict(StrEnum):
     """What the checker proved about a transformation: `Report.verdict`.
 
@@ -495,8 +562,9 @@ class Verdict(StrEnum):
     PROVED = "proved"
     """Every postcondition holds on every result the reference allows for the
     transformation, and no run raises (`verdict_proved_sound`). On an engine
-    they hold by its evidence line: that the model matches the engine rests on
-    tests (`docs/trusted-base.md`)."""
+    they hold by its evidence line: that the model matches the engine, and
+    that the writer computes the lowered plan, rest on tests
+    (`docs/trusted-base.md`)."""
     PROVED_WITH_CHECKS = "proved_with_checks"
     """Every run that finishes satisfies the postconditions. A run stops where
     a check of `Report.assumed` fails on the data."""
@@ -594,7 +662,7 @@ class Report:
     (`Rel.optimize_sound`); pass it to `sverify.engines.plan.to_sql`, or as JSON
     to `sverify.engines.run`, instead of the transformation. None if Lean
     did not return one."""
-    _rewrites: list[str] = field(default_factory=list, repr=False)
+    _rewrite_names: list[str] = field(default_factory=list, repr=False)
     """The rewrites in `optimized`, such as "DISTINCT on a key"."""
     _fk_joins: list[tuple[str, str, str, str, bool]] = field(default_factory=list, repr=False)
     """The transformation's left joins on a foreign key, as (table, column,
@@ -680,14 +748,23 @@ class Report:
     the bounds Lean proves on its rows and, for an aggregate, on the rows
     of a group (#219)."""
     meaning: Meaning | None = None
-    """Under an engine's own profile (`verify(semantics="polars")`), the verdict
-    on the plan's meaning there. None under every other semantics, and in a
+    """Under an engine's own profile (`verify(semantics="polars")`, or
+    `"duckdb"`, where it is the report's verdict), the verdict on the plan's
+    meaning there. None under every other semantics, and in a
     report read back from its JSON form (`sverify.report_json`), which does not
     keep it."""
+    _profile: str | None = field(default="reference", repr=False, compare=False)
+    """The profile the checker's verdict is under, as its answer labels it:
+    `"reference"`, `"substrait"`, or under `semantics="duckdb"` `"duckdb"`
+    (ruling 375 S4). A route cites it only where it is the profile the route
+    realizes (`routes.choose`). None for an answer with no label, which
+    fails closed: the verdict is unproved and every route refuses."""
     semantics: Semantics = "portable"
     """The profile the report is under (`verify(semantics=...)`):
     `"portable"`, sverify's portable semantics (the reference profile); `"duckdb"`, what DuckDB
-    computes; `"polars"`; `"spark"`; or `"substrait"`, Substrait's own."""
+    computes; or `"substrait"`, Substrait's own. `verify(semantics="polars")` and
+    `semantics="spark"` give a `"portable"` report, with the verdict under the
+    engine's own profile in `meaning`."""
     engine_version: str | None = None
     """The engine version the profile of `semantics` describes: the version
     its facts were probed at (the first, where they were probed at several).
@@ -1004,7 +1081,7 @@ class Report:
                 so pass it only for data you know meets them. The SQL then
                 starts with a comment naming each of them in the terms of
                 `requires`, and has none where the rewrite reads none. Default
-                False: the plan as written. The name is provisional (#1787).
+                False: the plan as written.
 
         Returns:
             One SQL query, reading the plan's tables by the names it was
@@ -1100,6 +1177,20 @@ class Report:
             else:
                 reads += labs
         return list(dict.fromkeys(reads))
+
+    @property
+    def rewrites(self) -> Rewrites:
+        """What the checker rewrote in the plan with the facts of `requires`, and
+        why a run took the plan as written where it did.
+
+        `run` takes the rewrite, and `to_sql(optimize=True)` writes it, where the
+        preconditions are checked on the data; every rewrite is proved to give the
+        plan's rows (`Rel.optimize_sound`). The read is a snapshot: `runs` fills as
+        runs happen."""
+        ids = {name: i for i, name in _REWRITE_RULES.items()}
+        # A checker newer than this table names a rule by its sentence until it is added.
+        rules = tuple(dict.fromkeys(ids.get(n, n) for n in self._rewrite_names))
+        return Rewrites(rules=rules, gate=self._run_gate, runs=dict(self._run_gates))
 
     @property
     def _rows(self) -> Literal["sequence", "multiset"]:
@@ -1518,8 +1609,10 @@ class Report:
         runs on `engine` as `sverify.engines.run` runs a plan, with the
         meaning `Rel.eval` gives it.
 
-        A plan whose verdict is not `PROVED` is refused
-        (`UnverifiedRunError`), with what was not proved in the message;
+        A plan is refused (`UnverifiedRunError`), with what was not proved
+        in the message, unless its verdict is `PROVED` or
+        `PROVED_WITH_CHECKS`, or its only unproved postconditions are
+        checked on the output (`on_unproved="check"`);
         `unverified=True` runs it anyway, and
         says so: a warning (`UnverifiedRunWarning`), the route `"unverified"`
         in `routes`, and `sverify.verified: false` in the result's schema
@@ -1563,8 +1656,9 @@ class Report:
                 preconditions, and a batch that does not may raise on the
                 engine. With the check, a guard-free plan on the reference's
                 route runs without the per-row checks the checker discharged
-                on data that meets them, on an engine whose writer a theorem
-                covers without them (`guard_free`; Polars, `Rel.polars_sound_divided`);
+                on data that meets them, on an engine where a theorem covers
+                the lowering without them (`guard_free`; Polars, `Rel.polars_sound_divided`;
+                the writer itself is tested);
                 the checks of the assumed `SUM`s and `±∞` stay. Without it,
                 and on the other engines, every check stays.
             streaming: On Polars, `"require"` refuses a plan any of whose
@@ -1690,13 +1784,13 @@ class Report:
         # The checks the checker discharged (#1166): where the preconditions
         # were checked on these tables and the plan runs by the reference's
         # translation, a guard-free plan runs without its per-row checks on an
-        # engine whose writer a theorem covers without them, as the checker
+        # engine where a theorem covers the lowering without them, as the checker
         # names it (`"guard_free_theorem"`); the assumed issues keep theirs.
         name = chosen.engine if chosen is not None else ""
         theorem = ((self._engines or {}).get(name) or {}).get("guard_free_theorem")
         # Short of a guard-free plan, the expressions the checker marked run
         # without their checks, the one against `±∞` included, on an engine
-        # whose writer a theorem covers so (`"marks_theorem"`, ruling 223), on
+        # where a theorem covers the lowering so (`"marks_theorem"`, ruling 223), on
         # the same gate: the preconditions were checked on these tables.
         checked = check_requires and kind == "translated" and self.semantics == "portable"
         marked = (
@@ -2001,6 +2095,15 @@ class Report:
         return Verdict.PROVED_WITH_CHECKS if self.assumed else Verdict.PROVED
 
     @property
+    def _reference_only(self) -> bool:
+        """The verdict is an engine's own (`semantics="duckdb"`) and its
+        profile leaves open an option no basis absorbs: what the reference's
+        evaluation fills in (determinism, the output's facts) speaks for the
+        reference alone, and no run reads it (ruling 375 S5)."""
+        m = self.meaning
+        return m is not None and m._portable is not None and not m.proved
+
+    @property
     def _proved(self) -> bool:
         """Either proved verdict: what a run, an export and a summary need."""
         return all(c.portable for c in self.ensures) and self._otherwise_sound
@@ -2014,7 +2117,23 @@ class Report:
     @property
     def _otherwise_sound(self) -> bool:
         """What a proved verdict needs besides its postconditions."""
-        return not (self.errors or self._transfer or self.needs or self.floats_unmet)
+        return not (
+            self.errors
+            or self._transfer
+            or self.needs
+            or self.floats_unmet
+            or self._profile is None
+        )
+
+    @property
+    def _own_open(self) -> tuple[str, ...]:
+        """Under an engine's own verdict, the options its profile leaves open
+        (`Meaning.open`): the report's determinism is the reference's, and a
+        native run reads it only where none is open (ruling 375 S5). Empty
+        under the reference's verdict."""
+        if self._profile in (None, "reference") or self.meaning is None:
+            return ()
+        return self.meaning.open
 
     def _unmet_ensures(self) -> list[Postcondition]:
         """The postconditions that are neither proved nor checked on the data."""
@@ -2031,6 +2150,8 @@ class Report:
         reasons += [f"needs {n}" for n in self._needs_lines()]
         if self.floats_unmet:
             reasons.append(f"no engine meets the lenses' doubles: {self.floats_unmet}")
+        if self._profile is None:
+            reasons.append("the checker's answer names no profile its verdict is under")
         return reasons
 
     @property
@@ -2335,7 +2456,10 @@ class Report:
         if notes:
             lines += ["Notes:", *[f"  {n}" for n in notes]]
         if self.facts or self.rows is not None:
-            lines.append("Known about the output:")
+            # Under an engine's own verdict with an option open, the facts are the
+            # reference's evaluation's (ruling 375 S5).
+            under = " under the portable semantics" if self._reference_only else ""
+            lines.append(f"Known about the output{under}:")
             if self.rows is not None:
                 lines.append(f"  rows: at most {self.rows:,}")
             lines += [f"  {name}: {value}" for name, value in self.facts.items()]
@@ -2472,7 +2596,8 @@ class Report:
             lines.append(f"route on {e}: {r}")
             lines += [f"  {w}" for w in r.warnings if w.startswith(_GUARD_FREE_RUN)]
         if self.facts or self.rows is not None:
-            lines.append("known about the output:")
+            under = " under the portable semantics" if self._reference_only else ""
+            lines.append(f"known about the output{under}:")
             if self.rows is not None:
                 lines.append(f"  rows: at most {self.rows:,}")
             lines += [f"  {name}: {value}" for name, value in self.facts.items()]

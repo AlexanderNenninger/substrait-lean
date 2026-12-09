@@ -20,7 +20,7 @@ and records the route in `Report.routes`. An explicit route
 (`route="transfer"`) is taken or refused, never replaced by another.
 
 Each route carries the plan's class on `E`: `exact` (every result
-`E` gives is one the reference allows), `observed` (equal to one up to an
+`E`'s model gives is one the reference allows), `observed` (equal to one up to an
 observation, `Route.lenses`: rows as a multiset, a tolerance on
 doubles, …), `shim` or `refused`, the worst over the options the proof
 depends on. The checker gives it, with its evidence, in its verdict on `E`
@@ -263,7 +263,10 @@ class Route:
     evidence: Evidence | None = None
     """`"proved"` where every option's class is proved in Lean, `"tested"`
     where one rests on anything else: a test, a probe, a row without
-    evidence. None where no class applies (a refusal, an unverified run)."""
+    evidence. None where no class applies (a refusal, an unverified run).
+    It speaks of the options alone: the writer that prints the lowered plan
+    (its joins, windows, row numbering and reused inputs) is tested on every
+    route (`docs/trusted-base.md`, "What a proved engine run covers")."""
     shims: tuple[str, ...] = ()
     """The shims the translation writes for this plan, by option."""
     reproducible: Lenses | None = None
@@ -893,8 +896,9 @@ def translated_evidence(v: Mapping[str, Any], got: Realized) -> Evidence | None:
 
 def seen_by(report: Report) -> Lenses:
     """What a run checks the engine's result against: the report's
-    observation (`ensures`'s, or else rows as a multiset, doubles within
-    the plan's bound and other values exact, `PLAN_BOUND`), without the
+    observation (`ensures`'s, or else rows and list elements as multisets,
+    one zero and one NaN, doubles within the plan's bound and other values
+    exact, `PLAN_BOUND`), without the
     bound the report prints. Under the plan's bound (`floats="plan"`), the
     checker holds the double columns a postcondition reads to their exact
     value (`"held"`): a condition proved of the reference's value need not
@@ -1236,6 +1240,22 @@ def unverified(report: Report, engine: Any, reason: str | None = None) -> Route:
     return Route(e, "unverified", report.semantics, reason, report.deterministic)
 
 
+def _cited_profile(kind: RouteKind, engine: str, source: str) -> str | None:
+    """The profile whose verdict a run on `engine` by route `kind` cites: the
+    one the route realizes (ruling 375 S3), as the checker labels it
+    (`Report._profile`). `translated` realizes the reference, with the
+    engine's realization; `native` the engine's own profile; `transfer` its
+    source's, `source`. None for `recheck`, which cites its own answer, whose
+    label `recheck` checks."""
+    if kind == "translated":
+        return "reference"
+    if kind == "native":
+        return engine
+    if kind == "transfer":
+        return "reference" if source == "portable" else source
+    return None
+
+
 def choose(
     report: Report,
     engine: Any,
@@ -1287,7 +1307,9 @@ def choose(
     notes += check_settings(e, values, depends=depends)
     read = tuple(sorted(values.items()))
     source = report.semantics
-    det = report.deterministic
+    # The reference's determinism stands for the engine's own profile only
+    # where that profile leaves no option open (ruling 375 S5).
+    det = report.deterministic and not report._own_open
 
     def refuse(reason: str, failures: Sequence[dict] = ()) -> Route:
         return Route(
@@ -1345,9 +1367,18 @@ def choose(
         return refuse(str(err))
 
     def taken(kind: RouteKind, profile: str, reason: str) -> Route:
+        cited = _cited_profile(kind, e, source)
+        if report._profile is None:
+            return refuse("the checker's answer names no profile its verdict is under")
+        if cited is not None and report._profile != cited:
+            return refuse(
+                f"the {kind} route cites the verdict under {cited}'s profile, and the "
+                f"report's verdict is under {report._profile}'s"
+            )
         if kind != "translated":
             # Verified under the engine's own profile, or transferred to it by
-            # monotonicity: every outcome is one the proof covers.
+            # monotonicity, and the verdict cited is that profile's: every
+            # outcome is one the proof covers.
             return Route(
                 e,
                 kind,
