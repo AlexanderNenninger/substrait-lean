@@ -51,3 +51,28 @@ def test_a_plan_without_an_open_measure_keeps_its_proof() -> None:
     )
     assert r.verdict != sv.Verdict.UNPROVED
     assert all(c.proved for c in r.ensures)
+
+
+def test_a_plan_with_an_open_measure_keeps_no_column_facts() -> None:
+    """Ruling 383: the facts come from the analysis that covers one order of
+    the rows, so a plan with an open measure keeps none. Its output types are
+    the plan's own, so no NOT NULL reaches a sink, and the report says why."""
+    from sverify.report_json import from_json, to_json
+
+    r = sv.verify(
+        "SELECT g, median(x) AS m, count(*) AS n FROM t GROUP BY g",
+        tables=_T,
+        requires=_REQ,
+        counterexamples=0,
+    )
+    assert r.facts == {}
+    assert not any(not t.nullable for t in r.output.values())
+    why = "no column facts: the plan has an open measure (`median(x)`)"
+    assert why in str(r).lower()
+    assert to_json(r)["no_facts"].startswith(why)
+    assert from_json(to_json(r))._no_facts == r._no_facts
+    closed = sv.verify(
+        "SELECT g, max(x) AS m FROM t GROUP BY g", tables=_T, requires=_REQ, counterexamples=0
+    )
+    assert closed.facts and closed._no_facts is None
+    assert "no column facts" not in str(closed).lower()

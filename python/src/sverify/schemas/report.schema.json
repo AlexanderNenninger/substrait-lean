@@ -241,6 +241,13 @@
         "type": "string"
       }
     },
+    "no_facts": {
+      "description": "Why facts is empty, where the plan has an open measure (a quantile or an aggregate black box): the analysis covers one order of the rows. Null where the report keeps its facts.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "output": {
       "description": "The output's columns with their Ibis types.",
       "type": "object",

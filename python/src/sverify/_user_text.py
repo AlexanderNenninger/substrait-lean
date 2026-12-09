@@ -800,18 +800,34 @@ def _balanced(s: str) -> bool:
     return depth == 0
 
 
+def _opened(plan: Mapping[str, Any] | None, boxes: Iterable[str]) -> list[tuple[str, bool]]:
+    """The plan's open measures, once each, as `(quantile_cont(x), False)`;
+    a black box in `boxes` is marked True."""
+    opened: list[tuple[str, bool]] = []
+    if plan is not None:
+        columns(plan, opened, frozenset(boxes))
+    return list(dict.fromkeys(opened))
+
+
+def no_facts(plan: Mapping[str, Any] | None, boxes: Iterable[str] = ()) -> str:
+    """Why a report keeps no column facts where the plan has an open measure
+    (ruling 383): the analysis covers one order of the rows."""
+    names = ", ".join(f"`{n}`" for n, _ in _opened(plan, boxes)) or "an aggregate"
+    return (
+        f"no column facts: the plan has an open measure ({names}), "
+        "and the analysis covers one order"
+    )
+
+
 def open_measures(plan: Mapping[str, Any] | None, boxes: Iterable[str] = ()) -> str:
     """Why a postcondition's proof does not cover the plan's open measures,
     in words, one clause per measure (ruling 377): a quantile may give
     another double between the two neighbours, and a black box in `boxes`
     may receive its rows in another order; the proof covers one of each."""
-    opened: list[tuple[str, bool]] = []
-    if plan is not None:
-        columns(plan, opened, frozenset(boxes))
     clauses = [
         f"`{n}` (a black box) may receive its rows in another order, and the proof covers one order"
         if box
         else f"`{n}` may give another double between the two neighbours, and the proof covers one"
-        for n, box in dict.fromkeys(opened)
+        for n, box in _opened(plan, boxes)
     ]
     return "; ".join(clauses) or "an aggregate's result is open, and the proof covers one value"

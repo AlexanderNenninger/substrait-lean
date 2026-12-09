@@ -76,11 +76,9 @@ def _cases():
 @pytest.mark.slow
 def test_each_fact_is_a_postcondition_that_proves():
     """F3: over the coverage cases, every field of every column's facts
-    proves when given as `ensures`. A quantile's facts hold on every order
-    of the rows, not yet on every value between two neighbours (ruling 377):
-    those are unproved as `open_measure`, in the one case pinned here."""
+    proves when given as `ensures`. A plan with an open measure keeps no
+    facts (ruling 383), so it gives none to check."""
     failed = []
-    opened = set()
     for case in _cases():
         expr = case.build()
         r = sv.verify(expr, counterexamples=0)
@@ -99,13 +97,8 @@ def test_each_fact_is_a_postcondition_that_proves():
         except Exception as e:  # noqa: BLE001 - reported with the case
             failed.append((case.label, "ensures", repr(e)))
             continue
-        for e in again.ensures:
-            if e.reason == "open_measure":
-                opened.add(case.label)
-            elif not e.proved:
-                failed.append((case.label, e.label, e.why))
+        failed += [(case.label, e.label, e.why) for e in again.ensures if not e.proved]
     assert not failed, failed
-    assert opened == {"median, quantile"}, opened
 
 
 def test_a_bound_at_the_types_edge_is_none_on_its_own_side() -> None:

@@ -898,6 +898,9 @@ class Report:
     covers."""
     # What an inferred precondition does (`verify(on_inferred=...)`): an error
     # unless the caller says otherwise (D23).
+    _no_facts: str | None = field(default=None, repr=False, compare=False)
+    """Why `facts` is empty, where the plan has an open measure: the analysis
+    covers one order of the rows (ruling 383). None where it keeps them."""
     _stated_facts: dict[str, ColumnFacts] | None = field(default=None, repr=False, compare=False)
     """`facts` under the stated preconditions alone, before sverify inferred
     any (#701); None where it inferred none."""
@@ -2464,6 +2467,8 @@ class Report:
             if self.rows is not None:
                 lines.append(f"  rows: at most {self.rows:,}")
             lines += [f"  {name}: {value}" for name, value in self.facts.items()]
+        if self._no_facts:
+            lines.append(self._no_facts[0].upper() + self._no_facts[1:])
         return "\n".join(lines)
 
     def _fk_notes(self) -> list[str]:
@@ -2602,6 +2607,8 @@ class Report:
             if self.rows is not None:
                 lines.append(f"  rows: at most {self.rows:,}")
             lines += [f"  {name}: {value}" for name, value in self.facts.items()]
+        if self._no_facts:
+            lines.append(self._no_facts[0].upper() + self._no_facts[1:])
         return "\n".join(lines)
 
     def _repr_markdown_(self) -> str:
@@ -2640,6 +2647,8 @@ class Report:
         ]
         rows += [f"| hint | {h.replace('|', '\\|')} |" for h in self._all_hints()]
         facts = [f"| `{n}` | {v} |" for n, v in self.facts.items()]
+        if self._no_facts:
+            facts.append(f"| | {self._no_facts} |")
         if self.rows is not None:
             facts.insert(0, f"| (rows) | at most {self.rows:,} |")
         note = [f"**{self._summary}**", ""]

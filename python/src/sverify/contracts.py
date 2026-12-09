@@ -1711,14 +1711,16 @@ def _prove_once(
                 )
             )
         checked[-1].condition = c
+    no_facts = None
     if out.get("closed") is not True:
         # An open measure (`QUANTILE_CONT`), or an answer that does not say
         # (fails closed): a proof covers the orders of the
         # rows only, unless the condition is `allowed`; a key never is. The
-        # verdict promises every result the reference allows (ruling 377).
-        opened = _user_text.open_measures(
-            transform_plan, (b["name"] for b in out.get("black_boxes") or ())
-        )
+        # verdict promises every result the reference allows (ruling 377),
+        # and the column facts come from the same analysis (ruling 383).
+        boxes = [b["name"] for b in out.get("black_boxes") or ()]
+        opened = _user_text.open_measures(transform_plan, boxes)
+        no_facts = _user_text.no_facts(transform_plan, boxes)
         for p in checked:
             if p.proved and not p.allowed:
                 p.proved, p._open_measure = False, opened
@@ -1739,7 +1741,8 @@ def _prove_once(
 
     # The plan as the report keeps it, written once (#1088).
     plan_text = json.dumps(transform_plan)
-    facts = {f["name"]: describe(f) for f in out["facts"]}
+    raw_facts = [] if no_facts else out["facts"]
+    facts = {f["name"]: describe(f) for f in raw_facts}
     report = verdict(
         out,
         request=contract,
@@ -1762,10 +1765,11 @@ def _prove_once(
             finite=lambda e: _finite_bounds(e, schemas, assumable, dialect),
         ),
         _params=bound,
-        _bounds=_int_bounds(out["facts"], dtypes),
+        _bounds=_int_bounds(raw_facts, dtypes),
         _implied=_implied_sql(out.get("implied", []), schemas),
         internal_plan=plan_text,
         output=_typed(dtypes, facts),
+        _no_facts=no_facts,
         _postconditions=list(ensures),
         inputs=dict(schemas),
     )
@@ -1775,7 +1779,7 @@ def _prove_once(
         report._hints = overflow_hints(transform, requires, report)
     report._hints += and_or_hints(report.issues, transform)
     if not isinstance(transform, str):
-        report._hints += rounding_hints(transform, ensures, checked, out["facts"], dtypes)
+        report._hints += rounding_hints(transform, ensures, checked, raw_facts, dtypes)
         from sverify import profiles
 
         plugin = profiles.plugins().get(semantics)
