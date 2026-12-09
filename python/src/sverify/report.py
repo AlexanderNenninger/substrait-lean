@@ -125,6 +125,7 @@ UnprovedReason = Literal[
     "lenses",
     "needs",
     "not_a_key",
+    "open_measure",
     "ties",
     "always_false",
     "may_be_false",
@@ -546,8 +547,8 @@ class Report:
     reads a picked double and can tell the members apart (`atan2`), when the
     reference leaves a value open (the median of doubles), or where the
     checker has not proved an aggregate a function of its values. The
-    engine then picks, and a rerun may pick another. The postconditions are
-    proved for every choice. A rerun that must reproduce the result
+    engine then picks, and a rerun may pick another. The proved postconditions
+    hold for every choice. A rerun that must reproduce the result
     (`run(reproducible=sv.equivalent())`, a refresh, a sink's
     `reproducible=`) refuses such a plan and names each place; one whose
     observation reads the members of a class (exact doubles and zeros) also
@@ -2562,7 +2563,7 @@ _ORDERED = {
 TIES_HINT = (
     "rows may tie in the ORDER BY of a window, of a LIMIT or of {}, or the reference "
     "leaves a value open, so the engine decides and a rerun may give other rows. The "
-    "postconditions are proved for every choice"
+    "proved postconditions hold for every choice"
 )
 
 

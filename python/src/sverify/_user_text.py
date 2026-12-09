@@ -176,10 +176,17 @@ def _settled(v: Any) -> str | None:
     return v.name if isinstance(v, _Slot) else v
 
 
-def columns(plan: Mapping[str, Any]) -> Seen:
+#: The aggregates whose result `Rel.Allowed` leaves open, neither sorting nor
+#: order-free (`Measure.closedB`): the quantiles, `bit_*` and black boxes.
+#: Only for naming them; whether a plan has one is the checker's `"closed"`.
+_OPEN_MEASURES = ("quantile", "median", "percentile", "bit_")
+
+
+def columns(plan: Mapping[str, Any], opened: list[str] | None = None) -> Seen:
     """Each relation that computes expressions, as its input's column names
     (None where unknown), the input columns its expressions read, and, for
-    an aggregate, the measures over each column (`sum(x)`)."""
+    an aggregate, the measures over each column (`sum(x)`). `opened`, where
+    given, gets each open measure (`_OPEN_MEASURES`) as `quantile_cont(x)`."""
     fns = _plan_read.function_names(plan)
     out: Seen = []
 
@@ -261,6 +268,15 @@ def columns(plan: Mapping[str, Any]) -> Seen:
                 if len(args) == 1 and (f := _field(args[0].get("value"))) is not None:
                     name = _plan_read.base_name(fns.get(fn.get("functionReference", 0), "?"))
                     measures.setdefault(f, []).append(name)
+                base = _plan_read.base_name(fns.get(fn.get("functionReference", 0), "?"))
+                if opened is not None and base.startswith(_OPEN_MEASURES):
+                    f = _field(args[0].get("value")) if args else None
+                    col = (
+                        _name(inp[f])
+                        if inp is not None and f is not None and f < len(inp)
+                        else None
+                    )
+                    opened.append(f"{base}({col})" if col else base)
             record(inp, {k: v for k, v in rel.items() if k != "input"}, measures)
             keys = [at(inp, g) for g in rel.get("groupingExpressions") or []]
             if not rel.get("groupingExpressions"):
@@ -777,3 +793,15 @@ def _balanced(s: str) -> bool:
         if depth < 0:
             return False
     return depth == 0
+
+
+def open_measures(plan: Mapping[str, Any] | None) -> str:
+    """The plan's open measures in words (`quantile_cont(x)`), for a
+    postcondition its proof does not cover (ruling 377)."""
+    opened: list[str] = []
+    if plan is not None:
+        columns(plan, opened)
+    names = list(dict.fromkeys(opened))
+    if not names:
+        return "an aggregate whose result is open"
+    return " and ".join(f"`{n}`" for n in names)

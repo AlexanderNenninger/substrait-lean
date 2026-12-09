@@ -1167,7 +1167,7 @@ def _key_reasons(
     ensured = []
     for c in report.ensures:
         key = keys.get(c.label)
-        if c.proved or key is None:
+        if c.proved or key is None or c._open_measure is not None:
             ensured.append(c)
             continue
         src = _key_sources(transform, key.cols, schemas)
@@ -1649,6 +1649,14 @@ def _prove_once(
                 )
             )
         checked[-1].condition = c
+    if out.get("closed") is False:
+        # An open measure (`QUANTILE_CONT`): a proof covers the orders of the
+        # rows only, unless the condition is `allowed`; a key never is. The
+        # verdict promises every result the reference allows (ruling 377).
+        opened = _user_text.open_measures(transform_plan)
+        for p in checked:
+            if p.proved and not p.allowed:
+                p.proved, p._open_measure = False, opened
     seen = _user_text.columns(transform_plan)
     # Every plan a shown expression's literals can come from: a text two
     # literals share (the transform's 3.0000001, a condition's 3.0) is dropped.
