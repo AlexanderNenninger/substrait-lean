@@ -139,9 +139,15 @@ class _Checker:
         return list(out.values())
 
     def _ensure_relation(self, r: Relation) -> str | None:
-        """Make `r` a table (sources, seeds) or view (models) of the scratch
-        DuckDB database, with the project's column types; None when done,
-        else why it cannot be."""
+        """Make `r` an empty table of the scratch DuckDB database, with the
+        project's column types (a model's, those DuckDB gave its SQL); None
+        when done, else why it cannot be.
+
+        A model is a table and no view: DuckDB inlines a view into every
+        query that reads it, so a project whose models read a model twice
+        grows the bound plan exponentially with its depth (tuva's 150-model
+        chunks went past 10 GB, #3169). Only the columns are read, never
+        the rows, so a table of the same types serves."""
         if r.unique_id in self.created:
             return self.created[r.unique_id]
         why: str | None = None
@@ -151,10 +157,7 @@ class _Checker:
             if res is None or res.sql is None:
                 why = f"{r.ref} could not be read" + (f" ({res.refused})" if res else "")
             else:
-                try:
-                    self.con.execute(f"CREATE VIEW {_q(name)} AS {res.sql}")
-                except duckdb.Error as e:
-                    why = f"DuckDB cannot plan {r.ref}: {_first_line(e)}"
+                why = self._create_table(name, res.duckdb_types, f"DuckDB cannot plan {r.ref}")
         else:
             types = r.declared_types()
             if types is None:
@@ -164,13 +167,19 @@ class _Checker:
                     "that target/catalog.json has the types of the loaded table"
                 )
             else:
-                cols = ", ".join(f"{_q(c)} {t}" for c, t in types.items())
-                try:
-                    self.con.execute(f"CREATE TABLE {_q(name)} ({cols})")
-                except duckdb.Error as e:
-                    why = f"DuckDB does not know the column types of {r.ref}: {_first_line(e)}"
+                why = self._create_table(
+                    name, types, f"DuckDB does not know the column types of {r.ref}"
+                )
         self.created[r.unique_id] = why
         return why
+
+    def _create_table(self, name: str, types: dict[str, str], failure: str) -> str | None:
+        cols = ", ".join(f"{_q(c)} {t}" for c, t in types.items())
+        try:
+            self.con.execute(f"CREATE TABLE {_q(name)} ({cols})")
+        except duckdb.Error as e:
+            return f"{failure}: {_first_line(e)}"
+        return None
 
     def _not_null(self, r: Relation) -> set[str]:
         """The columns of `r` its tests or contract keep from being NULL."""
