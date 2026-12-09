@@ -159,7 +159,7 @@ def test_a_raise_duckdbs_profile_adds_is_an_error():
     basis, the report lists it as an error (ruling 378 R1): `MIN % -1` raises
     on DuckDB and is 0 under the reference. A plan lifted from DuckDB's SQL
     carries the raise as a guard already (D54), which a literal divisor
-    discharges."""
+    discharges; a literal divisor other than -1 is a basis on any plan."""
     import ibis
 
     t = ibis.table({"a": "int64", "b": "int64"}, name="t")
@@ -175,6 +175,19 @@ def test_a_raise_duckdbs_profile_adds_is_an_error():
         for e in duck.errors
     )
     assert not any(e.kind == "own_raise" for e in lifted.errors)
+    # A literal divisor other than -1 never meets `MIN % -1`, the lift's own
+    # rule: an Ibis plan's `% 2` or `% -3` has no error there, `% -1` and a
+    # column divisor beside a literal one keep it.
+    for expr, raises in [
+        (t.select(m=t.a % 2), False),
+        (t.select(m=t.a % -3), False),
+        (t.select(m=t.a % -1), True),
+        (t.select(m=t.a % 2, n=t.a % t.b), True),
+    ]:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            r = sv.verify(expr, semantics="duckdb", counterexamples=0)
+        assert any("min_mod_neg_one" in str(e) for e in r.errors if e.kind == "own_raise") is raises
     # The lift guards no other option: a sample deviation keeps its issue.
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
