@@ -98,6 +98,7 @@ from sverify.conditions import (
     ON_DATA,
     ROWS_SHOWN,
     ArrivesWithin,
+    AuditError,
     Discharged,
     PreconditionError,
     References,
@@ -112,6 +113,7 @@ from sverify.contracts import (
     Fact,
     _label_names,
     _mentioned_names,
+    audited,
     discharge,
     register_facts,
     register_view,
@@ -980,17 +982,6 @@ class BatchRefresh:
 
 #: The exit of an `AuditError` that only a bug explains: where to report it.
 _REPORT = "report it at https://github.com/AlexanderNenninger/substrait-lean/issues/new"
-
-
-class AuditError(SverifyError):
-    """In audit mode, the change feed or a view disagrees with recomputation.
-
-    Raised by `refresh(audit=True)`, which compares each batch with the new
-    snapshots and every node with its recomputation before committing
-    anything: when this is raised, nothing was applied.
-    """
-
-    code = "audit_failed"
 
 
 class IncrementalView:
@@ -2814,7 +2805,8 @@ class Pipeline:
             new_inputs[t] = (new, merge)
             new_tables[t] = self._expanded(t, new)
         arrived, latest = self._arrivals(changes)
-        found = arrived + self._check_batch(changes, new_tables, facts or {})
+        with audited(audit):
+            found = arrived + self._check_batch(changes, new_tables, facts or {})
         # Views read the *old* tables (and their inputs' changes), so nothing
         # is replaced until every view has its change.
         for v in self._views:

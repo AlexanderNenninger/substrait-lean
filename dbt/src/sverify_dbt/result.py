@@ -96,7 +96,10 @@ class ModelResult:
     may_fail: list[str] = field(default_factory=list)
     """Runtime errors sverify could not rule out."""
     assumed: list[str] = field(default_factory=list)
-    """Operations assumed not to overflow, which DuckDB checks as it runs."""
+    """The `SUM`s assumed to fit their type and the double operations
+    assumed to stay finite. DuckDB checks neither: its integer `SUM` returns
+    a `HUGEINT` (engine fact `duckdb-R6`), so only the data keeps a `SUM`
+    within 64 bits."""
     deterministic: bool = True
     not_assumed: list[str] = field(default_factory=list)
     """Tests on the inputs left out of the preconditions, and why."""
@@ -369,7 +372,7 @@ def _model_lines(m: ModelResult) -> list[str]:
     for e in m.may_fail:
         out.append(f"  may fail at run time: {e}")
     for a in m.assumed:
-        out.append(f"  assumes {a} does not overflow (DuckDB raises if it does)")
+        out.append(f"  assumes {a} does not overflow (the data must keep it in range)")
     for n in m.notes:
         out.append(f"  note: {n}")
     return out

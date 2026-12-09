@@ -76,7 +76,8 @@ def _cases():
 @pytest.mark.slow
 def test_each_fact_is_a_postcondition_that_proves():
     """F3: over the coverage cases, every field of every column's facts
-    proves when given as `ensures`."""
+    proves when given as `ensures`. A plan with an open measure keeps no
+    facts (ruling 383), so it gives none to check."""
     failed = []
     for case in _cases():
         expr = case.build()

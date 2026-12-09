@@ -25,6 +25,8 @@ from collections.abc import Mapping, Sequence
 from importlib.metadata import version as _version
 from typing import Any, Literal
 
+from ibis.backends.sql.datatypes import PySparkType
+
 from sverify import _meta
 
 if getattr(_meta, "PLUGIN_API", None) != 5:
@@ -232,7 +234,7 @@ ASSUMES = "Spark 4.3.0 SQL under " + ", ".join(_assumed(s) for s in SETTINGS)
 
 PLUGIN = ProfilePlugin(
     "spark",
-    sql=SQLFrontEnd("spark", _lift, assumes=ASSUMES),
+    sql=SQLFrontEnd("spark", _lift, assumes=ASSUMES, types=PySparkType),
     store=SparkStore,
     title="Spark",
     profile=True,

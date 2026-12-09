@@ -31,6 +31,24 @@ drifts.
 5. `Report.run` writes the plan for an engine (`python/src/sverify/sql/`,
    the Polars translator) and checks the preconditions on the data.
 
+## What a proved engine run covers
+
+The engine theorems (`Rel.duckdb_sound`, `Rel.polars_sound`,
+`Rel.spark_sound`) cover the expression lowering. Each expression of the
+lowered plan is a template whose value on the model of the engine's
+functions is the reference's value, and Lean's evaluator over the lowered
+plan gives the reference's rows. A route's `evidence` of `proved` means
+that every option the plan reads on that engine rests on such a theorem.
+
+The writer that turns the lowered plan into DuckDB or Spark SQL, or into
+Polars calls, is trusted code. Its joins, windows, row numbering and reuse
+of one input by several reads (a CTE, a frame read twice) are tested on
+every route, and no theorem covers them
+([the writers' row under Tested](#tested)). A bug there gives wrong rows
+under a proved verdict: in 0.10.0 the Polars translation numbered a left
+join's input and read it twice, and the two reads could number the rows
+differently ([#3072](https://github.com/AlexanderNenninger/substrait-lean/issues/3072)).
+
 ## Kernel-checked
 
 The top-level theorems and what each rests on beyond Lean's three standard
@@ -87,7 +105,7 @@ What a test checks and no proof does.
 | Native `Float` arithmetic agrees with the exact definition, the exact result rounded once | `python/tests/test_float_model.py` and the `float-bounds/` project's `NativeLink` |
 | DuckDB's black-box catalogue (`sverify.black_box`, `Boxes.duckdb` in `engines/duckdb/Sverify/DuckDB/Boxes.lean`), and its evaluators against DuckDB's values (`evaluated`) | `python/tests/test_black_box.py` against `substrait-check --black-boxes`, and the samples' `#guard` |
 | DuckDB's black boxes keep their declared laws where the function does not raise (`Boxes.Lawful`; under it the model's value is the function's, `Boxes.Lawful.call`). Where one did not, the model's value is the row's sample, the checker panics and refuses the rows (`BlackBox.Scalar.call`, `runOn`), and D16's claim (`Engine.Runs`) fails for that call (#1484) | `python/tests/test_black_box.py`: the laws on random data, and `test_a_law_break_is_refused` through the compiled checker |
-| The writers' SQL and the Polars translation compute what the lowered plan states. A measure's filter is written as a NULL mask on its argument where the engine's function skips NULLs, and as the aggregate's `FILTER (WHERE …)` where its `agg_nulls` row says it keeps them (`Dialect.keeps_nulls`, ruling 347) | Golden, round-trip and differential tests ([the translations](engine-profiles.md#the-translations-today)); the `FILTER` in `engines/duckdb/tests/test_duckdb_first_nulls.py` and `engines/spark/tests/test_spark_first_nulls.py`, the mask in `python/tests/test_backends.py` |
+| The writers' SQL and the Polars translation compute what the lowered plan states, its joins, windows, row numbering and inputs read more than once included. A measure's filter is written as a NULL mask on its argument where the engine's function skips NULLs, and as the aggregate's `FILTER (WHERE …)` where its `agg_nulls` row says it keeps them (`Dialect.keeps_nulls`, ruling 347) | Golden, round-trip and differential tests ([the translations](engine-profiles.md#the-translations-today)); the `FILTER` in `engines/duckdb/tests/test_duckdb_first_nulls.py` and `engines/spark/tests/test_spark_first_nulls.py`, the mask in `python/tests/test_backends.py` |
 | A report survives its JSON: `Report.from_json(report.to_json())` | `python/tests/test_formats.py` |
 
 ### Renderings
@@ -557,6 +575,25 @@ Sverify's words claim no more than these theorems give
 - The table formats' change feeds (`ChangeFeed`, `TableFormat.lean`), a
   hypothesis of `Rel.cdf_sound` wherever sverify reads a Delta change data
   feed; it is proved when the change is computed from two snapshots.
+- The table formats' metadata: Delta's schema nullability, CHECK
+  constraints and add-action statistics, and Iceberg's required fields and
+  manifest statistics. Sverify trusts that every writer of the table followed
+  the format's protocol. For the statistics this is `ColStats.Correct`
+  (`TableFormat.lean`), a hypothesis of `stats_table`, from which
+  `stats_facts` reads its facts. The schema and CHECK facts are taken as
+  written, as preconditions of `contract_sound` (`Contracts/Sound.lean`) on
+  the table, which `discharge` asks the checker to prove a `requires` from.
+  Delta's protocol says a CHECK expression "must return `true` for each row"
+  ([Delta's protocol](https://github.com/delta-io/delta/blob/master/PROTOCOL.md#check-constraints)),
+  so sverify reads a CHECK as NOT NULL of the columns whose NULL makes one of
+  its top-level conjuncts NULL. A refresh report marks a precondition proved
+  from this metadata `trusted`. Metadata that contradicts itself discharges
+  nothing: a column the schema or a constraint makes NOT NULL whose files
+  count a NULL drops every fact of the table (the source's own `where` and
+  its row count too), and each precondition is checked on the data.
+  `refresh(audit=True)` checks every precondition the metadata discharged on
+  the data too, and fails the audit naming the precondition and its source
+  (ruling 380, [#3121](https://github.com/AlexanderNenninger/substrait-lean/issues/3121)).
 - An engine's run of a proved plan. `Engine.contract_sound` proves the
   contract on the rows the engine's model computes for the translated plan
   (`r'.eval cat E.impl`), under the engine's side condition

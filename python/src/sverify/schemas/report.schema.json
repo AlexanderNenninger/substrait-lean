@@ -51,6 +51,14 @@
         "null"
       ]
     },
+    "verdict_profile": {
+      "description": "The profile the verdict is under, where it is not the reference's: under semantics duckdb, duckdb. Absent: the reference's. Null: the checker's answer named none, and the verdict is unproved. A native run cites only its own engine's.",
+      "type": ["string", "null"],
+      "examples": [
+        "duckdb",
+        "substrait"
+      ]
+    },
     "semantics": {
       "description": "The semantics the report is under. 1.x may add values. A report written before 1.0 says reference for portable.",
       "type": "string",
@@ -232,6 +240,13 @@
       "items": {
         "type": "string"
       }
+    },
+    "no_facts": {
+      "description": "Why facts is empty, where the plan has an open measure (a quantile or an aggregate black box): the analysis covers one order of the rows. Null where the report keeps its facts.",
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "output": {
       "description": "The output's columns with their Ibis types.",
@@ -440,11 +455,13 @@
                 "lenses",
                 "needs",
                 "not_a_key",
+                "open_measure",
                 "ties",
                 "always_false",
                 "may_be_false",
                 "may_be_null",
                 "not_proved_kind",
+                "profile_open",
                 "unknown"
               ]
             },

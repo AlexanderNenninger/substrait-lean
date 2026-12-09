@@ -19,7 +19,10 @@ uv run dbt seed
 uv run dbt build --exclude selector:sverify_proved
 ```
 
-Run these here, in `examples/shop`; `profiles.yml` is beside
+`check` exits 1 here: the primary key of `customer_revenue_by_category`
+is not proved, since DuckDB leaves the order of its sums of doubles open and
+sverify does not yet tell that the key never depends on it (the
+[README](../../README.md) has more). Run these here, in `examples/shop`; `profiles.yml` is beside
 `dbt_project.yml`, and the database is `shop.duckdb`. The models cover each
 outcome: tests proved from the source tests, tests not proved, an enforced
 contract with a primary key, a model that needs a source test it lacks

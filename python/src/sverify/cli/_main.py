@@ -728,7 +728,8 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument(
         "--schema",
         metavar="FILE",
-        help="for a .sql file: the types of its tables, YAML or JSON, {table: {column: type}}",
+        help="for a .sql file: the types of its tables, YAML or JSON, {table: {column: type}}, "
+        "each type as the dialect names it",
     )
     c.add_argument("--dialect", help="for a .sql file: `sverify.sql`'s dialect (its default)")
     c.add_argument(
@@ -801,11 +802,12 @@ def parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the `sverify` command with `argv` (default: `sys.argv[1:]`) and
-    return its exit code: 0 proved (a refresh committed every row), 1 not
-    proved, 2 usage error, 3 unsupported, 4 time or memory budget exceeded,
-    5 a refresh quarantined rows, 6 error, 7 refused (no route to the
-    engine), 8 a refresh held a node (a condition failed or a run-time check
-    fired)."""
+    return its exit code (`ExitCode`): 0 proved, or unproved postconditions
+    checked on the data without `--require-proved` (a refresh committed every
+    row), 1 not proved, 2 usage error, 3 unsupported, 4 refused (no route to
+    the engine), 5 time or memory budget exceeded, 6 a refresh quarantined
+    rows, 7 a refresh held a node (a condition failed or a run-time check
+    fired), 8 error."""
     try:
         args = parser().parse_args(argv)
     except SystemExit as e:

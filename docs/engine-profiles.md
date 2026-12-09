@@ -341,7 +341,11 @@ theorems as their evidence. The
 
 `verify(semantics="polars")` and `semantics="spark"` give the verdict on the
 plan's meaning under the engine's profile as `Report.meaning`
-([#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)). The
+([#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)).
+Under `semantics="duckdb"` that verdict is the report's own, since the run on
+DuckDB is native: a postcondition the reference proves and DuckDB's profile
+leaves open is unproved, with the reason `profile_open`
+([#3086](https://github.com/AlexanderNenninger/substrait-lean/issues/3086)). The
 proof under the reference carries over where every option the plan reads is
 one of two kinds:
 
@@ -619,7 +623,7 @@ Every field but `engine` is optional:
 | `title` | the engine's name as prose and generated tables write it (`DuckDB`) |
 | `run_tables` | runs a written plan over Arrow tables by name: `run_tables(plan_json, tables, *, guard_free=False, finite=True)`; `sverify.engines.run_sharded` runs its shards with it |
 | `guard_free_theorem` | the theorem that covers `run_tables(..., guard_free=True)`, the run without the checks a `guard_free` contract report discharged |
-| `sql` | `SQLFrontEnd(read, lift)`: the dialect's SQLGlot name and `lift(query, schemas, semantics)`, the plan of its SQL; `sverify.sql(dialect=read)` and `sverify check --dialect` read it. The dialect's own semantics is the engine's name, accepted where the plugin brings the checker's profile; the lift offers or refuses any other by name, and never reads a query as another dialect |
+| `sql` | `SQLFrontEnd(read, lift)`: the dialect's SQLGlot name and `lift(query, schemas, semantics)`, the plan of its SQL; `sverify.sql(dialect=read)` and `sverify check --dialect` read it. The dialect's own semantics is the engine's name, accepted where the plugin brings the checker's profile; the lift offers or refuses any other by name, and never reads a query as another dialect. `types`, Ibis's type mapper of the dialect (`DuckDBType`), reads a `--schema` file's type names as the dialect names them |
 | `fallbacks` | the nodes of a written plan the engine runs outside its chosen executor (Polars's in-memory nodes of a streaming plan), which a route records and `streaming="require"` refuses |
 
 Entries for one engine are merged field by field, so one package can add a
@@ -833,9 +837,9 @@ raises when it would answer differently:
   ([correctly rounded sums](reference-semantics.md#of-doubles));
   over a moving window frame the writer adds the frame's values anew
   (`window_float_sum`).
-  Windows and sorts are refused too, unless you pass `deterministic=True` to
-  promise there are no ties on their keys (a contract report's
-  `deterministic` says so for windows).
+- Under `rows="sequence"`, a window over ties is refused; a report whose
+  `deterministic` is True has it written with its sort keys alone
+  (`Report.to_sql`). A `FETCH` stays refused.
 - Interval-valued expressions (`ts1 - ts0`) are refused: Snowflake has no
   interval type.
 

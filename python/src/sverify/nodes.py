@@ -48,8 +48,8 @@ from sverify import _duckdb, _engines, _hooks, _quarantine, _stages
 from sverify._fired import fired_check
 from sverify._quarantine import Held, Quarantined, QuarantineReport
 from sverify._retention import RetentionReport
-from sverify.conditions import ON_DATA, Discharged, label
-from sverify.contracts import _lookup, _register
+from sverify.conditions import Discharged, label
+from sverify.contracts import _lookup, _register, audited
 from sverify.engine import ENGINES, connect, plain_schema, written_plan
 from sverify.ibis_substrait import to_substrait_json
 from sverify.incremental import BatchRefresh, IncrementalView, Pipeline, Stored, VersionedSource
@@ -391,9 +391,10 @@ class Node:
         applied (`AuditError`).
 
         A stored node's sink commits each state once, by its epoch, so a
-        rerun must reproduce its rows up to the sink's `reproducible` (rows
-        as a multiset, doubles within the plan's bound and other values
-        exact by default): a node whose result is
+        rerun must reproduce its rows up to the sink's `reproducible` (by
+        default rows and list elements as multisets, one zero and one NaN,
+        doubles within the plan's bound and other values exact,
+        `sverify.observation.PLAN_BOUND`): a node whose result is
         not determined up to row order, or whose engine varies between runs
         more than that, is refused before anything runs.
         Each node with a contract is refused unless its report is proved,
@@ -682,7 +683,8 @@ class Node:
         first = self._stage is None
         try:
             if self._stage is None:
-                self._stage = _Stage.build(self, leaves, versions, engine, sink, target)
+                with audited(audit):
+                    self._stage = _Stage.build(self, leaves, versions, engine, sink, target)
                 out.started = self._stage.view.resumed or "computed"
                 out.record_changes = {
                     f: list(v) for f, v in self._stage.view.record_changes.items()
@@ -1049,14 +1051,9 @@ class StageRefresh:
             modes = {s.mode for s in sources}
             how = [m.replace("_", " ") for m in ("change_feed", "snapshot_diff") if m in modes]
             parts = [f"changes from {spans}" + (f" ({', '.join(how)})" if how else "")]
-        pre = self.report.preconditions
-        # "checked on data, watermark …" (#294) is checked on data too.
-        meta = sum(not p.source.startswith(ON_DATA) for p in pre)
-        if meta < len(pre):
-            text = f"requires checked on {sum(s.inserts for s in sources)} row(s)"
-            parts.append(text + (f" ({meta} proved from metadata)" if meta else ""))
-        elif pre:
-            parts.append("requires proved from metadata")
+        parts += _requires_text(
+            self.report.preconditions, f"{sum(s.inserts for s in sources)} row(s)"
+        )
         parts += [f"{n} touched group(s) recomputed" for n in self.report.touched.values()]
         parts += [f"{n} row(s) in touched frames recomputed" for n in self.report.framed.values()]
         parts += [f"recomputed and diffed ({why})" for why in self.report.diffed.values()]
@@ -1081,14 +1078,7 @@ class StageRefresh:
         parts = [self.started or "computed"]
         if self.held is not None:
             parts.append(f"held: {self.held}")
-        pre = self.preconditions
-        meta = sum(not p.source.startswith(ON_DATA) for p in pre)
-        if meta < len(pre):
-            parts.append(
-                "requires checked on data" + (f" ({meta} proved from metadata)" if meta else "")
-            )
-        elif pre:
-            parts.append("requires proved from metadata")
+        parts += _requires_text(self.preconditions, "data")
         if self.quarantined:
             parts.append(f"{self.quarantined} row(s) quarantined")
         if self.postconditions:
@@ -1518,6 +1508,15 @@ class Group:
                 )
             )
         return out
+
+
+def _requires_text(pre: Sequence[Discharged], on: str) -> list[str]:
+    """How a summary says its preconditions were established: checked on
+    `on`, with how many were proved from the trusted metadata."""
+    meta = sum(p.trusted for p in pre)
+    if meta < len(pre):
+        return [f"requires checked on {on}" + (f" ({meta} proved from metadata)" if meta else "")]
+    return ["requires proved from metadata"] if pre else []
 
 
 def _write_text(w: SinkWrite) -> str:

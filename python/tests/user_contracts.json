@@ -1,0 +1,1491 @@
+{
+  "sources": {
+    "soda": "https://github.com/sodadata/soda-core/tree/v3.5.6",
+    "ge": "https://github.com/great-expectations/great_expectations/tree/1.25.0",
+    "pandera": "https://github.com/unionai-oss/pandera/tree/v0.36.0",
+    "odcs": "https://github.com/datacontract/datacontract-cli/tree/v1.2.12"
+  },
+  "summary": {
+    "outcomes": {
+      "cannot express": 39,
+      "odcs conditions": 26,
+      "odcs not listed": 1,
+      "odcs unread": 15,
+      "partial": 1,
+      "proved": 38,
+      "proved (sql refused)": 1,
+      "schema": 10,
+      "unproved": 1,
+      "vacuous": 1
+    },
+    "by source": {
+      "ge": {
+        "cannot express": 11,
+        "proved": 6,
+        "schema": 8,
+        "vacuous": 1
+      },
+      "pandera": {
+        "cannot express": 8,
+        "proved": 21,
+        "proved (sql refused)": 1,
+        "schema": 1
+      },
+      "soda": {
+        "cannot express": 20,
+        "partial": 1,
+        "proved": 11,
+        "schema": 1,
+        "unproved": 1
+      }
+    },
+    "gaps by feature": {
+      "aggregate statistic": 18,
+      "percent threshold": 8,
+      "row-count lower bound": 8,
+      "count of failing rows above 0": 7,
+      "another tool's rule language": 4,
+      "condition on a nested field": 3,
+      "freshness against the clock": 3,
+      "metric of another dataset": 3,
+      "distribution test": 2,
+      "named format": 2,
+      "a maximum, read as a count": 1,
+      "foreign key in ensures": 1
+    },
+    "weaker ensures not proved": [
+      "soda/first_name_min_length",
+      "pandera/startswith_value",
+      "pandera/str_matches",
+      "pandera/transaction_id_length",
+      "pandera/c_ge_0_le_1"
+    ]
+  },
+  "checks": {
+    "soda/row_count_between": {
+      "source": "soda-core/overview-main.md",
+      "note": "the upper bound is sv.max_rows(1000); the lower one has no condition",
+      "forms": {
+        "table": {
+          "ensures": "unproved: no bound on the rows",
+          "requires": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "partial",
+      "gaps": [
+        "row-count lower bound"
+      ]
+    },
+    "soda/missing_count_birth_date": {
+      "source": "soda-core/overview-main.md",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE or FALSE",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE or FALSE",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE or FALSE",
+          "requires": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "soda/invalid_percent_phone": {
+      "source": "soda-core/overview-main.md",
+      "outcome": "cannot express",
+      "gaps": [
+        "percent threshold",
+        "named format"
+      ]
+    },
+    "soda/invalid_count_cars": {
+      "source": "soda-core/overview-main.md",
+      "note": "Soda counts a missing value as missing, not invalid",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "soda/duplicate_count_phone": {
+      "source": "soda-core/overview-main.md",
+      "note": "sv.unique counts NULLs as one key; Soda's duplicate_count skips them",
+      "forms": {
+        "table": {
+          "ensures": "unproved: not shown to be a key",
+          "requires": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "soda/avg_safety_stock": {
+      "source": "soda-core/overview-main.md",
+      "outcome": "cannot express",
+      "gaps": [
+        "aggregate statistic"
+      ]
+    },
+    "soda/schema": {
+      "source": "soda-core/overview-main.md",
+      "outcome": "schema"
+    },
+    "soda/freshness_start_date": {
+      "source": "soda-core/overview-main.md",
+      "outcome": "cannot express",
+      "gaps": [
+        "freshness against the clock"
+      ]
+    },
+    "soda/reference_department": {
+      "source": "soda-core/overview-main.md",
+      "forms": {
+        "table": {
+          "ensures": "unproved: foreign keys are not proved",
+          "requires": "unproved: foreign keys are not proved",
+          "data": "checked",
+          "data, target not read": "good rows: error: ValueError: references() names an unknown table: 'dim_employee'"
+        }
+      },
+      "outcome": "unproved",
+      "gaps": [
+        "foreign key in ensures"
+      ]
+    },
+    "soda/customers_id_no_missing": {
+      "source": "soda-core/customers.contract.yml",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE or FALSE",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE or FALSE",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE or FALSE",
+          "requires": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "soda/customers_id_no_duplicate": {
+      "source": "soda-core/customers.contract.yml",
+      "forms": {
+        "table": {
+          "ensures": "unproved: not shown to be a key",
+          "requires": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "soda/customers_size_invalid_count": {
+      "source": "soda-core/customers.contract.yml",
+      "outcome": "cannot express",
+      "gaps": [
+        "count of failing rows above 0"
+      ]
+    },
+    "soda/customers_freshness": {
+      "source": "soda-core/customers.contract.yml",
+      "outcome": "cannot express",
+      "gaps": [
+        "freshness against the clock"
+      ]
+    },
+    "soda/customers_us_avg_distance": {
+      "source": "soda-core/customers.contract.yml",
+      "outcome": "cannot express",
+      "gaps": [
+        "aggregate statistic"
+      ]
+    },
+    "soda/customers_rows_exist": {
+      "source": "soda-core/customers.contract.yml",
+      "outcome": "cannot express",
+      "gaps": [
+        "row-count lower bound"
+      ]
+    },
+    "soda/duplicate_count_last_name": {
+      "source": "soda-core/data-contracts-language.md",
+      "outcome": "cannot express",
+      "gaps": [
+        "count of failing rows above 0"
+      ]
+    },
+    "soda/duplicate_percent_address": {
+      "source": "soda-core/data-contracts-language.md",
+      "outcome": "cannot express",
+      "gaps": [
+        "percent threshold"
+      ]
+    },
+    "soda/no_duplicate_phone_email": {
+      "source": "soda-core/data-contracts-language.md",
+      "forms": {
+        "table": {
+          "ensures": "unproved: not shown to be a key",
+          "requires": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "soda/freshness_in_days": {
+      "source": "soda-core/data-contracts-language.md",
+      "outcome": "cannot express",
+      "gaps": [
+        "freshness against the clock"
+      ]
+    },
+    "soda/missing_count_middle_name": {
+      "source": "soda-core/data-contracts-language.md",
+      "outcome": "cannot express",
+      "gaps": [
+        "count of failing rows above 0"
+      ]
+    },
+    "soda/missing_percent_first_name": {
+      "source": "soda-core/data-contracts-language.md",
+      "outcome": "cannot express",
+      "gaps": [
+        "percent threshold"
+      ]
+    },
+    "soda/row_count_between_100_120": {
+      "source": "soda-core/data-contracts-language.md",
+      "outcome": "cannot express",
+      "gaps": [
+        "row-count lower bound"
+      ]
+    },
+    "soda/avg_yearly_income": {
+      "source": "soda-core/data-contracts-language.md",
+      "outcome": "cannot express",
+      "gaps": [
+        "aggregate statistic"
+      ]
+    },
+    "soda/sum_total_children": {
+      "source": "soda-core/data-contracts-language.md",
+      "outcome": "cannot express",
+      "gaps": [
+        "aggregate statistic"
+      ]
+    },
+    "soda/us_count_must_be_0": {
+      "source": "soda-core/data-contracts-language.md",
+      "note": "a count that must be 0 is a condition on every row",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "soda/us_count_not_between": {
+      "source": "soda-core/data-contracts-language.md",
+      "outcome": "cannot express",
+      "gaps": [
+        "count of failing rows above 0"
+      ]
+    },
+    "soda/first_name_min_length": {
+      "source": "soda-core/data-contracts-language.md",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "unproved: TRUE, FALSE or NULL",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "unproved: TRUE, FALSE or NULL",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "unproved: TRUE, FALSE or NULL",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "soda/email_invalid_count": {
+      "source": "soda-core/data-contracts-language.md",
+      "outcome": "cannot express",
+      "gaps": [
+        "count of failing rows above 0",
+        "named format"
+      ]
+    },
+    "soda/id_invalid_percent": {
+      "source": "soda-core/data-contracts-language.md",
+      "outcome": "cannot express",
+      "gaps": [
+        "percent threshold"
+      ]
+    },
+    "soda/total_children_invalid_count": {
+      "source": "soda-core/data-contracts-language.md",
+      "outcome": "cannot express",
+      "gaps": [
+        "count of failing rows above 0"
+      ]
+    },
+    "soda/comment_max_length": {
+      "source": "soda-core/data-contracts-language.md",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "soda/country_reference_percent": {
+      "source": "soda-core/data-contracts-language.md",
+      "outcome": "cannot express",
+      "gaps": [
+        "percent threshold"
+      ]
+    },
+    "soda/size_valid_values": {
+      "source": "soda-core/data-contracts-language.md",
+      "note": "a missing value ('N/A' or NULL) is not invalid",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "soda/currency_filtered": {
+      "source": "soda-core/data-contracts-language.md",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "ge/column_to_exist_Name": {
+      "source": "great_expectations/titanic_expectations.json",
+      "outcome": "schema"
+    },
+    "ge/column_to_exist_PClass": {
+      "source": "great_expectations/titanic_expectations.json",
+      "outcome": "schema"
+    },
+    "ge/column_to_exist_Age": {
+      "source": "great_expectations/titanic_expectations.json",
+      "outcome": "schema"
+    },
+    "ge/column_to_exist_Sex": {
+      "source": "great_expectations/titanic_expectations.json",
+      "outcome": "schema"
+    },
+    "ge/column_to_exist_Survived": {
+      "source": "great_expectations/titanic_expectations.json",
+      "outcome": "schema"
+    },
+    "ge/column_to_exist_SexCode": {
+      "source": "great_expectations/titanic_expectations.json",
+      "outcome": "schema"
+    },
+    "ge/mean_age": {
+      "source": "great_expectations/titanic_expectations.json",
+      "outcome": "cannot express",
+      "gaps": [
+        "aggregate statistic"
+      ]
+    },
+    "ge/age_between": {
+      "source": "great_expectations/titanic_expectations.json",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "ge/name_regex_mostly": {
+      "source": "great_expectations/titanic_expectations.json",
+      "note": "without `mostly`, REGEXP_MATCHES states it on every row",
+      "outcome": "cannot express",
+      "gaps": [
+        "percent threshold"
+      ]
+    },
+    "ge/pclass_in_set": {
+      "source": "great_expectations/titanic_expectations.json",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "ge/event_type_in_set": {
+      "source": "great_expectations/visitors_exp.json",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "ge/row_count_equal_parameter": {
+      "source": "great_expectations/parameterized_expectation_suite_fixture.json",
+      "outcome": "cannot express",
+      "gaps": [
+        "metric of another dataset"
+      ]
+    },
+    "ge/unique_value_count_parameter": {
+      "source": "great_expectations/parameterized_expectation_suite_fixture.json",
+      "outcome": "cannot express",
+      "gaps": [
+        "metric of another dataset",
+        "aggregate statistic"
+      ]
+    },
+    "ge/unique_value_count_expression": {
+      "source": "great_expectations/parameterized_expression_expectation_suite_fixture.json",
+      "outcome": "cannot express",
+      "gaps": [
+        "metric of another dataset",
+        "aggregate statistic"
+      ]
+    },
+    "ge/row_count_at_least_0": {
+      "source": "great_expectations/BasicDatasetProfiler_expectations.json",
+      "outcome": "vacuous"
+    },
+    "ge/columns_ordered_list": {
+      "source": "great_expectations/BasicDatasetProfiler_expectations.json",
+      "outcome": "schema"
+    },
+    "ge/type_list": {
+      "source": "great_expectations/BasicDatasetProfiler_expectations.json",
+      "outcome": "schema"
+    },
+    "ge/not_null_mostly": {
+      "source": "great_expectations/BasicDatasetProfiler_expectations.json",
+      "outcome": "cannot express",
+      "gaps": [
+        "percent threshold"
+      ]
+    },
+    "ge/values_unique": {
+      "source": "great_expectations/BasicDatasetProfiler_expectations.json",
+      "forms": {
+        "table": {
+          "ensures": "unproved: not shown to be a key",
+          "requires": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "ge/pclass_not_match_regex": {
+      "source": "great_expectations/BasicDatasetProfiler_expectations.json",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "ge/distinct_values_in_set": {
+      "source": "great_expectations/BasicDatasetProfiler_expectations.json",
+      "note": "the distinct values are in the set exactly when every value is",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "ge/unique_value_count": {
+      "source": "great_expectations/BasicDatasetProfiler_expectations.json",
+      "outcome": "cannot express",
+      "gaps": [
+        "aggregate statistic"
+      ]
+    },
+    "ge/proportion_unique": {
+      "source": "great_expectations/BasicDatasetProfiler_expectations.json",
+      "outcome": "cannot express",
+      "gaps": [
+        "aggregate statistic"
+      ]
+    },
+    "ge/median_age": {
+      "source": "great_expectations/BasicDatasetProfiler_expectations.json",
+      "outcome": "cannot express",
+      "gaps": [
+        "aggregate statistic"
+      ]
+    },
+    "ge/quantiles_age": {
+      "source": "great_expectations/BasicDatasetProfiler_expectations.json",
+      "outcome": "cannot express",
+      "gaps": [
+        "aggregate statistic"
+      ]
+    },
+    "ge/kl_divergence_age": {
+      "source": "great_expectations/BasicDatasetProfiler_expectations.json",
+      "outcome": "cannot express",
+      "gaps": [
+        "distribution test"
+      ]
+    },
+    "pandera/check_lt_10": {
+      "source": "pandera/checks.md",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "pandera/startswith_value": {
+      "source": "pandera/checks.md",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "unproved: TRUE, FALSE or NULL",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "unproved: TRUE, FALSE or NULL",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "unproved: TRUE, FALSE or NULL",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "pandera/split_shape": {
+      "source": "pandera/checks.md",
+      "note": "the widest split has two parts: no row has two underscores, and one has one",
+      "outcome": "cannot express",
+      "gaps": [
+        "aggregate statistic"
+      ]
+    },
+    "pandera/less_than_100": {
+      "source": "pandera/checks.md",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "pandera/isin_1_2_3": {
+      "source": "pandera/checks.md",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "pandera/str_matches": {
+      "source": "pandera/checks.md",
+      "forms": {
+        "sql": {
+          "ensures": "refused: ConditionError: 1 condition(s) cannot be read: REGEXP_MATCHES(phone_number, '^[a-z0-9-]+$'): condition \"REGEXP_MATCHES(phone_number, '^[a-z0-9-]+$')\": the regular expression '^[a-z0-9-]+$' is outside the supported subset; write this step in Ibis",
+          "requires": "refused: ConditionError: 1 condition(s) cannot be read: REGEXP_MATCHES(phone_number, '^[a-z0-9-]+$'): condition \"REGEXP_MATCHES(phone_number, '^[a-z0-9-]+$')\": the regular expression '^[a-z0-9-]+$' is outside the supported subset; write this step in Ibis",
+          "weaker": "refused: ConditionError: 1 condition(s) cannot be read: REGEXP_MATCHES(phone_number, '^[a-z0-9-]+$'): condition \"REGEXP_MATCHES(phone_number, '^[a-z0-9-]+$')\": the regular expression '^[a-z0-9-]+$' is outside the supported subset; write this step in Ibis",
+          "data": "good rows: error: SqlUnsupported: the regular expression '^[a-z0-9-]+$' is outside the supported subset; write this step in Ibis"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "unproved: TRUE, FALSE or NULL",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "unproved: TRUE, FALSE or NULL",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved (sql refused)"
+    },
+    "pandera/mean_gt_5": {
+      "source": "pandera/checks.md",
+      "outcome": "cannot express",
+      "gaps": [
+        "aggregate statistic"
+      ]
+    },
+    "pandera/vectorized_gt_0": {
+      "source": "pandera/checks.md",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "pandera/groupby_mean": {
+      "source": "pandera/checks.md",
+      "outcome": "cannot express",
+      "gaps": [
+        "aggregate statistic"
+      ]
+    },
+    "pandera/groupby_sum": {
+      "source": "pandera/checks.md",
+      "outcome": "cannot express",
+      "gaps": [
+        "aggregate statistic"
+      ]
+    },
+    "pandera/age_gt_0": {
+      "source": "pandera/checks.md",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "pandera/sex_isin": {
+      "source": "pandera/checks.md",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "pandera/wide_group_means": {
+      "source": "pandera/checks.md",
+      "outcome": "cannot express",
+      "gaps": [
+        "aggregate statistic"
+      ]
+    },
+    "pandera/wide_column_means": {
+      "source": "pandera/checks.md",
+      "outcome": "cannot express",
+      "gaps": [
+        "aggregate statistic"
+      ]
+    },
+    "pandera/normaltest": {
+      "source": "pandera/checks.md",
+      "outcome": "cannot express",
+      "gaps": [
+        "distribution test"
+      ]
+    },
+    "pandera/transaction_id_length": {
+      "source": "pandera/financial_reconciliation.md",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "unproved: TRUE or FALSE",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "unproved: TRUE or FALSE",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "unproved: TRUE or FALSE",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "pandera/transaction_id_unique": {
+      "source": "pandera/financial_reconciliation.md",
+      "forms": {
+        "table": {
+          "ensures": "unproved: not shown to be a key",
+          "requires": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "pandera/currency_isin": {
+      "source": "pandera/financial_reconciliation.md",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "pandera/amount_not_nullable": {
+      "source": "pandera/financial_reconciliation.md",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE or FALSE",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE or FALSE",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE or FALSE",
+          "requires": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "pandera/nonempty_export": {
+      "source": "pandera/financial_reconciliation.md",
+      "outcome": "cannot express",
+      "gaps": [
+        "row-count lower bound"
+      ]
+    },
+    "pandera/strict": {
+      "source": "pandera/financial_reconciliation.md",
+      "outcome": "schema"
+    },
+    "pandera/present_in_both": {
+      "source": "pandera/financial_reconciliation.md",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "pandera/same_currency": {
+      "source": "pandera/financial_reconciliation.md",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "pandera/same_amount": {
+      "source": "pandera/financial_reconciliation.md",
+      "note": "fillna(False) makes a missing amount fail, as a NULL comparison does",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "pandera/price_in_range": {
+      "source": "pandera/ibis.md",
+      "note": "the factory form is the lambda: Pandera's in_range is one check",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "pandera/b_isin_abc": {
+      "source": "pandera/ibis.md",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "pandera/c_ge_0_le_1": {
+      "source": "pandera/ibis.md",
+      "note": "the factory allows a NULL, which Pandera's non-nullable column does not",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "unproved: TRUE (needs _.c.notnull())",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "pandera/price_ge_0": {
+      "source": "pandera/ibis.md",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "pandera/sku_unique": {
+      "source": "pandera/ibis.md",
+      "forms": {
+        "table": {
+          "ensures": "unproved: not shown to be a key",
+          "requires": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "pandera/col1_gt_col2": {
+      "source": "pandera/ibis.md",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    },
+    "pandera/is_positive_df": {
+      "source": "pandera/ibis.md",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "proved",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
+    }
+  },
+  "odcs": {
+    "bigquery_quality_rules.odcs.yaml": {
+      "objects": {
+        "test_table": {
+          "conditions": [
+            "unique(field_with_quality_rules)"
+          ],
+          "unread": [],
+          "kept": "proved"
+        }
+      }
+    },
+    "dbt_sync_orders.odcs.yaml": {
+      "objects": {
+        "orders": {
+          "conditions": [
+            "Key(cols=('order_id',))",
+            "NOT \"order_id\" IS NULL",
+            "LENGTH(\"order_id\") >= 8",
+            "LENGTH(\"order_id\") <= 10",
+            "REGEXP_MATCHES(\"order_id\", '^B[0-9]+$')",
+            "NOT \"order_status\" IS NULL",
+            "NOT \"order_total\" IS NULL",
+            "\"order_total\" >= 0",
+            "\"order_total\" <= 1000000"
+          ],
+          "unread": [
+            {
+              "column": "order_total",
+              "reason": "a threshold on a count: sverify reads rules that must be 0",
+              "feature": "a maximum, read as a count",
+              "note": "MAX(order_total) < 50000 holds when every row has order_total < 50000"
+            },
+            {
+              "column": null,
+              "reason": "a threshold on a count: sverify reads rules that must be 0",
+              "feature": "row-count lower bound",
+              "note": "COUNT(*) > 1000"
+            }
+          ],
+          "kept": "proved"
+        }
+      },
+      "not listed": {
+        "rules": [
+          "order_status: customProperties enum [pending, shipped, delivered]"
+        ],
+        "design": "a custom property is the vendor's own"
+      },
+      "strict read": "refused"
+    },
+    "great_expectations.odcs.yaml": {
+      "objects": {
+        "orders": {
+          "conditions": [
+            "NOT \"order_id\" IS NULL",
+            "NOT \"processed_timestamp\" IS NULL"
+          ],
+          "unread": [
+            {
+              "column": null,
+              "reason": "a rule for engine 'greatExpectations'",
+              "feature": "row-count lower bound",
+              "note": "GE: row count at least 10"
+            }
+          ],
+          "kept": "proved"
+        }
+      }
+    },
+    "postgres.odcs.yaml": {
+      "objects": {
+        "my_table": {
+          "conditions": [
+            "(REGEXP_MATCHES(\"field_one\", '[A-Za-z]{2}-\\d{3}-[A-Za-z]{2}$')) OR \"field_one\" IS NULL",
+            "(\"field_two\" >= 10) OR \"field_two\" IS NULL"
+          ],
+          "unread": [
+            {
+              "column": "field_two",
+              "reason": "a threshold on a count: sverify reads rules that must be 0",
+              "feature": "percent threshold",
+              "note": "under 5% NULL"
+            },
+            {
+              "column": null,
+              "reason": "a threshold on a count: sverify reads rules that must be 0",
+              "feature": "count of failing rows above 0",
+              "note": "fewer than 3600 rows with field_two"
+            }
+          ],
+          "kept": "proved"
+        }
+      }
+    },
+    "sodacl.odcs.yaml": {
+      "objects": {
+        "orders": {
+          "conditions": [
+            "NOT \"order_id\" IS NULL",
+            "NOT \"order_timestamp\" IS NULL",
+            "NOT \"processed_timestamp\" IS NULL"
+          ],
+          "unread": [
+            {
+              "column": "order_total",
+              "reason": "a threshold on a count: sverify reads rules that must be 0",
+              "feature": "aggregate statistic",
+              "note": "a 95th percentile between bounds, not a count"
+            },
+            {
+              "column": null,
+              "reason": "a rule for engine 'soda'",
+              "feature": "row-count lower bound",
+              "note": "Soda: row_count > 10"
+            }
+          ],
+          "kept": "proved"
+        },
+        "line_items": {
+          "conditions": [],
+          "unread": [
+            {
+              "column": null,
+              "reason": "a rule for engine 'soda'",
+              "feature": "row-count lower bound",
+              "note": "Soda: row_count > 10"
+            }
+          ],
+          "kept": "no conditions"
+        }
+      }
+    },
+    "user_interactions.odcs.yaml": {
+      "objects": {
+        "user_interactions": {
+          "conditions": [
+            "NOT \"interaction_id\" IS NULL",
+            "NOT \"user_id\" IS NULL",
+            "NOT \"interaction_type\" IS NULL"
+          ],
+          "unread": [
+            {
+              "column": "interaction_id",
+              "reason": "a rule for engine 'dqx'",
+              "feature": "another tool's rule language"
+            },
+            {
+              "column": "user_id",
+              "reason": "a rule for engine 'dqx'",
+              "feature": "another tool's rule language"
+            },
+            {
+              "column": "interaction_type",
+              "reason": "a rule for engine 'dqx'",
+              "feature": "another tool's rule language",
+              "note": "DQX is_in_list: a value set sverify states"
+            },
+            {
+              "column": "interaction_value",
+              "reason": "a rule for engine 'dqx'",
+              "feature": "another tool's rule language",
+              "note": "DQX is_in_range: a range sverify states"
+            }
+          ],
+          "kept": "proved"
+        }
+      }
+    },
+    "xml_orders.odcs.yaml": {
+      "objects": {
+        "order": {
+          "conditions": [
+            "NOT \"order_id\" IS NULL",
+            "NOT \"placed_at\" IS NULL",
+            "\"status\" IN ('pending', 'shipped')",
+            "NOT \"line_item\" IS NULL",
+            "NOT \"version\" IS NULL",
+            "\"version\" >= 1"
+          ],
+          "unread": [
+            {
+              "column": "line_item.items.sku",
+              "reason": "a rule on a nested field",
+              "feature": "condition on a nested field",
+              "note": "required on a field of an array's items (#3135)"
+            },
+            {
+              "column": "line_item.items.price",
+              "reason": "a rule on a nested field",
+              "feature": "condition on a nested field",
+              "note": "required on a field of an array's items (#3135)"
+            },
+            {
+              "column": "line_item.items.price.currency",
+              "reason": "a rule on a nested field",
+              "feature": "condition on a nested field",
+              "note": "required on a field of an array's items (#3135)"
+            }
+          ],
+          "kept": "refused: ConditionError: 6 condition(s) cannot be read: \"version\" >= 1: condition '\"version\" >= 1': column 'version' of 't': type !unknown(DataType(this=DType.USERDEFINED, kind=positiveInteger)) is not supported; cast the column to a supported type in the source query; only a column the query never reads is "
+        }
+      }
+    }
+  },
+  "mixed requires (#3087)": {
+    "lambdas": {
+      "bound table": "refused: ValueError: two different conditions in the requires of 'orders' are both labelled '<lambda>': a report could not tell them apart. Give each function a name of its own (`def amount_positive(t): ...`), or write them as Ibis deferreds (`_.amount > 0`) or SQL (\"amount > 0\")",
+      "report.run": "refused: ValueError: two different conditions in the requires of 'orders' are both labelled '<lambda>': a report could not tell them apart. Give each function a name of its own (`def amount_positive(t): ...`), or write them as Ibis deferreds (`_.amount > 0`) or SQL (\"amount > 0\")",
+      "delta": "refused: ValueError: two different conditions in the requires of 'orders' are both labelled '<lambda>': a report could not tell them apart. Give each function a name of its own (`def amount_positive(t): ...`), or write them as Ibis deferreds (`_.amount > 0`) or SQL (\"amount > 0\")"
+    },
+    "closures of one factory": {
+      "bound table": "refused: ValueError: two different conditions in the requires of 'orders' are both labelled '<lambda>': a report could not tell them apart. Give each function a name of its own (`def amount_positive(t): ...`), or write them as Ibis deferreds (`_.amount > 0`) or SQL (\"amount > 0\")",
+      "report.run": "refused: ValueError: two different conditions in the requires of 'orders' are both labelled '<lambda>': a report could not tell them apart. Give each function a name of its own (`def amount_positive(t): ...`), or write them as Ibis deferreds (`_.amount > 0`) or SQL (\"amount > 0\")",
+      "delta": "refused: ValueError: two different conditions in the requires of 'orders' are both labelled '<lambda>': a report could not tell them apart. Give each function a name of its own (`def amount_positive(t): ...`), or write them as Ibis deferreds (`_.amount > 0`) or SQL (\"amount > 0\")"
+    },
+    "lambdas and closures": {
+      "bound table": "refused: ValueError: two different conditions in the requires of 'orders' are both labelled '<lambda>': a report could not tell them apart. Give each function a name of its own (`def amount_positive(t): ...`), or write them as Ibis deferreds (`_.amount > 0`) or SQL (\"amount > 0\")",
+      "report.run": "refused: ValueError: two different conditions in the requires of 'orders' are both labelled '<lambda>': a report could not tell them apart. Give each function a name of its own (`def amount_positive(t): ...`), or write them as Ibis deferreds (`_.amount > 0`) or SQL (\"amount > 0\")",
+      "delta": "refused: ValueError: two different conditions in the requires of 'orders' are both labelled '<lambda>': a report could not tell them apart. Give each function a name of its own (`def amount_positive(t): ...`), or write them as Ibis deferreds (`_.amount > 0`) or SQL (\"amount > 0\")"
+    },
+    "named closures, a lambda and SQL": {
+      "bound table": "checked: PreconditionError: 2 row(s) of orders violate x >= 100",
+      "report.run": "checked: PreconditionError: 2 row(s) of orders violate x >= 100: refused before the run",
+      "delta": "checked: PreconditionError: 2 row(s) of orders violate x >= 100"
+    },
+    "a closure named as a true condition": {
+      "bound table": "checked: PreconditionError: 2 row(s) of orders violate x >= 0",
+      "report.run": "checked: PreconditionError: 2 row(s) of orders violate x >= 0: refused before the run",
+      "delta": "checked: PreconditionError: 2 row(s) of orders violate x >= 0"
+    },
+    "true conditions only": {
+      "bound table": "ran",
+      "report.run": "ran",
+      "delta": "ran",
+      "discharged": {
+        "x <= 10": "file stats @v2",
+        "x >= 0": "Delta constraint",
+        "x >= 1": "file stats @v2"
+      }
+    }
+  }
+}

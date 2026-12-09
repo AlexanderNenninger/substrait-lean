@@ -208,7 +208,8 @@ print(declared.routes["polars"])
 
 SQL's `//` truncates under the reference and Polars's integer division floors,
 so the translation writes a shim, proved in Lean
-(`engines/polars/Sverify/Polars/Shims.lean`). Ibis's `//` is `FloorDivide` and floors under
+(`engines/polars/Sverify/Polars/Shims.lean`) on a model of Polars's functions
+([what a proved run covers](trusted-base.md#what-a-proved-engine-run-covers)). Ibis's `//` is `FloorDivide` and floors under
 every semantics, and its `%` truncates under the reference
 ([the table](how-to-engines-and-sql.md#integer-division-in-ibis-and-sql)).
 The [realizability table](realizability.md) lists every option's class on

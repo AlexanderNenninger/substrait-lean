@@ -25,6 +25,13 @@ CODES: dict[str, str] = {
         "of the output. Declare a key of the inputs (`sv.unique(...)` in `requires`) that "
         "the transform keeps, or deduplicate."
     ),
+    "open_measure": (
+        "The plan has an aggregate whose result the reference leaves open: `quantile_cont` "
+        "or `median`, which may give another double between the two neighbouring inputs, or a "
+        "black box, which may receive its rows in another order. A postcondition or key is "
+        "proved for one of those results, not yet for every one, so it is not proved. Check "
+        'it on the data with `on_unproved="check"`.'
+    ),
     "ties": (
         "Rows may tie in an ORDER BY (a window, `first`, a LIMIT), so the result is not "
         "determined by the inputs. Order by columns that are unique there; the report's "
@@ -34,6 +41,13 @@ CODES: dict[str, str] = {
         "A condition sverify checks on the data only (`references`, `rows_per`, "
         '`arrives_within`): no proof covers it. With `on_unproved="check"` each refresh '
         "checks it on the rows it writes."
+    ),
+    "profile_open": (
+        'Under semantics="duckdb" the verdict is DuckDB\'s own: the postcondition holds '
+        "under the portable semantics, and DuckDB's profile allows other values at an "
+        "option the plan reads (an order of a double sum, a NaN). Write it as "
+        "`sv.approx(...)`, bound the inputs so the option is never reached, or verify "
+        'under semantics="portable", whose runs take the translated route.'
     ),
     "unknown": (
         "The checker knows nothing that decides the postcondition. State more about the "
