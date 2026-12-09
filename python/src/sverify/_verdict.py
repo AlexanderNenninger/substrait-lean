@@ -111,7 +111,7 @@ def _fk_joins(
     return out
 
 
-def open_measures(
+def apply_open_measures(
     out: Mapping[str, Any], plan: Mapping[str, Any], checked: Sequence[Any]
 ) -> str | None:
     """Apply an open measure to the checker's answer `out` (rulings 377, 383).

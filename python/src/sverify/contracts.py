@@ -93,7 +93,7 @@ from sverify._unsupported import ConditionError as _ConditionError
 from sverify._unsupported import SverifyWarning as _SverifyWarning
 from sverify._unsupported import Unsupported as _Unsupported
 from sverify._user_text import did_you_mean
-from sverify._verdict import open_measures, split_assumed, verdict
+from sverify._verdict import apply_open_measures, split_assumed, verdict
 from sverify.conditions import (
     ON_DATA,
     Inferred,
@@ -1713,7 +1713,7 @@ def _prove_once(
         checked[-1].condition = c
     # The verdict promises every result the reference allows: an open
     # measure's proof covers one (rulings 377, 383).
-    no_facts = open_measures(out, transform_plan, checked)
+    no_facts = apply_open_measures(out, transform_plan, checked)
     seen = _user_text.columns(transform_plan)
     # Every plan a shown expression's literals can come from: a text two
     # literals share (the transform's 3.0000001, a condition's 3.0) is dropped.

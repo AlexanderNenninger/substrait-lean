@@ -1908,7 +1908,7 @@ def _floats_component(components: Mapping[str, Any]) -> Any:
 
 def _recheck(data: str | bytes | Mapping[str, Any]) -> Report:
     """Prove a stored plan's contract again: `Report.from_substrait`."""
-    from sverify._verdict import open_measures, split_assumed, verdict
+    from sverify._verdict import apply_open_measures, split_assumed, verdict
     from sverify.conditions import PlannedCondition, Postcondition
     from sverify.engine import run_checker
     from sverify.observation import Lenses
@@ -1964,7 +1964,7 @@ def _recheck(data: str | bytes | Mapping[str, Any]) -> Report:
         Lenses(floats=_floats_component(m.get("lenses_components") or {})), **components
     )
     # An open measure: the proofs cover one of its results (rulings 377, 383).
-    no_facts = open_measures(out, imp.plan, checked)
+    no_facts = apply_open_measures(out, imp.plan, checked)
     report = verdict(
         out,
         request=request,
