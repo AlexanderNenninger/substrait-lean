@@ -1415,6 +1415,37 @@ class _Lift:
         out[node] = E(field_ref(width), elem)
         return rel, [*scope, Column(None, "", elem)], out
 
+    def lateral_unnest(
+        self, rel: Json, scope: list[Column], node: sge.Unnest
+    ) -> tuple[Json, list[Column]]:
+        """`FROM t, UNNEST(l) AS u(x)` (or `CROSS JOIN UNNEST`): the
+        select-list `UNNEST` over the relation so far, `l` reading its
+        columns. One row per element, none for a NULL or empty list
+        (`Rel.unnest`), as DuckDB's lateral join gives. The column is named
+        as DuckDB names it: `x`, else the alias `u`, else `unnest`."""
+        if len(node.expressions) != 1 or node.args.get("offset"):
+            raise SqlUnsupported(
+                f"FROM {_shown(node)}: an UNNEST of one list without ORDINALITY is supported",
+                construct="UNNEST",
+            )
+        x = self.expr(node.expressions[0], scope, Bound())
+        if not x.type.is_array():
+            raise SqlUnsupported(f"UNNEST of a {x.type} is not supported", construct="UNNEST")
+        alias = node.args.get("alias")
+        columns = alias.columns if alias is not None else []
+        if len(columns) > 1:
+            raise SqlUnsupported(
+                f"FROM {_shown(node)} names {len(columns)} columns of one list",
+                construct="UNNEST",
+            )
+        table = alias.name if alias is not None and alias.name else None
+        name = columns[0].name if columns else table or "unnest"
+        width = len(scope)
+        rel = {"project": {"input": rel, "expressions": [x.json]}}
+        detail = {"@type": "type.googleapis.com/sverify.Unnest", "column": width}
+        rel = {"extensionSingle": {"input": rel, "detail": detail}}
+        return rel, [*scope, Column(table, _normalized(name), x.type.value_type, name)]
+
     def set_op(self, node: sge.SetOperation) -> tuple[Json, list[Column]]:
         """`UNION`, `EXCEPT`, `INTERSECT` [`ALL`] (#344): the branches at
         their common column types, named as the first. `UNION` is the model's
@@ -1557,9 +1588,14 @@ class _Lift:
                     )
                 rel, scope = rule(self, rel, scope, join)
                 continue
-            right, cols = self.source(join.this)
             side, kind = (join.side or "").upper(), (join.kind or "").upper()
             on = join.args.get("on")
+            if isinstance(join.this, sge.Unnest) and (
+                kind == "CROSS" or (not side and not kind and on is None)
+            ):
+                rel, scope = self.lateral_unnest(rel, scope, join.this)
+                continue
+            right, cols = self.source(join.this)
             if join.args.get("using"):
                 raise Unsupported(
                     "JOIN … USING is not supported; write the join with ON a.k = b.k",
@@ -2276,7 +2312,8 @@ class _Lift:
         bound: Mapping[sge.Expression, E] | None,
     ) -> tuple[list[tuple[Json, Any]], Callable[[list[Json]], E]]:
         """`string_agg(x, sep)`, `list(x)` (`array_agg`), `first(x)`, `last(x)` and
-        `any_value(x)`, each with an optional `ORDER BY` of columns (#810).
+        `any_value(x)`, each with an optional `ORDER BY` of columns (#810);
+        `string_agg` also with `DISTINCT`, without one.
         `string_agg` skips NULLs, as the model's measure does; DuckDB's
         `list`, `first` and `last` keep them, so their measure takes `[x]`,
         never NULL: `flatten(array_agg([x]))` and `first([x])[1]`. Without
@@ -2286,11 +2323,19 @@ class _Lift:
         order = None
         if isinstance(arg, sge.Order):
             order, arg = arg, arg.this
-        if isinstance(arg, sge.Distinct) or arg is None:
+        distinct = isinstance(arg, sge.Distinct)
+        if distinct and name == "string_agg" and order is None:
+            # Each distinct value once (`Measure.distinct`), NULLs skipped.
+            arg = arg.expressions[0] if len(arg.expressions) == 1 else None
+        elif distinct:
+            # `list(DISTINCT …)`: the checker's `array_agg` has no DISTINCT yet.
             raise SqlUnsupported(
-                f"{_shown(node)}: DISTINCT is not supported",
+                f"{_shown(node)}: DISTINCT is not supported"
+                + (" with ORDER BY" if name == "string_agg" else ""),
                 construct=_function(node),
             )
+        if arg is None:
+            raise SqlUnsupported(f"{_shown(node)} takes one value", construct=_function(node))
         a = self.expr(arg, scope, bound)
         if a.midnight:
             raise Unsupported(
@@ -2387,7 +2432,9 @@ class _Lift:
             "functionReference": anchor(name),
             "arguments": [{"value": j} for j in args],
             "outputType": type_json(out),
-            "invocation": "AGGREGATION_INVOCATION_ALL",
+            "invocation": (
+                "AGGREGATION_INVOCATION_DISTINCT" if distinct else "AGGREGATION_INVOCATION_ALL"
+            ),
             **({"sorts": sorts} if sorts else {}),
         }
         if name == "array_agg":

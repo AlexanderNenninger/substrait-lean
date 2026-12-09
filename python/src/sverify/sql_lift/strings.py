@@ -489,11 +489,37 @@ def _split_part(lf: _Lift, node: sge.SplitPart, sub: Sub, scope: list[Column]) -
 _ANONYMOUS_STRINGS = {"prefix": _affix("starts_with"), "suffix": _affix("ends_with")}
 
 
+def _dpipe(table_rule: Callable[..., E]) -> Callable[..., E]:
+    """`a || b`: DuckDB casts an integer or boolean operand to VARCHAR
+    first (`'a' || 1` is `'a1'`), so the lift writes that CAST; then the
+    function table's `||`, NULL where either is."""
+
+    def rule(lf: _Lift, node: sge.DPipe, sub: Sub, scope: list[Column]) -> E:
+        node = node.copy()
+        for key in ("this", "expression"):
+            a = node.args[key]
+            e = sub(a)
+            if not (e.type.is_integer() or e.type.is_boolean()):
+                continue
+            if e.constant and e.value is not None:
+                # A constant prints as DuckDB prints it: `-5`, `true`.
+                text = str(e.value).lower() if e.type.is_boolean() else str(e.value)
+                node.set(key, sge.Literal.string(text))
+            else:
+                node.set(key, sge.Cast(this=a, to=sge.DataType.build("VARCHAR")))
+        return table_rule(lf, node, sub, scope)
+
+    return rule
+
+
 register(
     {
         # The function table's: `upper`, `lower`, `||`, `starts_with`, `ends_with`,
         # `md5`.
         **{getattr(sge, n): _string_fn(f) for f in _functions.area("strings") for n in f.lift},
+        sge.DPipe: _dpipe(
+            next(_string_fn(f) for f in _functions.area("strings") if "DPipe" in f.lift)
+        ),
         sge.Length: _length,
         sge.Reverse: _reverse,
         sge.Trim: _trim,
