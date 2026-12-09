@@ -83,9 +83,11 @@
   },
   "median_per_customer": {
     "duckdb": {
+      "moves_with": "D1 (#3152) and the route's refusal of open values",
       "refused": "a rerun must give the same result"
     },
     "polars": {
+      "moves_with": "D1 (#3152) and the route's refusal of open values",
       "refused": "a rerun must give the same result"
     }
   },

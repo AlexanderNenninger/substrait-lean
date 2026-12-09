@@ -45,6 +45,9 @@ CDF = {"delta.enableChangeDataFeed": "true"}
 ENGINES = ("duckdb", "polars")
 #: What a release that changes a plan's meaning adds to `MEANING_CHANGES`.
 NEXT_CHANGE = "#corpus"
+#: Where a refused shape's entry changes: the route refuses a plan that
+#: leaves a value open, and D1 closes the open measures.
+MOVES_WITH = "D1 (#3152) and the route's refusal of open values"
 #: The engines' own runtime, before a test moves it.
 _RUNTIME = profiles.runtime
 
@@ -239,7 +242,7 @@ def _run(shape: str, engine: str, lake: Path, monkeypatch) -> dict:
         stored[-1].refresh(engine=engine)
     except RouteError as e:
         # The node is not run: its reason, without the node's name and engine.
-        return {"refused": str(e).split(": ", 2)[2].split(":")[0]}
+        return {"refused": str(e).split(": ", 2)[2].split(":")[0], "moves_with": MOVES_WITH}
     _check(stored, sources, lake)
     for step in _batches(lake):
         step()
