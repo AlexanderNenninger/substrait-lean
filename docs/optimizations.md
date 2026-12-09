@@ -502,7 +502,7 @@ inputs. `Rel.optimize_sound`: on data meeting the preconditions, the result
 is well-formed, has the same arity and gives the same list of rows (the same bag,
 in the same order). `substrait-check --contract` reports the rewritten plan as
 `optimized`, in Lean's written form, with the names of the rewrites applied
-(`rewrites`); the report keeps them as `_optimized` and `_rewrites`.
+(`rewrites`); `report.rewrites` gives their ids, such as `distinct_key`.
 Run `optimized` in place of the transformation (`to_sql`, `duckdb_engine.run`,
 `sverify_polars.engine.run`) only on data that meets the preconditions, as with
 `guards=False`.
@@ -579,8 +579,9 @@ engine's model the statement is `verified_holds_run_plan_duckdb`, `_polars` or `
 (`check_requires=True`, the default): every rewrite rests on them, so
 `run(check_requires=False)` and `Report.to_sql`, which cannot see the data its
 SQL runs on, take the plan as written (ruling 150). The report says which
-plan an engine ran: `run_gate` names the checker's gate, and
-`Report._run_gates` the engine's own (`"route"`, `"unchecked"`, `"writer"`).
+plan an engine ran: `report.rewrites.gate` names the checker's gate (`run_gate`
+in the report's JSON), and `report.rewrites.runs` the engine's own (`"route"`,
+`"unchecked"`, `"optimize"`, `"writer"`).
 A native route runs the plan as written, so that the SQL stays the user's: "No,
 we want to reproduce the user-written SQL closely" (maintainer, 2026-11-20,
 ruling 217).
