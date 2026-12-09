@@ -1253,7 +1253,10 @@ def condition_key(cond: Condition) -> Hashable:
         return ("approx", condition_key(cond.cond), cond.rel, cond.abs, cond.ulps)
     try:
         if isinstance(cond, Deferred):
-            key: Hashable = ("deferred", cond._resolver)
+            # A resolver's literals compare by Python's equality, where 2**53
+            # equals 2.0**53 and True equals 1; its text keeps their types, which
+            # change what the condition states (`x > 2**53` on an integer `x`).
+            key: Hashable = ("deferred", cond._resolver, repr(cond))
         elif isinstance(cond, ir.Expr):
             key = ("expr", cond.op())
         else:

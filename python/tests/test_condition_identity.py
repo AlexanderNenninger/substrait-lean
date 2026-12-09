@@ -106,3 +106,22 @@ def test_one_condition_twice_is_not_two() -> None:
     same = at_least(0)
     report = sv.verify(t, requires={"t": [_.x >= 0, _.x >= 0, same, same]}, ensures=[_.x >= 0])
     assert report.verdict == sv.Verdict.PROVED
+
+
+def test_a_pipeline_refuses_two_conditions_with_one_label() -> None:
+    con = sv.connect()
+    con.put("orders", pa.table({"x": pa.array([5], pa.int64())}))
+    with pytest.raises(ValueError, match="both labelled '<lambda>'"):
+        Pipeline(con)._check_requires({"orders": [lambda t: t.x >= 0, lambda t: t.x > 1]})
+
+
+def test_a_deferred_literal_is_keyed_by_its_type() -> None:
+    """`2**53` and `2.0**53` are equal in Python and differ on an integer
+    column: 2**53 + 1 exceeds the integer and not the double it rounds to."""
+    from ibis import _
+
+    from sverify.conditions import condition_key
+
+    assert condition_key(_.x > 2**53) != condition_key(_.x > 2.0**53)
+    assert condition_key(_.x == 1) != condition_key(_.x == True)  # noqa: E712
+    assert condition_key(_.x > 2**53) == condition_key(_.x > 2**53)
