@@ -31,6 +31,7 @@ from importlib.util import find_spec
 from typing import TYPE_CHECKING, Any, Literal
 
 import pyarrow as pa
+from ibis.backends.sql.datatypes import DuckDBType
 
 from sverify import _meta
 
@@ -431,7 +432,7 @@ def _lift(query: str, schemas: Any, semantics: str) -> Any:
 
 PLUGIN = ProfilePlugin(
     "duckdb",
-    sql=SQLFrontEnd("duckdb", _lift),
+    sql=SQLFrontEnd("duckdb", _lift, types=DuckDBType),
     title="DuckDB",
     store=DuckDBStore,
     refuse_declared_types=refuse_base_table,

@@ -21,6 +21,7 @@ from _repo import ROOT, needs_repo
 from sverify import contracts, routes
 from sverify._checker import _checker_file
 from sverify.errors import PreconditionError, UnsupportedError
+from sverify.report import _REWRITE_RULES
 from sverify.sql import to_sql
 from sverify_duckdb.dialect import DUCKDB
 
@@ -61,6 +62,18 @@ def test_accepted_rewrite_runs_and_shrinks_the_sql(rules):
     for engine in ["duckdb", "polars"]:
         assert sorted_rows(report.run(c, engine)) == sorted_rows(as_written.run(c, engine))
         assert engine not in report._run_gates
+
+
+def test_rewrites_names_the_rules_and_the_gates(rules):
+    rules(DISTINCT)
+    report = sv.verify(T.distinct(), requires=KEY)
+    assert report.rewrites.rules == ("distinct_key",)
+    assert report.rewrites.gate is None and not report.rewrites.runs
+    report.run(con(), "duckdb", check_requires=False)
+    assert report.rewrites.runs == {"duckdb": "unchecked"}
+    rules()
+    plain = sv.verify(T.distinct(), requires=KEY)
+    assert plain.rewrites.gate == "no_rewrite"
 
 
 def test_an_unchecked_run_runs_the_plan_as_written(rules):
@@ -118,7 +131,7 @@ def test_optimize_false_runs_the_plan_as_written(rules):
 def test_rule_off_keeps_the_plan_as_written(rules):
     rules()
     report = sv.verify(T.distinct(), requires=KEY)
-    assert report._rewrites == [DISTINCT]
+    assert report._rewrite_names == [DISTINCT]
     assert report._run_plan is None and report._run_gate == "no_rewrite"
 
 
@@ -149,7 +162,7 @@ def test_an_issue_in_the_rewrite_keeps_the_plan_as_written(rules):
     report = sv.verify(
         (d := T.distinct()).aggregate(s=d.a.sum()), requires={"t": [sv.unique("id")]}
     )
-    assert DISTINCT in report._rewrites
+    assert DISTINCT in report._rewrite_names
     assert report._run_gate == "issues"
 
 
@@ -162,7 +175,7 @@ def test_an_issue_the_rewrite_drops_keeps_the_plan_as_written():
     sums = u.group_by("k").aggregate(total=u.v.sum())
     expr = T.left_join(sums, T.g == sums.k).select(T.id, T.g)
     report = sv.verify(expr, requires=KEY, ensures=[sv.equivalent(floats="exact")])
-    assert "left join on a key, no column used" in report._rewrites
+    assert "left join on a key, no column used" in report._rewrite_names
     assert any(i for i in report.assumed), report.assumed
     assert report._run_gate == "issues" and report._run_plan is None
     # An overflowing SUM stops the run, as the reference does.
@@ -176,7 +189,7 @@ def test_doubles_within_a_bound_keep_the_plan_as_written(rules):
     rules(DISTINCT)
     d = ibis.table({"id": "int64", "x": "float64"}, name="d")
     report = sv.verify(d.distinct(), requires={"d": [sv.unique("id")]})
-    assert DISTINCT in report._rewrites
+    assert DISTINCT in report._rewrite_names
     assert report._run_gate == "near"
 
 
@@ -190,7 +203,7 @@ def test_a_stated_tolerance_keeps_the_plan_as_written(rules):
         requires={"d": [sv.unique("id")]},
         ensures=[sv.equivalent(floats=sv.within(abs=1e-6))],
     )
-    assert DISTINCT in report._rewrites
+    assert DISTINCT in report._rewrite_names
     assert report._run_gate == "near"
 
 
@@ -212,7 +225,7 @@ def test_a_function_the_plan_does_not_call_keeps_the_plan_as_written(rules):
     orders = ibis.table({"ok": "int64", "d": "int64"}, name="ord")
     expr = line.join(orders, line.k == orders.ok).group_by([line.k, orders.d]).agg(n=line.p.count())
     report = sv.verify(expr, requires={"ord": [sv.unique("ok")]})
-    assert rule in report._rewrites
+    assert rule in report._rewrite_names
     # The rewrite's MIN reads `list_null_order`, where every engine's table
     # leaves the reference, so the `near` gate, which comes first, keeps the
     # plan too (ruling 154).
@@ -254,6 +267,14 @@ def test_the_route_table_decides_which_plan_runs(rules, kind):
     # A native route runs the plan as written: "No, we want to reproduce the
     # user-written SQL closely" (maintainer, 2026-11-20, ruling 217 S5).
     assert routes.runs_rewrite(kind) == (kind in ("translated", "transfer"))
+
+
+@needs_repo
+def test_the_rule_ids_cover_the_checkers_rules():
+    out = subprocess.run(
+        [str(_checker_file()), "--rules"], capture_output=True, text=True, check=True
+    ).stdout
+    assert set(_REWRITE_RULES.values()) == {r["name"] for r in json.loads(out)}
 
 
 @needs_repo
