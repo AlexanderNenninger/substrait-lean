@@ -1649,8 +1649,9 @@ def _prove_once(
                 )
             )
         checked[-1].condition = c
-    if out.get("closed") is False:
-        # An open measure (`QUANTILE_CONT`): a proof covers the orders of the
+    if out.get("closed") is not True:
+        # An open measure (`QUANTILE_CONT`), or an answer that does not say
+        # (fails closed): a proof covers the orders of the
         # rows only, unless the condition is `allowed`; a key never is. The
         # verdict promises every result the reference allows (ruling 377).
         opened = _user_text.open_measures(transform_plan)
