@@ -101,6 +101,7 @@ def main() -> None:
         if q.requires is None or status.get(q.id, {}).get("checker") != "verified":
             continue
         row: dict[str, Any] = {"id": q.id}
+        print(q.id, file=sys.stderr, flush=True)
         try:
             con = connect()
             for name, t in cat.synthetic(schemas, q.dataset, "native", rows=rows or 30).items():
