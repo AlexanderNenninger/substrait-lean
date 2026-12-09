@@ -51,14 +51,31 @@ def is_const(e: Any) -> bool:
 
 def plan_stats(plan: dict) -> dict[str, int]:
     decls = sum(
-        len(json.dumps(plan.get(k, [])))
-        for k in ("extensionUris", "extensions", "extensionUrns")
+        len(json.dumps(plan.get(k, []))) for k in ("extensionUris", "extensions", "extensionUrns")
     )
-    calls = [n["scalarFunction"] for n in walk(plan) if isinstance(n, dict) and "scalarFunction" in n]
-    const_calls = [
-        n
+    declared = {}
+    for e in plan.get("extensions", []):
+        for kind, d in e.items():
+            if isinstance(d, dict) and "functionAnchor" in d:
+                declared[("function", d["functionAnchor"])] = len(json.dumps(e))
+            elif isinstance(d, dict) and "typeAnchor" in d:
+                declared[("type", d["typeAnchor"])] = len(json.dumps(e))
+    used = {
+        ("function", n["functionReference"])
         for n in walk(plan)
-        if isinstance(n, dict) and "scalarFunction" in n and is_const(n)
+        if isinstance(n, dict) and "functionReference" in n
+    }
+    used |= {
+        ("type", n["typeReference"])
+        for n in walk(plan)
+        if isinstance(n, dict) and "typeReference" in n
+    }
+    unused = [k for k in declared if k not in used]
+    calls = [
+        n["scalarFunction"] for n in walk(plan) if isinstance(n, dict) and "scalarFunction" in n
+    ]
+    const_calls = [
+        n for n in walk(plan) if isinstance(n, dict) and "scalarFunction" in n and is_const(n)
     ]
     # Constant calls that are not inside another constant call: what a fold removes.
     inner = 0
@@ -70,6 +87,9 @@ def plan_stats(plan: dict) -> dict[str, int]:
     return {
         "plan_bytes": len(json.dumps(plan)),
         "decl_bytes": decls,
+        "unused_decls": len(unused),
+        "unused_bytes": sum(declared[k] for k in unused),
+        "declared": len(declared),
         "calls": len(calls),
         "const_calls": len(const_calls) - inner,
         "or_lists": sum(1 for n in walk(plan) if isinstance(n, dict) and "singularOrList" in n),
@@ -95,7 +115,7 @@ def main() -> None:
     schemas = cat.load_schemas()
     status = json.loads((cat.ROOT / "status.json").read_text())
     out: list[dict[str, Any]] = []
-    limit = int(next((a[8:] for a in sys.argv if a.startswith('--limit=')), 0)) or None
+    limit = int(next((a[8:] for a in sys.argv if a.startswith("--limit=")), 0)) or None
     queries = [q for q in cat.load_queries() if q.requires is not None]
     for q in queries[:limit]:
         if q.requires is None or status.get(q.id, {}).get("checker") != "verified":
@@ -159,6 +179,19 @@ def main() -> None:
     print("  of which declarations:", total(lambda r: r.get("optimized", {}).get("decl_bytes")))
     print("  assumed check plan bytes:", total(lambda r: r.get("assumed", {}).get("plan_bytes")))
     print("  of which declarations:", total(lambda r: r.get("assumed", {}).get("decl_bytes")))
+    for k, label in (
+        ("written", "written"),
+        ("optimized", "optimized"),
+        ("assumed", "assumed check"),
+    ):
+        print(
+            f"unused declarations in the {label} plans:",
+            total(lambda r, k=k: r.get(k, {}).get("unused_decls")),
+            "of",
+            total(lambda r, k=k: r.get(k, {}).get("declared")),
+            "declared, bytes",
+            total(lambda r, k=k: r.get(k, {}).get("unused_bytes")),
+        )
     print("constant calls (maximal):", total(lambda r: r["written"]["const_calls"]))
     print(
         "  in queries:",
@@ -181,7 +214,9 @@ def main() -> None:
         print(f"run on DuckDB, {rows:,} rows, {len(timed_rows)} queries: checks / total")
         for r in sorted(timed_rows, key=lambda r: -(r["run_s"] - r["run_nocheck_s"]))[:15]:
             c = r["run_s"] - r["run_nocheck_s"]
-            print(f"  {r['id']:28} total {r['run_s']*1000:8.1f} ms, plan {r['run_nocheck_s']*1000:8.1f} ms, checks {c*1000:8.1f} ms")
+            print(
+                f"  {r['id']:28} total {r['run_s'] * 1000:8.1f} ms, plan {r['run_nocheck_s'] * 1000:8.1f} ms, checks {c * 1000:8.1f} ms"
+            )
         tot = sum(r["run_s"] for r in timed_rows)
         pl = sum(r["run_nocheck_s"] for r in timed_rows)
         print(f"  sum: total {tot:.2f} s, plan only {pl:.2f} s, checks {tot - pl:.2f} s")
