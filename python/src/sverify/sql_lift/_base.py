@@ -711,6 +711,7 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
         ),
         None,
     )
+    _keep_case(tree)
     try:
         tree = qualify(
             tree,
@@ -743,6 +744,26 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
     if not isinstance(tree, sge.Select | sge.SetOperation):
         raise Unsupported(_ONLY_SELECT.format(type(tree).__name__), construct=_keywords(tree))
     return tree
+
+
+def _keep_case(tree: sge.Expr) -> None:
+    """Note each alias's name as written (`shown`) before `qualify` folds
+    its case: the output column it defines keeps that case (#3116)."""
+    for node in tree.find_all(sge.Alias, sge.TableAlias):
+        idents = [node.args.get("alias")] if isinstance(node, sge.Alias) else node.columns
+        for ident in idents:
+            if isinstance(ident, sge.Identifier):
+                ident.meta["shown"] = ident.this
+
+
+def _shown_name(e: sge.Expression, scope: list[Column]) -> str | None:
+    """The case DuckDB shows the output column `e` with: an alias's as
+    written, a column's as its definition has it, else None (`name`'s)."""
+    if isinstance(e, sge.Alias) and (written := e.args["alias"].meta.get("shown")) is not None:
+        return written
+    if isinstance(col := e.unalias(), sge.Column) and len(found := _find(col, scope)) == 1:
+        return scope[found[0]].shown
+    return None
 
 
 def _check_rules(s: Surface, tree: sge.Expr) -> None:
@@ -951,6 +972,10 @@ class Column:
     table: str | None
     name: str
     type: Any
+    shown: str | None = None
+    """The name as DuckDB shows it, where its case differs from `name`:
+    names resolve without case, and an output column keeps the case of its
+    definition (a table's column, an alias as written) (#3116)."""
 
 
 @dataclasses.dataclass
@@ -1280,6 +1305,7 @@ class _Lift:
                 construct="DISTINCT ON",
             )
         rel, scope = self.from_(node)
+        shown = [_shown_name(e, scope) for e in node.expressions]
         if (where := node.args.get("where")) is not None:
             rel = self.filtered(rel, scope, where.this)
 
@@ -1357,7 +1383,7 @@ class _Lift:
         rel = self.fetch(rel, node)
         if extra_keys:
             rel = emit_rel(rel, list(range(len(outs))))
-        return rel, [Column(None, n, e.type) for n, e in zip(names, outs, strict=True)]
+        return rel, [Column(None, n, e.type, w) for n, e, w in zip(names, outs, shown, strict=True)]
 
     def unnest(
         self, rel: Json, scope: list[Column], bound: Bound, explodes: list[sge.Explode]
@@ -1448,7 +1474,7 @@ class _Lift:
             )
             rel = {"join": {"left": left, "right": right, "expression": cond, "type": how}}
             rel = distinct_rel(rel, n) if distinct else emit_rel(rel, list(range(n)))
-        cols = [Column(None, c.name, t) for c, t in zip(lcols, types, strict=True)]
+        cols = [Column(None, c.name, t, c.shown) for c, t in zip(lcols, types, strict=True)]
         names = [c.name for c in cols]
         # Sort keys that are not output columns are expressions over them,
         # computed after them and dropped after the sort.
@@ -1571,7 +1597,7 @@ class _Lift:
                 rel, cols = self.query(body)
             finally:
                 self.ctes = saved
-            return rel, [Column(alias, c.name, c.type) for c in cols]
+            return rel, [dataclasses.replace(c, table=alias) for c in cols]
         if isinstance(node, sge.Table):
             if (
                 node.args.get("db")
@@ -1592,11 +1618,11 @@ class _Lift:
                     construct="FROM",
                 )
             name, schema = found
-            cols = [Column(alias, _normalized(c), t) for c, t in schema.items()]
+            cols = [Column(alias, _normalized(c), t, c) for c, t in schema.items()]
             return read_rel(name, schema), cols
         if isinstance(node, sge.Subquery):
             rel, cols = self.query(node.this)
-            return rel, [Column(alias, c.name, c.type) for c in cols]
+            return rel, [dataclasses.replace(c, table=alias) for c in cols]
         if (rule := SOURCES.get(type(node))) is not None:
             return rule(self, node)
         raise SqlUnsupported(f"FROM {_shown(node)} is not supported", construct="FROM")
@@ -3415,7 +3441,13 @@ def _count(node: sge.Expression, what: str) -> int:
 def _normalized(name: str) -> str:
     """A table or column name as `qualify` normalizes it in the dialect being
     read: DuckDB's names are case-insensitive."""
-    return normalize_identifiers(sge.to_identifier(name), dialect=_current().read).name
+    return _normalized_in(name, _current().read)
+
+
+@functools.cache
+def _normalized_in(name: str, dialect: str) -> str:
+    """`_normalized`, once per name and dialect: a scan reads every column's."""
+    return normalize_identifiers(sge.to_identifier(name), dialect=dialect).name
 
 
 # --------------------------------------------------------------------------
@@ -3461,7 +3493,7 @@ def _lift(query: str, schemas: Mapping[str, Any], profile: Profile) -> Lifted:
     with compiling() as compiler:
         lifter = _Lift(s, profile, schemas)
         rel, cols = lifter.query(tree)
-        out = plan(compiler, rel, [c.name for c in cols])
+        out = plan(compiler, rel, [c.shown or c.name for c in cols])
     names = [c.name for c in cols]
     if len(set(names)) != len(names):
         dup = next(n for n in names if names.count(n) > 1)
@@ -3482,6 +3514,9 @@ def _lift(query: str, schemas: Mapping[str, Any], profile: Profile) -> Lifted:
     # Every output column may be NULL, as the plan's computed values are
     # (a LEFT JOIN's right side, an aggregate of no rows, …).
     schema = ibis.schema(
-        {c.name: (dt.int32 if c.type.is_null() else c.type.copy(nullable=True)) for c in cols}
+        {
+            c.shown or c.name: (dt.int32 if c.type.is_null() else c.type.copy(nullable=True))
+            for c in cols
+        }
     )
     return Lifted(out, schema, tuple(dict.fromkeys(lifter.differences)))
