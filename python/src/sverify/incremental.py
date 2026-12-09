@@ -103,6 +103,7 @@ from sverify.conditions import (
     References,
     TableCondition,
     Unique,
+    condition_key,
     label,
     show_duration,
 )
@@ -2165,8 +2166,9 @@ class Pipeline:
                 raise ValueError(
                     f"incremental views do not support foreign keys yet (#869): {refs}"
                 )
-            known = {label(c) for c in self.requires.get(t, [])}
-            new = [c for c in conds if label(c) not in known]
+            # By what each states, not by label: two callables share one (#3087).
+            known = {condition_key(c) for c in self.requires.get(t, [])}
+            new = [c for c in conds if condition_key(c) not in known]
             if new and self._quarantining(t) and t in self.sources:
                 self.requires.setdefault(t, []).extend(new)
                 try:

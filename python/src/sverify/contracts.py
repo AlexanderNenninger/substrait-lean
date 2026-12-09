@@ -100,7 +100,10 @@ from sverify.conditions import (
     TableCondition,
     TextFact,
     _positions,
+    condition_key,
+    distinct_labels,
     expand_keys,
+    is_identity,
     label,
     q,
     resolve,
@@ -672,10 +675,13 @@ def verify(
         inputs += [t for t in leaf_tables(transform) if t not in inputs]
     if semantics is None:
         semantics = _expr_semantics(transform)
+    by_input = requires_by_input(requires, inputs)
+    ensures = expand_keys(ensures)
+    _distinct(by_input, ensures)
     return infer_bounds(
         transform,
-        requires=requires_by_input(requires, inputs),
-        ensures=expand_keys(ensures),
+        requires=by_input,
+        ensures=ensures,
         tables=tables,
         counterexamples=default_counterexamples() if counterexamples is None else counterexamples,
         params=bound,
@@ -1032,11 +1038,16 @@ def _null_preconditions(
         return report
     found: dict[str, list[Condition]] = {}
     source: dict[str, Issue] = {}
-    by_label = {label(c): c for c in ensures if not isinstance(c, TableCondition)}
+    # Each postcondition with its condition, by position (#3087).
+    rows = [
+        (k, c, cond)
+        for k, (c, cond) in enumerate(zip(report.ensures, ensures, strict=True))
+        if not isinstance(cond, TableCondition)
+    ]
     root = transform.op()
-    for c in report.ensures:
-        cond = by_label.get(c.label)
-        if c.proved or cond is None:
+    origin: dict[str, int] = {}
+    for k, c, cond in rows:
+        if c.proved:
             continue
         if set(c.value.replace(" or ", ", ").split(", ")) != {"TRUE", "NULL"}:
             continue
@@ -1048,17 +1059,18 @@ def _null_preconditions(
                 continue
             found.setdefault(t, []).append(new)
             source[label(new)] = _Issue(NULL_KIND, c.label, False, shown=c.label)
+            origin[label(new)] = k
     if not found:
         return report
     widened = {t: list(cs) for t, cs in requires.items()}
     _merge(widened, report._inferred)
     _merge(widened, found)
     again = once(widened, 0)[0]
-    proved = {e.label for e in again.ensures if e.proved}
-    if not all(c.proved or c.label in proved for c in report.ensures if c.label in by_label):
+    if not all(c.proved or again.ensures[k].proved for k, c, _ in rows):
         # Only where it proves every postcondition that failed on NULL alone.
-        kept_for = {iss.expr for iss in source.values() if iss.expr in proved}
-        found = {t: [x for x in cs if source[label(x)].expr in kept_for] for t, cs in found.items()}
+        found = {
+            t: [x for x in cs if again.ensures[origin[label(x)]].proved] for t, cs in found.items()
+        }
         found = {t: cs for t, cs in found.items() if cs}
         if not found:
             return report
@@ -1243,9 +1255,10 @@ def _confirm_suggestions(report: Report, requires, once) -> Report:
     what was inferred), and kept if the postcondition is then proved."""
     # The postconditions each suggestion set proves: postconditions that
     # share a suggestion share its proof.
-    proved_with: dict[tuple[str, ...], set[str]] = {}
+    # Each by position: two postconditions may share a label (#3087).
+    proved_with: dict[tuple[str, ...], list[bool]] = {}
     ensures = []
-    for c in report.ensures:
+    for k, c in enumerate(report.ensures):
         if c.needs:
             key = tuple(sorted(f"{n.table}.{n.label}" for n in c.needs))
             if key not in proved_with:
@@ -1253,8 +1266,8 @@ def _confirm_suggestions(report: Report, requires, once) -> Report:
                 _merge(widened, report._inferred)
                 _merge(widened, _by_table(c.needs))
                 again = once(widened, 0)[0]
-                proved_with[key] = {e.label for e in again.ensures if e.proved}
-            if c.label not in proved_with[key]:
+                proved_with[key] = [e.proved for e in again.ensures]
+            if not proved_with[key][k]:
                 c = replace(c, needs=())
         ensures.append(c)
     return replace(report, ensures=ensures)
@@ -2378,15 +2391,21 @@ def table_facts(table: ir.Table) -> list[Fact] | None:
     return entry[1]
 
 
-_proved_from: dict[tuple, frozenset[str]] = {}
+_proved_from: dict[tuple, tuple[bool, ...]] = {}
 
 
-def _prove_from(table: ir.Table, facts: Sequence[str], conds: Sequence[Condition]) -> set[str]:
-    """Labels of `conds` that Lean proves about every row of `table` from its
-    schema and `facts`. A fact the checker cannot read proves nothing."""
+def _prove_from(
+    table: ir.Table, facts: Sequence[str], conds: Sequence[Condition]
+) -> tuple[bool, ...]:
+    """For each of `conds`, in order, whether Lean proves it about every row
+    of `table` from its schema and `facts`. A fact the checker cannot read
+    proves nothing. Memoized by what the conditions state (`condition_key`),
+    never by their labels (#3087)."""
     name = table.op().name  # type: ignore[attr-defined]
-    key = (name, str(table.schema()), tuple(facts), tuple(label(c) for c in conds))
-    if key not in _proved_from:
+    keys = tuple(condition_key(c) for c in conds)
+    key = (name, str(table.schema()), tuple(facts), keys)
+    memo = not any(is_identity(k) for k in keys)
+    if not memo or key not in _proved_from:
         try:
             report = verify(
                 table,
@@ -2395,10 +2414,16 @@ def _prove_from(table: ir.Table, facts: Sequence[str], conds: Sequence[Condition
                 counterexamples=0,
                 on_inferred="off",
             )
-            _proved_from[key] = frozenset(c.label for c in report.ensures if c.proved)
+            # `report.ensures` is in the order of `conds`, one each.
+            proved = tuple(c.proved for c in report.ensures)
+            if len(proved) != len(conds):
+                proved = (False,) * len(conds)
         except Exception:
-            _proved_from[key] = frozenset()
-    return set(_proved_from[key])
+            proved = (False,) * len(conds)
+        if not memo:
+            return proved
+        _proved_from[key] = proved
+    return _proved_from[key]
 
 
 def discharge(
@@ -2439,13 +2464,17 @@ def discharge(
             if not rowwise:
                 break
             assumed += extra
-            proved = _prove_from(table, assumed, rowwise)
+            done = {
+                id(c)
+                for c, ok in zip(rowwise, _prove_from(table, assumed, rowwise), strict=True)
+                if ok
+            }
             out += [
                 _Discharged(name, label(c), source, isinstance(c, Inferred))
                 for c in rowwise
-                if label(c) in proved
+                if id(c) in done
             ]
-            todo = [c for c in todo if label(c) not in proved]
+            todo = [c for c in todo if id(c) not in done]
     # One plan counts them all (`violation_counts`); a condition whose check
     # raised runs alone, so the engine's own error is the one raised.
     for c, n, error in violation_counts(table, todo, engine) if todo else []:
@@ -2565,10 +2594,29 @@ def _is_base(op: Node) -> bool:
     return isinstance(op, ops.UnboundTable | ops.DatabaseTable)
 
 
+def _distinct(requires: Mapping[str, Sequence[Condition]], ensures: Sequence[Condition]) -> None:
+    """Refuse two different conditions with one label on one input, or in
+    `ensures` (`distinct_labels`)."""
+    for t, cs in requires.items():
+        distinct_labels(cs, f"the requires of {t!r}")
+    distinct_labels(ensures, "ensures")
+
+
+def _paired(conds: Sequence[Condition], report: Report) -> list[tuple[Condition, _Postcondition]]:
+    """Each of `conds` with its postcondition in `report`, which keeps their
+    order and leaves the observation out: by position, never by label, which
+    two callables of one name share (#3087)."""
+    return list(zip(_observation.split(conds)[1], report.ensures, strict=True))
+
+
 def _merge(into: dict[str, list[Condition]], extra: Mapping[str, Sequence[Condition]]) -> None:
     for t, cs in extra.items():
         have = into.setdefault(t, [])
-        have += [c for c in cs if label(c) not in {label(h) for h in have}]
+        seen = {condition_key(h) for h in have}
+        for c in cs:
+            if (k := condition_key(c)) not in seen:
+                seen.add(k)
+                have.append(c)
 
 
 def _fresh(name: str, taken: set[str]) -> str:
@@ -2781,6 +2829,7 @@ class ContractedTransform:
             requires, list(self.signature.parameters), "parameter", TypeError
         )
         """The preconditions, by parameter name."""
+        _distinct(self.requires, self.ensures)
         self.report: Report | None = None
         """The `Report` of the proof of the postconditions in the last call,
         or None before the first call: the report of this transform, as a
@@ -2859,8 +2908,13 @@ class ContractedTransform:
             self.semantics,
             ibis.to_sql(body, dialect="duckdb"),
             tuple(sorted((n, str(s)) for n, s in leaf_tables(body).items())),
-            tuple(sorted((t, tuple(label(c) for c in cs)) for t, cs in assumptions.items())),
-            tuple(label(c) for c in ensures),
+            tuple(
+                sorted(
+                    ((t, tuple(condition_key(c) for c in cs)) for t, cs in assumptions.items()),
+                    key=lambda tc: tc[0],
+                )
+            ),
+            tuple(condition_key(c) for c in ensures),
             budget,
         )
         if key not in self._cache:
@@ -2917,15 +2971,15 @@ class ContractedTransform:
             # A plain Ibis expression guarantees nothing by itself, but its
             # obligations may still follow from its operations.
             inner, known = _abstract(value), []
-        needed = [c for c in conds if label(c) not in {label(k) for k in known}]
+        have = {condition_key(k) for k in known}
+        needed = [c for c in conds if condition_key(c) not in have]
         out = _Abstraction(
             value, {param: known + needed}, inner.external, inner.unproved_links, inner.policies
         )
         if not needed:
             return out
         report = self._verify(inner.body, inner.assumptions, needed, f"link {param}")
-        proved = {c.label for c in report.ensures if c.proved}
-        unproved = [c for c in needed if label(c) not in proved]
+        unproved = [c for c, e in _paired(needed, report) if not e.proved]
         if not unproved:
             return out
         out.unproved_links += [f"{self.name}: {label(c)} on {param}" for c in unproved]
@@ -3137,8 +3191,7 @@ class ContractedTransform:
             # Runtime errors cannot be checked on the data beforehand: in
             # "check" mode the engine raises them if they happen.
             if self.on_unproved == "check" and (node or is_bound(result)):
-                unproved = {c.label for c in report.unproved}
-                checked = [c for c in self.ensures if label(c) in unproved]
+                checked = [c for c, e in _paired(self.ensures, report) if not e.proved]
                 report = self.report = _marked_checked(report)
                 for c in [] if node else checked:
                     if n := violations(result, c, self.check_engine):
@@ -3160,14 +3213,13 @@ class ContractedTransform:
             policies,
             {t: {label(c): {self.on_violation} for c in cs} for t, cs in base.items()},
         )
-        proved = {c.label for c in report.ensures if c.proved}
         _register(
             result.op(),
             Provenance(
                 transform=self,
                 body=abstraction.body,
                 assumptions=assumptions,
-                guarantees=[c for c in self.ensures if label(c) in proved],
+                guarantees=[c for c, e in _paired(self.ensures, report) if e.proved],
                 report=report,
                 external=external,
                 unproved_links=unproved_links + abstraction.unproved_links,
