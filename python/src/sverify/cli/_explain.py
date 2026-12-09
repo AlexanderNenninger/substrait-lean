@@ -79,6 +79,13 @@ CODES: dict[str, str] = {
         "A math function may get an argument outside its domain (the logarithm of 0, the "
         "square root of a negative number): bound it in `requires`, or guard the call."
     ),
+    "own_raise": (
+        'Under an engine\'s own semantics (`semantics="duckdb"`), the plan reads a case where '
+        "that engine may raise and the portable semantics does not, such as a shift past "
+        "the width or a degenerate variance. State a precondition in `requires` that rules "
+        "the case out, or verify under the portable semantics, where sverify's translation "
+        "gives the portable result on that engine."
+    ),
     "overflow_to_infinity": (
         "An operation on finite doubles, or their SUM or AVG, may give ±infinity. Bound "
         "the inputs in `requires`."
