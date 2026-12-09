@@ -80,6 +80,12 @@ class _Checker:
         self.created: dict[str, str | None] = {}
         """Per relation, None once it is a table or view of the scratch
         database, else why not."""
+        self.by_name = {
+            _parts(sg.exp.to_table(r.relation_name, dialect="duckdb")): r
+            for r in project.relations.values()
+            if r.relation_name and r.resource_type in ("source", "seed", "snapshot")
+        }
+        """Sources, seeds and snapshots by the parts of their relation name."""
 
     def run(self, select: set[str] | None) -> CheckResult:
         models = self.p.models
@@ -136,6 +142,25 @@ class _Checker:
 
         for d in m.depends_on:
             add(d)
+        return list(out.values())
+
+    def _read_by_name(self, sql: str, inputs: list[Relation]) -> list[Relation]:
+        """The sources, seeds and snapshots `sql` reads by their relation name
+        without `source()` or `ref()`, as a package macro writes them (Fivetran's
+        `union_data`, #3170). Their tests hold of the table read, so they are
+        inputs like the others. A model read so stays refused: dbt does not
+        build it first. A name no relation has (a view a macro points at)
+        stays refused too."""
+        try:
+            tree = sg.parse_one(sql, read="duckdb")
+        except sg.errors.SqlglotError:
+            return []  # `_rewrite` refuses it
+        have = {r.unique_id for r in inputs}
+        out: dict[str, Relation] = {}
+        for t in tree.find_all(sg.exp.Table):
+            r = self.by_name.get(_parts(t)) if isinstance(t.this, sg.exp.Identifier) else None
+            if r is not None and r.unique_id not in have:
+                out[r.unique_id] = r
         return list(out.values())
 
     def _ensure_relation(self, r: Relation) -> str | None:
@@ -268,6 +293,7 @@ class _Checker:
                 "`dbt parse`, `dbt ls` and a `dbt test` without the model leave it out"
             )
         inputs = self._inputs(m)
+        inputs += self._read_by_name(m.compiled_code, inputs)
         for r in inputs:
             why = self._ensure_relation(r)
             if why:

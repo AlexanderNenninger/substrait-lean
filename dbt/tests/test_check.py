@@ -647,6 +647,30 @@ def test_a_refusal_after_planning_is_isolated_to_its_test() -> None:
     assert out == "report" and bad.status == "not_checked" and good.status == "pending"
 
 
+def test_a_source_read_by_its_relation_name_is_an_input(make_project) -> None:
+    """A package macro may read a source by its relation name, without
+    `source()` (Fivetran's `union_data`, #3170): the source's tests still hold
+    of the table read, so they prove the model's. A name no relation of the
+    manifest has stays refused."""
+    root = make_project(
+        {
+            "models/_sources.yml": SOURCES,
+            "models/by_name.sql": "select id from {{ target.database }}.main.payments\n",
+            "models/unknown.sql": "select * from {{ target.database }}.main.glue__payments\n",
+            "models/_models.yml": """\
+            version: 2
+            models:
+              - name: by_name
+                columns:
+                  - {name: id, data_tests: [not_null, unique]}
+            """,
+        }
+    )
+    res = sverify_dbt.check(root, counterexamples=0)
+    assert statuses(res["by_name"]) == {"not_null(id)": "proved", "unique(id)": "proved"}
+    assert "no ref or source" in (res["unknown"].refused or "")
+
+
 def test_a_manifest_of_another_schema_version_warns(tmp_path: Path) -> None:
     """sverify-dbt reads manifest v12; an older one reads, with a warning (#891, 1.8)."""
     import json
