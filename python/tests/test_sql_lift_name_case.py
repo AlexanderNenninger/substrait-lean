@@ -24,6 +24,11 @@ QUERIES = [
     "SELECT t.* FROM (SELECT UserID AS Who FROM hits) t",
     "SELECT regionid FROM hits UNION ALL SELECT userid FROM hits",
     "SELECT * FROM (VALUES (1, 2)) AS v(A, b)",
+    # A CTE's column list: `qualify` writes it as `col0 AS x` (sql_export/cte_names.test).
+    "WITH r0(x) AS MATERIALIZED (VALUES (1)), r1(y) AS MATERIALIZED (VALUES (2))"
+    " SELECT x, y FROM r0, r1",
+    "WITH lhs(i, j) AS (VALUES (100, 10)), rhs(p, q) AS (VALUES (100, 10))"
+    " SELECT lhs.*, rhs.* FROM lhs, rhs",
 ]
 
 

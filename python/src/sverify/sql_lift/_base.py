@@ -758,12 +758,15 @@ def _keep_case(tree: sge.Expr) -> None:
 
 def _shown_name(e: sge.Expression, scope: list[Column]) -> str | None:
     """The case DuckDB shows the output column `e` with: an alias's as
-    written, a column's as its definition has it, else None (`name`'s)."""
+    written, a column's as its definition has it, else None (`name`'s).
+    Either must name `e` in another case: `qualify` rewrites a CTE's column
+    list `r0(x)` as `col0 AS x`, whose `x` is not `col0`'s."""
+    shown = None
     if isinstance(e, sge.Alias) and (written := e.args["alias"].meta.get("shown")) is not None:
-        return written
-    if isinstance(col := e.unalias(), sge.Column) and len(found := _find(col, scope)) == 1:
-        return scope[found[0]].shown
-    return None
+        shown = written
+    elif isinstance(col := e.unalias(), sge.Column) and len(found := _find(col, scope)) == 1:
+        shown = scope[found[0]].shown
+    return shown if shown is not None and _normalized(shown) == e.alias_or_name else None
 
 
 def _check_rules(s: Surface, tree: sge.Expr) -> None:
