@@ -374,7 +374,8 @@ jobs:
           dbt --no-use-colors compile --project-dir shop --profiles-dir shop
           # The findings as SARIF, as the launch demo uploads them for code
           # scanning (#770): one SARIF 2.1.0 run of sverify-dbt.
-          sverify-dbt check shop --selectors --format sarif > shop.sarif
+          # --fail-on never: the sample's primary_key is a reads gap (#3086).
+          sverify-dbt check shop --selectors --format sarif --fail-on never > shop.sarif
           python - <<'PY'
           import json
           log = json.load(open("shop.sarif", encoding="utf-8"))

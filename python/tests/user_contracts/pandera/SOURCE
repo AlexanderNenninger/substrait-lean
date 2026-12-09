@@ -1,0 +1,5 @@
+Pandera's documented schemas, at the tag v0.36.0
+(commit 2a5d1d6997a2c2faa0d6c8d936d3a8d656d0d741) of
+https://github.com/unionai-oss/pandera, MIT (LICENSE, LICENSE.txt there):
+docs/source/checks.md, docs/source/ibis.md and docs/source/financial_reconciliation.md.
+Read by sverify_dev.user_contracts.

@@ -144,14 +144,19 @@ def test_a_call_whose_every_value_is_open_is_not_proved_under_the_profile(
 ) -> None:
     """Ruling 315 P3: under `semantics=E` a call at a pair of W's list is unproved, names
     the option, and carries the shared label; the portable route, which runs rest on,
-    proves it."""
+    proves it. Under `semantics="duckdb"` that is the report's verdict (ruling 375 S1):
+    a reads gap, since any value meets the postcondition."""
     if engine != "duckdb":
         pytest.importorskip(f"sverify_{engine}")
     assert (group, option) in _any_value(engine)
     t = ibis.table({"x": "float64"}, name="t")
     r = sv.verify(build(t), requires={"t": [_.x.between(-100, 100)]},
                   ensures=[_.y.isnull() | _.y.notnull()], semantics=engine)  # fmt: skip
-    assert r.verdict == sv.Verdict.PROVED, str(r)
+    if engine == "duckdb":
+        assert r.verdict == sv.Verdict.UNPROVED, str(r)
+        assert r.ensures[0].reason == "profile_open", str(r)
+    else:
+        assert r.verdict == sv.Verdict.PROVED, str(r)
     m = r.meaning
     assert m is not None and not m.proved, m
     assert option in m.open and option in m._any_value, m

@@ -68,9 +68,13 @@ def test_a_surrogate_key_is_never_null(result: sverify_dbt.CheckResult) -> None:
 def test_revenue_of_non_negative_products_is_non_negative(
     result: sverify_dbt.CheckResult,
 ) -> None:
-    """Rounding keeps the sign (#441): `sum(qty * price)` is at least 0."""
-    got = statuses(result["customer_revenue_by_category"])
-    assert got == {"dbt_utils.accepted_range(books)": "proved"}
+    """Rounding keeps the sign (#441): `sum(qty * price)` is at least 0 under
+    the reference. DuckDB's own profile, whose verdict dbt's native run cites,
+    leaves the sum's order open, which cannot change the sign: a reads gap,
+    owed as absorber work (ruling 375 A2, ruling 376)."""
+    m = result["customer_revenue_by_category"]
+    assert statuses(m) == {"dbt_utils.accepted_range(books)": "not_proved"}
+    assert m.tests[0].reason == "profile_open"
 
 
 def test_the_suggested_source_test_proves_arr(result: sverify_dbt.CheckResult) -> None:
@@ -84,7 +88,10 @@ def test_the_suggested_source_test_proves_arr(result: sverify_dbt.CheckResult) -
 def test_contracts(result: sverify_dbt.CheckResult) -> None:
     m = result["customer_revenue_by_category"]
     assert m.contract == []
-    assert [(c.label, c.status) for c in m.constraints] == [("primary_key(customer_id)", "proved")]
+    # A reads gap like `books`'s above: the key is on a GROUP BY column.
+    assert [(c.label, c.status) for c in m.constraints] == [
+        ("primary_key(customer_id)", "not_proved")
+    ]
     assert result["stg_orders"].contract is None
 
 
@@ -176,7 +183,9 @@ def test_cli(shop: Path, capsys: pytest.CaptureFixture[str]) -> None:
     ]
     assert main(again) == 1
     assert json.loads(capsys.readouterr().out) == data
-    assert main(["check", str(shop), "--format", "text", "--counterexamples", "0"]) == 0
+    # The contract gate (the default) fails on customer_revenue_by_category's
+    # primary_key, a reads gap under DuckDB's own profile (ruling 375 A2).
+    assert main(["check", str(shop), "--format", "text", "--counterexamples", "0"]) == 1
     assert "stg_orders (models/staging/stg_orders.sql)" in capsys.readouterr().out
     assert main(["check", str(shop / "nowhere")]) == 2
 
@@ -707,3 +716,57 @@ def test_suggest_names_the_source_test_for_a_null_that_comes_through_an_expressi
     [s] = res.suggestions()
     assert (s.relation.name, s.column, s.test) == ("orders", "ordered_at", "not_null")
     assert "fct: proves not_null(order_day)" in s.why
+
+
+def test_an_avg_range_is_checked_by_dbt(shop: Path, tmp_path: Path) -> None:
+    """DuckDB's `AVG` of three 0.1s is 0.10000000000000002: a range test on
+    it holds under the reference and not under DuckDB's own profile, whose
+    verdict dbt's native run cites, so dbt runs it (ruling 375 D1)."""
+    import shutil
+    import textwrap
+
+    from conftest import PROFILE, dbt
+
+    root = tmp_path / "avg"
+    files = {
+        "dbt_project.yml": "name: tiny\nversion: '1.0'\nconfig-version: 2\nprofile: tiny\n",
+        "profiles.yml": PROFILE.format(path=root / "tiny.duckdb"),
+        "packages.yml": (shop / "packages.yml").read_text(),
+        "package-lock.yml": (shop / "package-lock.yml").read_text(),
+        "models/_sources.yml": """\
+        version: 2
+        sources:
+          - name: raw
+            schema: main
+            tables:
+              - name: readings
+                columns:
+                  - {name: g, data_type: integer, data_tests: [not_null]}
+                  - name: x
+                    data_type: double
+                    data_tests:
+                      - not_null
+                      - dbt_utils.accepted_range: {arguments: {min_value: 0, max_value: 0.1}}
+        """,
+        "models/means.sql": (
+            "select g, avg(x) as a from {{ source('raw', 'readings') }} group by g\n"
+        ),
+        "models/_models.yml": """\
+        version: 2
+        models:
+          - name: means
+            columns:
+              - name: a
+                data_tests:
+                  - dbt_utils.accepted_range: {arguments: {max_value: 0.1}}
+        """,
+    }
+    for path, text in files.items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text(textwrap.dedent(text))
+    shutil.copytree(shop / "dbt_packages", root / "dbt_packages")
+    dbt(root, "compile")
+    res = sverify_dbt.check(root, counterexamples=0)
+    assert statuses(res["means"]) == {"dbt_utils.accepted_range(a)": "not_proved"}
+    assert res["means"].tests[0].reason == "profile_open"
+    assert res.skippable == []
