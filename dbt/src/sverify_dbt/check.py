@@ -80,12 +80,14 @@ class _Checker:
         self.created: dict[str, str | None] = {}
         """Per relation, None once it is a table or view of the scratch
         database, else why not."""
-        self.by_name = {
-            _parts(sg.exp.to_table(r.relation_name, dialect="duckdb")): r
-            for r in project.relations.values()
-            if r.relation_name and r.resource_type in ("source", "seed", "snapshot")
-        }
-        """Sources, seeds and snapshots by the parts of their relation name."""
+        self.by_name: dict[tuple[str, ...], Relation] = {}
+        """Sources, seeds and snapshots by the parts of their relation name. A
+        seed loaded as a source's table shares its name; the source wins."""
+        for r in sorted(project.relations.values(), key=lambda r: r.resource_type != "source"):
+            if r.relation_name and r.resource_type in ("source", "seed", "snapshot"):
+                self.by_name.setdefault(
+                    _parts(sg.exp.to_table(r.relation_name, dialect="duckdb")), r
+                )
 
     def run(self, select: set[str] | None) -> CheckResult:
         models = self.p.models
@@ -155,11 +157,19 @@ class _Checker:
             tree = sg.parse_one(sql, read="duckdb")
         except sg.errors.SqlglotError:
             return []  # `_rewrite` refuses it
-        have = {r.unique_id for r in inputs}
+        # A name an input already has is that input, whichever relation
+        # `by_name` holds for it.
+        have = {
+            _parts(sg.exp.to_table(r.relation_name, dialect="duckdb"))
+            for r in inputs
+            if r.relation_name
+        }
         out: dict[str, Relation] = {}
         for t in tree.find_all(sg.exp.Table):
-            r = self.by_name.get(_parts(t)) if isinstance(t.this, sg.exp.Identifier) else None
-            if r is not None and r.unique_id not in have:
+            if not isinstance(t.this, sg.exp.Identifier) or _parts(t) in have:
+                continue
+            r = self.by_name.get(_parts(t))
+            if r is not None:
                 out[r.unique_id] = r
         return list(out.values())
 
