@@ -629,8 +629,8 @@ def _check_chunk(project: Path, models: list[str]) -> tuple[dict[str, Any] | Non
     cmd = [str(Path(sys.executable).with_name("sverify-dbt")), "check", str(project), "--json"]
     cmd += ["--fail-on", "never", "--counterexamples", "0", "--select", *models]
     with (
-        tempfile.TemporaryFile("w+") as stdout,
-        tempfile.TemporaryFile("w+") as stderr,
+        tempfile.TemporaryFile("w+", encoding="utf-8") as stdout,
+        tempfile.TemporaryFile("w+", encoding="utf-8") as stderr,
     ):
         proc = subprocess.Popen(cmd, stdout=stdout, stderr=stderr, text=True)
         begun, peak, why = time.monotonic(), 0, ""
