@@ -106,7 +106,7 @@ def case(p: Prepared, semantics: str) -> dict[str, Any]:
     if r.refused:
         out["route"] = {"outcome": "refused", "kinds": route_kinds(FACTS.sub("", r.why))}
     else:
-        out["route"] = {"outcome": r.evidence or r.taken, "taken": r.taken, "class": r.cls}
+        out["route"] = {"outcome": r.taken, "evidence": r.evidence, "class": r.cls}
     return out
 
 

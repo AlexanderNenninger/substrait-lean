@@ -3,16 +3,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -94,16 +94,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "proved",
-        "taken": "translated"
+        "evidence": "proved",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -113,16 +113,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -132,16 +132,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -151,16 +151,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -186,8 +186,8 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
@@ -206,16 +206,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -225,16 +225,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -244,16 +244,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "proved",
-        "taken": "translated"
+        "evidence": "proved",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -263,16 +263,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -282,16 +282,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "proved",
-        "taken": "translated"
+        "evidence": "proved",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -301,16 +301,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -320,16 +320,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -350,16 +350,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -410,16 +410,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "proved",
-        "taken": "translated"
+        "evidence": "proved",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -429,16 +429,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -448,16 +448,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -494,16 +494,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -570,16 +570,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
     "portable": {
       "route": {
         "class": "shim",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -621,16 +621,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -640,16 +640,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -662,16 +662,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -684,16 +684,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -703,16 +703,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -738,16 +738,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
     "portable": {
       "route": {
         "class": "observed",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -757,16 +757,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -781,16 +781,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "observed",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -805,16 +805,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
     "portable": {
       "route": {
         "class": "observed",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -832,16 +832,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
     "portable": {
       "route": {
         "class": "shim",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -851,16 +851,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -870,16 +870,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -896,16 +896,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
     "portable": {
       "route": {
         "class": "observed",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -915,16 +915,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -934,16 +934,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -953,16 +953,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -972,16 +972,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "proved",
-        "taken": "translated"
+        "evidence": "proved",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -991,16 +991,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -1010,16 +1010,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -1054,8 +1054,8 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
@@ -1081,8 +1081,8 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
@@ -1101,16 +1101,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -1125,8 +1125,8 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
@@ -1145,16 +1145,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "proved",
-        "taken": "translated"
+        "evidence": "proved",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -1182,8 +1182,8 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
@@ -1264,16 +1264,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -1283,16 +1283,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -1302,16 +1302,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -1321,16 +1321,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -1340,16 +1340,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -1386,16 +1386,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -1435,8 +1435,8 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
@@ -1476,16 +1476,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -1495,16 +1495,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -1544,16 +1544,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -1563,16 +1563,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -1582,16 +1582,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -1601,16 +1601,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -1620,16 +1620,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -1651,8 +1651,8 @@
     "portable": {
       "route": {
         "class": "observed",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -1677,8 +1677,8 @@
     "portable": {
       "route": {
         "class": "observed",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -1688,16 +1688,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -1707,16 +1707,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -1726,16 +1726,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -1782,16 +1782,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -1805,16 +1805,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -1824,16 +1824,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -1846,16 +1846,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -1865,16 +1865,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -1887,16 +1887,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -1909,16 +1909,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -1931,16 +1931,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -1953,16 +1953,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -1975,16 +1975,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -1997,16 +1997,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -2019,16 +2019,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -2038,16 +2038,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -2057,16 +2057,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -2079,16 +2079,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -2101,16 +2101,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -2120,16 +2120,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -2142,16 +2142,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved_with_checks"
     },
@@ -2164,16 +2164,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -2186,16 +2186,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -2208,16 +2208,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -2227,16 +2227,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -2251,16 +2251,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -2274,8 +2274,8 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
@@ -2294,16 +2294,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -2313,16 +2313,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -2358,8 +2358,8 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
@@ -2416,16 +2416,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -2435,16 +2435,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -2504,16 +2504,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "proved",
-        "taken": "translated"
+        "evidence": "proved",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -2523,16 +2523,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -2542,16 +2542,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "proved",
-        "taken": "translated"
+        "evidence": "proved",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -2585,16 +2585,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "proved",
-        "taken": "translated"
+        "evidence": "proved",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -2604,16 +2604,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "proved",
-        "taken": "translated"
+        "evidence": "proved",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -2660,16 +2660,16 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "shim",
-        "outcome": "tested",
-        "taken": "translated"
+        "evidence": "tested",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
@@ -2685,8 +2685,8 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
@@ -2710,8 +2710,8 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
@@ -2764,8 +2764,8 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
@@ -2789,8 +2789,8 @@
       ],
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved_with_checks"
     },
@@ -2809,16 +2809,16 @@
     "duckdb": {
       "route": {
         "class": "exact",
-        "outcome": "native",
-        "taken": "native"
+        "evidence": null,
+        "outcome": "native"
       },
       "verdict": "proved"
     },
     "portable": {
       "route": {
         "class": "exact",
-        "outcome": "proved",
-        "taken": "translated"
+        "evidence": "proved",
+        "outcome": "translated"
       },
       "verdict": "proved"
     },
