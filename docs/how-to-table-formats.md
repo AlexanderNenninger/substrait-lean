@@ -137,6 +137,10 @@ tables. A table format plays four roles:
   `amount >= 0 OR amount IS NULL`. A batch only uses the statistics of the
   files it added. Strings, decimals and zoned timestamps get no bounds, and
   keys are always checked on the data, since neither format enforces them.
+  A CHECK constraint the checker can't read, such as a regular expression,
+  proves nothing and leaves the others in use; a precondition then checked
+  on the data names it, as in `checked on data; unread: card_last4 ~
+  '^[0-9]{4}$' (Delta constraint)`.
 * Proved file pruning (Delta). `DeltaSource(uri, where="amount * 2 > 100")`
   reads only the rows on which the condition is TRUE, and skips a file only
   if the checker proves from its statistics that the condition is TRUE on none of

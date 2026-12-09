@@ -9,8 +9,7 @@
   },
   "summary": {
     "cases caught": 4,
-    "cases checked on data": 1,
-    "cases proved": 5,
+    "cases proved": 6,
     "cases wrong": 1,
     "expressions delta-rs refuses": 3,
     "expressions not read": 4,
@@ -162,12 +161,12 @@
         "refunded_cents >= 0 (Delta constraint)"
       ],
       "preconditions": {
-        "(_.amount_cents >= 0)": "checked on data",
-        "(_.refunded_cents >= 0)": "checked on data",
-        "(_.refunded_cents <= _.amount_cents)": "checked on data"
+        "(_.amount_cents >= 0)": "Delta constraint",
+        "(_.refunded_cents >= 0)": "Delta constraint",
+        "(_.refunded_cents <= _.amount_cents)": "Delta constraint"
       },
       "data meets requires": "yes",
-      "outcome": "checked on data"
+      "outcome": "proved"
     },
     "delta/payments_check_violated": {
       "format": "delta",
