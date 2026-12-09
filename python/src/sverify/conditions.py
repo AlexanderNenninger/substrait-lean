@@ -1004,6 +1004,12 @@ class Postcondition:
     _inferred_used: bool = field(default=False, repr=False, compare=False)
     """Proved only with the preconditions sverify inferred: the stated ones
     alone do not prove it (`verify` sets `needs` from it, #701)."""
+    _open_measure: str | None = field(default=None, repr=False, compare=False)
+    """Proved on the orders of the rows, where the plan has an open measure
+    and the condition is not `allowed` (ruling 377): why, one clause per
+    measure, as "`quantile_cont(x)` may give another double between the two
+    neighbours, and the proof covers one". The verdict covers every result the reference allows
+    (`verdict_proved_sound` needs `closed`), so it is not proved."""
     detail: str | None = None
     """Why it is not proved, in the user's terms, where the report found
     more than the checker's value says (`_key_reasons`, `_null_reasons`,
@@ -1028,6 +1034,9 @@ class Postcondition:
         * `"needs"`: proved only with the preconditions sverify inferred,
           which `requires` does not state (`needs` lists them).
         * `"not_a_key"`: a `unique` the preconditions do not make a key.
+        * `"open_measure"`: proved on every order of the rows, but an
+          aggregate's result is open (`QUANTILE_CONT` interpolates between
+          two neighbours) and the proof does not cover every value it allows.
         * `"ties"`: rows may tie in an ORDER BY, so the result is not
           determined.
         * `"always_false"`: it is FALSE on every row.
@@ -1042,6 +1051,8 @@ class Postcondition:
         """
         if self.proved:
             return "lenses" if self.ignores else None
+        if self._open_measure is not None:
+            return "open_measure"
         if self._profile_open:
             return "profile_open"
         if self.value == "not shown to be a key":
@@ -1071,6 +1082,8 @@ class Postcondition:
         """Why it is not proved, in words: what the checker found the condition may
         be on a row that meets the preconditions, and, where it may be NULL,
         how to rule that out."""
+        if self._open_measure is not None:
+            return self._open_measure
         if self.detail is not None:
             return self.detail
         if self.value == "not shown to be a key":

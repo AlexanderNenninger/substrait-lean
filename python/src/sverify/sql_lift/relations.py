@@ -107,7 +107,10 @@ def _values(lf: _Lift, node: sge.Values) -> tuple[Json, list[Column]]:
     out = [[literal(lf.to(c, t).value, t) for c, t in zip(r, types, strict=True)] for r in cells]
     schema = ibis.schema(dict(zip(names, types, strict=True)))
     table = alias.name if alias is not None and alias.name else None
-    return values_rel(schema, out), [Column(table, n, t) for n, t in zip(names, types, strict=True)]
+    shown = [c.meta.get("shown") for c in alias.columns] if alias is not None else []
+    shown += [None] * (width - len(shown))
+    cols = [Column(table, n, t, w) for n, t, w in zip(names, types, shown, strict=True)]
+    return values_rel(schema, out), cols
 
 
 def _values_names(tree: sge.Expr) -> sge.Expr:

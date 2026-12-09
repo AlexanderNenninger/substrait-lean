@@ -354,6 +354,40 @@ def test_read_strict_raises_on_unread_rules():
         odcs.read(DOC, strict=True)
 
 
+def test_read_lists_rules_on_nested_fields_as_unread():
+    """Sverify's conditions are on top-level columns, so `required` on a
+    field of an object or of an array's items is unread, and `strict`
+    refuses it rather than let it pass as checked (#3135)."""
+    items = {"name": "items", "logicalType": "object", "properties": [
+        {"name": "sku", "logicalType": "string", "required": True},
+    ]}  # fmt: skip
+    doc = {
+        "apiVersion": "v3.2.0",
+        "kind": "DataContract",
+        "id": "x",
+        "version": "1",
+        "status": "active",
+        "schema": [
+            {
+                "name": "order",
+                "properties": [
+                    {"name": "id", "logicalType": "string", "required": True},
+                    {"name": "lines", "logicalType": "array", "required": True, "items": items},
+                ],
+            }
+        ],
+    }
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        c = odcs.read(doc)
+    assert [(u.column, u.rule, u.why) for u in c.unread] == [
+        ("lines.items.sku", {"required": True}, "a rule on a nested field")
+    ]
+    assert c.conditions("order") == ['NOT "id" IS NULL', 'NOT "lines" IS NULL']
+    with pytest.raises(ValueError, match="1 ODCS rule"):
+        odcs.read(doc, strict=True)
+
+
 def test_read_rejects_other_documents():
     with pytest.raises(ValueError, match="apiVersion"):
         odcs.read({"apiVersion": "v9", "kind": "DataContract", "id": "x", "version": "1"})
