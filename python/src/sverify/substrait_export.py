@@ -1916,29 +1916,14 @@ def _recheck(data: str | bytes | Mapping[str, Any]) -> Report:
 
     imp = read(data)
     m = imp.manifest
-    stored = m.get("checker_contract") or {}
-    request: Json = {
-        "requires": [_lean_plan(r["plan"]) for r in imp.requires if r.get("kind") == "row"],
-        "ensures": [],
-        "transform": _lean_plan(imp.plan),
-        "keys": stored.get("keys", {}),
-        "ensures_keys": stored.get("ensures_keys", []),
-        "references": stored.get("references", {}),
-        "max_rows": _ints(stored.get("max_rows", {})),
-        "rows_per": stored.get("rows_per", {}),
-        "ranges": stored.get("ranges", {}),
-        "text": stored.get("text", {}),
-    }
+    transform = _lean_plan(imp.plan)
+    ensures = []
     for e in imp.ensures:
         if e.get("kind") == "row":
-            p = _over(request["transform"], _lean_plan(e["plan"]), e["text"])
+            p = _over(transform, _lean_plan(e["plan"]), e["text"])
             p["relations"][0]["root"]["names"] = [e["text"]]
-            request["ensures"].append(p)
-    request = json.loads(json.dumps(request), parse_float=_num)
-    request["ensures_keys"] = [[int(x) for x in k] for k in request["ensures_keys"]]
-    request["keys"] = {t: [[int(x) for x in k] for k in ks] for t, ks in request["keys"].items()}
-    if m.get("semantics") == "substrait":
-        request["profile"] = "substrait"
+            ensures.append(p)
+    request = _request(imp, ensures, keys=True)
     code, stdout, stderr = run_checker(("--contract",), json.dumps(request))
     if code not in (0, 4):
         raise ValueError(f"substrait-check --contract failed on the import: {stderr.strip()}")
@@ -1998,6 +1983,81 @@ def _recheck(data: str | bytes | Mapping[str, Any]) -> Report:
     return split_assumed(report)
 
 
+def _request(imp: Imported, ensures: list[Json], *, keys: bool) -> Json:
+    """The checker's `--contract` request for the plan of `imp`, under its
+    preconditions, proving `ensures` and, with `keys`, its key postconditions."""
+    stored = imp.manifest.get("checker_contract") or {}
+    request: Json = {
+        "requires": [_lean_plan(r["plan"]) for r in imp.requires if r.get("kind") == "row"],
+        "ensures": ensures,
+        "transform": _lean_plan(imp.plan),
+        "keys": stored.get("keys", {}),
+        "ensures_keys": stored.get("ensures_keys", []) if keys else [],
+        "references": stored.get("references", {}),
+        "max_rows": _ints(stored.get("max_rows", {})),
+        "rows_per": stored.get("rows_per", {}),
+        "ranges": stored.get("ranges", {}),
+        "text": stored.get("text", {}),
+    }
+    request = json.loads(json.dumps(request), parse_float=_num)
+    request["ensures_keys"] = [[int(x) for x in k] for k in request["ensures_keys"]]
+    request["keys"] = {t: [[int(x) for x in k] for k in ks] for t, ks in request["keys"].items()}
+    if imp.manifest.get("semantics") == "substrait":
+        request["profile"] = "substrait"
+    return request
+
+
+def assumable(
+    data: str | bytes | Mapping[str, Any], report: Report, schema: Any, sql: Sequence[str]
+) -> list[Any]:
+    """What a reader of the output of the exported plan `data` may assume,
+    given `report`, its `Report.from_substrait`: each table postcondition
+    the report proves, as the export states it (`unique`, `max_rows`, ...),
+    and each SQL condition of `sql` the checker proves of every row of the
+    output, its columns read as `schema` (an Ibis schema) names and types
+    them (`openlineage.Upstream.requires`, #3127). A condition sverify cannot
+    plan over `schema`, or a `schema` that is not the output's, is not proved."""
+    import ibis
+
+    from sverify.engine import plan_and_differences, run_checker
+    from sverify.report import condition_query
+
+    imp = read(data)
+    out: list[Any] = [
+        _table_condition(e["entry"])
+        for e, c in zip(imp.ensures, report.ensures, strict=True)
+        if e.get("kind") != "row" and c.proved
+    ]
+    transform = _lean_plan(imp.plan)
+    root = transform["relations"][0]["root"]
+    if not sql or list(schema.names) != list(root.get("names") or []):
+        return out
+    whole = root["input"]
+    t = ibis.table(schema, name="t")
+    planned: list[tuple[str, Json]] = []
+    for cond in sql:
+        try:
+            text, _ = plan_and_differences(
+                {"t": schema}, condition_query(t, cond, "portable"), "portable"
+            )
+            plan = _condition(json.loads(text), cond)
+            reads = plan["relations"][0]["root"]["input"]["project"]["input"]
+            if _types(plan, reads) != _types(transform, whole):
+                continue
+            planned.append((cond, _select(transform, plan)))
+        except Exception:  # noqa: BLE001 - a condition sverify cannot plan over the schema
+            continue
+    if not planned:
+        return out
+    code, stdout, _ = run_checker(
+        ("--contract",), json.dumps(_request(imp, [p for _, p in planned], keys=False))
+    )
+    if code in (0, 4):
+        rows = json.loads(stdout)["ensures"]
+        out += [cond for (cond, _), r in zip(planned, rows, strict=True) if r["proved"]]
+    return out
+
+
 def _num(s: str) -> Any:
     f = float(s)
     return int(f) if f.is_integer() else f
@@ -2054,6 +2114,12 @@ def _over(transform: Json, cond: Json, text: str) -> Json:
             "plan, so it cannot be proved of it (#1484); verify the transformation again "
             "and export it with this version of sverify"
         )
+    return _select(transform, cond)
+
+
+def _select(transform: Json, cond: Json) -> Json:
+    """`cond`'s projection over `transform`'s relation in place of its own
+    input, its functions joining `transform`'s extensions under new anchors."""
     out = copy.deepcopy(transform)
     urns = out.setdefault("extensionUrns", [])
     exts = out.setdefault("extensions", [])
