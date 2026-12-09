@@ -757,7 +757,7 @@ def summary(result: dict[str, Any]) -> str:
     by = refusals(result)
     if by:
         lines += ["", "| models refused | feature |", "|---:|---|"]
-        lines += [f"| {n} | {f.replace('|', '/')} |" for f, n in by.most_common()]
+        lines += [f"| {n} | {f.replace('|', r'\|')} |" for f, n in by.most_common()]
     return "\n".join(lines) + "\n"
 
 
@@ -773,7 +773,7 @@ def rank(paths: list[Path]) -> str:
             models[f] += n
     order = sorted(projects, key=lambda f: (-len(projects[f]), -models[f], f))
     lines = ["| projects | models | feature |", "|---:|---:|---|"]
-    lines += [f"| {len(projects[f])} | {models[f]} | {f.replace('|', '/')} |" for f in order]
+    lines += [f"| {len(projects[f])} | {models[f]} | {f.replace('|', r'\|')} |" for f in order]
     return "\n".join(lines) + "\n"
 
 
