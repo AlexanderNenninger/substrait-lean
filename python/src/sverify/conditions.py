@@ -13,7 +13,7 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Hashable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
@@ -1220,6 +1220,71 @@ def label(cond: Condition) -> str:
 
         return deferred_text(cond)
     return getattr(cond, "__name__", repr(cond))
+
+
+@dataclass(frozen=True, eq=False)
+class _Same:
+    """A condition that only matches itself: a callable, whose label is its
+    name and whose code sverify does not read."""
+
+    cond: Any
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, _Same) and other.cond is self.cond
+
+    def __hash__(self) -> int:
+        return id(self.cond)
+
+
+def condition_key(cond: Condition) -> Hashable:
+    """What a condition states, to match conditions and key memos by: its
+    text where the text is the condition (SQL, an inferred bound, a table
+    condition, a plan), an Ibis expression or deferred by its structure, and
+    any other condition by its identity. Never by `label` alone: every lambda
+    is labelled `<lambda>`, and the closures of one factory share a name
+    (#3087)."""
+    if isinstance(cond, str):
+        return ("sql", str(cond))
+    if isinstance(cond, PlannedCondition):
+        return ("plan", cond.plan)
+    if isinstance(cond, TableCondition | Lenses):
+        return ("table", type(cond).__name__, label(cond))
+    if isinstance(cond, Approx):
+        return ("approx", condition_key(cond.cond), cond.rel, cond.abs, cond.ulps)
+    try:
+        if isinstance(cond, Deferred):
+            key: Hashable = ("deferred", cond._resolver)
+        elif isinstance(cond, ir.Expr):
+            key = ("expr", cond.op())
+        else:
+            return _Same(cond)
+        hash(key)
+    except TypeError:  # an unhashable value inside it
+        return _Same(cond)
+    return key
+
+
+def is_identity(key: Hashable) -> bool:
+    """Whether `condition_key` gave a condition's identity, which matches
+    only that object: a memo keyed by it would never hit again."""
+    return isinstance(key, _Same)
+
+
+def distinct_labels(conds: Sequence[Condition], where: str) -> None:
+    """Refuse two different conditions with one label in `conds`: a report
+    names its conditions by label, and two callables of one name would read
+    as one (#3087)."""
+    seen: dict[str, Hashable] = {}
+    for c in conds:
+        lab, key = label(c), condition_key(c)
+        if lab in seen and seen[lab] != key:
+            raise ValueError(
+                f"two different conditions in {where} are both labelled {lab!r}: a report "
+                "could not tell them apart. Give each function a name of its own "
+                "(`def amount_positive(t): ...`), or write them as Ibis deferreds "
+                '(`_.amount > 0`) or SQL ("amount > 0")'
+            )
+        seen[lab] = key
 
 
 def show_duration(d: timedelta) -> str:

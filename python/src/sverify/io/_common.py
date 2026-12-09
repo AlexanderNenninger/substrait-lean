@@ -302,7 +302,7 @@ def prune(
         if tree is not None and not str_may_true(tree, _str_bounds(stats, schema)):
             continue
         facts = [f.condition for f in stats_facts([stats], schema, "file", hi_slack=hi_slack)]
-        if not facts or not _prove_from(table, facts, [not_true(where)]):
+        if not facts or not all(_prove_from(table, facts, [not_true(where)])):
             keep.add(path)
     return keep
 
