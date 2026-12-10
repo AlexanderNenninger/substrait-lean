@@ -69,13 +69,20 @@ def read_query(path: Path, dialect: str) -> str:
 
     text = path.read_text(encoding="utf-8")
     try:
-        statements = [s for s in sqlglot.parse(text, read=dialect) if s is not None]
+        parsed = sqlglot.parse(text, read=dialect)
+        statements = [
+            s for s in parsed if s is not None and not isinstance(s, sqlglot.exp.Semicolon)
+        ]
     except ValueError as e:  # an unknown dialect name
         raise UsageError(f"dialect {dialect!r}: {e}") from None
     except sqlglot.errors.SqlglotError as e:
         raise UsageError(f"{path}: cannot parse the SQL: {str(e).splitlines()[0]}") from e
     if len(statements) != 1:
         raise UsageError(f"{path}: one query per file, found {len(statements)} statements")
+    if len(parsed) > 1:
+        # A comment after the terminator can be a Semicolon node. Pass only
+        # the query to the lift, which would otherwise parse a block.
+        return statements[0].sql(dialect=dialect)
     return text
 
 
@@ -89,6 +96,7 @@ def load_sql(
     """Prove the query of `path` over the schemas of `schema`, into `out`.
     `dialect` and `semantics` are `sverify.sql`'s, with its defaults."""
     import sverify as sv
+    from sverify.sql_model import NoInputTable
 
     # `sverify.sql`'s own defaults, and its own check of both names.
     defaults = inspect.signature(sv.sql).parameters
@@ -101,6 +109,8 @@ def load_sql(
         step: Any = sv.sql(query, dialect=dialect, semantics=semantics)  # type: ignore[arg-type]
     except UnsupportedError:
         raise
+    except NoInputTable as e:
+        raise UsageError(f"{path}: {e}") from None
     except ValueError as e:  # an unknown dialect or semantics
         raise UsageError(str(e)) from None
     schemas = read_schemas(Path(schema), dialect)

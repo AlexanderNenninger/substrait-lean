@@ -27,7 +27,7 @@ def _files(tmp_path: Path, sql: str, schema: str = SCHEMA, name: str = "schema.y
 
 
 def test_a_proved_query_exits_0(tmp_path, capsys) -> None:
-    q, s = _files(tmp_path, "SELECT id, amount FROM orders WHERE amount > 10;")
+    q, s = _files(tmp_path, "SELECT id, amount FROM orders WHERE amount > 10; -- end of file")
     code, out = _run(capsys, "check", q, "--schema", s)
     assert code == 0 and "proved" in out
 
@@ -72,6 +72,7 @@ def test_the_sarif_document_is_valid(tmp_path, capsys) -> None:
     [
         ("SELECT id FROM orders; SELECT 1", "one query per file"),
         ("", "one query per file"),
+        ("SELECT 1 AS one", "the query reads no table"),
         ("SELECT id FROM orders PIVOT x", "cannot parse"),
         ("SELECT 'unterminated FROM orders", "cannot parse"),
         ("SELECT id FROM nowhere", "no schema for: nowhere"),

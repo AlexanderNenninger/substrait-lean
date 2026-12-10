@@ -231,6 +231,10 @@ def query_tables(query: str, dialect: str = "duckdb") -> list[str]:
     return out
 
 
+class NoInputTable(TypeError):
+    """A SQL pipeline step must read at least one input table."""
+
+
 class SQLStep(ContractedTransform):
     """`sv.sql(query)`: SQL as a step of `Node.pipe`, a transform with no
     contract whose inputs are the tables the query reads (`tables`).
@@ -259,7 +263,7 @@ class SQLStep(ContractedTransform):
         self.dialect, self.semantics = dialect, _semantics(dialect, semantics)
         self.tables = query_tables(query, dialect)
         if not self.tables:
-            raise TypeError("sverify.sql: the query reads no table, so a step has no input")
+            raise NoInputTable("sverify.sql: the query reads no table, so a step has no input")
         if as_ is not None and as_ not in self.tables:
             raise TypeError(
                 f"sverify.sql: name={as_!r} is not a table the query reads "
