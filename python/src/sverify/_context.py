@@ -36,14 +36,24 @@ def of_sql(query: str) -> ibis.Schema | None:
     return None if found is None else ibis.schema(dict(found))
 
 
-def of_ibis(expr: ir.Table) -> tuple[ir.Table, ibis.Schema | None]:
+#: The semantics whose plans may read the context: DuckDB's, and the
+#: reference, which DuckDB's SQL lifts under too. Polars and Spark have no
+#: fact that they give one value per statement (ruling 386, K4).
+SEMANTICS = frozenset({"duckdb", "portable"})
+
+
+def of_ibis(expr: ir.Table, semantics: str) -> tuple[ir.Table, ibis.Schema | None]:
     """`expr` with `ibis.now()` and `ibis.today()` read from the context, and
-    the context's schema, or `expr` as it is and None where it reads neither.
+    the context's schema, or `expr` as it is and None where it reads neither,
+    or where the context is not DuckDB's: under another `semantics`, or with
+    tables of another backend. The producer then refuses them, as before.
 
     Ibis on DuckDB writes `now()` as `CAST(CURRENT_TIMESTAMP AS TIMESTAMP)`,
     a `timestamp` without a zone, so the context's `now` has Ibis's type
     (D74), under the same engine fact as DuckDB's SQL."""
     if not expr.op().find((ops.TimestampNow, ops.DateNow)):
+        return expr, None
+    if semantics not in SEMANTICS or _backend(expr) not in (None, "duckdb"):
         return expr, None
     schema = ibis.schema({"now": ops.TimestampNow().dtype, "today": ops.DateNow().dtype})
     ctx = ibis.table(schema, name=CONTEXT)
@@ -52,6 +62,14 @@ def of_ibis(expr: ir.Table) -> tuple[ir.Table, ibis.Schema | None]:
         ops.DateNow(): ctx.select("today").as_scalar().op(),
     }
     return expr.op().replace(mapping).to_expr(), schema
+
+
+def _backend(expr: ir.Table) -> str | None:
+    """The name of the backend `expr`'s tables are bound to, else None."""
+    try:
+        return expr._find_backend().name
+    except Exception:  # noqa: BLE001 - unbound tables: no backend
+        return None
 
 
 def refuse_named(tables: Mapping[str, Any] | None, *conditions: Any) -> None:

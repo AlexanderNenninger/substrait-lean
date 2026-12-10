@@ -221,3 +221,41 @@ def test_each_run_binds_the_context_afresh() -> None:
     assert third > second
     restored = con.get("sverify_context")
     assert isinstance(restored, pa.Table) and restored.equals(held)
+
+
+@pytest.mark.parametrize("semantics", ["polars", "spark"])
+@pytest.mark.parametrize("call", [ibis.now, ibis.today])
+def test_ibis_outside_duckdb_semantics_stays_refused(semantics: str, call: Any) -> None:
+    """K4: no fact says Polars or Spark give one value per statement."""
+    t = ibis.table({"id": "int64"}, name="orders")
+    with pytest.raises(Unsupported, match=r"is not supported: the (time|date) differs"):
+        sv.verify(t.select("id", x=call()), semantics=semantics, counterexamples=0)
+
+
+@pytest.mark.parametrize("call", [ibis.now, ibis.today])
+def test_ibis_on_a_polars_backend_stays_refused(call: Any) -> None:
+    """K4: tables bound to Polars read no DuckDB context."""
+    pl = pytest.importorskip("polars")
+    con = ibis.polars.connect()
+    con.create_table("orders", pl.DataFrame({"id": [1]}))
+    t = con.table("orders")
+    with pytest.raises(Unsupported, match=r"is not supported: the (time|date) differs"):
+        sv.verify(t.select("id", x=call()), counterexamples=0)
+
+
+@pytest.mark.parametrize("semantics", ["polars", "spark"])
+def test_sql_under_another_engines_semantics_is_refused_first(semantics: str) -> None:
+    """K4: `verify` refuses SQL under Polars's or Spark's semantics before it
+    reads the context."""
+    with pytest.raises(ValueError, match="SQL is DuckDB's"):
+        sv.verify(
+            "select id, now() as x from orders",
+            tables={"orders": {"id": "BIGINT"}},
+            semantics=semantics,
+        )
+
+
+def test_a_table_named_like_the_context_is_refused() -> None:
+    schemas = {"sverify_context": ibis.schema({"now": "timestamp"})}
+    with pytest.raises(Unsupported, match="rename the table|name of the input"):
+        lift_duckdb("select now from sverify_context", schemas)

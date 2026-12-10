@@ -664,6 +664,14 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
         _check_rules(s, tree)
     for rewrite in PARSE_REWRITES:
         tree = rewrite(tree)
+    if any(t.name.lower() == CONTEXT for t in tree.find_all(sge.Table)):
+        raise SqlUnsupported(
+            f"{CONTEXT} is the name of the input sverify supplies for CURRENT_TIMESTAMP "
+            "and CURRENT_DATE",
+            hint="rename the table",
+            construct="TABLE",
+            sql=CONTEXT,
+        )
     if s.context is not None:
         tree = tree.transform(_from_context, copy=False)
     for node in tree.find_all(*_NONDETERMINISTIC):
@@ -1234,6 +1242,9 @@ def context_column(node: sge.Expr) -> str | None:
     """The context column `node` reads: `CURRENT_TIMESTAMP` and `now()` read
     `now`, `CURRENT_DATE` and `today()` `today` (ruling 386, K1). A precision
     (`CURRENT_TIMESTAMP(3)`) or another spelling reads none."""
+    # SQLGlot reads DuckDB's `today()` as `CurrentDate`, like `CURRENT_DATE`,
+    # and `now()` as an `Anonymous` call; `CURRENT_TIMESTAMP(3)` keeps its
+    # precision in `args`.
     if isinstance(node, sge.CurrentTimestamp | sge.CurrentDate) and not node.args:
         return "now" if isinstance(node, sge.CurrentTimestamp) else "today"
     if isinstance(node, sge.Anonymous) and node.name.lower() == "now" and not node.expressions:

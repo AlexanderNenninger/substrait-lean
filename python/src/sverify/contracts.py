@@ -815,7 +815,7 @@ def verify(
     if isinstance(transform, str):
         context = _context.of_sql(transform)
     else:
-        transform, context = _context.of_ibis(transform)
+        transform, context = _context.of_ibis(transform, semantics)
     _context.refuse_named(tables, requires, ensures)
     by_input = requires_by_input(requires, inputs)
     ensures = expand_keys(ensures)
