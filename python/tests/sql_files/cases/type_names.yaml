@@ -1,0 +1,6 @@
+# DuckDB's own names: INT is INTEGER (32 bits), INT8 is BIGINT (64 bits),
+# FLOAT is REAL (32 bits), as DESCRIBE writes them.
+t:
+  i: INT
+  big: INT8
+  f: FLOAT
