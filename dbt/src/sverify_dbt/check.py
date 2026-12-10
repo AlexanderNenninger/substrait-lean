@@ -80,6 +80,12 @@ class _Checker:
         self.created: dict[str, str | None] = {}
         """Per relation, None once it is a table or view of the scratch
         database, else why not."""
+        self.by_name = {
+            _parts(sg.exp.to_table(r.relation_name, dialect="duckdb")): r
+            for r in project.relations.values()
+            if r.relation_name and r.resource_type == "source"
+        }
+        """Sources by the parts of their relation name."""
 
     def run(self, select: set[str] | None) -> CheckResult:
         models = self.p.models
@@ -136,6 +142,34 @@ class _Checker:
 
         for d in m.depends_on:
             add(d)
+        return list(out.values())
+
+    def _read_by_name(self, sql: str, inputs: list[Relation]) -> list[Relation]:
+        """The sources `sql` reads by their relation name without `source()`,
+        as a package macro writes them (Fivetran's `union_data`, #3170). dbt
+        builds no source, so its tests hold of the table read, and it is an
+        input like the others. A model, seed or snapshot read so stays
+        refused: dbt builds those in order, and without `ref()` the model may
+        read one before its refresh while its tests check the new table. A
+        name no relation has (a view a macro points at) stays refused too."""
+        try:
+            tree = sg.parse_one(sql, read="duckdb")
+        except sg.errors.SqlglotError:
+            return []  # `_rewrite` refuses it
+        # A name an input already has is that input, whichever relation
+        # `by_name` holds for it.
+        have = {
+            _parts(sg.exp.to_table(r.relation_name, dialect="duckdb"))
+            for r in inputs
+            if r.relation_name
+        }
+        out: dict[str, Relation] = {}
+        for t in tree.find_all(sg.exp.Table):
+            if not isinstance(t.this, sg.exp.Identifier) or _parts(t) in have:
+                continue
+            r = self.by_name.get(_parts(t))
+            if r is not None:
+                out[r.unique_id] = r
         return list(out.values())
 
     def _ensure_relation(self, r: Relation) -> str | None:
@@ -277,6 +311,7 @@ class _Checker:
                 "`dbt parse`, `dbt ls` and a `dbt test` without the model leave it out"
             )
         inputs = self._inputs(m)
+        inputs += self._read_by_name(m.compiled_code, inputs)
         for r in inputs:
             why = self._ensure_relation(r)
             if why:
