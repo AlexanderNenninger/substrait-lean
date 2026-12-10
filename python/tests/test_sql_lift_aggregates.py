@@ -161,6 +161,9 @@ def test_median_of_a_float_is_refused_as_it_interpolates():
         ("SELECT string_agg(customer, customer) FROM orders", "constant separator"),
         ("SELECT bool_and(amount) FROM orders", "not supported"),
         ("SELECT list(cost ORDER BY id) FROM orders", "DECIMAL"),
+        ("SELECT string_agg(DISTINCT customer ORDER BY customer) FROM orders", "with ORDER BY"),
+        ("SELECT list(DISTINCT qty) FROM orders", "DISTINCT is not supported"),
+        ("SELECT first(DISTINCT qty) FROM orders", "DISTINCT is not supported"),
         ("SELECT first(qty ORDER BY amount + 1) FROM orders", "ORDER BY a column only"),
         ("SELECT any_value(DISTINCT id) FROM orders", "DISTINCT"),
         ("SELECT arg_min_null(id, qty) FROM orders", r"arg_min_null\(\) is not supported yet"),
@@ -388,3 +391,23 @@ def test_quantile_disc_of_a_decimal_beyond_2_pow_53_selects_exactly():
     tables = {"t": arrow_table(pa.schema([pa.field("d", pa.decimal128(20, 2))]), rows)}
     result = check("SELECT quantile_disc(d, 0.5) AS q, quantile_disc(d, 1) AS top FROM t", tables)
     assert result.ok, f"{result.stage}: {result.detail}"
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "SELECT customer, length(string_agg(DISTINCT customer, ',')) AS n FROM orders"
+        " GROUP BY customer",
+        "SELECT length(listagg(DISTINCT customer, ',')) AS n FROM orders",
+        "SELECT string_agg(DISTINCT customer, ',') AS s FROM orders WHERE id IN (1, 3, 5)",
+    ],
+)
+def test_a_distinct_string_agg_lifts_as_duckdb_reads_it(query):
+    """`string_agg(DISTINCT …)` and `LISTAGG(DISTINCT …)` without an ORDER BY
+    (dbt-real): each value once, NULLs skipped, read by what the order leaves
+    alone. Lean's rows match DuckDB's; the SQL writer does not write the
+    DISTINCT next to the aggregate's order yet, so the round trip is the stage
+    that stops."""
+    result = check(query, TABLES)
+    assert result.stage == "round trip", f"{result.stage}: {result.detail}"
+    assert "DISTINCT measure" in result.detail
