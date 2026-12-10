@@ -1,0 +1,9 @@
+The models of dbt-labs/jaffle_shop (models/), at commit
+fd7bfacae4f497ff044a6a0275268676bf1b64c3 of https://github.com/dbt-labs/jaffle_shop,
+Apache-2.0 (LICENSE).
+
+stg_payments_jinja.sql is models/staging/stg_payments.sql unchanged. The other
+.sql files are the models compiled by hand to plain SQL, as `dbt compile`
+writes them: each {{ ref('x') }} is the table x, the Jinja comments are
+dropped, and the payment-method loop of orders.sql is unrolled. schemas.yaml
+is sverify's own. Read by sverify_dev.sql_files_lineage (#1362).
