@@ -341,11 +341,10 @@ def positional_type(t: Any) -> DType:
     return t
 
 
-def has_list(t: Any) -> bool:
-    """Whether a value of type `t` holds a list, itself or in a struct."""
-    if isinstance(t, pl.Struct):
-        return any(has_list(f.dtype) for f in t.fields)
-    return isinstance(t, pl.List)
+def nested(t: Any) -> bool:
+    """Whether `t` is a list or a struct: a type the model orders by
+    `list_null_order` (`Epsilon.mayListKind`)."""
+    return isinstance(t, pl.List | pl.Struct)
 
 
 def relabel(e: pl.Expr, have: Any, want: Any) -> pl.Expr:
@@ -3565,12 +3564,15 @@ class Translator:
         return Measure(fn, arg, distinct, cond, keys, sep or "", q)
 
     def sort_column(self, ex: Exprs, s: dict) -> Val:
-        """The key column of a sort field. A key that holds a list is refused:
-        Polars orders a NULL element lowest (polars-list-order-2), the
-        reference greatest (#209, #3004)."""
+        """The key column of a sort field. A list or struct key is refused, as
+        the checker's `Epsilon.mayListKind` refuses it: Polars orders a NULL
+        element or field lowest (polars-list-order-2), the reference greatest
+        (#209, #3004, #3098)."""
         key = self.column(ex, s["expr"])
-        if has_list(key.dtype):
-            raise Unsupported("sort keys with lists are not supported on Polars (#3004)")
+        if nested(key.dtype):
+            raise Unsupported(
+                "sort keys with lists or structs are not supported on Polars (#3004, #3098)"
+            )
         return key
 
     @staticmethod
