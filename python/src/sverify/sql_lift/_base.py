@@ -693,7 +693,7 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
         _check_case(s, tree, schemas)
     _resolve_tables(tree, schemas)
     _check_aliases(tree, schemas)
-    _check_using_stars(tree)
+    _check_using(tree, schemas)
     _check_set_precedence(tree)
     _check_predicate_precedence(s, tree, query)
     _check_export_state(tree)
@@ -754,6 +754,11 @@ def _keep_case(tree: sge.Expr) -> None:
         for ident in idents:
             if isinstance(ident, sge.Identifier):
                 ident.meta["shown"] = ident.this
+    # A sort key's names as written: `qualify` writes an ordinal as the
+    # output's alias, which it makes up for an expression (`_names_output`).
+    for node in tree.find_all(sge.Ordered):
+        for col in node.find_all(sge.Column):
+            col.meta["written"] = True
 
 
 def _shown_name(e: sge.Expression, scope: list[Column]) -> str | None:
@@ -767,6 +772,14 @@ def _shown_name(e: sge.Expression, scope: list[Column]) -> str | None:
     elif isinstance(col := e.unalias(), sge.Column) and len(found := _find(col, scope)) == 1:
         shown = scope[found[0]].shown
     return shown if shown is not None and _normalized(shown) == e.alias_or_name else None
+
+
+def _names_output(e: sge.Expression) -> bool:
+    """Whether DuckDB's output column `e` has its `alias_or_name`: an alias
+    written in the query (`_note_shown`), or a bare column."""
+    if isinstance(e, sge.Alias) and e.args["alias"].meta.get("shown") is not None:
+        return True
+    return isinstance(e.unalias(), sge.Column)
 
 
 def _check_rules(s: Surface, tree: sge.Expr) -> None:
@@ -1356,13 +1369,21 @@ class _Lift:
         keys: list[Json] = []
         extra_keys: list[E] = []
         # In an ORDER BY expression, a bare name is the output column of that
-        # name, as in DuckDB (`qualify` leaves it bare).
+        # name, as in DuckDB (`qualify` leaves it bare). Only a written alias
+        # or a column names one: `qualify` aliases `i::BOOL` as `i`, which
+        # DuckDB names `CAST(i AS BOOLEAN)`, so `ORDER BY i` is the column `i`.
+        # An ordinal, which `qualify` writes as that made-up alias, keeps it.
+        by_name = [
+            n if _names_output(e) else "" for n, e in zip(names, node.expressions, strict=True)
+        ]
         aliased = Bound(bound, grouped=bound.grouped)
-        for n, e in zip(names, outs, strict=True):
-            aliased.setdefault(sge.column(n), e)
+        for n, e in zip(by_name, outs, strict=True):
+            if n:
+                aliased.setdefault(sge.column(n), e)
         if (order := node.args.get("order")) is not None:
             for o in order.expressions:
-                i = self.output_index(o.this, names, node.expressions)
+                written = o.this.meta.get("written", False)
+                i = self.output_index(o.this, by_name if written else names, node.expressions)
                 if i is None:
                     if distinct is not None:
                         raise Unsupported(
@@ -1414,6 +1435,37 @@ class _Lift:
         out = Bound(bound, grouped=bound.grouped)
         out[node] = E(field_ref(width), elem)
         return rel, [*scope, Column(None, "", elem)], out
+
+    def lateral_unnest(
+        self, rel: Json, scope: list[Column], node: sge.Unnest
+    ) -> tuple[Json, list[Column]]:
+        """`FROM t, UNNEST(l) AS u(x)` (or `CROSS JOIN UNNEST`): the
+        select-list `UNNEST` over the relation so far, `l` reading its
+        columns. One row per element, none for a NULL or empty list
+        (`Rel.unnest`), as DuckDB's lateral join gives. The column is named
+        as DuckDB names it: `x`, else the alias `u`, else `unnest`."""
+        if len(node.expressions) != 1 or node.args.get("offset"):
+            raise SqlUnsupported(
+                f"FROM {_shown(node)}: an UNNEST of one list without ORDINALITY is supported",
+                construct="UNNEST",
+            )
+        x = self.expr(node.expressions[0], scope, Bound())
+        if not x.type.is_array():
+            raise SqlUnsupported(f"UNNEST of a {x.type} is not supported", construct="UNNEST")
+        alias = node.args.get("alias")
+        columns = alias.columns if alias is not None else []
+        if len(columns) > 1:
+            raise SqlUnsupported(
+                f"FROM {_shown(node)} names {len(columns)} columns of one list",
+                construct="UNNEST",
+            )
+        table = alias.name if alias is not None and alias.name else None
+        name = columns[0].name if columns else table or "unnest"
+        width = len(scope)
+        rel = {"project": {"input": rel, "expressions": [x.json]}}
+        detail = {"@type": "type.googleapis.com/sverify.Unnest", "column": width}
+        rel = {"extensionSingle": {"input": rel, "detail": detail}}
+        return rel, [*scope, Column(table, _normalized(name), x.type.value_type, name)]
 
     def set_op(self, node: sge.SetOperation) -> tuple[Json, list[Column]]:
         """`UNION`, `EXCEPT`, `INTERSECT` [`ALL`] (#344): the branches at
@@ -1557,9 +1609,14 @@ class _Lift:
                     )
                 rel, scope = rule(self, rel, scope, join)
                 continue
-            right, cols = self.source(join.this)
             side, kind = (join.side or "").upper(), (join.kind or "").upper()
             on = join.args.get("on")
+            if isinstance(join.this, sge.Unnest) and (
+                kind == "CROSS" or (not side and not kind and on is None)
+            ):
+                rel, scope = self.lateral_unnest(rel, scope, join.this)
+                continue
+            right, cols = self.source(join.this)
             if join.args.get("using"):
                 raise Unsupported(
                     "JOIN … USING is not supported; write the join with ON a.k = b.k",
@@ -2276,7 +2333,8 @@ class _Lift:
         bound: Mapping[sge.Expression, E] | None,
     ) -> tuple[list[tuple[Json, Any]], Callable[[list[Json]], E]]:
         """`string_agg(x, sep)`, `list(x)` (`array_agg`), `first(x)`, `last(x)` and
-        `any_value(x)`, each with an optional `ORDER BY` of columns (#810).
+        `any_value(x)`, each with an optional `ORDER BY` of columns (#810);
+        `string_agg` also with `DISTINCT`, without one.
         `string_agg` skips NULLs, as the model's measure does; DuckDB's
         `list`, `first` and `last` keep them, so their measure takes `[x]`,
         never NULL: `flatten(array_agg([x]))` and `first([x])[1]`. Without
@@ -2286,11 +2344,19 @@ class _Lift:
         order = None
         if isinstance(arg, sge.Order):
             order, arg = arg, arg.this
-        if isinstance(arg, sge.Distinct) or arg is None:
+        distinct = isinstance(arg, sge.Distinct)
+        if distinct and name == "string_agg" and order is None:
+            # Each distinct value once (`Measure.distinct`), NULLs skipped.
+            arg = arg.expressions[0] if len(arg.expressions) == 1 else None
+        elif distinct:
+            # `list(DISTINCT …)`: the checker's `array_agg` has no DISTINCT yet.
             raise SqlUnsupported(
-                f"{_shown(node)}: DISTINCT is not supported",
+                f"{_shown(node)}: DISTINCT is not supported"
+                + (" with ORDER BY" if name == "string_agg" else ""),
                 construct=_function(node),
             )
+        if arg is None:
+            raise SqlUnsupported(f"{_shown(node)} takes one value", construct=_function(node))
         a = self.expr(arg, scope, bound)
         if a.midnight:
             raise Unsupported(
@@ -2387,7 +2453,9 @@ class _Lift:
             "functionReference": anchor(name),
             "arguments": [{"value": j} for j in args],
             "outputType": type_json(out),
-            "invocation": "AGGREGATION_INVOCATION_ALL",
+            "invocation": (
+                "AGGREGATION_INVOCATION_DISTINCT" if distinct else "AGGREGATION_INVOCATION_ALL"
+            ),
             **({"sorts": sorts} if sorts else {}),
         }
         if name == "array_agg":
@@ -3390,16 +3458,107 @@ def _check_predicate_precedence(s: Surface, tree: Any, query: str) -> None:
             )
 
 
-def _check_using_stars(tree: Any) -> None:
-    """Refuse the stars `qualify` expands to other columns than the engines
-    after a join with USING or NATURAL (SG-15): `t.*` leaves the key columns
-    out of the right table's, and `*` over a further join drops that join's
-    columns of an earlier key's name, where DuckDB and Spark keep both. A
-    `*` over a chain the engines and `qualify` read alike still lifts
-    (`_star_chain_kept`)."""
+def _check_using(tree: Any, schemas: Mapping[str, Any]) -> None:
+    """Refuse what `qualify` reads otherwise than the engines in a SELECT
+    with a USING or NATURAL join, before it rewrites the join.
+
+    - A star `qualify` expands to other columns (SG-15): `t.*` leaves the
+      key columns out of the right table's, and `*` over a further join
+      drops that join's columns of an earlier key's name, where DuckDB and
+      Spark keep both. A `*` over a chain the engines and `qualify` read
+      alike still lifts (`_star_chain_kept`).
+    - A key the join's left side holds twice (#3206): after
+      `a JOIN b USING (k)`, `JOIN c USING (x)` could join on `a.x` or
+      `b.x`. DuckDB and Spark refuse it, and `qualify` picks one. A source
+      whose columns aren't known here (a function, a set operation) leaves
+      its SELECT's keys unchecked."""
+    ctes = {c.alias_or_name.lower(): c for c in tree.find_all(sge.CTE)}
+
+    def source(node: Any, seen: frozenset[str]) -> list[str] | None:
+        alias = node.args.get("alias")
+        named = [c.name for c in alias.columns] if alias is not None and alias.columns else None
+        if isinstance(node, sge.Table) and not node.args.get("db"):
+            key = node.name.lower()
+            cte = ctes.get(key)
+            if cte is not None and key not in seen:
+                own = [c.name for c in cte.args["alias"].columns]
+                return named or own or output(cte.this, seen | {key})
+        if isinstance(node, sge.Table):
+            schema = schemas.get(node.name)
+            return named or (list(schema) if schema is not None else None)
+        if isinstance(node, sge.Subquery):
+            return named or output(node.this, seen)
+        return None
+
+    def output(body: Any, seen: frozenset[str]) -> list[str] | None:
+        if not isinstance(body, sge.Select):
+            return None
+        joined = columns(body, seen)
+        if joined is None:
+            return None
+        out: list[str] = []
+        for e in body.expressions:
+            if isinstance(e, sge.Star):
+                out += [n for n, _ in joined]
+            elif isinstance(e, sge.Column) and isinstance(e.this, sge.Star):
+                out += [n for n, t in joined if t == e.table]
+            else:
+                out.append(e.alias_or_name)
+        # DuckDB renames a derived table's repeated names (`x`, `x_1`) and
+        # Spark keeps both: left to `qualify`.
+        return out if len({n.lower() for n in out}) == len(out) else None
+
+    def columns(select: Any, seen: frozenset[str]) -> list[tuple[str, str]] | None:
+        """The (column, source) pairs of the SELECT's FROM and joins, each
+        USING key once, refusing an ambiguous key."""
+        first = select.args.get("from_")
+        if first is None:
+            return []
+        cols = source(first.this, seen)
+        if cols is None:
+            return None
+        out = [(c, first.this.alias_or_name) for c in cols]
+        group = 0  # `a, b JOIN c USING (k)` joins c to b alone
+        for j in select.args.get("joins") or []:
+            right = source(j.this, seen)
+            if right is None:
+                return None
+            using = j.args.get("using")
+            natural = (j.method or "").upper() == "NATURAL"
+            comma = not (using or natural or j.args.get("on") or j.method or j.side or j.kind)
+            if comma:
+                group = len(out)
+            left = out[group:]
+            low = [n.lower() for n, _ in left]
+            keys = (
+                [c.name for c in using]
+                if using
+                else [n for n in dict.fromkeys(low) if n in {r.lower() for r in right}]
+                if natural
+                else []
+            )
+            for k in keys:
+                held = [t for n, t in left if n.lower() == k.lower()]
+                if len(held) > 1:
+                    shown = _shown(j.this)
+                    join = f"NATURAL JOIN {shown}" if natural else f"JOIN {shown} USING ({k})"
+                    raise SqlUnsupported(
+                        f"{join}: {k} is a column of both "
+                        f"{' and '.join(held)} before this join, so it is ambiguous",
+                        hint=f"write the join with ON and name the table: ON {held[0]}.{k} = "
+                        f"{j.this.alias_or_name}.{k}",
+                        construct="JOIN USING",
+                        sql=_shown(j),
+                    )
+            if (j.kind or "").upper() in ("SEMI", "ANTI"):
+                continue
+            merged = {k.lower() for k in keys}
+            out += [(c, j.this.alias_or_name) for c in right if c.lower() not in merged]
+        return out
+
     for node in tree.find_all(sge.Select):
         joins = node.args.get("joins") or []
-        if not any(j.args.get("using") or j.method.upper() == "NATURAL" for j in joins):
+        if not any(j.args.get("using") or (j.method or "").upper() == "NATURAL" for j in joins):
             continue
         for e in node.expressions:
             qualified = isinstance(e, sge.Column) and isinstance(e.this, sge.Star) and e.table
@@ -3409,6 +3568,7 @@ def _check_using_stars(tree: Any) -> None:
                     "(SG-15); list the columns",
                     construct="JOIN USING",
                 )
+        columns(node, frozenset())
 
 
 def _star_chain_kept(joins: list[Any]) -> bool:

@@ -695,6 +695,64 @@ def test_current_timestamp_points_to_run_started_at(make_project) -> None:
     assert "pass the value in" in dice and "run_started_at" not in dice
 
 
+def test_a_source_read_by_its_relation_name_is_an_input(make_project) -> None:
+    """A package macro may read a source by its relation name, without
+    `source()` (Fivetran's `union_data`, #3170): the source's tests still hold
+    of the table read, so they prove the model's. A name no relation of the
+    manifest has stays refused."""
+    root = make_project(
+        {
+            "models/_sources.yml": SOURCES,
+            "models/by_name.sql": "select id from {{ target.database }}.main.payments\n",
+            "models/unknown.sql": "select * from {{ target.database }}.main.glue__payments\n",
+            "models/_models.yml": """\
+            version: 2
+            models:
+              - name: by_name
+                columns:
+                  - {name: id, data_tests: [not_null, unique]}
+            """,
+        }
+    )
+    res = sverify_dbt.check(root, counterexamples=0)
+    assert statuses(res["by_name"]) == {"not_null(id)": "proved", "unique(id)": "proved"}
+    assert "no ref or source" in (res["unknown"].refused or "")
+
+
+def test_a_seed_loaded_as_a_sources_table_is_not_a_second_input(make_project) -> None:
+    """Fivetran's integration tests load each source's table as a seed of the
+    same name. A model reading the source, by `source()` or by name, has the
+    source as its input, never also the untyped seed (#3170). A snapshot read
+    by name stays refused: dbt may refresh it after the model runs."""
+    root = make_project(
+        {
+            "models/_sources.yml": SOURCES,
+            "seeds/payments.csv": "id,cents,kind\n1,100,card\n",
+            "models/by_source.sql": "select id from {{ source('raw', 'payments') }}\n",
+            "models/by_name.sql": "select id from {{ target.database }}.main.payments\n",
+            "snapshots/snap.sql": (
+                "{% snapshot snap %}{{ config(target_schema='main', unique_key='id', "
+                "strategy='check', check_cols='all') }} select 1 as id {% endsnapshot %}\n"
+            ),
+            "models/reads_snapshot.sql": "select id from {{ target.database }}.main.snap\n",
+            "models/_models.yml": """\
+            version: 2
+            models:
+              - name: by_source
+                columns:
+                  - {name: id, data_tests: [not_null]}
+              - name: by_name
+                columns:
+                  - {name: id, data_tests: [not_null]}
+            """,
+        }
+    )
+    res = sverify_dbt.check(root, counterexamples=0)
+    assert statuses(res["by_source"]) == {"not_null(id)": "proved"}
+    assert statuses(res["by_name"]) == {"not_null(id)": "proved"}
+    assert "no ref or source" in (res["reads_snapshot"].refused or "")
+
+
 def test_a_quoted_column_is_read_unquoted(make_project) -> None:
     """dbt names a `quote: true` column `"org_cd"` in its tests; sverify-dbt
     reads it as DuckDB does, and the source's tests prove the model's (#3159,
@@ -880,3 +938,30 @@ def test_an_avg_range_is_checked_by_dbt(shop: Path, tmp_path: Path) -> None:
     assert statuses(res["means"]) == {"dbt_utils.accepted_range(a)": "not_proved"}
     assert res["means"].tests[0].reason == "profile_open"
     assert res.skippable == []
+
+
+def test_a_model_that_reads_its_input_three_times_costs_nothing_per_level(make_project) -> None:
+    """DuckDB inlines a view into every query that reads it, so models that read a
+    model several times, 12 levels deep, bind to 3**12 scans if the scratch database
+    holds them as views (#3169: tuva's chunks went past 10 GB). It holds empty tables."""
+    files = {
+        "models/_sources.yml": SOURCES,
+        "models/m0.sql": "select kind from {{ source('raw', 'payments') }}\n",
+    }
+    for k in range(1, 13):
+        ref = "{{ ref('m" + str(k - 1) + "') }}"
+        files[f"models/m{k}.sql"] = " union all ".join([f"select kind from {ref}"] * 3) + "\n"
+    root = make_project(files)
+    from sverify_dbt.check import _Checker
+    from sverify_dbt.manifest import load
+
+    checker = _Checker(load(root, "target"), 0)
+    checker.run(None)
+    kinds = {
+        k
+        for (k,) in checker.con.execute(
+            "select table_type from information_schema.tables"
+        ).fetchall()
+    }
+    assert kinds == {"BASE TABLE"}
+    assert checker.results["model.tiny.m12"].refused is None

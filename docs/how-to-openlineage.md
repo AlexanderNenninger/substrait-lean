@@ -111,7 +111,8 @@ it (`producer`), and
 
 A warehouse's dataset has its types read as that warehouse names them, by
 its namespace: BigQuery's `INTEGER` (`bigquery`) is 64 bits, Postgres's
-(`postgres://…`) 32.
+(`postgres://…`) 32, and Snowflake's (`snowflake://…`), like every Snowflake
+integer and `NUMBER(p, 0)`, a decimal of 38 (or `p`) digits (#3165).
 
 ```python
 # Another pipeline, in another repository, reads what `shop` wrote.
