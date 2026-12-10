@@ -71,10 +71,12 @@ from sverify.sql_lift._base import (  # noqa: F401
     IS_PREDICATES,
     PORTABLE,
     RULES,
+    E,
     Lifted,
     LiftTable,
     Profile,
     Surface,
+    _fn,
     expand_table_shorthand,
     full_name,
     lift,
@@ -92,3 +94,7 @@ AREAS = ("core", "strings", "temporal", "nested", "relations", "casts", "blackbo
 
 for _area in AREAS:
     importlib.import_module(f"{__name__}.{_area}")
+
+# Re-exported for a dialect's translations (`Surface.translations`): `%` with
+# or without the raise at `MIN % -1`.
+from sverify.sql_lift.core import modulus  # noqa: E402, F401

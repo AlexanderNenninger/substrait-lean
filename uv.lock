@@ -15,6 +15,7 @@ members = [
     "sverify",
     "sverify-dbt",
     "sverify-duckdb",
+    "sverify-fabric",
     "sverify-polars",
     "sverify-spark",
 ]
@@ -5049,6 +5050,7 @@ dev = [
     { name = "snowflake-connector-python" },
     { name = "sqlglot" },
     { name = "sverify", extra = ["all"] },
+    { name = "sverify-fabric" },
 ]
 docs = [
     { name = "great-docs" },
@@ -5103,6 +5105,7 @@ dev = [
     { name = "snowflake-connector-python", specifier = "<5" },
     { name = "sqlglot", specifier = ">=30.17.0" },
     { name = "sverify", extras = ["all"], editable = "python" },
+    { name = "sverify-fabric", editable = "engines/fabric" },
 ]
 docs = [{ name = "great-docs", specifier = ">=0.11.0" }]
 
@@ -5166,6 +5169,17 @@ requires-dist = [
     { name = "sverify", editable = "python" },
 ]
 provides-extras = ["run"]
+
+[[package]]
+name = "sverify-fabric"
+version = "0.11.0.dev0"
+source = { editable = "engines/fabric" }
+dependencies = [
+    { name = "sverify" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "sverify", editable = "python" }]
 
 [[package]]
 name = "sverify-polars"

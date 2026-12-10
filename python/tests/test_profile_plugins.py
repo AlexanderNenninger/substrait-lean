@@ -81,6 +81,7 @@ def test_a_profile_from_outside_is_loaded(installed: None) -> None:
     assert set(found) == {
         "dummy",
         "duckdb",
+        "fabric",
         "polars",
         "spark",
         "snowflake",

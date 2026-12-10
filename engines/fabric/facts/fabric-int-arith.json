@@ -1,0 +1,56 @@
+{
+  "id": "fabric-int-arith",
+  "engine": "fabric",
+  "engine_version": "unknown",
+  "title": "Integer `+ - *` and negation raise on overflow at the operands' width",
+  "verdict": "confirmed on Fabric (recorded privately): int and bigint arithmetic raise on overflow; a mixed int and bigint operation is bigint",
+  "area": "integers",
+  "options": [
+    "overflow"
+  ],
+  "constructs": [
+    "+",
+    "-",
+    "*"
+  ],
+  "settings": {},
+  "description": [
+    "An arithmetic result outside its type's range raises an arithmetic overflow error.",
+    "Data type precedence gives an operation of an `int` and a `bigint` the type `bigint`. An integer constant within `int`'s range is an `int`, and one past it a `decimal`."
+  ],
+  "reference": [
+    "The reference raises where `+`, `-`, `*` or negation doesn't fit the declared width (`overflow` `ERROR`), so the T-SQL lift reads `int` and `bigint` arithmetic as it is. It refuses `smallint` arithmetic and an integer literal past `int`'s range, which T-SQL types as a decimal."
+  ],
+  "status": "no-finding",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-12-10",
+      "method": "docs",
+      "checked_by": "#3016 docs pass (Microsoft Learn, read 2026-12-10)",
+      "evidence": [
+        {
+          "url": "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/arithmetic-operators-transact-sql",
+          "note": "Applies to: SQL analytics endpoint and Warehouse in Microsoft Fabric. The arithmetic operators and their result types"
+        },
+        {
+          "url": "https://learn.microsoft.com/en-us/sql/t-sql/data-types/data-type-precedence-transact-sql",
+          "note": "The type of an operation on two types: the one of higher precedence, bigint over int"
+        },
+        {
+          "url": "https://learn.microsoft.com/en-us/sql/t-sql/data-types/int-bigint-smallint-and-tinyint-transact-sql",
+          "note": "The ranges of int and bigint; integer constants past int's range are decimal"
+        }
+      ],
+      "notes": "The T-SQL lift's slice 1 reads `int` and `bigint` arithmetic (#3016)."
+    },
+    {
+      "checked_at": "2026-12-08",
+      "method": "probe",
+      "checked_by": "probe on Fabric, recorded privately"
+    }
+  ],
+  "issues": [
+    3016
+  ]
+}
