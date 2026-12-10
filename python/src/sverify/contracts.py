@@ -86,7 +86,7 @@ import ibis.expr.operations as ops
 import ibis.expr.types as ir
 from ibis.common.deferred import Deferred
 
-from sverify import _engines, _hooks, _pipe, _stages
+from sverify import _context, _engines, _hooks, _pipe, _stages
 from sverify import observation as _observation
 from sverify._checker import INF_MAG, MAX_MAG, NAN_MAG, NEG_ZERO, decode_double  # noqa: F401
 from sverify._hooks import COLLECTING, Collected
@@ -819,10 +819,19 @@ def verify(
         inputs += [t for t in leaf_tables(transform) if t not in inputs]
     if semantics is None:
         semantics = _expr_semantics(transform)
+    # The run's environment values, read from the context source (D80).
+    if isinstance(transform, str):
+        context = _context.of_sql(transform)
+    else:
+        transform, context = _context.of_ibis(transform, semantics)
+    _context.refuse_named(tables, requires, ensures)
     by_input = requires_by_input(requires, inputs)
     ensures = expand_keys(ensures)
     _distinct(by_input, ensures)
-    return infer_bounds(
+    if context is not None:
+        tables = {**(tables or {}), _context.CONTEXT: context}
+        by_input = {**by_input, _context.CONTEXT: [_unique()]}
+    report = infer_bounds(
         transform,
         requires=by_input,
         ensures=ensures,
@@ -833,6 +842,9 @@ def verify(
         semantics=_checked_semantics(semantics),
         on_inferred=on_inferred,
     )
+    if context is not None:
+        report._context = context.to_pyarrow()
+    return report
 
 
 def input_schema(s: Any, dialect: str | None = None) -> ibis.Schema:
@@ -944,7 +956,8 @@ def infer_bounds(
         semantics,
         observed or _observation.PLAN_BOUND,
     )
-    conditions = {t: list(cs) for t, cs in requires.items()}
+    # The context's key holds by construction: a run binds one row (D80).
+    conditions = {t: list(cs) for t, cs in requires.items() if t != _context.CONTEXT}
     _merge(conditions, report._inferred)
     report._conditions = conditions
     out = _observed(report, observed or _observation.PLAN_BOUND, ensures)
@@ -1878,7 +1891,8 @@ def _prove_once(
         request=contract,
         semantics=semantics,
         _dialect=dialect,
-        requires={t: [label(c) for c in cs] for t, cs in requires.items()},
+        # The context's key is sverify's, not the user's (D80).
+        requires={t: [label(c) for c in cs] for t, cs in requires.items() if t != _context.CONTEXT},
         ensures=checked,
         facts=facts,
         issues=_issues(

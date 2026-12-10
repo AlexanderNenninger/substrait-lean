@@ -9,13 +9,14 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+import ibis.expr.datatypes as dt
 import sqlglot as sg
 import sqlglot.expressions as sge
 from ibis.backends.sql.datatypes import DuckDBType
 
 from sverify.plan_json import Unsupported
 from sverify.sql_lift import DUCKDB, Lifted, Surface, lift, reading
-from sverify.sql_lift._base import _KNOWN, full_name
+from sverify.sql_lift._base import _KNOWN, CONTEXT_WORDS, context_column, full_name
 
 #: Quoted text (strings, quoted names) and comments, which hold no numbers.
 _QUOTED = re.compile(r"'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"|--[^\n]*|/\*.*?\*/", re.S)
@@ -130,6 +131,9 @@ DUCKDB_SQL = Surface(
     checks=(_check_numbers, _check_intervals, _check_regex_operators, _check_date_bin),
     rewrites=(_builtin_schemas,),
     known=_KNOWN,
+    # One value per statement, the transaction's start
+    # (duckdb-current-timestamp-per-statement).
+    context={"now": dt.Timestamp(timezone="UTC", scale=6), "today": dt.date},
 )
 
 
@@ -149,6 +153,22 @@ def read_tables(query: str) -> set[tuple[str, str, str]]:
             return {full_name(t) for t in sg.parse_one(query, read="duckdb").find_all(sge.Table)}
         except sg.errors.ParseError:
             return set()
+
+
+def reads_context(query: str) -> Mapping[str, Any] | None:
+    """The types of the context's columns where `query` reads
+    `CURRENT_TIMESTAMP` or `CURRENT_DATE` (D80), else None; None also where
+    SQLGlot cannot parse it (the lift says why). A query that names none of
+    the functions is not parsed."""
+    if not CONTEXT_WORDS.search(query):
+        return None
+    try:
+        tree = sg.parse_one(query, read="duckdb")
+    except sg.errors.ParseError:
+        return None
+    if any(context_column(n) for n in tree.walk()):
+        return DUCKDB_SQL.context
+    return None
 
 
 def full_name_duckdb(table: sge.Table | str) -> tuple[str, str, str]:

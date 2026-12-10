@@ -7,7 +7,8 @@ ibis-substrait (Apache License 2.0); `__init__.py` notes the changes.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+import functools
+from collections.abc import Callable, Iterable, Mapping
 from typing import Any, Optional
 
 import ibis
@@ -487,10 +488,24 @@ def _physical_tables(op: Any) -> dict[str, Any]:
 def _lift(
     query: str, tables: Mapping[str, Any], semantics: str = "portable", dialect: str = "duckdb"
 ) -> Any:
-    """The lift of `query` by the installed front-end of `dialect`."""
+    """The lift of `query` by the installed front-end of `dialect`, once per
+    query, inputs and semantics: a `sverify.sql` step is read for its schema,
+    its plan and its context (`sverify._context`), each from one lift. The
+    plan is shared, and its readers (`_splice`) copy what they change."""
     from sverify.profiles import sql_front_end
 
-    return sql_front_end(dialect)[1].lift(query, tables, semantics)
+    lift = sql_front_end(dialect)[1].lift
+    key = tuple(tables.items())
+    try:
+        hash(key)
+    except TypeError:  # an input given as something other than a schema
+        return lift(query, tables, semantics)
+    return _lifted(lift, query, key, semantics)
+
+
+@functools.lru_cache(maxsize=256)
+def _lifted(lift: Callable[..., Any], query: str, tables: tuple, semantics: str) -> Any:
+    return lift(query, dict(tables), semantics)
 
 
 def sql_view_schema(parent: Any, query: str) -> Any:

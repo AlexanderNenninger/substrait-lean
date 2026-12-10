@@ -181,6 +181,10 @@ class Surface:
             scale)` of `(p, s)`: DuckDB's is `(38, s)`; Spark's the reference's,
             `(min(38, p + 10), s)` (`_decimals.sum_of`, `Measure.sumDigits`).
             Either way the plan raises past `min(38, p + 10)` digits.
+        context: The Ibis types of the context's columns, `now` and `today`
+            (D80), where the dialect's engine fact gives `CURRENT_TIMESTAMP`
+            and `CURRENT_DATE` one value per statement: the lift reads them
+            from the one-row input `sverify_context`. None refuses them.
     """
 
     read: str
@@ -202,6 +206,7 @@ class Surface:
     case_sensitive: bool = False
     loose: frozenset[str] = IS_PREDICATES
     decimal_sum: Callable[[tuple[int, int]], tuple[int, int]] = lambda d: (38, d[1])
+    context: Mapping[str, Any] | None = None
 
     @property
     def profiles(self) -> dict[str, Profile]:
@@ -659,6 +664,16 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
         _check_rules(s, tree)
     for rewrite in PARSE_REWRITES:
         tree = rewrite(tree)
+    if any(t.name.lower() == CONTEXT for t in tree.find_all(sge.Table)):
+        raise SqlUnsupported(
+            f"{CONTEXT} is the name of the input sverify supplies for CURRENT_TIMESTAMP "
+            "and CURRENT_DATE",
+            hint="give the table another name",
+            construct="TABLE",
+            sql=CONTEXT,
+        )
+    if s.context is not None:
+        tree = tree.transform(_from_context, copy=False)
     for node in tree.find_all(*_NONDETERMINISTIC):
         raise SqlUnsupported(
             _nondeterministic(node),
@@ -1002,6 +1017,9 @@ class Lifted:
     schema: ibis.Schema
     differences: tuple[DialectDifference, ...] = ()
     """Where the reference reads the text differently from DuckDB (`sverify._dialect`)."""
+    context: Mapping[str, Any] | None = None
+    """The Ibis types of `sverify_context`'s columns where the plan reads it
+    (D80): the caller supplies that input, one row, bound once per run."""
 
 
 #: Integer widths as DuckDB's decimals: `DECIMAL(p, 0)` holding each.
@@ -1228,8 +1246,60 @@ def _nondeterministic(node: sge.Expression) -> str:
     return f"{_shown(node)} gives another value on every run, so no proof covers its result"
 
 
+#: The one-row input that holds the run's environment values (D80). Its name
+#: has no dot: the checker's written plan reads a dotted name as a qualified one.
+CONTEXT = "sverify_context"
+
+
+#: The words of the functions the context stands for (`context_column`): a
+#: query without them reads no context.
+CONTEXT_WORDS = re.compile(r"\b(now|today|current_timestamp|current_date)\b", re.IGNORECASE)
+
+
+def context_column(node: sge.Expr) -> str | None:
+    """The context column `node` reads: `CURRENT_TIMESTAMP` and `now()` read
+    `now`, `CURRENT_DATE` and `today()` `today` (ruling 386, K1). A precision
+    (`CURRENT_TIMESTAMP(3)`) or another spelling reads none."""
+    # SQLGlot reads DuckDB's `today()` as `CurrentDate`, like `CURRENT_DATE`,
+    # and `now()` as an `Anonymous` call; `CURRENT_TIMESTAMP(3)` keeps its
+    # precision in `args`.
+    if isinstance(node, sge.CurrentTimestamp | sge.CurrentDate) and not node.args:
+        return "now" if isinstance(node, sge.CurrentTimestamp) else "today"
+    if isinstance(node, sge.Anonymous) and node.name.lower() == "now" and not node.expressions:
+        return "now"
+    return None
+
+
+def _from_context(node: sge.Expr) -> sge.Expr:
+    """A context function as a scalar subquery of the context, which reads
+    its one row wherever the function stands: in a filter, an aggregate's
+    select list or a subquery alike. It is `max` of the column, an aggregate
+    without groups, which the checker knows has one row; the context's one
+    row makes it the value (`LIMIT 1` would leave the row open)."""
+    col = context_column(node)
+    if col is None:
+        return node
+    read = sge.select(sge.Max(this=sge.column(col))).from_(sge.table_(CONTEXT))
+    sub = sge.Subquery(this=read)
+    sub.meta[CONTEXT] = node  # what a message shows (`_sql`)
+    return sub
+
+
+def _as_written(node: sge.Expr) -> sge.Expr:
+    """A context read as the function the query wrote (`_from_context`)."""
+    return node.meta.get(CONTEXT, node) if isinstance(node, sge.Subquery) else node
+
+
 def _sql(node: sge.Expr) -> str:
-    """`node` written in the dialect being read, for a message."""
+    """`node` written in the dialect being read, for a message, with each
+    context read as the function the query wrote: a node inside one, too."""
+    up: sge.Expr | None = node
+    while up is not None:
+        if isinstance(up, sge.Subquery) and CONTEXT in up.meta:
+            return up.meta[CONTEXT].sql(_current().read)
+        up = up.parent
+    if any(isinstance(n, sge.Subquery) and CONTEXT in n.meta for n in node.walk()):
+        node = node.transform(_as_written)
     return node.sql(_current().read)
 
 
@@ -3560,7 +3630,11 @@ def _lift(query: str, schemas: Mapping[str, Any], profile: Profile) -> Lifted:
             "the SQLGlot release sverify's requirements name",
             construct="NULL ORDERING",
         )
+    if s.context is not None:
+        # `verify` supplies the context and refuses an input of its name.
+        schemas = {CONTEXT: ibis.schema(dict(s.context)), **schemas}
     tree = parse(query, schemas)
+    reads = any(t.name == CONTEXT for t in tree.find_all(sge.Table))
     with compiling() as compiler:
         lifter = _Lift(s, profile, schemas)
         rel, cols = lifter.query(tree)
@@ -3590,4 +3664,9 @@ def _lift(query: str, schemas: Mapping[str, Any], profile: Profile) -> Lifted:
             for c in cols
         }
     )
-    return Lifted(out, schema, tuple(dict.fromkeys(lifter.differences)))
+    return Lifted(
+        out,
+        schema,
+        tuple(dict.fromkeys(lifter.differences)),
+        context=s.context if reads else None,
+    )

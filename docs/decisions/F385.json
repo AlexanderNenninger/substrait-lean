@@ -1,0 +1,16 @@
+{
+  "id": "F385",
+  "date": "2026-12-09",
+  "decided_by": "fable",
+  "scope": "api",
+  "status": "in-force",
+  "summary": "CURRENT_TIMESTAMP in dbt models: the lift's refusal stays until the context source lands, and sverify-dbt's refusal names run_started_at or a var as the value to pass; the context source has no D-number until it is decided, and D32 is not it.",
+  "issues": [
+    177,
+    1098
+  ],
+  "amended_by": [
+    "F386"
+  ],
+  "source": "fable-ruling-385-177-current-timestamp.md"
+}
