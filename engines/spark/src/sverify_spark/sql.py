@@ -24,6 +24,7 @@ import functools
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+import ibis.expr.datatypes as dt
 import sqlglot.expressions as sge
 from ibis.backends.sql.datatypes import PySparkType
 
@@ -330,6 +331,9 @@ def spark_sql() -> Surface:
         decimal_sum=_decimals.sum_of,
         rewrites=(_ansi_cast, _count_of_nothing, _comparison_chain),
         checks=(_check_unary_plus,),
+        # One value per query, fixed by the optimizer (spark-current-timestamp-per-query):
+        # a `TIMESTAMP_LTZ` and a `DATE`.
+        context={"now": dt.Timestamp(timezone="UTC"), "today": dt.date},
     )
 
 

@@ -223,13 +223,24 @@ def test_each_run_binds_the_context_afresh() -> None:
     assert isinstance(restored, pa.Table) and restored.equals(held)
 
 
-@pytest.mark.parametrize("semantics", ["polars", "spark"])
 @pytest.mark.parametrize("call", [ibis.now, ibis.today])
-def test_ibis_outside_duckdb_semantics_stays_refused(semantics: str, call: Any) -> None:
-    """K4: no fact says Polars or Spark give one value per statement."""
+def test_ibis_under_polars_semantics_stays_refused(call: Any) -> None:
+    """K4: no fact says Polars gives one value per query."""
     t = ibis.table({"id": "int64"}, name="orders")
     with pytest.raises(Unsupported, match=r"is not supported: the (time|date) differs"):
-        sv.verify(t.select("id", x=call()), semantics=semantics, counterexamples=0)
+        sv.verify(t.select("id", x=call()), semantics="polars", counterexamples=0)
+
+
+def test_ibis_under_spark_semantics_reads_the_context() -> None:
+    """K4: Spark, and Ibis's PySpark backend, give one value per query
+    (spark-current-timestamp-per-query)."""
+    t = ibis.table({"id": "int64", "ts": "timestamp"}, name="orders")
+    expr = t.filter(t.ts <= ibis.now()).select("id", d=ibis.today())
+    report = sv.verify(
+        expr, semantics="spark", requires=KEYED, ensures=[sv.unique("id")], counterexamples=0
+    )
+    assert report.ensures[0].proved
+    assert report._context is not None
 
 
 @pytest.mark.parametrize("call", [ibis.now, ibis.today])
