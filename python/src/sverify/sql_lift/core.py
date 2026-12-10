@@ -48,7 +48,12 @@ from sverify.sql_lift._base import (
     _shown,
     register,
 )
-from sverify.sql_lift.temporal import _temporal_literals, _temporal_plus, _timestamp_diff
+from sverify.sql_lift.temporal import (
+    _count_times,
+    _temporal_literals,
+    _temporal_plus,
+    _timestamp_diff,
+)
 
 _COMPARISONS: dict[type, str] = {
     sge.EQ: "equal",
@@ -155,6 +160,8 @@ def _date_plus_days(name: str, a: E, b: E) -> E:
 def _arith(lf: _Lift, node: sge.Expression, sub: Sub, scope: list[Column]) -> E:
     name = _ARITHMETIC[type(node)]
     a, b = sub(node.this), sub(node.expression)
+    if name == "multiply" and (a.type.is_interval() or b.type.is_interval()):
+        return _count_times(lf, a, b)
     if a.type.is_interval() or b.type.is_interval():
         return _temporal_plus(name, a, b)
     if (

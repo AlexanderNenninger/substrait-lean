@@ -438,28 +438,41 @@ class _Checker:
                     return None
             except UnsupportedError as e:  # a refusal after planning: the model or a condition
                 return self._isolate(go, res, requires, ensures, e)
+            except ValueError as e:  # a condition sverify rejects as written (#3159)
+                return self._isolate(go, res, requires, ensures, e)
 
     @staticmethod
     def _isolate(go: Any, res: ModelResult, requires: dict, ensures: list, first: Exception) -> Any:
         """A refusal `ConditionError` does not name (the checker's, after the
-        plans exist): refuse the model if it fails alone, else prove each
-        test's conditions on their own and skip the ones that fail."""
+        plans exist), or a condition sverify rejects: refuse the model if it
+        fails alone, else try each input test's and each test's conditions on
+        their own and leave out the ones that fail."""
         none = {t: [] for t in requires}
         try:
             go(none, [])
-        except UnsupportedError:
+        except (UnsupportedError, ValueError):
             res.refuse(_refusal(first))
             return None
+        # A condition sverify rejects may be an input's (#3159).
+        for t, cs in requires.items() if isinstance(first, ValueError) else ():
+            for c in list(cs):
+                try:
+                    go({**none, t: [c]}, [])
+                except (UnsupportedError, ValueError) as e:
+                    requires[t] = [x for x in requires[t] if x is not c]
+                    res.not_assumed.append(
+                        f"{t}: {_label(c)}: sverify cannot read it ({_first_line(e)})"
+                    )
         for tr, cs in ensures:
             if tr.status == "not_checked":
                 continue
             try:
                 go(none, cs)
-            except UnsupportedError as e:
+            except (UnsupportedError, ValueError) as e:
                 tr.skip(f"sverify cannot read its condition: {_first_line(e)}")
         try:
             return go(requires, _checked(ensures))
-        except UnsupportedError:
+        except (UnsupportedError, ValueError):
             res.refuse(_refusal(first))
             return None
 
@@ -755,8 +768,9 @@ _WHY = {
     "may_be_null": "sverify cannot rule out a row that fails it, from the tests upstream",
     "not_proved_kind": "sverify checks this kind of condition on data only",
     "profile_open": (
-        "it holds in sverify's portable semantics, and DuckDB may compute other values "
-        "here (its own profile leaves an option open, such as the order of a sum of doubles)"
+        "it holds in sverify's portable semantics, and DuckDB sets an option the model "
+        "reads differently, which the proof does not cover yet, or may compute other "
+        "values there"
     ),
 }
 
@@ -765,6 +779,9 @@ def _why(c: Any) -> str:
     """Why a condition is not proved, in a dbt user's terms
     (`Postcondition.reason`; its `why` speaks of `sv.unique` and
     `requires`)."""
+    if c.reason == "profile_open" and getattr(c, "_profile_why", None):
+        # Names the options, pinned or open (#3175).
+        return c._profile_why
     return _WHY.get(c.reason, f"sverify only knows it is {c.value}")
 
 

@@ -9,8 +9,8 @@
   "summary": {
     "proved": 3,
     "not proved": 13,
-    "not checked": 46,
-    "refused": 14,
+    "not checked": 45,
+    "refused": 15,
     "input": 37
   },
   "unsound": 0,
@@ -227,10 +227,10 @@
     "assert_equal_test_width_bucket_actual__expected.5781abe245": {
       "test": "assert_equal",
       "model": "test_width_bucket",
-      "outcome": "not checked",
-      "why": "sverify-dbt has no mapping for assert_equal; dbt still runs it; write it as dbt_utils.expression_is_true to have sverify prove it",
+      "outcome": "refused",
+      "construct": "sverify cannot read subtract of float32 and float32 yet (write this step in Ibis)",
       "dbt": "pass",
-      "design": "a project's own generic test: sverify-dbt maps the tests of dbt, dbt-utils and dbt-expectations; the project can state it as dbt_utils.expression_is_true"
+      "issue": 417
     },
     "assert_get_query_results_as_dict_objects_equal": {
       "test": "singular test",

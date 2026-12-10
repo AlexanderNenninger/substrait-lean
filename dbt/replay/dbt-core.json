@@ -7,9 +7,9 @@
   "project": "tests/functional",
   "license": "Apache-2.0",
   "summary": {
-    "proved": 34,
+    "proved": 39,
     "not proved": 12,
-    "not checked": 46,
+    "not checked": 41,
     "refused": 35,
     "input": 34
   },
@@ -465,20 +465,16 @@
       "dbt": "warn"
     },
     "schema_tests.test_schema_v2_tests.TestQuotedSchemaTestColumns::not_null_model__Id_.87a23960cf": {
-      "test": "not_null(\"Id\")",
+      "test": "not_null(Id)",
       "model": "model",
-      "outcome": "not checked",
-      "why": "the model has no column …",
-      "dbt": "pass",
-      "design": "the test names a column the model does not have, which dbt itself reports"
+      "outcome": "proved",
+      "dbt": "pass"
     },
     "schema_tests.test_schema_v2_tests.TestQuotedSchemaTestColumns::not_null_model_again__Id_.67183ddf39": {
-      "test": "not_null(\"Id\")",
+      "test": "not_null(Id)",
       "model": "model_again",
-      "outcome": "not checked",
-      "why": "the model has no column …",
-      "dbt": "pass",
-      "design": "the test names a column the model does not have, which dbt itself reports"
+      "outcome": "proved",
+      "dbt": "pass"
     },
     "schema_tests.test_schema_v2_tests.TestQuotedSchemaTestColumns::not_null_model_noquote_Id.4c2f7852d1": {
       "test": "not_null(Id)",
@@ -489,7 +485,7 @@
       "design": "the test names a column the model does not have, which dbt itself reports"
     },
     "schema_tests.test_schema_v2_tests.TestQuotedSchemaTestColumns::source_unique_my_source_2_model__Id_.2cc5ae72c7": {
-      "test": "unique(\"Id\")",
+      "test": "unique(Id)",
       "outcome": "input",
       "dbt": "pass"
     },
@@ -499,25 +495,21 @@
       "dbt": "pass"
     },
     "schema_tests.test_schema_v2_tests.TestQuotedSchemaTestColumns::source_unique_my_source_model__Id_.e54fffa7c7": {
-      "test": "unique(\"Id\")",
+      "test": "unique(Id)",
       "outcome": "input",
       "dbt": "pass"
     },
     "schema_tests.test_schema_v2_tests.TestQuotedSchemaTestColumns::unique_model__Id_.eaa5bb6990": {
-      "test": "unique(\"Id\")",
+      "test": "unique(Id)",
       "model": "model",
-      "outcome": "not checked",
-      "why": "the model has no column …",
-      "dbt": "pass",
-      "design": "the test names a column the model does not have, which dbt itself reports"
+      "outcome": "proved",
+      "dbt": "pass"
     },
     "schema_tests.test_schema_v2_tests.TestQuotedSchemaTestColumns::unique_model_again__Id_.8e5d1ca241": {
-      "test": "unique(\"Id\")",
+      "test": "unique(Id)",
       "model": "model_again",
-      "outcome": "not checked",
-      "why": "the model has no column …",
-      "dbt": "pass",
-      "design": "the test names a column the model does not have, which dbt itself reports"
+      "outcome": "proved",
+      "dbt": "pass"
     },
     "schema_tests.test_schema_v2_tests.TestQuotedSchemaTestColumns::unique_model_noquote_Id.b5f039c2f9": {
       "test": "unique(Id)",
@@ -528,15 +520,13 @@
       "design": "the test names a column the model does not have, which dbt itself reports"
     },
     "schema_tests.test_schema_v2_tests.TestSchemaCaseInsensitive::unique_lowercase__id_.1e753820f9": {
-      "test": "unique(\"id\")",
+      "test": "unique(id)",
       "model": "lowercase",
-      "outcome": "not checked",
-      "why": "the model has no column …",
-      "dbt": "pass",
-      "design": "the test names a column the model does not have, which dbt itself reports"
+      "outcome": "proved",
+      "dbt": "pass"
     },
     "schema_tests.test_schema_v2_tests.TestSchemaCaseInsensitive::unique_uppercase__id_.2e904f3948": {
-      "test": "unique(\"id\")",
+      "test": "unique(id)",
       "outcome": "not checked",
       "why": "not on a model sverify-dbt reports",
       "dbt": "not run",
