@@ -14,7 +14,8 @@ prepared to run on dbt-duckdb, without a fork:
   extension, or small synthetic tables made from the source definitions and
   the columns the models read (`synthesize`), which the summary says.
 
-Then `dbt build` (failures recorded, not fatal), `dbt compile` and
+Then `dbt seed` (for a project on its seeds), `dbt build` (failures
+recorded, not fatal), `dbt compile` and
 `dbt docs generate`, and `sverify-dbt check --json --fail-on never`.
 `summary` writes the counts and the refusal reasons grouped by feature as
 markdown. The `dbt-real` workflow runs it on GitHub, started by hand:
@@ -564,6 +565,26 @@ def run(name: str, out: Path, workdir: Path) -> dict[str, Any]:
     if not (project / "target" / "manifest.json").exists():
         result = {"items": [], "error": "dbt parse failed:\n" + parsed[-1500:]}
         return _write(out, name, result, record)
+    build(project, p, vars_, record, started)
+    # The SQL the check reads, beside the result: a verdict that looks wrong
+    # is checked against it.
+    nodes = json.loads((project / "target" / "manifest.json").read_text(encoding="utf-8"))["nodes"]
+    compiled = {
+        u: n.get("compiled_code") for u, n in nodes.items() if n["resource_type"] == "model"
+    }
+    (out / f"{name}.sql.json").write_text(json.dumps(compiled, indent=1), encoding="utf-8")
+    _step("sverify-dbt check", started)
+    result = check(project, started)
+    _step("done", started)
+    return _write(out, name, result, record)
+
+
+def build(
+    project: Path, p: Project, vars_: list[str], record: dict[str, Any], started: list[float]
+) -> None:
+    """Give the project's sources their data, `dbt build` it, and leave in
+    `target/` the manifest with the most compiled SQL; the counts go to
+    `record`."""
     _model_databases(project)
     if p.data == "tpch":
         _step("TPC-H", started)
@@ -574,9 +595,18 @@ def run(name: str, out: Path, workdir: Path) -> dict[str, Any]:
         _step("dbt compile, synthetic sources", started)
         _dbt(project, "compile", *vars_, quiet=True)
         record["synthetic"] = synthesize(project, p.dialect)
+    exclude: list[str] = []
+    if p.data == "seeds":
+        # A source has no DAG edge to the seed that fills it, so `dbt build`
+        # may run a model over a source before its seed loads: a macro that
+        # looks the table up (Fivetran's `union_connections`) then writes an
+        # empty model with NULL columns (#3192). Load the seeds first.
+        _step("dbt seed", started)
+        record["seed"] = _build_counts(project, _dbt(project, "seed", *vars_, quiet=True))
+        exclude = ["--exclude", "resource_type:seed"]
     _step("dbt build", started)
-    build = _dbt(project, "build", *vars_, quiet=True)
-    record["build"] = _build_counts(project, build)
+    output = _dbt(project, "build", *exclude, *vars_, quiet=True)
+    record["build"] = _build_counts(project, output)
     _step("dbt compile, docs generate", started)
     # A compile that stops at one model's error leaves every model without
     # its SQL; the build's manifest then has more.
@@ -587,10 +617,6 @@ def run(name: str, out: Path, workdir: Path) -> dict[str, Any]:
     if built and _compiled(built) > _compiled(manifest.read_bytes()):
         manifest.write_bytes(built)
         record["manifest"] = "dbt build's (dbt compile stopped at an error)"
-    _step("sverify-dbt check", started)
-    result = check(project, started)
-    _step("done", started)
-    return _write(out, name, result, record)
 
 
 #: Models per `sverify-dbt check` call, and each call's bounds: its process
@@ -760,7 +786,7 @@ def summary(result: dict[str, Any]) -> str:
         )
         + ".",
         "",
-        f"- dbt build: {rec.get('build')}",
+        f"- dbt seed: {rec.get('seed', 'none')}; dbt build: {rec.get('build')}",
         f"- rewrite: {rec.get('rewrite', 'none')}; files dropped: {rec.get('dropped', 0)}",
         f"- synthetic sources: {rec.get('synthetic', 'none')}",
         f"- stubbed macros: {', '.join(rec.get('stubbed', [])) or 'none'}",
