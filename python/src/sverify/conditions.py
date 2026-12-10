@@ -1018,6 +1018,10 @@ class Postcondition:
     """Proved under the reference, and not under the engine's own profile the
     report's verdict is under (`semantics="duckdb"`, ruling 375): the
     options that profile leaves open with no basis."""
+    _profile_why: str | None = field(default=None, repr=False, compare=False)
+    """With `_profile_open`, why in words: the options the profile pins to a
+    value other than the reference's, which the proof does not cover yet, and
+    those it leaves open (#3175)."""
     ties: bool = False
     """Unproved only because rows may tie: the checker proves it where every
     window orders its rows totally (`Report.ties` names where they
@@ -1046,7 +1050,9 @@ class Postcondition:
           (`references`, `rows_per`, `arrives_within`).
         * `"profile_open"`: it holds under the portable semantics, and the
           engine's own profile the verdict is under (`semantics="duckdb"`)
-          allows other values at an option the plan reads.
+          sets an option the plan reads to another value than the
+          reference's, or allows other values there, and the proof does
+          not cover that yet.
         * `"unknown"`: Lean knows nothing that decides it.
         """
         if self.proved:
@@ -1084,6 +1090,10 @@ class Postcondition:
         how to rule that out."""
         if self._open_measure is not None:
             return self._open_measure
+        # Before `detail`: the reference proves it, so what the analysis found
+        # under the reference is not why.
+        if self._profile_why is not None:
+            return self._profile_why
         if self.detail is not None:
             return self.detail
         if self.value == "not shown to be a key":
