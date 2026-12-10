@@ -57,7 +57,11 @@ QUERIES = [
     " regexp_extract(customer || '42', '([a-z]+)([0-9]+)', 2) AS e,"
     " regexp_extract(customer, 'x(y)', 1) AS n, regexp_extract(customer, 'a(d)', 3) AS g,"
     " regexp_extract(customer, '[a-c]') AS z, regexp_replace(customer, '[ab]', '_') AS r1,"
-    " regexp_replace(customer, '[ab]', '_', 'g') AS r2 FROM orders",
+    " regexp_replace(customer, '[ab]', '_', 'g') AS r2,"
+    # A `-` that starts or ends a character class is a literal dash (#3131).
+    " regexp_matches(customer || '-1', '^[a-z0-9-]+$') AS d,"
+    " regexp_matches(customer, '[^-a]') AS d2"
+    " FROM orders",
     # `right` counts characters, all but the first `-n` for a negative `n`;
     # `lpad` and `rpad` cut `s` to `n` characters, or fill it with the fill
     # repeated and cut (#808).
