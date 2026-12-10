@@ -779,6 +779,21 @@ def test_an_edited_claim_is_evidence_not_requires(tmp_path):
     assert not any(isinstance(c, Unique) for c in up.requires) and "amount > 10" in up.requires
 
 
+def test_assertions_hold_the_unproved_claims_before_requires_is_read(tmp_path):
+    """`assertions` settles the facet itself: a claim the checker does not
+    prove is there on the first read, not only after `requires` (#3134)."""
+    log, _ = _upstream(tmp_path)
+
+    def add_claim(facet):
+        facet["ensures"].append(
+            {"label": "(_.amount > 500)", "status": "proved", "sql": "amount > 500"}
+        )
+
+    up = _edited(log, add_claim)
+    assert any("(_.amount > 500)" in a.assertion for a in up.assertions)
+    assert "amount > 500" not in up.requires
+
+
 def test_a_warehouse_reads_its_own_type_names():
     """A dataset's types are read by the warehouse its namespace names (#3127):
     BigQuery's INTEGER and FLOAT are 64 bits, Postgres's INTEGER is 32, and
