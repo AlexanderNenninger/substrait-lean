@@ -5,7 +5,7 @@
 #     "ibis-framework[duckdb]==12.0.0",
 #     "marimo",
 #     "pyarrow==26.0.1",
-#     "sverify[duckdb,polars,delta,spark]==0.10.0",
+#     "sverify[duckdb,polars,delta,spark]==0.10.1",
 # ]
 # ///
 
@@ -42,7 +42,7 @@ def _(mo):
     the same amount at the same merchant twice within five minutes, and
     refund them first.
 
-    The rule comes from the [query catalogue](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/catalogue/INDEX.md)
+    The rule comes from the [query catalogue](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/catalogue/INDEX.md)
     (`fin-duplicate-payments`). Stream processors write it as an interval
     join; here it is a self-join on a Delta Lake table of card transactions.
     The refund queue relies on what you hand it: no pair twice, no charge
@@ -55,7 +55,7 @@ def _(mo):
        the input and what the refund queue may rely on;
     3. have the checker prove the contract before any data runs;
     4. run the checked plan on DuckDB and Polars, and see the
-       SQL a warehouse would run ([the engines](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/docs/stability.md#engines) says what each
+       SQL a warehouse would run ([the engines](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/docs/stability.md#engines) says what each
        engine runs and which SQL sverify writes);
     5. maintain the result from the change feed when new transactions arrive
        and old ones are reversed, next to the usual "process the new rows"
@@ -567,10 +567,10 @@ def _(mo):
     each engine through its own translation, which keeps Lean's semantics
     (NULL keys never match, integers don't wrap around, ties break one way)
     or refuses the plan. Lean's reference profile is the reference, one of
-    the [profiles that refine the core](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/docs/core-semantics.md#core-profiles-and-engines), and
-    [the engines](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/docs/stability.md#engines) lists which engines run plans, each with a proved
+    the [profiles that refine the core](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/docs/core-semantics.md#core-profiles-and-engines), and
+    [the engines](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/docs/stability.md#engines) lists which engines run plans, each with a proved
     profile. With `route="auto"`, `refresh` also says how the proof reaches
-    the engine ([the guide](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/docs/how-to-engines-and-sql.md#routes-classes-and-profiles)).
+    the engine ([the guide](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/docs/how-to-engines-and-sql.md#routes-classes-and-profiles)).
     A node refreshed with `engine=` has the same rows on each:
     """)
     return
@@ -595,7 +595,7 @@ def _(mo):
     it spells out every choice an engine would otherwise make. The Spark
     SQL is what `engine="spark"` runs, and the Snowflake SQL runs in your
     account, from the written SQL
-    ([the engines](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/docs/stability.md#engines)):
+    ([the engines](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/docs/stability.md#engines)):
     """)
     return
 

@@ -5,7 +5,7 @@
 #     "marimo",
 #     "pyarrow==26.0.1",
 #     "sqlglot==30.17.0",
-#     "sverify[duckdb,delta,polars,spark]==0.10.0",
+#     "sverify[duckdb,delta,polars,spark]==0.10.1",
 # ]
 # ///
 
@@ -219,7 +219,7 @@ def _(mo):
     frames the frames it touches. Left joins (a left join's NULL-padded rows
     must be retracted when a match turns up later), `LIMIT` (it depends on
     row order) and the rest are recomputed and diffed on every refresh
-    ([the guide](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/docs/how-to-nodes.md#nodes-composing-storing-refreshing)). Contracts work on all of them, and the result is
+    ([the guide](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/docs/how-to-nodes.md#nodes-composing-storing-refreshing)). Contracts work on all of them, and the result is
     correct; a recomputed node costs a full run per refresh. `node.status()`
     says which kind of node you have:
     """)
@@ -276,7 +276,7 @@ def _(mo):
     any other: `view.table` is an Ibis table to query further, and
     `to_arrow()`, `to_polars()` and `to_pandas()` return its rows. Nodes
     are built from Ibis transforms, or from a SQL string with `sv.sql(query)`
-    ([the guide](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/docs/how-to-nodes.md#nodes-composing-storing-refreshing)).
+    ([the guide](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/docs/how-to-nodes.md#nodes-composing-storing-refreshing)).
 
     ### Delta rules in brief
 
@@ -371,7 +371,7 @@ def _(mo):
     engine can run it. In the update plan of our view, `orders$delta` and
     `customers$delta` are the change tables, with a trailing `__weight`
     column; old tables get weight 1, and the join multiplies weights
-    ([how it works](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/docs/how-it-works.md)).
+    ([how it works](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/docs/how-it-works.md)).
     """)
     return
 
@@ -671,12 +671,12 @@ def _(mo):
     rest through. With `on_violation="quarantine"` on the transform (or on
     the source), the refresh sets aside the rows that break a precondition,
     with the reason, and the node runs on the others
-    ([quarantine and hold](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/docs/how-to-quarantine.md#bad-rows-quarantine-and-hold)).
+    ([quarantine and hold](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/docs/how-to-quarantine.md#bad-rows-quarantine-and-hold)).
     A row is set aside when a row condition is not TRUE on it, or when
     another row shares its key: both rows of a repeated `id` go, so the rule
     needs no order between them. Every precondition holds on the rows that
     stay (`Catalog.kept_sound` in
-    [`Quarantine.lean`](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/analysis/Sverify/Analysis/Quarantine.lean)),
+    [`Quarantine.lean`](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/analysis/Sverify/Analysis/Quarantine.lean)),
     so `paid`'s proof holds as before. We feed a Delta table an order with a
     negative amount and one with an id that exists already:
     """)
@@ -828,7 +828,7 @@ def _(mo):
     conditions (`amount >= 0`) on the inserted rows, and keys
     (`unique(id)`) among the inserted rows and against the keys of the
     rows the batch keeps. Theorem `Spec.update` in
-    [`Compose.lean`](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/SubstraitLean/Compose.lean)
+    [`Compose.lean`](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/SubstraitLean/Compose.lean)
     says a table's contract survives a batch under exactly these checks,
     and `Triple.maintained` says a contracted view's guarantees then hold in
     the new state. So `base` satisfies `doubled ≥ 0` and is non-NULL after
@@ -970,8 +970,8 @@ def _(mo):
     plans, each with a proved profile, and sverify writes DuckDB, Spark and
     Snowflake SQL; Snowflake's profile and running plans on it come before
     1.0.
-    [The engines](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/docs/stability.md#engines) has the details. Lean's reference profile is the reference,
-    one of the [profiles that refine the core](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/docs/core-semantics.md#core-profiles-and-engines),
+    [The engines](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/docs/stability.md#engines) has the details. Lean's reference profile is the reference,
+    one of the [profiles that refine the core](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/docs/core-semantics.md#core-profiles-and-engines),
     and the tests use DuckDB as their default oracle. DuckDB and Polars are
     characterized fact by fact, each fact with its evidence
     ([the ledgers](https://alexandernenninger.github.io/substrait-lean/ledgers/)). DuckDB and Polars run Lean's
@@ -1226,7 +1226,7 @@ def _(mo):
     `report.run(con, engine, route="auto")` and
     `node.refresh(engine=..., route="auto")` choose how it reaches the
     engine, and refuse the plan with the reason where nothing does
-    ([how a route is chosen](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/docs/verifying.md)).
+    ([how a route is chosen](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/docs/verifying.md)).
     The route names the plan's class on the engine: `exact` (every result
     the engine gives, the reference allows), `observed` (equal under
     lenses the postcondition states, a float tolerance included),
@@ -1340,7 +1340,7 @@ def _(RouteError, lake, mo, pa, sv):
 def _(mo):
     mo.md(r"""
     The refusal names the tolerance that would do. The
-    [examples](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/docs/examples.md) show both, step by step.
+    [examples](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/docs/examples.md) show both, step by step.
     """)
     return
 
@@ -1430,7 +1430,7 @@ def _(mo):
     on Polars and DuckDB with random tables, and compares them
     with each other and with `Rel.eval`, row for row in Lean's order where
     order matters. The Snowflake SQL is parsed and run on fakesnow. The
-    [engine profiles](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/docs/engine-profiles.md)
+    [engine profiles](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/docs/engine-profiles.md)
     list where each engine departs from the reference.
 
     ## Doubles, time and text
@@ -1452,9 +1452,9 @@ def _(mo):
     zero: −0.0 equals 0.0, so `-0.0 >= 0` holds, and a result may show
     either. Lean's core keeps both zeros and signed NaNs, and the reference
     profile reads them this way
-    ([core, profiles and engines](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/docs/core-semantics.md#core-profiles-and-engines)).
+    ([core, profiles and engines](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/docs/core-semantics.md#core-profiles-and-engines)).
     An order like Rust's `f64::total_cmp` splits both
-    ([`docs/how-it-works.md`](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/docs/how-it-works.md#doubles-under-the-reference-profile)).
+    ([`docs/how-it-works.md`](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/docs/how-it-works.md#doubles-under-the-reference-profile)).
     Here is a table with both zeros and NaN:
     """)
     return
@@ -1538,7 +1538,7 @@ def _(mo):
     boundary between `v > 0.5` and `v >= 0.5` included. Arithmetic on
     doubles (`v * 2.5`) rounds, and the checker bounds `+`, `-`, `*` and `/`
     from their inputs' bounds with a proved rounding error
-    ([float bounds](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/docs/float-bounds.md#one-operations-bounds-and-overflow)).
+    ([float bounds](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/docs/float-bounds.md#one-operations-bounds-and-overflow)).
     The reference raises where an operation on finite doubles overflows to
     ±∞, so where no bound keeps `v * 2.5` finite, the report assumes it
     stays finite and the run checks it on the data first: a ±∞ in a result came from the
@@ -1666,7 +1666,7 @@ def _(mo):
     intervals are durations. Comparisons with literals, `ts + interval`,
     `ts1 - ts0` and joins on time are tracked like integers. The calendar
     functions are computed exactly on the Gregorian calendar
-    ([`Time.lean`](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/core/Sverify/Core/Time.lean)),
+    ([`Time.lean`](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/core/Sverify/Core/Time.lean)),
     and Lean proves they grow with the timestamp, so a range of timestamps
     gives a range of years and of truncated months. Pick a time window and
     see what Lean derives:

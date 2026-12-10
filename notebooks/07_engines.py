@@ -4,7 +4,7 @@
 #     "ibis-framework==12.0.0",
 #     "marimo",
 #     "sqlglot==30.17.0",
-#     "sverify[duckdb,polars,spark]==0.10.0",
+#     "sverify[duckdb,polars,spark]==0.10.1",
 # ]
 # ///
 
@@ -269,7 +269,7 @@ def _(mo):
     mo.md(r"""
     A refusal of an engine or a writer names its exit: run the plan on
     DuckDB, or rewrite the step. The
-    [engines page](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/docs/stability.md#engines)
+    [engines page](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/docs/stability.md#engines)
     says which engine runs what, and why.
 
     You can now prove a query once and run it on DuckDB, Polars or Spark,
@@ -277,7 +277,7 @@ def _(mo):
     directions. The last chapter,
     [Your dbt project](?file=08_dbt.py), proves the tests of a dbt project
     before its models run. The
-    [guide](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/docs/tasks.md)
+    [guide](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/docs/tasks.md)
     covers every feature in more detail.
     """)
     return

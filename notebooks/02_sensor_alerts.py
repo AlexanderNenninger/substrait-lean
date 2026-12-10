@@ -6,7 +6,7 @@
 #     "marimo",
 #     "pyarrow==26.0.1",
 #     "pyiceberg[sql-sqlite]",
-#     "sverify[duckdb,polars,iceberg]==0.10.0",
+#     "sverify[duckdb,polars,iceberg]==0.10.1",
 # ]
 # ///
 
@@ -45,7 +45,7 @@ def _(mo):
 
     The sensors write a reading per device per minute to an Iceberg table,
     and the rule is `iot-consecutive-threshold` in the
-    [query catalogue](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/catalogue/INDEX.md) (Azure Stream Analytics'
+    [query catalogue](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/catalogue/INDEX.md) (Azure Stream Analytics'
     `MATCH_RECOGNIZE` example). In SQL that is two `LAG`s over a window.
     Window queries are where engines disagree, and we'll run into three
     causes:
@@ -213,7 +213,7 @@ def _(mo):
     two readings with the same `ts`, which one is "previous" depends on how
     the engine breaks the tie, and a rerun may page you twice. The catalogue
     found this in 44 of its 139 queries (dedup, top-N, `LAG` over equal
-    timestamps; see its [findings](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/catalogue/FINDINGS.md)), and it is the
+    timestamps; see its [findings](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/catalogue/FINDINGS.md)), and it is the
     most common way for engines to disagree.
 
     The fix is to state what the source promises: at most one reading per
@@ -347,7 +347,7 @@ def _(mo):
 
     The alerts may run on a laptop today and in a warehouse tomorrow.
     DuckDB and Polars run the checked plan with the same rows, whichever
-    `engine=` the node is refreshed with ([the engines](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/docs/stability.md#engines)). Snowflake
+    `engine=` the node is refreshed with ([the engines](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/docs/stability.md#engines)). Snowflake
     and Spark tables have no row order, so the SQL sverify writes for them
     leaves ties in a window open, as the reference does. The report's
     `deterministic` says whether a rerun can return other rows, and it is
@@ -381,7 +381,7 @@ def _(mo):
 
     Windows that share one `PARTITION BY` recompute only the partitions a
     batch touches, for inputs without ties on the partition and sort columns
-    ([the guide](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.0/docs/how-to-nodes.md#nodes-composing-storing-refreshing)). The
+    ([the guide](https://github.com/AlexanderNenninger/substrait-lean/blob/v0.10.1/docs/how-to-nodes.md#nodes-composing-storing-refreshing)). The
     node's status says how it is refreshed, and its change flows to the
     sink and to nodes downstream:
     """)
