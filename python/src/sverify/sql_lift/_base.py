@@ -3472,10 +3472,12 @@ def _check_using(tree: Any, schemas: Mapping[str, Any]) -> None:
             for k in keys:
                 held = [t for n, t in left if n.lower() == k.lower()]
                 if len(held) > 1:
+                    shown = _shown(j.this)
+                    join = f"NATURAL JOIN {shown}" if natural else f"JOIN {shown} USING ({k})"
                     raise SqlUnsupported(
-                        f"JOIN {_shown(j.this)} USING ({k}): {k} is a column of both "
+                        f"{join}: {k} is a column of both "
                         f"{' and '.join(held)} before this join, so it is ambiguous",
-                        hint=f"join with ON and name the table: ON {held[0]}.{k} = "
+                        hint=f"write the join with ON and name the table: ON {held[0]}.{k} = "
                         f"{j.this.alias_or_name}.{k}",
                         construct="JOIN USING",
                         sql=_shown(j),

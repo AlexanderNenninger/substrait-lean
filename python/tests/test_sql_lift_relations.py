@@ -689,7 +689,7 @@ def test_a_using_key_held_twice_is_refused_as_duckdb_refuses_it(query, key):
 
     with pytest.raises(duckdb.BinderException, match=f'Ambiguous reference to column name "{key}"'):
         _keys_duckdb().execute(query)
-    with pytest.raises(Refused, match=rf"USING \({key}\): {key} is a column of both"):
+    with pytest.raises(Refused, match=f"{key} is a column of both"):
         lift(query, _KEYS)
 
 
