@@ -1291,34 +1291,58 @@
   },
   "job-1a": {
     "duckdb": {
-      "error": "TypeError: sverify.sql: name names the chained node of a step, sql(query, name=...), which takes no tables",
-      "stage": "lift"
+      "route": {
+        "class": "exact",
+        "evidence": null,
+        "outcome": "native"
+      },
+      "verdict": "proved"
     },
     "portable": {
-      "error": "TypeError: sverify.sql: name names the chained node of a step, sql(query, name=...), which takes no tables",
-      "stage": "lift"
+      "route": {
+        "class": "exact",
+        "evidence": "tested",
+        "outcome": "translated"
+      },
+      "verdict": "proved"
     },
     "sql": "ibis"
   },
   "job-2a": {
     "duckdb": {
-      "error": "TypeError: sverify.sql: name names the chained node of a step, sql(query, name=...), which takes no tables",
-      "stage": "lift"
+      "route": {
+        "class": "exact",
+        "evidence": null,
+        "outcome": "native"
+      },
+      "verdict": "proved"
     },
     "portable": {
-      "error": "TypeError: sverify.sql: name names the chained node of a step, sql(query, name=...), which takes no tables",
-      "stage": "lift"
+      "route": {
+        "class": "exact",
+        "evidence": "tested",
+        "outcome": "translated"
+      },
+      "verdict": "proved"
     },
     "sql": "ibis"
   },
   "job-6a": {
     "duckdb": {
-      "error": "TypeError: sverify.sql: name names the chained node of a step, sql(query, name=...), which takes no tables",
-      "stage": "lift"
+      "route": {
+        "class": "exact",
+        "evidence": null,
+        "outcome": "native"
+      },
+      "verdict": "proved"
     },
     "portable": {
-      "error": "TypeError: sverify.sql: name names the chained node of a step, sql(query, name=...), which takes no tables",
-      "stage": "lift"
+      "route": {
+        "class": "exact",
+        "evidence": "tested",
+        "outcome": "translated"
+      },
+      "verdict": "proved"
     },
     "sql": "ibis"
   },
