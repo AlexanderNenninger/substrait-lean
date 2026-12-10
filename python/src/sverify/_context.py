@@ -57,9 +57,11 @@ def of_ibis(expr: ir.Table, semantics: str) -> tuple[ir.Table, ibis.Schema | Non
         return expr, None
     schema = ibis.schema({"now": ops.TimestampNow().dtype, "today": ops.DateNow().dtype})
     ctx = ibis.table(schema, name=CONTEXT)
+    # `max` of the column, an aggregate without groups, which the checker
+    # knows has one row, as the SQL lift reads it (`sql_lift._base._from_context`).
     mapping = {
-        ops.TimestampNow(): ctx.select("now").as_scalar().op(),
-        ops.DateNow(): ctx.select("today").as_scalar().op(),
+        ops.TimestampNow(): ctx.aggregate(now=ctx.now.max()).now.as_scalar().op(),
+        ops.DateNow(): ctx.aggregate(today=ctx.today.max()).today.as_scalar().op(),
     }
     return expr.op().replace(mapping).to_expr(), schema
 
@@ -83,7 +85,7 @@ def refuse_named(tables: Mapping[str, Any] | None, *conditions: Any) -> None:
     if tables is not None and CONTEXT in tables:
         raise ValueError(
             f"tables: {CONTEXT} is the name of the context, the input sverify supplies for "
-            "CURRENT_TIMESTAMP and CURRENT_DATE; rename the input"
+            "CURRENT_TIMESTAMP and CURRENT_DATE; give the input another name"
         )
     for c in _flat(conditions):
         table = getattr(c, "table", None)  # a `references`' target, else no string

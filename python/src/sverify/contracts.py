@@ -109,7 +109,6 @@ from sverify.conditions import (
     label,
     q,
     resolve,
-    unique,
 )
 from sverify.conditions import Approx as _Approx
 from sverify.conditions import ArrivesWithin as _ArrivesWithin
@@ -822,7 +821,7 @@ def verify(
     _distinct(by_input, ensures)
     if context is not None:
         tables = {**(tables or {}), _context.CONTEXT: context}
-        by_input = {**by_input, _context.CONTEXT: [unique()]}
+        by_input = {**by_input, _context.CONTEXT: [_unique()]}
     report = infer_bounds(
         transform,
         requires=by_input,

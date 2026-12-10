@@ -668,7 +668,7 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
         raise SqlUnsupported(
             f"{CONTEXT} is the name of the input sverify supplies for CURRENT_TIMESTAMP "
             "and CURRENT_DATE",
-            hint="rename the table",
+            hint="give the table another name",
             construct="TABLE",
             sql=CONTEXT,
         )

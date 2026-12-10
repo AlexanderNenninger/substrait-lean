@@ -257,5 +257,5 @@ def test_sql_under_another_engines_semantics_is_refused_first(semantics: str) ->
 
 def test_a_table_named_like_the_context_is_refused() -> None:
     schemas = {"sverify_context": ibis.schema({"now": "timestamp"})}
-    with pytest.raises(Unsupported, match="rename the table|name of the input"):
+    with pytest.raises(Unsupported, match="give the table another name|name of the input"):
         lift_duckdb("select now from sverify_context", schemas)
