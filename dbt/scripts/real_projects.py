@@ -357,6 +357,9 @@ def _columns_read(manifest: dict[str, Any]) -> dict[str, set[str]]:
                 alias = {t.alias_or_name.lower(): passes.get(t.name.lower()) for t in tables}
                 only = [u for u in alias.values() if u]
                 for c in select.find_all(sqlglot.exp.Column):
+                    if isinstance(c.this, sqlglot.exp.Star):
+                        # `t.*` reads every column, and names none (#3181).
+                        continue
                     uid = (
                         alias.get(c.table.lower())
                         if c.table
