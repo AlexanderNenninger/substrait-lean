@@ -647,6 +647,68 @@ def test_a_refusal_after_planning_is_isolated_to_its_test() -> None:
     assert out == "report" and bad.status == "not_checked" and good.status == "pending"
 
 
+def test_a_quoted_column_is_read_unquoted(make_project) -> None:
+    """dbt names a `quote: true` column `"org_cd"` in its tests; sverify-dbt
+    reads it as DuckDB does, and the source's tests prove the model's (#3159,
+    the shape of cagov's department_of_finance sources)."""
+    root = make_project(
+        {
+            "models/_sources.yml": """\
+            version: 2
+            sources:
+              - name: dof
+                schema: main
+                tables:
+                  - name: budgets
+                    columns:
+                      - name: org_cd
+                        data_type: varchar
+                        quote: true
+                        data_tests: [not_null, unique]
+            """,
+            "models/stg_budgets.sql": "select org_cd from {{ source('dof', 'budgets') }}\n",
+            "models/_models.yml": """\
+            version: 2
+            models:
+              - name: stg_budgets
+                columns:
+                  - name: org_cd
+                    quote: true
+                    data_tests: [not_null, unique]
+            """,
+        }
+    )
+    res = sverify_dbt.check(root, counterexamples=0)
+    assert statuses(res["stg_budgets"]) == {
+        "not_null(org_cd)": "proved",
+        "unique(org_cd)": "proved",
+    }
+
+
+def test_an_input_condition_sverify_rejects_is_left_out() -> None:
+    """A condition `verify` rejects as written (a ValueError, such as a
+    column it does not know) leaves out that input test only; the model is
+    still checked (#3159)."""
+    from sverify_dbt.check import _Checker
+    from sverify_dbt.result import ModelResult, TestResult
+
+    good = TestResult(test=None, name=None, label="good", kind="test")
+    res = ModelResult(name="m", unique_id="model.p.m", path=None, ref="m")
+
+    def go(req: dict, ens: list) -> str:
+        if "bad" in req.get("t", []):
+            raise ValueError("unique() names unknown columns: ['\"x\"']")
+        return "report"
+
+    requires = {"t": ["bad", "ok"]}
+    out = _Checker._isolate(go, res, requires, [(good, ["fine"])], ValueError("first"))
+    assert out == "report" and requires == {"t": ["ok"]}
+    assert good.status == "pending"
+    assert res.not_assumed == [
+        "t: bad: sverify cannot read it (unique() names unknown columns: ['\"x\"'])"
+    ]
+
+
 def test_a_manifest_of_another_schema_version_warns(tmp_path: Path) -> None:
     """sverify-dbt reads manifest v12; an older one reads, with a warning (#891, 1.8)."""
     import json
