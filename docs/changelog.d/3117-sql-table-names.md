@@ -1,6 +1,7 @@
-### Pass input tables to a SQL model by name
+### `sv.sql` takes its input tables as a mapping (breaking: `sv.sql(query, orders=orders)` is `sv.sql(query, tables={"orders": orders})`)
 
-`sv.sql(query, tables={"name": people})` reads the SQL table `name` from
-`people`. Move inputs previously passed as keywords into the `tables` mapping.
-This also allows tables named `dialect`, `semantics` and `tables`
+A SQL model's inputs are now one mapping, as `sv.verify` takes them, so a table
+can be named `name`, `dialect`, `semantics` or `tables`. The keyword spelling
+is removed with no alias and raises `TypeError`; a step inside `pipe`
+is unchanged
 ([#3117](https://github.com/AlexanderNenninger/substrait-lean/issues/3117)).

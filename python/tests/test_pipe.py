@@ -243,7 +243,7 @@ def test_sql_with_tables_is_still_an_ibis_table():
     expr = sv.sql("SELECT id FROM orders", tables={"orders": con.table("orders")})
     assert not isinstance(expr, sv.Node)
     with pytest.raises(TypeError, match="name names the chained node"):
-        sv.sql("SELECT id FROM orders", name="orders", tables={"orders": con.table("orders")})
+        sv.sql("SELECT id FROM orders", name="orders", tables={"orders": con.table("orders")})  # type: ignore[call-overload]
 
 
 @pytest.mark.parametrize("table_name", ["name", "dialect", "semantics", "tables"])
@@ -253,3 +253,11 @@ def test_sql_table_names_do_not_collide_with_options(table_name):
     source = ibis.table({"id": "int64"}, name=table_name)
     expr = sv.sql(f'SELECT id FROM "{table_name}"', tables={table_name: source})
     assert expr.schema() == source.schema()
+
+
+def test_sql_takes_no_table_keywords():
+    """0.10's keyword spelling is removed with no alias (#3117)."""
+    import ibis
+
+    with pytest.raises(TypeError, match="unexpected keyword argument 'orders'"):
+        sv.sql("SELECT id FROM orders", orders=ibis.table({"id": "int64"}, name="orders"))  # type: ignore[call-overload]
