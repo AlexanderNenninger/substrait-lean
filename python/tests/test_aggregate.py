@@ -1035,10 +1035,7 @@ def test_quantile_cont_between_infinities_raises():
 
 def test_quantiles_lie_between_the_smallest_and_largest_value():
     """The median and quantiles lie in [MIN, MAX] of their column, and
-    `arg_min`'s result is one of the column's values. The proof covers the
-    orders of the rows, not every value between two neighbours a run may
-    interpolate, so the verdict is unproved until the theorem over those
-    values lands (ruling 377, #3099)."""
+    `arg_min`'s result is one of the column's values."""
     expr = Q.group_by("k").aggregate(
         m=Q.i.median(), q=Q.x.quantile(0.9), d=Q.i.quantile(0.3), mo=Q.i.mode(), a=Q.i.argmin(Q.x)
     )
@@ -1054,8 +1051,7 @@ def test_quantiles_lie_between_the_smallest_and_largest_value():
             _.a.isnull() | ((_.a >= 0) & (_.a <= 10)),
         ],
     )
-    assert report.verdict == sv.Verdict.UNPROVED, report.details()
-    assert {c.reason for c in report.ensures} == {"open_measure"}
+    assert report.verdict == sv.Verdict.PROVED, report.details()
 
 
 def test_arg_min_is_determined_by_a_key_and_mode_by_its_value():
@@ -1385,8 +1381,7 @@ def test_quantile_of_a_decimal_cast_to_float64_verifies_and_runs():
         requires={"t": [_.d >= 0, _.d <= 10]},
         ensures=[_.q.isnull() | ((_.q >= 0.0) & (_.q <= 10.0))],
     )
-    # Proved on the orders of the rows; a run's interpolation is open (#3099).
-    assert [c.reason for c in report.ensures] == ["open_measure"], report.details()
+    assert report.verdict == sv.Verdict.PROVED, report.details()
     con = connect()
     con.create(
         "t", DEC.schema(), [(1, Decimal("1.25")), (1, Decimal("2.50")), (1, Decimal("4.75"))]
