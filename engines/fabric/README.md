@@ -7,6 +7,17 @@ the T-SQL lift translates each construct into the core's operations at the
 reference's options, with a fact behind it, or refuses it. The Warehouse adds
 no core option and has no profile yet.
 
+- [`src/sverify_fabric/`](src/sverify_fabric/): the package `sverify-fabric`,
+  which adds the `fabric` plugin and its `tsql` dialect to `sverify.sql`. The
+  first slice reads `SELECT`, `WHERE`, integer `+`, `-`, `*` and `%`, `AND`,
+  `OR`, `NOT`, `IS NULL`, integer comparisons, and string `=` and `<>` through
+  `rtrim` (F370 K1). It refuses every other construct, `/` among them while
+  `fabric-int-divide` is open, and names #3016. A plan read from
+  T-SQL is verified under the reference; `semantics="fabric"` is refused, since
+  the Warehouse has no profile (F370 C4).
+- [`tests/`](tests/): one query per construct with the rows the reference's
+  evaluation of the lifted plan gives,
+  the refusals, and the census's example items as golden tests.
 - [`facts/`](facts/): what the Warehouse does, as engine facts
   ([`fact.schema.json`](../fact.schema.json)). They cite Microsoft's
   documentation. A fact a run on Fabric has confirmed adds a `probe` entry

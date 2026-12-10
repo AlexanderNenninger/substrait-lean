@@ -3,7 +3,7 @@
 # `uv sync` here makes one .venv and keeps one uv.lock for all of them
 # (docs/development.md).
 [tool.uv.workspace]
-members = ["python", "engines/duckdb", "engines/polars", "engines/spark", "dbt"]
+members = ["python", "engines/duckdb", "engines/polars", "engines/spark", "engines/fabric", "dbt"]
 
 # The packages of this checkout, for every member. sverify's build hook runs
 # `lake build`; `SVERIFY_PREBUILT_CHECKER` links a built checker instead.
@@ -12,6 +12,7 @@ sverify = { workspace = true }
 sverify-duckdb = { workspace = true }
 sverify-polars = { workspace = true }
 sverify-spark = { workspace = true }
+sverify-fabric = { workspace = true }
 
 # The tasks: `poe` lists them, `poe <task>` runs one, from anywhere in the
 # repository. They run in .venv and never through `uv run`: after a pyproject
@@ -27,7 +28,7 @@ executor = { type = "virtualenv", location = ".venv" }
 NOTEBOOKS = "docs/notebooks"
 CATALOGUE_NOTEBOOK = "catalogue/backend_semantics.py"
 # What lint and fmt check, relative to python/, where ruff runs.
-LINT_PATHS = ". ../${NOTEBOOKS} ../engines/polars ../engines/spark ../engines/duckdb ../dbt"
+LINT_PATHS = ". ../${NOTEBOOKS} ../engines/polars ../engines/spark ../engines/duckdb ../engines/fabric ../dbt"
 
 [tool.poe.groups.setup]
 heading = "Setup and everything"
@@ -121,6 +122,7 @@ sequence = [
     { cmd = "pyrefly check --python-interpreter-path ${POE_ROOT}/.venv/bin/python", cwd = "engines/polars" },
     { cmd = "pyrefly check --python-interpreter-path ${POE_ROOT}/.venv/bin/python", cwd = "engines/spark" },
     { cmd = "pyrefly check --python-interpreter-path ${POE_ROOT}/.venv/bin/python", cwd = "engines/duckdb" },
+    { cmd = "pyrefly check --python-interpreter-path ${POE_ROOT}/.venv/bin/python", cwd = "engines/fabric" },
 ]
 default_item_type = "cmd"
 
