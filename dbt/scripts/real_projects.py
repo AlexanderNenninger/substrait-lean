@@ -368,16 +368,25 @@ def _columns_read(manifest: dict[str, Any]) -> dict[str, set[str]]:
     return out
 
 
-def synthesize(project: Path, dialect: str | None, rows: int = 20) -> dict[str, Any]:
+def synthesize(
+    project: Path, dialect: str | None, rows: int = 20, made: dict[str, int] | None = None
+) -> dict[str, Any]:
     """Small tables for the project's sources: the columns its source
     definitions declare and those its models read, typed by declaration or
     by name. Each source's database is a DuckDB file of its own, attached in
     the profile; a source dbt-duckdb reads from files (`external_location`)
-    gets a file where none matches."""
+    gets a file where none matches.
+
+    `made` maps the sources this run already gave a table to its column
+    count: such a table is made again when the models now read more of its
+    columns (a model that looks its source up at compile time reads none
+    before the table exists, #3192). The others are left as they are."""
+    made = {} if made is None else made
     manifest = json.loads((project / "target" / "manifest.json").read_text(encoding="utf-8"))
     read = _columns_read(manifest)
     tables = 0
     columns = 0
+    widened = 0
     failed: list[str] = []
     for uid, s in manifest["sources"].items():
         # One column per name, whatever its case.
@@ -394,10 +403,12 @@ def synthesize(project: Path, dialect: str | None, rows: int = 20) -> dict[str, 
             f"SELECT {', '.join(_value(t) for t in types.values())}"
             f" FROM range(1, {rows + 1}) AS r(i)"
         )
+        if uid in made and len(types) <= made[uid]:
+            continue
         location = (s.get("meta") or {}).get("external_location")
         if location:
             path = project / location.format(identifier=s["identifier"], name=s["name"])
-            if list(path.parent.glob(path.name)):
+            if uid not in made and list(path.parent.glob(path.name)):
                 continue
             target, con = path.with_name(path.name.replace("*", "synthetic")), duckdb.connect()
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -414,13 +425,13 @@ def synthesize(project: Path, dialect: str | None, rows: int = 20) -> dict[str, 
                 " WHERE lower(table_schema) = lower(?) AND lower(table_name) = lower(?)",
                 [schema, s["identifier"]],
             ).fetchone()
-            if have and have[0]:
+            if have and have[0] and uid not in made:
                 con.close()
                 continue
             table = f'"{schema}"."{s["identifier"]}"'
             make = [
                 f'CREATE SCHEMA IF NOT EXISTS "{schema}"',
-                f"CREATE TABLE {table} ({defs})",
+                f"CREATE OR REPLACE TABLE {table} ({defs})",
                 f"INSERT INTO {table} {rows_sql}",
             ]
         try:
@@ -431,9 +442,16 @@ def synthesize(project: Path, dialect: str | None, rows: int = 20) -> dict[str, 
             continue
         finally:
             con.close()
-        tables += 1
-        columns += len(types)
-    return {"tables": tables, "columns": columns, "rows_each": rows, "failed": failed}
+        if uid in made:
+            widened += 1
+        else:
+            tables += 1
+        columns += len(types) - made.get(uid, 0)
+        made[uid] = len(types)
+    out: dict[str, Any] = {"tables": tables, "columns": columns, "rows_each": rows}
+    if widened:
+        out["widened"] = widened
+    return {**out, "failed": failed}
 
 
 def tpch(project: Path, database: str = "snowflake_sample_data", schema: str = "tpch_sf1") -> None:
@@ -594,7 +612,14 @@ def build(
         # leaves out get synthetic tables.
         _step("dbt compile, synthetic sources", started)
         _dbt(project, "compile", *vars_, quiet=True)
-        record["synthetic"] = synthesize(project, p.dialect)
+        made: dict[str, int] = {}
+        record["synthetic"] = synthesize(project, p.dialect, made=made)
+        # Compiled again over the new tables, a model that looked its source
+        # up and found none reads its columns now.
+        _dbt(project, "compile", *vars_, quiet=True)
+        again = synthesize(project, p.dialect, made=made)
+        record["synthetic"]["widened"] = again.get("widened", 0)
+        record["synthetic"]["failed"] += again["failed"]
     exclude: list[str] = []
     if p.data == "seeds":
         # A source has no DAG edge to the seed that fills it, so `dbt build`
