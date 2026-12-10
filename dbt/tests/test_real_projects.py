@@ -4,8 +4,8 @@ defines (#177)."""
 from __future__ import annotations
 
 import ast
-import json
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
