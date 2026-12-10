@@ -875,3 +875,30 @@ def test_an_avg_range_is_checked_by_dbt(shop: Path, tmp_path: Path) -> None:
     assert statuses(res["means"]) == {"dbt_utils.accepted_range(a)": "not_proved"}
     assert res["means"].tests[0].reason == "profile_open"
     assert res.skippable == []
+
+
+def test_a_model_that_reads_its_input_three_times_costs_nothing_per_level(make_project) -> None:
+    """DuckDB inlines a view into every query that reads it, so models that read a
+    model several times, 12 levels deep, bind to 3**12 scans if the scratch database
+    holds them as views (#3169: tuva's chunks went past 10 GB). It holds empty tables."""
+    files = {
+        "models/_sources.yml": SOURCES,
+        "models/m0.sql": "select kind from {{ source('raw', 'payments') }}\n",
+    }
+    for k in range(1, 13):
+        ref = "{{ ref('m" + str(k - 1) + "') }}"
+        files[f"models/m{k}.sql"] = " union all ".join([f"select kind from {ref}"] * 3) + "\n"
+    root = make_project(files)
+    from sverify_dbt.check import _Checker
+    from sverify_dbt.manifest import load
+
+    checker = _Checker(load(root, "target"), 0)
+    checker.run(None)
+    kinds = {
+        k
+        for (k,) in checker.con.execute(
+            "select table_type from information_schema.tables"
+        ).fetchall()
+    }
+    assert kinds == {"BASE TABLE"}
+    assert checker.results["model.tiny.m12"].refused is None

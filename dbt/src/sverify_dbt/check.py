@@ -141,9 +141,15 @@ class _Checker:
         return list(out.values())
 
     def _ensure_relation(self, r: Relation) -> str | None:
-        """Make `r` a table (sources, seeds) or view (models) of the scratch
-        DuckDB database, with the project's column types; None when done,
-        else why it cannot be."""
+        """Make `r` an empty table of the scratch DuckDB database, with the
+        project's column types (a model's, those DuckDB gave its SQL); None
+        when done, else why it cannot be.
+
+        A model is a table and no view: DuckDB inlines a view into every
+        query that reads it, so a project whose models read a model twice
+        grows the bound plan exponentially with its depth (tuva's 150-model
+        chunks went past 10 GB, #3169). Only the columns are read, never
+        the rows, so a table of the same types serves."""
         if r.unique_id in self.created:
             return self.created[r.unique_id]
         why: str | None = None
@@ -153,10 +159,7 @@ class _Checker:
             if res is None or res.sql is None:
                 why = f"{r.ref} could not be read" + (f" ({res.refused})" if res else "")
             else:
-                try:
-                    self.con.execute(f"CREATE VIEW {_q(name)} AS {res.sql}")
-                except duckdb.Error as e:
-                    why = f"DuckDB cannot plan {r.ref}: {_first_line(e)}"
+                why = self._create_table(name, res.duckdb_types, f"DuckDB cannot plan {r.ref}")
         else:
             types = r.declared_types()
             if types is None and r.external:
@@ -168,11 +171,9 @@ class _Checker:
                     "that target/catalog.json has the types of the loaded table"
                 )
             else:
-                cols = ", ".join(f"{_q(c)} {t}" for c, t in types.items())
-                try:
-                    self.con.execute(f"CREATE TABLE {_q(name)} ({cols})")
-                except duckdb.Error as e:
-                    why = f"DuckDB does not know the column types of {r.ref}: {_first_line(e)}"
+                why = self._create_table(
+                    name, types, f"DuckDB does not know the column types of {r.ref}"
+                )
         self.created[r.unique_id] = why
         return why
 
@@ -202,6 +203,14 @@ class _Checker:
             con.close()
         self.file_typed.add(r.unique_id)
         return {row[0]: row[1] for row in rows}, None
+
+    def _create_table(self, name: str, types: dict[str, str], failure: str) -> str | None:
+        cols = ", ".join(f"{_q(c)} {t}" for c, t in types.items())
+        try:
+            self.con.execute(f"CREATE TABLE {_q(name)} ({cols})")
+        except duckdb.Error as e:
+            return f"{failure}: {_first_line(e)}"
+        return None
 
     def _not_null(self, r: Relation) -> set[str]:
         """The columns of `r` its tests or contract keep from being NULL."""
@@ -796,8 +805,9 @@ _WHY = {
     "may_be_null": "sverify cannot rule out a row that fails it, from the tests upstream",
     "not_proved_kind": "sverify checks this kind of condition on data only",
     "profile_open": (
-        "it holds in sverify's portable semantics, and DuckDB may compute other values "
-        "here (its own profile leaves an option open, such as the order of a sum of doubles)"
+        "it holds in sverify's portable semantics, and DuckDB sets an option the model "
+        "reads differently, which the proof does not cover yet, or may compute other "
+        "values there"
     ),
 }
 
@@ -806,6 +816,9 @@ def _why(c: Any) -> str:
     """Why a condition is not proved, in a dbt user's terms
     (`Postcondition.reason`; its `why` speaks of `sv.unique` and
     `requires`)."""
+    if c.reason == "profile_open" and getattr(c, "_profile_why", None):
+        # Names the options, pinned or open (#3175).
+        return c._profile_why
     return _WHY.get(c.reason, f"sverify only knows it is {c.value}")
 
 

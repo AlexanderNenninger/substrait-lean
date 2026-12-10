@@ -831,3 +831,17 @@ def open_measures(plan: Mapping[str, Any] | None, boxes: Iterable[str] = ()) -> 
         for n, box in _opened(plan, boxes)
     ]
     return "; ".join(clauses) or "an aggregate's result is open, and the proof covers one value"
+
+
+def profile_options(engine: str, opened: Sequence[str], pinned: Sequence[str]) -> str:
+    """Why a condition the portable semantics proves is not proved under
+    `engine`'s own profile (`Postcondition.why` for `profile_open`), from the
+    options the plan reads with no basis: those `engine` pins to a value other
+    than the reference's, which the proof does not cover yet, and those it
+    leaves open (#3175)."""
+    parts = []
+    if pinned:
+        parts.append(f"sets {', '.join(pinned)} differently, which the proof does not cover yet")
+    if opened or not pinned:
+        parts.append(f"may compute other values at {', '.join(opened) or 'an option'}")
+    return f"it holds in sverify's portable semantics, and {engine} " + ", and ".join(parts)

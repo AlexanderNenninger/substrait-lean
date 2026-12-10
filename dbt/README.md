@@ -62,9 +62,9 @@ stg_orders (models/staging/stg_orders.sql)
 
 customer_revenue_by_category (models/marts/customer_revenue_by_category.sql)
   not proved (dbt build still runs them):
-    dbt_utils.accepted_range(books): it holds in sverify's portable semantics, and DuckDB may compute other values here (its own profile leaves an option open, such as the order of a sum of doubles)
+    dbt_utils.accepted_range(books): it holds in sverify's portable semantics, and DuckDB sets nan_creation, float_overflow differently, which the proof does not cover yet, and may compute other values at sum_order
   contract: columns and types match
-    primary_key(customer_id): not proved, it holds in sverify's portable semantics, and DuckDB may compute other values here (its own profile leaves an option open, such as the order of a sum of doubles)
+    primary_key(customer_id): not proved, it holds in sverify's portable semantics, and DuckDB sets nan_creation, float_overflow differently, which the proof does not cover yet, and may compute other values at sum_order
   note: rows may tie in an ORDER BY of a window or ordered aggregate, so DuckDB picks the order: a test that depends on it is not proved
 
 orders_with_city (models/marts/orders_with_city.sql)

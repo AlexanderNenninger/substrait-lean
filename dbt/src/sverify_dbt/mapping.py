@@ -153,7 +153,24 @@ def test_conditions(
         not_null: The columns known not NULL, for `unique` in `requires`.
         siblings: The other tests that hold on the relation, for
             `mutually_exclusive_ranges` in `requires`.
+
+    A test written in a way sverify rejects (a `field` that is no column
+    name, say) has no condition and says why: one test never stops the run
+    (#3181).
     """
+    try:
+        return _test_conditions(test, side, table_of, not_null, siblings)
+    except (ValueError, TypeError) as e:
+        return Mapped([], f"sverify cannot read it: {e}; dbt still runs it")
+
+
+def _test_conditions(
+    test: Test,
+    side: str,
+    table_of: Callable[[str], str | None],
+    not_null: set[str],
+    siblings: Sequence[Test],
+) -> Mapped:
     k, kw, col = test.kind, test.kwargs, test.column
     if k is None:
         return Mapped([], "a singular test: sverify-dbt reads generic tests only")
@@ -326,6 +343,8 @@ def _references(test: Test, col: str, side: str, table_of: Callable[[str], str |
     field = test.kwargs.get("field")
     if target is None or not field:
         return Mapped([], "the model does not read the referenced relation", (col,))
+    if not isinstance(field, str):
+        return Mapped([], "its field is not one column name; dbt still runs it", (col,))
     return Mapped([sv.references(col, to=(target, field))], columns=(col,))
 
 
@@ -432,7 +451,9 @@ def constraint_conditions(constraint: dict[str, Any], column: str | None) -> Map
     """A contract's constraint (`not_null`, `unique`, `primary_key`, `check`,
     `foreign_key`) as the conditions it guarantees about the model's rows."""
     kind = constraint.get("type")
-    cols = tuple(constraint.get("columns") or ([column] if column else []))
+    cols = tuple(_as_list(constraint.get("columns")) or ([column] if column else []))
+    if not all(isinstance(c, str) and c for c in cols):
+        return Mapped([], "its columns are not column names; dbt still runs it")
     if kind == "not_null" and cols:
         return Mapped([f"{ident(c)} IS NOT NULL" for c in cols], columns=cols)
     if kind == "unique" and cols:
