@@ -345,6 +345,7 @@ def checked_json(c: Postcondition) -> Json:
             "value": c.value,
             "detail": c.detail,
             **({"profile_open": list(c._profile_open)} if c._profile_open else {}),
+            **({"profile_why": c._profile_why} if c._profile_why else {}),
             "checked": c.checked,
             "ignores": list(c.ignores),
             "reads": None if c.reads is None else list(c.reads),
@@ -388,6 +389,7 @@ def checked(d: Mapping[str, Any]) -> Postcondition:
         nullable=None if p.get("nullable") is None else tuple(p["nullable"]),
         detail=p.get("detail"),
         _profile_open=tuple(p.get("profile_open", ())),
+        _profile_why=p.get("profile_why"),
     )
 
 
