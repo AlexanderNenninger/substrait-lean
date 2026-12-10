@@ -959,9 +959,19 @@ def _warehouse_type(t: str, mapper: str) -> Any:
     import ibis.expr.datatypes as dt
 
     try:
-        return getattr(types, mapper).from_string(t)
+        got = getattr(types, mapper).from_string(t)
     except Exception:  # noqa: BLE001 - SQLGlot and Ibis raise several kinds
         return dt.unknown
+    if mapper == "SnowflakeType" and got.is_integer():
+        # Snowflake's integers are all NUMBER(38, 0), and NUMBER(p, 0) holds
+        # p digits; Ibis reads them as int64 or narrower, which is unsound for
+        # a bound (#3165).
+        import sqlglot
+
+        read = sqlglot.exp.DataType.build(t, dialect="snowflake")
+        digits = read.expressions[0].this.this if read.is_type("decimal") else None
+        return dt.Decimal(int(digits) if digits else 38, 0)
+    return got
 
 
 _NESTED = re.compile(r"(array|map|struct)\s*<(.*)>", re.IGNORECASE | re.DOTALL)

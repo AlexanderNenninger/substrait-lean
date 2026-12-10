@@ -797,3 +797,27 @@ def test_a_warehouse_reads_its_own_type_names():
     assert schema("bigquery") == {"i": "int64", "f": "float64"}
     assert schema("postgres://db:5432") == {"i": "int32", "f": "float64"}
     assert schema("s3://lake") == {"i": "int32", "f": "float32"}
+
+
+def test_snowflake_integers_are_38_digit_decimals():
+    """Every Snowflake integer type is NUMBER(38, 0), and NUMBER(p, 0) holds p
+    digits: read as decimals, never as int64, so no bound is proved that a
+    value past int64 breaks (#3165). TIMESTAMP_LTZ keeps its zone."""
+    names = ["NUMBER", "NUMBER(18,0)", "INTEGER", "BIGINT", "NUMBER(10,2)", "TIMESTAMP_LTZ"]
+    fields = [{"name": f"c{i}", "type": t} for i, t in enumerate(names)]
+    event = {
+        "eventType": "COMPLETE",
+        "job": {"namespace": "j", "name": "j"},
+        "outputs": [
+            {"namespace": "snowflake://acct", "name": "t", "facets": {"schema": {"fields": fields}}}
+        ],
+    }
+    up = ol.read([event]).dataset("snowflake://acct", "t")
+    assert [str(v) for v in up.schema.values()] == [
+        "decimal(38, 0)",
+        "decimal(18, 0)",
+        "decimal(38, 0)",
+        "decimal(38, 0)",
+        "decimal(10, 2)",
+        "timestamp('UTC', 9)",
+    ]
