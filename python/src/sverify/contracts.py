@@ -280,7 +280,9 @@ def _own_verdict(out: dict, semantics: str) -> dict:
     postcondition and key as `meaning` gives it, and `"profile"` its label.
     The reference's verdict stays beside it (`meaning`'s `"portable"`), for
     display only. A postcondition proved under the reference and not under
-    the profile names the options left open (`"profile_open"`).
+    the profile names the options it reads with no basis (`"profile_open"`) and
+    says why in words (`"profile_why"`): an option the profile pins to a value
+    other than the reference's, or one it leaves open.
 
     Raises:
         ValueError: The answer has no verdict labelled `semantics`."""
@@ -290,24 +292,31 @@ def _own_verdict(out: dict, semantics: str) -> dict:
             f"the checker in use gives no verdict under {semantics}'s own profile: "
             "set SVERIFY_CHECKER to a checker built with it"
         )
-    opened = list(
-        dict.fromkeys(o["option"] for o in meaning.get("options") or [] if not o.get("basis"))
-    )
+    from sverify import _user_text
+
+    unbased = [o for o in meaning.get("options") or [] if not o.get("basis")]
+    opened = list(dict.fromkeys(o["option"] for o in unbased))
+    # An option the profile pins to one value, unlike the reference's, is not
+    # open: the proof does not cover that value yet (#3175).
+    pinned = {
+        o["option"] for o in unbased if len(o.get(semantics) or ()) == 1 and "open_scope" not in o
+    }
+    lost = {
+        "profile_open": opened or ["an option"],
+        "profile_why": _user_text.profile_options(
+            _engines.title(semantics),
+            [o for o in opened if o not in pinned],
+            [o for o in opened if o in pinned],
+        ),
+    }
     ensures = []
     for ref, own in zip(out["ensures"], meaning["ensures"], strict=True):
         row = {**ref, "proved": bool(own.get("proved"))}
         if ref.get("proved") and not row["proved"]:
-            row["profile_open"] = opened or ["an option"]
+            row.update(lost)
         ensures.append(row)
     keys = [
-        {
-            **own,
-            **(
-                {"profile_open": opened or ["an option"]}
-                if ref.get("proved") and not own.get("proved")
-                else {}
-            ),
-        }
+        {**own, **(lost if ref.get("proved") and not own.get("proved") else {})}
         for ref, own in zip(out["keys"], meaning["keys"], strict=True)
     ]
     portable = all(e.get("proved") for e in [*out["ensures"], *out["keys"]])
@@ -1771,11 +1780,13 @@ def _prove_once(
             return None if found is None else found.value
 
     key_open: list[str] = []
+    key_why: list[str] = []
 
     def next_key() -> tuple[bool, Counterexample | None]:
         row = next(key_results)
         ok = row["proved"]
         key_open[:] = row.get("profile_open") or []
+        key_why[:] = [row["profile_why"]] if row.get("profile_why") else []
         cols = next(key_iter)
         return ok, None if ok or key_open else find(cols)
 
@@ -1787,7 +1798,11 @@ def _prove_once(
         if isinstance(c, TableCondition):
             checked.append(c.ensured(out, next_key))
             if key_open and not checked[-1].proved:
-                checked[-1] = replace(checked[-1], _profile_open=tuple(key_open))
+                checked[-1] = replace(
+                    checked[-1],
+                    _profile_open=tuple(key_open),
+                    _profile_why=key_why[0] if key_why else None,
+                )
         else:
             e = next(rows)
             p = next(ens_iter)
@@ -1822,6 +1837,7 @@ def _prove_once(
                     robust_on=proved_on,
                     _checker_ignores=None if (ig := e.get("ignores")) is None else tuple(ig),
                     _profile_open=tuple(opened or ()),
+                    _profile_why=e.get("profile_why"),
                 )
             )
         checked[-1].condition = c
