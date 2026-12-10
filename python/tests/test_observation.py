@@ -269,6 +269,21 @@ def test_transform_takes_an_observation() -> None:
     assert isinstance(per_key.report.lenses.floats, Within)
 
 
+def test_an_open_quantile_is_proved_on_every_allowed_result() -> None:
+    """`QUANTILE_CONT` may give any double between its neighbours, so its plan
+    is not closed; the analysis bounds every such value, so a postcondition on
+    it holds on every allowed result too (rulings 377, 381, 382)."""
+    expr = T.group_by("k").aggregate(m=T.x.quantile(0.5))
+    report = sv.verify(
+        expr,
+        requires={"t": [_.x.between(0, 100), _.x.notnull()]},
+        ensures=[_.m.isnull() | _.m.between(0, 100)],
+        counterexamples=0,
+    )
+    (m,) = report.ensures
+    assert m.proved and m.allowed
+
+
 def test_two_observations_are_refused() -> None:
     with pytest.raises(ValueError, match="observations"):
         sv.verify(T, ensures=[sv.equivalent(), sv.equivalent(rows="sequence")])

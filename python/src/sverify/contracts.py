@@ -1771,11 +1771,13 @@ def _prove_once(
             return None if found is None else found.value
 
     key_open: list[str] = []
+    key_allowed = [False]
 
     def next_key() -> tuple[bool, Counterexample | None]:
         row = next(key_results)
         ok = row["proved"]
         key_open[:] = row.get("profile_open") or []
+        key_allowed[0] = bool(row.get("allowed"))
         cols = next(key_iter)
         return ok, None if ok or key_open else find(cols)
 
@@ -1785,7 +1787,10 @@ def _prove_once(
     checked = []
     for c in ensures:
         if isinstance(c, TableCondition):
+            key_allowed[0] = False
             checked.append(c.ensured(out, next_key))
+            if key_allowed[0] and checked[-1].proved:
+                checked[-1] = replace(checked[-1], allowed=True)
             if key_open and not checked[-1].proved:
                 checked[-1] = replace(checked[-1], _profile_open=tuple(key_open))
         else:
@@ -1828,13 +1833,14 @@ def _prove_once(
     no_facts = None
     if out.get("closed") is not True:
         # An open measure (`QUANTILE_CONT`), or an answer that does not say
-        # (fails closed): a proof covers the orders of the
-        # rows only, unless the condition is `allowed`; a key never is. The
-        # verdict promises every result the reference allows (ruling 377),
-        # and the column facts come from the same analysis (ruling 383).
+        # (fails closed): a proof covers the orders of the rows only, unless
+        # the condition or key is `allowed`. The verdict promises every result
+        # the reference allows (ruling 377), and so do the column facts, which
+        # the checker computes for it (`facts_allowed`, ruling 383).
         boxes = [b["name"] for b in out.get("black_boxes") or ()]
         opened = _user_text.open_measures(transform_plan, boxes)
-        no_facts = _user_text.no_facts(transform_plan, boxes)
+        if out.get("facts_allowed") is not True:
+            no_facts = _user_text.no_facts(transform_plan, boxes)
         for p in checked:
             if p.proved and not p.allowed:
                 p.proved, p._open_measure = False, opened
