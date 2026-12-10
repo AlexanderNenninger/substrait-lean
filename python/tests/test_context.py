@@ -259,3 +259,29 @@ def test_a_table_named_like_the_context_is_refused() -> None:
     schemas = {"sverify_context": ibis.schema({"now": "timestamp"})}
     with pytest.raises(Unsupported, match="give the table another name|name of the input"):
         lift_duckdb("select now from sverify_context", schemas)
+
+
+def test_a_sql_step_reads_the_context() -> None:
+    """`sverify.sql` as a step: `verify` supplies the context its lift reads,
+    and a run binds it."""
+    t = ibis.table({"id": "int64"}, name="orders")
+    step = sv.sql("select id, now() as at, today() as d from orders", semantics="duckdb", orders=t)
+    report = sv.verify(
+        step, semantics="duckdb", requires=KEYED, ensures=[sv.unique("id")], counterexamples=0
+    )
+    assert report.ensures[0].proved
+    assert report._context is not None
+    con = sv.connect()
+    con.put("orders", pa.table({"id": pa.array([1, 2], pa.int64())}))
+    out = report.run(con)
+    assert len(set(out["at"].to_pylist())) == 1
+    assert report._context_bound["today"] == str(out["d"][0].as_py())
+
+
+def test_two_types_of_the_context_are_refused() -> None:
+    """The context is one input: a SQL step's `now` (DuckDB's, with a zone)
+    beside Ibis's (without) is refused."""
+    t = ibis.table({"id": "int64"}, name="orders")
+    step = sv.sql("select id, now() as at from orders", semantics="duckdb", orders=t)
+    with pytest.raises(Unsupported, match="at two types"):
+        _context.of_ibis(step.mutate(x=ibis.now()), "duckdb")

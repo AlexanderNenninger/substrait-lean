@@ -1238,6 +1238,11 @@ def _nondeterministic(node: sge.Expression) -> str:
 CONTEXT = "sverify_context"
 
 
+#: The words of the functions the context stands for (`context_column`): a
+#: query without them reads no context.
+CONTEXT_WORDS = re.compile(r"\b(now|today|current_timestamp|current_date)\b", re.IGNORECASE)
+
+
 def context_column(node: sge.Expr) -> str | None:
     """The context column `node` reads: `CURRENT_TIMESTAMP` and `now()` read
     `now`, `CURRENT_DATE` and `today()` `today` (ruling 386, K1). A precision
@@ -1274,7 +1279,12 @@ def _as_written(node: sge.Expr) -> sge.Expr:
 
 def _sql(node: sge.Expr) -> str:
     """`node` written in the dialect being read, for a message, with each
-    context read as the function the query wrote."""
+    context read as the function the query wrote: a node inside one, too."""
+    up: sge.Expr | None = node
+    while up is not None:
+        if isinstance(up, sge.Subquery) and CONTEXT in up.meta:
+            return up.meta[CONTEXT].sql(_current().read)
+        up = up.parent
     if any(isinstance(n, sge.Subquery) and CONTEXT in n.meta for n in node.walk()):
         node = node.transform(_as_written)
     return node.sql(_current().read)

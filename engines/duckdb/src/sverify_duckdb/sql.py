@@ -16,7 +16,7 @@ from ibis.backends.sql.datatypes import DuckDBType
 
 from sverify.plan_json import Unsupported
 from sverify.sql_lift import DUCKDB, Lifted, Surface, lift, reading
-from sverify.sql_lift._base import _KNOWN, context_column, full_name
+from sverify.sql_lift._base import _KNOWN, CONTEXT_WORDS, context_column, full_name
 
 #: Quoted text (strings, quoted names) and comments, which hold no numbers.
 _QUOTED = re.compile(r"'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"|--[^\n]*|/\*.*?\*/", re.S)
@@ -155,16 +155,12 @@ def read_tables(query: str) -> set[tuple[str, str, str]]:
             return set()
 
 
-#: The words of the functions the context stands for (`context_column`).
-_CONTEXT_WORDS = re.compile(r"\b(now|today|current_timestamp|current_date)\b", re.IGNORECASE)
-
-
 def reads_context(query: str) -> Mapping[str, Any] | None:
     """The types of the context's columns where `query` reads
     `CURRENT_TIMESTAMP` or `CURRENT_DATE` (D80), else None; None also where
     SQLGlot cannot parse it (the lift says why). A query that names none of
     the functions is not parsed."""
-    if not _CONTEXT_WORDS.search(query):
+    if not CONTEXT_WORDS.search(query):
         return None
     try:
         tree = sg.parse_one(query, read="duckdb")
