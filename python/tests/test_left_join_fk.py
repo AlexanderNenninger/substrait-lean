@@ -72,3 +72,21 @@ def test_data_that_breaks_the_relationship_is_refused():
     report = sv.verify(joined(), requires=REFERENCES, ensures=[_.total.notnull()])
     with pytest.raises(sv.errors.PreconditionError, match="references"):
         report.run(con, "duckdb")
+
+
+def test_a_transform_checks_a_reference_to_an_input_it_does_not_read():
+    """`references()` may name any input of the transform, as `verify`'s
+    `tables=` allows, including one the transform does not read (#3132)."""
+    import pyarrow as pa
+
+    con = sv.connect()
+    con.put("orders", pa.table({"id": [1, 2], "status": ["a", "b"]}))
+    con.put("payments", pa.table({"order_id": [1, 2], "amount": [5, 7]}))
+    con.put("stray", pa.table({"id": [1, 3], "status": ["a", "c"]}))
+    keep = sv.transform(requires={"orders": [sv.references("id", to=("payments", "order_id"))]})(
+        lambda orders, payments: orders
+    )
+    keep(orders=con.table("orders"), payments=con.table("payments"))
+    assert keep.report is not None and keep.report.verdict == sv.Verdict.PROVED
+    with pytest.raises(sv.errors.PreconditionError, match="references"):
+        keep(orders=con.table("stray"), payments=con.table("payments"))
