@@ -1,0 +1,88 @@
+{
+  "id": "polars-current-timestamp-per-query",
+  "engine": "polars",
+  "engine_version": "2.2.0",
+  "title": "Polars SQL gives `NOW()` and `CURRENT_DATE` one value per query; Ibis's Polars backend one per `ibis.now()`",
+  "verdict": "SQL: one value per run of a query, over 2 million rows, every morsel size and a slow UDF; Ibis: two `ibis.now()` in one query differ by about 100 µs",
+  "area": "temporal",
+  "layer": "frontend",
+  "constructs": [
+    "CURRENT_TIMESTAMP",
+    "NOW()",
+    "CURRENT_DATE",
+    "ibis.now()",
+    "ibis.today()"
+  ],
+  "settings": {
+    "engine": "streaming",
+    "POLARS_IDEAL_MORSEL_SIZE": ["1000", "100000", "default"],
+    "TZ": ["UTC", "Pacific/Kiritimati"]
+  },
+  "description": [
+    "Polars has no clock expression: a time is a literal. Polars SQL plans `CURRENT_TIMESTAMP`, `NOW()` and `LOCALTIMESTAMP` as one literal `Datetime('us')` without a time zone, the process's local wall clock, and `CURRENT_DATE` as that instant's local `Date`. The SQL context takes the time once per statement, on first use, and its subqueries share it, so every row, morsel and subquery of a query reads one value. Collecting the query again takes a new one.",
+    "Ibis's Polars backend compiles `ibis.now()` to `pl.lit(datetime.now())` and `ibis.today()` to `pl.lit(date.today())`, one Python call per occurrence while it compiles. Each read is constant over the rows, but two reads in one query are two values (80 to 104 µs apart in the probe), so `t.mutate(a=ibis.now(), b=ibis.now())` gives `a != b`. The type is `Datetime('ns')` without a time zone, the local wall clock."
+  ],
+  "reference": "The reference has no clock (D80): `CURRENT_TIMESTAMP` and `CURRENT_DATE` are the columns `now` and `today` of a one-row input `sverify_context`, one value per run (ruling 386, K4). Polars SQL meets that, but sverify reads no Polars SQL. Ibis under `semantics=\"polars\"` or on a Polars backend does not: a plan that reads the context twice states one value where the user's query reads two, so `verify` refuses `ibis.now()` and `ibis.today()` there and cites this fact.",
+  "status": "no-finding",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-12-10",
+      "method": "source-reading",
+      "checked_by": "#1098 step 1 (ruling 386, K4)",
+      "evidence": [
+        {
+          "url": "https://github.com/pola-rs/polars/blob/py-2.2.0/crates/polars-sql/src/functions.rs#L1911-L1926",
+          "note": "CurrentDate, CurrentTime and CurrentTimestamp are literals of `self.ctx.statement_time()`; CurrentTimestamp is `Datetime(us)` without a zone"
+        },
+        {
+          "url": "https://github.com/pola-rs/polars/blob/py-2.2.0/crates/polars-sql/src/context.rs#L1757-L1763",
+          "note": "statement_time: `chrono::Local::now().naive_local()` to microseconds, in a OnceLock that `start_statement` resets and subquery contexts share"
+        },
+        {
+          "url": "https://github.com/ibis-project/ibis/blob/12.0.0/ibis/backends/polars/compiler.py#L909-L916",
+          "note": "`timestamp_now` returns `pl.lit(datetime.datetime.now())` and `date_now` `pl.lit(datetime.date.today())`, with no cache across occurrences"
+        }
+      ]
+    },
+    {
+      "checked_at": "2026-12-10",
+      "method": "engine-test",
+      "checked_by": "#1098 step 1 (ruling 386, K4)",
+      "evidence": [
+        {
+          "test": "py-polars/tests/unit/sql/test_temporal.py::test_current_date_and_time",
+          "url": "https://github.com/pola-rs/polars/blob/py-2.2.0/py-polars/tests/unit/sql/test_temporal.py#L1348-L1384",
+          "note": "`CURRENT_TIMESTAMP = (SELECT NOW())` and `CURRENT_DATE = CAST(CURRENT_TIMESTAMP AS DATE)` are true; the type is Datetime('us')"
+        }
+      ]
+    },
+    {
+      "checked_at": "2026-12-10",
+      "method": "probe",
+      "checked_by": "#1098 step 1 (ruling 386, K4), polars 2.2.0, ibis-framework 12.0.0, Python 3.12, homelab (Linux x86_64)",
+      "evidence": [
+        {
+          "file": "engines/polars/probes/current_timestamp_per_query.py",
+          "note": "2,000,000 rows through a Python UDF that sleeps 2 ms per batch, streaming engine, per morsel size and TZ"
+        },
+        {
+          "sql": "SELECT y, NOW() AS n, CURRENT_TIMESTAMP AS c, CURRENT_DATE AS d, (SELECT NOW()) AS s FROM t WHERE NOW() >= CURRENT_TIMESTAMP",
+          "observed": "2,000,000 rows; one distinct value in each of n, c, d and s at morsel sizes 1000, 100000 and the default; n = c = s on every row; types Datetime(us, None) and Date; the same LazyFrame collected again, and the statement planned again, read a new value"
+        },
+        {
+          "sql": "TZ=Pacific/Kiritimati: the same query",
+          "observed": "now 2026-12-11 08:58:31.356478, today 2026-12-11, at 2026-12-10 18:58 UTC: the local wall clock and date"
+        },
+        {
+          "sql": "pl.lit(datetime.now()) over the same frame",
+          "observed": "one distinct value"
+        },
+        {
+          "sql": "ibis: t.mutate(a=ibis.now(), b=ibis.now(), d=ibis.today()).filter(_.a <= ibis.now()) on ibis.polars",
+          "observed": "one distinct value in each of a, b and d over 2,000,000 rows, a != b by 80 to 104 µs; the compiled plan holds three literals, e.g. 18:58:30.889071, 18:58:30.889164 and 18:58:30.889244; type Datetime(ns, None)"
+        }
+      ]
+    }
+  ]
+}

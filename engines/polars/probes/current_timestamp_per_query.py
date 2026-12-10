@@ -89,9 +89,7 @@ def child() -> None:
     # in a filter.
     con = ibis.polars.connect()
     t = con.create_table("t", base.collect(engine="streaming").lazy())
-    expr = t.mutate(a=ibis.now(), b=ibis.now(), d=ibis.today()).filter(
-        lambda r: r.a <= ibis.now()
-    )
+    expr = t.mutate(a=ibis.now(), b=ibis.now(), d=ibis.today()).filter(lambda r: r.a <= ibis.now())
     res = con.to_polars(expr, engine="streaming") if _takes_engine(con) else con.to_polars(expr)
     out["ibis"] = {
         "rows": res.height,

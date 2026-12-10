@@ -19,6 +19,9 @@ import ibis.expr.operations as ops
 import ibis.expr.types as ir
 import pyarrow as pa
 
+from sverify.ibis_substrait._base import _OP_LABELS, _REFUSED
+from sverify.ibis_substrait._constructs import op_construct
+from sverify.plan_json import ProducerUnsupported
 from sverify.sql_lift._base import CONTEXT
 
 __all__ = ["CONTEXT", "RECOMPUTES", "bind", "of_ibis", "of_sql", "refuse_named"]
@@ -37,8 +40,9 @@ def of_sql(query: str) -> ibis.Schema | None:
 
 
 #: The semantics whose plans may read the context: DuckDB's, and the
-#: reference, which DuckDB's SQL lifts under too. Polars and Spark have no
-#: fact that they give one value per statement (ruling 386, K4).
+#: reference, which DuckDB's SQL lifts under too. Spark has no fact that it
+#: gives one value per statement (ruling 386, K4); Polars's says Ibis's
+#: Polars backend does not (`_refuse_on_polars`).
 SEMANTICS = frozenset({"duckdb", "portable"})
 
 
@@ -46,14 +50,23 @@ def of_ibis(expr: ir.Table, semantics: str) -> tuple[ir.Table, ibis.Schema | Non
     """`expr` with `ibis.now()` and `ibis.today()` read from the context, and
     the context's schema, or `expr` as it is and None where it reads neither,
     or where the context is not DuckDB's: under another `semantics`, or with
-    tables of another backend. The producer then refuses them, as before.
+    tables of another backend. The producer then refuses them, as before;
+    under Polars this refuses them itself, citing the engine fact.
+
+    Raises:
+        ProducerUnsupported: `expr` reads either under Polars's semantics or
+            from tables bound to Polars (`_refuse_on_polars`).
 
     Ibis on DuckDB writes `now()` as `CAST(CURRENT_TIMESTAMP AS TIMESTAMP)`,
     a `timestamp` without a zone, so the context's `now` has Ibis's type
     (D74), under the same engine fact as DuckDB's SQL."""
-    if not expr.op().find((ops.TimestampNow, ops.DateNow)):
+    found = expr.op().find((ops.TimestampNow, ops.DateNow))
+    if not found:
         return expr, None
-    if semantics not in SEMANTICS or _backend(expr) not in (None, "duckdb"):
+    backend = _backend(expr)
+    if "polars" in (semantics, backend):
+        _refuse_on_polars(found[0])
+    if semantics not in SEMANTICS or backend not in (None, "duckdb"):
         return expr, None
     schema = ibis.schema({"now": ops.TimestampNow().dtype, "today": ops.DateNow().dtype})
     ctx = ibis.table(schema, name=CONTEXT)
@@ -62,6 +75,24 @@ def of_ibis(expr: ir.Table, semantics: str) -> tuple[ir.Table, ibis.Schema | Non
         ops.DateNow(): ctx.select("today").as_scalar().op(),
     }
     return expr.op().replace(mapping).to_expr(), schema
+
+
+def _refuse_on_polars(op: Any) -> None:
+    """Refuse `ibis.now()` or `ibis.today()` under Polars, with the producer's
+    reason and the engine fact: Ibis's Polars backend folds each call to a
+    literal of its own, so one query can read several values where the
+    context holds one (polars-current-timestamp-per-query).
+
+    Raises:
+        ProducerUnsupported: always.
+    """
+    name = type(op).__name__
+    raise ProducerUnsupported(
+        f"{_OP_LABELS[name]} is not supported: {_REFUSED[name]}",
+        "Ibis's Polars backend gives each call in a query a value of its own "
+        "(engine fact polars-current-timestamp-per-query)",
+        construct=op_construct(op),
+    )
 
 
 def _backend(expr: ir.Table) -> str | None:
