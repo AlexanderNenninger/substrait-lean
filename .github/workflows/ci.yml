@@ -1181,7 +1181,7 @@ jobs:
             exit 1
           fi
 
-  # sverify-dbt (dbt/): lint, typecheck and tests, then its check of the
+  # sverify-dbt (dbt/): typecheck and tests, then its check of the
   # sample project, `dbt build` without the tests it proved, and `dbt test`
   # of those on the data.
   dbt:
@@ -1205,13 +1205,8 @@ jobs:
       # sverify-dbt and its dev group from the workspace's one lock, which
       # holds this checkout's sverify too.
       - run: uv sync --locked
-      - run: |
-          uv run --no-sync ruff check .
-          # Text files name their encoding (PLW1514, a preview rule, alone), as
-          # sverify's `poe lint` checks: Windows reads cp1252 otherwise (#183).
-          uv run --no-sync ruff check --preview --select PLW1514 .
-          uv run --no-sync ruff format --check .
-          uv run --no-sync pyrefly check
+      # `static`'s `poe lint` lints dbt/ with the other members.
+      - run: uv run --no-sync pyrefly check
       # The sample project's packages once: the tests' copies of it take
       # them (tests/conftest.py), and the steps below too.
       - run: uv run --no-sync dbt --no-use-colors deps --project-dir examples/shop --profiles-dir examples/shop
