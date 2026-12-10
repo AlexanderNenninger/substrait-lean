@@ -2598,6 +2598,10 @@ def table_facts(table: ir.Table) -> list[Fact] | None:
 
 
 _proved_from: dict[tuple, tuple[bool, ...]] = {}
+_unread: dict[tuple[str, str], str] = {}
+"""The facts the checker cannot read, by the table's schema and the fact's
+SQL, with why: each is read once per snapshot, and drops alone (ruling 380,
+T5)."""
 
 
 def _prove_from(
@@ -2605,27 +2609,41 @@ def _prove_from(
 ) -> tuple[bool, ...]:
     """For each of `conds`, in order, whether Lean proves it about every row
     of `table` from its schema and `facts`. A fact the checker cannot read
-    proves nothing. Memoized by what the conditions state (`condition_key`),
-    never by their labels (#3087)."""
+    proves nothing and drops alone, into `_unread`; the others still count.
+    Memoized by what the conditions state (`condition_key`), never by their
+    labels (#3087)."""
     name = table.op().name  # type: ignore[attr-defined]
+    schema = str(table.schema())
     keys = tuple(condition_key(c) for c in conds)
-    key = (name, str(table.schema()), tuple(facts), keys)
+    key = (name, schema, tuple(facts), keys)
     memo = not any(is_identity(k) for k in keys)
     if not memo or key not in _proved_from:
-        try:
-            report = verify(
-                table,
-                requires={name: list(facts)},
-                ensures=conds,
-                counterexamples=0,
-                on_inferred="off",
-            )
+        proved = (False,) * len(conds)
+        readable = [f for f in facts if (schema, f) not in _unread]
+        # `verify` reads every condition before it proves anything and names
+        # each one it cannot read, so one retry without those is enough.
+        for _ in range(2):
+            try:
+                report = verify(
+                    table,
+                    requires={name: readable},
+                    ensures=conds,
+                    counterexamples=0,
+                    on_inferred="off",
+                )
+            except _ConditionError as e:
+                bad = [f for f in readable if f in e.errors]
+                if not bad:
+                    break
+                _unread.update({(schema, f): str(e.errors[f]) for f in bad})
+                readable = [f for f in readable if f not in bad]
+                continue
+            except Exception:
+                break
             # `report.ensures` is in the order of `conds`, one each.
-            proved = tuple(c.proved for c in report.ensures)
-            if len(proved) != len(conds):
-                proved = (False,) * len(conds)
-        except Exception:
-            proved = (False,) * len(conds)
+            if len(report.ensures) == len(conds):
+                proved = tuple(c.proved for c in report.ensures)
+            break
         if not memo:
             return proved
         _proved_from[key] = proved
@@ -2717,6 +2735,14 @@ def discharge(
             if trusted and auditing.get():
                 audited.update({id(c): source for c in rowwise if id(c) in done})
             todo = [c for c in todo if id(c) not in done]
+        schema = str(table.schema())
+        unread = [
+            f"{f.condition} ({f.source})"
+            for f in facts
+            if f.rows is None and (schema, f.condition) in _unread
+        ]
+        if unread:
+            on_data = f"{on_data}; unread: {', '.join(unread)}"
     again = [c for c in conds if id(c) in audited]
     # One plan counts them all (`violation_counts`); a condition whose check
     # raised runs alone, so the engine's own error is the one raised.
@@ -3132,9 +3158,12 @@ class ContractedTransform:
         tag: str,
         inputs: Collection[str] = (),
         infer: bool = False,
+        unread: Mapping[str, ibis.Schema] | None = None,
     ) -> Report:
         """Prove `ensures` of `body`, inferring bounds on the tables in
-        `inputs` with `infer` (`infer_bounds`)."""
+        `inputs` with `infer` (`infer_bounds`). `unread` holds the schemas
+        of inputs `body` does not read that a condition names, such as the
+        target of `references()` (#3132)."""
         params = [
             p for p in body.op().find(ops.ScalarParameter) if isinstance(p, ops.ScalarParameter)
         ]
@@ -3168,13 +3197,14 @@ class ContractedTransform:
             ),
             tuple(condition_key(c) for c in ensures),
             budget,
+            tuple(sorted((n, str(s)) for n, s in (unread or {}).items())),
         )
         if key not in self._cache:
             self._cache[key] = infer_bounds(
                 body,
                 requires=assumptions,
                 ensures=ensures,
-                tables=None,
+                tables=dict(unread) if unread else None,
                 counterexamples=budget,
                 params=[],
                 infer=infer,
@@ -3411,6 +3441,14 @@ class ContractedTransform:
         abstraction = _abstract(result, placeholders, taken)
         assumptions = {**abstraction.assumptions}
         _merge(assumptions, base)
+        # A `references()` target the transform takes but does not read.
+        read = leaf_tables(abstraction.body)
+        targets = {c.table for cs in assumptions.values() for c in cs if isinstance(c, _References)}
+        unread = {
+            t: value.schema()
+            for t, (_, value) in bound_inputs.items()
+            if t in targets and t not in read
+        }
         report = self.report = self._verify(
             abstraction.body,
             assumptions,
@@ -3418,6 +3456,7 @@ class ContractedTransform:
             "ensures",
             {*base, *plain},
             self.on_inferred != "off",
+            unread,
         )
         # Inferred bounds on the inputs are preconditions like the rest:
         # checked on the data (or proved from metadata) and passed on,

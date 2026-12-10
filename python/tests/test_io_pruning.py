@@ -21,6 +21,7 @@ from pyiceberg.catalog.sql import SqlCatalog
 
 import sverify as sv
 from _pipelines import rows
+from sverify import contracts
 from sverify.contracts import Fact, discharge
 from sverify.incremental import arrow_rows
 from sverify.io import DeltaSource, IcebergSource
@@ -361,3 +362,28 @@ def test_a_source_filter_proves_untrusted_and_metadata_trusted():
         ("Delta constraint", True),
     }
     assert str(found[0]).endswith("(source filter)") or str(found[1]).endswith("(source filter)")
+
+
+def test_an_unreadable_check_drops_alone(monkeypatch):
+    """A CHECK the checker cannot read proves nothing, and the others still
+    prove theirs. It is read once per schema, and a precondition left to the
+    data lists it (ruling 380, T5)."""
+    monkeypatch.setattr(contracts, "_unread", {})
+    con = sv.connect()
+    con.put("t", pa.table({"a": [1, 2], "c": ["1234", "5678"], "b": [0, 1]}))
+    t = con.table("t")
+    regex = "c ~ '^[0-9]{4}$'"
+    facts = [Fact("a >= 0", "Delta constraint"), Fact(regex, "Delta constraint")]
+    calls = []
+    verify = contracts.verify
+    monkeypatch.setattr(contracts, "verify", lambda *a, **k: calls.append(1) or verify(*a, **k))
+    a, b = discharge(t, "t", [_.a >= 0, _.b >= 0], None, facts, "rows")
+    assert (a.source, a.trusted) == ("Delta constraint", True)
+    assert b.source == f"checked on data; unread: {regex} (Delta constraint)"
+    assert list(contracts._unread) == [(str(t.schema()), regex)]
+    # The schema stage, then the constraints: read, then again without it.
+    assert len(calls) == 3
+    calls.clear()
+    discharge(t, "t", [_.a > -1], None, facts, "rows")
+    # The unread fact is not tried again: one call per stage.
+    assert len(calls) == 2

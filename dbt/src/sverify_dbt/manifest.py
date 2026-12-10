@@ -114,7 +114,7 @@ class Test:
         if not raw:
             return None
         if isinstance(raw, list) and all(isinstance(c, str) and c for c in raw):
-            return tuple(raw)
+            return tuple(_unquoted(c) for c in raw)
         return ()
 
     @property
@@ -258,7 +258,7 @@ def load(project: str | Path, target_path: str | Path = "target") -> Project:
             kind=kind,
             kwargs=kwargs,
             on=_tested(n, kwargs, depends, relations),
-            column=n.get("column_name") or kwargs.get("column_name"),
+            column=_unquoted(n.get("column_name") or kwargs.get("column_name")),
             depends_on=depends,
             severity=config.get("severity") or "error",
             where=config.get("where"),
@@ -315,3 +315,11 @@ def _catalog(path: Path) -> dict[str, dict[str, str]]:
         cols = sorted((entry.get("columns") or {}).values(), key=lambda c: c.get("index", 0))
         out[uid] = {c["name"]: c["type"] for c in cols}
     return out
+
+
+def _unquoted(name: Any) -> Any:
+    """A column name as DuckDB reads it: dbt writes the name of a column with
+    `quote: true` in double quotes, a quote inside doubled (#3159)."""
+    if isinstance(name, str) and len(name) >= 2 and name[0] == name[-1] == '"':
+        return name[1:-1].replace('""', '"')
+    return name

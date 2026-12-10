@@ -1,0 +1,31 @@
+# The jaffle_shop seeds as DuckDB loads them (dbt seed infers INTEGER, VARCHAR
+# and DATE), and the staging models' outputs, which customers.sql and
+# orders.sql read. Written by hand for sverify's corpus.
+raw_customers:
+  id: INTEGER
+  first_name: VARCHAR
+  last_name: VARCHAR
+raw_orders:
+  id: INTEGER
+  user_id: INTEGER
+  order_date: DATE
+  status: VARCHAR
+raw_payments:
+  id: INTEGER
+  order_id: INTEGER
+  payment_method: VARCHAR
+  amount: INTEGER
+stg_customers:
+  customer_id: INTEGER
+  first_name: VARCHAR
+  last_name: VARCHAR
+stg_orders:
+  order_id: INTEGER
+  customer_id: INTEGER
+  order_date: DATE
+  status: VARCHAR
+stg_payments:
+  payment_id: INTEGER
+  order_id: INTEGER
+  payment_method: VARCHAR
+  amount: DOUBLE
