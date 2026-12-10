@@ -1,0 +1,68 @@
+{
+  "id": "duckdb-current-timestamp-per-statement",
+  "engine": "duckdb",
+  "engine_version": "2.0.1",
+  "title": "`CURRENT_TIMESTAMP` and `CURRENT_DATE` give one value per statement: the transaction's start",
+  "verdict": "one `now()` over 30 million rows, the same in a scalar subquery and through a transaction; two autocommit statements differ",
+  "area": "temporal",
+  "constructs": [
+    "CURRENT_TIMESTAMP",
+    "NOW()",
+    "CURRENT_DATE",
+    "TODAY()"
+  ],
+  "settings": {
+    "TimeZone": "the session's; CURRENT_DATE is the date of the start in that zone"
+  },
+  "description": [
+    "`CURRENT_TIMESTAMP`, `now()`, `get_current_timestamp()` and `transaction_timestamp()` are one `TIMESTAMP WITH TIME ZONE`: the start of the current transaction. Within a statement every row and every subquery reads the same value, and within an explicit transaction every statement does; two autocommit statements read two values.",
+    "`CURRENT_DATE` and `today()` are a `DATE`: the start's date in the session's `TimeZone`, so it can differ from the UTC date (2026-12-11 under `Pacific/Kiritimati` when the UTC date is 2026-12-10)."
+  ],
+  "reference": "The reference has no clock (D80): `CURRENT_TIMESTAMP` and `CURRENT_DATE` are the columns `now` and `today` of a one-row input `sverify_context`. This fact is what lets the DuckDB lift read them so: one value per statement is one row of that input.",
+  "status": "no-finding",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-12-10",
+      "method": "docs",
+      "checked_by": "#1098 step 1 (ruling 386, K4)",
+      "evidence": [
+        {
+          "url": "https://duckdb.org/docs/stable/sql/functions/timestamptz#current_timestamp",
+          "note": "current_timestamp: the current date and time, at the start of the current transaction"
+        }
+      ]
+    },
+    {
+      "checked_at": "2026-12-10",
+      "method": "probe",
+      "checked_by": "#1098 step 1 (ruling 386, K4), duckdb 2.0.1, Python 3.12, macOS arm64",
+      "evidence": [
+        {
+          "sql": "select typeof(current_timestamp), typeof(now()), typeof(current_date), typeof(today())",
+          "observed": "TIMESTAMP WITH TIME ZONE, TIMESTAMP WITH TIME ZONE, DATE, DATE"
+        },
+        {
+          "sql": "select count(distinct now()), count(distinct current_timestamp), count(distinct current_date) from range(30000000) t(i) where i*i >= 0",
+          "observed": "1, 1, 1"
+        },
+        {
+          "sql": "select (select now()) = now(), current_timestamp = transaction_timestamp()",
+          "observed": "true, true"
+        },
+        {
+          "sql": "begin; select now(); -- 50 ms later\nselect now(); commit",
+          "observed": "the same value twice"
+        },
+        {
+          "sql": "select now(); -- 50 ms later, autocommit\nselect now()",
+          "observed": "two values"
+        },
+        {
+          "sql": "set TimeZone='Pacific/Kiritimati'; select current_date, (now() at time zone 'UTC')::date",
+          "observed": "2026-12-11, 2026-12-10"
+        }
+      ]
+    }
+  ]
+}

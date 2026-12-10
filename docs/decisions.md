@@ -2446,3 +2446,39 @@ Recomputes sinks: no, as no value changes (no `MEANING_CHANGES` entry). A sink w
 integer literal in decimal arithmetic recomputes once, as its plan digest changes; the values are
 the same. A Delta or Iceberg sink keeps its stored column type there: the
 narrower values cast up into it (ruling 339, `kept_schema`). A new sink takes the narrower type.
+
+### D80. Environment values are inputs: the context source
+
+Decided 2026-12-10 by the theory advisor (rulings 385 and 386), on the maintainer's milestone
+decision of 2026-12-10 ("Bring it into M4";
+[#1098](https://github.com/AlexanderNenninger/substrait-lean/issues/1098)).
+
+Environment values are inputs. `CURRENT_TIMESTAMP` and `CURRENT_DATE` are columns of a one-row
+source, bound once per run. The reference has no clock, and every theorem holds for every binding.
+
+- The source is `sverify_context` (ruling 386 writes `sverify.context`; the input's name has no
+  dot, which a written plan would read as a schema), with the columns `now` (`CURRENT_TIMESTAMP`, `NOW()`) and
+  `today` (`CURRENT_DATE`, `TODAY()`), typed as the dialect types them: on DuckDB a
+  `TIMESTAMP WITH TIME ZONE` and a `DATE`. `Rel.eval` and `Rel.Allowed` do not change: a source
+  is a source. The two columns are independent, which is sound, since every pair of values
+  includes the one a run reads.
+- The source has one row, so a key or a row count of the plan survives the context's join: the
+  checker reads it with the empty key `unique()`.
+- A frontend reads these functions as the context only for a dialect whose engine fact gives one
+  value per statement, which is what makes the lifted plan describe one run of the SQL as
+  written: DuckDB's is the transaction's start (`duckdb-current-timestamp-per-statement`). For any
+  other dialect they stay refused until its fact is probed.
+- Where sverify runs a plan itself, it binds the context once per run as literals and the report
+  shows the binding. A plan that reads the context is never maintained incrementally: it
+  recomputes every run, and says the context is why
+  ([#742](https://github.com/AlexanderNenninger/substrait-lean/issues/742)).
+- A contract cannot name the context (`requires` or `ensures` on `sverify_context`). The user,
+  the session time zone, session parameters and fresh values (`random`, `uuid`) stay refused.
+
+Recomputes sinks: no. No plan that sverify read before reads the context; a sink whose plan reads
+it recomputes on every run.
+
+Why: `now()` is in most pipelines (freshness windows, `loaded_at`), and the refusal sent each of
+them back to the user. Read as an input, it costs the reference nothing: a proof over every
+binding covers the run's binding. #1098's body calls this decision D32 and later reserved D33;
+neither is its number.

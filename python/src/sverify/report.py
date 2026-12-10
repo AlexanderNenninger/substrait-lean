@@ -29,7 +29,7 @@ import pyarrow as pa
 import pyarrow.compute as pc
 from ibis.common.deferred import Deferred
 
-from sverify import _decimals, _duckdb, _engines, _hooks
+from sverify import _context, _decimals, _duckdb, _engines, _hooks
 from sverify import observation as _observation
 from sverify._checker import decode_double, run_checker
 from sverify._dialect import DialectDifference
@@ -729,6 +729,10 @@ class Report:
     text says `requires orders`, the name in the transform's own `requires`, not
     the upstream node that feeds it (#1485)."""
     _params: list[str] = field(default_factory=list, repr=False)
+    _context: pa.Schema | None = field(default=None, repr=False, compare=False)
+    """The context's schema where the plan reads it (D80): a run binds it."""
+    _context_bound: dict[str, str] = field(default_factory=dict, repr=False, compare=False)
+    """The last run's binding of the context, by column."""
     """The `ibis.param` values the transformation was verified with
     (`verify(..., params=...)`), as `param1 (int64) = 5`: every proof is for
     these values only."""
@@ -1114,6 +1118,11 @@ class Report:
 
         if self.internal_plan is None:
             raise ValueError("this report has no plan: it was not made by sv.verify")
+        if self._context is not None:
+            raise ValueError(
+                "the plan reads CURRENT_TIMESTAMP or CURRENT_DATE, which sverify binds when it "
+                "runs the plan (report.run); to_sql does not write them yet"
+            )
         d, finite = self._sql_route(dialect)
         # The SQL runs on data nothing here checks, so it is the plan as
         # written: the rewrite rests on the preconditions (ruling 150, C1).
@@ -1712,6 +1721,25 @@ class Report:
 
         if self.internal_plan is None:
             raise ValueError("this report has no plan to run: it was not made by sv.verify")
+        if self._context is not None and not con.has(_context.CONTEXT):
+            # The context's one row, bound once for this run (D80): an input
+            # like the others while the run reads it.
+            row = _context.bind(self._context)
+            self._context_bound = {c: str(row[c][0].as_py()) for c in row.column_names}
+            con.put(_context.CONTEXT, row)
+            try:
+                return self.run(
+                    con,
+                    engine,
+                    route=route,
+                    unverified=unverified,
+                    reproducible=reproducible,
+                    check_requires=check_requires,
+                    streaming=streaming,
+                    optimize=optimize,
+                )
+            finally:
+                con.drop(_context.CONTEXT)
         kind: str | None = None
         target = engine if engine is not None else con.engine
         if missing := _engines.not_installed(target):
@@ -2331,6 +2359,17 @@ class Report:
         out = [] if self.deterministic else [self._ties_hint()]
         if self._params:
             out.append(f"{PARAMS_NOTE}: {', '.join(self._params)}")
+        if self._context is not None:
+            out.append(
+                "context: CURRENT_TIMESTAMP and CURRENT_DATE are read from sverify_context, "
+                "bound once per run"
+                + (
+                    "; the last run bound "
+                    + ", ".join(f"{c} = {v}" for c, v in self._context_bound.items())
+                    if self._context_bound
+                    else ""
+                )
+            )
         out += [f"dialect: {d}" for d in self.dialect_differences]
         out += [f"sql read by {f}" for f in self._sql_front_ends]
         return out
