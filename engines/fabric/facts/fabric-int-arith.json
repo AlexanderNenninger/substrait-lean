@@ -2,8 +2,8 @@
   "id": "fabric-int-arith",
   "engine": "fabric",
   "engine_version": "unknown",
-  "title": "Integer `+ - *` and negation raise on overflow at the operands' width",
-  "verdict": "confirmed on Fabric (recorded privately): int and bigint arithmetic raise on overflow; a mixed int and bigint operation is bigint",
+  "title": "Integer `+ - *` and negation: types by precedence, overflow recorded privately",
+  "verdict": "confirmed on Fabric (recorded privately): an operation of an int and a bigint is a bigint, and an integer constant past int's range a decimal; overflow recorded privately",
   "area": "integers",
   "options": [
     "overflow"
@@ -15,11 +15,10 @@
   ],
   "settings": {},
   "description": [
-    "An arithmetic result outside its type's range raises an arithmetic overflow error.",
     "Data type precedence gives an operation of an `int` and a `bigint` the type `bigint`. An integer constant within `int`'s range is an `int`, and one past it a `decimal`."
   ],
   "reference": [
-    "The reference raises where `+`, `-`, `*` or negation doesn't fit the declared width (`overflow` `ERROR`), so the T-SQL lift reads `int` and `bigint` arithmetic as it is. It refuses `smallint` arithmetic and an integer literal past `int`'s range, which T-SQL types as a decimal."
+    "The reference raises where `+`, `-`, `*` or negation doesn't fit the declared width (`overflow` `ERROR`), and the T-SQL lift reads `int` and `bigint` arithmetic under it. It refuses `smallint` arithmetic and an integer literal past `int`'s range, which T-SQL types as a decimal."
   ],
   "status": "no-finding",
   "evidence": "probe",

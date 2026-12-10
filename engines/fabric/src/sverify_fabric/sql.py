@@ -217,9 +217,9 @@ def _outer(node: sge.Expression) -> sge.Expr | None:
 
 def _conditions_where_they_compile(tree: Any) -> Any:
     """Refuse a condition where T-SQL takes a value, and a value where it takes
-    a condition. T-SQL has no boolean values, so the Warehouse compiles
-    neither `SELECT a < b`, `(a = b) = (c = d)` nor `WHERE b` on a `bit`
-    (fabric-bit), which the lift would read."""
+    a condition. T-SQL has no boolean type (fabric-bit), and F370 B1 to B3
+    read a `bit` as a boolean only beside 0, 1 or another `bit`, so the lift
+    refuses `SELECT a < b`, `(a = b) = (c = d)` and `WHERE b` on a `bit`."""
     for node in tree.find_all(*_CONDITIONS):
         if not isinstance(_outer(node), _TAKES_CONDITIONS):
             raise SqlUnsupported(
@@ -271,8 +271,8 @@ def values(construct: str, operands: Sequence[Any], result: Any) -> bool:
       types an integer constant past `int`'s range as a decimal
       (fabric-int-arith), and the lift as a `BIGINT`.
     * `+`, `-`, `*`, `/` and `%` of integers whose result is an `int` or a
-      `bigint`: a narrower result is the lift's typing of a literal (or of a
-      `smallint`), where T-SQL computes in `int`. Negation at any width.
+      `bigint` (fabric-int-arith); a narrower result, the lift's typing of a
+      literal or of a `smallint`, is refused. Negation at any width.
     * Comparisons of integers, and `=` and `<>` of strings and of booleans
       (`TRANSLATIONS`).
     """

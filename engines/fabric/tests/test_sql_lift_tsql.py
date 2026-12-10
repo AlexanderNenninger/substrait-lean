@@ -1,9 +1,9 @@
 """T-SQL through sverify's lift (#3016 slice 1, `sverify_fabric.sql`), ruling
 F370 and F371: each construct the lift reads rests on a Fabric fact that a
-Warehouse run confirmed (C1, C3), the lift reads under the reference only
-(C4), and the reference's evaluation of each lifted plan gives the value the
-Warehouse computes, as its fact states it. The probe recordings themselves
-are private and replayed in the evidence repository (F371's amendment)."""
+Warehouse run confirmed (C1, C3), and the lift reads under the reference
+only (C4). Each translation is tested here by the reference's own values; the
+differential test against the Warehouse runs in the private evidence
+repository (F371's amendment)."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ TABLES = {
 SCHEMAS = {n: ibis.Schema.from_pyarrow(t.schema) for n, t in TABLES.items()}
 
 #: A query of each construct in `RULES` (its node class first in the key), with
-#: the rows the Warehouse gives, from the construct's fact.
+#: the rows the reference's evaluation of the lifted plan gives.
 QUERIES: dict[str, tuple[str, list[tuple]]] = {
     # fabric-kleene: WHERE keeps the TRUE rows; AND, OR and NOT are Kleene's.
     "Where": ("SELECT a FROM t WHERE a IS NULL OR NOT (a > 0)", [(-7,), (None,), (MIN,)]),
@@ -74,13 +74,13 @@ QUERIES: dict[str, tuple[str, list[tuple]]] = {
         [(2, 3), (-14, -14), (14, None)],
     ),
     "Neg": ("SELECT -b AS r FROM t WHERE b > 0", [(-3,), (-2,), (-5,)]),
-    # fabric-int-divide: truncates toward zero.
+    # fabric-int-divide: the reference's truncating `divide`.
     "Div": ("SELECT a / 2 AS q, a / b AS r FROM t WHERE a > -100 AND b <> 0", [(0, 0), (-3, -3)]),
-    # fabric-int-modulus: the dividend's sign.
+    # fabric-int-modulus: the reference's truncating `modulus`.
     "Mod": ("SELECT a % 3 AS r, -7 % b AS s FROM t WHERE a > -100 AND b > 0", [(1, -1), (-1, -1)]),
 }
 
-#: Queries the Warehouse raises on, and the reference's evaluation of the lift too.
+#: Queries the reference's evaluation of the lifted plan raises on.
 RAISES = {
     "overflow": "SELECT a * 2 AS r FROM t",
     "negation of MIN": "SELECT -a AS r FROM t",
@@ -100,7 +100,7 @@ def _rows(query: str) -> list[tuple]:
 
 @pytest.mark.parametrize("key", list(QUERIES))
 def test_the_lift_gives_the_warehouse_s_value(key: str) -> None:
-    """C1: the reference's value of the lifted plan is the Warehouse's."""
+    """C1: each translation gives the reference's value of the lifted plan."""
     query, want = QUERIES[key]
     assert sorted(_rows(query), key=repr) == sorted(want, key=repr)
 

@@ -2,8 +2,8 @@
   "id": "fabric-bit",
   "engine": "fabric",
   "engine_version": "unknown",
-  "title": "`bit` is 0, 1 or NULL, and isn't a condition",
-  "verdict": "confirmed on Fabric (recorded privately): the T-SQL lift reads `bit` as a boolean in `b = 1`, `b = 0`, `b <> 1`, `b <> 0` and `bit = bit` only (F370 B1 to B3)",
+  "title": "`bit` is 0, 1 or NULL",
+  "verdict": "confirmed on Fabric (recorded privately): `bit` holds 1, 0 or NULL; the T-SQL lift reads it as a boolean in `b = 1`, `b = 0`, `b <> 1`, `b <> 0` and `bit = bit` only (F370 B1 to B3)",
   "area": "casts",
   "options": [
     "implicit_casts"
@@ -15,7 +15,7 @@
   ],
   "settings": {},
   "description": [
-    "`bit` holds 1, 0 or NULL. The Warehouse maps a boolean to `bit`, since it has no boolean type."
+    "`bit` holds 1, 0 or NULL, and converting a nonzero value to `bit` gives 1. The Warehouse maps a boolean to `bit`, since it has no boolean type."
   ],
   "reference": [
     "F370 B1 to B3: the lift reads a `bit` column as a boolean. `b = 1` and `b <> 0` are `b`, `b = 0` and `b <> 1` are `NOT b`, and `bit = bit` is boolean equality; any other use of `bit`, its arithmetic and casts among them, is refused."
@@ -30,7 +30,7 @@
       "evidence": [
         {
           "url": "https://learn.microsoft.com/en-us/sql/t-sql/data-types/bit-transact-sql",
-          "note": "Applies to: SQL analytics endpoint and Warehouse in Microsoft Fabric. bit takes 1, 0 or NULL"
+          "note": "Applies to: SQL analytics endpoint and Warehouse in Microsoft Fabric. bit takes 1, 0 or NULL; a nonzero value converts to 1"
         },
         {
           "url": "https://learn.microsoft.com/en-us/fabric/data-warehouse/data-types",

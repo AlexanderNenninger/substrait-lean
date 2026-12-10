@@ -3,7 +3,7 @@
   "engine": "fabric",
   "engine_version": "unknown",
   "title": "Conditions are three-valued: `AND`, `OR`, `NOT`, comparisons with NULL, and `WHERE`",
-  "verdict": "confirmed on Fabric (recorded privately): AND, OR and NOT follow Kleene's tables, a comparison with NULL is UNKNOWN, IS [NOT] NULL never is",
+  "verdict": "confirmed on Fabric (recorded privately): AND, OR and NOT follow Kleene's tables, = and <> with a NULL operand are UNKNOWN, IS [NOT] NULL never is; NULL = NULL recorded privately",
   "area": "relations",
   "options": [],
   "constructs": [

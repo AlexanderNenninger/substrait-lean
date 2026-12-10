@@ -2,8 +2,8 @@
   "id": "fabric-string-pad",
   "engine": "fabric",
   "engine_version": "unknown",
-  "title": "String comparisons pad the shorter operand with spaces",
-  "verdict": "confirmed on Fabric (recorded privately): `=` and `<>` ignore trailing U+0020; the lift reads them through rtrim(x, ' ') and refuses string order and LIKE",
+  "title": "String `=` and `<>` are read through `rtrim(x, ' ')`",
+  "verdict": "confirmed on Fabric (recorded privately): the T-SQL lift reads `=` and `<>` on strings through rtrim(x, ' ') (F370 K1) and refuses string order and LIKE (F371 O6)",
   "area": "strings",
   "options": [
     "char_set"
@@ -19,11 +19,10 @@
   ],
   "settings": {},
   "description": [
-    "T-SQL compares two strings as if the shorter were padded with spaces (U+0020) to the longer's length, so `'a' = 'a '` is true.",
-    "`LIKE` ignores trailing blanks in the matched expression, and keeps them in the pattern."
+    "`LIKE` ignores trailing blanks in the matched expression, and keeps them in the pattern. `LEN` leaves trailing spaces out."
   ],
   "reference": [
-    "The reference compares strings by code point without padding: `'a' = 'a '` is false. The T-SQL lift writes `=` and `<>` on strings as `rtrim(a, ' ') = rtrim(b, ' ')` (F370 K1), which gives the padded equality exactly, since only U+0020 pads.",
+    "The reference compares strings by code point without padding: `'a' = 'a '` is false. F370 K1 reads T-SQL's `=` and `<>` on strings as `rtrim(a, ' ') = rtrim(b, ' ')`; what the Warehouse gives is recorded privately.",
     "String order (`<`, `ORDER BY`, `MIN`, `MAX`) waits for slice 3, which writes the padded key (F371 O1 to O4); `LIKE` is refused (F371 O6)."
   ],
   "status": "decided",

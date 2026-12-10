@@ -2,8 +2,8 @@
   "id": "fabric-int-modulus",
   "engine": "fabric",
   "engine_version": "unknown",
-  "title": "Integer `%` takes the dividend's sign",
-  "verdict": "confirmed on Fabric (recorded privately): the T-SQL lift writes `%` as the reference's truncating modulus, with a raise at MIN % -1 kept in the plan (F371 M1)",
+  "title": "Integer `%` is the remainder of a division",
+  "verdict": "confirmed on Fabric (recorded privately): `%` is the remainder of integers; negative operands, a zero divisor and MIN % -1 recorded privately. The T-SQL lift writes `%` as the reference's truncating modulus with a raise at MIN % -1 kept in the plan (F371 M1)",
   "area": "integers",
   "options": [
     "division_type",
