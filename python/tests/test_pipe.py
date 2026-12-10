@@ -240,7 +240,16 @@ def test_sql_step_called_directly_takes_tables_by_keyword():
 def test_sql_with_tables_is_still_an_ibis_table():
     con = sv.connect()
     con.put("orders", table(ORDERS, [(1, "ada", 30)]))
-    expr = sv.sql("SELECT id FROM orders", orders=con.table("orders"))
+    expr = sv.sql("SELECT id FROM orders", tables={"orders": con.table("orders")})
     assert not isinstance(expr, sv.Node)
     with pytest.raises(TypeError, match="name names the chained node"):
-        sv.sql("SELECT id FROM orders", name="orders", orders=con.table("orders"))
+        sv.sql("SELECT id FROM orders", name="orders", tables={"orders": con.table("orders")})
+
+
+@pytest.mark.parametrize("table_name", ["name", "dialect", "semantics", "tables"])
+def test_sql_table_names_do_not_collide_with_options(table_name):
+    import ibis
+
+    source = ibis.table({"id": "int64"}, name=table_name)
+    expr = sv.sql(f'SELECT id FROM "{table_name}"', tables={table_name: source})
+    assert expr.schema() == source.schema()

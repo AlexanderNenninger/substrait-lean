@@ -40,7 +40,7 @@ def sources():
 def per_customer(orders):
     return sv.sql(
         "SELECT customer, coalesce(sum(amount), 1) AS total FROM orders GROUP BY customer",
-        orders=orders,
+        tables={"orders": orders},
     )
 
 
@@ -83,8 +83,7 @@ def test_a_sql_node_reads_several_inputs():
     def regions(orders, customers):
         return sv.sql(
             "SELECT o.id, c.region FROM orders o JOIN customers c ON o.customer = c.name",
-            orders=orders,
-            customers=customers,
+            tables={"orders": orders, "customers": customers},
         )
 
     node = regions(orders, customers)
@@ -100,7 +99,7 @@ def test_an_unproved_ensures_raises_when_the_node_is_built():
 
     @sv.transform(ensures=["total > 0"])
     def totals(orders):
-        return sv.sql("SELECT sum(amount) AS total FROM orders", orders=orders)
+        return sv.sql("SELECT sum(amount) AS total FROM orders", tables={"orders": orders})
 
     with pytest.raises(VerificationError, match="total > 0"):
         totals(orders)
@@ -124,7 +123,7 @@ def test_refused_sql_says_what_is_refused():
     def money(orders):
         return sv.sql(
             "SELECT corr(CAST(amount AS DOUBLE), 1.0) OVER (ORDER BY amount) AS m FROM orders",
-            orders=orders,
+            tables={"orders": orders},
         )
 
     with pytest.raises(UnsupportedError, match="over a window is not supported"):
@@ -132,7 +131,7 @@ def test_refused_sql_says_what_is_refused():
 
     @sv.transform()
     def missing(orders):
-        return sv.sql("SELECT * FROM nope", orders=orders)
+        return sv.sql("SELECT * FROM nope", tables={"orders": orders})
 
     with pytest.raises(UnsupportedError, match="nope"):
         missing(orders)
@@ -141,7 +140,7 @@ def test_refused_sql_says_what_is_refused():
 def test_sql_takes_tables_not_nodes():
     orders, _customers = sources()
     with pytest.raises(TypeError, match="inside a transform"):
-        sv.sql("SELECT * FROM orders", orders=orders)
+        sv.sql("SELECT * FROM orders", tables={"orders": orders})
 
 
 def test_sv_sql_stays_the_function():

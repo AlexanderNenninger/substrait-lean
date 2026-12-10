@@ -58,7 +58,7 @@ def test_a_check_on_the_data_reports_the_violation():
 
     @sv.transform(requires=REQUIRES, ensures=["a <= 0.1"], semantics="duckdb", on_unproved="check")
     def means(t):
-        return sv.sql(SQL, semantics="duckdb", t=t)
+        return sv.sql(SQL, semantics="duckdb", tables={"t": t})
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -111,11 +111,13 @@ def test_a_node_refreshes_on_duckdbs_verdict():
 
     @sv.transform(requires=REQUIRES, ensures=["a <= 0.1"], semantics="duckdb")
     def maxes(t):
-        return sv.sql("SELECT g, MAX(x) AS a FROM t GROUP BY g", semantics="duckdb", t=t)
+        return sv.sql(
+            "SELECT g, MAX(x) AS a FROM t GROUP BY g", semantics="duckdb", tables={"t": t}
+        )
 
     @sv.transform(requires=REQUIRES, ensures=["a <= 0.1"], semantics="duckdb", on_unproved="check")
     def means(t):
-        return sv.sql(SQL, semantics="duckdb", t=t)
+        return sv.sql(SQL, semantics="duckdb", tables={"t": t})
 
     src = StaticSource(ROWS, name="t")
     with warnings.catch_warnings():

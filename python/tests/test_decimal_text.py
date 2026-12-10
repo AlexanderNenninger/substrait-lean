@@ -137,14 +137,16 @@ def test_a_decimal_38_37_is_not():
 def test_the_lift_refuses_the_text_of_a_decimal_with_precision_equal_to_scale():
     t = _ibis(["same3", "two"])
     with pytest.raises(Exception, match=r"\.500.*0\.500|0\.500.*\.500") as e:
-        sv.verify(sv.sql("SELECT CAST(same3 AS VARCHAR) AS x FROM t", dialect="duckdb", t=t))
+        sv.verify(
+            sv.sql("SELECT CAST(same3 AS VARCHAR) AS x FROM t", dialect="duckdb", tables={"t": t})
+        )
     assert "DECIMAL(4, 3)" in str(e.value)
 
 
 def test_the_lift_reads_the_text_of_any_other_decimal_as_duckdb_prints_it():
     t = _ibis(["two", "wide10"])
     sql = "SELECT CAST(two AS VARCHAR) AS a, CAST(wide10 AS VARCHAR) AS b FROM t"
-    report = sv.verify(sv.sql(sql, dialect="duckdb", t=t), counterexamples=0)
+    report = sv.verify(sv.sql(sql, dialect="duckdb", tables={"t": t}), counterexamples=0)
     out = _run(report, "duckdb", ["two", "wide10"])
     assert out.column("a").to_pylist() == _want("two")
     assert out.column("b").to_pylist() == _want("wide10")
@@ -153,7 +155,11 @@ def test_the_lift_reads_the_text_of_any_other_decimal_as_duckdb_prints_it():
 def test_a_constant_decimal_folds_to_its_text():
     t = _ibis(["two"])
     sql = "SELECT CAST(CAST('-0.05' AS DECIMAL(10, 2)) AS VARCHAR) AS a FROM t"
-    out = _run(sv.verify(sv.sql(sql, dialect="duckdb", t=t), counterexamples=0), "duckdb", ["two"])
+    out = _run(
+        sv.verify(sv.sql(sql, dialect="duckdb", tables={"t": t}), counterexamples=0),
+        "duckdb",
+        ["two"],
+    )
     assert out.column("a")[0].as_py() == "-0.05"
 
 

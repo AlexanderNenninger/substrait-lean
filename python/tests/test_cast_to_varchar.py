@@ -32,7 +32,7 @@ def _ibis():
 
 
 def _sql():
-    return sv.verify(sv.sql(SQL, dialect="duckdb", t=T), counterexamples=0)
+    return sv.verify(sv.sql(SQL, dialect="duckdb", tables={"t": T}), counterexamples=0)
 
 
 @pytest.mark.parametrize("engine", ["duckdb", "polars"])
@@ -48,7 +48,7 @@ def test_constant_casts_fold_to_their_text():
         "SELECT CAST(TRUE AS VARCHAR) AS a, CAST(FALSE AS VARCHAR) AS b,"
         " CAST(DATE '2024-01-05' AS VARCHAR) AS c FROM t"
     )
-    report = sv.verify(sv.sql(sql, dialect="duckdb", t=T), counterexamples=0)
+    report = sv.verify(sv.sql(sql, dialect="duckdb", tables={"t": T}), counterexamples=0)
     out = _run(report, "duckdb")
     assert out.column("a")[0].as_py() == "true"
     assert out.column("b")[0].as_py() == "false"

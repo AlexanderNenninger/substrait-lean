@@ -228,7 +228,8 @@ def test_the_margin_check_sees_through_the_finish_of_duckdbs_sum_and_avg(query):
     `CASE` reads exact columns and ends in the sum or a constant."""
     t = ibis.table({"k": "int64", "f": "float64"}, name="t")
     r = sv.verify(
-        sv.sql(query, t=t, semantics="duckdb"), requires={"t": [_.f.between(-1e300, 1e300)]}
+        sv.sql(query, tables={"t": t}, semantics="duckdb"),
+        requires={"t": [_.f.between(-1e300, 1e300)]},
     )
     assert r.verdict != sv.Verdict.UNPROVED
     assert len(r._margin_checks) == 1
