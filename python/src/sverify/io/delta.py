@@ -118,10 +118,15 @@ def _read(dt: DeltaTable) -> pa.Table:
     return pa.table(dt.to_pyarrow_table()).cast(_arrow_schema(dt))
 
 
-def constraint_facts(dt: DeltaTable) -> list[Fact]:
+def _stored_constraints(dt: DeltaTable) -> dict[str, str]:
+    """The table's CHECK constraints as stored, by name."""
     prefix = "delta.constraints."
     config = dt.metadata().configuration
-    return [Fact(sql, CONSTRAINT) for k, sql in sorted(config.items()) if k.startswith(prefix)]
+    return {k.removeprefix(prefix): v for k, v in sorted(config.items()) if k.startswith(prefix)}
+
+
+def constraint_facts(dt: DeltaTable) -> list[Fact]:
+    return [Fact(sql, CONSTRAINT) for sql in _stored_constraints(dt).values()]
 
 
 def file_stats(dt: DeltaTable) -> dict[str, dict[str, ColumnStats]]:
@@ -734,6 +739,62 @@ class DeltaSource(_TableSource):
         )
 
 
+def _row_checks(contract: Contract) -> dict[str, str]:
+    """What a sink's table promises of every row it holds, by constraint
+    name: the contract's CHECK constraints and its NOT NULL columns."""
+    out = dict(contract.checks)
+    for col in contract.not_null:
+        out[f"{col} NOT NULL"] = f"{sg.exp.column(col, quoted=True).sql('duckdb')} IS NOT NULL"
+    return out
+
+
+def _breaks_constraints(location: str, contract: Contract, broken: dict[str, int]) -> Exception:
+    """The error for rows that break the constraints the sink would commit."""
+    from sverify.report import PostconditionError
+
+    checks = _row_checks(contract)
+    what = "; ".join(f"{n} row(s) break {checks[k]}" for k, n in broken.items())
+    return PostconditionError(
+        f"{location}: {what}, which the table would promise of every row; nothing "
+        "was committed. The proof rests on what the sources say of their rows: "
+        "check that each source's files meet its constraints and statistics"
+    )
+
+
+def _refuse_misread(
+    location: str, schema: pa.Schema, checks: dict[str, str], not_null: Sequence[str]
+) -> None:
+    """Refuse CHECK constraints delta-rs would store as another condition
+    (DL-6: it drops a decimal literal's scale, so `price >= 1.50` on a
+    decimal(12, 2) column is stored as `price >= 150`). They are added to an
+    empty table of `schema` first, in a scratch directory, and read back, so
+    nothing is written to the sink."""
+    if not checks:
+        return
+    import shutil
+    import tempfile
+
+    scratch = tempfile.mkdtemp(prefix="sverify-constraints-")
+    try:
+        dt = DeltaTable.create(scratch, schema)
+        dt.alter.add_constraint(checks)
+        stored = _stored_constraints(DeltaTable(scratch))
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+    wrong = {k: v for k, v in checks.items() if not _same_sql(stored.get(k), v, not_null)}
+    if wrong:
+        from sverify._unsupported import UnsupportedError
+
+        said = "; ".join(f"{v} as {stored.get(k)}" for k, v in wrong.items())
+        raise UnsupportedError(
+            f"{location}: delta-rs would store the CHECK constraint {said}, another "
+            "condition (DL-6, docs/upstream/bugs/DL-6.json); nothing was written. Compare "
+            "the column with a literal of another type, such as a double, or drop the "
+            "condition from the view's `ensures`",
+            construct="CHECK constraint",
+        )
+
+
 def _add_action(name: str, path: str, schema: pa.Schema) -> AddAction:
     """The add action of a file DuckDB wrote at `path` (`name` in the
     table's directory), with its statistics."""
@@ -764,6 +825,16 @@ def _same_sql(a: str | None, b: str, not_null: Sequence[str] = ()) -> bool:
         return n.this if isinstance(n, sg.exp.Paren) else n
 
     def number(n: sg.exp.Expression) -> sg.exp.Expression:
+        if (  # `'1.50'::decimal(12, 2)`, as Delta stores a decimal literal
+            isinstance(n, sg.exp.Cast)
+            and isinstance(n.this, sg.exp.Literal)
+            and n.this.is_string
+            and n.to.is_type(*sg.exp.DataType.REAL_TYPES)
+        ):
+            try:
+                return sg.exp.Literal.number(str(Decimal(n.this.this).normalize()))
+            except ArithmeticError:
+                return n
         if isinstance(n, sg.exp.Literal) and n.is_number:
             return sg.exp.Literal.number(str(Decimal(n.this).normalize()))
         return n
@@ -1133,6 +1204,7 @@ class DeltaSink(_TableSink[DeltaTable]):
     def _opened(self, table: DeltaTable, created: bool, change: SinkChange) -> DeltaTable:
         dt = table if created else self._set_properties(table)
         self._missing = self._constraints(dt, change.contract, replace=created or change.replace)
+        _refuse_misread(self.location, change.schema, self._missing, change.contract.not_null)
         return dt
 
     def _commit_properties(self, contract: Contract) -> CommitProperties:
@@ -1189,6 +1261,13 @@ class DeltaSink(_TableSink[DeltaTable]):
             # none) so that delta-rs's conflict check covers it too (#517).
             rows = change.table
             kept = read if isinstance(read, int) else -1
+            # delta-rs checks the constraints only as it adds them, after
+            # the rows are in: check them first, as the native path does.
+            # Where DuckDB cannot read one (None), delta-rs's check is the
+            # only one.
+            broken = _engine.breaking_rows(rows, _row_checks(contract))
+            if broken:
+                raise _breaks_constraints(self.location, contract, broken)
             self._check(dt, contract, read)
             write_deltalake(
                 dt,
@@ -1238,7 +1317,9 @@ class DeltaSink(_TableSink[DeltaTable]):
         delta-rs logs the commit as a `WRITE` (it refuses another operation
         name); its `operationMetrics` are a write's and, for a change, those
         delta-rs's MERGE records, so the history reads the same whatever the
-        storage (#453)."""
+        storage (#453). The rows inserted are checked against the table's
+        CHECK constraints and NOT NULL columns first: rows that break one
+        raise `PostconditionError`, and nothing is committed."""
         assert change._native is not None
         started = time.monotonic()
         rows, delta = change._native
@@ -1256,6 +1337,20 @@ class DeltaSink(_TableSink[DeltaTable]):
                 os.remove(path)
             return n
 
+        # The rows to insert must meet every constraint the table holds after
+        # the commit: a proof can rest on a source fact the files contradict
+        # (#3122). DuckDB checks them in one scan; where it cannot read one,
+        # the Arrow path writes, and delta-rs checks them.
+        inserting = (
+            _engine.rows_sql(rows, schema)
+            if mode == "created"
+            else _engine.inserts_sql(delta, schema)
+        )
+        broken = _engine.breaking(inserting, _row_checks(change.contract))
+        if broken is None:
+            return None
+        if broken:
+            raise _breaks_constraints(self.location, change.contract, broken)
         if mode == "created":
             # An empty table: adding its constraints reads no rows.
             if missing:
@@ -1320,11 +1415,7 @@ class DeltaSink(_TableSink[DeltaTable]):
         table would promise what the view no longer guarantees. Unless the
         rows are replaced (`replace`): then the constraints a `DeltaSink`
         added (`sverify_*`) are dropped."""
-        have = {
-            k.removeprefix("delta.constraints."): v
-            for k, v in dt.metadata().configuration.items()
-            if k.startswith("delta.constraints.")
-        }
+        have = _stored_constraints(dt)
         stale = {
             k: v
             for k, v in have.items()

@@ -1,0 +1,26 @@
+OpenLineage events and facets from https://github.com/OpenLineage/OpenLineage at
+the tag 1.55.0 (the release `sverify[openlineage]` pins), Apache-2.0 (LICENSE),
+unchanged, renamed from their paths there:
+
+spec-data-quality-assertions.json   spec/tests/DataQualityAssertionsDatasetFacet/1.json
+spec-dataset-version.json           spec/tests/DatasetVersionDatasetFacet/1.json
+spec-column-lineage.json            spec/tests/ColumnLineageDatasetFacet/1.json
+dbt-test-bigquery.json              integration/common/tests/dbt/test/result.json
+dbt-fail-bigquery.json              integration/common/tests/dbt/fail/result.json
+dbt-catalog-bigquery.json           integration/common/tests/dbt/catalog/result.json
+dbt-run-bigquery.json               integration/common/tests/dbt/structured_logs/bigquery/run/results/successful_run_ol_events.json
+dbt-run-snowflake.json              integration/common/tests/dbt/structured_logs/snowflake/run/results/successful_run_ol_events.json
+dbt-spark-thrift.json               integration/common/tests/dbt/spark/thrift/result.json
+spark-ctas-column-lineage.json      integration/spark/app/integrations/container/pysparkCTASWithColumnLineageEnd.json
+spark-delta-save-as-table.json      integration/spark/app/integrations/container/pysparkDeltaSaveAsTableComplete.json
+spark-cli-simple-complete.json      integration/spark/cli/tests/test_simple/example_expected_event_complete.json
+spark-serde-event.json              integration/spark/app/src/test/resources/test_data/serde/openlineage-event.json
+flink-kafka.json                    integration/flink/flink1/src/test/resources/events/expected_kafka.json
+flink-iceberg.json                  integration/flink/flink1/src/test/resources/events/expected_iceberg.json
+flink-failed.json                   integration/flink/flink1/src/test/resources/events/expected_failed.json
+
+The spec-*.json files are facets, not events; sverify_dev.sql_files_lineage
+puts each on a dataset of one COMPLETE event. The Spark and Flink files are the
+integrations' expected events, which their tests match with json-unit
+placeholders (`${json-unit.any-string}`), so some fields hold those. Read by
+sverify_dev.sql_files_lineage (#1362).

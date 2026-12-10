@@ -1,0 +1,29 @@
+{
+  "id": "DL-6",
+  "project": "deltalake",
+  "kind": "bug",
+  "version": "1.6.6",
+  "status": "confirmed",
+  "status_note": "Reproduced on deltalake 1.6.6, the release sverify pins on 2026-12-09; the duplicate search is left to the upstream-report pass.",
+  "title": "add_constraint stores a decimal literal without its scale",
+  "summary": "`DeltaTable.alter.add_constraint` stores a decimal literal in a CHECK constraint as its unscaled integer: `price >= 1.50` on a decimal(12, 2) column is stored as `price >= '150'::decimal(12, 2)`, so the table refuses 2.00 and accepts 150.00. `1.5`, `1.50e0` and `CAST('1.50' AS DECIMAL(12,2))` are stored the same way; on a bigint column `p >= 1.50` is stored as `p >= 1`. Double columns are stored correctly.",
+  "repro": "`write_deltalake(p, pa.table({'price': pa.array([Decimal('2.00')], pa.decimal128(12, 2))}))`, then `DeltaTable(p).alter.add_constraint({'c': 'price >= 1.50'})` raises 'Check or Invariant (price >= 1.50) violated by value in row: [1 rows failed validation check]'; on an empty table it succeeds and `metadata().configuration['delta.constraints.c']` is `price >= '150'::decimal(12, 2)`.",
+  "handling": "`DeltaSink` adds the constraints it would write to an empty scratch table first and reads them back; a constraint delta-rs stores as another condition is refused with `UnsupportedError` before any row is written (`_refuse_misread` in `io/delta.py`).",
+  "found_by": "fixing #3122, from the table-constraints corpus (#3118)",
+  "issues": [
+    3122
+  ],
+  "files": [
+    "python/src/sverify/io/delta.py",
+    "python/tests/test_io_engine_sinks.py"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-12-09",
+      "against": {
+        "deltalake": "1.6.6"
+      },
+      "note": "decimal(12, 2) and decimal(18, 3) columns, literals 1.50, 1.5, 1.50e0 and CAST: all stored unscaled; double columns correct"
+    }
+  ]
+}
