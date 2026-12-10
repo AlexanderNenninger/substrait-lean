@@ -1,0 +1,110 @@
+name: dbt real projects
+run-name: dbt real (${{ inputs.project }})
+
+# Real public dbt projects checked with sverify-dbt on DuckDB (#177), as
+# guidance on what sverify-dbt cannot read yet. Started by hand only
+# (workflow_dispatch), one project or all: not part of CI, and nothing fails
+# on what the check finds.
+#
+# `dbt/scripts/real_projects.py` fetches each project at its pinned commit,
+# rewrites its SQL to DuckDB's where it is another warehouse's, gives its
+# sources data (its seeds, TPC-H, or synthetic tables), runs `dbt build`, and
+# `sverify-dbt check --json --fail-on never`. The JSON and a markdown summary
+# (counts, and the refusals grouped by feature) are each project's artifact,
+# and the summary is its job's. The script's PROJECTS is the list: `all`
+# reads it, and the choice below names the same projects.
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: The project to check (dbt/scripts/real_projects.py), or all
+        required: true
+        type: choice
+        options:
+          - all
+          - cagov
+          - calitp
+          - hubspot
+          - mitodl
+          - nba
+          - snowflake-demo
+          - stripe
+          - tuva
+
+permissions:
+  contents: read
+
+jobs:
+  projects:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: list
+        env:
+          PROJECT: ${{ inputs.project }}
+        run: |
+          names=$(python3 - <<'PY'
+          import ast
+          tree = ast.parse(open("dbt/scripts/real_projects.py", encoding="utf-8").read())
+          for node in tree.body:
+              if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", "") == "PROJECTS":
+                  print("\n".join(k.value for k in node.value.keys))
+          PY
+          )
+          if [ "$PROJECT" != all ] && ! grep -qx "$PROJECT" <<< "$names"; then
+            echo "::error::$PROJECT is not in real_projects.py's PROJECTS"; exit 1
+          fi
+          [ "$PROJECT" = all ] && pick=$names || pick=$PROJECT
+          echo "list=$(jq -cnR '[inputs]' <<< "$pick")" >> "$GITHUB_OUTPUT"
+
+  checker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build-checker
+
+  check:
+    needs: [projects, checker]
+    name: check (${{ matrix.project }})
+    strategy:
+      fail-fast: false
+      # `all` takes at most three of the repository's runner slots at once.
+      max-parallel: 3
+      matrix:
+        project: ${{ fromJSON(needs.projects.outputs.list) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: dbt
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/checker
+      - uses: ./.github/actions/setup-uv
+      # sverify and sverify-dbt from this checkout, dbt-duckdb from the dev group.
+      - run: uv sync --locked
+      - env:
+          PROJECT: ${{ matrix.project }}
+          DO_NOT_TRACK: "1"
+        run: |
+          uv run --no-sync python scripts/real_projects.py run "$PROJECT" \
+            --out "$RUNNER_TEMP/real-out" --workdir "$RUNNER_TEMP/real-work/$PROJECT"
+          cat "$RUNNER_TEMP/real-out/$PROJECT.md" >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dbt-real-${{ matrix.project }}
+          path: ${{ runner.temp }}/real-out
+          retention-days: 30
+          if-no-files-found: warn
