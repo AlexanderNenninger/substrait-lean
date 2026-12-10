@@ -1,0 +1,2 @@
+CREATE TEMP TABLE big AS SELECT * FROM orders WHERE amount > 100;
+SELECT id FROM big;

@@ -261,6 +261,33 @@ def _const(e: E, what: str, kind: type) -> Any:
     return e.value
 
 
+def _class_edge_dashes(p: str) -> str:
+    """`p` with each unescaped `-` that starts or ends a character class
+    written `\\-`, as in `[a-z0-9-]`: a literal dash in RE2, Rust's regex and
+    Java's, and in the subset `simple_regex` reads (#3131)."""
+    out: list[str] = []
+    i, start = 0, None  # `start`: where the open class's items begin
+    while i < len(p):
+        c = p[i]
+        if c == "\\" and i + 1 < len(p):
+            out += [c, p[i + 1]]
+            i += 2
+            continue
+        if start is None:
+            if c == "[":
+                start = i + 2 if p[i + 1 : i + 2] == "^" else i + 1
+                out.append(p[i:start])
+                i = start
+                continue
+        elif c == "]" and i > start:
+            start = None
+        elif c == "-" and (i == start or p[i + 1 : i + 2] == "]"):
+            c = "\\-"
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
 def _pattern(lf: _Lift, node: sge.Expression, sub: Sub, what: str) -> tuple[Json, str]:
     """The string and the constant pattern of a regular expression function."""
     p = sub(node.expression)
@@ -270,13 +297,14 @@ def _pattern(lf: _Lift, node: sge.Expression, sub: Sub, what: str) -> tuple[Json
             CONSTANT_FIX,
             construct=f"function {what}",
         )
-    if not simple_regex(p.value):
+    pattern = _class_edge_dashes(p.value)
+    if not simple_regex(pattern):
         raise SqlUnsupported(
             f"the regular expression {p.value!r} is outside the supported subset",
             construct=f"function {what}",
         )
     (s_,) = _strings(lf, [sub(node.this)], what)
-    return s_, p.value
+    return s_, pattern
 
 
 def _null(t: Any) -> E:

@@ -44,8 +44,10 @@ CODES: dict[str, str] = {
     ),
     "profile_open": (
         'Under semantics="duckdb" the verdict is DuckDB\'s own: the postcondition holds '
-        "under the portable semantics, and DuckDB's profile allows other values at an "
-        "option the plan reads (an order of a double sum, a NaN). Write it as "
+        "under the portable semantics, and at an option the plan reads DuckDB either sets "
+        "another value than the portable semantics (list aggregates keep NULLs), which the "
+        "proof does not cover yet, or allows other values (an order of a double sum, a "
+        "NaN). Write it as "
         "`sv.approx(...)`, bound the inputs so the option is never reached, or verify "
         'under semantics="portable", whose runs take the translated route.'
     ),

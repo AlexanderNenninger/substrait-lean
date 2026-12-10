@@ -50,6 +50,30 @@ def test_the_verdict_is_duckdbs_own():
     assert "Known about the output under the portable semantics:" in str(duck)
 
 
+def test_an_option_duckdb_leaves_open_reads_as_other_values():
+    [c] = _verify("duckdb").ensures
+    pinned, _, opened = c.why.partition("may compute other values at ")
+    assert opened == "sum_order" and "sum_order" not in pinned, c.why
+
+
+def test_an_option_duckdb_pins_otherwise_reads_as_not_covered_yet():
+    """DuckDB's `list` keeps NULLs where the reference's skips them: one
+    value, not an open one, which the proof does not cover yet (#3175). The
+    reason names it for every condition the plan-wide rule unproves, a key
+    and a column the list never touches among them (ruling 376 M3)."""
+    sql = "SELECT g, array_agg(x) AS xs FROM t GROUP BY g"
+    portable = _verify("portable", sql, ["g IS NOT NULL", sv.unique("g")])
+    assert all(c.proved for c in portable.ensures)
+    duck = _verify("duckdb", sql, ["g IS NOT NULL", sv.unique("g")])
+    for c in duck.ensures:
+        assert not c.proved and c.reason == "profile_open", c
+        assert "agg_nulls" in c._profile_open
+        assert "DuckDB sets agg_nulls differently, which the proof does not cover yet" in c.why
+        assert "other values" not in c.why
+    back = sv.Report.from_json(duck.to_json())
+    assert [c.why for c in back.ensures] == [c.why for c in duck.ensures]
+
+
 def test_a_check_on_the_data_reports_the_violation():
     """The run stays native and checks the unproved postcondition on the
     data: three rows of 0.1 average to more than 0.1 on DuckDB."""

@@ -312,19 +312,9 @@ GOOD: dict[str, list[Row]] = {
 }
 
 #: A transform of two inputs, for a check that names a second table. It
-#: reads both: a foreign key to a table the transform does not read is
-#: refused (`TARGET_NOT_READ`).
+#: passes the first through without reading the second, which a foreign key
+#: may still name (#3132).
 TWO_INPUTS: dict[str, Callable] = {
-    "dim_department_group": lambda dim_department_group, dim_employee: (
-        dim_department_group.left_join(
-            dim_employee,
-            dim_department_group.department_group_name == dim_employee.department_name,
-        ).select("department_group_name")
-    ),
-}
-
-#: The same inputs, passed through without reading the second.
-TARGET_NOT_READ: dict[str, Callable] = {
     "dim_department_group": lambda dim_department_group, dim_employee: dim_department_group,
 }
 
@@ -1070,16 +1060,16 @@ def _rows(check: Check, *, bad: bool) -> dict[str, list[Row]]:
     return out
 
 
-def _on_data(check: Check, cond: Cond, fn: Callable | None = None) -> str:
-    """Whether a transform (`fn`, by default a projection or `TWO_INPUTS`)
-    with `cond` in `requires` runs on the good rows and refuses them once
-    the bad rows are added: `checked`, or what went wrong."""
+def _on_data(check: Check, cond: Cond) -> str:
+    """Whether a transform (a projection, or `TWO_INPUTS`) with `cond` in
+    `requires` runs on the good rows and refuses them once the bad rows are
+    added: `checked`, or what went wrong."""
     import pyarrow as pa
 
     import sverify as sv
     from sverify.errors import PreconditionError
 
-    fn = fn or TWO_INPUTS.get(check.table, lambda t: t.select(*t.columns))
+    fn = TWO_INPUTS.get(check.table, lambda t: t.select(*t.columns))
 
     def run(bad: bool) -> str:
         con = sv.connect()
@@ -1129,8 +1119,6 @@ def entry(check: Check) -> dict[str, Any]:
         if check.weaker:
             r["weaker"] = _verdict(check.table, [c], [check.weaker])
         r["data"] = _on_data(check, c)
-        if check.table in TWO_INPUTS:
-            r["data, target not read"] = _on_data(check, c, TARGET_NOT_READ[check.table])
         runs[name] = r
     out["forms"] = runs
     each = {name: _form_outcome(r) for name, r in runs.items()}
