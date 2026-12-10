@@ -658,9 +658,7 @@ def test_current_timestamp_points_to_run_started_at(make_project) -> None:
             "models/now.sql": (
                 "select id, transaction_timestamp() as t from {{ source('raw', 'payments') }}\n"
             ),
-            "models/dice.sql": (
-                "select id, random() as r from {{ source('raw', 'payments') }}\n"
-            ),
+            "models/dice.sql": ("select id, random() as r from {{ source('raw', 'payments') }}\n"),
             "models/started.sql": (
                 "select id, '{{ run_started_at }}'::timestamptz as t "
                 "from {{ source('raw', 'payments') }}\n"
