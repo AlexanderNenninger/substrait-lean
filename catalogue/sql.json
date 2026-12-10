@@ -890,17 +890,11 @@
     },
     "portable": {
       "route": {
-        "kinds": [
-          "an ensures not proved"
-        ],
-        "outcome": "refused"
+        "class": "shim",
+        "evidence": "tested",
+        "outcome": "translated"
       },
-      "unproved": [
-        "(_.median_v3.isnull() | _.median_v3.between(0, 100))",
-        "(_.sd_v3.isnull() | (_.sd_v3 >= 0))",
-        "unique(id4, id5)"
-      ],
-      "verdict": "unproved"
+      "verdict": "proved_with_checks"
     },
     "sql": "ibis"
   },
