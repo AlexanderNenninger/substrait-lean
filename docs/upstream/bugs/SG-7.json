@@ -1,7 +1,7 @@
 {
   "id": "SG-7",
   "project": "sqlglot",
-  "version": "30.18.0–30.29.0",
+  "version": "30.18.0–30.35.0",
   "status": "fixed upstream",
   "status_note": "Fixed on Ibis main by [#12104](https://github.com/ibis-project/ibis/pull/12104) (f73d329, 2026-11-02), not released: Ibis 12.0.0 is the latest release. The report, [ibis#12124](https://github.com/ibis-project/ibis/issues/12124), is still open.",
   "upstream": [
@@ -11,13 +11,14 @@
   ],
   "summary": "From 30.18, `Drop` reads its names from `expressions`, and one given as `this` is not written. Ibis 12.0.0 passes `this`, so its DuckDB `create_table`, which drops a temporary view, fails. Ibis 12 allows any `sqlglot>=23.4`.",
   "repro": "`sge.Drop(kind=\"VIEW\", this=\"t\", exists=True).sql(\"duckdb\")` is `DROP VIEW IF EXISTS` (30.17: `DROP VIEW IF EXISTS t`); `ibis.duckdb.connect().create_table(\"x\", pa.table({\"a\": [1]}))` fails with DuckDB's \"syntax error at or near EXISTS\".",
-  "handling": "sverify requires `sqlglot>=30.8.0,<30.18` (#442, #1485). Development stays on 30.22 for fakesnow (`[tool.uv] override-dependencies`), the wheel's tests run 30.17, and the lift reads both versions' GROUP BY. File with Ibis.",
+  "handling": "sverify supports `sqlglot>=30.8.0,<30.36`, for users and development alike (#2955). It never calls Ibis's `create_table`, and Ibis 12 admits any `sqlglot>=23.4`, so the earlier cap below 30.18 (#442) only held back users' own Ibis code; #2955 lifted it. Users who call Ibis's DuckDB `create_table` pin `sqlglot<30.18` until the Ibis release after 12.0.0. `test_sg7_record_follows_the_locked_ibis` fails once the lock takes that release, so this record gets its fix version.",
   "found_by": "homelab cycling demo (#442)",
   "issues": [
     442
   ],
   "files": [
-    "python/pyproject.toml"
+    "python/pyproject.toml",
+    "python/tests/test_dependencies.py"
   ],
   "checked": [
     {
@@ -54,6 +55,14 @@
         "ibis-framework": "12.0.0"
       },
       "note": "ibis 12.0.0 is still the latest release; ibis#12104 merged 2026-11-02 is not yet shipped. Cap stays. fakesnow 0.13 now requires sqlglot~=30.35.0; development override updated from ~=30.22.0 to ~=30.35.0 (#2955)."
+    },
+    {
+      "checked_at": "2026-12-10",
+      "against": {
+        "sqlglot": "30.40.0",
+        "ibis-framework": "12.0.0"
+      },
+      "note": "Ibis 12.0.0 (2026-02-07) is still the latest release; ibis#12104 is on main only. The sqlglot cap below 30.18 is lifted (#2955)."
     }
   ],
   "fixed_in": "the Ibis release after 12.0.0 (unreleased; on main since f73d329)"
