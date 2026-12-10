@@ -648,13 +648,18 @@ def test_a_refusal_after_planning_is_isolated_to_its_test() -> None:
 
 
 def test_current_timestamp_points_to_run_started_at(make_project) -> None:
-    """CURRENT_TIMESTAMP stays refused (ruling 385); the refusal points to
-    dbt's `run_started_at`, which compiles to a literal the lift reads."""
+    """A clock function sverify refuses (ruling 385) points to dbt's
+    `run_started_at`, which compiles to a literal the lift reads; `random()`
+    keeps sverify's own hint. `transaction_timestamp()` stays refused where
+    the lift reads CURRENT_TIMESTAMP from the run's context (#1098)."""
     root = make_project(
         {
             "models/_sources.yml": SOURCES,
             "models/now.sql": (
-                "select id, current_timestamp as t from {{ source('raw', 'payments') }}\n"
+                "select id, transaction_timestamp() as t from {{ source('raw', 'payments') }}\n"
+            ),
+            "models/dice.sql": (
+                "select id, random() as r from {{ source('raw', 'payments') }}\n"
             ),
             "models/started.sql": (
                 "select id, '{{ run_started_at }}'::timestamptz as t "
@@ -688,6 +693,8 @@ def test_current_timestamp_points_to_run_started_at(make_project) -> None:
     assert statuses(res["started"]) == {"not_null(id)": "proved"}
     assert statuses(res["started_date"]) == {"not_null(id)": "proved"}
     assert "run_started_at.date()" in why
+    dice = res["dice"].refused or ""
+    assert "pass the value in" in dice and "run_started_at" not in dice
 
 
 def test_a_quoted_column_is_read_unquoted(make_project) -> None:
