@@ -16,6 +16,7 @@ import math
 import re
 import warnings
 from collections.abc import Callable, Collection, Mapping, Sequence
+from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -729,13 +730,13 @@ class Report:
     text says `requires orders`, the name in the transform's own `requires`, not
     the upstream node that feeds it (#1485)."""
     _params: list[str] = field(default_factory=list, repr=False)
+    """The `ibis.param` values the transformation was verified with
+    (`verify(..., params=...)`), as `param1 (int64) = 5`: every proof is for
+    these values only."""
     _context: pa.Schema | None = field(default=None, repr=False, compare=False)
     """The context's schema where the plan reads it (D80): a run binds it."""
     _context_bound: dict[str, str] = field(default_factory=dict, repr=False, compare=False)
     """The last run's binding of the context, by column."""
-    """The `ibis.param` values the transformation was verified with
-    (`verify(..., params=...)`), as `param1 (int64) = 5`: every proof is for
-    these values only."""
     _hints: list[str] = field(default_factory=list, repr=False)
     """What to add to the contract for the `issues` it names (#379): bounds
     on a truncated timestamp column, or on the column an integer `SUM` adds
@@ -1721,12 +1722,15 @@ class Report:
 
         if self.internal_plan is None:
             raise ValueError("this report has no plan to run: it was not made by sv.verify")
-        if self._context is not None and not con.has(_context.CONTEXT):
-            # The context's one row, bound once for this run (D80): an input
-            # like the others while the run reads it.
+        if self._context is not None and _BINDING.get() is not con:
+            # The context's one row, bound afresh for this run (D80): an input
+            # like the others while the run reads it. A binding the connection
+            # already holds (a pipeline's) is put back afterwards.
             row = _context.bind(self._context)
             self._context_bound = {c: str(row[c][0].as_py()) for c in row.column_names}
+            held = con.get(_context.CONTEXT) if con.has(_context.CONTEXT) else None
             con.put(_context.CONTEXT, row)
+            token = _BINDING.set(con)
             try:
                 return self.run(
                     con,
@@ -1739,7 +1743,11 @@ class Report:
                     optimize=optimize,
                 )
             finally:
-                con.drop(_context.CONTEXT)
+                _BINDING.reset(token)
+                if held is None:
+                    con.drop(_context.CONTEXT)
+                else:
+                    con.put(_context.CONTEXT, held)
         kind: str | None = None
         target = engine if engine is not None else con.engine
         if missing := _engines.not_installed(target):
@@ -2724,6 +2732,10 @@ def _would_hold(c: Postcondition) -> str | None:
 
 
 PARAMS_NOTE = "proved for these parameter values only"
+
+#: The connection a `Report.run` has bound the context in, for the run it
+#: makes inside that binding (D80).
+_BINDING: ContextVar[Any] = ContextVar("sverify_context_binding", default=None)
 
 
 #: The functions whose order of ties is open, in each input language.

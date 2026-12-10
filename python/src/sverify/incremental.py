@@ -1168,6 +1168,11 @@ class IncrementalView:
         count per key (`sverify._semi`)."""
         if self.context is not None:
             # A run's environment values change every run (ruling 386, K6).
+            if standalone:
+                raise NotIncrementalError(
+                    f"view {self.name} has no delta rules: {_context.RECOMPUTES}; a view in a "
+                    "Pipeline (a node built with .pipe) is recomputed and diffed instead"
+                )
             self.deltas, self.fallback = [], _context.RECOMPUTES
             self.plan = written_plan(json.dumps(plan))
             return

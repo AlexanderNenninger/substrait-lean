@@ -13,7 +13,7 @@ import pytest
 
 import sverify as sv
 from sverify import _context, report_json
-from sverify.incremental import IncrementalView
+from sverify.incremental import IncrementalView, NotIncrementalError, Pipeline
 from sverify.io import Changes
 from sverify.plan_json import Unsupported
 from sverify_duckdb.sql import lift_duckdb, reads_context
@@ -162,11 +162,11 @@ def test_a_view_reading_the_context_recomputes_every_refresh() -> None:
     """K6: no delta rules, recomputed on every run, and it says why (#742)."""
     con = sv.connect()
     con.put("orders", pa.table({"id": pa.array([1], pa.int64())}))
-    view = IncrementalView(con, "select id, now() as at from orders", "v")
+    view = Pipeline(con).view("v", "select id, now() as at from orders")
     assert view.strategy == "recompute and diff"
     assert view.cause is not None and "CURRENT_TIMESTAMP" in view.cause
     (first,) = {r[1] for r in view.rows()}
-    view.apply({"orders": Changes(inserts=[(2,)])})
+    view.pipeline.apply({"orders": Changes(inserts=[(2,)])})
     ats = {r[1] for r in view.rows()}
     assert len(view.rows()) == 2 and len(ats) == 1  # one binding per run
     assert min(ats) > first
@@ -189,3 +189,35 @@ def test_a_spine_ending_at_the_context_stays_refused(sql: str) -> None:
 def test_a_refusal_quotes_the_function_as_written() -> None:
     with pytest.raises(Unsupported, match=r"^TYPEOF\(CAST\(NOW\(\) AS timestamptz_ns\)\)"):
         lift_duckdb("select typeof(cast(now() as timestamptz_ns)) as t", {})
+
+
+def test_a_standalone_view_reading_the_context_is_refused() -> None:
+    """A standalone view refuses a query without delta rules (K6)."""
+    con = sv.connect()
+    con.put("orders", pa.table({"id": pa.array([1], pa.int64())}))
+    with pytest.raises(NotIncrementalError, match="CURRENT_TIMESTAMP"):
+        IncrementalView(con, "select id, now() as at from orders", "v")
+
+
+def test_each_run_binds_the_context_afresh() -> None:
+    """K5: a second run on one connection binds a new row and shows it; a
+    binding the connection held is put back."""
+    con = sv.connect()
+    con.put("orders", pa.table({"id": pa.array([1], pa.int64())}))
+    report = sv.verify(
+        "select id, now() as at from orders",
+        tables={"orders": {"id": "BIGINT"}},
+        semantics="duckdb",
+        counterexamples=0,
+    )
+    first = report.run(con)["at"][0].as_py()
+    bound = report._context_bound["now"]
+    second = report.run(con)["at"][0].as_py()
+    assert second > first
+    assert report._context_bound["now"] == str(second) != bound
+    held = _context.bind(report._context, dt.datetime(2000, 1, 1, tzinfo=dt.UTC))
+    con.put("sverify_context", held)
+    third = report.run(con)["at"][0].as_py()
+    assert third > second
+    restored = con.get("sverify_context")
+    assert isinstance(restored, pa.Table) and restored.equals(held)
