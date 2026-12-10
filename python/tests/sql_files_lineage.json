@@ -1114,7 +1114,6 @@
           "assertions": [
             "sverify_contract: (_.amount > 10) (proved): passed"
           ],
-          "assertions before requires": 0,
           "ignored": [
             "columnLineage",
             "dataSource",
@@ -1161,7 +1160,6 @@
           "assertions": [
             "sverify_contract: unique(id) (proved): passed"
           ],
-          "assertions before requires": 0,
           "ignored": [
             "columnLineage",
             "dataSource",
@@ -1253,7 +1251,6 @@
           "assertions": [
             "sverify_contract: (_.amount > 500) (proved): passed"
           ],
-          "assertions before requires": 0,
           "ignored": [
             "columnLineage",
             "dataSource",
@@ -1301,7 +1298,6 @@
             "sverify_contract: not_null (proved) on id: passed",
             "sverify_contract: not_null (proved) on amount: passed"
           ],
-          "assertions before requires": 0,
           "ignored": [
             "columnLineage",
             "dataSource",

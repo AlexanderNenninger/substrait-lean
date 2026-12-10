@@ -48,7 +48,7 @@
       "metric of another dataset": 3,
       "distribution test": 2,
       "named format": 2,
-      "a maximum, read as a count": 1,
+      "a maximum": 1,
       "foreign key in ensures": 1
     },
     "weaker ensures not proved": [
@@ -1272,8 +1272,8 @@
           "unread": [
             {
               "column": "order_total",
-              "reason": "a threshold on a count: sverify reads rules that must be 0",
-              "feature": "a maximum, read as a count",
+              "reason": "a rule on MAX(order_total), not on a count: sverify reads SELECT COUNT(*) FROM {object} WHERE <rows that break it>",
+              "feature": "a maximum",
               "note": "MAX(order_total) < 50000 holds when every row has order_total < 50000"
             },
             {
@@ -1349,7 +1349,7 @@
           "unread": [
             {
               "column": "order_total",
-              "reason": "a threshold on a count: sverify reads rules that must be 0",
+              "reason": "a rule on QUANTILE_CONT(order_total, 0.95), not on a count: sverify reads SELECT COUNT(*) FROM {object} WHERE <rows that break it>",
               "feature": "aggregate statistic",
               "note": "a 95th percentile between bounds, not a count"
             },
