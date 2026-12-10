@@ -20,6 +20,9 @@ pytestmark = pytest.mark.backend("duckdb")
 
 #: Queries of the subset, each through the eval and round-trip checks.
 QUERIES = [
+    # An integer to BOOLEAN is `x <> 0`, NULL for NULL (dbt-real).
+    "SELECT id, CAST(qty AS BOOLEAN) AS a, CAST(amount - 5 AS BOOLEAN) AS b,"
+    " CAST(0 AS BOOLEAN) AS c, CAST(-3 AS BOOLEAN) AS d FROM orders",
     "SELECT id, CAST(qty AS DOUBLE) / 4 AS x, CAST(amount AS INTEGER) AS i,"
     " CAST(qty AS BIGINT) AS b FROM orders",
     # Casts from VARCHAR (#806): DuckDB's rules, black boxes Lean evaluates.

@@ -194,6 +194,10 @@ def _cast(lf: _Lift, node: sge.Cast, sub: Sub, scope: list[Column]) -> E:
         return lifted
     if try_:
         raise SqlUnsupported("TRY_CAST is only supported of strings yet", construct="TRY CAST")
+    if t.is_boolean() and a.type.is_integer():
+        # DuckDB's cast of an integer to BOOLEAN is `x <> 0`, NULL for NULL.
+        zero = literal(0, a.type)
+        return E(_fn("not_equal", [a.json, zero], dt.boolean), dt.boolean)
     if a.constant and a.type.is_string() and (t.is_date() or t.is_timestamp() or t.is_time()):
         return _temporal(a, t)
     if a.constant and a.type.is_string() and t.is_decimal():
