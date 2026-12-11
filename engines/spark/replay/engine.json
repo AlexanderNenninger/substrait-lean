@@ -228,7 +228,7 @@
   "440": "agree",
   "448": "agree",
   "456": "agree",
-  "496": "raises: Py4JJavaError: java.lang.OutOfMemoryError (#3298)"
+  "496": "agree"
  },
  "results/postgreSQL/join.sql.out": {
   "2226": "agree",

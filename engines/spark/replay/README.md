@@ -25,5 +25,5 @@ on DuckDB: for each agreement on rows, whether Spark, running the plan sverify
 lowers for it, gives the golden rows. `--engine` needs a JVM. CI runs it over every
 file in `test (spark 1/2)` (about a minute) and fails on an agreement Spark no longer
 gives, or a new disagreement or raise; `--engine --write` on homelab records a
-deliberate change. One agreement raises on Spark today: the SQL the lowering writes
-for a chain of ten additions is 36 MB, and Spark's parser runs out of memory (#3298).
+deliberate change. After the engine raises, the replay starts a new JVM, so an
+`OutOfMemoryError` (#3298 was one) spoils no later query.
