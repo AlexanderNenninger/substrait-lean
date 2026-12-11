@@ -8,8 +8,8 @@ build directory, after Great Docs writes `_quarto.yml` and before Quarto reads i
 
 It puts the links `MENUS` names into a menu each, at the place of the first, and adds
 the pages it names by file. A menu none of whose entries exists is left out, so a
-release's tree, with fewer sections, gets the menus it can fill. `poe docs-navbar` runs it on `great-docs/`, the build
-directory of `poe docs-build`.
+release's tree, with fewer sections, gets the menus it can fill. `poe docs-navbar` runs
+it on `great-docs/`, the build directory of `poe docs-build`.
 """
 
 from __future__ import annotations

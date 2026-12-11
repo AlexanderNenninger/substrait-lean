@@ -110,9 +110,9 @@ p a, li a { color: var(--gd-link-color); }
    button, and 1400px: the brand, the links and the tools don't fit in a row there, and the brand
    collapsed to nothing under the links. The brand keeps its width, a link stays on one line
    (Great Docs' sidebar script also puts `<wbr>` into "Getting started"), the GitHub widget drops
-   its counts (its menu still shows them) and the links sit closer; below 1200px the mark stands
-   without the wordmark, the links are a little smaller and the keyboard-shortcuts button goes
-   (its `?` key still works). If a section is added and they still don't fit, at any width from
+   its counts (its menu still shows them) and the links sit closer; up to 1280px the mark stands
+   without the wordmark, and below 1200px the links are a little smaller and the keyboard-shortcuts
+   button goes (its `?` key still works). If a section is added and they still don't fit, at any width from
    992px, the tools wrap to a second row rather than spill off the page. */
 .navbar-brand-container { flex-shrink: 0; }
 .navbar wbr { display: none; }
@@ -125,8 +125,10 @@ p a, li a { color: var(--gd-link-color); }
   #github-widget .gh-stats { display: none; }
   .navbar-nav .nav-link { padding-left: 0.4rem !important; padding-right: 0.4rem !important; }
 }
-@media (min-width: 992px) and (max-width: 1199.98px) {
+@media (min-width: 992px) and (max-width: 1280.98px) {
   .navbar-brand-container .navbar-title { display: none; }
+}
+@media (min-width: 992px) and (max-width: 1199.98px) {
   #gd-navbar-widgets > #gd-keyboard-btn-container { display: none; }
   .navbar-nav .nav-link {
     padding-left: 0.3rem !important;
