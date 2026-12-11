@@ -270,7 +270,7 @@ def test_an_engine_beside_a_sverify_of_another_build_says_which_to_align(engine)
 
 #: PLUGIN_API and ProfilePlugin's fields; change both together.
 PINNED = (
-    6,
+    7,
     (
         "engine",
         "versions",
@@ -301,6 +301,8 @@ PINNED = (
         "store",
         "refuse_declared_types",
         "context_fact",
+        "context_refused",
+        "context_native",
         "default",
         "sql",
     ),

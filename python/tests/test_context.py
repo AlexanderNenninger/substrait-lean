@@ -179,10 +179,152 @@ def test_other_scalar_subqueries_stay_nullable(sql: str) -> None:
     assert not report.ensures[0].proved, sql
 
 
-def test_to_sql_says_it_cannot_write_the_context_yet() -> None:
-    report = _verify("select id, now() as loaded_at from orders", [])
-    with pytest.raises(ValueError, match="to_sql does not write them yet"):
-        report.to_sql()
+TWO_READS = "select id, now() as a, current_timestamp as b, current_date as d from orders"
+
+
+def test_to_sql_binds_the_context_to_the_engines_own_functions() -> None:
+    """Ruling 395: a CTE `sverify_context` first in the statement, at the
+    functions' native types; the SQL runs and every read is one value."""
+    import duckdb
+
+    report = _verify(TWO_READS, [])
+    sql = report.to_sql()
+    assert sql.startswith("-- sverify_context is the engine's own CURRENT_TIMESTAMP")
+    assert (
+        'WITH "sverify_context" AS (SELECT CURRENT_TIMESTAMP AS "now", CURRENT_DATE AS "today")'
+        in sql
+    )
+    assert "CAST(CURRENT_TIMESTAMP" not in sql
+    assert report.to_sql() == sql
+    con = duckdb.connect()
+    con.execute(
+        "create table orders as select 1 as id, now() as ts, 5 as amount "
+        "union all select 2, now(), 7"
+    )
+    rows = con.execute(sql).fetchall()
+    assert len(rows) == 2
+    assert len({(a, b, d) for _, a, b, d in rows}) == 1
+    assert all(a == b for _, a, b, _ in rows)
+
+
+def test_to_sql_merges_the_context_into_an_existing_with() -> None:
+    import duckdb
+
+    sql = _verify(
+        "with big as (select id from orders where amount > 5) "
+        "select id, now() as a from big where now() is not null",
+        [],
+    ).to_sql()
+    assert sql.count("WITH") == 1
+    assert sql.split("WITH", 1)[1].lstrip().startswith('"sverify_context" AS')
+    con = duckdb.connect()
+    con.execute("create table orders as select 1 as id, now() as ts, 9 as amount")
+    assert len(con.execute(sql).fetchall()) == 1
+
+
+def _bind(sql: str, dialect: str = "duckdb") -> str:
+    from sverify.sql import dialect_of
+
+    return _verify(TWO_READS, [])._bind_context(sql, dialect_of(dialect))
+
+
+def test_a_leading_comment_does_not_hide_the_with() -> None:
+    sql = _bind("-- written by the plan\nWITH t AS (SELECT 1 AS x) SELECT x FROM t")
+    assert sql.count("WITH") == 1 and sql.index("sverify_context") < sql.index("t AS (SELECT 1")
+
+
+def test_to_sql_refuses_a_dialect_without_the_one_value_fact(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import dataclasses
+
+    from sverify import profiles
+
+    found = profiles.plugins()
+    monkeypatch.setattr(
+        profiles,
+        "plugins",
+        lambda: {**found, "duckdb": dataclasses.replace(found["duckdb"], context_fact="")},
+    )
+    with pytest.raises(ValueError, match="no engine fact that gives them one value per statement"):
+        _bind("select 1")
+
+
+def test_to_sql_refuses_a_fact_that_does_not_say_never_null(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import dataclasses
+
+    from sverify import profiles
+
+    found = profiles.plugins()
+    monkeypatch.setattr(
+        profiles,
+        "plugins",
+        lambda: {**found, "duckdb": dataclasses.replace(found["duckdb"], context_native={})},
+    )
+    with pytest.raises(ValueError, match="does not say that they are never NULL"):
+        _bind("select 1")
+
+
+def test_to_sql_refuses_more_than_one_statement() -> None:
+    with pytest.raises(ValueError, match="more than one statement"):
+        _bind("select 1; select 2")
+
+
+def test_to_sql_refuses_a_context_type_that_is_not_the_functions() -> None:
+    """Ibis's `now()` is a zoneless `timestamp`; DuckDB's function gives a
+    `timestamp with time zone` (D74), so the binding would change the value."""
+    report = _verify(TWO_READS, [])
+    assert report._context is not None
+    report._context = pa.schema(
+        [pa.field("now", pa.timestamp("us"), nullable=False), report._context.field("today")]
+    )
+    from sverify.sql import dialect_of
+
+    with pytest.raises(
+        ValueError,
+        match=r"column 'now' has type timestamp\[us\], where duckdb's own function gives "
+        r"timestamp\[us, tz=UTC\]",
+    ):
+        report._bind_context("select 1", dialect_of("duckdb"))
+
+
+@needs_repo
+def test_each_plugins_never_null_row_matches_its_fact() -> None:
+    """The plugin's `context_native` is the fact's statement that the functions
+    are never NULL, at the types the lift reads: the two cannot drift."""
+    from sverify import profiles
+
+    for name, plugin in profiles.plugins().items():
+        if not plugin.context_native:
+            continue
+        assert plugin.context_fact, name
+        fact = json.loads(
+            next(
+                (ROOT / "engines" / name / "facts").glob(f"{plugin.context_fact}.json")
+            ).read_text()
+        )
+        probes = [
+            e
+            for p in fact["provenance"]
+            if p["method"] == "probe"
+            for e in p["evidence"]
+            if "IS NULL" in e.get("sql", "") and "typeof" not in e["sql"]
+        ]
+        assert probes, f"{plugin.context_fact} has no never-NULL probe"
+        assert all(e["observed"].startswith("false") for e in probes), name
+        assert set(plugin.context_native) == {"now", "today"}, name
+
+
+def test_the_native_types_are_the_ones_the_sql_lift_reads() -> None:
+    from sverify import profiles
+    from sverify_duckdb.sql import DUCKDB_SQL
+
+    assert DUCKDB_SQL.context is not None
+    read = _context.schema(DUCKDB_SQL.context).to_pyarrow()
+    native = profiles.plugins()["duckdb"].context_native
+    assert {f.name: str(f.type) for f in read} == {c: t for c, (_, t) in native.items()}
 
 
 def test_the_report_json_keeps_the_context() -> None:
@@ -382,6 +524,11 @@ def test_each_context_fact_is_its_surface_s() -> None:
         if fact:
             assert (ROOT / "engines" / engine / "facts" / f"{fact}.json").is_file(), fact
             assert fact in inspect.getsource(module), (engine, fact)
+        refused = profiles.plugins()[engine].context_refused
+        assert not (fact and refused), engine
+        if refused:
+            assert (ROOT / "engines" / engine / "facts" / f"{refused}.json").is_file(), refused
+    assert set(_engines.CONTEXT_REFUSED) >= {"polars"}
 
 
 CALLS = [pytest.param(ibis.now, "now", id="now"), pytest.param(ibis.today, "today", id="today")]

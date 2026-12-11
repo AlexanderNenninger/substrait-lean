@@ -35,7 +35,7 @@ from ibis.backends.sql.datatypes import DuckDBType
 
 from sverify import _meta
 
-if getattr(_meta, "PLUGIN_API", None) != 6:
+if getattr(_meta, "PLUGIN_API", None) != 7:
     raise ImportError(
         f"{__name__.replace('_', '-')} {_version(__name__.replace('_', '-'))} "
         f"needs a sverify of its own build, found sverify {_meta.VERSION}: "
@@ -433,6 +433,11 @@ def _lift(query: str, schemas: Any, semantics: str) -> Any:
 PLUGIN = ProfilePlugin(
     "duckdb",
     context_fact="duckdb-current-timestamp-per-statement",
+    # Never NULL too, by the same fact's probe (ruling 395, W5).
+    context_native={
+        "now": ("CURRENT_TIMESTAMP", "timestamp[us, tz=UTC]"),
+        "today": ("CURRENT_DATE", "date32[day]"),
+    },
     sql=SQLFrontEnd("duckdb", _lift, types=DuckDBType),
     title="DuckDB",
     store=DuckDBStore,
