@@ -54,6 +54,11 @@ LIST_QUERIES = [
     " array_prepend(0, l) AS w FROM t",
     "SELECT a, list_first(l) AS f, list_last(l) AS z FROM t",
     "SELECT a, flatten([l, [a], l]) AS f, flatten([[a]]) AS g FROM t",
+    # UNNEST in FROM, joined laterally (dbt-real): the select-list UNNEST, the
+    # column named as DuckDB names it.
+    "SELECT a, x FROM t, UNNEST(l) AS u(x)",
+    "SELECT t.a, u.x + 1 AS y FROM t CROSS JOIN UNNEST(t.l) AS u(x) WHERE t.a > 1",
+    "SELECT a, x FROM t, UNNEST([a, 10]) AS u(x)",
 ]
 
 
@@ -98,6 +103,8 @@ def test_lists_lift_as_duckdb_reads_them(sql):
         ("SELECT [1, 2.5] AS x", "decimal"),
         ("SELECT UNNEST(l) AS x, UNNEST([1, 2]) AS y FROM t", "more than one UNNEST"),
         ("SELECT 'abc'[1] AS x", "indexing a string"),
+        ("SELECT a, x FROM t, UNNEST(a) AS u(x)", "UNNEST of a int64"),
+        ("SELECT a FROM t, UNNEST(l, l) AS u(x, y)", "one list"),
     ],
 )
 def test_list_refusals_say_why(sql, why):

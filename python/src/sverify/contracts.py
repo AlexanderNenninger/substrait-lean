@@ -193,13 +193,96 @@ _LIFTED = ("portable", "duckdb")
 _OWN_VERDICT = ("duckdb",)
 
 
+#: The behaviours that raise, as `Engine.refRaisesAt` lists them
+#: (`engines/Sverify/Engines/Engine.lean`): one definition, pinned by
+#: `test_duckdb_own_verdict.py` against it and against every behaviour of
+#: `core/Sverify/Core/Options.lean`.
+_RAISES = frozenset({"ERROR", "THROW_EXCEPTION"})
+
+#: The options whose raise a plan lifted from DuckDB's SQL carries as a guard
+#: already (D54), which a bound or a literal operand discharges: `MIN % -1`
+#: (`MIN_MOD_GUARD`, #2058). Every other option keeps its issue there too.
+_LIFT_GUARDED = frozenset({"min_mod_neg_one"})
+
+#: The kind of an issue where an engine's own profile raises and the reference's
+#: does not (ruling 378 R1).
+OWN_RAISE = "own_raise"
+
+
+def _literal_divisors(plan: Mapping[str, Any]) -> bool:
+    """Whether the plan has a remainder, and every remainder's divisor is an
+    integer literal other than -1 (under casts): then no row reaches
+    `MIN % -1`, the lift's own rule (D54) for its guard."""
+    from sverify import _plan_read
+
+    fns = _plan_read.function_names(plan)
+    divisors: list[Any] = []
+
+    def walk(o: Any) -> None:
+        if isinstance(o, dict):
+            f = o.get("scalarFunction")
+            if isinstance(f, dict):
+                name = _plan_read.base_name(fns.get(f.get("functionReference", 0), ""))
+                args = f.get("arguments") or []
+                if name == "modulus":
+                    divisors.append(args[1].get("value") if len(args) == 2 else None)
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+
+    def value(e: Any) -> int | None:
+        while isinstance(e, dict) and "cast" in e:
+            e = e["cast"].get("input")
+        lit = e.get("literal") if isinstance(e, dict) else None
+        ints = [v for k, v in (lit or {}).items() if k in ("i8", "i16", "i32", "i64")]
+        return int(ints[0]) if ints else None
+
+    walk(plan.get("relations"))
+    return bool(divisors) and all((v := value(d)) is not None and v != -1 for d in divisors)
+
+
+def _own_raises(
+    out: Mapping[str, Any], semantics: str, lifted: bool, plan: Mapping[str, Any]
+) -> list[Issue]:
+    """Under `semantics`'s own verdict, an error per option the plan reads
+    where that profile allows a raise the reference's does not, with no basis
+    (ruling 378 R1): the reference's errors do not list it. Fails closed:
+    no theorem says the plan never reaches it. A `lifted` plan (from the
+    engine's SQL) has none at an option of `_LIFT_GUARDED`, and a plan whose
+    divisors are literals other than -1 none at `min_mod_neg_one`."""
+    seen: dict[tuple[str, str], _Issue] = {}
+    for row in (out.get("meaning") or {}).get("options") or []:
+        own, ref = set(row.get(semantics) or ()), set(row.get("reference") or ())
+        if row.get("basis") or not own & _RAISES or ref & _RAISES:
+            continue
+        if lifted and row["option"] in _LIFT_GUARDED:
+            continue
+        if row["option"] == "min_mod_neg_one" and _literal_divisors(plan):
+            continue
+        g, o = row["group"], row["option"]
+        seen.setdefault(
+            (g, o),
+            _Issue(
+                OWN_RAISE,
+                f"{o} ({g})",
+                True,
+                shown=f"{semantics} may raise at {o} ({g}), which the reference does not",
+            ),
+        )
+    return list(seen.values())
+
+
 def _own_verdict(out: dict, semantics: str) -> dict:
     """The checker's answer `out` with the verdict under `semantics`'s own
     profile in place of the reference's (ruling 375 S1, S4): each
     postcondition and key as `meaning` gives it, and `"profile"` its label.
     The reference's verdict stays beside it (`meaning`'s `"portable"`), for
     display only. A postcondition proved under the reference and not under
-    the profile names the options left open (`"profile_open"`).
+    the profile names the options it reads with no basis (`"profile_open"`) and
+    says why in words (`"profile_why"`): an option the profile pins to a value
+    other than the reference's, or one it leaves open.
 
     Raises:
         ValueError: The answer has no verdict labelled `semantics`."""
@@ -209,24 +292,31 @@ def _own_verdict(out: dict, semantics: str) -> dict:
             f"the checker in use gives no verdict under {semantics}'s own profile: "
             "set SVERIFY_CHECKER to a checker built with it"
         )
-    opened = list(
-        dict.fromkeys(o["option"] for o in meaning.get("options") or [] if not o.get("basis"))
-    )
+    from sverify import _user_text
+
+    unbased = [o for o in meaning.get("options") or [] if not o.get("basis")]
+    opened = list(dict.fromkeys(o["option"] for o in unbased))
+    # An option the profile pins to one value, unlike the reference's, is not
+    # open: the proof does not cover that value yet (#3175).
+    pinned = {
+        o["option"] for o in unbased if len(o.get(semantics) or ()) == 1 and "open_scope" not in o
+    }
+    lost = {
+        "profile_open": opened or ["an option"],
+        "profile_why": _user_text.profile_options(
+            _engines.title(semantics),
+            [o for o in opened if o not in pinned],
+            [o for o in opened if o in pinned],
+        ),
+    }
     ensures = []
     for ref, own in zip(out["ensures"], meaning["ensures"], strict=True):
         row = {**ref, "proved": bool(own.get("proved"))}
         if ref.get("proved") and not row["proved"]:
-            row["profile_open"] = opened or ["an option"]
+            row.update(lost)
         ensures.append(row)
     keys = [
-        {
-            **own,
-            **(
-                {"profile_open": opened or ["an option"]}
-                if ref.get("proved") and not own.get("proved")
-                else {}
-            ),
-        }
+        {**own, **(lost if ref.get("proved") and not own.get("proved") else {})}
         for ref, own in zip(out["keys"], meaning["keys"], strict=True)
     ]
     portable = all(e.get("proved") for e in [*out["ensures"], *out["keys"]])
@@ -1691,12 +1781,14 @@ def _prove_once(
 
     key_open: list[str] = []
     key_allowed = [False]
+    key_why: list[str] = []
 
     def next_key() -> tuple[bool, Counterexample | None]:
         row = next(key_results)
         ok = row["proved"]
         key_open[:] = row.get("profile_open") or []
         key_allowed[0] = bool(row.get("allowed"))
+        key_why[:] = [row["profile_why"]] if row.get("profile_why") else []
         cols = next(key_iter)
         return ok, None if ok or key_open else find(cols)
 
@@ -1711,7 +1803,11 @@ def _prove_once(
             if key_allowed[0] and checked[-1].proved:
                 checked[-1] = replace(checked[-1], allowed=True)
             if key_open and not checked[-1].proved:
-                checked[-1] = replace(checked[-1], _profile_open=tuple(key_open))
+                checked[-1] = replace(
+                    checked[-1],
+                    _profile_open=tuple(key_open),
+                    _profile_why=key_why[0] if key_why else None,
+                )
         else:
             e = next(rows)
             p = next(ens_iter)
@@ -1746,6 +1842,7 @@ def _prove_once(
                     robust_on=proved_on,
                     _checker_ignores=None if (ig := e.get("ignores")) is None else tuple(ig),
                     _profile_open=tuple(opened or ()),
+                    _profile_why=e.get("profile_why"),
                 )
             )
         checked[-1].condition = c
@@ -1802,6 +1899,11 @@ def _prove_once(
             guess=lambda e: _guess_bounds(e, schemas, assumable, dialect),
             dialect=dialect,
             finite=lambda e: _finite_bounds(e, schemas, assumable, dialect),
+        )
+        + (
+            _own_raises(out, semantics, dialect == "sql", transform_plan)
+            if semantics in _OWN_VERDICT
+            else []
         ),
         _params=bound,
         _bounds=_int_bounds(raw_facts, dtypes),
@@ -2518,6 +2620,10 @@ def table_facts(table: ir.Table) -> list[Fact] | None:
 
 
 _proved_from: dict[tuple, tuple[bool, ...]] = {}
+_unread: dict[tuple[str, str], str] = {}
+"""The facts the checker cannot read, by the table's schema and the fact's
+SQL, with why: each is read once per snapshot, and drops alone (ruling 380,
+T5)."""
 
 
 def _prove_from(
@@ -2525,27 +2631,41 @@ def _prove_from(
 ) -> tuple[bool, ...]:
     """For each of `conds`, in order, whether Lean proves it about every row
     of `table` from its schema and `facts`. A fact the checker cannot read
-    proves nothing. Memoized by what the conditions state (`condition_key`),
-    never by their labels (#3087)."""
+    proves nothing and drops alone, into `_unread`; the others still count.
+    Memoized by what the conditions state (`condition_key`), never by their
+    labels (#3087)."""
     name = table.op().name  # type: ignore[attr-defined]
+    schema = str(table.schema())
     keys = tuple(condition_key(c) for c in conds)
-    key = (name, str(table.schema()), tuple(facts), keys)
+    key = (name, schema, tuple(facts), keys)
     memo = not any(is_identity(k) for k in keys)
     if not memo or key not in _proved_from:
-        try:
-            report = verify(
-                table,
-                requires={name: list(facts)},
-                ensures=conds,
-                counterexamples=0,
-                on_inferred="off",
-            )
+        proved = (False,) * len(conds)
+        readable = [f for f in facts if (schema, f) not in _unread]
+        # `verify` reads every condition before it proves anything and names
+        # each one it cannot read, so one retry without those is enough.
+        for _ in range(2):
+            try:
+                report = verify(
+                    table,
+                    requires={name: readable},
+                    ensures=conds,
+                    counterexamples=0,
+                    on_inferred="off",
+                )
+            except _ConditionError as e:
+                bad = [f for f in readable if f in e.errors]
+                if not bad:
+                    break
+                _unread.update({(schema, f): str(e.errors[f]) for f in bad})
+                readable = [f for f in readable if f not in bad]
+                continue
+            except Exception:
+                break
             # `report.ensures` is in the order of `conds`, one each.
-            proved = tuple(c.proved for c in report.ensures)
-            if len(proved) != len(conds):
-                proved = (False,) * len(conds)
-        except Exception:
-            proved = (False,) * len(conds)
+            if len(report.ensures) == len(conds):
+                proved = tuple(c.proved for c in report.ensures)
+            break
         if not memo:
             return proved
         _proved_from[key] = proved
@@ -2637,6 +2757,14 @@ def discharge(
             if trusted and auditing.get():
                 audited.update({id(c): source for c in rowwise if id(c) in done})
             todo = [c for c in todo if id(c) not in done]
+        schema = str(table.schema())
+        unread = [
+            f"{f.condition} ({f.source})"
+            for f in facts
+            if f.rows is None and (schema, f.condition) in _unread
+        ]
+        if unread:
+            on_data = f"{on_data}; unread: {', '.join(unread)}"
     again = [c for c in conds if id(c) in audited]
     # One plan counts them all (`violation_counts`); a condition whose check
     # raised runs alone, so the engine's own error is the one raised.
@@ -3052,9 +3180,12 @@ class ContractedTransform:
         tag: str,
         inputs: Collection[str] = (),
         infer: bool = False,
+        unread: Mapping[str, ibis.Schema] | None = None,
     ) -> Report:
         """Prove `ensures` of `body`, inferring bounds on the tables in
-        `inputs` with `infer` (`infer_bounds`)."""
+        `inputs` with `infer` (`infer_bounds`). `unread` holds the schemas
+        of inputs `body` does not read that a condition names, such as the
+        target of `references()` (#3132)."""
         params = [
             p for p in body.op().find(ops.ScalarParameter) if isinstance(p, ops.ScalarParameter)
         ]
@@ -3088,13 +3219,14 @@ class ContractedTransform:
             ),
             tuple(condition_key(c) for c in ensures),
             budget,
+            tuple(sorted((n, str(s)) for n, s in (unread or {}).items())),
         )
         if key not in self._cache:
             self._cache[key] = infer_bounds(
                 body,
                 requires=assumptions,
                 ensures=ensures,
-                tables=None,
+                tables=dict(unread) if unread else None,
                 counterexamples=budget,
                 params=[],
                 infer=infer,
@@ -3331,6 +3463,14 @@ class ContractedTransform:
         abstraction = _abstract(result, placeholders, taken)
         assumptions = {**abstraction.assumptions}
         _merge(assumptions, base)
+        # A `references()` target the transform takes but does not read.
+        read = leaf_tables(abstraction.body)
+        targets = {c.table for cs in assumptions.values() for c in cs if isinstance(c, _References)}
+        unread = {
+            t: value.schema()
+            for t, (_, value) in bound_inputs.items()
+            if t in targets and t not in read
+        }
         report = self.report = self._verify(
             abstraction.body,
             assumptions,
@@ -3338,6 +3478,7 @@ class ContractedTransform:
             "ensures",
             {*base, *plain},
             self.on_inferred != "off",
+            unread,
         )
         # Inferred bounds on the inputs are preconditions like the rest:
         # checked on the data (or proved from metadata) and passed on,

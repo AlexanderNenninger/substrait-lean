@@ -261,6 +261,33 @@ def _const(e: E, what: str, kind: type) -> Any:
     return e.value
 
 
+def _class_edge_dashes(p: str) -> str:
+    """`p` with each unescaped `-` that starts or ends a character class
+    written `\\-`, as in `[a-z0-9-]`: a literal dash in RE2, Rust's regex and
+    Java's, and in the subset `simple_regex` reads (#3131)."""
+    out: list[str] = []
+    i, start = 0, None  # `start`: where the open class's items begin
+    while i < len(p):
+        c = p[i]
+        if c == "\\" and i + 1 < len(p):
+            out += [c, p[i + 1]]
+            i += 2
+            continue
+        if start is None:
+            if c == "[":
+                start = i + 2 if p[i + 1 : i + 2] == "^" else i + 1
+                out.append(p[i:start])
+                i = start
+                continue
+        elif c == "]" and i > start:
+            start = None
+        elif c == "-" and (i == start or p[i + 1 : i + 2] == "]"):
+            c = "\\-"
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
 def _pattern(lf: _Lift, node: sge.Expression, sub: Sub, what: str) -> tuple[Json, str]:
     """The string and the constant pattern of a regular expression function."""
     p = sub(node.expression)
@@ -270,13 +297,14 @@ def _pattern(lf: _Lift, node: sge.Expression, sub: Sub, what: str) -> tuple[Json
             CONSTANT_FIX,
             construct=f"function {what}",
         )
-    if not simple_regex(p.value):
+    pattern = _class_edge_dashes(p.value)
+    if not simple_regex(pattern):
         raise SqlUnsupported(
             f"the regular expression {p.value!r} is outside the supported subset",
             construct=f"function {what}",
         )
     (s_,) = _strings(lf, [sub(node.this)], what)
-    return s_, p.value
+    return s_, pattern
 
 
 def _null(t: Any) -> E:
@@ -489,11 +517,37 @@ def _split_part(lf: _Lift, node: sge.SplitPart, sub: Sub, scope: list[Column]) -
 _ANONYMOUS_STRINGS = {"prefix": _affix("starts_with"), "suffix": _affix("ends_with")}
 
 
+def _dpipe(table_rule: Callable[..., E]) -> Callable[..., E]:
+    """`a || b`: DuckDB casts an integer or boolean operand to VARCHAR
+    first (`'a' || 1` is `'a1'`), so the lift writes that CAST; then the
+    function table's `||`, NULL where either is."""
+
+    def rule(lf: _Lift, node: sge.DPipe, sub: Sub, scope: list[Column]) -> E:
+        node = node.copy()
+        for key in ("this", "expression"):
+            a = node.args[key]
+            e = sub(a)
+            if not (e.type.is_integer() or e.type.is_boolean()):
+                continue
+            if e.constant and e.value is not None:
+                # A constant prints as DuckDB prints it: `-5`, `true`.
+                text = str(e.value).lower() if e.type.is_boolean() else str(e.value)
+                node.set(key, sge.Literal.string(text))
+            else:
+                node.set(key, sge.Cast(this=a, to=sge.DataType.build("VARCHAR")))
+        return table_rule(lf, node, sub, scope)
+
+    return rule
+
+
 register(
     {
         # The function table's: `upper`, `lower`, `||`, `starts_with`, `ends_with`,
         # `md5`.
         **{getattr(sge, n): _string_fn(f) for f in _functions.area("strings") for n in f.lift},
+        sge.DPipe: _dpipe(
+            next(_string_fn(f) for f in _functions.area("strings") if "DPipe" in f.lift)
+        ),
         sge.Length: _length,
         sge.Reverse: _reverse,
         sge.Trim: _trim,

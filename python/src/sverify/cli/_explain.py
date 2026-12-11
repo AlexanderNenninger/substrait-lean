@@ -44,8 +44,10 @@ CODES: dict[str, str] = {
     ),
     "profile_open": (
         'Under semantics="duckdb" the verdict is DuckDB\'s own: the postcondition holds '
-        "under the portable semantics, and DuckDB's profile allows other values at an "
-        "option the plan reads (an order of a double sum, a NaN). Write it as "
+        "under the portable semantics, and at an option the plan reads DuckDB either sets "
+        "another value than the portable semantics (list aggregates keep NULLs), which the "
+        "proof does not cover yet, or allows other values (an order of a double sum, a "
+        "NaN). Write it as "
         "`sv.approx(...)`, bound the inputs so the option is never reached, or verify "
         'under semantics="portable", whose runs take the translated route.'
     ),
@@ -85,6 +87,13 @@ CODES: dict[str, str] = {
     "domain_error": (
         "A math function may get an argument outside its domain (the logarithm of 0, the "
         "square root of a negative number): bound it in `requires`, or guard the call."
+    ),
+    "own_raise": (
+        'Under an engine\'s own semantics (`semantics="duckdb"`), the plan reads a case where '
+        "that engine may raise and the portable semantics does not, such as a shift past "
+        "the width or a degenerate variance. State a precondition in `requires` that rules "
+        "the case out, or verify under the portable semantics, where sverify's translation "
+        "gives the portable result on that engine."
     ),
     "overflow_to_infinity": (
         "An operation on finite doubles, or their SUM or AVG, may give ±infinity. Bound "

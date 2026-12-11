@@ -2,7 +2,7 @@
 
 <!-- Generated from `bugs/*.json` by `python -m sverify_dev.bugs --write`. -->
 
-Sverify's upstream ledger holds 144 entries ([README](README.md)). 30 are bugs to report: each reproduces on the version named, and no upstream issue reports it. Each entry has the repro, what was searched and how sverify handles it. The `upstream-report` skill drafts the issue.
+Sverify's upstream ledger holds 145 entries ([README](README.md)). 31 are bugs to report: each reproduces on the version named, and no upstream issue reports it. Each entry has the repro, what was searched and how sverify handles it. The `upstream-report` skill drafts the issue.
 
 ## To report
 
@@ -35,6 +35,7 @@ Sverify's upstream ledger holds 144 entries ([README](README.md)). 30 are bugs t
 | [IB-12](bugs/IB-12.json) | Ibis | Ibis's DuckDB type parser reads `DECIMAL(p)` with scale 3, where DuckDB means scale 0 | ibis-framework 12.0.0, ibis main 6d40f963, duckdb 2.0.1, polars 2.2.0 (2026-11-30) |
 | [IB-14](bugs/IB-14.json) | Ibis | Compiling an expression with an unbound `ibis.param` raises a bare `KeyError` | ibis-framework 12.0.0, ibis main 6d40f963, duckdb 2.0.1, polars 2.2.0 (2026-11-30) |
 | [IB-15](bugs/IB-15.json) | Ibis | Ibis's DuckDB SQL for `date - date` is a day count, typed as an interval, so comparing it with an interval fails | ibis-framework 12.0.0, ibis main 6d40f963, duckdb 2.0.1, polars 2.2.0 (2026-11-30) |
+| [DL-6](bugs/DL-6.json) | delta-rs | add_constraint stores a decimal literal without its scale | deltalake 1.6.6 (2026-12-09) |
 | [DF-17](bugs/DF-17.json) | DataFusion | `date_trunc` to a month fails on a microsecond timestamp outside ±2⁶³ ns | datafusion 55.0.0, datafusion (Rust) 56.0.0 (2026-11-30) |
 | [DF-20](bugs/DF-20.json) | DataFusion | The Substrait consumer has no `ListElement` reference | datafusion 55.0.0, datafusion (Rust) 56.0.0 (2026-11-30) |
 | [DF-21](bugs/DF-21.json) | DataFusion | The Substrait consumer does not know Substrait's `variance` and `std_dev` | datafusion 55.0.0, datafusion (Rust) 56.0.0 (2026-11-30) |
@@ -88,7 +89,7 @@ What was reported upstream and where it stands, with how sverify handles each.
 | [SG-4](bugs/SG-4.json) | SQLGlot | fixed upstream | [tobymao/sqlglot#8889](https://github.com/tobymao/sqlglot/issues/8889), [tobymao/sqlglot#8892](https://github.com/tobymao/sqlglot/pull/8892) | 30.30.0 | The lift refuses a number with an underscore not between two digits (`_check_numbers`). |
 | [SG-5](bugs/SG-5.json) | SQLGlot | fixed upstream | [tobymao/sqlglot#8890](https://github.com/tobymao/sqlglot/issues/8890), [tobymao/sqlglot#8893](https://github.com/tobymao/sqlglot/pull/8893) | 30.30.0 | The lift refuses `t.*` with `USING` (`_check_using_stars`). |
 | [SG-6](bugs/SG-6.json) | SQLGlot | fixed upstream | [tobymao/sqlglot#8891](https://github.com/tobymao/sqlglot/issues/8891), [tobymao/sqlglot#8897](https://github.com/tobymao/sqlglot/pull/8897) | 30.30.0 | The lift and the replay write it out as `(SELECT * FROM t)` on SQLGlot's own tokens before parsing (`sql_li... |
-| [SG-7](bugs/SG-7.json) | SQLGlot | fixed upstream | [ibis-project/ibis#12124](https://github.com/ibis-project/ibis/issues/12124), [ibis-project/ibis#12104](https://github.com/ibis-project/ibis/pull/12104), [ibis-project/ibis#12101](https://github.com/ibis-project/ibis/issues/12101) | the Ibis release after 12.0.0 (unreleased; on main since f73d329) | sverify requires `sqlglot>=30.8.0,<30.18` (#442, #1485). |
+| [SG-7](bugs/SG-7.json) | SQLGlot | fixed upstream | [ibis-project/ibis#12124](https://github.com/ibis-project/ibis/issues/12124), [ibis-project/ibis#12104](https://github.com/ibis-project/ibis/pull/12104), [ibis-project/ibis#12101](https://github.com/ibis-project/ibis/issues/12101) | the Ibis release after 12.0.0 (unreleased; on main since f73d329) | sverify supports `sqlglot>=30.8.0,<30.36`, for users and development alike (#2955). |
 | [SG-8](bugs/SG-8.json) | SQLGlot | filed | [tobymao/sqlglot#9429](https://github.com/tobymao/sqlglot/issues/9429) |  | The SQL lift refuses an INTERVAL string with `ago`, from the tokens, before parsing (`_check_intervals`, #626) |
 | [SG-10](bugs/SG-10.json) | SQLGlot | fixed upstream | [tobymao/sqlglot#8840](https://github.com/tobymao/sqlglot/pull/8840) | 30.30.0 | The SQL lift refuses `~` and `!~` between two operands, from the tokens, before parsing (`_check_regex_oper... |
 | [SG-11](bugs/SG-11.json) | SQLGlot | fixed upstream | [tobymao/sqlglot#8704](https://github.com/tobymao/sqlglot/pull/8704) | 30.26.0 | The SQL lift refuses an INTERSECT whose left operand is an unparenthesised UNION or EXCEPT, naming the pare... |
@@ -124,11 +125,11 @@ What was reported upstream and where it stands, with how sverify handles each.
 | Spark | 8 | 2 | 0 | 0 | 0 | 0 | 1 | 11 |
 | SQLGlot | 3 | 5 | 9 | 0 | 1 | 0 | 0 | 18 |
 | Ibis | 8 | 0 | 0 | 5 | 0 | 0 | 2 | 15 |
-| delta-rs | 0 | 0 | 2 | 2 | 0 | 0 | 1 | 5 |
+| delta-rs | 1 | 0 | 2 | 2 | 0 | 0 | 1 | 6 |
 | pyiceberg | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 2 |
 | DataFusion | 3 | 5 | 7 | 4 | 5 | 0 | 1 | 25 |
 | Substrait | 0 | 3 | 0 | 1 | 0 | 15 | 0 | 19 |
-| total | 30 | 21 | 30 | 19 | 12 | 15 | 17 | 144 |
+| total | 31 | 21 | 30 | 19 | 12 | 15 | 17 | 145 |
 
 The classes:
 

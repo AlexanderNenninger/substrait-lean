@@ -639,14 +639,46 @@ def _not_coalesce(e: sg.exp.Expr) -> sg.exp.Expr | None:
     return None
 
 
-def _rows_per(query: str, cols: set[str]) -> Any | None:
+_COUNT_SHAPE = "sverify reads SELECT COUNT(*) FROM {object} WHERE <rows that break it>"
+"""The shape of the SQL rules `_Reader.sql` reads, for its unread reasons."""
+
+
+def _parse(query: str) -> sg.exp.Expr | None:
+    """A SQL rule's query, `{object}` as a table; None where it does not parse."""
+    try:
+        return sg.parse_one(query.replace("{object}", "__object__"), read=_DIALECT)
+    except sg.errors.ParseError:
+        return None
+
+
+def _aggregate(e: sg.exp.Expr | None) -> str | None:
+    """The one aggregate a query selects, as SQL, where it is not COUNT
+    (`MAX(x)`, a percentile): its threshold bounds that value, not a count of
+    rows (#3134)."""
+    if not isinstance(e, sg.exp.Select) or len(e.expressions) != 1:
+        return None
+    x = e.expressions[0].unalias()
+    if isinstance(x, sg.exp.AggFunc) and not isinstance(x, sg.exp.Count):
+        return x.sql(_DIALECT)
+    return None
+
+
+def _where(e: sg.exp.Expr | None) -> sg.exp.Expr | None:
+    """W of a parsed `SELECT COUNT(*) FROM {object} WHERE W` with no other
+    clause, so the rule's WHERE is not parsed a second time; None otherwise."""
+    if not isinstance(e, sg.exp.Select) or e.args.get("where") is None:
+        return None
+    if {k for k, v in e.args.items() if v} - {"expressions", "from_", "where"}:
+        return None
+    return e.args["where"].this
+
+
+def _rows_per(e: sg.exp.Expr | None, cols: set[str]) -> Any | None:
     """`rows_per` of `SELECT COUNT(*) FROM (SELECT k FROM {object} GROUP BY k
-    HAVING COUNT(*) > n)`."""
+    HAVING COUNT(*) > n)`, parsed."""
     from sverify.conditions import rows_per
 
-    try:
-        e = sg.parse_one(query.replace("{object}", "__object__"), read=_DIALECT)
-    except sg.errors.ParseError:
+    if e is None:
         return None
     sub = e.args.get("from_") or e.args.get("from")
     inner = getattr(sub, "this", None)
@@ -754,26 +786,27 @@ class _Reader:
             query,
             flags=re.IGNORECASE,
         )
+        parsed = _parse(query)
+        if (agg := _aggregate(parsed)) is not None:
+            self.skip(column, rule, f"a rule on {agg}, not on a count: {_COUNT_SHAPE}")
+            return
         if not _is_zero(rule):
             self.skip(column, rule, "a threshold on a count: sverify reads rules that must be 0")
             return
-        if (rp := _rows_per(query, set(self.cols))) is not None:
+        if (rp := _rows_per(parsed, set(self.cols))) is not None:
             self.out.append(rp)
             return
         m = _COUNT_WHERE.match(query)
         if m is None:
-            self.skip(
-                column,
-                rule,
-                "a SQL rule of another shape: sverify reads "
-                "SELECT COUNT(*) FROM {object} WHERE <rows that break it>",
-            )
+            self.skip(column, rule, f"a SQL rule of another shape: {_COUNT_SHAPE}")
             return
-        try:
-            where = sg.parse_one(m["where"], read=_DIALECT)
-        except sg.errors.ParseError as e:
-            self.skip(column, rule, f"SQL that does not parse: {e}")
-            return
+        where = _where(parsed)
+        if where is None:
+            try:
+                where = sg.parse_one(m["where"], read=_DIALECT)
+            except sg.errors.ParseError as e:
+                self.skip(column, rule, f"SQL that does not parse: {e}")
+                return
         unknown = {c.name for c in where.find_all(sg.exp.Column)} - set(self.cols)
         if unknown or where.find(sg.exp.Select):
             self.skip(column, rule, f"reads columns the object lacks: {sorted(unknown)}")

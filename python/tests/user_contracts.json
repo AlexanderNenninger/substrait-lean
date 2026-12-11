@@ -12,8 +12,7 @@
       "odcs not listed": 1,
       "odcs unread": 15,
       "partial": 1,
-      "proved": 38,
-      "proved (sql refused)": 1,
+      "proved": 39,
       "schema": 10,
       "unproved": 1,
       "vacuous": 1
@@ -27,8 +26,7 @@
       },
       "pandera": {
         "cannot express": 8,
-        "proved": 21,
-        "proved (sql refused)": 1,
+        "proved": 22,
         "schema": 1
       },
       "soda": {
@@ -50,7 +48,7 @@
       "metric of another dataset": 3,
       "distribution test": 2,
       "named format": 2,
-      "a maximum, read as a count": 1,
+      "a maximum": 1,
       "foreign key in ensures": 1
     },
     "weaker ensures not proved": [
@@ -167,8 +165,7 @@
         "table": {
           "ensures": "unproved: foreign keys are not proved",
           "requires": "unproved: foreign keys are not proved",
-          "data": "checked",
-          "data, target not read": "good rows: error: ValueError: references() names an unknown table: 'dim_employee'"
+          "data": "checked"
         }
       },
       "outcome": "unproved",
@@ -799,10 +796,10 @@
       "source": "pandera/checks.md",
       "forms": {
         "sql": {
-          "ensures": "refused: ConditionError: 1 condition(s) cannot be read: REGEXP_MATCHES(phone_number, '^[a-z0-9-]+$'): condition \"REGEXP_MATCHES(phone_number, '^[a-z0-9-]+$')\": the regular expression '^[a-z0-9-]+$' is outside the supported subset; write this step in Ibis",
-          "requires": "refused: ConditionError: 1 condition(s) cannot be read: REGEXP_MATCHES(phone_number, '^[a-z0-9-]+$'): condition \"REGEXP_MATCHES(phone_number, '^[a-z0-9-]+$')\": the regular expression '^[a-z0-9-]+$' is outside the supported subset; write this step in Ibis",
-          "weaker": "refused: ConditionError: 1 condition(s) cannot be read: REGEXP_MATCHES(phone_number, '^[a-z0-9-]+$'): condition \"REGEXP_MATCHES(phone_number, '^[a-z0-9-]+$')\": the regular expression '^[a-z0-9-]+$' is outside the supported subset; write this step in Ibis",
-          "data": "good rows: error: SqlUnsupported: the regular expression '^[a-z0-9-]+$' is outside the supported subset; write this step in Ibis"
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "weaker": "unproved: TRUE, FALSE or NULL",
+          "data": "checked"
         },
         "lambda": {
           "ensures": "unproved: TRUE, FALSE or NULL",
@@ -817,7 +814,7 @@
           "data": "checked"
         }
       },
-      "outcome": "proved (sql refused)"
+      "outcome": "proved"
     },
     "pandera/mean_gt_5": {
       "source": "pandera/checks.md",
@@ -1275,8 +1272,8 @@
           "unread": [
             {
               "column": "order_total",
-              "reason": "a threshold on a count: sverify reads rules that must be 0",
-              "feature": "a maximum, read as a count",
+              "reason": "a rule on MAX(order_total), not on a count: sverify reads SELECT COUNT(*) FROM {object} WHERE <rows that break it>",
+              "feature": "a maximum",
               "note": "MAX(order_total) < 50000 holds when every row has order_total < 50000"
             },
             {
@@ -1352,7 +1349,7 @@
           "unread": [
             {
               "column": "order_total",
-              "reason": "a threshold on a count: sverify reads rules that must be 0",
+              "reason": "a rule on QUANTILE_CONT(order_total, 0.95), not on a count: sverify reads SELECT COUNT(*) FROM {object} WHERE <rows that break it>",
               "feature": "aggregate statistic",
               "note": "a 95th percentile between bounds, not a count"
             },

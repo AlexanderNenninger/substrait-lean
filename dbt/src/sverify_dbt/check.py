@@ -80,6 +80,12 @@ class _Checker:
         self.created: dict[str, str | None] = {}
         """Per relation, None once it is a table or view of the scratch
         database, else why not."""
+        self.by_name = {
+            _parts(sg.exp.to_table(r.relation_name, dialect="duckdb")): r
+            for r in project.relations.values()
+            if r.relation_name and r.resource_type == "source"
+        }
+        """Sources by the parts of their relation name."""
 
     def run(self, select: set[str] | None) -> CheckResult:
         models = self.p.models
@@ -138,10 +144,44 @@ class _Checker:
             add(d)
         return list(out.values())
 
+    def _read_by_name(self, sql: str, inputs: list[Relation]) -> list[Relation]:
+        """The sources `sql` reads by their relation name without `source()`,
+        as a package macro writes them (Fivetran's `union_data`, #3170). dbt
+        builds no source, so its tests hold of the table read, and it is an
+        input like the others. A model, seed or snapshot read so stays
+        refused: dbt builds those in order, and without `ref()` the model may
+        read one before its refresh while its tests check the new table. A
+        name no relation has (a view a macro points at) stays refused too."""
+        try:
+            tree = sg.parse_one(sql, read="duckdb")
+        except sg.errors.SqlglotError:
+            return []  # `_rewrite` refuses it
+        # A name an input already has is that input, whichever relation
+        # `by_name` holds for it.
+        have = {
+            _parts(sg.exp.to_table(r.relation_name, dialect="duckdb"))
+            for r in inputs
+            if r.relation_name
+        }
+        out: dict[str, Relation] = {}
+        for t in tree.find_all(sg.exp.Table):
+            if not isinstance(t.this, sg.exp.Identifier) or _parts(t) in have:
+                continue
+            r = self.by_name.get(_parts(t))
+            if r is not None:
+                out[r.unique_id] = r
+        return list(out.values())
+
     def _ensure_relation(self, r: Relation) -> str | None:
-        """Make `r` a table (sources, seeds) or view (models) of the scratch
-        DuckDB database, with the project's column types; None when done,
-        else why it cannot be."""
+        """Make `r` an empty table of the scratch DuckDB database, with the
+        project's column types (a model's, those DuckDB gave its SQL); None
+        when done, else why it cannot be.
+
+        A model is a table and no view: DuckDB inlines a view into every
+        query that reads it, so a project whose models read a model twice
+        grows the bound plan exponentially with its depth (tuva's 150-model
+        chunks went past 10 GB, #3169). Only the columns are read, never
+        the rows, so a table of the same types serves."""
         if r.unique_id in self.created:
             return self.created[r.unique_id]
         why: str | None = None
@@ -151,10 +191,7 @@ class _Checker:
             if res is None or res.sql is None:
                 why = f"{r.ref} could not be read" + (f" ({res.refused})" if res else "")
             else:
-                try:
-                    self.con.execute(f"CREATE VIEW {_q(name)} AS {res.sql}")
-                except duckdb.Error as e:
-                    why = f"DuckDB cannot plan {r.ref}: {_first_line(e)}"
+                why = self._create_table(name, res.duckdb_types, f"DuckDB cannot plan {r.ref}")
         else:
             types = r.declared_types()
             if types is None:
@@ -164,13 +201,19 @@ class _Checker:
                     "that target/catalog.json has the types of the loaded table"
                 )
             else:
-                cols = ", ".join(f"{_q(c)} {t}" for c, t in types.items())
-                try:
-                    self.con.execute(f"CREATE TABLE {_q(name)} ({cols})")
-                except duckdb.Error as e:
-                    why = f"DuckDB does not know the column types of {r.ref}: {_first_line(e)}"
+                why = self._create_table(
+                    name, types, f"DuckDB does not know the column types of {r.ref}"
+                )
         self.created[r.unique_id] = why
         return why
+
+    def _create_table(self, name: str, types: dict[str, str], failure: str) -> str | None:
+        cols = ", ".join(f"{_q(c)} {t}" for c, t in types.items())
+        try:
+            self.con.execute(f"CREATE TABLE {_q(name)} ({cols})")
+        except duckdb.Error as e:
+            return f"{failure}: {_first_line(e)}"
+        return None
 
     def _not_null(self, r: Relation) -> set[str]:
         """The columns of `r` its tests or contract keep from being NULL."""
@@ -268,6 +311,7 @@ class _Checker:
                 "`dbt parse`, `dbt ls` and a `dbt test` without the model leave it out"
             )
         inputs = self._inputs(m)
+        inputs += self._read_by_name(m.compiled_code, inputs)
         for r in inputs:
             why = self._ensure_relation(r)
             if why:
@@ -438,28 +482,41 @@ class _Checker:
                     return None
             except UnsupportedError as e:  # a refusal after planning: the model or a condition
                 return self._isolate(go, res, requires, ensures, e)
+            except ValueError as e:  # a condition sverify rejects as written (#3159)
+                return self._isolate(go, res, requires, ensures, e)
 
     @staticmethod
     def _isolate(go: Any, res: ModelResult, requires: dict, ensures: list, first: Exception) -> Any:
         """A refusal `ConditionError` does not name (the checker's, after the
-        plans exist): refuse the model if it fails alone, else prove each
-        test's conditions on their own and skip the ones that fail."""
+        plans exist), or a condition sverify rejects: refuse the model if it
+        fails alone, else try each input test's and each test's conditions on
+        their own and leave out the ones that fail."""
         none = {t: [] for t in requires}
         try:
             go(none, [])
-        except UnsupportedError:
+        except (UnsupportedError, ValueError):
             res.refuse(_refusal(first))
             return None
+        # A condition sverify rejects may be an input's (#3159).
+        for t, cs in requires.items() if isinstance(first, ValueError) else ():
+            for c in list(cs):
+                try:
+                    go({**none, t: [c]}, [])
+                except (UnsupportedError, ValueError) as e:
+                    requires[t] = [x for x in requires[t] if x is not c]
+                    res.not_assumed.append(
+                        f"{t}: {_label(c)}: sverify cannot read it ({_first_line(e)})"
+                    )
         for tr, cs in ensures:
             if tr.status == "not_checked":
                 continue
             try:
                 go(none, cs)
-            except UnsupportedError as e:
+            except (UnsupportedError, ValueError) as e:
                 tr.skip(f"sverify cannot read its condition: {_first_line(e)}")
         try:
             return go(requires, _checked(ensures))
-        except UnsupportedError:
+        except (UnsupportedError, ValueError):
             res.refuse(_refusal(first))
             return None
 
@@ -747,8 +804,9 @@ _WHY = {
     "may_be_null": "sverify cannot rule out a row that fails it, from the tests upstream",
     "not_proved_kind": "sverify checks this kind of condition on data only",
     "profile_open": (
-        "it holds in sverify's portable semantics, and DuckDB may compute other values "
-        "here (its own profile leaves an option open, such as the order of a sum of doubles)"
+        "it holds in sverify's portable semantics, and DuckDB sets an option the model "
+        "reads differently, which the proof does not cover yet, or may compute other "
+        "values there"
     ),
 }
 
@@ -757,6 +815,9 @@ def _why(c: Any) -> str:
     """Why a condition is not proved, in a dbt user's terms
     (`Postcondition.reason`; its `why` speaks of `sv.unique` and
     `requires`)."""
+    if c.reason == "profile_open" and getattr(c, "_profile_why", None):
+        # Names the options, pinned or open (#3175).
+        return c._profile_why
     return _WHY.get(c.reason, f"sverify only knows it is {c.value}")
 
 

@@ -621,20 +621,31 @@ def test_a_star_over_a_chain_read_alike_lifts(query):
     assert dict(lifted.schema.items()) == {"x": ibis.dtype("int32")}
 
 
+#: Three tables sharing both key names, `k` and `x` (#3206).
+_KEYS = {t: ibis.schema({"k": "int32", "x": "int32", f"v{t}": "int32"}) for t in "abc"}
+
+
+def _keys_duckdb():
+    import duckdb
+
+    con = duckdb.connect()
+    for t, schema in _KEYS.items():
+        con.execute(f"CREATE TABLE {t} AS SELECT " + ", ".join(f"1 AS {c}" for c in schema))
+    return con
+
+
 def test_the_star_chain_rule_matches_duckdb():
     """`_star_chain_kept` allows only chains where `qualify` gives DuckDB's
-    columns, over three tables that share both key names (SG-15)."""
+    columns, over three tables that share both key names (SG-15), and a
+    chain DuckDB refuses the lift refuses too (#3206)."""
     import duckdb
     import sqlglot as sg
     from sqlglot.optimizer.qualify import qualify
 
     from sverify.sql_lift._base import _star_chain_kept
 
-    cols = {t: ["k", "x", f"v{t}"] for t in "abc"}
-    con = duckdb.connect()
-    for t, cs in cols.items():
-        con.execute(f"CREATE TABLE {t} AS SELECT " + ", ".join(f"1 AS {c}" for c in cs))
-    schema: dict[str, object] = {t: dict.fromkeys(cs, "int") for t, cs in cols.items()}
+    con = _keys_duckdb()
+    schema: dict[str, object] = {t: dict.fromkeys(list(s), "int") for t, s in _KEYS.items()}
     forms = ["NATURAL JOIN {}", "JOIN {} USING (k)", "JOIN {} USING (x)", "JOIN {} USING (k, x)",
              "JOIN {} ON a.k = {}.k", "CROSS JOIN {}"]  # fmt: skip
     allowed = 0
@@ -647,12 +658,56 @@ def test_the_star_chain_rule_matches_duckdb():
             try:
                 want = len(con.execute(q).description)
             except duckdb.Error:
-                continue  # DuckDB refuses it too (an ambiguous name)
+                with pytest.raises(Refused):  # an ambiguous key
+                    lift(q, _KEYS)
+                continue
             allowed += 1
             got = qualify(tree, schema=schema, dialect="duckdb")
             assert isinstance(got, sg.exp.Select)
             assert len(got.selects) == want, q
     assert allowed >= 4  # NATURAL twice, USING (k) or (x) twice, USING (k, x) twice
+
+
+@pytest.mark.parametrize(
+    ("query", "key"),
+    [
+        # The four stars of the join-form sweep, then the same keys under other selects.
+        ("SELECT * FROM a JOIN b USING (k) JOIN c USING (x)", "x"),
+        ("SELECT * FROM a JOIN b USING (k) JOIN c USING (k, x)", "x"),
+        ("SELECT * FROM a JOIN b USING (x) JOIN c USING (k)", "k"),
+        ("SELECT * FROM a JOIN b USING (x) JOIN c USING (k, x)", "k"),
+        ("SELECT a.va FROM a JOIN b ON a.k = b.k JOIN c USING (k)", "k"),
+        ("SELECT a.va FROM a CROSS JOIN b JOIN c USING (k)", "k"),
+        ("SELECT a.va FROM a LEFT JOIN b USING (k) JOIN c USING (x)", "x"),
+        ("SELECT a.va FROM a JOIN b USING (k) NATURAL JOIN c", "x"),
+        ("SELECT s.va FROM (SELECT * FROM a) s JOIN b USING (k) JOIN c USING (x)", "x"),
+    ],
+)
+def test_a_using_key_held_twice_is_refused_as_duckdb_refuses_it(query, key):
+    """DuckDB can't tell which earlier table's key to join on (#3206)."""
+    import duckdb
+
+    with pytest.raises(duckdb.BinderException, match=f'Ambiguous reference to column name "{key}"'):
+        _keys_duckdb().execute(query)
+    with pytest.raises(Refused, match=f"{key} is a column of both"):
+        lift(query, _KEYS)
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "SELECT a.va FROM a JOIN b USING (k) JOIN c USING (k)",
+        "SELECT a.va FROM a JOIN b USING (k, x) JOIN c USING (x)",
+        "SELECT a.va FROM a, b JOIN c USING (k)",
+        "SELECT a.va FROM a SEMI JOIN b USING (k) JOIN c USING (x)",
+        "SELECT a.va FROM a NATURAL JOIN b NATURAL JOIN c",
+        "SELECT a.va FROM a JOIN (SELECT k AS x FROM b) s USING (x) JOIN c USING (x)",
+    ],
+)
+def test_a_using_key_held_once_still_lifts(query):
+    """Each key names one column on its join's left side, as DuckDB reads it."""
+    _keys_duckdb().execute(query)
+    lift(query, _KEYS)
 
 
 def test_parenthesised_set_operations_mean_what_duckdb_computes():
