@@ -1,6 +1,7 @@
 """The docs site's generated pages (`scripts/ci/docs_pages.py`, run by `poe docs-build`):
 every ledger entry has its anchor, and every link between entries resolves."""
 
+import html
 import importlib.util
 import json
 import re
@@ -47,12 +48,44 @@ def _page(name: str) -> str:
     return re.sub(r"^\d+-", "", name)
 
 
-def test_landing_page_drops_the_mark_from_the_title(pages):
+def test_landing_page_shows_the_example_and_the_ledgers_counts(pages):
+    """The landing page shows the example's transform and verdict, with the
+    counterexample, and counts the ledgers' entries at build time."""
+    module = sys.modules["docs_pages"]
     index = pages["index.md"]
-    assert index.startswith("# sverify\n")
-    assert "<picture>" not in index.splitlines()[0]
-    readme = (ROOT / "python" / "README.md").read_text(encoding="utf-8")
-    assert index.splitlines()[1:] == readme.splitlines()[1:]
+    code, verdict = module.example()
+    assert html.escape(code) in index
+    assert "Counterexample" in index
+    assert "orders(id, customer, amount) = [(0, &#x27;&#x27;, 11)]" in index
+    bugs = len(list(ROOT.glob("docs/upstream/bugs/*.json")))
+    assert f"{bugs} upstream bugs and spec gaps, and {len(_facts().load())} engine facts" in index
+    assert "Substrait" not in index and "Lean" not in index
+
+
+def test_landing_page_links_resolve(pages):
+    """Each link of the landing page names a page the site has, or a file of the
+    repository on GitHub that is there."""
+    module = sys.modules["docs_pages"]
+    have = {f"{Path(k).parent}/{_page(Path(k).stem)}.html" for k in pages}
+    for target in re.findall(r'href="([^"#]+)', pages["index.md"]):
+        if target.startswith(module.BLOB):
+            assert (ROOT / target.removeprefix(module.BLOB + "/")).exists(), target
+        elif target.endswith(".html") and "/" in target:
+            assert target in have, target
+
+
+def test_landing_example_gets_its_verdict():
+    """The verdict the landing page shows is the checker's: applying the example
+    refuses it, and its report reads `VERDICT`."""
+    sv = pytest.importorskip("sverify")
+    path = SCRIPT.with_name("docs_landing_example.py")
+    spec = importlib.util.spec_from_file_location("docs_landing_example", path)
+    assert spec is not None and spec.loader is not None
+    example = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(example)
+    with pytest.raises(sv.errors.VerificationError):
+        example.orders.pipe(example.big_orders)
+    assert example.big_orders.report.details() == example.VERDICT
 
 
 def test_every_entry_has_an_anchor(pages):

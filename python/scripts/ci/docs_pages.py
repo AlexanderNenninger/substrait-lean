@@ -18,9 +18,11 @@ files"):
   realizability table (`docs/realizability.md`). Each entry is a heading with
   its id as the anchor, so search finds it by id, engine, function, option
   and text; the index page lists every entry with a filter.
-- `index.md`: the landing page, `python/README.md` without the mark in its
-  title. Great Docs takes `index.md` before the README; the site's hero shows
-  the mark, and then drops the title, which matches the hero's name.
+- `index.md`: the landing page (`landing`), what sverify checks in one example
+  (`docs_landing_example.py`), the three ways in, the engines, what a proof rests on,
+  with the ledgers' counts, and the install line. Great Docs takes `index.md`
+  before the README, which stays the PyPI page; `great-docs.yml` turns its hero
+  off, since the page has its own.
 
 Usage, from `python/`:
 
@@ -31,6 +33,7 @@ Usage, from `python/`:
 from __future__ import annotations
 
 import argparse
+import ast
 import html
 import json
 import re
@@ -281,9 +284,8 @@ def _pr(p: Any) -> str:
 
 
 def load_facts(root: Path) -> dict[str, dict]:
-    from sverify_dev import facts
-
-    docs = [_load(p) for p in sorted(facts.load(root / "engines"))]
+    """Every engine's facts (`engines/<engine>/facts/*.json`), by id."""
+    docs = [_load(p) for p in sorted((root / "engines").glob("*/facts/*.json"))]
     return {d["id"]: d for d in sorted(docs, key=lambda d: (d["engine"], d["area"], d["id"]))}
 
 
@@ -695,13 +697,288 @@ def relative(names: Mapping[str, tuple[str, str]], section: str) -> dict[str, st
 # -- writing ----------------------------------------------------------------------
 
 
-#: The mark in a README's title, for GitHub and PyPI (`<picture>…</picture> name`).
-TITLE_MARK = re.compile(r"^(# )<picture>.*?</picture>\s*", re.MULTILINE)
+#: The landing page's example: a transform and the verdict it gets, which
+#: `tests/test_docs_pages.py` checks against the checker.
+EXAMPLE = Path(__file__).with_name("docs_landing_example.py")
 
 
-def landing(readme: str) -> str:
-    """The site's landing page: `readme` without the mark in its title."""
-    return TITLE_MARK.sub(r"\1", readme, count=1)
+def example(path: Path = EXAMPLE) -> tuple[str, str]:
+    """The example's transform, its decorator included, and its `VERDICT`, read
+    from `path` without importing it (the docs build has no checker)."""
+    source = path.read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    lines = source.splitlines()
+    transform = next(n for n in tree.body if isinstance(n, ast.FunctionDef))
+    start = min((d.lineno for d in transform.decorator_list), default=transform.lineno)
+    code = "\n".join(lines[start - 1 : transform.end_lineno])
+    verdict = next(
+        ast.literal_eval(n.value)
+        for n in tree.body
+        if isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) == "VERDICT"
+    )
+    assert isinstance(verdict, str), path
+    return code, verdict
+
+
+def site_link(local: Mapping[str, tuple[str, str]], path: str, anchor: str = "") -> str:
+    """A link from the site's root to a file of the repository: its page on the
+    site when the site has one, else the file on GitHub."""
+    tail = f"#{anchor}" if anchor else ""
+    if path in local:
+        section, name = local[path]
+        return f"{section}/{name}.html{tail}"
+    return f"{BLOB}/{path}{tail}"
+
+
+def _verdict_html(verdict: str) -> tuple[str, str, str]:
+    """The verdict as three pieces of HTML: what the requires say of the input,
+    what the checker derived about the output, and the postconditions."""
+    requires, known, ensures = [], [], []
+    lines = verdict.splitlines()
+    head, rest = lines[0], lines[1:]
+    in_known = False
+    for line in rest:
+        e = html.escape(line.strip())
+        if line.startswith("requires "):
+            requires.append(e.split(": ", 1)[1])
+        elif line == "known about the output:":
+            in_known = True
+        elif in_known and line.startswith("  "):
+            known.append(f"<span>{e}</span>")
+        elif line.startswith("ensures "):
+            in_known = False
+            proved = line.endswith(": proved")
+            label, _, reason = e.partition(": ")
+            mark = "proved" if proved else "open"
+            if proved:
+                reason = '<span class="svl-proved">proved</span>'
+
+            ensures.append(
+                f'<div class="svl-post svl-post-{mark}"><span class="svl-dot"></span>'
+                f"<span>{label}: {reason}</span></div>"
+            )
+        elif line.startswith("  counterexample: "):
+            given, _, gives = e.removeprefix("counterexample: ").partition(" gives ")
+            ensures.append(
+                '<div class="svl-counter"><span class="svl-counter-label">Counterexample</span>'
+                f"<span>{given}</span><span>gives {gives}</span></div>"
+            )
+        elif line.startswith("  "):
+            ensures.append(f'<div class="svl-note">{e}</div>')
+        else:
+            in_known = False
+    head_html = f'<div class="svl-head">{html.escape(head)}</div>'
+    return " · ".join(requires), "".join(known), head_html + "".join(ensures)
+
+
+#: The three ways in: name, what it runs, what it does, its code and its page.
+PATHS = [
+    (
+        "Python",
+        "sverify",
+        "Decorate a transform with its contract. Applying it proves it, and a refresh "
+        "runs it, in full or from the changes alone.",
+        "big = orders.pipe(big_orders)\n# proved here, before any data runs\n"
+        'big.refresh()\nbig.refresh(engine="polars")',
+        ("docs/getting-started.md", "", "Getting started"),
+    ),
+    (
+        "Command line",
+        "sverify check",
+        "Prove every transform and node in a file without running it. The exit code "
+        "tells CI what happened.",
+        "sverify check pipelines/orders.py\n# 0: proved, 1: not proved,\n"
+        "# 3: outside sverify's model\nsverify check pipelines/orders.py \\\n  --format sarif",
+        ("docs/how-to-command-line.md", "the-command-line", "The command line"),
+    ),
+    (
+        "dbt",
+        "sverify-dbt",
+        "Check a compiled dbt project. A test proved before the models run can leave dbt build.",
+        "dbt compile --full-refresh\nsverify-dbt check .\n"
+        "dbt build --exclude selector:sverify_proved",
+        ("docs/how-to-dbt.md", "", "Checking a dbt project"),
+    ),
+]
+
+#: The engines of the 1.x promise, and the ones that come after 1.0
+#: (`docs/stability.md`, "Engines").
+ENGINES = [
+    ("DuckDB", "The default engine. Sverify also writes the plan as DuckDB SQL.", "duckdb"),
+    ("Polars", "On its streaming engine.", "polars"),
+    ("Spark", "Spark 4, or a Spark session you pass. Sverify also writes Spark SQL.", "spark"),
+]
+COMING = [
+    (
+        "Snowflake",
+        "Runs the SQL sverify writes. Its own profile and its SQL as input come in a plugin.",
+        3262,
+    ),
+    ("Fabric Warehouse", "Reading T-SQL as the Fabric Warehouse computes it.", 3016),
+]
+
+#: The tools sverify fits into, and the page of each.
+INTEGRATIONS = [
+    (
+        "dbt",
+        "sverify-dbt checks a dbt-duckdb project's data tests and model contracts.",
+        ("docs/how-to-dbt.md", ""),
+    ),
+    (
+        "GitHub Action",
+        "Runs sverify check and uploads its findings to code scanning as SARIF.",
+        ("docs/how-to-command-line.md", "in-github-actions"),
+    ),
+    (
+        "Docker",
+        "An image with sverify and its checker, built from distribution/docker.",
+        ("docs/how-to-install.md", "container-image"),
+    ),
+    (
+        "OpenLineage",
+        "A run event for each refreshed node, and the events upstream jobs emitted.",
+        ("docs/how-to-openlineage.md", ""),
+    ),
+]
+
+
+def landing(local: Mapping[str, tuple[str, str]], bugs: int, facts: int) -> str:
+    """The site's landing page: what sverify checks, in one example, the three ways
+    in, where it runs, what a proof rests on and the install line. Raw HTML in a
+    full-width column, styled by `assets/landing.css`; `bugs` and `facts` are the
+    ledgers' counts."""
+
+    def a(path: str, anchor: str = "") -> str:
+        return html.escape(site_link(local, path, anchor), quote=True)
+
+    code, verdict = example()
+    requires, known, ensures = _verdict_html(verdict)
+    filter_, project = "amount > 10", "id, doubled = amount * 2"
+    paths = "".join(
+        f'<article class="svl-card"><div class="svl-card-head"><h3>{name}</h3>'
+        f"<code>{html.escape(pkg)}</code></div><p>{text}</p>"
+        f"<pre><code>{html.escape(snippet)}</code></pre>"
+        f'<a class="svl-more" href="{a(page[0], page[1])}">{page[2]} →</a></article>'
+        for name, pkg, text, snippet, page in PATHS
+    )
+    engines = "".join(
+        f'<a class="svl-engine" href="{a(f"docs/engine-{key}.md")}"><span class="svl-name">'
+        f'{name}</span><span>{text}</span><code>engine="{key}"</code></a>'
+        for name, text, key in ENGINES
+    )
+    coming = "".join(
+        f'<a class="svl-engine svl-coming" href="{ISSUE}/{issue}"><span class="svl-name">'
+        f'{name} <span class="svl-tag">After 1.0</span></span><span>{text} (#{issue})</span></a>'
+        for name, text, issue in COMING
+    )
+    integrations = "".join(
+        f'<a class="svl-row" href="{a(*page)}"><span class="svl-row-name">{name}</span>'
+        f"<span>{text}</span></a>"
+        for name, text, page in INTEGRATIONS
+    )
+    evidence = "".join(
+        f'<a class="svl-row svl-arrow" href="{href}"><span class="svl-row-name">{name}</span>'
+        f"<span>{text}</span></a>"
+        for name, text, href in [
+            (
+                "Proved theorems",
+                "Contracts, composition, runtime errors, incremental views and table formats.",
+                a("docs/proved-theorems.md"),
+            ),
+            (
+                "The trusted base",
+                "Each hop from verify() to the theorem, and what checks it.",
+                a("docs/trusted-base.md"),
+            ),
+            (
+                "The ledgers",
+                f"{bugs} upstream bugs and spec gaps, and {facts} engine facts, each with "
+                "its evidence.",
+                "ledgers/",
+            ),
+        ]
+    )
+    page = f"""\
+<link rel="stylesheet" href="assets/landing.css">
+<div class="svl">
+<section class="svl-hero">
+<h1>Prove a data pipeline's contracts before it runs.</h1>
+<p class="svl-lede">Write what a transform requires of its inputs and promises of its output.
+Sverify proves the promise for every input, or shows a row that breaks it, and then runs the
+checked plan on DuckDB, Polars or Spark.</p>
+<div class="svl-actions">
+<a class="svl-button" href="{a("docs/getting-started.md")}">Get started</a>
+<a class="svl-install-link" href="#install"><code>pip install 'sverify[duckdb]'</code></a>
+</div>
+<p class="svl-small">Sverify is a working prototype: its proofs, checker and code still need a
+human audit. <a href="{a("docs/how-this-is-built.md")}">How this project is built</a></p>
+</section>
+<section class="svl-example" aria-labelledby="svl-example">
+<h2 id="svl-example" class="svl-eyebrow">One transform, checked before any data runs</h2>
+<div class="svl-panels">
+<figure class="svl-panel"><figcaption><span class="svl-step">1</span>The contract</figcaption>
+<pre><code>{html.escape(code)}</code></pre></figure>
+<figure class="svl-panel"><figcaption><span class="svl-step">2</span>The plan, with what the
+checker derives</figcaption>
+<div class="svl-plan">
+<div class="svl-node"><span class="svl-op">read</span> orders(id, customer, amount)
+<small>{requires}</small></div>
+<div class="svl-edge"></div>
+<div class="svl-node"><span class="svl-op">filter</span> {html.escape(filter_)}</div>
+<div class="svl-edge"></div>
+<div class="svl-node"><span class="svl-op">project</span> {html.escape(project)}</div>
+<div class="svl-edge svl-edge-out"></div>
+<div class="svl-node svl-out"><span class="svl-op">known about the output</span>{known}</div>
+</div></figure>
+<figure class="svl-panel"><figcaption><span class="svl-step">3</span>The verdict</figcaption>
+<div class="svl-verdict">{ensures}</div></figure>
+</div>
+<p class="svl-small">The verdict is <code>big_orders.report.details()</code>, after
+<code>orders.pipe(big_orders)</code> refused the transform. A test checks it against the
+checker. <a href="{a("docs/how-to-contracts.md")}">Contracts</a></p>
+</section>
+<section class="svl-section" aria-labelledby="svl-paths">
+<h2 id="svl-paths">Three ways in</h2>
+<p class="svl-intro">One proof behind each: in Python while you write a pipeline, on the
+command line in CI, or over a dbt project's tests.</p>
+<div class="svl-grid">{paths}</div>
+</section>
+<section class="svl-section" aria-labelledby="svl-runs">
+<h2 id="svl-runs">Where it runs</h2>
+<div class="svl-grid svl-grid-3">{engines}</div>
+<div class="svl-grid svl-grid-3 svl-coming-row">{coming}</div>
+<h3 class="svl-eyebrow">Fits into</h3>
+<div class="svl-grid svl-grid-4 svl-rows">{integrations}</div>
+</section>
+<section class="svl-section svl-evidence" aria-labelledby="svl-proved">
+<div>
+<h2 id="svl-proved">What proved means</h2>
+<p class="svl-big">A proved promise holds on every input that meets the requires. It rests on
+a machine-checked theorem about the plan, under the profile of the engine that runs it.</p>
+<p>The trusted base follows each hop from <code>verify()</code> to that theorem and says what
+checks it: the proof kernel, a test, or nothing yet. Where an engine differs from the model,
+the ledgers record what it does and how that is known.</p>
+</div>
+<div class="svl-rows-col">{evidence}</div>
+</section>
+<section class="svl-section" id="install" aria-labelledby="svl-install">
+<h2 id="svl-install">Install</h2>
+<pre class="svl-install"><code>pip install 'sverify[duckdb]'</code></pre>
+<p>Or <code>uv add 'sverify[duckdb]'</code>; <code>'sverify[all]'</code> brings every engine.
+Linux and macOS, Python 3.12 and later; Windows through WSL2.
+<a href="{a("docs/how-to-install.md")}">Install</a> has the extras.</p>
+<p><a class="svl-button" href="{a("docs/getting-started.md")}">Get started</a></p>
+</section>
+<footer class="svl-footer">
+<a href="license.html">MPL-2.0</a>
+<a href="{REPO}">GitHub</a>
+<a href="https://pypi.org/project/sverify/">PyPI</a>
+<a href="skills.html">Skills for coding agents</a>
+<a href="llms.txt">llms.txt</a>
+</footer>
+</div>
+"""
+    return f"::: {{.column-screen-inset}}\n```{{=html}}\n{page}```\n:::\n"
 
 
 def write(out: Path, root: Path = ROOT) -> None:
@@ -716,8 +993,7 @@ def write(out: Path, root: Path = ROOT) -> None:
         shutil.rmtree(d, ignore_errors=True)
         d.mkdir(parents=True)
     local = site_names()
-    readme = (root / "python" / "README.md").read_text(encoding="utf-8")
-    (out / "index.md").write_text(landing(readme), encoding="utf-8")
+    (out / "index.md").write_text(landing(local, len(bugs), len(facts)), encoding="utf-8")
 
     (ledgers / "index.qmd").write_text(index_page(bugs, facts))
     real = [b for b in bugs.values() if b.get("kind") != "spec-gap"]

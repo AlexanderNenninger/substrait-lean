@@ -1,0 +1,220 @@
+/* The landing page (`index.md`, written by `scripts/ci/docs_pages.py`): Ink & Cobalt, with amber
+   only for the counterexample. `brand.css` loads the fonts; this file styles `.svl` alone. */
+.svl {
+  --svl-ink: #16181D;
+  --svl-muted: #555A64;
+  --svl-line: #DEDED7;
+  --svl-panel: #FFFFFF;
+  --svl-code: #ECECE6;
+  --svl-blue: #1D4ED8;
+  --svl-on-blue: #FFFFFF;
+  --svl-amber: #F59E0B;
+  --svl-amber-tint: rgba(245, 158, 11, 0.18);
+  --svl-amber-text: #16181D;
+  max-width: 1240px;
+  margin: 0 auto;
+  color: var(--svl-ink);
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+}
+html.quarto-dark .svl, body.quarto-dark .svl {
+  --svl-ink: #F1F1EC;
+  --svl-muted: #A3A9B4;
+  --svl-line: #2E323B;
+  --svl-panel: #1C1F25;
+  --svl-code: #22262D;
+  --svl-blue: #60A5FA;
+  --svl-on-blue: #16181D;
+  --svl-amber-tint: rgba(245, 158, 11, 0.16);
+  --svl-amber-text: #F59E0B;
+}
+
+/* Great Docs' metadata margin: its links are in the page's footer. */
+body.gd-homepage .column-margin, body.gd-homepage #quarto-margin-sidebar { display: none; }
+
+.svl h1, .svl h2, .svl h3 {
+  font-family: "Space Grotesk", "Inter", sans-serif;
+  color: var(--svl-ink);
+  border: 0;
+  padding: 0;
+  font-weight: 600;
+}
+.svl h2 { margin: 0 0 8px; font-size: clamp(28px, 3vw, 38px); letter-spacing: -0.02em; }
+.svl h3 { margin: 0; font-size: 22px; }
+.svl p { margin: 0; }
+.svl a { color: var(--svl-blue); text-decoration: none; }
+.svl a:hover { text-decoration: underline; }
+.svl code, .svl pre, .svl-plan, .svl-verdict { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-ligatures: none; }
+.svl :not(pre) > code { background: none; color: inherit; padding: 0; font-size: 0.92em; }
+.svl pre {
+  margin: 0;
+  white-space: pre;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--svl-ink);
+  background: var(--svl-code);
+  border: 0;
+  border-radius: 8px;
+  padding: 14px;
+}
+.svl pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+
+.svl-hero { padding: 56px 0 40px; display: flex; flex-direction: column; gap: 22px; max-width: 860px; }
+.svl-hero h1 {
+  margin: 0;
+  font-size: clamp(38px, 5.2vw, 68px);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.svl-lede { font-size: clamp(17px, 1.6vw, 20px); color: var(--svl-muted); max-width: 720px; text-wrap: pretty; }
+.svl-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.svl .svl-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 8px;
+  background: var(--svl-blue);
+  color: var(--svl-on-blue);
+  font-weight: 600;
+}
+.svl .svl-install-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 8px;
+  border: 1px solid var(--svl-line);
+  color: var(--svl-ink);
+}
+.svl-small, .svl-intro, .svl-section > p { color: var(--svl-muted); }
+.svl-small { font-size: 14px; }
+.svl-intro { margin-bottom: 28px !important; max-width: 680px; }
+
+.svl-example { padding: 8px 0 64px; }
+.svl .svl-eyebrow {
+  margin: 0 0 18px;
+  font-family: "Space Grotesk", "Inter", sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--svl-muted);
+}
+.svl-panels, .svl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 16px;
+}
+.svl-panels { margin-bottom: 14px; }
+.svl-panel {
+  margin: 0;
+  border: 1px solid var(--svl-line);
+  border-radius: 12px;
+  background: var(--svl-panel);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.svl-panel figcaption { display: flex; gap: 10px; align-items: baseline; font-weight: 600; color: var(--svl-ink); }
+.svl-step { font-family: "Space Grotesk", sans-serif; color: var(--svl-blue); }
+.svl-panel pre { background: none; padding: 0; }
+
+.svl-plan, .svl-verdict { display: flex; flex-direction: column; font-family: "JetBrains Mono", monospace; font-size: 13px; }
+.svl-node { border: 1px solid var(--svl-line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.svl-node small { color: var(--svl-muted); font-size: 12px; }
+.svl-op { color: var(--svl-muted); }
+.svl-edge { width: 2px; height: 18px; background: var(--svl-line); margin-left: 20px; }
+.svl-edge-out { background: var(--svl-blue); }
+.svl-out { border-color: var(--svl-blue); }
+.svl-out .svl-op { color: var(--svl-blue); }
+
+.svl-verdict { gap: 10px; line-height: 1.55; overflow-wrap: anywhere; }
+.svl-head { font-weight: 700; }
+.svl-post { display: flex; gap: 10px; }
+.svl-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; background: var(--svl-blue); }
+.svl-post-open .svl-dot { background: var(--svl-amber); }
+.svl-proved { color: var(--svl-blue); font-weight: 600; }
+.svl-counter {
+  margin-left: 20px;
+  border-radius: 8px;
+  background: var(--svl-amber-tint);
+  border: 1px solid var(--svl-amber);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.svl-counter-label {
+  font-family: "Inter", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--svl-amber-text);
+}
+.svl-note { margin-left: 20px; color: var(--svl-muted); }
+
+.svl-section { padding: 56px 0; border-top: 1px solid var(--svl-line); }
+.svl-card {
+  border: 1px solid var(--svl-line);
+  border-radius: 12px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--svl-panel);
+  min-width: 0;
+}
+.svl-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.svl-card-head code { font-size: 12px; color: var(--svl-muted); }
+.svl-card p { color: var(--svl-muted); font-size: 15px; }
+.svl-card pre { flex-grow: 1; }
+.svl .svl-more { font-weight: 600; font-size: 15px; }
+
+.svl-grid-3 { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+.svl-grid-4 { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 0 32px; }
+.svl .svl-engine {
+  border: 1px solid var(--svl-line);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--svl-muted);
+  font-size: 15px;
+}
+.svl-engine code { color: var(--svl-blue); font-size: 13px; }
+.svl-name { font-family: "Space Grotesk", sans-serif; font-size: 24px; font-weight: 600; color: var(--svl-ink); }
+.svl-coming-row { margin-top: 16px; }
+.svl .svl-coming { border-style: dashed; padding: 16px 20px; }
+.svl-coming .svl-name { font-size: 20px; }
+.svl-tag { font-family: "Inter", sans-serif; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--svl-muted); margin-left: 8px; }
+.svl-section > .svl-eyebrow { margin-top: 36px; margin-bottom: 14px; }
+
+.svl .svl-row { display: flex; flex-direction: column; gap: 4px; padding: 16px 0; border-top: 1px solid var(--svl-line); color: var(--svl-muted); font-size: 15px; }
+.svl-row-name { font-weight: 600; font-size: 16px; color: var(--svl-ink); }
+.svl-evidence { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 32px 56px; }
+.svl-evidence > div:first-child { display: flex; flex-direction: column; gap: 16px; }
+.svl-evidence > div:first-child p { color: var(--svl-muted); text-wrap: pretty; }
+.svl-evidence .svl-big { font-size: 17px; color: var(--svl-ink) !important; }
+.svl .svl-arrow { padding: 18px 0; }
+.svl .svl-arrow .svl-row-name::after { content: " →"; color: var(--svl-blue); }
+
+#install { display: flex; flex-direction: column; gap: 16px; }
+.svl .svl-install { max-width: 760px; font-size: clamp(14px, 1.6vw, 18px); padding: 18px 20px; border-radius: 12px; }
+#install p { max-width: 760px; }
+
+.svl-footer {
+  border-top: 1px solid var(--svl-line);
+  padding: 28px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  font-size: 14px;
+}
+.svl .svl-footer a { color: var(--svl-muted); }
