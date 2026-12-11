@@ -40,6 +40,7 @@ from typing import Any, cast, overload
 import ibis.expr.types as ir
 import sqlglot as sg
 
+from sverify import _context
 from sverify.contracts import ContractedTransform
 from sverify.engine import checker_failed, run_checker
 from sverify.ibis_substrait import SQLModel, sql_model_schema, to_substrait_json
@@ -168,7 +169,8 @@ def sql(
         raise Unsupported(str(e)) from e
     inputs: Any = tuple(t.op() for t in tables.values())
     expr = SQLModel(query, inputs, names, schema, dialect, semantics).to_expr()
-    _check(expr)
+    # An input's `ibis.now()` reads the context, as `verify` reads it (#3254).
+    _check(_context.of_ibis(expr, semantics)[0])
     return expr
 
 

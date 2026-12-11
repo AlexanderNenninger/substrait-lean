@@ -573,7 +573,8 @@
    "line": 2158,
    "query": "2cd5081811c9185e",
    "cls": "refused",
-   "construct": "function chr"
+   "construct": "function chr",
+   "issue": 866
   },
   {
    "line": 2167,

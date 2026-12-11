@@ -35,19 +35,22 @@
    "line": 80,
    "query": "ac6362fb80d1c720",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 90,
    "query": "c51ec922b838b376",
    "cls": "refused",
-   "construct": "function array"
+   "construct": "function array",
+   "issue": 866
   },
   {
    "line": 119,
    "query": "36707ff2b290dfff",
    "cls": "refused",
-   "construct": "INTERSECT"
+   "construct": "INTERSECT",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 146,
@@ -58,13 +61,15 @@
    "line": 162,
    "query": "c66c40e7bb167ae7",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 181,
    "query": "41bf233e8248ccd2",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 215,

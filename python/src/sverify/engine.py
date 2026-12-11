@@ -48,6 +48,7 @@ from sverify._store import instants_in_utc
 from sverify._unsupported import SverifyError
 from sverify.ibis_substrait import to_substrait_json
 from sverify.profiles import Finite
+from sverify.sql_lift._base import CONTEXT
 
 Engine = str
 """An engine's name, as its plugin registers it (`sverify.profiles`):
@@ -886,6 +887,28 @@ def _shape(plan_json: str) -> list[tuple[str, int]]:
     return out
 
 
+def _refuse_unbound_context(con: Connection, plan_json: str) -> None:
+    """Refuse a plan that reads the context source (D80) on a connection that
+    binds none: the binding belongs to the run (ruling 386), and
+    `Report.run` and a pipeline's refresh make it.
+
+    Raises:
+        ValueError: The plan reads `sverify_context` and `con` holds no table of
+            that name.
+    """
+    if (
+        CONTEXT in plan_json
+        and not con.has(CONTEXT)
+        and CONTEXT in read_tables(json.loads(plan_json))
+    ):
+        raise ValueError(
+            f"the plan reads {CONTEXT}, the context source for CURRENT_TIMESTAMP and "
+            "CURRENT_DATE (D80), and nothing binds it: run the verified report "
+            "(Report.run), which binds it once per run, or put a one-row table "
+            f"{CONTEXT} on the connection"
+        )
+
+
 def _run_plan(
     con: Connection,
     plan_json: str,
@@ -915,6 +938,7 @@ def _run_plan(
         raise _engines.not_installed(engine) or ValueError(
             f"unknown engine {engine!r}; expected one of {ENGINES}"
         )
+    _refuse_unbound_context(con, plan_json)
     written = writer_plan(plan_json, plugin.dialect() if plugin.dialect is not None else None)
     # A session of the caller's (Spark's) runs the plan there; a name, on the
     # engine's own.

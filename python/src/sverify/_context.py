@@ -69,8 +69,14 @@ def of_ibis(expr: ir.Table, semantics: str) -> tuple[ir.Table, ibis.Schema | Non
         ProducerUnsupported: `expr` reads either under Polars's semantics or
             from tables bound to Polars (`_refuse_on_polars`).
     """
-    sql = _of_sql_steps(expr)
-    found = expr.op().find((ops.TimestampNow, ops.DateNow))
+    from sverify.ibis_substrait.relations import SQLModel
+
+    # One walk of the expression: most read neither, and every plan asks.
+    reads = expr.op().find((SQLModel, ops.TimestampNow, ops.DateNow))
+    if not reads:
+        return expr, None
+    sql = _of_sql_steps([op for op in reads if isinstance(op, SQLModel)])
+    found = [op for op in reads if not isinstance(op, SQLModel)]
     if not found:
         return expr, sql
     backend = _backend(expr)
@@ -112,15 +118,14 @@ def _refuse_on_polars(op: Any) -> None:
     )
 
 
-def _of_sql_steps(expr: ir.Table) -> ibis.Schema | None:
-    """The context's schema where a SQL step of `expr` (`sverify.sql`) reads
-    it, from its lift (`Lifted.context`), else None. The step's lift reads
-    the context only in a dialect with its engine fact, and refuses it in
-    the others."""
-    from sverify.ibis_substrait.relations import SQLModel, _lift
+def _of_sql_steps(steps: Sequence[Any]) -> ibis.Schema | None:
+    """The context's schema where one of the SQL steps `steps` (`sverify.sql`)
+    reads it, from its lift (`Lifted.context`), else None. The step's lift
+    reads the context only in a dialect with its engine fact, and refuses it
+    in the others."""
+    from sverify.ibis_substrait.relations import _lift
 
     found: ibis.Schema | None = None
-    steps: Sequence[Any] = expr.op().find(SQLModel)
     for op in steps:
         if not CONTEXT_WORDS.search(op.query):
             continue

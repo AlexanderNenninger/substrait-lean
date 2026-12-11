@@ -69,7 +69,8 @@
    "line": 146,
    "query": "e8ce1f8f2d4b4f4d",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 154,
@@ -201,7 +202,8 @@
    "line": 451,
    "query": "1b10586b4d3c3d20",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 459,

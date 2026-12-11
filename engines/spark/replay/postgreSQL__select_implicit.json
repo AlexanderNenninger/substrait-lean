@@ -6,8 +6,8 @@
  "summary": {
   "agree": 2,
   "disagree": 0,
-  "refused": 13,
-  "skipped": 11
+  "refused": 18,
+  "skipped": 6
  },
  "agree_ambiguous": 0,
  "results": [
@@ -15,19 +15,22 @@
    "line": 90,
    "query": "0cd8f52c6b1a43fb",
    "cls": "refused",
-   "construct": "ORDERED"
+   "construct": "ORDERED",
+   "issue": 866
   },
   {
    "line": 103,
    "query": "221098d22a507552",
    "cls": "refused",
-   "construct": "ORDERED"
+   "construct": "ORDERED",
+   "issue": 866
   },
   {
    "line": 116,
    "query": "6a491d5d6c257780",
    "cls": "refused",
-   "construct": "GROUP BY"
+   "construct": "GROUP BY",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 139,
@@ -61,37 +64,43 @@
    "line": 198,
    "query": "53d1b6c7a3d6cc5e",
    "cls": "refused",
-   "construct": "ORDERED"
+   "construct": "ORDERED",
+   "issue": 866
   },
   {
    "line": 211,
    "query": "5cd43e3f1870b5d1",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 234,
    "query": "d386a93149307886",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 259,
    "query": "c7d7d5118ba840ef",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 277,
    "query": "c84618d718d7fbef",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "refused",
+   "construct": "ORDERED",
+   "issue": 866
   },
   {
    "line": 295,
    "query": "00bb9bf05fbe06f2",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "refused",
+   "construct": "GROUP",
+   "issue": 866
   },
   {
    "line": 313,
@@ -115,55 +124,64 @@
    "line": 350,
    "query": "6f1a39d65a344281",
    "cls": "refused",
-   "construct": "function lower"
+   "construct": "function lower",
+   "issue": 866
   },
   {
    "line": 363,
    "query": "8971be26b3fc1460",
    "cls": "refused",
-   "construct": "GROUP BY"
+   "construct": "GROUP BY",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 386,
    "query": "194e0a2c8d724971",
-   "cls": "skipped",
-   "reason": "ties: ORDER BY a key not in the output"
+   "cls": "refused",
+   "construct": "GROUP",
+   "issue": 866
   },
   {
    "line": 397,
    "query": "1fc46423701ee2dd",
    "cls": "refused",
-   "construct": "function lower"
+   "construct": "function lower",
+   "issue": 866
   },
   {
    "line": 409,
    "query": "568f73ae9f83d1bf",
    "cls": "refused",
-   "construct": "function upper"
+   "construct": "function upper",
+   "issue": 866
   },
   {
    "line": 426,
    "query": "ad658fedaba9ff99",
-   "cls": "skipped",
-   "reason": "ties: ORDER BY a key not in the output"
+   "cls": "refused",
+   "construct": "GROUP",
+   "issue": 866
   },
   {
    "line": 438,
    "query": "30bff41785650bd5",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 463,
    "query": "de51fe5a1e3a6e4d",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "refused",
+   "construct": "GROUP",
+   "issue": 866
   },
   {
    "line": 476,
    "query": "28f82cf8cd2a4de2",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   }
  ]
 }

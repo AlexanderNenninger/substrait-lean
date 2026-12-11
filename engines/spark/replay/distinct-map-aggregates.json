@@ -33,7 +33,8 @@
    "line": 45,
    "query": "82437082df68c6ea",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 54,
@@ -111,7 +112,8 @@
    "line": 170,
    "query": "57aa4854ace14be2",
    "cls": "refused",
-   "construct": "function array_agg"
+   "construct": "function array_agg",
+   "issue": 866
   },
   {
    "line": 183,
@@ -123,7 +125,8 @@
    "line": 196,
    "query": "8bf1be71f456ebb4",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 217,

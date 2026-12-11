@@ -15,37 +15,43 @@
    "line": 18,
    "query": "222b6ba269fbcc19",
    "cls": "refused",
-   "construct": "function length"
+   "construct": "function length",
+   "issue": 866
   },
   {
    "line": 26,
    "query": "e23a92046e716463",
    "cls": "refused",
-   "construct": "function length"
+   "construct": "function length",
+   "issue": 866
   },
   {
    "line": 34,
    "query": "bcaf4938bf6b0218",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 42,
    "query": "a9f5093cf93d6348",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 50,
    "query": "09aa51992b40a223",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "function sum",
+   "issue": 866
   },
   {
    "line": 58,
    "query": "b85f71f763e30de1",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "function sum",
+   "issue": 866
   }
  ]
 }

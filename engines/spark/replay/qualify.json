@@ -15,43 +15,50 @@
    "line": 19,
    "query": "1f0443f6ca2fa664",
    "cls": "refused",
-   "construct": "QUALIFY"
+   "construct": "QUALIFY",
+   "issue": 866
   },
   {
    "line": 32,
    "query": "eb575b6b334bc04d",
    "cls": "refused",
-   "construct": "QUALIFY"
+   "construct": "QUALIFY",
+   "issue": 866
   },
   {
    "line": 59,
    "query": "7288b0f9f139a3f9",
    "cls": "refused",
-   "construct": "QUALIFY"
+   "construct": "QUALIFY",
+   "issue": 866
   },
   {
    "line": 71,
    "query": "c5bcefff58b78675",
    "cls": "refused",
-   "construct": "QUALIFY"
+   "construct": "QUALIFY",
+   "issue": 866
   },
   {
    "line": 85,
    "query": "57e4a0a1d2c21646",
    "cls": "refused",
-   "construct": "QUALIFY"
+   "construct": "QUALIFY",
+   "issue": 866
   },
   {
    "line": 99,
    "query": "7663ec8d85df7673",
    "cls": "refused",
-   "construct": "QUALIFY"
+   "construct": "QUALIFY",
+   "issue": 866
   },
   {
    "line": 113,
    "query": "e4285a005f522f42",
    "cls": "refused",
-   "construct": "QUALIFY"
+   "construct": "QUALIFY",
+   "issue": 866
   }
  ]
 }

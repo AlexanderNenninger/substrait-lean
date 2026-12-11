@@ -15,31 +15,36 @@
    "line": 12,
    "query": "4653dcecbf8800c2",
    "cls": "refused",
-   "construct": "DOT"
+   "construct": "DOT",
+   "issue": 866
   },
   {
    "line": 24,
    "query": "c11623499288fdc8",
    "cls": "refused",
-   "construct": "DOT"
+   "construct": "DOT",
+   "issue": 866
   },
   {
    "line": 36,
    "query": "8ad139e6c2735cf3",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 48,
    "query": "9a13f936ff0d0082",
    "cls": "refused",
-   "construct": "DOT"
+   "construct": "DOT",
+   "issue": 866
   },
   {
    "line": 60,
    "query": "e72f21a7c54adbe9",
    "cls": "refused",
-   "construct": "DOT"
+   "construct": "DOT",
+   "issue": 866
   },
   {
    "line": 72,

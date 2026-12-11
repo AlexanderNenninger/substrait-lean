@@ -1189,6 +1189,7 @@ jobs:
           set -e
           if [ "$code" != 0 ]; then
             echo "::error title=Spark replay gate::a query that agreed no longer does, or a new disagreement; see the step's log, and record a deliberate change with --write"
+            echo "SQLGlot's last notes:"; tail -20 "$RUNNER_TEMP/spark-notes.txt"
           fi
           cat "$RUNNER_TEMP/spark.txt"
           { echo "### Spark's golden files (#2615)"; echo '```'; tail -60 "$RUNNER_TEMP/spark.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

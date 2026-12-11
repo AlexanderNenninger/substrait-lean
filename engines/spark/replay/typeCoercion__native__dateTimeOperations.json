@@ -15,235 +15,274 @@
    "line": 10,
    "query": "292c25d090b157cb",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 36,
    "query": "1014927474e646e1",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 62,
    "query": "bfe6980a06f14461",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 88,
    "query": "ce605428c3758a36",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 114,
    "query": "00f3a2c10ad2b966",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 140,
    "query": "b0de354d4b3b2a17",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 166,
    "query": "24bae3b2b60eb1b0",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 192,
    "query": "fe0531e3ca2025ff",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 200,
    "query": "88850108f6d063d5",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 208,
    "query": "02a65b0b1a781bec",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 234,
    "query": "3da932810089fcaa",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 260,
    "query": "2d6b6d9cacddc4f1",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 268,
    "query": "000b5e58c4bcc680",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 276,
    "query": "1b25c861bdd5cff3",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 302,
    "query": "e3e2857cc1660fdb",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 328,
    "query": "c253e672f8434298",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 354,
    "query": "95bb9c9a628cc480",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 380,
    "query": "6a3da2700b8dfd6b",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 406,
    "query": "448bbe20ca0d522d",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 432,
    "query": "9d46d1af530bbec4",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 458,
    "query": "0ebeb2c2e7b5e0b1",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 466,
    "query": "eda6109ce58fe207",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 474,
    "query": "5ab13704e3e6ebad",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 500,
    "query": "75ae7ea279ba772c",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 526,
    "query": "f9785997609de727",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 534,
    "query": "173ce11f8e5c14ed",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 542,
    "query": "f41f1ed3466da28e",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 568,
    "query": "b88620b02fa5d7a8",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 594,
    "query": "d61ffa6aa1f766c8",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 620,
    "query": "41d69195b2722825",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 646,
    "query": "f88786012eafaedb",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 672,
    "query": "cd3d4644990130cb",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 698,
    "query": "944596b3103129c2",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 724,
    "query": "bcb784023058d119",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 732,
    "query": "38f8d5a3667435e3",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 740,
    "query": "a9a8dff10f98b9ff",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 766,
    "query": "05fb3aeafec28f82",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 792,
    "query": "55cabe899e5ade14",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 800,
    "query": "390cbf099ae00031",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 808,

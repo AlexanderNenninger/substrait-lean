@@ -57,13 +57,15 @@
    "line": 99,
    "query": "2605e4f85995ef45",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 116,
    "query": "e5374426e3035fcd",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 144,
