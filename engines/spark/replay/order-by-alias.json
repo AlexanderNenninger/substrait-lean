@@ -4,9 +4,9 @@
  "license": "Apache-2.0",
  "file": "results/order-by-alias.sql.out",
  "summary": {
-  "agree": 3,
+  "agree": 2,
   "disagree": 0,
-  "refused": 11,
+  "refused": 12,
   "skipped": 3
  },
  "agree_ambiguous": 0,
@@ -54,7 +54,8 @@
   {
    "line": 124,
    "query": "fa43969ef65b61aa",
-   "cls": "agree"
+   "cls": "refused",
+   "construct": "COLUMN"
   },
   {
    "line": 132,

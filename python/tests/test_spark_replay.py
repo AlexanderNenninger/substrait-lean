@@ -119,7 +119,8 @@ def test_collated_and_qualified_tables_are_not_read() -> None:
     assert _session("CREATE TABLE t (n INT NOT NULL)").tables["t"] is not None
     assert _session("CREATE TABLE db1.t (n INT)").tables["t"] is None
     with pytest.raises(sr.Skip):
-        sr._lift(_session("CREATE TABLE t (n INT)"), "SELECT n FROM db1.t")
+        q = "SELECT n FROM db1.t"
+        sr._lift(_session("CREATE TABLE t (n INT)"), q, sg.parse_one(q, read="spark"))
 
 
 @needs_repo

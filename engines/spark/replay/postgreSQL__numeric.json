@@ -309,7 +309,7 @@
    "line": 4871,
    "query": "8e9a0a21d46e5993",
    "cls": "refused",
-   "construct": "DATA TYPE PARAM"
+   "construct": "HUGEINT"
   },
   {
    "line": 4879,
@@ -321,7 +321,7 @@
    "line": 4887,
    "query": "ed7d8c0987464444",
    "cls": "refused",
-   "construct": "DATA TYPE PARAM"
+   "construct": "HUGEINT"
   },
   {
    "line": 4895,
@@ -333,7 +333,7 @@
    "line": 4903,
    "query": "dc096ac8d761dc63",
    "cls": "refused",
-   "construct": "DATA TYPE PARAM"
+   "construct": "HUGEINT"
   },
   {
    "line": 4911,
