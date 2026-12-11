@@ -47,6 +47,9 @@ pull request. On the pull request:
   as annotations in a private one. A private repository with GitHub Code
   Security sets `UPLOAD: "true"` in
   [`check.yml`](.github/workflows/check.yml) to use code scanning too;
+- `check` also writes each node as a Substrait plan, proved again from the
+  plan as written, for a consumer that runs it itself: the run's
+  `substrait-plans` artifact (`scripts/lake.py check --plans`);
 - `preview` runs the pipeline on the real source into `staging/pr-<n>/` and
   links a preview catalog. Its data goes when the pull request closes.
 
