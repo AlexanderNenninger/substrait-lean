@@ -374,6 +374,8 @@ def test_a_declare_without_a_value_meets_max_over_no_rows() -> None:
         ("coalesce(max([Epoch]), -1)", "-1", "A1a"),
         # A1c: the SET's type is the variable's: a bigint into an int.
         ("max([Epoch])", "max([Id])", "is bigint, and @held is int"),
+        # A column the target lacks.
+        ("max([Epoch])", "max([Y])", "[Y] is not a column of CoreProduct.Payment0100"),
     ],
 )
 def test_a_preamble_outside_ruling_396_is_refused(old: str, new: str, names: str) -> None:

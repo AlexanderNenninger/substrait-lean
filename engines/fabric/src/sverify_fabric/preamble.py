@@ -105,22 +105,25 @@ def _at_empty(node: sge.Expression, t: str) -> Value:
     )
 
 
-def _type_of(node: sge.Expression, schema: Any) -> int:
+def _type_of(node: sge.Expression, schema: Any, t: str) -> int:
     """The integer width of `node`, a G2 form over `schema`: an integer
     literal is an `int`, `MAX` and `MIN` keep their column's type, `COALESCE`
     takes its widest argument's."""
     while isinstance(node, sge.Paren):
         node = node.this
-    if (n := _int(node)) is not None:
-        return 32 if -(2**31) <= n < 2**31 else 64
+    if _int(node) is not None:
+        # A literal past int is a decimal in T-SQL, which the lift refuses.
+        return 32
     if isinstance(node, sge.Null):
         return 0
     if isinstance(node, sge.Max | sge.Min):
-        t = schema[node.this.name]
-        if not t.is_integer():
+        if node.this.name not in schema:
+            raise _refused(f"{node.this.sql('tsql')} is not a column of {t}, which the SET reads")
+        column = schema[node.this.name]
+        if not column.is_integer():
             raise _refused(f"{node.sql('tsql')} is not an integer: the SET reads integers")
-        return t.nbytes * 8
-    return max(_type_of(a, schema) for a in [node.this, *node.expressions])
+        return column.nbytes * 8
+    return max(_type_of(a, schema, t) for a in [node.this, *node.expressions])
 
 
 def _shape(statements: list[Any]) -> tuple[Any, Any, Any]:
@@ -263,7 +266,7 @@ def read(statements: list[Any], schemas: Mapping[str, Any]) -> str:
         )
     # A1c: the SET's conversion to @v's type must not raise, and a widening
     # would need a cast the lift doesn't read yet: the types must be equal.
-    got = _type_of(form, schema)
+    got = _type_of(form, schema, t)
     if got != width:
         raise _refused(
             f"{form.sql('tsql')} is {_INTS[got]}, and @{name} is {_INTS[width]}: the lift reads "
