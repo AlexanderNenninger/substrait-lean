@@ -80,6 +80,7 @@ def test_the_top_level_is_small():
         "references",
         "rows_per",
         "sql",
+        "threshold",
         "transform",
         "unique",
         "verify",
