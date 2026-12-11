@@ -48,6 +48,7 @@ import collections
 import contextlib
 import hashlib
 import json
+import math
 import os
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -558,16 +559,34 @@ def cells(text: str, types: Sequence[Any]) -> list[set[Any]] | None:
                 out.append({Decimal(p)})
             except InvalidOperation:
                 return None
+        elif t.is_float64():
+            # Java's `Double.toString` (spark-cast-string): `1.0`, `1.0E20`, `-0.0`,
+            # `NaN`, `Infinity`.
+            if not re.fullmatch(r"-?(\d+\.\d+(E-?\d+)?|Infinity)|NaN", p):
+                return None
+            out.append({float(p)})
         else:
             return None
     return out
 
 
+def _same(v: Any, c: Any) -> bool:
+    """A model value is a golden cell's: equal, a boolean only to a boolean, and a
+    double as `lean_values` prints it, to six decimals, with NaN, the infinities
+    and the sign of a zero exact."""
+    if isinstance(c, float):
+        if not isinstance(v, float):
+            return False
+        if not (math.isfinite(v) and math.isfinite(c)):
+            return repr(v) == repr(c)
+        if v == 0 or c == 0:
+            return v == c and math.copysign(1, v) == math.copysign(1, c)
+        return math.isclose(v, c, rel_tol=1e-6, abs_tol=1e-6)
+    return v == c and isinstance(v, bool) == isinstance(c, bool)
+
+
 def _matches(row: tuple, cand: list[set[Any]]) -> bool:
-    return all(
-        any(v == c and isinstance(v, bool) == isinstance(c, bool) for c in cs)
-        for v, cs in zip(row, cand, strict=True)
-    )
+    return all(any(_same(v, c) for c in cs) for v, cs in zip(row, cand, strict=True))
 
 
 def _bag(model: Sequence[tuple], golden: Sequence[list[set[Any]]]) -> bool:

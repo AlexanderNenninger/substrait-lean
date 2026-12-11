@@ -108,7 +108,9 @@ RULES: Mapping[str, str] = {
     "GTE": "spark-nan-order",
     "Case": "spark-exec-evaluation-order",
     "If": "spark-exec-evaluation-order",
-    "Coalesce": "spark-implicit-casts",
+    # Lazy, read as its `CASE` (`_lazy_coalesce`); an integer argument beside a
+    # double widens (spark-implicit-casts)
+    "Coalesce": "spark-exec-evaluation-order",
     # Integers; of doubles, the generated table's (spark-double-arith,
     # spark-double-modulus)
     "Add": "spark-int-arith",
@@ -192,8 +194,12 @@ def _count_of_nothing(tree: Any) -> Any:
 def _lazy_coalesce(tree: Any) -> Any:
     """Read `COALESCE(a, b, c)` as `CASE WHEN a IS NOT NULL THEN a WHEN b IS NOT
     NULL THEN b ELSE c END`: Spark evaluates an argument only on the rows the
-    ones before it leave NULL (spark-exec-evaluation-order), where the model's
-    `coalesce` evaluates each, and raises where a later one would."""
+    ones before it leave NULL, of every type (spark-exec-evaluation-order),
+    where the model's `coalesce` evaluates each, and raises where a later one
+    would. The `CASE` is the model's lazy `ifThen` for every type, booleans
+    included (D19 makes only `AND` and `OR` eager). It names each argument but
+    the last twice, which changes no value: a scalar gives one value per row,
+    and the second evaluation runs only where the first gave that value."""
 
     def lazy(node: Any) -> Any:
         if not isinstance(node, sge.Coalesce) or not node.expressions:
