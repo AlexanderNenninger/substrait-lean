@@ -7,9 +7,9 @@ build directory, after Great Docs writes `_quarto.yml` and before Quarto reads i
     python scripts/ci/docs_navbar.py
 
 It puts the links `MENUS` names into a menu each, at the place of the first, and adds
-the pages it names by file. A menu none of whose entries exists is left out, so a
-release's tree, with fewer sections, gets the menus it can fill. `poe docs-navbar` runs
-it on `great-docs/`, the build directory of `poe docs-build`.
+the pages it names by file. A menu needs two entries that exist; otherwise its link
+stays as it is, so a release's tree, with fewer sections, gets the menus it can fill.
+`poe docs-navbar` runs it on `great-docs/`, the build directory of `poe docs-build`.
 """
 
 from __future__ import annotations
@@ -23,9 +23,12 @@ from typing import Any
 MENUS: tuple[tuple[str, tuple[str | tuple[str, str], ...]], ...] = (
     ("Integrations", ("dbt", "CI and containers", ("OpenLineage", "how-to-openlineage"))),
     ("Concepts", ("Semantics", "Design", "Ledgers")),
+    ("Reference", ("Reference", "Packages")),
 )
 #: Navbar links with a shorter text than their section's title.
 SHORT = {"Getting started": "Get started"}
+#: Links with another text inside a menu: the menu's title already says it.
+IN_MENU = {"Reference": "API"}
 
 
 def page(root: Path, name: str) -> str | None:
@@ -41,7 +44,7 @@ def group(left: list[Any], root: Path) -> list[Any]:
     menus: dict[int, dict[str, Any]] = {}
     taken: set[str] = set()
     for title, entries in MENUS:
-        items, first = [], None
+        items, links = [], []
         for entry in entries:
             if isinstance(entry, tuple):
                 text, name = entry
@@ -49,12 +52,12 @@ def group(left: list[Any], root: Path) -> list[Any]:
                 if href is not None:
                     items.append({"text": text, "href": href})
             elif entry in by_text:
-                items.append(by_text[entry])
-                taken.add(entry)
-                at = left.index(by_text[entry])
-                first = at if first is None else min(first, at)
-        if first is not None:
-            menus[first] = {"text": title, "menu": items}
+                link = by_text[entry]
+                items.append({**link, "text": IN_MENU.get(entry, entry)})
+                links.append(entry)
+        if len(items) > 1 and links:
+            taken.update(links)
+            menus[min(left.index(by_text[t]) for t in links)] = {"text": title, "menu": items}
     out = []
     for i, item in enumerate(left):
         if i in menus:

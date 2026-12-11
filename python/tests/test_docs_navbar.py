@@ -50,6 +50,18 @@ def test_main_navbar_has_six_entries(nav, tmp_path):
     assert grouped[3]["menu"][0] == left[3]
 
 
+def test_packages_join_the_reference(nav, tmp_path):
+    left = _links("Getting started", "Reference", "Packages", "Changelog")
+    grouped = nav.group(left, tmp_path)
+    assert _shape(grouped) == ["Get started", ("Reference", ["API", "Packages"]), "Changelog"]
+    assert grouped[1]["menu"][0]["href"] == left[1]["href"]
+
+
+def test_a_menu_of_one_stays_a_link(nav, tmp_path):
+    left = _links("dbt", "Reference")
+    assert nav.group(left, tmp_path) == left
+
+
 def test_a_release_gets_the_menus_it_can_fill(nav, tmp_path):
     left = _links("Getting started", "Semantics", "Design", "Ledgers", "Reference", "Changelog")
     assert _shape(nav.group(left, tmp_path)) == [
@@ -62,8 +74,11 @@ def test_a_release_gets_the_menus_it_can_fill(nav, tmp_path):
 
 def test_main_rewrites_quarto_yml(nav, tmp_path):
     yaml12 = pytest.importorskip("yaml12")
-    config = {"project": {"type": "website"}, "website": {"navbar": {"left": _links("Design")}}}
+    config = {
+        "project": {"type": "website"},
+        "website": {"navbar": {"left": _links("Design", "Ledgers")}},
+    }
     yaml12.write_yaml(config, str(tmp_path / "_quarto.yml"))
     nav.main(tmp_path)
     left = yaml12.read_yaml(str(tmp_path / "_quarto.yml"))["website"]["navbar"]["left"]
-    assert _shape(left) == [("Concepts", ["Design"])]
+    assert _shape(left) == [("Concepts", ["Design", "Ledgers"])]
