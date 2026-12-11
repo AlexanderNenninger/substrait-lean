@@ -105,7 +105,7 @@ type. A query enters the gate only where sverify's own Spark session, under
 one per golden file:
 
 <!-- replay:start -->
-Totals over 16290 queries of Spark's `v4.3.0` golden files: 268 agree, 0 disagree, 9684 refused, 6338 skipped; skipped by reason: settings 4304, setup 1888, nondeterministic 118, error 15, ties 10, unparsed 3; refused by what each waits on: #866 8623, design 737, #1725 242, #320 33, SG-12 31, SG-15 17, #27 1. 1 of the agreements rests on a cell whose text is ambiguous (a string `NULL`). Spark, running the lowered plan, gives the golden rows for 267 of the 267 agreements on rows ([engine.json](../replay/engine.json)).
+Totals over 16290 queries of Spark's `v4.3.0` golden files: 269 agree, 0 disagree, 9678 refused, 6343 skipped; skipped by reason: settings 4304, setup 1888, nondeterministic 118, error 15, ties 12, unparsed 6; refused by what each waits on: #866 8617, design 737, #1725 242, #320 33, SG-12 31, SG-15 17, #27 1. 1 of the agreements rests on a cell whose text is ambiguous (a string `NULL`). Spark, running the lowered plan, gives the golden rows for 268 of the 268 agreements on rows ([engine.json](../replay/engine.json)).
 
 | File | Agree | Disagree | Refused | Skipped | Refused by |
 |---|---:|---:|---:|---:|---|
@@ -133,7 +133,7 @@ Totals over 16290 queries of Spark's `v4.3.0` golden files: 268 agree, 0 disagre
 | [natural-join](../replay/natural-join.json) | 8 | 0 | 21 | 1 | #866 10, SG-15 8, design 3 |
 | [operators](../replay/operators.json) | 10 | 0 | 59 | 8 | #866 54, SG-12 4, design 1 |
 | [order-by](../replay/order-by.json) | 2 | 0 | 29 | 4 | #866 24, design 5 |
-| [order-by-alias](../replay/order-by-alias.json) | 2 | 0 | 12 | 3 | #866 10, design 2 |
+| [order-by-alias](../replay/order-by-alias.json) | 3 | 0 | 11 | 3 | #866 10, design 1 |
 | [order-by-ordinal](../replay/order-by-ordinal.json) | 3 | 0 | 17 | 4 | design 15, #866 2 |
 | [parse-query-correctness](../replay/parse-query-correctness.json) | 21 | 0 | 10 | 0 | design 10 |
 | [pipe-operators](../replay/pipe-operators.json) | 1 | 0 | 248 | 35 | design 219, #866 29 |
@@ -145,8 +145,8 @@ Totals over 16290 queries of Spark's `v4.3.0` golden files: 268 agree, 0 disagre
 | [postgreSQL__join](../replay/postgreSQL__join.json) | 7 | 0 | 31 | 84 | #866 25, design 6 |
 | [postgreSQL__select](../replay/postgreSQL__select.json) | 6 | 0 | 5 | 20 | #866 5 |
 | [postgreSQL__select_distinct](../replay/postgreSQL__select_distinct.json) | 12 | 0 | 0 | 5 |  |
-| [postgreSQL__select_having](../replay/postgreSQL__select_having.json) | 2 | 0 | 8 | 0 | #866 4, design 4 |
-| [postgreSQL__select_implicit](../replay/postgreSQL__select_implicit.json) | 2 | 0 | 18 | 6 | #866 11, design 7 |
+| [postgreSQL__select_having](../replay/postgreSQL__select_having.json) | 2 | 0 | 8 | 0 | design 5, #866 3 |
+| [postgreSQL__select_implicit](../replay/postgreSQL__select_implicit.json) | 2 | 0 | 13 | 11 | design 7, #866 6 |
 | [postgreSQL__strings](../replay/postgreSQL__strings.json) | 1 | 0 | 112 | 5 | #866 112 |
 | [postgreSQL__text](../replay/postgreSQL__text.json) | 1 | 0 | 32 | 5 | #866 32 |
 | [postgreSQL__union](../replay/postgreSQL__union.json) | 7 | 0 | 29 | 32 | #866 29 |
