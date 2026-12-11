@@ -168,7 +168,7 @@ def sql(
         raise Unsupported(str(e)) from e
     inputs: Any = tuple(t.op() for t in tables.values())
     expr = SQLModel(query, inputs, names, schema, dialect, semantics).to_expr()
-    _check(expr)
+    _check(expr, semantics)
     return expr
 
 
@@ -308,10 +308,11 @@ class SQLStep(ContractedTransform):
         return (), {left[0]: chained, **inputs}
 
 
-def _check(expr: ir.Table) -> None:
+def _check(expr: ir.Table, semantics: str) -> None:
     """Refuse a SQL model Lean cannot read, saying what it refuses. Its
-    inputs' `ibis.now()` read the context, as `verify` reads them (#3254)."""
-    code, out, err = run_checker((), plan_json_over({}, expr))
+    inputs' `ibis.now()` read the context, as `verify` reads them under
+    `semantics`, and stay refused where it has no fact (#3254)."""
+    code, out, err = run_checker((), plan_json_over({}, expr, semantics))
     if code != 0:
         raise checker_failed("--check", err or out)
 

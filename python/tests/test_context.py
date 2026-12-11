@@ -456,6 +456,18 @@ def test_plan_json_under_polars_stays_refused() -> None:
         plan_json_over({}, t.select("id", x=ibis.now()), "polars")
 
 
+def test_sql_over_a_polars_input_is_refused_at_the_step() -> None:
+    """#3254: the `sv.sql` step plans under its own semantics, so an input bound
+    to Polars that calls `now()` is refused there, citing the fact, not only
+    later at `verify`."""
+    pl = pytest.importorskip("polars")
+    con = ibis.polars.connect()
+    con.create_table("orders", pl.DataFrame({"id": [1]}))
+    t = con.table("orders")
+    with pytest.raises(Unsupported, match="polars-current-timestamp-per-query"):
+        sv.sql("select id, x from o", tables={"o": t.select("id", x=ibis.now())})
+
+
 def test_the_producer_alone_still_refuses_it() -> None:
     """#3254: the producer below the context (`to_substrait`) refuses
     `now()`; the paths that read the context rewrite it first."""
