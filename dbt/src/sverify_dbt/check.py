@@ -264,7 +264,9 @@ class _Checker:
 
     def _holds(self, t: Test) -> bool:
         """The test holds when the model downstream runs: `dbt build` stops
-        on its failure, or it is proved."""
+        on its failure, or it is proved. A test with thresholds never blocks,
+        so it holds only by its proof, and is assumed as its strict condition
+        (`side="requires"`), never as the threshold (ruling 392)."""
         return t.blocks or t.unique_id in self.proved
 
     def _requires(self, m: Relation, inputs: list[Relation]) -> tuple[dict, list[str]]:
