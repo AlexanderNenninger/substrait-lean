@@ -12,11 +12,10 @@ against the tests on the models and sources it reads, and reports per model
 which tests hold on every run, which may fail and why, and which source
 tests would let it prove more. A test it proves can be left out of
 `dbt build`: it rests on
-[`contract_sound`](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/theorems/contract_sound.md)
-and
-[`Rel.keys_sound`](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/theorems/keys_sound.md),
-applied to the model's compiled SQL under `semantics="duckdb"`
-([the proof map](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/proofs.md)).
+`contract_sound_profile` and `keys_sound_profile`, applied to the model's
+compiled SQL as sverify's lift reads it under DuckDB's profile
+([the proof map](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/proofs.md)). Tests cover the lift, and DuckDB's match to its
+profile ([what is trusted](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/trusted-base.md)).
 
 It reads DuckDB projects (dbt-duckdb). The other adapters wait on sverify's
 other engines, which don't run every function DuckDB does yet.
@@ -82,8 +81,9 @@ subscription_arr (models/marts/subscription_arr.sql)
 
 On this sample `check` exits 0: every contract constraint is proved. The
 `books` range is not, so `dbt build` still runs it. Its sums are of doubles,
-whose order DuckDB leaves open, and sverify proves the model under DuckDB's
-own profile, which the model's run follows. The key reads no sum, so it
+whose order DuckDB leaves open. Sverify proves the model under DuckDB's own
+profile, and DuckDB's facts and replays test that profile against DuckDB
+([DuckDB's facts](https://github.com/AlexanderNenninger/substrait-lean/blob/main/engines/duckdb/facts/README.md)). The key reads no sum, so it
 keeps its proof.
 
 `--selectors` adds a selector, `sverify_proved`, to the project's
@@ -161,7 +161,8 @@ model from DuckDB's types for its SQL.
   thresholds (`error_if`, `fail_calc`), lets the build go on, and counts only
   once it is proved.
 - The model's own tests are its postconditions (`ensures`). A proved test
-  holds on every run whose inputs pass their tests.
+  holds on every run whose inputs pass their tests, where DuckDB computes as
+  its profile states ([what is trusted](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/trusted-base.md)).
 - An enforced contract (`contract: {enforced: true}`) is checked too: its
   columns and types against the model's result, and its constraints
   (`not_null`, `unique`, `primary_key`, `check`) as postconditions, before

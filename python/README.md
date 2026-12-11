@@ -8,7 +8,8 @@
 
 Sverify proves a data pipeline's contracts in Lean before it runs, keeps the
 result up to date from Delta and Iceberg changes, and runs the checked plan on
-DuckDB, Polars and Spark.
+DuckDB, Polars and Spark
+([what a proved run covers](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/trusted-base.md#what-a-proved-engine-run-covers)).
 
 It finds the bugs that tests on sample data miss:
 
@@ -57,7 +58,7 @@ print(big_orders.report)
 ```
 
 `print(big_orders.report.details())` goes on with the evidence for each engine, and `sverify check` prints the same contract.
-A postcondition that does not follow is refused before anything runs, with the precondition that would make it hold
+A postcondition that does not follow is refused before anything runs, with the ranges the checker derived and, where one exists, the precondition to declare
 ([Contracts](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/how-to-contracts.md)).
 
 ## Install
