@@ -4,13 +4,14 @@ Sverify-duckdb is a working prototype, and so is sverify, which it extends.
 Their proofs and code still need a human audit before anyone relies on their
 results.
 
-DuckDB as an engine of [sverify](https://github.com/AlexanderNenninger/substrait-lean),
+DuckDB as an engine of [sverify](https://github.com/AlexanderNenninger/sverify),
 its default one: a plan verified in Lean is written as DuckDB SQL through a
 lowering whose entries are proved against a model of DuckDB's functions
 (the writer is tested,
 [what a proved run covers](../../docs/trusted-base.md#what-a-proved-engine-run-covers)), and runs on the process's DuckDB database.
-`pip install sverify` installs it with DuckDB (`sverify-duckdb[run]`): for now
-sverify's table store runs on DuckDB, so the base needs it. Sverify finds it
+`pip install sverify` installs it without DuckDB, to write DuckDB's SQL for
+`verify`; `pip install 'sverify[duckdb]'` adds DuckDB to run plans
+(`sverify-duckdb[run]`). Sverify finds it
 through its `ProfilePlugin` in the entry-point group `sverify.profiles`.
 
 The directory is one engine package of #1189:
@@ -27,5 +28,5 @@ The directory is one engine package of #1189:
   `sverify-duckdb`: `Profile.duckdb` and the SQL printer's model, the black
   boxes, the choice table, the lowering (its generated entries and the
   lemmas they compute with) and `Engine.duckdb`, on the core, the analysis
-  and engines-common alone ([the proof map](../../docs/proofs.md)). The
-  lift follows once its parser has a package.
+  and engines-common alone, and the SQL lift (`Lift/`) with its generated
+  entries ([the proof map](../../docs/proofs.md)).

@@ -128,7 +128,7 @@ def _version() -> str:
 
 
 def _producer() -> str:
-    return f"https://github.com/AlexanderNenninger/substrait-lean/tree/v{_version()}/python"
+    return f"https://github.com/AlexanderNenninger/sverify/tree/v{_version()}/python"
 
 
 def _facet(kind: str, **fields: Any) -> dict[str, Any]:

@@ -82,7 +82,7 @@ without a search:
 - For each engine, `str(report)` prints one `evidence:` line: the plan's
   class on that engine, whether it rests on a proof (`proved by …`) or on
   tests at a pinned engine version (`tested at 2.0.0`), and the engine
-  facts behind it, which the [ledgers](https://alexandernenninger.github.io/substrait-lean/ledgers/)
+  facts behind it, which the [ledgers](https://alexandernenninger.github.io/sverify/ledgers/)
   list with their evidence.
 
 ```text

@@ -15,13 +15,15 @@
    "line": 2,
    "query": "755dddb6368f3696",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 453,
    "query": "dffa546cc253ac02",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   }
  ]
 }

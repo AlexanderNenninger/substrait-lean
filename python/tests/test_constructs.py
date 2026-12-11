@@ -119,6 +119,9 @@ def test_a_node_that_is_no_function_is_named_in_sql_keywords():
     assert _keywords(sge.GroupingSets()) == "GROUPING SETS"
     assert _keywords(sge.NullSafeNEQ()) == "IS DISTINCT FROM"
     assert _keywords(sge.NullSafeEQ()) == "IS NOT DISTINCT FROM"
+    # an acronym stays one word: GTE, not G T E (#2615)
+    assert [_keywords(n) for n in (sge.GTE(), sge.NEQ(), sge.CTE())] == ["GTE", "NEQ", "CTE"]
+    assert _keywords(sge.JSONPathKey()) == "JSON PATH KEY"
 
 
 def test_the_whole_query_refusals_about_a_function_carry_its_sql():

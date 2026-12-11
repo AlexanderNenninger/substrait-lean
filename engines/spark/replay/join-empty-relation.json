@@ -15,127 +15,148 @@
    "line": 26,
    "query": "8c5e2e3019869bdb",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 34,
    "query": "75dedebd497cb91a",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 42,
    "query": "b7feb726a7581131",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 50,
    "query": "0f9dee03211aeb1f",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 58,
    "query": "e0f3d94ea5a6885f",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 66,
    "query": "a7d616a4e0ef74e5",
    "cls": "refused",
-   "construct": "LEFT SEMI JOIN"
+   "construct": "LEFT SEMI JOIN",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 74,
    "query": "df45ea8241678b88",
    "cls": "refused",
-   "construct": "LEFT ANTI JOIN"
+   "construct": "LEFT ANTI JOIN",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 82,
    "query": "4cabc3528de37b7f",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 90,
    "query": "460dfee5dbb52c0c",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 98,
    "query": "6502b0b826205711",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 106,
    "query": "754966270df3767a",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 114,
    "query": "5050a21e9d07383d",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 122,
    "query": "e8972c3f89f49ca7",
    "cls": "refused",
-   "construct": "LEFT SEMI JOIN"
+   "construct": "LEFT SEMI JOIN",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 130,
    "query": "ed984e7a63ab38ed",
    "cls": "refused",
-   "construct": "LEFT ANTI JOIN"
+   "construct": "LEFT ANTI JOIN",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 138,
    "query": "11a11c88abd1efe0",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 146,
    "query": "a826bc8cf8a20cf8",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 154,
    "query": "e15e0d58754b2e26",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 162,
    "query": "f18306fbb1ad49e4",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 170,
    "query": "74ec135d3f2e24e0",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 178,
    "query": "2765e137f2982e44",
    "cls": "refused",
-   "construct": "LEFT SEMI JOIN"
+   "construct": "LEFT SEMI JOIN",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 186,
    "query": "e5409a17e9faad75",
    "cls": "refused",
-   "construct": "LEFT ANTI JOIN"
+   "construct": "LEFT ANTI JOIN",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   }
  ]
 }

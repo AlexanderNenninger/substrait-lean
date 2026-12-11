@@ -15,73 +15,85 @@
    "line": 14,
    "query": "56e0c95d700b400a",
    "cls": "refused",
-   "construct": "I LIKE"
+   "construct": "I LIKE",
+   "issue": 866
   },
   {
    "line": 22,
    "query": "8cdad4518a44c889",
    "cls": "refused",
-   "construct": "I LIKE"
+   "construct": "I LIKE",
+   "issue": 866
   },
   {
    "line": 30,
    "query": "26c7bcc51ee9b5da",
    "cls": "refused",
-   "construct": "I LIKE"
+   "construct": "I LIKE",
+   "issue": 866
   },
   {
    "line": 50,
    "query": "42d7ac5c9ce3360c",
    "cls": "refused",
-   "construct": "I LIKE"
+   "construct": "I LIKE",
+   "issue": 866
   },
   {
    "line": 59,
    "query": "67fef200144f62a8",
    "cls": "refused",
-   "construct": "I LIKE"
+   "construct": "I LIKE",
+   "issue": 866
   },
   {
    "line": 67,
    "query": "4770ace5e78a4a2a",
    "cls": "refused",
-   "construct": "I LIKE"
+   "construct": "I LIKE",
+   "issue": 866
   },
   {
    "line": 77,
    "query": "0eda1e101bc9b154",
    "cls": "refused",
-   "construct": "I LIKE"
+   "construct": "I LIKE",
+   "issue": 866
   },
   {
    "line": 85,
    "query": "28da0a8d7eeb181b",
    "cls": "refused",
-   "construct": "I LIKE"
+   "construct": "I LIKE",
+   "issue": 866
   },
   {
    "line": 94,
    "query": "07f113bb8a4ad53a",
    "cls": "refused",
-   "construct": "I LIKE"
+   "construct": "I LIKE",
+   "issue": 866
   },
   {
    "line": 102,
    "query": "4affd737e1f1ee85",
    "cls": "refused",
-   "construct": "I LIKE"
+   "construct": "I LIKE",
+   "issue": 866
   },
   {
    "line": 110,
    "query": "9306f4317f015bc5",
    "cls": "refused",
-   "construct": "I LIKE"
+   "construct": "I LIKE",
+   "issue": 866
   },
   {
    "line": 118,
    "query": "bdc09b227066f4ae",
    "cls": "refused",
-   "construct": "I LIKE"
+   "construct": "I LIKE",
+   "issue": 866
   },
   {
    "line": 126,

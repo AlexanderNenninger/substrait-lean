@@ -2,7 +2,7 @@
 
 One page per task, listed under [Pages](#pages).
 [Getting started](getting-started.md) is the on-ramp, in ten steps, and
-[on the site](https://alexandernenninger.github.io/substrait-lean/examples/examples.html)
+[on the site](https://alexandernenninger.github.io/sverify/examples/examples.html)
 too. The examples here run in order
 (`python/tests/test_readme.py`), from this setup:
 
@@ -39,12 +39,12 @@ print(first.to_arrow().to_pylist())
 # [{'id': 3, 'doubled': 100}]
 ```
 
-The [API reference](https://alexandernenninger.github.io/substrait-lean/)
+The [API reference](https://alexandernenninger.github.io/sverify/)
 documents every public function and class, for the released version (built
 from `python/great-docs.yml` with `poe docs-build`), and so do
-[agent skills](https://alexandernenninger.github.io/substrait-lean/skills.html)
+[agent skills](https://alexandernenninger.github.io/sverify/skills.html)
 for coding agents that write sverify code (`npx skills add
-https://alexandernenninger.github.io/substrait-lean/`, or `sverify/skills/` in
+https://alexandernenninger.github.io/sverify/`, or `sverify/skills/` in
 the wheel). The [tour](../README.md#the-tour)
 covers each feature in notebooks 4 and 5.
 

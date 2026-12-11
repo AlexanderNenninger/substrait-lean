@@ -34,7 +34,7 @@ order_by = { lean = "yes", description = "ORDER BY in the result" }
 limit = { lean = "yes", description = "LIMIT / top-N after a sort" }
 offset = { lean = "yes", description = "OFFSET (pagination)" }
 cte = { lean = "yes", description = "non-recursive WITH (inlined)" }
-recursive_cte = { lean = "no", description = "WITH RECURSIVE", note = "not supported yet: the model has no fixpoint ([#320](https://github.com/AlexanderNenninger/substrait-lean/issues/320))" }
+recursive_cte = { lean = "no", description = "WITH RECURSIVE", note = "not supported yet: the model has no fixpoint ([#320](https://github.com/AlexanderNenninger/sverify/issues/320))" }
 in_subquery = { lean = "yes", description = "x IN (SELECT …)" }
 not_in_subquery = { lean = "yes", description = "x NOT IN (SELECT …), with its NULL semantics", note = "the checker lifts it with SQL's NULL rule" }
 exists_subquery = { lean = "yes", description = "EXISTS / NOT EXISTS with a correlated subquery", note = "the Ibis producer writes a semi or anti join" }

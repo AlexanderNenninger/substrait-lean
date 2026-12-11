@@ -87,7 +87,8 @@
    "line": 190,
    "query": "3a44ec4d25aa919e",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 198,

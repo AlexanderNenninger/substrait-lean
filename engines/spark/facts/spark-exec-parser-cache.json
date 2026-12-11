@@ -68,7 +68,7 @@
         },
         {
           "test": "engines/spark/tests/test_sql_spark.py::test_matches_lean",
-          "note": "Failed with `[AGGREGATE_OUT_OF_MEMORY]` in every Linux job of the v0.5.0 Wheels run (https://github.com/AlexanderNenninger/substrait-lean/actions/runs/42027728771) after `test_spark_agrees_with_duckdb` had parsed the statement in the same JVM."
+          "note": "Failed with `[AGGREGATE_OUT_OF_MEMORY]` in every Linux job of the v0.5.0 Wheels run (https://github.com/AlexanderNenninger/sverify/actions/runs/42027728771) after `test_spark_agrees_with_duckdb` had parsed the statement in the same JVM."
         },
         {
           "file": "engines/spark/src/sverify_spark/engine.py",

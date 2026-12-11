@@ -50,8 +50,7 @@ import hashlib
 import json
 import os
 import re
-import sys
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -62,6 +61,21 @@ from sverify_dev import spark_tests
 ROOT = Path(__file__).resolve().parents[3]
 LEDGERS = ROOT / "engines" / "spark" / "replay"
 CONTROL = LEDGERS / "control.json"
+#: For each agreement on rows, what Spark gives when it runs the lowered plan
+#: (`--engine`, a JVM run): `agree`, or why not.
+ENGINE = LEDGERS / "engine.json"
+
+
+def stored_ledgers() -> dict[str, dict[str, Any]]:
+    """The committed ledgers by area: every JSON file beside `control.json`
+    and `engine.json` but those two."""
+    return {
+        p.stem: json.loads(p.read_text())
+        for p in sorted(LEDGERS.glob("*.json"))
+        if p not in (CONTROL, ENGINE)
+    }
+
+
 README = ROOT / "engines" / "spark" / "facts" / "README.md"
 _MARKERS = ("<!-- replay:start -->", "<!-- replay:end -->")
 OUTCOMES = ("agree", "disagree", "refused", "skipped")
@@ -75,6 +89,42 @@ SKIP_DIRS = {
     "scripting": "SQL scripting",
     "variant": "the VARIANT type",
 }
+
+#: What a refusal waits on where its message names no issue (#N) and no
+#: upstream bug (SG-12): a design reason, by a phrase of the message. A
+#: refusal that matches none fails `test_every_refusal_waits_on_something`.
+DESIGNS: tuple[tuple[str, str], ...] = (
+    ("write this step in Ibis", "outside the SQL lift's subset on every dialect; Ibis states it"),
+    ("is not read in Spark SQL yet", "#866"),
+    ("cannot resolve the SQL's names", "a name the declared schemas lack"),
+    ("which is not an input", "a name the declared schemas lack"),
+    ("only the inputs' tables can be read", "a name the declared schemas lack"),
+    ("alias one of them", "an ambiguous output name the user renames"),
+    ("rename the alias", "an ambiguous output name the user renames"),
+    ("HAVING without GROUP BY", "a HAVING the user gives a GROUP BY"),
+    ("is a HUGEINT", "a literal past the model's integers; the message says how to write it"),
+    ("is not supported; cast the column", "a type the model lacks"),
+    ("SQLGlot cannot parse", "SQL that SQLGlot's Spark dialect does not parse"),
+    ("cannot read '", "#866"),
+    ("is not allowed here", "an aggregate where SQL allows none"),
+    ("Spark resolves names by their case", "a name the user writes in its declared case"),
+    ("does not fit; write a value", "a constant its type does not hold"),
+)
+_UPSTREAM = re.compile(r"\b(?:SG|DD|PL|SP|IB)-\d+\b")
+
+
+def waits_on(message: str) -> dict[str, Any]:
+    """What a refusal with `message` waits on: the issue it names, the
+    upstream bug it names, or its design reason (`DESIGNS`); empty if none."""
+    if m := re.search(r"tracked in #(\d+)|\(#(\d+)\)", message):
+        return {"issue": int(m[1] or m[2])}
+    if m := _UPSTREAM.search(message):
+        return {"upstream": m[0]}
+    for phrase, why in DESIGNS:
+        if phrase in message:
+            return {"issue": int(why[1:])} if why.startswith("#") else {"design": why}
+    return {}
+
 
 #: Spark's error classes the model's raises stand for (G4): each with the
 #: fact that states Spark raises it and the reference's issue kinds
@@ -373,7 +423,7 @@ def _query_table(session: Session, body: Any, *, view: bool) -> Table:
     text = body.sql("spark")
     if sg.parse_one(text, read="spark") != body:
         raise ValueError("SQLGlot's text of the query reads as another query")
-    lifted, rows = _lift(session, text)
+    lifted, rows = _lift(session, text, body)  # body is text's tree (checked above)
     values = _evaluate(lifted.plan, rows)
     reads = frozenset(n.lower() for n in rows) if view else frozenset()
     return Table(ibis.schema(dict(lifted.schema.items())), values, reads)
@@ -386,19 +436,18 @@ class Skip(Exception):
     """The replay cannot judge the query; the message says why."""
 
 
-def _lift(session: Session, query: str) -> tuple[Any, dict[str, list[tuple]]]:
+def _lift(session: Session, query: str, tree: Any) -> tuple[Any, dict[str, list[tuple]]]:
     """The lift of `query` over the session's tables, and the rows they hold.
+    `tree` is `query` as `replay_file` parsed it, read for its table names.
 
     Raises:
         Skip: The query reads a table the setup did not build.
         Unsupported: The lift refuses it.
     """
-    import sqlglot as sg
     import sqlglot.expressions as sge
 
     from sverify_spark.sql import lift_spark
 
-    tree = sg.parse_one(query, read="spark")
     ctes = {c.alias_or_name.lower() for c in tree.find_all(sge.CTE)}
     names = {t.name for t in tree.find_all(sge.Table) if t.name and t.name.lower() not in ctes}
     schemas, rows = {}, {}
@@ -597,11 +646,16 @@ def _off_profile(root: Path, rel: str) -> str | None:
 
 
 def replay_file(
-    root: Path, rel: str, control: Mapping[str, bool] | None = None
+    root: Path,
+    rel: str,
+    control: Mapping[str, bool] | None = None,
+    engine: Runner | None = None,
 ) -> list[dict[str, Any]]:
     """Each query of one golden file, judged (the module's docstring).
     `control` maps a query's line to whether the control reproduced it; None
-    judges every query without it (a local run)."""
+    judges every query without it (a local run). With `engine`, an agreement
+    on rows also records, under `engine`, whether the engine running the
+    lowered plan gives the golden rows (`engine_side`)."""
     import sqlglot as sg
     import sqlglot.expressions as sge
 
@@ -636,16 +690,23 @@ def replay_file(
             out.append({**rec, "cls": "skipped", "reason": "nondeterministic"})
             continue
         if stmt is None:
-            out.append({**rec, "cls": "refused", "construct": "SQL SYNTAX (SQLGlot)"})
+            out.append(
+                {
+                    **rec,
+                    "cls": "refused",
+                    "construct": "SQL SYNTAX (SQLGlot)",
+                    **waits_on("SQLGlot cannot parse it"),
+                }
+            )
             continue
         try:
-            lifted, rows = _lift(session, case.query)
+            lifted, rows = _lift(session, case.query, stmt)
         except Skip as e:
             out.append({**rec, "cls": "skipped", "reason": str(e)})
             continue
         except Unsupported as e:
             construct = getattr(e, "construct", None) or type(e).__name__
-            out.append({**rec, "cls": "refused", "construct": str(construct)})
+            out.append({**rec, "cls": "refused", "construct": str(construct), **waits_on(str(e))})
             continue
         except Exception as e:  # noqa: BLE001 - the lift failing is a finding
             out.append({**rec, "cls": "disagree", "reason": f"lift: {type(e).__name__}: {e}"[:200]})
@@ -691,10 +752,15 @@ def replay_file(
                 {**rec, "cls": "skipped", "reason": "ties: ORDER BY a key not in the output"}
             )
             continue
-        ok = compare(model, [g for g in golden if g is not None], keys)
+        expected = [g for g in golden if g is not None]
+        ok = compare(model, expected, keys)
         if ok:
             ambiguous = any(len(c) > 1 for g in golden if g for c in g)
-            out.append({**rec, "cls": "agree", **({"ambiguous": True} if ambiguous else {})})
+            ran = {}
+            if engine is not None:
+                tables = {k: t for k in rows if (t := session.tables[k]) is not None}
+                ran = {"engine": engine_side(engine, lifted.plan, tables, expected, keys)}
+            out.append({**rec, "cls": "agree", **({"ambiguous": True} if ambiguous else {}), **ran})
         else:
             out.append(
                 {**rec, "cls": "disagree", "reason": f"{len(model)} rows, golden {len(golden)}"}
@@ -736,6 +802,148 @@ def control(root: Path, names: Sequence[str]) -> dict[str, dict[str, bool]]:
     return found
 
 
+# -- the engine side: Spark runs the lowered plan -------------------------------------
+
+#: Runs a lifted plan over the setup's tables and gives the engine's rows.
+Runner = Callable[[Any, Mapping[str, "Table"]], list[tuple]]
+
+
+def spark_runner(spark: Any) -> Runner:
+    """A `Runner` on `spark`: the plan as Lean writes it back out, lowered to
+    Spark SQL and run by `sverify_spark.engine.run`, as `sverify.engines.run`
+    runs a verified plan on Spark."""
+    import pyarrow as pa
+
+    from sverify.engine import written_plan
+    from sverify_spark.engine import run
+
+    def go(plan: Any, tables: Mapping[str, Table]) -> list[tuple]:
+        arrow = {
+            k: pa.Table.from_pylist(
+                [dict(zip(t.schema.names, r, strict=True)) for r in t.rows],
+                schema=t.schema.to_pyarrow(),
+            )
+            for k, t in tables.items()
+        }
+        got = run(written_plan(json.dumps(plan)), arrow, spark, finite=False)
+        return list(zip(*(c.to_pylist() for c in got.columns), strict=True))
+
+    return go
+
+
+def engine_side(
+    run: Runner,
+    plan: Any,
+    tables: Mapping[str, Table],
+    golden: list[list[set[Any]]],
+    keys: Sequence[int] | None,
+) -> str:
+    """`agree` if the engine's rows of `plan` are the golden ones, else why
+    not: `disagree: …`, `refused: …` (the lowering or the engine refuses the
+    plan) or `raises: …`."""
+    from sverify.engines import UnsupportedError
+
+    try:
+        got = run(plan, tables)
+    except UnsupportedError as e:
+        return f"refused: {str(e).splitlines()[0]}"[:160]
+    except Exception as e:  # noqa: BLE001 - the engine failing is a finding
+        # Py4J's text names its call ids, which change from run to run: keep
+        # the Java exception's class, where the text has one.
+        java = re.search(r"\bjava\.[\w.]+(?:Error|Exception)\b", str(e))
+        name = e.name if isinstance(e, _Raised) else type(e).__name__
+        return f"raises: {name}{f': {java[0]}' if java else ''}"
+    if compare(got, golden, keys):
+        return "agree"
+    return f"disagree: {len(got)} rows, golden {len(golden)}"
+
+
+def _session_for_replay() -> Any:
+    """A local Spark session with the suite's and sverify's settings, as the
+    control runs (`control`)."""
+    import tempfile
+
+    from pyspark.sql import SparkSession
+
+    from sverify_spark.dialect import SPARK_CONF
+
+    b = SparkSession.builder.appName("sverify-spark-replay")
+    conf = {
+        **spark_tests.SUITE_CONF,
+        **SPARK_CONF,
+        "spark.sql.warehouse.dir": f"{tempfile.mkdtemp(prefix='spark-replay-')}/warehouse",
+    }
+    for k, v in conf.items():
+        b = b.config(k, v)
+    return b.getOrCreate()
+
+
+_TRACKED = re.compile(r" \(#\d+\)$")
+
+
+def _untracked(verdict: str | None) -> str | None:
+    """An engine outcome without the issue a stored one names (` (#3298)`)."""
+    return None if verdict is None else _TRACKED.sub("", verdict)
+
+
+class _Raised(Exception):
+    """An engine's error whose text was read before its JVM stopped."""
+
+    def __init__(self, name: str, text: str) -> None:
+        super().__init__(text)
+        self.name = name
+
+
+class _FreshAfterRaise:
+    """A `Runner` on a Spark session that starts a new JVM after the engine
+    raises: an `OutOfMemoryError` (#3298) leaves the JVM's heap spent, and
+    the queries after it would raise too, on a runner with less memory."""
+
+    def __init__(self) -> None:
+        self.spark = _session_for_replay()
+
+    def run(self, plan: Any, tables: Mapping[str, Table]) -> list[tuple]:
+        from sverify.engines import UnsupportedError
+
+        try:
+            return spark_runner(self.spark)(plan, tables)
+        except UnsupportedError:
+            raise  # the lowering refused: nothing ran on Spark
+        except Exception as e:
+            # Py4J reads an error's text from the JVM: read it before the JVM
+            # stops, and raise it under the error's own name.
+            text = str(e)
+            self.stop()
+            self.spark = _session_for_replay()
+            raise _Raised(type(e).__name__, text) from None
+
+    def stop(self) -> None:
+        """Stop the session and the JVM behind it."""
+        from pyspark import SparkContext
+
+        self.spark.stop()
+        gateway = SparkContext._gateway
+        if gateway is not None:
+            gateway.shutdown()
+            SparkContext._gateway = SparkContext._jvm = None
+
+
+def engine_changes(
+    found: Mapping[str, Mapping[str, str]], stored: Mapping[str, Mapping[str, str]]
+) -> list[str]:
+    """What fails the engine side's gate: an agreement Spark no longer gives,
+    or a query that agreed in the model and now disagrees or raises on Spark.
+    A refusal of the lowering is no finding, as the model side's refusals."""
+    fails = []
+    for rel, lines in found.items():
+        for line, now in lines.items():
+            was = _untracked(stored.get(rel, {}).get(line))
+            new = now != was and not now.startswith(("agree", "refused"))
+            if new or (was == "agree" and now != "agree"):
+                fails.append(f"{_area(rel)}:{line}: engine {was} -> {now}")
+    return fails
+
+
 # -- the ledgers ----------------------------------------------------------------------
 
 
@@ -756,13 +964,31 @@ def ledger(rel: str, results: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def refused_by(results: Iterable[Mapping[str, Any]]) -> collections.Counter[str]:
+    """The refusals by what they wait on: `#866`, `SG-12` or `design`."""
+    by: collections.Counter[str] = collections.Counter()
+    for r in results:
+        if r["cls"] == "refused":
+            if "issue" in r:
+                by[f"#{r['issue']}"] += 1
+            else:
+                by[r.get("upstream") or ("design" if "design" in r else "nothing")] += 1
+    return by
+
+
+def _by_text(by: collections.Counter[str]) -> str:
+    return ", ".join(f"{k} {v}" for k, v in by.most_common())
+
+
 def write_summary(ledgers: Mapping[str, dict[str, Any]], readme: Path = README) -> None:
     """The totals against every query of the golden files (H4) and a row per
     file with a decided query, between `readme`'s `replay` markers."""
     total: collections.Counter[str] = collections.Counter()
     reasons: collections.Counter[str] = collections.Counter()
+    waits: collections.Counter[str] = collections.Counter()
     for led in ledgers.values():
         total.update(led["summary"])
+        waits.update(refused_by(led["results"]))
         for r in led["results"]:
             if r["cls"] == "skipped":
                 reasons[r["reason"].split(":")[0]] += 1
@@ -774,18 +1000,22 @@ def write_summary(ledgers: Mapping[str, dict[str, Any]], readme: Path = README) 
         + ", ".join(f"{total[k]} {k}" for k in OUTCOMES)
         + "; skipped by reason: "
         + ", ".join(f"{k} {v}" for k, v in reasons.most_common())
+        + f"; refused by what each waits on: {_by_text(waits)}"
         + f". {ambiguous} of the agreements {'rests' if ambiguous == 1 else 'rest'} on a cell"
         + " whose text is ambiguous"
-        + " (a string `NULL`).",
+        + " (a string `NULL`)."
+        + _engine_text(),
         "",
-        "| File | " + " | ".join(k.capitalize() for k in OUTCOMES) + " |",
-        "|---|" + "---:|" * len(OUTCOMES),
+        "| File | " + " | ".join(k.capitalize() for k in OUTCOMES) + " | Refused by |",
+        "|---|" + "---:|" * len(OUTCOMES) + "---|",
     ]
     for area, led in sorted(ledgers.items()):
         s = led["summary"]
         if s["agree"] or s["disagree"]:
             link = os.path.relpath(LEDGERS / f"{area}.json", readme.parent)
-            lines.append(f"| [{area}]({link}) | " + " | ".join(str(s[k]) for k in OUTCOMES) + " |")
+            by = _by_text(refused_by(led["results"]))
+            row = " | ".join(str(s[k]) for k in OUTCOMES)
+            lines.append(f"| [{area}]({link}) | {row} | {by} |")
     lines.append(_MARKERS[1])
     text = readme.read_text(encoding="utf-8")
     start, end = text.find(_MARKERS[0]), text.find(_MARKERS[1])
@@ -793,6 +1023,20 @@ def write_summary(ledgers: Mapping[str, dict[str, Any]], readme: Path = README) 
         raise SystemExit(f"{readme} has no {_MARKERS[0]} … {_MARKERS[1]} block")
     readme.write_text(
         text[:start] + "\n".join(lines) + text[end + len(_MARKERS[1]) :], encoding="utf-8"
+    )
+
+
+def _engine_text() -> str:
+    """The summary's sentence on the engine side, from `engine.json`."""
+    if not ENGINE.exists():
+        return ""
+    ran = [v for lines in json.loads(ENGINE.read_text()).values() for v in lines.values()]
+    kinds = collections.Counter(v.split(":")[0] for v in ran)
+    rest = ", ".join(f"{k} {n}" for k, n in kinds.most_common() if k != "agree")
+    return (
+        f" Spark, running the lowered plan, gives the golden rows for {kinds['agree']}"
+        f" of the {len(ran)} agreements on rows ([engine.json]"
+        f"({os.path.relpath(ENGINE, README.parent)})){f'; {rest}' if rest else ''}."
     )
 
 
@@ -832,9 +1076,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     ap.add_argument("--control", action="store_true", help="run the control (needs a JVM)")
     ap.add_argument("--no-control", action="store_true", help="judge without control.json")
+    ap.add_argument(
+        "--engine",
+        action="store_true",
+        help="run each agreement's lowered plan on Spark (needs a JVM); "
+        "with --write, write engine.json; with --check, compare with it",
+    )
     args = ap.parse_args(argv)
     root = spark_tests.fetch()
     rels = [f"results/{f}.sql.out" for f in args.files] or golden_files(root)
+    if args.engine:
+        return _engine_main(root, rels, write=args.write, check=args.check)
     if args.control:
         found = control(root, rels)
         stored = json.loads(CONTROL.read_text()) if CONTROL.exists() else {}
@@ -866,17 +1118,48 @@ def main(argv: Sequence[str] | None = None) -> int:
         LEDGERS.mkdir(parents=True, exist_ok=True)
         for area, led in fresh.items():
             (LEDGERS / f"{area}.json").write_text(json.dumps(led, indent=1) + "\n")
-        stored = {
-            p.stem: json.loads(p.read_text())
-            for p in sorted(LEDGERS.glob("*.json"))
-            if p != CONTROL
-        }
-        write_summary(stored)
+        write_summary(stored_ledgers())
     if notes:
         print(f"{len(notes)} change(s) the ledgers take when rewritten")
     if fails:
-        print("\n".join(fails[:50]), file=sys.stderr)
+        print("\n".join(fails[:50]))
         if args.check:
+            return 1
+    return 0
+
+
+def _engine_main(root: Path, rels: Sequence[str], *, write: bool, check: bool) -> int:
+    stored_control = json.loads(CONTROL.read_text()) if CONTROL.exists() else {}
+    stored = json.loads(ENGINE.read_text()) if ENGINE.exists() else {}
+    jvm = _FreshAfterRaise()
+    try:
+        found = {}
+        for rel in rels:
+            res = replay_file(root, rel, stored_control.get(rel, {}), jvm.run)
+            found[rel] = {str(r["line"]): r["engine"] for r in res if "engine" in r}
+    finally:
+        jvm.stop()
+    n = sum(len(v) for v in found.values())
+    agree = sum(v == "agree" for lines in found.values() for v in lines.values())
+    print(f"engine: Spark gives the golden rows for {agree} of {n} agreements")
+    for rel, lines in found.items():
+        for line, v in lines.items():
+            if v != "agree":
+                print(f"{_area(rel)}:{line}: {v}")
+    if write:
+        # A stored outcome keeps the issue it names while the outcome stays.
+        for rel, lines in found.items():
+            for line, now in lines.items():
+                old = stored.get(rel, {}).get(line)
+                if old is not None and _untracked(old) == now:
+                    lines[line] = old
+        merged = {**stored, **{rel: lines for rel, lines in found.items() if lines}}
+        ENGINE.write_text(json.dumps(merged, indent=1, sort_keys=True) + "\n")
+        write_summary(stored_ledgers())
+    fails = engine_changes(found, stored)
+    if fails:
+        print("\n".join(fails[:50]))
+        if check:
             return 1
     return 0
 

@@ -150,7 +150,7 @@ class Meaning:
     verdicts, and every run, rest on the portable route. Under
     `semantics="duckdb"` this is the report's verdict, the one its native run
     on DuckDB cites, and the portable route's is shown beside it
-    ([engine profiles](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/engine-profiles.md))."""
+    ([engine profiles](https://github.com/AlexanderNenninger/sverify/blob/main/docs/engine-profiles.md))."""
 
     profile: str
     """The engine whose profile the plan's meaning is under."""
@@ -1100,7 +1100,9 @@ class Report:
 
         Raises:
             ValueError: The report has no plan (it was not made by
-                `verify`), or `dialect` is unknown.
+                `verify`), `dialect` is unknown, or the plan reads the
+                context where the dialect cannot bind it (no engine fact, a
+                statement count above one, or another type).
             sverify.errors.UnverifiedRunError: The plan is not proved.
             sverify.errors.RouteError: No route takes the plan to the
                 dialect's engine.
@@ -1121,11 +1123,6 @@ class Report:
 
         if self.internal_plan is None:
             raise ValueError("this report has no plan: it was not made by sv.verify")
-        if self._context is not None:
-            raise ValueError(
-                "the plan reads CURRENT_TIMESTAMP or CURRENT_DATE, which sverify binds when it "
-                "runs the plan (report.run); to_sql does not write them yet"
-            )
         d, finite = self._sql_route(dialect)
         # The SQL runs on data nothing here checks, so it is the plan as
         # written: the rewrite rests on the preconditions (ruling 150, C1).
@@ -1134,6 +1131,8 @@ class Report:
         # engine plan gets the shims where its table opens one (#2902).
         written = writer_plan(plan, d, stated=True)
         sql = to_sql(written, d, deterministic=self._exact, finite=finite, rows=self._rows)
+        if self._context is not None:
+            sql = self._bind_context(sql, d)
         reads = self._rewrite_reads() if plan != written_plan(self.internal_plan) else []
         if not reads:
             return sql
@@ -1141,6 +1140,63 @@ class Report:
         # checks for this SQL: it says so first (ruling 322).
         head = ["-- sverify rewrote this query; it gives the plan's rows on data that meets:"]
         return "\n".join([*head, *(f"--   {r}" for r in reads), sql])
+
+    def _bind_context(self, sql: str, d: Any) -> str:
+        """`sql`, which reads the context source `sverify_context` (D80), with
+        that table bound to the engine's own `CURRENT_TIMESTAMP` and
+        `CURRENT_DATE`: a CTE first in the outermost `WITH`, which every scope
+        sees (ruling 395). Each column is the engine's function at its native
+        type, so the SQL gives what the user's own did. The plan was proved
+        for a one-row input with non-null columns (ruling 391, M5): the
+        engine's fact gives one value per statement, and says it is never
+        NULL (`ProfilePlugin.context_native`), and the SQL is one statement.
+
+        Raises:
+            ValueError: The dialect has no such fact, the SQL is more than one
+                statement, or a context column's type is not the function's.
+        """
+        import sqlglot as sg
+
+        from sverify.profiles import plugins
+
+        reads = "the plan reads CURRENT_TIMESTAMP or CURRENT_DATE"
+        plugin = plugins().get(d.name)
+        if plugin is None or not plugin.context_fact:
+            raise ValueError(
+                f"{reads}, and {d.name} has no engine fact that gives them one value per "
+                "statement, so its own functions would not be the one-row input the plan was "
+                "proved for; run the plan with report.run, which binds the context"
+            )
+        if not plugin.context_native:
+            raise ValueError(
+                f"{reads}, and the {d.name} fact does not say that they are never NULL, which "
+                "the plan was proved for; run the plan with report.run, which binds the context"
+            )
+        assert self._context is not None
+        for col in self._context:
+            want = plugin.context_native.get(col.name)
+            if want is None or str(col.type) != want[1]:
+                raise ValueError(
+                    f"{reads}: the context's column {col.name!r} has type {col.type}, "
+                    f"where {d.name}'s own function gives "
+                    f"{want[1] if want else 'none for it'}; run the plan with report.run"
+                )
+        if len(sg.parse(sql, read=d.name)) != 1:
+            raise ValueError(
+                f"{reads}, and the {d.name} SQL is more than one statement, so the engine's "
+                "own functions could give each its own value; run the plan with report.run"
+            )
+        columns = ", ".join(
+            f"{plugin.context_native[c.name][0]} AS {d.quote(c.name)}" for c in self._context
+        )
+        cte = f"{d.quote(_context.CONTEXT)} AS (SELECT {columns})"
+        note = (
+            "-- sverify_context is the engine's own CURRENT_TIMESTAMP and CURRENT_DATE: "
+            "the time of the run, one value per statement"
+        )
+        head = re.match(r"(?:\s*--[^\n]*\n)*\s*WITH\s+(RECURSIVE\s+)?", sql, re.IGNORECASE)
+        body = f"{sql[: head.end()]}{cte}, {sql[head.end() :]}" if head else f"WITH {cte} {sql}"
+        return f"{note}\n{body}"
 
     def _rewrite_reads(self) -> list[str]:
         """The preconditions the checker's rewrite (`_run_plan`) reads, as

@@ -1,0 +1,63 @@
+name: Counterexample
+description: A query where sverify or an engine gives a result you did not expect.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A counterexample becomes a test case: the query and its rows are the input, the expected result is the grader. Search [docs/upstream/](https://github.com/AlexanderNenninger/sverify/blob/main/docs/upstream/REPORT.md) and the engine facts first ([CONTRIBUTING.md](https://github.com/AlexanderNenninger/sverify/blob/main/CONTRIBUTING.md#how-to-report)).
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What went wrong
+      options:
+        - A proved contract fails on an engine
+        - Engines disagree on a plan sverify says they agree on
+        - A refusal or unsupported construct blocks a query I need
+        - An engine's result looks wrong
+        - A fuzz run or probe found an engine behaviour no fact covers
+        - A crash or an error message
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: The smallest query, pipeline or dbt model that still shows it, with its input rows. Rename private tables and columns.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Pasted from the run, with sverify's report or exit code.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: sverify-version
+    attributes:
+      label: sverify version
+      description: The output of `sverify --version`.
+    validations:
+      required: true
+  - type: input
+    id: engines
+    attributes:
+      label: Engines and versions
+      description: For example DuckDB 2.0.0, Polars 2.2.0, PySpark 4.3.0.
+    validations:
+      required: true
+  - type: input
+    id: upstream
+    attributes:
+      label: Upstream issue
+      description: If you filed it with the engine, SQLGlot, Ibis or a Substrait tool, its link.

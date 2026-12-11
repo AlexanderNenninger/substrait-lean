@@ -8,7 +8,7 @@ Every page of sverify's docs is one of four kinds, and each kind has one job:
 - an explanation says how and why.
 
 Each topic has one home, and the other pages link to it.
-The [docs site](https://alexandernenninger.github.io/substrait-lean/) renders
+The [docs site](https://alexandernenninger.github.io/sverify/) renders
 the pages marked "site", in the section named; the rest are read here. The
 pages for contributors, last, are records of the project's design: they keep
 its decision numbers and issue links, and the site leaves them out.
@@ -71,7 +71,7 @@ the test fails a page of more than 600 lines (a tutorial or how-to page) or
 
 | Page | Job | Site |
 |---|---|---|
-| [The API reference](https://alexandernenninger.github.io/substrait-lean/reference/) | Every public function and class, from the docstrings | Reference |
+| [The API reference](https://alexandernenninger.github.io/sverify/reference/) | Every public function and class, from the docstrings | Reference |
 | [reference-semantics.md](reference-semantics.md) | What a plan means, row by row: the open choices, every option's value, the Ibis frontend and how the model holds a plan | Semantics |
 | [stability.md](stability.md) | What 1.x keeps: the formats, the proofs, the API, the engines | Semantics |
 | [upgrading.md](upgrading.md) | Upgrading from 0.9 to 0.10 and from 0.8 to 0.9: a migration note with an example for each breaking change, and the evidence of each soundness fix | Semantics |

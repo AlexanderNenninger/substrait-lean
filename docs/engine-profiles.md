@@ -141,7 +141,7 @@ Lean's reference profile, and DuckDB is the default oracle.
   ones sverify runs DuckDB with: its SQL for DuckDB assumes them, and
   `Lowering.duckdb` exists for `Profile.duckdb {}` alone. A plan meant to run
   under other settings has no proved lowering; tables for them are tracked in
-  [issue #241](https://github.com/AlexanderNenninger/substrait-lean/issues/241).
+  [issue #241](https://github.com/AlexanderNenninger/sverify/issues/241).
   CI checks every entry's proof; a local `lake build` takes them as
   proved unless run as `lake -R -Kcheck_generated=true build`
   (`engines/Sverify/Engines/Generated.lean`). A committed table that no longer fits fails the
@@ -341,13 +341,13 @@ theorems as their evidence. The
 
 `verify(semantics="polars")` and `semantics="spark"` give the verdict on the
 plan's meaning under the engine's profile as `Report.meaning`
-([#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)).
+([#2545](https://github.com/AlexanderNenninger/sverify/issues/2545)).
 Under `semantics="duckdb"` that verdict is the report's own, since the run on
 DuckDB is native: a postcondition the reference proves and DuckDB's profile
 leaves open, or sets to another value, is unproved, with the reason
 `profile_open`
-([#3086](https://github.com/AlexanderNenninger/substrait-lean/issues/3086),
-[#3175](https://github.com/AlexanderNenninger/substrait-lean/issues/3175)). The
+([#3086](https://github.com/AlexanderNenninger/sverify/issues/3086),
+[#3175](https://github.com/AlexanderNenninger/sverify/issues/3175)). The
 proof under the reference carries over where every option the plan reads is
 one of two kinds:
 
@@ -407,7 +407,7 @@ profile and not on the portable route says so in the report's details.
 is the profile `--contract` takes with `"profile": "polars"`. It is an
 evaluable `Profile`, as `Profile.duckdb` is, and it takes Polars's choice
 option by option. `verify(semantics="polars")` reports two verdicts
-([#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)):
+([#2545](https://github.com/AlexanderNenninger/sverify/issues/2545)):
 `Report.meaning`, the verdict on the plan's meaning under Polars's profile, and
 the rest of the report, the portable route's, which the plan runs by on Polars
 (the translated route). The verdict under the profile is the reference's proof
@@ -421,7 +421,7 @@ carried over ([the engine's own report](#the-engines-own-report)).
 | `on_division_by_zero` (integers) | `ERROR` | `NULL` | tightened, as the reference |
 | `nan_creation`, `on_domain_error` | `ERROR` | `NAN` | tightened, as the reference |
 | `decimal_rescale` (a double to a decimal) | `TIE_TO_EVEN` on the product `x · 10ˢ` (`Polars.ftodEvenT`) | the same ([decimal-casts](../engines/polars/facts/polars-decimal-casts.json)) | Polars's own value; the translation writes the reference's half away from zero (`double_to_decimal`), and the lowering refuses the cast (ruling 278) |
-| `decimal_rescale` (a decimal to a smaller scale) | `TIE_TO_EVEN` (`Polars.droundEvenT`) | the same ([decimal-casts](../engines/polars/facts/polars-decimal-casts.json)) | Polars's own value; the translation writes the reference's half away from zero (`decimal_round_half_away`), and so does the lowering, from Polars's truncation (`Polars.droundEntry`, ruling 278's addendum, [#2566](https://github.com/AlexanderNenninger/substrait-lean/issues/2566)) |
+| `decimal_rescale` (a decimal to a smaller scale) | `TIE_TO_EVEN` (`Polars.droundEvenT`) | the same ([decimal-casts](../engines/polars/facts/polars-decimal-casts.json)) | Polars's own value; the translation writes the reference's half away from zero (`decimal_round_half_away`), and so does the lowering, from Polars's truncation (`Polars.droundEntry`, ruling 278's addendum, [#2566](https://github.com/AlexanderNenninger/sverify/issues/2566)) |
 | every other option | the reference's | the table above | the translation keeps its written arguments and shims there |
 
 A plan states the choice: under `semantics="polars"` the Ibis producer
@@ -574,7 +574,7 @@ commit or tag (the template says `main`):
 
 ```lean
 require «substrait-lean» from git
-  "https://github.com/AlexanderNenninger/substrait-lean" @ "main"
+  "https://github.com/AlexanderNenninger/sverify" @ "main"
 ```
 
 The build takes substrait-lean's generated entries as proved, as its plain

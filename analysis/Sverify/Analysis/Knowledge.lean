@@ -42,13 +42,18 @@ structure Knowledge where
   rows : Option Nat := none
   /-- Non-overlapping ranges (#814). -/
   ranges : List RangeCond := []
+  /-- At least this many rows (ruling 391). The checker sets it only for the
+  context source (D80, K5), whose one row verify adds; every other table
+  keeps `0`. A path that gives a table a subset of its rows (`--shard`, the
+  store, `--delta`) must leave it `0`. -/
+  minRows : Nat := 0
 
 variable [Boxes.Ambient]
 /-- The rows fit the knowledge. -/
 def Knowledge.Mem (k : Knowledge) (rows : Relation) : Prop :=
   (∀ row ∈ rows, EnvMem k.cols row) ∧ (∀ row ∈ rows, FactsHold k.facts row) ∧
     (∀ key ∈ k.keys, KeyOn key rows) ∧ (∀ n, k.rows = some n → rows.length ≤ n) ∧
-    ∀ c ∈ k.ranges, RangeOn c rows
+    (∀ c ∈ k.ranges, RangeOn c rows) ∧ k.minRows ≤ rows.length
 
 /-- The input tables' knowledge, as the checker receives it. -/
 abbrev KnowledgeEnv := String → Knowledge
@@ -60,6 +65,7 @@ def Sound (K : KnowledgeEnv) (cat : Catalog) : Prop := ∀ t, (K t).Mem (cat t).
 
 abbrev cols (K : KnowledgeEnv) (t : String) : List AVal := (K t).cols
 abbrev facts (K : KnowledgeEnv) (t : String) : List Fact := (K t).facts
+abbrev minRows (K : KnowledgeEnv) (t : String) : Nat := (K t).minRows
 /-- The tables' keys, as the analyses take them. -/
 abbrev keys (K : KnowledgeEnv) : TableCond := ⟨fun t => (K t).keys, fun t => (K t).ranges⟩
 
@@ -77,7 +83,11 @@ theorem Sound.facts (h : K.Sound cat) : ∀ t, ∀ row ∈ (cat t).rows, FactsHo
   fun t => (h t).2.1
 
 theorem Sound.keys (h : K.Sound cat) : K.keys.Hold cat :=
-  ⟨fun t => (h t).2.2.1, fun t => (h t).2.2.2.2⟩
+  ⟨fun t => (h t).2.2.1, fun t => (h t).2.2.2.2.1⟩
+
+/-- The tables' lower bounds on their rows hold (ruling 391). -/
+theorem Sound.minRows (h : K.Sound cat) : ∀ t, K.minRows t ≤ (cat t).rows.length :=
+  fun t => (h t).2.2.2.2.2
 
 theorem Sound.windows (hcat : cat.WF) (h : K.Sound cat) : (K.windows cat).SoundAll cat :=
   Rel.keyedWindows_soundAll hcat h.cols h.facts h.keys
@@ -85,9 +95,9 @@ theorem Sound.windows (hcat : cat.WF) (h : K.Sound cat) : (K.windows cat).SoundA
 /-- The knowledge `substrait-check --contract` starts from: each table's
 schema refined by its preconditions, the facts they state, and its keys. -/
 def ofSpec (S : String → List AVal) (pre : String → List Expr)
-    (keys : String → List (List Nat)) (ranges : String → List RangeCond := fun _ => []) :
-    KnowledgeEnv :=
-  fun t => ⟨tableEnv (S t) (pre t), (pre t).flatMap Expr.factsOf, keys t, none, ranges t⟩
+    (keys : String → List (List Nat)) (ranges : String → List RangeCond := fun _ => [])
+    (minRows : String → Nat := fun _ => 0) : KnowledgeEnv :=
+  fun t => ⟨tableEnv (S t) (pre t), (pre t).flatMap Expr.factsOf, keys t, none, ranges t, minRows t⟩
 
 theorem ofSpec_sound {S : String → List AVal} {pre : String → List Expr}
     {keys : String → List (List Nat)}
@@ -95,41 +105,44 @@ theorem ofSpec_sound {S : String → List AVal} {pre : String → List Expr}
     (hpre : ∀ t, ∀ row ∈ (cat t).rows, ∀ e ∈ pre t, (e.eval row).isTrue = true)
     {ranges : String → List RangeCond}
     (hkeys : ∀ t, ∀ k ∈ keys t, KeyOn k (cat t).rows)
-    (hranges : ∀ t, ∀ c ∈ ranges t, RangeOn c (cat t).rows) :
-    (ofSpec S pre keys ranges).Sound cat :=
+    (hranges : ∀ t, ∀ c ∈ ranges t, RangeOn c (cat t).rows) {minRows : String → Nat}
+    (hmin : ∀ t, minRows t ≤ (cat t).rows.length) :
+    (ofSpec S pre keys ranges minRows).Sound cat :=
   fun t => ⟨fun row h => tableEnv_sound (hS t row h) (hpre t row h),
     fun row h f hf => by
       obtain ⟨e, he, hf⟩ := List.mem_flatMap.mp hf
       exact Expr.factsOf_sound e (hpre t row h e he) f hf,
-    hkeys t, fun _ h => by simp [ofSpec] at h, hranges t⟩
+    hkeys t, fun _ h => by simp [ofSpec] at h, hranges t, hmin t⟩
 
 end KnowledgeEnv
 
 /-- The analysis, as a wrapper over the four it replaces. `sz` is
 `Rel.aeval`'s: whether the plan is small enough to bound float sums. -/
 def Rel.analyse (cat : Catalog) (K : KnowledgeEnv) (sz : Bool := false) (r : Rel) : Knowledge :=
-  ⟨r.aeval cat K.cols K.facts (K.windows cat) sz, r.facts cat K.facts (K.windows cat),
-    r.keys cat K.cols K.facts K.keys, r.maxRows, r.ranges cat K.keys⟩
+  ⟨r.aeval cat K.cols K.facts (K.windows cat) sz false K.minRows, r.facts cat K.facts (K.windows cat),
+    r.keys cat K.cols K.facts K.keys, r.maxRows, r.ranges cat K.keys,
+    r.minRows K.minRows⟩
 
 /-- **The analysis is sound under every tie order** (D24). -/
 theorem Rel.analyse_sound_all {cat : Catalog} (hcat : cat.WF) {K : KnowledgeEnv}
     (hK : K.Sound cat) {r : Rel} (hwf : r.WF cat) {out : Relation}
     (ho : r.OrderAllowed cat out) : (r.analyse cat K).Mem out :=
-  ⟨Rel.aeval_sound_all hcat hK.cols hK.facts (hK.windows hcat) hwf ho,
+  ⟨Rel.aeval_sound_allWith hcat hK.cols hK.facts (hK.windows hcat) hK.minRows hwf ho,
     Rel.facts_sound_all hcat hK.facts (hK.windows hcat) hwf ho,
     fun k hk => Rel.keys_sound_all hcat hK.cols hK.facts hK.keys hwf k hk ho,
     fun _ hn => Rel.maxRows_sound_all hn ho,
-    fun c hc => Rel.ranges_sound_all hcat hK.keys hwf c hc ho⟩
+    fun c hc => Rel.ranges_sound_all hcat hK.keys hwf c hc ho, Rel.minRows_sound_all hK.minRows ho⟩
 
 /-- **The analysis is sound** for `Rel.eval`, also with float sums bounded
 on small plans. -/
 theorem Rel.analyse_sound {cat : Catalog} (hcat : cat.WF) {K : KnowledgeEnv}
     (hK : K.Sound cat) {sz : Bool} {r : Rel} (hwf : r.WF cat) (hs : sz = true → r.Small cat) :
     (r.analyse cat K sz).Mem (r.eval cat) :=
-  ⟨Rel.aeval_sound hcat hK.cols hK.facts (hK.windows hcat) hwf hs,
+  ⟨Rel.aeval_soundWith hcat hK.cols hK.facts (hK.windows hcat) hK.minRows hwf hs,
     Rel.facts_sound hcat hK.facts (hK.windows hcat) hwf,
     Rel.keys_sound hcat hK.cols hK.facts hK.keys hwf, fun _ hn => Rel.maxRows_sound hn,
-    fun c hc => Rel.ranges_sound_all hcat hK.keys hwf c hc (r.eval_orderAllowed cat)⟩
+    fun c hc => Rel.ranges_sound_all hcat hK.keys hwf c hc (r.eval_orderAllowed cat),
+    Rel.minRows_sound hK.minRows r⟩
 
 namespace Knowledge
 
@@ -212,7 +225,9 @@ theorem refines_of_perm {cat : Catalog} (hcat : cat.WF) {K : KnowledgeEnv} (hK :
     (h : (q.eval cat).Perm (r.eval cat)) : q.RefinesBag cat r :=
   Rel.refines_of_perm hcat hK.cols hK.facts hK.keys hwf hd h
 
-/-- `Rel.eval_sharded` with the window keys the knowledge derives. -/
+/-- `Rel.eval_sharded` with the window keys the knowledge derives. A table the
+shards split has a subset of its rows on each shard, so the knowledge of a split
+table states no lower bound on them (`minRows = 0`, ruling 391, M7). -/
 theorem eval_sharded {S : String → Bool} {SK : String → Option (List Nat)} {cat : Catalog}
     (hcat : cat.WF) {K : KnowledgeEnv} (hK : K.Sound cat) {cs : List Catalog}
     (hs : Sharding S SK cat cs) {r : Rel} (hwf : r.WF cat)

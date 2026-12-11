@@ -18,9 +18,9 @@ the repository:
 ```
 
 The root is also a uv workspace: `python/`, `engines/duckdb`,
-`engines/polars`, `engines/spark` and `dbt/` share one `uv.lock` and one
-`.venv`, and each depends on the others as workspace members. `uv sync` at the
-root installs all five with their dev tools. `uv sync --project python`
+`engines/polars`, `engines/spark`, `engines/fabric` and `dbt/` share one
+`uv.lock` and one `.venv`, and each depends on the others as workspace
+members. `uv sync` at the root installs all six with their dev tools. `uv sync --project python`
 installs sverify and its dev group only, and removes the rest, as most CI
 jobs do; a `uv run` in `python/` adds what sverify needs and removes nothing.
 
@@ -163,7 +163,7 @@ stripped `substrait-check`, so installing it needs neither Lean nor elan. The
 (x86_64, aarch64) and macOS (arm64). A `v*` tag that matches the
 version in `python/pyproject.toml` also publishes them to PyPI. Each night,
 when `main` has changed, it publishes them as the
-[`nightly` pre-release](https://github.com/AlexanderNenninger/substrait-lean/releases/tag/nightly)
+[`nightly` pre-release](https://github.com/AlexanderNenninger/sverify/releases/tag/nightly)
 ([python/README.md](../python/README.md) shows how to install them). Start one by
 hand on `main` with `gh workflow run wheels.yml -f nightly=nightly`.
 

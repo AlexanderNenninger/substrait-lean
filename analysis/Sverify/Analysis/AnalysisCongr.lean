@@ -46,30 +46,38 @@ theorem Rel.maxRowsK_congr (h : ∀ t, (c t).arity = (cat t).arity) (T : WindowK
         arity_congr h a, arity_congr h b] <;> rfl
 
 variable [Boxes.Ambient]
-theorem Rel.aeval_congr (h : ∀ t, (c t).arity = (cat t).arity) (A : String → List AVal)
-    (F : String → List Fact) (T : WindowKeys) (sz : Bool) :
-    ∀ r : Rel, r.aeval c A F T sz = r.aeval cat A F T sz ∧
-      r.ratioPart c A F T sz = r.ratioPart cat A F T sz
+/-- The analysis reads only the tables' arities, whatever their lower bounds
+on rows. -/
+theorem Rel.aeval_congrL (h : ∀ t, (c t).arity = (cat t).arity) (A : String → List AVal)
+    (F : String → List Fact) (T : WindowKeys) (sz : Bool) (L : String → Nat) :
+    ∀ r : Rel, r.aeval c A F T sz false L = r.aeval cat A F T sz false L ∧
+      r.ratioPart c A F T sz false L = r.ratioPart cat A F T sz false L
   | .read t => by simp only [aeval, ratioPart, h t, and_self]
   | .values _ _ => by simp only [aeval, ratioPart, and_self]
   | .filter r _ | .emit r _ | .fetch r _ _ | .orderBy r _ | .distinct r
   | .unnest r _ | .semi r _ _ _ => by
-      simp only [aeval, ratioPart, (aeval_congr h A F T sz r).1, facts_congr h F T r, and_self]
+      simp only [aeval, ratioPart, (aeval_congrL h A F T sz L r).1, facts_congr h F T r, and_self]
   | .window r _ _ _ => by
-      simp only [aeval, ratioPart, (aeval_congr h A F T sz r).1, facts_congr h F T r,
+      simp only [aeval, ratioPart, (aeval_congrL h A F T sz L r).1, facts_congr h F T r,
         arity_congr h r, and_self]
   | .project r _ => by
-      simp only [aeval, ratioPart, (aeval_congr h A F T sz r).1, (aeval_congr h A F T sz r).2,
+      simp only [aeval, ratioPart, (aeval_congrL h A F T sz L r).1, (aeval_congrL h A F T sz L r).2,
         facts_congr h F T r, and_self]
   | .aggregate r _ _ => by
-      simp only [aeval, ratioPart, (aeval_congr h A F T sz r).1, facts_congr h F T r,
+      simp only [aeval, ratioPart, (aeval_congrL h A F T sz L r).1, facts_congr h F T r,
         maxRowsK_congr h T r, and_self]
   | .cross a b | .unionAll a b => by
-      simp only [aeval, ratioPart, (aeval_congr h A F T sz a).1, (aeval_congr h A F T sz b).1,
+      simp only [aeval, ratioPart, (aeval_congrL h A F T sz L a).1, (aeval_congrL h A F T sz L b).1,
         and_self]
   | .join a b ty _ => by
-      cases ty <;> simp only [aeval, ratioPart, (aeval_congr h A F T sz a).1,
-        (aeval_congr h A F T sz b).1, and_self]
+      cases ty <;> simp only [aeval, ratioPart, (aeval_congrL h A F T sz L a).1,
+        (aeval_congrL h A F T sz L b).1, and_self]
+
+theorem Rel.aeval_congr (h : ∀ t, (c t).arity = (cat t).arity) (A : String → List AVal)
+    (F : String → List Fact) (T : WindowKeys) (sz : Bool) (r : Rel) :
+    r.aeval c A F T sz = r.aeval cat A F T sz ∧
+      r.ratioPart c A F T sz = r.ratioPart cat A F T sz :=
+  aeval_congrL h A F T sz _ r
 
 omit [Boxes.Ambient] in
 theorem Rel.ranges_congr (h : ∀ t, (c t).arity = (cat t).arity) (K : TableCond) :

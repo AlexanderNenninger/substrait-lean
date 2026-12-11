@@ -10,6 +10,7 @@ from typing import Any
 import ibis
 import pyarrow as pa
 import pytest
+from ibis import _
 
 import sverify as sv
 from _repo import ROOT, needs_repo
@@ -130,10 +131,200 @@ def test_a_run_binds_the_context_once_and_shows_it() -> None:
     assert not con.has("sverify_context")
 
 
-def test_to_sql_says_it_cannot_write_the_context_yet() -> None:
-    report = _verify("select id, now() as loaded_at from orders", [])
-    with pytest.raises(ValueError, match="to_sql does not write them yet"):
-        report.to_sql()
+NOT_NULL = {"orders": {"id": "BIGINT NOT NULL", "amount": "BIGINT NOT NULL"}}
+
+
+@pytest.mark.parametrize("semantics", [None, "duckdb"])
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "select id, now() as x from orders",
+        "select id, current_date as x from orders",
+        # snowflake-demo's audit columns (#3255, #1098's census).
+        "select id, current_timestamp as x from orders where amount > 0",
+        "select id, amount, current_timestamp as x from (select * from orders) o",
+    ],
+)
+def test_the_context_is_never_null(sql: str, semantics: str | None) -> None:
+    """Ruling 391: the context has one non-null row, so the scalar subquery
+    that reads it is never NULL (`Knowledge.minRows`, `leftJoinRight`)."""
+    report = sv.verify(
+        sql, tables=NOT_NULL, ensures=[_.x.notnull()], semantics=semantics, counterexamples=0
+    )
+    assert report.ensures[0].proved, sql
+
+
+def test_ibis_now_is_never_null() -> None:
+    t = ibis.table({"id": "!int64"}, name="orders")
+    report = sv.verify(t.select("id", x=ibis.now()), ensures=[_.x.notnull()], counterexamples=0)
+    assert report.ensures[0].proved
+    assert report._context is not None and not report._context.field("now").nullable
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        # A user table states no lower bound: it may be empty.
+        "select id, (select max(amount) from orders) as x from orders",
+        # A left join under a condition other than TRUE may miss its one row.
+        "select o.id, c.n as x from orders o left join (select count(*) as n from orders) c "
+        "on o.id = c.n",
+        "select o.id, c.now as x from orders o left join (select now() as now) c on o.id > 0",
+    ],
+)
+def test_other_scalar_subqueries_stay_nullable(sql: str) -> None:
+    """Ruling 391, M6: the lower bound is the context's alone, and only a
+    left join on TRUE keeps its right side's nullability."""
+    report = sv.verify(sql, tables=NOT_NULL, ensures=[_.x.notnull()], counterexamples=0)
+    assert not report.ensures[0].proved, sql
+
+
+TWO_READS = "select id, now() as a, current_timestamp as b, current_date as d from orders"
+
+
+def test_to_sql_binds_the_context_to_the_engines_own_functions() -> None:
+    """Ruling 395: a CTE `sverify_context` first in the statement, at the
+    functions' native types; the SQL runs and every read is one value."""
+    import duckdb
+
+    report = _verify(TWO_READS, [])
+    sql = report.to_sql()
+    assert sql.startswith("-- sverify_context is the engine's own CURRENT_TIMESTAMP")
+    assert (
+        'WITH "sverify_context" AS (SELECT CURRENT_TIMESTAMP AS "now", CURRENT_DATE AS "today")'
+        in sql
+    )
+    assert "CAST(CURRENT_TIMESTAMP" not in sql
+    assert report.to_sql() == sql
+    con = duckdb.connect()
+    con.execute(
+        "create table orders as select 1 as id, now() as ts, 5 as amount "
+        "union all select 2, now(), 7"
+    )
+    rows = con.execute(sql).fetchall()
+    assert len(rows) == 2
+    assert len({(a, b, d) for _, a, b, d in rows}) == 1
+    assert all(a == b for _, a, b, _ in rows)
+
+
+def test_to_sql_merges_the_context_into_an_existing_with() -> None:
+    import duckdb
+
+    sql = _verify(
+        "with big as (select id from orders where amount > 5) "
+        "select id, now() as a from big where now() is not null",
+        [],
+    ).to_sql()
+    assert sql.count("WITH") == 1
+    assert sql.split("WITH", 1)[1].lstrip().startswith('"sverify_context" AS')
+    con = duckdb.connect()
+    con.execute("create table orders as select 1 as id, now() as ts, 9 as amount")
+    assert len(con.execute(sql).fetchall()) == 1
+
+
+def _bind(sql: str, dialect: str = "duckdb") -> str:
+    from sverify.sql import dialect_of
+
+    return _verify(TWO_READS, [])._bind_context(sql, dialect_of(dialect))
+
+
+def test_a_leading_comment_does_not_hide_the_with() -> None:
+    sql = _bind("-- written by the plan\nWITH t AS (SELECT 1 AS x) SELECT x FROM t")
+    assert sql.count("WITH") == 1 and sql.index("sverify_context") < sql.index("t AS (SELECT 1")
+
+
+def test_to_sql_refuses_a_dialect_without_the_one_value_fact(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import dataclasses
+
+    from sverify import profiles
+
+    found = profiles.plugins()
+    monkeypatch.setattr(
+        profiles,
+        "plugins",
+        lambda: {**found, "duckdb": dataclasses.replace(found["duckdb"], context_fact="")},
+    )
+    with pytest.raises(ValueError, match="no engine fact that gives them one value per statement"):
+        _bind("select 1")
+
+
+def test_to_sql_refuses_a_fact_that_does_not_say_never_null(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import dataclasses
+
+    from sverify import profiles
+
+    found = profiles.plugins()
+    monkeypatch.setattr(
+        profiles,
+        "plugins",
+        lambda: {**found, "duckdb": dataclasses.replace(found["duckdb"], context_native={})},
+    )
+    with pytest.raises(ValueError, match="does not say that they are never NULL"):
+        _bind("select 1")
+
+
+def test_to_sql_refuses_more_than_one_statement() -> None:
+    with pytest.raises(ValueError, match="more than one statement"):
+        _bind("select 1; select 2")
+
+
+def test_to_sql_refuses_a_context_type_that_is_not_the_functions() -> None:
+    """Ibis's `now()` is a zoneless `timestamp`; DuckDB's function gives a
+    `timestamp with time zone` (D74), so the binding would change the value."""
+    report = _verify(TWO_READS, [])
+    assert report._context is not None
+    report._context = pa.schema(
+        [pa.field("now", pa.timestamp("us"), nullable=False), report._context.field("today")]
+    )
+    from sverify.sql import dialect_of
+
+    with pytest.raises(
+        ValueError,
+        match=r"column 'now' has type timestamp\[us\], where duckdb's own function gives "
+        r"timestamp\[us, tz=UTC\]",
+    ):
+        report._bind_context("select 1", dialect_of("duckdb"))
+
+
+@needs_repo
+def test_each_plugins_never_null_row_matches_its_fact() -> None:
+    """The plugin's `context_native` is the fact's statement that the functions
+    are never NULL, at the types the lift reads: the two cannot drift."""
+    from sverify import profiles
+
+    for name, plugin in profiles.plugins().items():
+        if not plugin.context_native:
+            continue
+        assert plugin.context_fact, name
+        fact = json.loads(
+            next(
+                (ROOT / "engines" / name / "facts").glob(f"{plugin.context_fact}.json")
+            ).read_text()
+        )
+        probes = [
+            e
+            for p in fact["provenance"]
+            if p["method"] == "probe"
+            for e in p["evidence"]
+            if "IS NULL" in e.get("sql", "") and "typeof" not in e["sql"]
+        ]
+        assert probes, f"{plugin.context_fact} has no never-NULL probe"
+        assert all(e["observed"].startswith("false") for e in probes), name
+        assert set(plugin.context_native) == {"now", "today"}, name
+
+
+def test_the_native_types_are_the_ones_the_sql_lift_reads() -> None:
+    from sverify import profiles
+    from sverify_duckdb.sql import DUCKDB_SQL
+
+    assert DUCKDB_SQL.context is not None
+    read = _context.schema(DUCKDB_SQL.context).to_pyarrow()
+    native = profiles.plugins()["duckdb"].context_native
+    assert {f.name: str(f.type) for f in read} == {c: t for c, (_, t) in native.items()}
 
 
 def test_the_report_json_keeps_the_context() -> None:
@@ -333,3 +524,102 @@ def test_each_context_fact_is_its_surface_s() -> None:
         if fact:
             assert (ROOT / "engines" / engine / "facts" / f"{fact}.json").is_file(), fact
             assert fact in inspect.getsource(module), (engine, fact)
+        refused = profiles.plugins()[engine].context_refused
+        assert not (fact and refused), engine
+        if refused:
+            assert (ROOT / "engines" / engine / "facts" / f"{refused}.json").is_file(), refused
+    assert set(_engines.CONTEXT_REFUSED) >= {"polars"}
+
+
+CALLS = [pytest.param(ibis.now, "now", id="now"), pytest.param(ibis.today, "today", id="today")]
+
+
+@pytest.mark.parametrize(("call", "column"), CALLS)
+def test_sql_over_an_ibis_input_reads_the_context(call: Any, column: str) -> None:
+    """#3254: a SQL model over an Ibis table that calls it is checked and
+    verified like the table alone."""
+    t = ibis.table({"id": "int64"}, name="orders")
+    expr = sv.sql("select id, x from o", tables={"o": t.select("id", x=call())})
+    report = sv.verify(expr, requires=KEYED, ensures=[sv.unique("id"), _.x.notnull()])
+    assert all(e.proved for e in report.ensures)
+    assert report._context is not None and column in report._context.names
+
+
+@pytest.mark.parametrize(("call", "column"), CALLS)
+def test_an_ibis_view_reading_the_context_recomputes_every_refresh(call: Any, column: str) -> None:
+    """#3254: an Ibis view recomputes and says why, as a SQL view does (K6)."""
+    con = sv.connect()
+    con.put("orders", pa.table({"id": pa.array([1], pa.int64())}))
+    orders = con.table("orders")
+    view = Pipeline(con).view("v", orders.select("id", at=call()))
+    assert view.strategy == "recompute and diff"
+    assert view.cause is not None and "CURRENT_TIMESTAMP" in view.cause
+    view.pipeline.apply({"orders": Changes(inserts=[(2,)])})
+    assert len(view.rows()) == 2
+    assert "bound to " in (view.cause or "") and f"{column} = " in (view.cause or "")
+
+
+def test_an_ibis_views_plan_reads_the_context() -> None:
+    """#3254: the view's plan is the one `verify` checks, with the context
+    among its inputs."""
+    from sverify.engine import read_tables
+
+    con = sv.connect()
+    con.put("orders", pa.table({"id": pa.array([1], pa.int64())}))
+    view = Pipeline(con).view("v", con.table("orders").select("id", at=ibis.now()))
+    assert set(read_tables(json.loads(view.plan))) == {"orders", "sverify_context"}
+
+
+def test_a_run_without_the_context_bound_is_refused() -> None:
+    """#3254: an engine run of a plan that reads the context, with nothing
+    bound, says so instead of failing on a missing table."""
+    from sverify.engines import run
+
+    report = _verify("select id, now() as at from orders", [])
+    con = sv.connect()
+    con.put("orders", pa.table({"id": pa.array([1], pa.int64())}))
+    with pytest.raises(ValueError, match="nothing binds it"):
+        run(con, report.internal_plan or "")
+
+
+@pytest.mark.parametrize(("call", "column"), CALLS)
+def test_plan_json_of_ibis_reads_the_context(call: Any, column: str) -> None:
+    """#3254: `plan_json` gives the plan `verify` checks, with the context
+    among its inputs."""
+    from sverify.engine import plan_json_over, read_tables
+
+    t = ibis.table({"id": "int64"}, name="orders")
+    plan = json.loads(plan_json_over({}, t.select("id", x=call())))
+    assert set(read_tables(plan)) == {"orders", "sverify_context"}
+    assert f'"{column}"' in json.dumps(plan)
+
+
+def test_plan_json_under_polars_stays_refused() -> None:
+    """#3254: an engine without a one-value fact refuses it in `plan_json` too."""
+    from sverify.engine import plan_json_over
+
+    t = ibis.table({"id": "int64"}, name="orders")
+    with pytest.raises(Unsupported, match="polars-current-timestamp-per-query"):
+        plan_json_over({}, t.select("id", x=ibis.now()), "polars")
+
+
+def test_sql_over_a_polars_input_is_refused_at_the_step() -> None:
+    """#3254: the `sv.sql` step plans under its own semantics, so an input bound
+    to Polars that calls `now()` is refused there, citing the fact, not only
+    later at `verify`."""
+    pl = pytest.importorskip("polars")
+    con = ibis.polars.connect()
+    con.create_table("orders", pl.DataFrame({"id": [1]}))
+    t = con.table("orders")
+    with pytest.raises(Unsupported, match="polars-current-timestamp-per-query"):
+        sv.sql("select id, x from o", tables={"o": t.select("id", x=ibis.now())})
+
+
+def test_the_producer_alone_still_refuses_it() -> None:
+    """#3254: the producer below the context (`to_substrait`) refuses
+    `now()`; the paths that read the context rewrite it first."""
+    from sverify.ibis_substrait import to_substrait_json
+
+    t = ibis.table({"id": "int64"}, name="orders")
+    with pytest.raises(Unsupported, match="pass the time in"):
+        to_substrait_json(t.select("id", x=ibis.now()))

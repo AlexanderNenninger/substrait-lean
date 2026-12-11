@@ -349,7 +349,7 @@ def _(mo):
 
     The alerts may run on a laptop today and in a warehouse tomorrow.
     DuckDB and Polars run the checked plan with the same rows, whichever
-    `engine=` the node is refreshed with ([the engines](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/stability.md#engines)). Snowflake
+    `engine=` the node is refreshed with ([the engines](https://github.com/AlexanderNenninger/sverify/blob/main/docs/stability.md#engines)). Snowflake
     and Spark tables have no row order, so the SQL sverify writes for them
     leaves ties in a window open, as the reference does. The report's
     `deterministic` says whether a rerun can return other rows, and it is
@@ -383,7 +383,7 @@ def _(mo):
 
     Windows that share one `PARTITION BY` recompute only the partitions a
     batch touches, for inputs without ties on the partition and sort columns
-    ([the guide](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/how-to-nodes.md#nodes-composing-storing-refreshing)). The
+    ([the guide](https://github.com/AlexanderNenninger/sverify/blob/main/docs/how-to-nodes.md#nodes-composing-storing-refreshing)). The
     node's status says how it is refreshed, and its change flows to the
     sink and to nodes downstream:
     """)

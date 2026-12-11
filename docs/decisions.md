@@ -20,7 +20,7 @@ only opens a choice says no, since the stored rows stay among the allowed
 results. `tests/test_plan_digest.py` checks the lines against the record.
 
 
-Decided on [#562](https://github.com/AlexanderNenninger/substrait-lean/pull/562):
+Decided on [#562](https://github.com/AlexanderNenninger/sverify/pull/562):
 D6 as the first draft's alternative, the others as it recommended.
 D9 and the decisions after it were made after #568's classes and #577's translation policy.
 
@@ -169,7 +169,7 @@ choice. The default keeps a plan that verifies somewhere running without the
 user knowing the profiles; the override keeps the choice inspectable.
 
 Amended (2026-11-07): a fourth route, `recheck`, added in
-[#586](https://github.com/AlexanderNenninger/substrait-lean/pull/586), comes
+[#586](https://github.com/AlexanderNenninger/sverify/pull/586), comes
 after the transfer check: the checker proves the contract again under the
 engine's profile (`python/src/sverify/routes.py`).
 
@@ -177,7 +177,7 @@ Each route ends in `Engine.contract_sound` (#900): the contract holds on the
 rows the engine's model computes for the translated plan, under the engine's side condition (`Engine.NoRaiseSide` for DuckDB, `Engine.GuardFreeSide` for Polars and Spark, none for the reference).
 The engine's actual output rests on `Engine.Runs` and the transfer check
 (`Engine.contract_sound_runs`). Which options it fails on, engine by engine,
-is [the realizability table](realizability.md) ([#900](https://github.com/AlexanderNenninger/substrait-lean/issues/900)).
+is [the realizability table](realizability.md) ([#900](https://github.com/AlexanderNenninger/sverify/issues/900)).
 
 ### D14. Engine versions
 
@@ -214,7 +214,7 @@ raise anywhere and still be correct. Partial correctness is what
 proved to never raise the two agree (`Rel.duckdb_sound`).
 
 Amended (2026-11-08): `Engine.contract_sound` (`engines/Sverify/Engines/Sound.lean`,
-[#900](https://github.com/AlexanderNenninger/substrait-lean/issues/900)) proves
+[#900](https://github.com/AlexanderNenninger/sverify/issues/900)) proves
 a proved contract on the rows each engine's model computes for the
 translated plan, under the engine's side condition (`Engine.NoRaiseSide` for DuckDB, `Engine.GuardFreeSide` for Polars and Spark, none for the reference), through each engine's `Engine.Sound`. That the engine's actual
 result is one its table allows stays trusted, as `Engine.Runs`, resting on the
@@ -225,7 +225,7 @@ condition (`Engine.NoRaiseSide`), since DuckDB's model is its profile's
 functions where they do not raise (`okImpl`). `Engine.Sound` and
 `Engine.contract_sound` no longer take it: Polars and Spark hold under
 `Engine.GuardFreeSide` and the reference under no condition
-([#1484](https://github.com/AlexanderNenninger/substrait-lean/issues/1484),
+([#1484](https://github.com/AlexanderNenninger/sverify/issues/1484),
 finding 13). A run that raises returns no result, and `Engine.Runs` speaks of
 a result, so the guarantee to a user is the same.
 
@@ -336,7 +336,7 @@ a constant `THEN` or `ELSE` that raises, `ELSE 1 // 0`, and a constant
 condition that raises therefore raises whatever the data. The reference's
 `CASE` evaluates a condition only on the rows that reach it, so a plan with
 such a constant was proved and raised on DuckDB
-([#609](https://github.com/AlexanderNenninger/substrait-lean/issues/609)).
+([#609](https://github.com/AlexanderNenninger/sverify/issues/609)).
 Under D21 the reference now counts every constant subexpression that raises
 as raising for the whole plan, whatever the data and whichever branch a row
 takes (`Rel.constIssues` in `analysis/Sverify/Analysis/Safety.lean`): stricter than
@@ -491,7 +491,7 @@ hold for every member; `refresh` commits one member and refuses it unless
 the plan has one (`Rel.bags_iff_perm_eval`, `Rel.bags_fetch_two`).
 
 Why: `Rel.eval`'s one order leaked into four places
-([#679](https://github.com/AlexanderNenninger/substrait-lean/issues/679)).
+([#679](https://github.com/AlexanderNenninger/sverify/issues/679)).
 Theorems about `FETCH`, ties and windows held for that order only. The
 catalogue and the oracles compared each engine with it, and reported
 legitimate picks as `tie_order` differences. Shims imitated
@@ -563,14 +563,14 @@ turns them into theorems, lets every engine run `SUM` and `AVG` natively,
 and gives incremental maintenance an exact state with no drift. A
 postcondition at a rounding boundary can move by an ulp, which `sv.approx`
 absorbs. The epic is
-[#919](https://github.com/AlexanderNenninger/substrait-lean/issues/919).
+[#919](https://github.com/AlexanderNenninger/sverify/issues/919).
 Precedents: Müller et al. ("Reproducible Floating-Point Aggregation in
 RDBMSs", ICDE 2018, [arXiv:1802.09883](https://arxiv.org/abs/1802.09883)) make `SUM` order-free in a database; Neal's
 superaccumulator ([arXiv:1505.05571](https://arxiv.org/abs/1505.05571))
 computes the correctly rounded sum at less than twice the cost of a naive
 one.
 
-Note ([#1032](https://github.com/AlexanderNenninger/substrait-lean/issues/1032)):
+Note ([#1032](https://github.com/AlexanderNenninger/sverify/issues/1032)):
 window aggregates of doubles take the same per-measure profile choice as
 grouped aggregates; the reference is unchanged. An engine's window sum is
 within the plan's bound where its window algorithm sums the frame's own
@@ -591,7 +591,7 @@ anti part of a left join and a semi or anti join use the first.
 
 Nothing in the core changes. The decision names what it does, so that an
 encoding of difference or provenance
-([#905](https://github.com/AlexanderNenninger/substrait-lean/issues/905))
+([#905](https://github.com/AlexanderNenninger/sverify/issues/905))
 keeps the two apart.
 
 ### D27. The size hypothesis is the only size assumption
@@ -1108,7 +1108,7 @@ engine's evidence (`engines/*/tests/test_*int_sums.py` over
 
 ### D36. Doubles have one zero and one NaN
 
-Decided on [#89](https://github.com/AlexanderNenninger/substrait-lean/issues/89), merged 2026-10-31, and on #209.
+Decided on [#89](https://github.com/AlexanderNenninger/sverify/issues/89), merged 2026-10-31, and on #209.
 
 The reference profile reads doubles with one zero and one NaN where rows are
 compared for identity: `zero_sign` `ONE_ZERO`, `nan_kind` `ONE_NAN`,
@@ -1133,7 +1133,7 @@ Polars and Spark compare NaN so (`nan_equality` `NAN_IS_NAN` in their
 tables); IEEE's NaN, unequal to itself,
 would split `GROUP BY` and `DISTINCT` and drop rows from joins.
 
-Correction, 2026-11-15 ([#1446](https://github.com/AlexanderNenninger/substrait-lean/issues/1446)),
+Correction, 2026-11-15 ([#1446](https://github.com/AlexanderNenninger/sverify/issues/1446)),
 by the theory advisor, applying D31's correction:
 as first written, this decision had the reference apply `canon` "to every
 input and output" and give `1.0 / -0.0 = inf`. D31's correction of
@@ -1147,7 +1147,7 @@ Amended 2026-11-29 by the maintainer (ruling 300): where this decision gives a s
 
 ### D37. No operation creates a NaN
 
-Decided on #185 ("no newly created NaNs") and [#257](https://github.com/AlexanderNenninger/substrait-lean/issues/257), closed
+Decided on #185 ("no newly created NaNs") and [#257](https://github.com/AlexanderNenninger/sverify/issues/257), closed
 2026-11-02.
 
 No operation creates a NaN. An operation on non-NaN inputs whose IEEE
@@ -1166,7 +1166,7 @@ proved to never raise reaches none of them, so no engine needs a shim
 
 ### D38. No operation on finite doubles overflows to infinity
 
-Decided on [#575](https://github.com/AlexanderNenninger/substrait-lean/issues/575), closed 2026-11-04.
+Decided on [#575](https://github.com/AlexanderNenninger/sverify/issues/575), closed 2026-11-04.
 
 A `±∞` from the data passes through. An operation on finite doubles whose
 IEEE result is `±∞` raises: `+`, `-`, `*`, `/` and `power` that overflow
@@ -1267,7 +1267,7 @@ and no plan the reference accepted before changes meaning.
 
 ### D42. The reference's value of the options no earlier decision states
 
-Signed 2026-11-15 by the theory advisor ([#1446](https://github.com/AlexanderNenninger/substrait-lean/issues/1446)).
+Signed 2026-11-15 by the theory advisor ([#1446](https://github.com/AlexanderNenninger/sverify/issues/1446)).
 It states what `Profile.reference.table`
 (`core/Sverify/Core/Options.lean`) does and changes no behaviour.
 
@@ -1438,7 +1438,7 @@ unspecified ([ST-17](upstream/bugs/ST-17.json)).
 ### D45. `QUANTILE_DISC` picks a member of a class, as `MIN` and `MAX` do
 
 Approved 2026-11-17 by the user, on the theory advisor's proposal (the ruling
-on [#1512](https://github.com/AlexanderNenninger/substrait-lean/issues/1512)'s zero sign).
+on [#1512](https://github.com/AlexanderNenninger/sverify/issues/1512)'s zero sign).
 
 `QUANTILE_DISC` selects one of its values by comparison, as `MIN` and `MAX`
 do. Where the selected value is a double whose class has more than one member
@@ -1620,7 +1620,7 @@ Decided 2026-11-18 (theory advisor).
 A function whose reference value is stated from DuckDB's facts alone is
 marked "DuckDB-defined" in [the reference semantics](reference-semantics.md).
 It runs on DuckDB only: the other engines' writers refuse it and name
-[#271](https://github.com/AlexanderNenninger/substrait-lean/issues/271).
+[#271](https://github.com/AlexanderNenninger/sverify/issues/271).
 When a second tier-1 engine's facts arrive, D47 decides the value under a
 D-number, and the mark goes. The rows marked are `round(x, d)`, the casts from
 a string, `date_diff`, `lpad` and `rpad`; the owner of the table marks every
@@ -1745,7 +1745,7 @@ reference computes with an instant wherever no zone is read: comparison with
 another instant, `IS [NOT] DISTINCT FROM`, ordering, `MIN`, `MAX`, `COUNT`,
 `DISTINCT`, grouping, join keys, window keys, and `CASE`, `COALESCE` and
 `NULLIF` among instants. Everything that reads a calendar field of an instant
-is refused (opened for the Ibis frontend at UTC by [D69](#d69-a-calendar-function-of-a-utc-instant-in-ibis-reads-its-utc-wall-clock)) and names [#1725](https://github.com/AlexanderNenninger/substrait-lean/issues/1725):
+is refused (opened for the Ibis frontend at UTC by [D69](#d69-a-calendar-function-of-a-utc-instant-in-ibis-reads-its-utc-wall-clock)) and names [#1725](https://github.com/AlexanderNenninger/sverify/issues/1725):
 arithmetic with intervals, the difference of two instants, `date_trunc`,
 `extract`, a cast to a date or a string. A comparison of an instant with a
 naive timestamp is refused. Zones other than UTC are refused. The conversion is
@@ -1845,7 +1845,7 @@ construct unless its needle is a literal, under `semantics="reference"` and `"du
 L is a rule for frontends. It changes nothing in `Rel.eval`, `Rel.Allowed` or
 `Profile.reference`, and the verdict gains no value: the list says what the
 proof covers, and proved stays proved. An Ibis transformation lists nothing, and
-a SQL query with `semantics="duckdb"` lists only `list_contains` and the order of lists (2026-11-20; amended 2026-11-21: `list_null_order`, ordering comparisons of lists, whose NULL elements DuckDB orders last, ruling 232, [#2163](https://github.com/AlexanderNenninger/substrait-lean/issues/2163)). `semantics="reference"` stays the
+a SQL query with `semantics="duckdb"` lists only `list_contains` and the order of lists (2026-11-20; amended 2026-11-21: `list_null_order`, ordering comparisons of lists, whose NULL elements DuckDB orders last, ruling 232, [#2163](https://github.com/AlexanderNenninger/sverify/issues/2163)). `semantics="reference"` stays the
 default for raw SQL ("verify two paths" and "portable everywhere" keep it).
 
 Since 2026-11-21 (#2008, ruling 243) the lift reads the scalar functions it
@@ -1919,7 +1919,7 @@ boundary differently.
 
 ### D55. A SQL cast of a double to an integer rounds half to even, as a composition
 
-Decided 2026-11-19 (theory advisor, ruling 106; [#322](https://github.com/AlexanderNenninger/substrait-lean/issues/322)).
+Decided 2026-11-19 (theory advisor, ruling 106; [#322](https://github.com/AlexanderNenninger/sverify/issues/322)).
 
 - `fp.round` accepts `rounding: TIE_TO_EVEN` at zero digits: IEEE 754's
   roundToIntegralTiesToEven on the magnitude (`onMag evenMag evenMag`,
@@ -1938,8 +1938,8 @@ Decided 2026-11-19 (theory advisor, ruling 106; [#322](https://github.com/Alexan
 - The value comes from IEEE 754 and Substrait's own option name, from no engine's facts,
   so D49's mark does not apply.
 
-The decimal part is in [#1959](https://github.com/AlexanderNenninger/substrait-lean/pull/1959). The double part landed with
-[#322](https://github.com/AlexanderNenninger/substrait-lean/issues/322).
+The decimal part is in [#1959](https://github.com/AlexanderNenninger/sverify/pull/1959). The double part landed with
+[#322](https://github.com/AlexanderNenninger/sverify/issues/322).
 
 Recomputes sinks: no
 
@@ -1973,7 +1973,7 @@ strings the reference rejects. The reference's raise set grows by this one entry
 refusals (other directives, non-literal formats) are lifted later without a new
 decision when facts allow.
 
-Tracked in [#347](https://github.com/AlexanderNenninger/substrait-lean/issues/347).
+Tracked in [#347](https://github.com/AlexanderNenninger/sverify/issues/347).
 
 Recomputes sinks: no
 
@@ -1983,7 +1983,7 @@ guard covers an engine whose parser accepts more.
 
 ### D62. `%` of decimals is the truncated remainder at the common scale
 
-Decided 2026-11-20 (theory advisor, rulings 181 and 188; [#1941](https://github.com/AlexanderNenninger/substrait-lean/issues/1941)).
+Decided 2026-11-20 (theory advisor, rulings 181 and 188; [#1941](https://github.com/AlexanderNenninger/sverify/issues/1941)).
 
 `a % b` on decimals is the truncated remainder of the two values at scale
 `max(s₁, s₂)`: it takes the dividend's sign, its type is
@@ -1995,8 +1995,8 @@ where `max(p₁ − s₁, p₂ − s₂) + max(s₁, s₂) > 38`: an operand wou
 digits at the common scale. The refusal reads the types, and a cast of an operand to a
 narrower type guards it. D56's operand check does not apply.
 
-The engines' facts are in [#1951](https://github.com/AlexanderNenninger/substrait-lean/pull/1951). Implemented in
-[#1941](https://github.com/AlexanderNenninger/substrait-lean/issues/1941) as `BinFn.dmod`, on DuckDB (natively, cast to the
+The engines' facts are in [#1951](https://github.com/AlexanderNenninger/sverify/pull/1951). Implemented in
+[#1941](https://github.com/AlexanderNenninger/sverify/issues/1941) as `BinFn.dmod`, on DuckDB (natively, cast to the
 reference's type), Spark (natively) and Polars (`int_mod_trunc` on the unscaled values; its own floored remainder under
 `semantics="polars"`), and in the DuckDB SQL lift, which widens the remainder to DuckDB's type.
 
@@ -2007,7 +2007,7 @@ rule of Substrait's YAML, whose borrow branch never applies here.
 
 ### D67. Opaque columns: a kind with no operations
 
-Decided 2026-11-20 (theory advisor, ruling 187; [#1958](https://github.com/AlexanderNenninger/substrait-lean/issues/1958), [#1918](https://github.com/AlexanderNenninger/substrait-lean/issues/1918)).
+Decided 2026-11-20 (theory advisor, ruling 187; [#1958](https://github.com/AlexanderNenninger/sverify/issues/1958), [#1918](https://github.com/AlexanderNenninger/sverify/issues/1918)).
 
 A column of a type the frontend does not model is an opaque column: a kind,
 `Kind.opaque`, and no new value. What the model holds for it is an injective image of
@@ -2023,7 +2023,7 @@ the value unchanged through project, filter, join, sort, union all and limit; ot
 its route refuses the column. `Rel.eval` and
 `Rel.Allowed` do not change.
 
-Implemented for binary and map columns on DuckDB, Polars and Spark ([#1958](https://github.com/AlexanderNenninger/substrait-lean/issues/1958); facts `duckdb-opaque-carry`, `polars-opaque-carry`, `spark-opaque-carry`). The Ibis producer refuses the other unread types (UUID, user-defined) until their facts are recorded; a plan from another producer reads them as opaque.
+Implemented for binary and map columns on DuckDB, Polars and Spark ([#1958](https://github.com/AlexanderNenninger/sverify/issues/1958); facts `duckdb-opaque-carry`, `polars-opaque-carry`, `spark-opaque-carry`). The Ibis producer refuses the other unread types (UUID, user-defined) until their facts are recorded; a plan from another producer reads them as opaque.
 
 Recomputes sinks: no
 
@@ -2034,7 +2034,7 @@ lifts a refusal: sverify carries such a column and states nothing about its cont
 
 ### D69. A calendar function of a UTC instant in Ibis reads its UTC wall clock
 
-Decided 2026-11-20 (theory advisor, ruling 193; [#1725](https://github.com/AlexanderNenninger/substrait-lean/issues/1725)).
+Decided 2026-11-20 (theory advisor, ruling 193; [#1725](https://github.com/AlexanderNenninger/sverify/issues/1725)).
 It opens what D53 left as a later decision.
 
 A function of a `timestamp('UTC')` expression whose Ibis result type is not an
@@ -2051,7 +2051,7 @@ spellings that follow DuckDB's session zone stay refused (D53, D54). Facts:
 [duckdb-time-zones](../engines/duckdb/facts/duckdb-time-zones.json). Spark and
 Snowflake refuse the conversion and name the issue.
 
-Tracked in [#1725](https://github.com/AlexanderNenninger/substrait-lean/issues/1725).
+Tracked in [#1725](https://github.com/AlexanderNenninger/sverify/issues/1725).
 
 Recomputes sinks: no. A refusal is lifted; no accepted plan changes its meaning.
 
@@ -2062,7 +2062,7 @@ meaning, proved once.
 
 ### D70. Engine versions: probed, in range, out of range
 
-Decided 2026-11-20 (theory advisor, ruling 198 and its addendum, on [#2045](https://github.com/AlexanderNenninger/substrait-lean/issues/2045);
+Decided 2026-11-20 (theory advisor, ruling 198 and its addendum, on [#2045](https://github.com/AlexanderNenninger/sverify/issues/2045);
 ruling 200 states the third paragraph's first sentence). Amends D14.
 The maintainer chose the minor range and one probed minor per engine at 1.0
 (2026-11-20): DuckDB 2.0.x, Polars 2.1.x, Spark 4.3.x.
@@ -2090,18 +2090,18 @@ engine only where the versions in range agree, where one native expression does 
 Otherwise the profile moves to the new version and the range's floor moves with it. A
 change on the error side supersedes its fact and keeps both versions.
 
-The guard and the bounds are tracked in [#2052](https://github.com/AlexanderNenninger/substrait-lean/issues/2052).
+The guard and the bounds are tracked in [#2052](https://github.com/AlexanderNenninger/sverify/issues/2052).
 
 Recomputes sinks: no
 
 Why: D14 refused only another major, and a patch release changed a native value
-(`list_contains([], NULL)` at DuckDB 2.0.1, [#2045](https://github.com/AlexanderNenninger/substrait-lean/issues/2045)). An unprobed patch
+(`list_contains([], NULL)` at DuckDB 2.0.1, [#2045](https://github.com/AlexanderNenninger/sverify/issues/2045)). An unprobed patch
 warns and an unprobed minor is refused.
 
 ### D71. `power` is strict in both arguments
 
 Decided 2026-11-20 (the maintainer, on the theory advisor's recommendation,
-ruling 209; [#2081](https://github.com/AlexanderNenninger/substrait-lean/issues/2081)).
+ruling 209; [#2081](https://github.com/AlexanderNenninger/sverify/issues/2081)).
 
 `power(x, y)` is `NULL` where `x` or `y` is `NULL`. The parser, the SQL plan
 reader and the Polars engine fold nothing: `power(x, 0)` evaluates `x`, and it
@@ -2128,7 +2128,7 @@ DuckDB's own SQL gives `NULL` ([D54](#d54-the-lift-refines-the-dialect)).
 
 ### D72. Decimal text
 
-Decided 2026-11-21 (theory advisor, rulings 244 and 245; [#346](https://github.com/AlexanderNenninger/substrait-lean/issues/346)).
+Decided 2026-11-21 (theory advisor, rulings 244 and 245; [#346](https://github.com/AlexanderNenninger/sverify/issues/346)).
 
 `CAST(x AS VARCHAR)` of a `DECIMAL(p, s)` is the text of its exact value: `-` for a
 negative value, the integer part with at least one digit, then `.` and exactly `s`
@@ -2209,7 +2209,7 @@ microseconds, and a function that does not name the new kinds refuses them.
 ### D73. Every in-tree dialect's SQL means what its engine's profile computes
 
 Decided 2026-11-28 (theory advisor, ruling 288, on the maintainer's ruling of the same day that
-Spark SQL input is 1.0; [#866](https://github.com/AlexanderNenninger/substrait-lean/issues/866)).
+Spark SQL input is 1.0; [#866](https://github.com/AlexanderNenninger/sverify/issues/866)).
 Amends [D54](#d54-the-lift-refines-the-dialect).
 
 D54 holds for every SQL dialect sverify reads in its own tree, with no decision per dialect: a
@@ -2233,8 +2233,8 @@ and one entry covers a third.
 ### D74. The Ibis frontend refines Ibis on DuckDB
 
 Decided 2026-11-28 and 2026-11-29 (theory advisor, rulings 293, 294 and 297, on the lift audit's Ibis fuzz;
-[#2702](https://github.com/AlexanderNenninger/substrait-lean/issues/2702),
-[#2688](https://github.com/AlexanderNenninger/substrait-lean/issues/2688)). Related:
+[#2702](https://github.com/AlexanderNenninger/sverify/issues/2702),
+[#2688](https://github.com/AlexanderNenninger/sverify/issues/2688)). Related:
 [D54](#d54-the-lift-refines-the-dialect) and
 [D73](#d73-every-in-tree-dialects-sql-means-what-its-engines-profile-computes), the same rule
 for a dialect's SQL text.
@@ -2247,7 +2247,7 @@ be an input where Ibis on DuckDB raises and the reference gives a value:
 
 | Operation | Inputs it differs on | Ibis on DuckDB | The frontend | Decision |
 | --- | --- | --- | --- | --- |
-| A cast of a double or decimal to an integer | a fraction of one half or more in magnitude (`1.2` is `1` on both) | rounds half away from zero (`1.5` is `2`, `-0.5` is `-1`) | truncates (`1.5` is `1`, `-0.5` is `0`) | R9 ([#209](https://github.com/AlexanderNenninger/substrait-lean/issues/209)), D54 |
+| A cast of a double or decimal to an integer | a fraction of one half or more in magnitude (`1.2` is `1` on both) | rounds half away from zero (`1.5` is `2`, `-0.5` is `-1`) | truncates (`1.5` is `1`, `-0.5` is `0`) | R9 ([#209](https://github.com/AlexanderNenninger/sverify/issues/209)), D54 |
 | Integer `//` | an operand at or past 2⁵³ in magnitude | `CAST(FLOOR(a / b) AS BIGINT)`, a division in doubles: `(10¹⁸ + 1) // 3` is `333333333333333312`, `2⁵³ // (2⁵³ + 1)` is `1` ([IB-5](upstream/bugs/IB-5.json)) | the exact floor (`int.div`): `333333333333333333` and `0` | ruling 294 |
 | Decimal `+`, `-` and `*` | an exact result with more digits or decimal places than Ibis's type for it, the operands' highest-precedence type (`ibis.expr.rules.highest_precedence_dtype`): `12.34 * 12.34` at `decimal(15,2)`; or a product of operands of at most 18 digits that needs more than 18 | raises: `ArrowInvalid` at Ibis's own result cast, `Decimal value does not fit in precision p` or `Rescaling Decimal value would cause data loss` ([IB-6](upstream/bugs/IB-6.json)), or DuckDB's `Overflow in multiplication of DECIMAL(18)` ([duckdb-decimal-arith](../engines/duckdb/facts/duckdb-decimal-arith.json)) | the exact result, a product at scale s₁ + s₂ (`152.2756`) | ruling 297 |
 
@@ -2282,9 +2282,9 @@ anchor named in its place. `Rel.eval`, `Rel.Allowed` and `Profile.reference` do 
 ### D75. The reference keeps IEEE's zero under rounding
 
 Decided 2026-11-29 (theory advisor, ruling 298, on
-[#2685](https://github.com/AlexanderNenninger/substrait-lean/issues/2685) and
-[#2712](https://github.com/AlexanderNenninger/substrait-lean/issues/2712);
-[#2796](https://github.com/AlexanderNenninger/substrait-lean/issues/2796)), on the user's words "The
+[#2685](https://github.com/AlexanderNenninger/sverify/issues/2685) and
+[#2712](https://github.com/AlexanderNenninger/sverify/issues/2712);
+[#2796](https://github.com/AlexanderNenninger/sverify/issues/2796)), on the user's words "The
 reference only promises one value of an equivalence class. +0.0, -0.0 are one equivalence class."
 Related: [D47](#d47-raise-value-or-open-where-engines-differ)'s rule 1 and rule 3, and
 [D36](#d36-doubles-have-one-zero-and-one-nan).
@@ -2305,7 +2305,7 @@ Why this member: it is the one the most engines give natively, DuckDB and Polars
 and IEEE 754's. With it the round family runs on DuckDB and Polars as the engines' own calls,
 exact under the lowering's `Outcome.Agree`; the templates that only set a zero's sign go.
 DuckDB's `round(x, d)` at 1 to 22 digits stays the written formula, which DuckDB 2.0.1's own
-call is not ([#2825](https://github.com/AlexanderNenninger/substrait-lean/issues/2825)). Spark gives `+0.0` where the reference now gives
+call is not ([#2825](https://github.com/AlexanderNenninger/sverify/issues/2825)). Spark gives `+0.0` where the reference now gives
 `-0.0`, `CEIL` included, whose `BIGINT` casts back to `+0.0`. `Profile.spark` keeps the reference's
 member there, and Spark's own function is a row within an open class (`Spark.roundOwn`,
 `docs/trusted-base.md`).
@@ -2315,7 +2315,7 @@ Recomputes sinks: no. A stored result holds one member of the class, which the p
 ### D76. The reference raises where a zero's member decides the result
 
 Decided 2026-11-29 by the maintainer (ruling 302;
-[#2787](https://github.com/AlexanderNenninger/substrait-lean/issues/2787)), in their words: "So we
+[#2787](https://github.com/AlexanderNenninger/sverify/issues/2787)), in their words: "So we
 should rule out a zero for now at these functions for 1.0 and should think of relaxing it to
 indeterminate zeros later." Related: [D47](#d47-raise-value-or-open-where-engines-differ)'s rule 1,
 as amended (ruling 299), and [D36](#d36-doubles-have-one-zero-and-one-nan).
@@ -2352,7 +2352,7 @@ before is not read again.
 ### D77. What an engine runs, and what its soundness states
 
 Decided 2026-12-05 by the theory advisor (rulings 312, 334, 338, 340, 342 and 343;
-[#2539](https://github.com/AlexanderNenninger/substrait-lean/issues/2539)). Amends
+[#2539](https://github.com/AlexanderNenninger/sverify/issues/2539)). Amends
 [D16](#d16-engine-correctness), whose definition of a correct run is unchanged.
 
 An engine runs the plan sverify writes for it: the plan with the aggregate shims of the
@@ -2362,7 +2362,7 @@ the engine returns is a result its table allows for that plan, with the engine's
 functions. It names the engine's functions, where D16's `Engine.Runs` lets any functions the
 table allows stand in, so `trusted-base.md` lists the rows and facts behind them per engine.
 It holds where reached, except at the renderings `trusted-base.md` names
-([#2824](https://github.com/AlexanderNenninger/substrait-lean/issues/2824)).
+([#2824](https://github.com/AlexanderNenninger/sverify/issues/2824)).
 
 An engine's soundness has two branches, decided per plan (`Engine.sound_join`):
 
@@ -2382,16 +2382,16 @@ engine's statement is the earlier one (`Rel.eval` under the side condition). `Re
 The checker decides a plan's branch per engine on request (`Engine.branchB`: only Lean-exact
 entries reached, and the plan clause): the contract request's key `"d77_branch": true` adds
 the report's `d77_branch`, with the reasons a plan stays on (ii). A default check decides
-branch (ii) only ([#2987](https://github.com/AlexanderNenninger/substrait-lean/issues/2987),
+branch (ii) only ([#2987](https://github.com/AlexanderNenninger/sverify/issues/2987),
 rulings 349 and 366). Spark's branch (i), `Engine.spark_soundRuns`, landed with #2824's S6
-([#3026](https://github.com/AlexanderNenninger/substrait-lean/pull/3026)).
+([#3026](https://github.com/AlexanderNenninger/sverify/pull/3026)).
 
 Recomputes sinks: no. No verdict changes: branch (ii) is the earlier statement.
 
 ### D78. A NULL among an aggregate's values: `agg_nulls`
 
 Decided 2026-11-30 by the theory advisor (rulings 329 and 330;
-[#2824](https://github.com/AlexanderNenninger/substrait-lean/issues/2824)).
+[#2824](https://github.com/AlexanderNenninger/sverify/issues/2824)).
 
 The option `agg_nulls` states what an aggregate does with a NULL among its values: `SKIP` or
 `KEEP`. The reference skips it, as `Measure.inputs` always has, so neither `Rel.eval` nor the
@@ -2421,7 +2421,7 @@ Recomputes sinks: no. The reference's values do not change.
 
 Decided 2026-11-30 by the theory advisor (ruling 336), with the maintainer's delegation ("follow
 Fable", on ruling 296's open question about literals;
-[#2643](https://github.com/AlexanderNenninger/substrait-lean/issues/2643)).
+[#2643](https://github.com/AlexanderNenninger/sverify/issues/2643)).
 
 In decimal `+`, `-`, `×` and `%`, an integer literal `v` is a `DECIMAL(max(1, digits(|v|)), 0)`,
 and every other integer operand stays a `DECIMAL(19, 0)`, which holds every `BIGINT`
@@ -2451,7 +2451,7 @@ narrower values cast up into it (ruling 339, `kept_schema`). A new sink takes th
 
 Decided 2026-12-10 by the theory advisor (rulings 385 and 386), on the maintainer's milestone
 decision of 2026-12-10 ("Bring it into M4";
-[#1098](https://github.com/AlexanderNenninger/substrait-lean/issues/1098)).
+[#1098](https://github.com/AlexanderNenninger/sverify/issues/1098)).
 
 Environment values are inputs. `CURRENT_TIMESTAMP` and `CURRENT_DATE` are columns of a one-row
 source, bound once per run. The reference has no clock, and every theorem holds for every binding.
@@ -2471,7 +2471,7 @@ source, bound once per run. The reference has no clock, and every theorem holds 
 - Where sverify runs a plan itself, it binds the context once per run as literals and the report
   shows the binding. A plan that reads the context is never maintained incrementally: it
   recomputes every run, and says the context is why
-  ([#742](https://github.com/AlexanderNenninger/substrait-lean/issues/742)).
+  ([#742](https://github.com/AlexanderNenninger/sverify/issues/742)).
 - A contract cannot name the context (`requires` or `ensures` on `sverify_context`). The user,
   the session time zone, session parameters and fresh values (`random`, `uuid`) stay refused.
 

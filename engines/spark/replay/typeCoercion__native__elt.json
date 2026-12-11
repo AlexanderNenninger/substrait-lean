@@ -15,25 +15,29 @@
    "line": 2,
    "query": "3a754e862af4d9b9",
    "cls": "refused",
-   "construct": "function elt"
+   "construct": "function elt",
+   "issue": 866
   },
   {
    "line": 28,
    "query": "f3782420989e5d65",
    "cls": "refused",
-   "construct": "function elt"
+   "construct": "function elt",
+   "issue": 866
   },
   {
    "line": 61,
    "query": "bdf2d1e398f1a42d",
    "cls": "refused",
-   "construct": "function elt"
+   "construct": "function elt",
+   "issue": 866
   },
   {
    "line": 92,
    "query": "98db63f66fca7c37",
    "cls": "refused",
-   "construct": "function elt"
+   "construct": "function elt",
+   "issue": 866
   }
  ]
 }

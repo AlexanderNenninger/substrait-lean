@@ -4,9 +4,10 @@ Sverify-spark is a working prototype, and so is sverify, which it extends.
 Their proofs and code still need a human audit before anyone relies on their
 results.
 
-Spark as an engine of [sverify](https://github.com/AlexanderNenninger/substrait-lean):
+Spark as an engine of [sverify](https://github.com/AlexanderNenninger/sverify):
 a plan verified in Lean is written as Spark SQL, with a shim where Spark
-differs from the reference, and runs on a Spark session under ANSI mode.
+differs from the reference, and runs on a Spark session under ANSI mode. Tests cover
+the shims ([what a proved run covers](../../docs/trusted-base.md#what-a-proved-engine-run-covers)).
 `pip install sverify[spark]` installs it with PySpark; `sverify-spark` alone
 writes Spark SQL (`sverify_spark.dialect.SPARK`) without PySpark. Sverify finds
 it through its `ProfilePlugin` in the entry-point group `sverify.profiles`.

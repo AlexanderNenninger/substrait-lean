@@ -15,67 +15,78 @@
    "line": 18,
    "query": "acfc1c3f9a5d0053",
    "cls": "refused",
-   "construct": "JOIN USING"
+   "construct": "JOIN USING",
+   "upstream": "SG-15"
   },
   {
    "line": 27,
    "query": "2bd5ea3d3572f5df",
    "cls": "refused",
-   "construct": "JOIN USING"
+   "construct": "JOIN USING",
+   "upstream": "SG-15"
   },
   {
    "line": 36,
    "query": "69ad6062a987e508",
    "cls": "refused",
-   "construct": "JOIN USING"
+   "construct": "JOIN USING",
+   "upstream": "SG-15"
   },
   {
    "line": 45,
    "query": "dd89fc15511fceea",
    "cls": "refused",
-   "construct": "JOIN USING"
+   "construct": "JOIN USING",
+   "upstream": "SG-15"
   },
   {
    "line": 54,
    "query": "5eb9773a5faa21fe",
    "cls": "refused",
-   "construct": "ORDERED"
+   "construct": "ORDERED",
+   "issue": 866
   },
   {
    "line": 62,
    "query": "5257872b7e4d9a58",
    "cls": "refused",
-   "construct": "ORDERED"
+   "construct": "ORDERED",
+   "issue": 866
   },
   {
    "line": 70,
    "query": "9a24792615774b90",
    "cls": "refused",
-   "construct": "LEFT SEMI JOIN"
+   "construct": "LEFT SEMI JOIN",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 78,
    "query": "8db535abf0796111",
    "cls": "refused",
-   "construct": "LEFT SEMI JOIN"
+   "construct": "LEFT SEMI JOIN",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 86,
    "query": "4a3724ea23d63cb5",
    "cls": "refused",
-   "construct": "function equal"
+   "construct": "function equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 109,
    "query": "00a318f34c1ff74e",
    "cls": "refused",
-   "construct": "function equal"
+   "construct": "function equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 132,
    "query": "15777d88306bfe86",
    "cls": "refused",
-   "construct": "ORDERED"
+   "construct": "ORDERED",
+   "issue": 866
   }
  ]
 }

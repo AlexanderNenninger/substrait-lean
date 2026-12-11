@@ -64,18 +64,30 @@ def _schema(path: Path, cols: dict[Any, str], dialect: str) -> ibis.Schema:
 
 
 def read_query(path: Path, dialect: str) -> str:
-    """The one statement of the file."""
+    """The one statement of the file, as written: a comment after its `;` is
+    cut off (#3133)."""
     import sqlglot
+    from sqlglot.dialects.dialect import Dialect
+    from sqlglot.tokens import TokenType
 
     text = path.read_text(encoding="utf-8")
     try:
-        statements = [s for s in sqlglot.parse(text, read=dialect) if s is not None]
+        d = Dialect.get_or_raise(dialect)
+        tokens = d.tokenize(text)
+        parsed = [s for s in d.parser().parse(tokens, text) if s is not None]
     except ValueError as e:  # an unknown dialect name
         raise UsageError(f"dialect {dialect!r}: {e}") from None
     except sqlglot.errors.SqlglotError as e:
         raise UsageError(f"{path}: cannot parse the SQL: {str(e).splitlines()[0]}") from e
-    if len(statements) != 1:
-        raise UsageError(f"{path}: one query per file, found {len(statements)} statements")
+    # A comment after the terminator parses as a `Semicolon` of its own.
+    n = sum(not isinstance(s, sqlglot.exp.Semicolon) for s in parsed)
+    if n != 1:
+        raise UsageError(f"{path}: one query per file, found {n} statements")
+    if len(parsed) > 1:
+        # The query is the text up to its terminator, as the user wrote it;
+        # the tokenizer skips a `;` inside a string.
+        end = next(t.end for t in tokens if t.token_type == TokenType.SEMICOLON)
+        return text[: end + 1]
     return text
 
 
@@ -89,6 +101,7 @@ def load_sql(
     """Prove the query of `path` over the schemas of `schema`, into `out`.
     `dialect` and `semantics` are `sverify.sql`'s, with its defaults."""
     import sverify as sv
+    from sverify.sql_model import NoInputTable
 
     # `sverify.sql`'s own defaults, and its own check of both names.
     defaults = inspect.signature(sv.sql).parameters
@@ -101,6 +114,8 @@ def load_sql(
         step: Any = sv.sql(query, dialect=dialect, semantics=semantics)  # type: ignore[arg-type]
     except UnsupportedError:
         raise
+    except NoInputTable as e:
+        raise UsageError(f"{path}: {e}") from None
     except ValueError as e:  # an unknown dialect or semantics
         raise UsageError(str(e)) from None
     schemas = read_schemas(Path(schema), dialect)

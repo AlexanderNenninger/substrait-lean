@@ -9,4 +9,4 @@ aggregate (`array_agg`, `list`), whose NULLs DuckDB keeps, now leaves a
 postcondition on the group column proved. An unproved condition's
 `profile_open` and its reason name only the options that reach it.
 sverify-dbt's sample project now proves the primary key of
-`customer_revenue_by_category`, and `check` exits 0 on it. ([#3175](https://github.com/AlexanderNenninger/substrait-lean/issues/3175))
+`customer_revenue_by_category`, and `check` exits 0 on it. ([#3175](https://github.com/AlexanderNenninger/sverify/issues/3175))

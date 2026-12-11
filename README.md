@@ -8,11 +8,15 @@ This README is for people working on the project. Users start at
 Sverify proves a data pipeline's contracts before it runs, gets the same
 result on DuckDB, Polars and Spark up to the plan's stated tolerance, and keeps
 it up to date from Delta Lake and Iceberg change feeds. It proves that
-agreement against a model of each engine's scalar functions, where the
-checker's own report allows it (`check_proved_on`): for a plan without open
-measures (`closed`), a guard-free report on Polars and Spark, and on DuckDB a
-guard-free report without issues under the reference. That the models match
-the engines rests on tests ([what is proved](docs/proved-theorems.md),
+agreement against a model of each engine's scalar functions where the
+checker's report allows it (`check_proved_on`). The plan has no open measures
+(`closed`), and its inputs meet
+[the size hypothesis](docs/reference-semantics.md#overrides) (`Rel.Small`).
+On Polars and Spark the report is guard-free and the engine's lowering table
+exact for the plan; Spark's also asks for double constants. On DuckDB the
+report is guard-free with no issues under the reference. Three parts rest on
+tests: the models' match to the engines, the writers, and the tolerance the
+checker computes for doubles ([what is proved](docs/proved-theorems.md),
 [what is trusted](docs/trusted-base.md)).
 [How this project is built](docs/how-this-is-built.md) says who writes it and
 what you can check yourself.
@@ -58,7 +62,8 @@ SQL string ─► SQLGlot lift ────────────────�
 
 * Lean (`SubstraitLean/`, `Main.lean`) defines what a plan means
   (`Rel.eval`), and proves what sverify relies on: contracts, runtime-error
-  analysis, incremental delta plans, sharding and rewrites. It builds the
+  analysis, the delta rules of incremental maintenance, sharding and rewrites
+  ([the proof map](docs/proofs.md)). It builds the
   `substrait-check` command line tool, which reads a Substrait JSON plan and
   prints what it proved.
 * Python (`python/`) is the `sverify` package. It produces plans from Ibis
@@ -66,11 +71,15 @@ SQL string ─► SQLGlot lift ────────────────�
   and runs it. Delta and Iceberg IO, nodes, sinks and the pytest plugin live
   there too.
 * The two meet at one interface: Substrait JSON in, a report and rewritten
-  plans out. Lean's parser, the writers that print each engine's SQL or code and the
-  lowerings of Polars and Spark are trusted code; golden and differential tests
-  cover them. The generated DuckDB lowering table is proved exact against the
-  model of DuckDB (`Lowering.duckdb_exact`), and the model's match to the real
-  engine rests on tests ([trusted base](docs/trusted-base.md)).
+  plans out. Lean's parser and the writers that print each engine's SQL or
+  Polars calls are trusted code; golden and differential tests cover them.
+  Each engine's generated lowering table computes the model's value wherever
+  the lowered expression doesn't raise (`Lowering.duckdb_exact`, and
+  `Lowering.polars_exact` where Polars's table lowers it). The entries whose
+  guard can raise where the reference has a value are Polars's decimal product
+  (`Lowering.polars_exact_except`) and Spark's IEEE division
+  (`Lowering.spark_exact_except`). The model's match to the real engine rests
+  on tests ([trusted base](docs/trusted-base.md)).
 
 | Directory | Contents |
 |---|---|
@@ -119,7 +128,10 @@ the refresh protocol, specified and proved in Lean, in [docs/refresh-findings.md
 
 ## The Lean project
 
-`lake build` checks every proof and builds `substrait-check`. The project has
+`lake build` checks the hand-written proofs and builds `substrait-check`.
+`lake -R -Kcheck_generated=true build` also checks the generated lowering and
+lift entries, as CI does
+([the `check_generated` option](engines/Sverify/Engines/Generated.lean)). The project has
 no dependencies beyond Lean itself, and is four Lake packages: the core
 (`core/`), the analysis (`analysis/`), what the engines share (`engines/`) and
 the root (`SubstraitLean/`), which holds the profiles, lowerings and the CLI. A
@@ -165,7 +177,7 @@ the project root:
 
 ```bash
 # skip: builds or tests the repository, which needs elan and takes minutes
-lake build                       # checks every proof and builds the substrait-check CLI
+lake build                       # checks the hand-written proofs and builds the substrait-check CLI
 ```
 ```bash
 # skip: builds or tests the repository, which needs elan and takes minutes
@@ -231,9 +243,15 @@ marimo.
 ## Open work
 
 Open work is in the
-[issue tracker](https://github.com/AlexanderNenninger/substrait-lean/issues);
-the [roadmap to 1.0](https://github.com/AlexanderNenninger/substrait-lean/issues/757)
-lists what 1.0 needs.
+[issue tracker](https://github.com/AlexanderNenninger/sverify/issues);
+the [roadmap to 1.0](https://github.com/AlexanderNenninger/sverify/issues/757)
+lists what 1.0 needs, and the
+[weekly report](https://claude.ai/artifact/YPQdL3Tmnj49YgoUNfihjd#page-dcb81aee8d83)
+says where the project stands each week.
+
+[CONTRIBUTING.md](CONTRIBUTING.md) says what helps the project most:
+counterexamples, field reports from real projects, audits, engine facts and
+runs of the GitHub Action in your CI.
 
 ## License
 

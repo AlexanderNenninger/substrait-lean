@@ -15,67 +15,78 @@
    "line": 2,
    "query": "fe7ce5554255c11f",
    "cls": "refused",
-   "construct": "function array_to_string"
+   "construct": "function array_to_string",
+   "issue": 866
   },
   {
    "line": 10,
    "query": "9801f9326c5a675e",
    "cls": "refused",
-   "construct": "function array_to_string"
+   "construct": "function array_to_string",
+   "issue": 866
   },
   {
    "line": 18,
    "query": "60b82aa2f709dad3",
    "cls": "refused",
-   "construct": "function array_to_string"
+   "construct": "function array_to_string",
+   "issue": 866
   },
   {
    "line": 26,
    "query": "bcec8d4f41aa9d7b",
    "cls": "refused",
-   "construct": "function array_to_string"
+   "construct": "function array_to_string",
+   "issue": 866
   },
   {
    "line": 34,
    "query": "8e87ba5cb20d950b",
    "cls": "refused",
-   "construct": "function array_to_string"
+   "construct": "function array_to_string",
+   "issue": 866
   },
   {
    "line": 42,
    "query": "96a5a9209bf1e17b",
    "cls": "refused",
-   "construct": "function array_to_string"
+   "construct": "function array_to_string",
+   "issue": 866
   },
   {
    "line": 50,
    "query": "208b952d2c041f44",
    "cls": "refused",
-   "construct": "function array_to_string"
+   "construct": "function array_to_string",
+   "issue": 866
   },
   {
    "line": 58,
    "query": "a1ee2d3416d63b41",
    "cls": "refused",
-   "construct": "function array_to_string"
+   "construct": "function array_to_string",
+   "issue": 866
   },
   {
    "line": 66,
    "query": "29a2dbc0edebf8c7",
    "cls": "refused",
-   "construct": "function array_to_string"
+   "construct": "function array_to_string",
+   "issue": 866
   },
   {
    "line": 74,
    "query": "d96ecc2b2c7cf47d",
    "cls": "refused",
-   "construct": "function array_to_string"
+   "construct": "function array_to_string",
+   "issue": 866
   },
   {
    "line": 82,
    "query": "ca0c1991abbe59eb",
    "cls": "refused",
-   "construct": "function array_to_string"
+   "construct": "function array_to_string",
+   "issue": 866
   }
  ]
 }

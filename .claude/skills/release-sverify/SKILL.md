@@ -27,8 +27,8 @@ git tag --list 'v*' | sort -V | tail -3                       # last releases
 sed -n 's/^version = "\(.*\)"/\1/p' python/pyproject.toml     # current version (on main)
 gh pr list --state open                                       # anything meant to be in it?
 gh run list --workflow ci.yml --branch main --limit 1         # main green?
-gh api repos/AlexanderNenninger/substrait-lean/pages --jq .build_type   # "workflow"
-gh api repos/AlexanderNenninger/substrait-lean/environments/github-pages/deployment-branch-policies \
+gh api repos/AlexanderNenninger/sverify/pages --jq .build_type   # "workflow"
+gh api repos/AlexanderNenninger/sverify/environments/github-pages/deployment-branch-policies \
   --jq '.branch_policies[]|"\(.type) \(.name)"'                  # must include "tag v*"
 ```
 
@@ -122,7 +122,7 @@ The macOS wheel jobs can wait a long time for runners, so the publish may take a
 
 - **Wheels:** every job green, then `pip index versions sverify` and `pip index versions sverify-dbt` (or <https://pypi.org/project/sverify/>, <https://pypi.org/project/sverify-dbt/>) show the version.
 - **Notebooks:** the `published` branch has a commit for the version, and its README says `sverify <version>`. A `published` branch behind PyPI sends molab readers to old notebooks, so treat a failed `publish-notebooks` like a failed `publish`: tell the user at once. Ask the user to open one notebook from it on molab and press Run, since CI can't check that molab installs and runs it.
-- **Docs:** <https://alexandernenninger.github.io/substrait-lean/> shows the version, and its Skills page lists the skills.
+- **Docs:** <https://alexandernenninger.github.io/sverify/> shows the version, and its Skills page lists the skills.
 - Optionally create the GitHub release from the changelog section: `gh release create v<version> --notes-file <section>`. Ask first, since it notifies watchers.
 
 ## Compatibility by hand

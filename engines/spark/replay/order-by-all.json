@@ -15,103 +15,120 @@
    "line": 15,
    "query": "722f765a67dbeb3a",
    "cls": "refused",
-   "construct": "VAR"
+   "construct": "VAR",
+   "issue": 866
   },
   {
    "line": 26,
    "query": "0f9a9ebde9476508",
    "cls": "refused",
-   "construct": "VAR"
+   "construct": "VAR",
+   "issue": 866
   },
   {
    "line": 37,
    "query": "9de50ed15d37f33c",
    "cls": "refused",
-   "construct": "VAR"
+   "construct": "VAR",
+   "issue": 866
   },
   {
    "line": 48,
    "query": "3e7ff8f914d5b6f0",
    "cls": "refused",
-   "construct": "VAR"
+   "construct": "VAR",
+   "issue": 866
   },
   {
    "line": 59,
    "query": "5de13bb1dcba2d2b",
    "cls": "refused",
-   "construct": "VAR"
+   "construct": "VAR",
+   "issue": 866
   },
   {
    "line": 70,
    "query": "8cb175084efd1bc8",
    "cls": "refused",
-   "construct": "VAR"
+   "construct": "VAR",
+   "issue": 866
   },
   {
    "line": 81,
    "query": "33d155ac2c307d01",
    "cls": "refused",
-   "construct": "VAR"
+   "construct": "VAR",
+   "issue": 866
   },
   {
    "line": 92,
    "query": "a08a8d2174cb212b",
    "cls": "refused",
-   "construct": "VAR"
+   "construct": "VAR",
+   "issue": 866
   },
   {
    "line": 103,
    "query": "75de93637d51aa97",
    "cls": "refused",
-   "construct": "VAR"
+   "construct": "VAR",
+   "issue": 866
   },
   {
    "line": 114,
    "query": "6fc04575866dcbe1",
    "cls": "refused",
-   "construct": "VAR"
+   "construct": "VAR",
+   "issue": 866
   },
   {
    "line": 125,
    "query": "8bb1c9abe508cfe2",
    "cls": "refused",
-   "construct": "VAR"
+   "construct": "VAR",
+   "issue": 866
   },
   {
    "line": 136,
    "query": "5eb7c3df6f4c2869",
    "cls": "refused",
-   "construct": "VAR"
+   "construct": "VAR",
+   "issue": 866
   },
   {
    "line": 151,
    "query": "9ba0c5dc5a380c38",
    "cls": "refused",
-   "construct": "VAR"
+   "construct": "VAR",
+   "issue": 866
   },
   {
    "line": 162,
    "query": "9396478362bd9358",
    "cls": "refused",
-   "construct": "VAR"
+   "construct": "VAR",
+   "issue": 866
   },
   {
    "line": 171,
    "query": "45ab9a9abd698ef7",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 181,
    "query": "9140dcd42c9d20d3",
    "cls": "refused",
-   "construct": "WINDOW"
+   "construct": "WINDOW",
+   "issue": 866
   },
   {
    "line": 205,
    "query": "28c0fa6ec7876106",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   }
  ]
 }

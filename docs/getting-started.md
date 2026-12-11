@@ -329,7 +329,7 @@ every sink.
 ## 7. A plan checked under DuckDB's profile
 
 `semantics="duckdb"` checks a plan under what DuckDB does, from its
-[characterization](https://alexandernenninger.github.io/substrait-lean/ledgers/duckdb-facts.html). A route to Polars then takes the proof
+[characterization](https://alexandernenninger.github.io/sverify/ledgers/duckdb-facts.html). A route to Polars then takes the proof
 across only where Polars's choices are within DuckDB's on every option the
 plan reads (the checker's transfer check, proved in [proved-theorems.md](proved-theorems.md)), and
 names the options and facts where they are not. `ROUND(x)` of a double reads
@@ -401,7 +401,7 @@ out. `substrait-check --profile-diff` lists every option
 where the two profiles differ, published in
 [Substrait's profile](core-and-profiles.md#substraits-profile). Gaps like this
 one, which Substrait could close with an option, are on the
-[upstream ledger](https://alexandernenninger.github.io/substrait-lean/ledgers/spec-gaps.html) as `ST` entries.
+[upstream ledger](https://alexandernenninger.github.io/sverify/ledgers/spec-gaps.html) as `ST` entries.
 
 ## 9. Polars's own profile
 
@@ -449,7 +449,7 @@ its compound name and its output type, and each option the proof depends on
 is pinned at the reference's behaviour. The contract travels with it, and
 `sv.Report.from_substrait` proves it again. No theorem says the written plan
 is the proved one; that proof again, from the plan as written, is the check
-([what is trusted](trusted-base.md); the gap is tracked in [#1484](https://github.com/AlexanderNenninger/substrait-lean/issues/1484)):
+([what is trusted](trusted-base.md); the gap is tracked in [#1484](https://github.com/AlexanderNenninger/sverify/issues/1484)):
 
 ```python
 from sverify.errors import ExportError
@@ -470,7 +470,7 @@ print(sv.Report.from_substrait(exported).verdict)
 Where Substrait has no option for a choice the proof uses, a spec gap,
 `shims` decides. A standard deviation of one value is NULL in the
 reference, and Substrait leaves it open
-([ST-3](https://alexandernenninger.github.io/substrait-lean/ledgers/spec-gaps.html)):
+([ST-3](https://alexandernenninger.github.io/sverify/ledgers/spec-gaps.html)):
 
 ```python
 spread = sv.verify(t.group_by("qty").aggregate(spread=t.total.std()))
@@ -562,8 +562,8 @@ what a plan means, row by row.
   production, to the engines one by one and to dbt.
 * [How to](tasks.md): one section per task, from the command line
   to credentials, OpenLineage and ODCS.
-* The [API reference](https://alexandernenninger.github.io/substrait-lean/reference/):
+* The [API reference](https://alexandernenninger.github.io/sverify/reference/):
   every public function and class.
-* The [ledgers](https://alexandernenninger.github.io/substrait-lean/ledgers/):
+* The [ledgers](https://alexandernenninger.github.io/sverify/ledgers/):
   what sverify knows about each engine, and the upstream bugs it works
   around.

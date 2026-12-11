@@ -248,8 +248,24 @@ class DuckDBDialect(Dialect):
         scaled = f"{q} * {self.decimal_lit(1, Dec(max(k.s, 1), k.s))}"
         return self.case_when(f"{n} = 0", self.null(k), self.cast(scaled, k))
 
-    def decimal_compare(self, op: str, a: str, ka: Kind | None, b: str, kb: Kind | None) -> str:
-        """Decimals of different scales compared as integers: DuckDB casts both
+    def decimal_compare(
+        self,
+        op: str,
+        a: str,
+        ka: Kind | None,
+        b: str,
+        kb: Kind | None,
+        lits: tuple[tuple[int, int] | None, tuple[int, int] | None] = (None, None),
+    ) -> str:
+        """A decimal against a constant that fits its type is compared in that type:
+        `x < CAST(c AS DECIMAL(p, s))` for `x` of `Dec(p, s)` and an integer or
+        decimal `c` of scale at most `s` with `|c·10ˢ| ≤ 10ᵖ - 1`. The cast is
+        exact and cannot raise, a NULL `x` gives NULL, and DuckDB compares two
+        decimals of one type natively. It relies on what `_unscaled` relies on:
+        `x` has the scale of its kind. A larger constant, a finer one and two
+        columns take the form below.
+
+        Decimals of different scales compared as integers: DuckDB casts both
         sides to one `DECIMAL(38, s)` and raises on a value that does not fit
         (duckdb-decimal-compare-scale, #1498). With `m = 10ᵏ` for the scale
         gap, the low-scale side `L` and the high-scale side `H` as unscaled
@@ -257,6 +273,13 @@ class DuckDBDialect(Dialect):
         is exact where the remainder is 0), `L·m < H` is `L < ⌈H/m⌉`, and
         `H < L·m` is `⌊H/m⌋ < L`. Each is NULL where `L` or `H` is: `H % m = 0`
         is kept unknown for a NULL `L`, since `NULL AND FALSE` is FALSE (#2664)."""
+
+        for x, kx, lit, flip in ((a, ka, lits[1], False), (b, kb, lits[0], True)):
+            if isinstance(kx, Dec) and lit is not None and lit[1] <= kx.s:
+                m = lit[0] * 10 ** (kx.s - lit[1])
+                if abs(m) < 10**kx.p:
+                    c = self.decimal_lit(m, kx)
+                    return super().decimal_compare(op, c if flip else x, kx, x if flip else c, kx)
 
         def scale(k: Kind | None) -> int | None:
             return k.s if isinstance(k, Dec) else 0 if k == "int" else None

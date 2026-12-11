@@ -43,7 +43,7 @@ PRIVATE = "private"
 SCHEMA = ROOT / "decision.schema.json"
 PAGE = REPO / "docs" / "ledger.md"
 DECISIONS = REPO / "docs" / "decisions.md"
-ISSUES = "https://github.com/AlexanderNenninger/substrait-lean/issues/"
+ISSUES = "https://github.com/AlexanderNenninger/sverify/issues/"
 
 Decision = dict[str, Any]
 

@@ -45,7 +45,7 @@ per engine, each proved entry by entry, for one probed minor of each engine at
 1.0 ([D70](decisions.md#d70-engine-versions-probed-in-range-out-of-range)) and
 DuckDB's default settings only. Proving once that a function whose profile
 row is the reference's needs the identity template, and generating entries
-only where a profile differs, is [#2529](https://github.com/AlexanderNenninger/substrait-lean/issues/2529).
+only where a profile differs, is [#2529](https://github.com/AlexanderNenninger/sverify/issues/2529).
 
 ## The budget
 
@@ -55,7 +55,7 @@ module, 1.5 times its measured CPU time and peak RSS, at least 30 s and
 slowest of several runners, since CI's CPUs differ: the same module's CPU time
 varies by up to 2.5 times between them (AMD Genoa, Intel Sapphire Rapids and
 AMD Milan on AWS and GitHub,
-[#1865](https://github.com/AlexanderNenninger/substrait-lean/issues/1865)). No
+[#1865](https://github.com/AlexanderNenninger/sverify/issues/1865)). No
 fixed benchmark scales with that, so the CPU ceilings are loose by design: a
 module rebuilt unchanged never warns, and a regression shows when it is large,
 about 1.5 times on the slowest runners and more on the fast ones. RSS doesn't
@@ -95,7 +95,7 @@ The spread has no trend over those ten days: the highest values come on
 module and its imports unchanged, is the runner; the ceilings came from the
 faster runners. Comparing a module's CPU time with another module's on the
 same run would take the runner out
-([#1865](https://github.com/AlexanderNenninger/substrait-lean/issues/1865)).
+([#1865](https://github.com/AlexanderNenninger/sverify/issues/1865)).
 
 ## The checker's speed
 
@@ -129,9 +129,9 @@ same binary under two names: within one job a request's ratio stays within
 1.12 (1.03 at the 95th percentile), while across runners the same binary's
 times differ by up to 1.42, which rules out absolute per-request ceilings.
 The regression this was made for,
-[#1088](https://github.com/AlexanderNenninger/substrait-lean/issues/1088)'s
+[#1088](https://github.com/AlexanderNenninger/sverify/issues/1088)'s
 split of the contract check
-([#1330](https://github.com/AlexanderNenninger/substrait-lean/pull/1330)),
+([#1330](https://github.com/AlexanderNenninger/sverify/pull/1330)),
 made the set 2.0 times as slow and tpcds-q27 5.6 times.
 
 ## CI's shards
@@ -219,14 +219,14 @@ the failed jobs.
 - Unfolding a large definition at every step. `pow2Chain_eval` unfolded
   `Profile.duckdb` at each induction step; rewriting with the lemma
   `Lowering.duck_eq` took its `simp` from 10.8 s to 0.05 s
-  ([#1293](https://github.com/AlexanderNenninger/substrait-lean/pull/1293)).
+  ([#1293](https://github.com/AlexanderNenninger/sverify/pull/1293)).
 - A case split over a wide inductive multiplies the cost of every tactic
   after it. `cases x <;> cases y` over `Value` made 25 goals before
-  [#923](https://github.com/AlexanderNenninger/substrait-lean/issues/923)
+  [#923](https://github.com/AlexanderNenninger/sverify/issues/923)
   and 121 after, and `On.Doubles` went from 32 s to 126 s. One `simp`
   unfolded the profiles, the issues and the functions at once on every
   goal; three goal-only stages first brought it to 84 s
-  ([#1299](https://github.com/AlexanderNenninger/substrait-lean/pull/1299)).
+  ([#1299](https://github.com/AlexanderNenninger/sverify/pull/1299)).
 - Wide imports: a module imported by many rebuilds them all on any change.
   `import Lean` alone makes a module's process about 2 GB.
 - Large generated modules: their proofs are checked only when
@@ -289,8 +289,8 @@ time on the runner.
 
 CPU time above wall time is `lean` elaborating a module's theorems in
 parallel. `On.Doubles` comes down to 181 s CPU with
-[#1299](https://github.com/AlexanderNenninger/substrait-lean/pull/1299). Peak RSS falls
+[#1299](https://github.com/AlexanderNenninger/sverify/pull/1299). Peak RSS falls
 into two tiers: about 0.5 to 1.3 GB for a module whose imports stop short of
 `import Lean`, and 1.6 to 2.6 GB for the generated modules and everything
 that imports them, which load Lean's elaborator through `LoweringSearch` and
-`LiftSearch` ([#1292](https://github.com/AlexanderNenninger/substrait-lean/issues/1292)).
+`LiftSearch` ([#1292](https://github.com/AlexanderNenninger/sverify/issues/1292)).

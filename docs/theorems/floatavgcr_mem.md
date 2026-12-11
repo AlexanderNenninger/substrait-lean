@@ -16,7 +16,7 @@ rounded mean lies within the tolerance `avgTolScaled N` of that range. The
 range does not move with the count, and the checker's own bound for an `AVG`
 (`floatBound`, with `crBound`, D25) needs no row cap: it is the range rounded
 once. This theorem is
-[#85](https://github.com/AlexanderNenninger/substrait-lean/issues/85)'s
+[#85](https://github.com/AlexanderNenninger/sverify/issues/85)'s
 statement of a tolerance around the exact result, and that tolerance does grow
 with `N`: the theorem takes a count `N ≤ 2³²`
 (`_h32`, unused in the proof but in the statement), which a row cap or the

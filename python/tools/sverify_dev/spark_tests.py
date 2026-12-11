@@ -21,9 +21,8 @@ schema and its output (rows, or an exception with its error class).
   their output with the file's, so the cited cases are known to hold for the
   build the probes ran on. It needs a JVM: run it on homelab (CLAUDE.md).
 
-A replay against Lean's reference, as `sverify_dev.slt` does for DuckDB, needs
-a lift of Spark's SQL, which sverify does not have; the facts cite the cases
-and `sverify_dev.spark_fuzz` checks the deviations against the reference.
+`sverify_dev.spark_replay` replays the golden files against Lean's reference
+through the Spark SQL lift, as `sverify_dev.slt` does for DuckDB.
 
 ```bash
 cd python

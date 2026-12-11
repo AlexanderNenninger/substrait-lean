@@ -196,7 +196,7 @@
       "checked_by": "CI outside-repo job on PR #2891 (Linux x86-64), session templates-opus (#2586)",
       "evidence": [
         {
-          "url": "https://github.com/AlexanderNenninger/substrait-lean/pull/2891",
+          "url": "https://github.com/AlexanderNenninger/sverify/pull/2891",
           "note": "test_round_digits_is_round_to[23]: Polars's round(-0.4, 23) is -0.4 on Linux x86-64, where the reference (C's pow(10, 23) and round) gives -0.4000000000000001; the same test passes on macOS arm64. Past d = 22, where 10^d stops being an exact double, powi and pow agree or not by platform."
         }
       ],

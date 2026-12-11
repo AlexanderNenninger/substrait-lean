@@ -632,6 +632,43 @@ def bind_params(expr: ir.Table, params: Mapping[ir.Scalar, Any]) -> ir.Table:
     return expr.op().replace(mapping).to_expr()
 
 
+def _refuse_context_named(tables: Mapping[str, Any] | None, *conditions: Any) -> None:
+    """Refuse an input or a condition that names the context: a contract
+    cannot state anything about it (ruling 386, K7).
+
+    Raises:
+        ValueError: `tables` has an input named `sverify_context`, or a
+            `references` condition among `conditions` points at it.
+    """
+    if tables is not None and _context.CONTEXT in tables:
+        raise ValueError(
+            f"tables: {_context.CONTEXT} is the name of the context, the input sverify "
+            "supplies for CURRENT_TIMESTAMP and CURRENT_DATE; give the input another name"
+        )
+    for c in _flat_conditions(conditions):
+        table = getattr(c, "table", None)  # a `references`' target, else no string
+        if isinstance(table, str) and table == _context.CONTEXT:
+            raise ValueError(
+                f"{label(c)}: a contract cannot name the context, {_context.CONTEXT}, yet"
+            )
+
+
+def _flat_conditions(items: Sequence[Any]) -> list[Any]:
+    out: list[Any] = []
+    for x in items:
+        if isinstance(x, Mapping):
+            if _context.CONTEXT in x:
+                raise ValueError(
+                    f"requires: a contract cannot name the context, {_context.CONTEXT}, yet"
+                )
+            out += _flat_conditions(list(x.values()))
+        elif isinstance(x, list | tuple):
+            out += _flat_conditions(x)
+        else:
+            out.append(x)
+    return out
+
+
 def requires_by_input(
     requires: Mapping[str, Sequence[Condition]] | Sequence[Condition] | None,
     inputs: Sequence[str],
@@ -847,7 +884,7 @@ def verify(
         context = _context.of_sql(transform)
     else:
         transform, context = _context.of_ibis(transform, semantics)
-    _context.refuse_named(tables, requires, ensures)
+    _refuse_context_named(tables, requires, ensures)
     by_input = requires_by_input(requires, inputs)
     ensures = expand_keys(ensures)
     _distinct(by_input, ensures)
@@ -1684,6 +1721,9 @@ def _prove_once(
     caps = {t: min(ns) for t, ns in entries("max_rows").items() if ns}
     per_key = {t: ps for t, ps in entries("rows_per").items() if ps}
     ranges = {t: rs for t, rs in entries("ranges").items() if rs}
+    # The context has its one row (D80): verify adds it, and a run binds it
+    # (ruling 391, M5). No other input states a lower bound.
+    min_rows = {_context.CONTEXT: 1} if _context.CONTEXT in schemas else {}
     contract = {
         "requires": req_plans,
         "ensures": ens_plans,
@@ -1692,6 +1732,7 @@ def _prove_once(
         "ensures_keys": ensures_keys,
         "references": foreign_keys,
         "max_rows": caps,
+        "min_rows": min_rows,
         "rows_per": per_key,
         "ranges": ranges,
         "columns": {t: list(column_names(s)) for t, s in schemas.items()},

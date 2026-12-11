@@ -13,7 +13,7 @@ sverify.engines`; they show the behaviour before substrait-lean#685.
 ## Public API gaps
 
 Gaps in what sverify exports, with the signature sverify-dbt wanted. The
-first group is closed in [substrait-lean#685](https://github.com/AlexanderNenninger/substrait-lean/pull/685) (issue [substrait-lean#177](https://github.com/AlexanderNenninger/substrait-lean/issues/177)), each a small
+first group is closed in [substrait-lean#685](https://github.com/AlexanderNenninger/sverify/pull/685) (issue [substrait-lean#177](https://github.com/AlexanderNenninger/sverify/issues/177)), each a small
 documented addition with tests (substrait-lean's `python/tests/test_report_data.py` and
 `test_sql_lift_core.py`) and sverify-dbt now uses it. The second group is
 larger, for an issue each.
@@ -34,27 +34,27 @@ Closed since:
 
 | Note | Issue | Addition |
 |---|---|---|
-| 11 | [substrait-lean#704](https://github.com/AlexanderNenninger/substrait-lean/issues/704) | `Report.output` types a column `nullable=False` where the checker proves it never NULL, and `Report.facts: dict[str, ColumnFacts]` holds `nullable`, `lower` and `upper` as data, with the old text as `str()` (ruling 184; no value set yet) |
-| 17 | [substrait-lean#708](https://github.com/AlexanderNenninger/substrait-lean/issues/708) | A finite value set per string column in the range analysis, up to 64 strings |
-| — | [substrait-lean#3196](https://github.com/AlexanderNenninger/substrait-lean/issues/3196) | `sverify.threshold(cond, passes=, fails=, none_failing=, empty=)`: whether a test with `error_if` or `warn_if` passes when no row fails it, and so is proved by its strict condition (`mapping.test_conditions`) |
-| — | [substrait-lean#3197](https://github.com/AlexanderNenninger/substrait-lean/issues/3197) | `sverify.DATASET_KINDS`: the kinds of check on a model as a whole, each with its refusal and reason code (`mapping_tables.TABLE_LEVEL`, `TestResult.reason`) |
+| 11 | [substrait-lean#704](https://github.com/AlexanderNenninger/sverify/issues/704) | `Report.output` types a column `nullable=False` where the checker proves it never NULL, and `Report.facts: dict[str, ColumnFacts]` holds `nullable`, `lower` and `upper` as data, with the old text as `str()` (ruling 184; no value set yet) |
+| 17 | [substrait-lean#708](https://github.com/AlexanderNenninger/sverify/issues/708) | A finite value set per string column in the range analysis, up to 64 strings |
+| — | [substrait-lean#3196](https://github.com/AlexanderNenninger/sverify/issues/3196) | `sverify.threshold(cond, passes=, fails=, none_failing=, empty=)`: whether a test with `error_if` or `warn_if` passes when no row fails it, and so is proved by its strict condition (`mapping.test_conditions`) |
+| — | [substrait-lean#3197](https://github.com/AlexanderNenninger/sverify/issues/3197) | `sverify.DATASET_KINDS`: the kinds of check on a model as a whole, each with its refusal and reason code (`mapping_tables.TABLE_LEVEL`, `TestResult.reason`) |
 
-Filed (larger than substrait-lean#685; the checklist is [substrait-lean#692](https://github.com/AlexanderNenninger/substrait-lean/issues/692)):
+Filed (larger than substrait-lean#685; the checklist is [substrait-lean#692](https://github.com/AlexanderNenninger/sverify/issues/692)):
 
 | Note | Issue | Wanted |
 |---|---|---|
-| 2 | [substrait-lean#699](https://github.com/AlexanderNenninger/substrait-lean/issues/699) | `class ConditionError(Unsupported)` with `.condition` and `.reason`, raised before the proof; or `CheckedCondition.status == "unreadable"` and the rest proved |
-| 3 | [substrait-lean#700](https://github.com/AlexanderNenninger/substrait-lean/issues/700) | `Unsupported.construct: str \| None` (`"function md5"`, `"WITH RECURSIVE"`) and `Unsupported.sql: str \| None`, set at each refusal site of the lift and the producer |
-| 6 | [substrait-lean#701](https://github.com/AlexanderNenninger/substrait-lean/issues/701) | `CheckedCondition.needs: tuple[str, ...]`, the needed preconditions its proof used, and `proved` False when it is not empty; needs the checker to report which conditions used which inferred bound |
-| 7, 8, 9 | [substrait-lean#687](https://github.com/AlexanderNenninger/substrait-lean/issues/687), [substrait-lean#702](https://github.com/AlexanderNenninger/substrait-lean/issues/702), [substrait-lean#703](https://github.com/AlexanderNenninger/substrait-lean/issues/703) | `Issue.shown` from the user's SQL only; no domain error and no assumed `SUM` under `semantics="duckdb"` where DuckDB completes the operation or widens the type |
-| 10 | [substrait-lean#703](https://github.com/AlexanderNenninger/substrait-lean/issues/703) | `Report.output` with DuckDB's types under `semantics="duckdb"` |
-| 12 | [substrait-lean#705](https://github.com/AlexanderNenninger/substrait-lean/issues/705) | `Report.ensured -> dict[str, list[Condition]]` (keys, NOT NULL, bounds of the result), in the form `requires` takes, to chain `verify` calls |
-| 14 | [substrait-lean#706](https://github.com/AlexanderNenninger/substrait-lean/issues/706) | `tables` keys qualified as DuckDB resolves names (`"shop.main.orders"`) |
-| 15 | [substrait-lean#707](https://github.com/AlexanderNenninger/substrait-lean/issues/707) | `sv.unique(*cols, nulls="distinct")`, a key that lets NULLs repeat (needs a key kind in Lean's `Rel.keys`) |
-| 18 | [substrait-lean#441](https://github.com/AlexanderNenninger/substrait-lean/issues/441) | Exact signs through double products, quotients and sums of non-negatives (Lean's float bounds) |
-| 20 | [substrait-lean#709](https://github.com/AlexanderNenninger/substrait-lean/issues/709) | `sverify.sql_schema(query, tables, semantics="portable") -> ibis.Schema`, the lift's output schema without a proof (a new top-level name) |
-| 21 | [substrait-lean#710](https://github.com/AlexanderNenninger/substrait-lean/issues/710) | `Report.engine_version`, and a warning from `run` when the installed engine is another |
-| — | [substrait-lean#688](https://github.com/AlexanderNenninger/substrait-lean/issues/688) | `CheckedCondition.suggested` as `Needed`-like records too: sverify-dbt still parses their SQL to write a dbt test (`mapping.as_dbt_test`) |
+| 2 | [substrait-lean#699](https://github.com/AlexanderNenninger/sverify/issues/699) | `class ConditionError(Unsupported)` with `.condition` and `.reason`, raised before the proof; or `CheckedCondition.status == "unreadable"` and the rest proved |
+| 3 | [substrait-lean#700](https://github.com/AlexanderNenninger/sverify/issues/700) | `Unsupported.construct: str \| None` (`"function md5"`, `"WITH RECURSIVE"`) and `Unsupported.sql: str \| None`, set at each refusal site of the lift and the producer |
+| 6 | [substrait-lean#701](https://github.com/AlexanderNenninger/sverify/issues/701) | `CheckedCondition.needs: tuple[str, ...]`, the needed preconditions its proof used, and `proved` False when it is not empty; needs the checker to report which conditions used which inferred bound |
+| 7, 8, 9 | [substrait-lean#687](https://github.com/AlexanderNenninger/sverify/issues/687), [substrait-lean#702](https://github.com/AlexanderNenninger/sverify/issues/702), [substrait-lean#703](https://github.com/AlexanderNenninger/sverify/issues/703) | `Issue.shown` from the user's SQL only; no domain error and no assumed `SUM` under `semantics="duckdb"` where DuckDB completes the operation or widens the type |
+| 10 | [substrait-lean#703](https://github.com/AlexanderNenninger/sverify/issues/703) | `Report.output` with DuckDB's types under `semantics="duckdb"` |
+| 12 | [substrait-lean#705](https://github.com/AlexanderNenninger/sverify/issues/705) | `Report.ensured -> dict[str, list[Condition]]` (keys, NOT NULL, bounds of the result), in the form `requires` takes, to chain `verify` calls |
+| 14 | [substrait-lean#706](https://github.com/AlexanderNenninger/sverify/issues/706) | `tables` keys qualified as DuckDB resolves names (`"shop.main.orders"`) |
+| 15 | [substrait-lean#707](https://github.com/AlexanderNenninger/sverify/issues/707) | `sv.unique(*cols, nulls="distinct")`, a key that lets NULLs repeat (needs a key kind in Lean's `Rel.keys`) |
+| 18 | [substrait-lean#441](https://github.com/AlexanderNenninger/sverify/issues/441) | Exact signs through double products, quotients and sums of non-negatives (Lean's float bounds) |
+| 20 | [substrait-lean#709](https://github.com/AlexanderNenninger/sverify/issues/709) | `sverify.sql_schema(query, tables, semantics="portable") -> ibis.Schema`, the lift's output schema without a proof (a new top-level name) |
+| 21 | [substrait-lean#710](https://github.com/AlexanderNenninger/sverify/issues/710) | `Report.engine_version`, and a warning from `run` when the installed engine is another |
+| — | [substrait-lean#688](https://github.com/AlexanderNenninger/sverify/issues/688) | `CheckedCondition.suggested` as `Needed`-like records too: sverify-dbt still parses their SQL to write a dbt test (`mapping.as_dbt_test`) |
 
 ## Errors
 
@@ -243,7 +243,7 @@ strings only.
 
 Sverify-dbt proves `c IS NOT NULL` as a condition instead of reading it.
 
-Closed by [substrait-lean#704](https://github.com/AlexanderNenninger/substrait-lean/issues/704)
+Closed by [substrait-lean#704](https://github.com/AlexanderNenninger/sverify/issues/704)
 (ruling 184): `Report.output` types a column `nullable=False` where the
 checker proves it never NULL, and `report.facts["c"]` is a `ColumnFacts`
 (`nullable`, `lower`, `upper`), whose `str()` is the text above. A string's
@@ -428,10 +428,10 @@ column with both sides gets two `accepted_range` tests where a user writes
 one.
 
 Proposed: `CheckedCondition.suggested` as `Needed` records, as
-[substrait-lean#688](https://github.com/AlexanderNenninger/substrait-lean/issues/688)
+[substrait-lean#688](https://github.com/AlexanderNenninger/sverify/issues/688)
 asks, and a `Needed` per column carrying both sides (`lower`, `upper`).
 The weakest-precondition search of
-[substrait-lean#663](https://github.com/AlexanderNenninger/substrait-lean/issues/663)
+[substrait-lean#663](https://github.com/AlexanderNenninger/sverify/issues/663)
 would give suggestions for more kinds of postcondition.
 
 ### sverify's `Report.proved` is gone

@@ -598,6 +598,13 @@ def run_sharded(
 
     if not shards:
         raise ValueError("run_sharded needs at least one shard")
+    from sverify._context import CONTEXT
+
+    # A table split across shards gives each shard a subset of its rows, which
+    # breaks a lower bound on them: the context's one row (`Knowledge.minRows`,
+    # ruling 391, M7) is the same on every shard.
+    if CONTEXT in sharded:
+        raise ValueError(f"{CONTEXT} has one row on every shard: broadcast it, do not split it")
     for k, shard in enumerate(shards):
         if set(shard) != set(sharded):
             raise ValueError(f"shard {k} has tables {sorted(shard)}, expected {sorted(sharded)}")

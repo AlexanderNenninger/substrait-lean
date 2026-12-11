@@ -27,37 +27,43 @@
    "line": 19,
    "query": "507a50e86fc228cb",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 27,
    "query": "abd15ebce062ab6a",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 35,
    "query": "f80a120969d4a5bb",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 43,
    "query": "1cd0ea94055c5cf2",
    "cls": "refused",
-   "construct": "function grouping_id"
+   "construct": "function grouping_id",
+   "issue": 866
   },
   {
    "line": 53,
    "query": "e0aa590991f1c47f",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 65,
    "query": "d80e1bb5726757f5",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   }
  ]
 }

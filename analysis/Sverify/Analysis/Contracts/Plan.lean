@@ -162,6 +162,100 @@ theorem Rel.maxRows_sound {cat : Catalog} {r : Rel} {n : Nat} (h : r.maxRows = s
     (r.eval cat).length ≤ n :=
   Rel.maxRows_sound_all h (r.eval_orderAllowed cat)
 
+/-- A lower bound on the number of rows of a plan, given one for each table
+(`L`, `Knowledge.minRows`, ruling 391): an aggregate without groups has one
+row, a left join at least its left side's. A filter, a fetch, a semi-join, an
+inner join and `UNNEST` may drop every row, and have none. -/
+def Rel.minRows (L : String → Nat) : Rel → Nat
+  | .read t => L t
+  | .values _ rows => rows.length
+  | .project r _ | .emit r _ | .orderBy r _ | .window r _ _ _ => r.minRows L
+  | .distinct r => min 1 (r.minRows L)
+  | .aggregate r gs _ => if gs.isEmpty then 1 else min 1 (r.minRows L)
+  | .cross a b => a.minRows L * b.minRows L
+  | .join a _ .left _ => a.minRows L
+  | .unionAll a b => a.minRows L + b.minRows L
+  | .filter _ _ | .fetch _ _ _ | .semi _ _ _ _ | .join _ _ .inner _ | .unnest _ _ => 0
+
+omit [Boxes.Ambient] in
+/-- Representatives of a non-empty list are not empty. -/
+theorem IsReps.min_one_le {α : Type} {c : α → α} {l reps : List α} (h : IsReps c l reps)
+    {n : Nat} (hn : n ≤ l.length) : min 1 n ≤ reps.length := by
+  cases l with
+  | nil => simp only [List.length_nil, Nat.le_zero] at hn; subst hn; simp
+  | cons x _ =>
+    obtain ⟨y, hy, -⟩ := h.2.2 x (by simp)
+    have := List.length_pos_of_mem hy
+    omega
+
+omit [Boxes.Ambient] in
+theorem one_le_length_ite_isEmpty {α : Type} (l : List α) (a : α) :
+    1 ≤ (if l.isEmpty then [a] else l).length := by
+  cases l <;> simp
+
+/-- A left join gives each left row a row at least. -/
+theorem one_le_length_leftJoinRow (on : Expr) (n : Nat) (ys : Relation) (x : Row) (I : Impl) :
+    1 ≤ (leftJoinRow on n ys x I).length :=
+  one_le_length_ite_isEmpty _ _
+
+omit [Boxes.Ambient] in
+theorem length_le_length_flatMap {α β : Type} {f : α → List β} (hf : ∀ x, 1 ≤ (f x).length) :
+    ∀ xs : List α, xs.length ≤ (xs.flatMap f).length
+  | [] => by simp
+  | x :: xs => by
+    have := hf x
+    have := length_le_length_flatMap hf xs
+    simp only [List.flatMap_cons, List.length_append, List.length_cons]; omega
+
+/-- **Row lower bounds hold on every order**, given the tables' (ruling 391). -/
+theorem Rel.minRows_sound_all {cat : Catalog} {L : String → Nat}
+    (hL : ∀ t, L t ≤ (cat t).rows.length) :
+    ∀ {r : Rel} {out : Relation}, r.OrderAllowed cat out → r.minRows L ≤ out.length
+  | .read t, _, ho => by simp only [minRows, ho.length_eq]; exact hL t
+  | .values _ _, _, ho => by simp only [minRows, ho.length_eq, Nat.le_refl]
+  | .project r _, _, ⟨i, hi, rfl⟩ | .emit r _, _, ⟨i, hi, rfl⟩ => by
+    simp only [minRows, List.length_map]; exact minRows_sound_all hL (r := r) hi
+  | .orderBy r _, _, ⟨i, hi, hp, _⟩ => by
+    simp only [minRows, hp.length_eq]; exact minRows_sound_all hL (r := r) hi
+  | .window r _ _ _, _, ⟨i, hi, s, hs, _, o, hp, ho⟩ => by
+    simp only [minRows]
+    rw [hp.length_eq, windowRowsA_length ho, hs.length_eq]
+    exact minRows_sound_all hL (r := r) hi
+  | .distinct r, _, ⟨i, hi, _, hd, hp⟩ => by
+    simp only [minRows, hp.length_eq]; exact hd.min_one_le (minRows_sound_all hL (r := r) hi)
+  | .aggregate r gs _, _, ⟨i, hi, o, hp, ho⟩ => by
+    simp only [minRows]
+    rw [hp.length_eq]
+    unfold aggOrderAllowed at ho
+    split
+    · rename_i hg
+      simp only [hg, ite_true] at ho
+      obtain ⟨_, rfl, _⟩ := ho; simp
+    · rename_i hg
+      simp only [hg, Bool.false_eq_true, ite_false] at ho
+      obtain ⟨ks, hks, ho⟩ := ho
+      rw [← ho.length_eq]
+      exact hks.min_one_le (by simpa using minRows_sound_all hL (r := r) hi)
+  | .cross a b, _, ⟨x, y, hx, hy, hp⟩ => by
+    simp only [minRows]
+    rw [hp.length_eq, length_crossRows]
+    exact Nat.mul_le_mul (minRows_sound_all hL hx) (minRows_sound_all hL hy)
+  | .join a _ .left _, _, ⟨x, _, hx, _, hp⟩ => by
+    simp only [minRows]
+    rw [hp.length_eq]
+    exact Nat.le_trans (minRows_sound_all hL hx)
+      (length_le_length_flatMap (fun _ => one_le_length_leftJoinRow _ _ _ _ _) x)
+  | .unionAll a b, _, ⟨x, y, hx, hy, hp⟩ => by
+    simp only [minRows]
+    rw [hp.length_eq, List.length_append]
+    exact Nat.add_le_add (minRows_sound_all hL hx) (minRows_sound_all hL hy)
+  | .filter _ _, _, _ | .fetch _ _ _, _, _ | .semi _ _ _ _, _, _ | .join _ _ .inner _, _, _
+  | .unnest _ _, _, _ => by simp [minRows]
+
+theorem Rel.minRows_sound {cat : Catalog} {L : String → Nat}
+    (hL : ∀ t, L t ≤ (cat t).rows.length) (r : Rel) : r.minRows L ≤ (r.eval cat).length :=
+  Rel.minRows_sound_all hL (r.eval_orderAllowed cat)
+
 /-- The right side's columns that an inner join's condition determines from
 its left side: where they hold a key of the right side (`T`), each left row
 has at most one partner (`partners_le_one`). -/
@@ -477,14 +571,15 @@ theorem floatBound_sound {avg : Bool} {b : Bound} {rows : Option Nat} {cs : List
 /-- A measure over rows described by `env` and `fs`: a count is a natural
 number, at most `rows`, a sum of integers keeps their sign, `MIN`, `MAX` and
 an integer `AVG` are within the argument's values, and the other measures are
-doubles. All but `COUNT` may be NULL, unless a group has a value (`grouped`,
-#372). -/
-def Measure.abs (env : List AVal) (fs : List Fact) (m : Measure) (grouped : Bool := false)
+doubles. All but `COUNT` may be NULL, unless the rows are not empty
+(`nonEmpty`: a group's, or an input with a row, #372, ruling 391) and the
+argument has a value. -/
+def Measure.abs (env : List AVal) (fs : List Fact) (m : Measure) (nonEmpty : Bool := false)
     (rows : Option Nat := none) : AVal :=
   let a := m.arg.absD env fs
-  -- A group has a row (`grouped`), so a measure of a never-NULL argument
+  -- The rows are not empty (`nonEmpty`), so a measure of a never-NULL argument
   -- without a filter has a value: `COUNT(*)` per group is at least 1.
-  let valued := grouped && m.filter.isNone && !a.null
+  let valued := nonEmpty && m.filter.isNone && !a.null
   match m.fn with
   -- With at most `rows` rows, at most that many (12e of #1608).
   | .count => { int := some ⟨some (if valued then 1 else 0), rows.map Int.ofNat⟩, nk := some .int }
@@ -554,15 +649,15 @@ values): `SumOrder` bounds a compensated or constant-run sum only where `SumBoun
 premises hold. A continuous quantile is a double or NULL. A variance, covariance or
 correlation may be any value: `varStat`, `covStat` and `corrStat` leave finite inputs
 that `fits` rejects open. Every other measure is as `Measure.abs` describes it. -/
-def Measure.absA (env : List AVal) (fs : List Fact) (m : Measure) (grouped : Bool := false)
+def Measure.absA (env : List AVal) (fs : List Fact) (m : Measure) (nonEmpty : Bool := false)
     (rows : Option Nat := none) (approx : Bool := false) : AVal :=
   match approx, m.fn with
   | true, .fsum | true, .avg =>
-    { null := !(grouped && m.filter.isNone && !(m.arg.absD env fs).null), int := some Bound.top,
+    { null := !(nonEmpty && m.filter.isNone && !(m.arg.absD env fs).null), int := some Bound.top,
       nk := some .float }
   | true, .quantile true _ _ => AVal.double
   | true, .var _ _ | true, .cov _ | true, .corr => AVal.top
-  | _, _ => m.abs env fs grouped rows
+  | _, _ => m.abs env fs nonEmpty rows
 
 /-- A window function under an engine's approximate choices: a double `SUM` or `AVG`
 over a frame may be kept as a sliding sum (`SlidingSum`), which the model leaves
@@ -572,8 +667,8 @@ def WinFn.absA (sz approx : Bool) (env : List AVal) (f : WinFn) : AVal :=
   | true, .agg m _ _ => if m.fn = .fsum ∨ m.fn = .avg then AVal.top else m.absA env [] false none true
   | _, _ => f.abs sz env
 
-@[simp] theorem Measure.absA_false (env : List AVal) (fs : List Fact) (m : Measure) (grouped : Bool)
-    (rows : Option Nat) : m.absA env fs grouped rows false = m.abs env fs grouped rows := rfl
+@[simp] theorem Measure.absA_false (env : List AVal) (fs : List Fact) (m : Measure) (nonEmpty : Bool)
+    (rows : Option Nat) : m.absA env fs nonEmpty rows false = m.abs env fs nonEmpty rows := rfl
 
 @[simp] theorem WinFn.absA_false (sz : Bool) (env : List AVal) :
     WinFn.absA sz false env = WinFn.abs sz env := rfl
@@ -608,50 +703,86 @@ def winRatioFacts (g : Nat) (env : List AVal) (fs : List Fact) (fns : List WinFn
       if sj = si ∧ fj = fi then ratioPair (g + i) (g + j) env fs mi mj else []
     | _, _ => []
 
+/-- The right side's columns of a left join (ruling 391): its own description
+where every left row meets one of its rows, that is where the condition is the
+literal `TRUE` and it has at least `min ≥ 1` rows, as a scalar subquery's
+aggregate does; else nullable, for the left rows the join pads. -/
+def leftJoinRight (on : Expr) (min : Nat) (env : List AVal) : List AVal :=
+  match on with
+  | .lit (.bool true) => if 1 ≤ min then env else env.map AVal.nullable
+  | _ => env.map AVal.nullable
+
+omit [Boxes.Ambient] in
+@[simp] theorem leftJoinRight_length (on : Expr) (min : Nat) (env : List AVal) :
+    (leftJoinRight on min env).length = env.length := by
+  unfold leftJoinRight; split <;> (try split) <;> simp
+
+/-- An aggregate's measures are over rows that are not empty: a group's, or
+the whole input of one without groups when it has a row (`minRows`, ruling 391). -/
+def aggNonEmpty (gs : List Expr) (min : Nat) : Bool := !gs.isEmpty || decide (1 ≤ min)
+
+omit [Boxes.Ambient] in
+/-- Where `aggNonEmpty` holds, the aggregate groups or its input has a row. -/
+theorem aggNonEmpty_ne {α : Type} {gs : List Expr} {min : Nat} {rows : List α}
+    (h : aggNonEmpty gs min = true) (hm : min ≤ rows.length) : gs ≠ [] ∨ rows ≠ [] := by
+  cases gs with
+  | cons _ _ => exact .inl (by simp)
+  | nil =>
+    refine .inr fun h0 => ?_
+    subst h0
+    simp only [aggNonEmpty, List.isEmpty_nil, Bool.not_true, Bool.false_or,
+      decide_eq_true_eq] at h
+    simp only [List.length_nil] at hm
+    omega
+
 mutual
 /-- Abstract evaluation. `A t` describes the columns of table `t`; `F t` holds
-facts about its rows. Computed columns use the facts of their input. -/
+facts about its rows; `L t` is a lower bound on its rows (`Rel.minRows`).
+Computed columns use the facts of their input. -/
 def Rel.aeval (cat : Catalog) (A : String → List AVal) (F : String → List Fact) (T : WindowKeys)
-    (sz : Bool := false) (approx : Bool := false) : Rel → List AVal
+    (sz : Bool := false) (approx : Bool := false) (L : String → Nat := fun _ => 0) :
+    Rel → List AVal
   | .read t => useFacts (F t) (fit (cat t).arity (A t))
   | .values n _ => List.replicate n AVal.top
-  | .filter r c => useFacts (r.facts cat F T ++ c.factsOf) (c.refine (r.aeval cat A F T sz approx))
+  | .filter r c => useFacts (r.facts cat F T ++ c.factsOf) (c.refine (r.aeval cat A F T sz approx L))
   -- The input's description is bound once: inside the lambda it would be
   -- recomputed per expression, exponentially in the depth of projections (#825).
   | .project r es =>
-      let env := r.aeval cat A F T sz approx
-      let fs := r.facts cat F T ++ r.ratioPart cat A F T sz approx
+      let env := r.aeval cat A F T sz approx L
+      let fs := r.facts cat F T ++ r.ratioPart cat A F T sz approx L
       env ++ es.map (·.absF env fs)
-  | .emit r m => m.map ((r.aeval cat A F T sz approx).getD · AVal.top)
-  | .cross a b => a.aeval cat A F T sz approx ++ b.aeval cat A F T sz approx
-  | .join a b .inner on => on.refine (a.aeval cat A F T sz approx ++ b.aeval cat A F T sz approx)
-  | .join a b .left _ => a.aeval cat A F T sz approx ++ (b.aeval cat A F T sz approx).map AVal.nullable
-  | .fetch r _ _ => r.aeval cat A F T sz approx
-  | .unionAll a b => List.zipWith AVal.join (a.aeval cat A F T sz approx) (b.aeval cat A F T sz approx)
+  | .emit r m => m.map ((r.aeval cat A F T sz approx L).getD · AVal.top)
+  | .cross a b => a.aeval cat A F T sz approx L ++ b.aeval cat A F T sz approx L
+  | .join a b .inner on => on.refine (a.aeval cat A F T sz approx L ++ b.aeval cat A F T sz approx L)
+  | .join a b .left on =>
+      a.aeval cat A F T sz approx L ++ leftJoinRight on (b.minRows L) (b.aeval cat A F T sz approx L)
+  | .fetch r _ _ => r.aeval cat A F T sz approx L
+  | .unionAll a b => List.zipWith AVal.join (a.aeval cat A F T sz approx L) (b.aeval cat A F T sz approx L)
   | .window r _ _ fns =>
-      let env := r.aeval cat A F T sz approx
+      let env := r.aeval cat A F T sz approx L
       env ++ fns.map (WinFn.absA sz approx env)
-  | .semi a _ _ _ => a.aeval cat A F T sz approx
-  | .orderBy r _ | .distinct r => r.aeval cat A F T sz approx
+  | .semi a _ _ _ => a.aeval cat A F T sz approx L
+  | .orderBy r _ | .distinct r => r.aeval cat A F T sz approx L
   -- An element of the column's list in its place (#925).
   | .unnest r c =>
-      let env := r.aeval cat A F T sz approx
+      let env := r.aeval cat A F T sz approx L
       env.set c (env.getD c AVal.top).elemsOf
   | .aggregate r gs ms =>
-      let env := r.aeval cat A F T sz approx
+      let env := r.aeval cat A F T sz approx L
       let fs := r.facts cat F T
       -- The keyed bound reads `T`'s keys, which hold on `Rel.eval`'s rows, not on
       -- an approximate run's (`Rel.AllowedI`): there the product bound stays.
       let n := if approx then r.maxRows else r.maxRowsK cat T
-      gs.map (·.absD env fs) ++ ms.map fun m => Measure.absA env fs m (!gs.isEmpty) n approx
+      gs.map (·.absD env fs) ++ ms.map fun m => Measure.absA env fs m (aggNonEmpty gs (r.minRows L)) n approx
 
 /-- Facts about an aggregate's or a window's rows that need its input's
 description: the `ratio` facts of its sums and counts, for the decimal `AVG`s a
 projection divides (#237, #2015). -/
 def Rel.ratioPart (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
-    (T : WindowKeys) (sz : Bool := false) (approx : Bool := false) : Rel → List Fact
-  | .aggregate r gs ms => ratioFacts gs.length (r.aeval cat A F T sz approx) (r.facts cat F T) ms
-  | .window r _ _ fns => winRatioFacts (r.arity cat) (r.aeval cat A F T sz approx) (r.facts cat F T) fns
+    (T : WindowKeys) (sz : Bool := false) (approx : Bool := false)
+    (L : String → Nat := fun _ => 0) : Rel → List Fact
+  | .aggregate r gs ms => ratioFacts gs.length (r.aeval cat A F T sz approx L) (r.facts cat F T) ms
+  | .window r _ _ fns => winRatioFacts (r.arity cat) (r.aeval cat A F T sz approx L) (r.facts cat F T) fns
   | _ => []
 end
 
@@ -673,111 +804,120 @@ structure Rel.Lane where
   env : List AVal
   ratio : List Fact
   rows : Option Nat
+  /-- `Rel.minRows`. -/
+  least : Nat
   deriving Inhabited
 
 /-- One node's lane from its inputs' lanes (`l`, `l₂`; unused ones are ignored). -/
 def Rel.laneStep (cat : Catalog) (A : String → List AVal) (F : String → List Fact) (T : WindowKeys)
-    (sz approx : Bool) : Rel → Rel.Lane → Rel.Lane → Rel.Lane
-  | .read t, _, _ => ⟨(cat t).arity, F t, useFacts (F t) (fit (cat t).arity (A t)), [], none⟩
-  | .values n rows, _, _ => ⟨n, [], List.replicate n AVal.top, [], some rows.length⟩
+    (sz approx : Bool) (L : String → Nat) : Rel → Rel.Lane → Rel.Lane → Rel.Lane
+  | .read t, _, _ => ⟨(cat t).arity, F t, useFacts (F t) (fit (cat t).arity (A t)), [], none, L t⟩
+  | .values n rows, _, _ => ⟨n, [], List.replicate n AVal.top, [], some rows.length,
+      rows.length⟩
   | .filter _ c, l, _ =>
-      ⟨l.arity, l.facts ++ c.factsOf, useFacts (l.facts ++ c.factsOf) (c.refine l.env), [], l.rows⟩
+      ⟨l.arity, l.facts ++ c.factsOf, useFacts (l.facts ++ c.factsOf) (c.refine l.env), [], l.rows, 0⟩
   | .project _ es, l, _ =>
       ⟨l.arity + es.length,
         (l.facts.filter (·.inRange l.arity)).flatMap (Fact.rename (copyCols l.arity es)) ++
           linFacts l.arity l.arity es,
-        l.env ++ es.map (·.absF l.env (l.facts ++ l.ratio)), [], l.rows⟩
+        l.env ++ es.map (·.absF l.env (l.facts ++ l.ratio)), [], l.rows, l.least⟩
   | .emit _ m, l, _ =>
       ⟨m.length, l.facts.flatMap (Fact.rename (positions m)), m.map (l.env.getD · AVal.top), [],
-        l.rows⟩
+        l.rows, l.least⟩
   | .cross _ _, la, lb =>
       ⟨la.arity + lb.arity, la.facts.filter (·.inRange la.arity) ++ lb.facts.map (·.shift la.arity),
-        la.env ++ lb.env, [], la.rows.bind fun n => lb.rows.map (n * ·)⟩
+        la.env ++ lb.env, [], la.rows.bind fun n => lb.rows.map (n * ·), la.least * lb.least⟩
   | .join _ b .inner on, la, lb =>
       ⟨la.arity + lb.arity,
         la.facts.filter (·.inRange la.arity) ++ lb.facts.map (·.shift la.arity) ++ on.factsOf,
         on.refine (la.env ++ lb.env), [],
         if !approx && T b ((List.range lb.arity).filter (determinedCol on la.arity)) [] then la.rows
-        else la.rows.bind fun n => lb.rows.map (n * ·)⟩
+        else la.rows.bind fun n => lb.rows.map (n * ·), 0⟩
   | .join _ _ .left on, la, lb =>
       ⟨la.arity + lb.arity,
         la.facts.filter (·.inRange la.arity) ++
           (lb.facts.filter Fact.intsOnly).map (·.shift la.arity) ++
           on.factsOf.filter (·.rightOf la.arity),
-        la.env ++ lb.env.map AVal.nullable, [], none⟩
+        la.env ++ leftJoinRight on lb.least lb.env, [], none, la.least⟩
   | .fetch _ _ cnt, l, _ =>
-      ⟨l.arity, l.facts, l.env, [], match cnt, l.rows with
+      ⟨l.arity, l.facts, l.env, [], (match cnt, l.rows with
         | some k, some n => some (min k n)
         | some k, none => some k
-        | none, n => n⟩
+        | none, n => n), 0⟩
   | .unionAll _ _, la, lb =>
       ⟨la.arity, la.facts.filter (lb.facts.contains ·), List.zipWith AVal.join la.env lb.env, [],
-        la.rows.bind fun n => lb.rows.map (n + ·)⟩
+        la.rows.bind fun n => lb.rows.map (n + ·), la.least + lb.least⟩
   | .window r part sort fns, l, _ =>
       ⟨l.arity + fns.length,
         l.facts.filter (·.inRange l.arity) ++ winFacts part sort (T r part sort) l.arity fns,
-        l.env ++ fns.map (WinFn.absA sz approx l.env), winRatioFacts l.arity l.env l.facts fns, l.rows⟩
+        l.env ++ fns.map (WinFn.absA sz approx l.env), winRatioFacts l.arity l.env l.facts fns, l.rows,
+        l.least⟩
   | .semi _ _ _ _, l, _ =>
-      ⟨l.arity, l.facts, l.env, [], l.rows⟩
+      ⟨l.arity, l.facts, l.env, [], l.rows, 0⟩
   | .orderBy _ _, l, _ =>
-      ⟨l.arity, l.facts, l.env, [], l.rows⟩
+      ⟨l.arity, l.facts, l.env, [], l.rows, l.least⟩
   | .distinct _, l, _ =>
-      ⟨l.arity, l.facts.filter Fact.classSafe, l.env, [], l.rows⟩
+      ⟨l.arity, l.facts.filter Fact.classSafe, l.env, [], l.rows, min 1 l.least⟩
   | .aggregate _ gs ms, l, _ =>
       ⟨gs.length + ms.length, aggFacts gs.length ms,
-        gs.map (·.absD l.env l.facts) ++ ms.map fun m => Measure.absA l.env l.facts m (!gs.isEmpty) l.rows approx,
-        ratioFacts gs.length l.env l.facts ms, if gs.isEmpty then some 1 else l.rows⟩
+        gs.map (·.absD l.env l.facts) ++
+          ms.map fun m => Measure.absA l.env l.facts m (aggNonEmpty gs l.least) l.rows approx,
+        ratioFacts gs.length l.env l.facts ms, if gs.isEmpty then some 1 else l.rows,
+        if gs.isEmpty then 1 else min 1 l.least⟩
   | .unnest _ c, l, _ =>
-      ⟨l.arity, [], l.env.set c (l.env.getD c AVal.top).elemsOf, [], none⟩
+      ⟨l.arity, [], l.env.set c (l.env.getD c AVal.top).elemsOf, [], none, 0⟩
 
 
 /-- The analyses of every subplan in one bottom-up pass. -/
 def Rel.lane (cat : Catalog) (A : String → List AVal) (F : String → List Fact) (T : WindowKeys)
-    (sz approx : Bool) : Rel → Rel.Lane
+    (sz approx : Bool) (L : String → Nat) : Rel → Rel.Lane
   | r@(.filter a _) | r@(.project a _) | r@(.emit a _) | r@(.fetch a _ _) | r@(.window a _ _ _)
   | r@(.semi a _ _ _) | r@(.orderBy a _) | r@(.distinct a) | r@(.aggregate a _ _) | r@(.unnest a _) =>
-      r.laneStep cat A F T sz approx (a.lane cat A F T sz approx) default
+      r.laneStep cat A F T sz approx L (a.lane cat A F T sz approx L) default
   | r@(.cross a b) | r@(.join a b _ _) | r@(.unionAll a b) =>
-      r.laneStep cat A F T sz approx (a.lane cat A F T sz approx) (b.lane cat A F T sz approx)
-  | r@(.read _) | r@(.values _ _) => r.laneStep cat A F T sz approx default default
+      r.laneStep cat A F T sz approx L (a.lane cat A F T sz approx L) (b.lane cat A F T sz approx L)
+  | r@(.read _) | r@(.values _ _) => r.laneStep cat A F T sz approx L default default
 
 /-- **The lane is the analyses**, field by field. -/
 theorem Rel.lane_eq (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
-    (T : WindowKeys) (sz approx : Bool) (r : Rel) :
-    r.lane cat A F T sz approx = ⟨r.arity cat, r.facts cat F T, r.aeval cat A F T sz approx,
-      r.ratioPart cat A F T sz approx, if approx then r.maxRows else r.maxRowsK cat T⟩ := by
+    (T : WindowKeys) (sz approx : Bool) (L : String → Nat) (r : Rel) :
+    r.lane cat A F T sz approx L = ⟨r.arity cat, r.facts cat F T, r.aeval cat A F T sz approx L,
+      r.ratioPart cat A F T sz approx L, if approx then r.maxRows else r.maxRowsK cat T,
+      r.minRows L⟩ := by
   cases approx <;> induction r with
   | join a b ty on iha ihb =>
     cases ty <;> simp only [Rel.lane, Rel.laneStep, iha, ihb, Rel.arity, Rel.facts, Rel.aeval, Rel.ratioPart,
-      Rel.maxRows, Rel.maxRowsK, Rel.joinCols, Bool.not_true, Bool.not_false, Bool.false_and,
+      Rel.maxRows, Rel.maxRowsK, Rel.minRows, Rel.joinCols, Bool.not_true, Bool.not_false, Bool.false_and,
       Bool.true_and, Bool.false_eq_true, ite_false, ite_true] <;> rfl
   | fetch r _ cnt ih =>
     cases cnt <;> simp only [Rel.lane, Rel.laneStep, ih, Rel.arity, Rel.facts, Rel.aeval, Rel.ratioPart,
-      Rel.maxRows, Rel.maxRowsK, Bool.false_eq_true, ite_false, ite_true]
+      Rel.maxRows, Rel.maxRowsK, Rel.minRows, Bool.false_eq_true, ite_false, ite_true]
   | _ => simp_all only [Rel.lane, Rel.laneStep, Rel.arity, Rel.facts, Rel.aeval, Rel.ratioPart,
-      Rel.maxRows, Rel.maxRowsK, Bool.false_eq_true, ite_false, ite_true]
+      Rel.maxRows, Rel.maxRowsK, Rel.minRows, Bool.false_eq_true, ite_false, ite_true]
 
 /-- `Rel.aeval` by the lane. -/
 def Rel.aevalLane (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
-    (T : WindowKeys) (sz : Bool := false) (approx : Bool := false) (r : Rel) : List AVal :=
-  (r.lane cat A F T sz approx).env
+    (T : WindowKeys) (sz : Bool := false) (approx : Bool := false)
+    (L : String → Nat := fun _ => 0) (r : Rel) : List AVal :=
+  (r.lane cat A F T sz approx L).env
 
 /-- `Rel.ratioPart` by the lane. -/
 def Rel.ratioPartLane (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
-    (T : WindowKeys) (sz : Bool := false) (approx : Bool := false) (r : Rel) : List Fact :=
-  (r.lane cat A F T sz approx).ratio
+    (T : WindowKeys) (sz : Bool := false) (approx : Bool := false)
+    (L : String → Nat := fun _ => 0) (r : Rel) : List Fact :=
+  (r.lane cat A F T sz approx L).ratio
 
 omit [Boxes.Ambient] in
 @[csimp] theorem Rel.aeval_csimp : @Rel.aeval = @Rel.aevalLane := by
-  funext _ cat A F T sz approx r; simp only [Rel.aevalLane, Rel.lane_eq]
+  funext _ cat A F T sz approx L r; simp only [Rel.aevalLane, Rel.lane_eq]
 
 omit [Boxes.Ambient] in
 @[csimp] theorem Rel.ratioPart_csimp : @Rel.ratioPart = @Rel.ratioPartLane := by
-  funext _ cat A F T sz approx r; simp only [Rel.ratioPartLane, Rel.lane_eq]
+  funext _ cat A F T sz approx L r; simp only [Rel.ratioPartLane, Rel.lane_eq]
 
 theorem Rel.aeval_length {cat : Catalog} {A : String → List AVal} {F : String → List Fact}
-    {T : WindowKeys} {sz approx : Bool} :
-    ∀ {r : Rel}, r.WF cat → (r.aeval cat A F T sz approx).length = r.arity cat
+    {T : WindowKeys} {sz approx : Bool} {L : String → Nat} :
+    ∀ {r : Rel}, r.WF cat → (r.aeval cat A F T sz approx L).length = r.arity cat
   | .read _, _ => by simp [aeval, fit, arity, useFacts_length]
   | .values _ _, _ => by simp [aeval, arity]
   | .filter r _, h => by
