@@ -33,6 +33,7 @@ The id is the project's prefix and the next free number:
 | `SP` | Spark |
 | `IB` | Ibis |
 | `PI` | pyiceberg |
+| `GD` | Great Docs, which builds the docs site |
 | `ST` | Substrait: its tooling and its spec |
 
 The status is `unverified` (seen, not yet reduced to a minimal repro or

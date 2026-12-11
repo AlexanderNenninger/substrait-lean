@@ -179,6 +179,31 @@ To run your own scripts with the package available, from the project root:
 uv run --project python python my_pipeline.py
 ```
 
+## The docs site
+
+`poe docs-build` builds the docs site of the current tree with
+[Great Docs](https://posit-dev.github.io/great-docs/) into
+`python/great-docs/_site`. The [Docs workflow](../.github/workflows/docs.yml)
+builds the published site, which has a version per minor release (its newest
+patch) and one for `main`, "dev", with the latest release at the root and a
+selector in the navbar. `python/scripts/ci/docs_versions.py` builds each
+version from its own tag, with the brand of the current tree, and puts the
+versions together. Great Docs would build every version from the current tree
+([GD-1](upstream/bugs/GD-1.json)).
+
+The built versions are kept on the `docs-versions` branch, so a run builds
+only what the branch lacks: "dev" on a pull request or a push to `main`, the
+new release on a `v*` tag. Only the workflow's deploy job writes the branch,
+one commit per deploy (a tag, or a run started by hand), and never
+force-pushes it. Never edit it by hand. A run started by hand with
+`rebuild: true` builds every version again, for a change to the brand or to
+the build itself:
+
+```bash
+# skip: starts a workflow run on GitHub
+gh workflow run docs.yml -f rebuild=true
+```
+
 ## Troubleshooting
 
 - `poe: command not found`: call `.venv/bin/poe`, or install poe with
