@@ -286,18 +286,19 @@ Sverify's inputs rest on the same evidence whichever engine runs the plan:
   and proves them again with the checker. A plan from another producer is out
   of scope.
 
-The verdict itself is engine-independent: `check_proved_sound` proves a
-report's postconditions from the plan the checker read. A run on an engine
+The verdict itself is engine-independent: a theorem proves a report's
+postconditions from the plan the checker read
+([the theorems and what each rests on](trusted-base.md#kernel-checked)). A run on an engine
 then rests on these parts:
 
 | Part of a run | DuckDB | Polars | Spark |
 |---|---|---|---|
-| The lowered expressions | proved for plans proved never to raise (`check_proved_on_duckdb`) | proved for plans without guards (`check_proved_on_polars`) | proved for plans without guards, with the conditions [trusted-base](trusted-base.md#kernel-checked) states (`check_proved_on_spark`) |
-| The engine computes its model (`Engine.Runs`) | tested by DuckDB's facts and replays | tested by Polars's | tested by Spark's |
+| The lowered expressions | proved for plans proved never to raise ([conditions](trusted-base.md#kernel-checked)) | proved for plans without guards ([conditions](trusted-base.md#kernel-checked)) | proved for plans without guards ([conditions](trusted-base.md#kernel-checked)) |
+| The engine computes its model ([trusted](trusted-base.md#trusted)) | tested by DuckDB's facts and replays | tested by Polars's | tested by Spark's |
 | The tolerance for doubles (ε) | tested ([#929](https://github.com/AlexanderNenninger/substrait-lean/issues/929)) | tested (#929) | tested (#929) |
 | The writer (joins, windows, row numbers) | tested | tested, and Polars's unit tests replay | tested, and Spark runs the plans of its golden files ([#2615](https://github.com/AlexanderNenninger/substrait-lean/issues/2615)) |
-| The refresh protocol of the Delta and Iceberg sinks | the protocol's model proved safe for a durable source (`Refresh.no_corruption`); the sinks' code that follows it tested; delta-rs, pyiceberg and DuckDB read the tables ([#861](https://github.com/AlexanderNenninger/substrait-lean/issues/861)) | the same as DuckDB | the same as DuckDB; Spark's readers are out of scope ([#2140](https://github.com/AlexanderNenninger/substrait-lean/issues/2140)) |
-| Incremental maintenance | proved for selection, projection, inner join and union (`Rel.incremental_sound`); aggregates by touched-group recompute (`TouchedGroups.touched_sound`); Python builds its three plans, which tests check and no proof ties to the statement ([#2531](https://github.com/AlexanderNenninger/substrait-lean/issues/2531)) | the same | the same |
+| The refresh protocol of the Delta and Iceberg sinks | the protocol's model proved safe for a durable source; the sinks' code that follows it tested; delta-rs, pyiceberg and DuckDB read the tables ([#861](https://github.com/AlexanderNenninger/substrait-lean/issues/861)) | the same as DuckDB | the same as DuckDB; Spark's readers are out of scope ([#2140](https://github.com/AlexanderNenninger/substrait-lean/issues/2140)) |
+| Incremental maintenance | proved for selection, projection, inner join and union, and for aggregates by touched-group recompute ([the theorems](trusted-base.md#kernel-checked)); Python builds its three plans, which tests check and no proof ties to the statement ([#2531](https://github.com/AlexanderNenninger/substrait-lean/issues/2531)) | the same | the same |
 | sverify-dbt | tested on dbt's test projects ([#859](https://github.com/AlexanderNenninger/substrait-lean/issues/859)) | out of scope | out of scope |
 
 [What a result rests on](trusted-base.md) lists each trusted part, and
