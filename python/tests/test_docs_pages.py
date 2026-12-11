@@ -1,6 +1,7 @@
 """The docs site's generated pages (`scripts/ci/docs_pages.py`, run by `poe docs-build`):
 every ledger entry has its anchor, and every link between entries resolves."""
 
+import html
 import importlib.util
 import json
 import posixpath
@@ -170,16 +171,58 @@ def test_the_examples_page_is_getting_started(pages):
     assert "## 8. Substrait's own semantics" in page
 
 
-def test_the_index_has_one_short_row_per_entry(pages):
-    """The index's table is HTML with a plain one-line summary per entry, so
-    no entry's Markdown (an unbalanced backtick, a `|`) can break it."""
+def test_the_index_has_one_row_per_entry(pages):
+    """The index's table is HTML with a plain summary per entry, so no entry's
+    Markdown (an unbalanced backtick, a `|`) can break it. A summary is its
+    entry's first sentence; one cut short keeps its whole text in `title`."""
+    module = sys.modules["docs_pages"]
     index = pages["ledgers/index.qmd"]
-    rows = re.findall(r"^<tr><td><a href=\"[^\"]+#([^\"]+)\">", index, re.M)
+    rows = re.findall(r'^<tr data-kind=.*?<a class="lg-id" href="[^"]+#([^"]+)">', index, re.M)
     ids = _ids("docs/upstream/bugs/*.json") | {f["id"] for f in _facts().load().values()}
     assert sorted(rows) == sorted(ids)
-    for cell in re.findall(r"<td>([^<]*)</td>", index):
-        assert len(cell) <= 200, cell
+    for cell in re.findall(r"<span(?: title=\"[^\"]*\")?>([^<]*)</span><", index):
+        assert len(html.unescape(cell)) <= module.SUMMARY_MAX, cell
         assert "`" not in cell, cell
+    for whole, shown in re.findall(r'<span title="([^"]*)">([^<]*)</span>', index):
+        assert shown.endswith(" …") and whole.startswith(shown[:-2]), (whole, shown)
+
+
+def test_the_status_scale_has_every_status(pages):
+    """`STATUS` places each status the bug and fact schemas allow on the scale
+    the ledger pages share, and nothing else."""
+    module = sys.modules["docs_pages"]
+    enums = set()
+    for schema in ("docs/upstream/bug.schema.json", "engines/fact.schema.json"):
+        enums |= set(json.loads((ROOT / schema).read_text())["properties"]["status"]["enum"])
+    assert set(module.STATUS) == enums
+    assert {group for _, group in module.STATUS.values()} == set(module.GROUPS)
+
+
+def test_every_project_has_its_name(pages):
+    """Each engine and upstream project is named by `PROJECTS`, so the pages
+    spell it one way ("Fabric", never "fabric")."""
+    module = sys.modules["docs_pages"]
+    projects = {
+        json.loads(p.read_text())["project"] for p in ROOT.glob("docs/upstream/bugs/*.json")
+    }
+    engines = {f["engine"] for f in _facts().load().values()}
+    assert projects | engines <= set(module.PROJECTS)
+
+
+def test_html_links_resolve(pages):
+    """The links of the pages' HTML (the index's rows, the facts' tables, the
+    coverage matrix) land on an anchor of a ledger page."""
+    names = {_page(Path(k).name): v for k, v in pages.items() if k.startswith("ledgers/")}
+
+    def anchors(text: str) -> set[str]:
+        return {a or b for a, b in re.findall(r'\{#([A-Za-z0-9_.-]+)\}|id="([^"]+)"', text)}
+
+    have = {Path(name).stem: anchors(text) for name, text in names.items()}
+    for name, text in names.items():
+        for page, anchor in re.findall(r'href="([a-z-]+)\.html#([^"]+)"', text):
+            assert anchor in have[page], (name, page, anchor)
+        for anchor in re.findall(r'href="#([^"]+)"', text):
+            assert anchor in have[Path(name).stem], (name, anchor)
 
 
 def test_pipe_tables_are_well_formed(pages):

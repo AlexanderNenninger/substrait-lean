@@ -76,7 +76,10 @@ a class asks for the exact level, every result `Rel.eval`'s up to row order
 (`Rel.detPlan`, `check_deterministic_sound`).
 `RANK`, `DENSE_RANK`, `PERCENT_RANK` and `CUME_DIST` over the window's own
 order need no key: tied rows get the same value in every arrangement
-(`window_tieFree`). A key on one column of a pair an inner join's or a filter's
+(`window_tieFree`). Nor does an order-free aggregate (`MIN`, `MAX`, `SUM`,
+`AVG`, the variances) over the whole partition or over a `RANGE` frame,
+SQL's default frame under an `ORDER BY`: a `RANGE` frame picks rows by
+their sort keys' values, so tied rows share it. A key on one column of a pair an inner join's or a filter's
 condition equates is a key on the other (`KeyOn.eqVariants`), so a key breaks ties
 through a join from either side;
 it does not yet flag the other choices.
