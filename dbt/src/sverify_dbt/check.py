@@ -325,20 +325,24 @@ class _Checker:
                 res.tests.append(tr)
             return res
         if m.language != "sql":
-            return res.refuse(
-                f"a {m.language} model: sverify reads SQL models only; dbt still runs its tests"
+            return self._refuse(
+                res,
+                m,
+                f"a {m.language} model: sverify reads SQL models only; dbt still runs its tests",
             )
         if not m.compiled_code:
-            return res.refuse(
+            return self._refuse(
+                res,
+                m,
                 "no compiled SQL in the manifest: run `dbt compile` (or `dbt build`) first; "
-                "`dbt parse`, `dbt ls` and a `dbt test` without the model leave it out"
+                "`dbt parse`, `dbt ls` and a `dbt test` without the model leave it out",
             )
         inputs = self._inputs(m)
         inputs += self._read_by_name(m.compiled_code, inputs)
         for r in inputs:
             why = self._ensure_relation(r)
             if why:
-                return res.refuse(why)
+                return self._refuse(res, m, why)
             if r.unique_id in self.file_typed:
                 res.notes.append(
                     f"{r.ref} has the column types DuckDB reads from {r.relation_name}, "
@@ -351,14 +355,16 @@ class _Checker:
                 own=m.relation_name,
             )
         except _Unreadable as e:
-            return res.refuse(str(e))
+            return self._refuse(res, m, str(e))
         try:
             out = self.con.execute(f"DESCRIBE {res.sql}").fetchall()
         except duckdb.Error as e:
             res.sql = None
-            return res.refuse(
+            return self._refuse(
+                res,
+                m,
                 f"DuckDB cannot plan the compiled SQL: {_first_line(e)}; sverify-dbt reads "
-                "DuckDB projects (other adapters: see #866)"
+                "DuckDB projects (other adapters: see #866)",
             )
         res.duckdb_types = {row[0]: row[1] for row in out}
         # sverify reads DuckDB's type names (`verify(tables=...)`).
@@ -379,6 +385,13 @@ class _Checker:
         self._read(report, m, res, ensures)
         self._blame_nulls(res, inputs, tables, requires, ensures)
         return res
+
+    def _refuse(self, res: ModelResult, m: Relation, why: str) -> ModelResult:
+        """Refuse `m` before its tests are read: they are listed as not
+        checked, so a refused model's tests count in the result."""
+        for t in self.p.tests_on(m.unique_id):
+            res.tests.append(TestResult(test=t.unique_id, name=t.name, label=t.short, kind="test"))
+        return res.refuse(why)
 
     def _blame_nulls(
         self, res: ModelResult, inputs: list[Relation], tables: dict, requires: dict, ensures: list
