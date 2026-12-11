@@ -278,7 +278,9 @@ def test_a_sql_step_reads_the_context() -> None:
     """`sverify.sql` as a step: `verify` supplies the context its lift reads,
     and a run binds it."""
     t = ibis.table({"id": "int64"}, name="orders")
-    step = sv.sql("select id, now() as at, today() as d from orders", semantics="duckdb", orders=t)
+    step = sv.sql(
+        "select id, now() as at, today() as d from orders", semantics="duckdb", tables={"orders": t}
+    )
     report = sv.verify(
         step, semantics="duckdb", requires=KEYED, ensures=[sv.unique("id")], counterexamples=0
     )
@@ -295,7 +297,7 @@ def test_two_types_of_the_context_are_refused() -> None:
     """The context is one input: a SQL step's `now` (DuckDB's, with a zone)
     beside Ibis's (without) is refused."""
     t = ibis.table({"id": "int64"}, name="orders")
-    step = sv.sql("select id, now() as at from orders", semantics="duckdb", orders=t)
+    step = sv.sql("select id, now() as at from orders", semantics="duckdb", tables={"orders": t})
     with pytest.raises(Unsupported, match="at two types"):
         _context.of_ibis(step.mutate(x=ibis.now()), "duckdb")
 

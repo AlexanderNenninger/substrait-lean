@@ -113,7 +113,7 @@ def load_sql(
     target: Any = query
     if dialect != defaults["dialect"].default:
         tables = {t: ibis.table(schemas[t], name=t) for t in step.tables}
-        target = sv.sql(query, dialect=dialect, semantics=semantics, **tables)  # type: ignore[arg-type]
+        target = sv.sql(query, dialect=dialect, semantics=semantics, tables=tables)  # type: ignore[arg-type]
     report = sv.verify(
         target,
         tables=schemas,

@@ -47,7 +47,7 @@ assert report.verdict == sv.Verdict.PROVED
 ```
 
 In a node, write the SQL as a transform's body, `return sv.sql(query,
-orders=orders)`: sverify proves, composes and refreshes it like an Ibis
+tables={"orders": orders})`: sverify proves, composes and refreshes it like an Ibis
 transform.
 
 ## Composing contracts

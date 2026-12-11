@@ -167,7 +167,7 @@ def test_maintain_takes_the_retention_keywords():
 
 
 def test_sql_takes_name():
-    with pytest.raises(TypeError, match=r"takes name= since 0\.9\.0"):
+    with pytest.raises(TypeError, match="unexpected keyword argument .*as_"):
         sv.sql("SELECT * FROM t", as_="t")  # type: ignore[call-overload]
 
 

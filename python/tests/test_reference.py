@@ -58,7 +58,7 @@ def verify(sql: str, tables: dict, requires: list | None = None) -> sv.Report:
     preconditions: the errors the model reports."""
     inputs = {n: ibis.table(s, name=n) for n, s in tables.items()}
     return sv.verify(
-        sv.sql(sql, semantics="portable", **inputs),
+        sv.sql(sql, semantics="portable", tables=inputs),
         requires={n: requires or [] for n in tables},
         on_inferred="off",
     )
@@ -293,7 +293,7 @@ def test_double_division_by_zero_may_fail():
     f = ibis.table({"x": "float64", "y": "float64"}, name="f")
 
     def ref(sql: str) -> ibis.Table:
-        return sv.sql(sql, semantics="portable", f=f)
+        return sv.sql(sql, semantics="portable", tables={"f": f})
 
     report = sv.verify(ref("SELECT x / y AS q FROM f"), on_inferred="off")
     assert [str(i) for i in report.errors] == [
