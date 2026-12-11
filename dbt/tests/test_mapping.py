@@ -556,6 +556,17 @@ def test_a_test_that_fails_with_no_failing_row_is_not_proved(config: dict) -> No
     assert got.reason and got.reason.startswith("the check fails when every row meets it")
 
 
+@pytest.mark.parametrize(
+    "calc", ["coalesce(sum(n), 0)", "count(*) + 1", "count(a) + count(b)", "sum(n) * 2"]
+)
+def test_a_fail_calc_it_cannot_evaluate_over_no_rows_is_not_proved(calc: str) -> None:
+    """`coalesce(sum(n), 0)` is 0 over no failing rows, which `error_if: "< 5"`
+    fails: sverify reads only the aggregates whose value there it knows."""
+    test = _thresholds(fail_calc=calc, error_if="< 5")
+    got = mapping.test_conditions(test, side="ensures", table_of=lambda _: None)
+    assert got.conditions == [] and got.reason and "fail_calc" in got.reason
+
+
 def test_dbts_default_thresholds_are_strict() -> None:
     assert _thresholds().strict and conds(_thresholds()) == ["c IS NOT NULL"]
     # Under severity warn, error_if is never compared.

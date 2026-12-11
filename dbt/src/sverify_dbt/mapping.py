@@ -170,7 +170,17 @@ def test_conditions(
         # rows is 0, any other aggregate of no rows NULL, whatever the size
         # of the model, an empty one included. It is assumed downstream only
         # once proved (`_Checker._holds`).
-        none = 0 if _norm(test.fail_calc).startswith("count(") else None
+        calc = _norm(test.fail_calc)
+        if re.fullmatch(r"count\([^()]*\)", calc):
+            none: float | None = 0
+        elif re.fullmatch(r"(sum|avg|min|max)\([^()]*\)", calc):
+            none = None
+        else:
+            return Mapped(
+                [],
+                f"fail_calc {test.fail_calc!r}: sverify reads count(...) and a bare sum, avg, "
+                "min or max, whose value over no failing rows it knows; dbt still runs it",
+            )
         try:
             for c in got.conditions:
                 sv.threshold(c, fails=test.fails_if, none_failing=none, empty=none)
