@@ -59,6 +59,21 @@ def test_the_sarif_document(tmp_path, capsys) -> None:
     assert code == 1 and json.loads(out)["version"] == "2.1.0"
 
 
+@pytest.mark.parametrize(
+    "sql, query",
+    [
+        ("select id\nfrom orders; -- end of file\n", "select id\nfrom orders;"),
+        ("SELECT id, ';' AS s FROM orders; /* c */", "SELECT id, ';' AS s FROM orders;"),
+        ("SELECT id FROM orders;\n", "SELECT id FROM orders;\n"),
+    ],
+)
+def test_a_trailing_comment_keeps_the_query_as_written(tmp_path, sql, query) -> None:
+    from sverify.cli._sql import read_query
+
+    q, _ = _files(tmp_path, sql)
+    assert read_query(Path(q), "duckdb") == query
+
+
 def test_the_sarif_document_is_valid(tmp_path, capsys) -> None:
     from _sarif import valid_sarif
 
@@ -72,6 +87,7 @@ def test_the_sarif_document_is_valid(tmp_path, capsys) -> None:
     [
         ("SELECT id FROM orders; SELECT 1", "one query per file"),
         ("", "one query per file"),
+        ("SELECT 1 AS one", "the query reads no table"),
         ("SELECT id FROM orders PIVOT x", "cannot parse"),
         ("SELECT 'unterminated FROM orders", "cannot parse"),
         ("SELECT id FROM nowhere", "no schema for: nowhere"),
