@@ -58,3 +58,25 @@ def test_epsilon_names_every_double_output_of_every_plan() -> None:
         if not doubles <= set(report._epsilon or {}):
             missing.append(f"{ident}: {sorted(doubles - set(report._epsilon or {}))}")
     assert not missing, "; ".join(missing)
+
+
+def test_every_option_a_catalogue_plan_reads_has_a_rerun_statement() -> None:
+    """Ruling 291: each engine's entry states what two runs give at every engine × option ×
+    group a catalogue query or coverage case reads, so the rerun check refuses none of them
+    for lack of a statement (`rerun_unknown`). The checker answers for every engine with a
+    profile, installed or not."""
+    from sverify import routes
+    from sverify_dev import route_pins
+
+    missing = set()
+    for ident, report in route_pins._reports():
+        if isinstance(report, str):
+            continue
+        for engine in ("duckdb", "polars", "spark"):
+            rerun = (routes.verdict(report, engine) or {}).get("rerun") or {}
+            for p in rerun.get("problems", ()):
+                if p.get("code") == "rerun_unknown":
+                    missing.add((engine, p.get("group"), p["option"], ident))
+    assert not missing, "no rerun statement: " + "; ".join(
+        f"{e} {g or '-'}.{o} ({i})" for e, g, o, i in sorted(missing, key=str)[:30]
+    )

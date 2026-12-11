@@ -149,9 +149,11 @@ def Profile.spark.obs : ObsTable := [
   -- `Lowering.spark_refuses`). `power` and `atan2` are refused at `rounding` too, so neither
   -- inherits the unary functions' row (ruling 163).
   -- The unary functions keep a zero's sign (spark-unary-zero-sign).
-  (some "fp.elem", "zero_sign", (ObsRow.native ["spark-unary-zero-sign"]).proved "Rel.spark_sound"),
+  -- IEEE's per row, as every engine's arithmetic: two runs agree (ruling 291).
+  (some "fp.elem", "zero_sign", ({ ObsRow.native ["spark-unary-zero-sign"] with
+    rerun := some Obs.exact }).proved "Rel.spark_sound"),
   (some "fp.atan2", "zero_sign", ({ ObsRow.native ["spark-zero-sign", "spark-float-power-atan2"] with
-    cls := .refused }).proved "Lowering.spark_refuses"),
+    cls := .refused, rerun := some Obs.exact }).proved "Lowering.spark_refuses"),
   (some "fp.atan2", "rounding", ({ ObsRow.native ["spark-elem-rounding"] with
     cls := .refused }).proved "Lowering.spark_refuses"),
   (some "fp.atan2", "round_zero_sign", ({ ObsRow.native ["spark-zero-sign"] with
@@ -258,16 +260,23 @@ def Profile.spark.obs : ObsTable := [
 /-- What reruns give at the options a plan may read without an observation row here
 (ruling 291). `MIN` and `MAX` keep the first of two equal zeros in a partition
 (spark-zero-order), and partitions merge by their order, so two runs give the same zero up
-to its sign. The others are functions of each row's values, or fixed choices, as their
+to its sign. A group or distinct key of a zero is `0.0` on every run (spark-float-keys). The
+others are functions of each row's values, or fixed choices, as their
 facts pin. -/
 def Profile.spark.reruns : RerunTable := [
   rerunOneZeroOn (some "agg.order") "zero_sign" ["spark-zero-order"],
+  rerunExactOn (some "rel.keys") "zero_sign" ["spark-float-keys", "spark-zero-order"],
+  rerunExactOn (some "agg.list") "agg_nulls" ["spark-collect-empty"],
   rerunExactOn (some "time.arith") "date_range" ["spark-date-range"],
   rerunExactOn (some "time.arith") "time_interval_months" ["spark-time-type"],
   rerunExactOn (some "agg.var") "distribution" ["spark-var-stddev"],
   rerunExactOn (some "agg.var") "stat_degenerate" ["spark-var-stddev"],
   rerunExactOn (some "agg.stat") "stat_degenerate" ["spark-corr"],
   rerunExactOn (some "fp.floor") "float_to_int" ["spark-floor-ceil-bigint"],
+  rerunExactOn (some "fp.round") "float_to_int" ["spark-float-round-floor", "spark-cast-double-to-int"],
+  rerunExactOn (some "int.shift") "shift_range" ["spark-int-shift"],
+  rerunExactOn (some "str.case") "case_mapping" ["spark-case"],
+  rerunExactOn (some "str.case") "char_set" ["spark-case"],
   rerunExactOn (some "fp.log") "on_log_zero" ["spark-math-domain"],
   rerunExactOn (some "str.ascii") "non_ascii_text" ["spark-string-plain"],
   rerunExactOn (some "str.sub") "substring_range" ["spark-substring-range"]]
