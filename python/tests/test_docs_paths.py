@@ -86,7 +86,7 @@ _KEEP_LEAN_NAMES = {
     "trusted-base", "reference-semantics", "engine-profiles", "float-bounds", "optimizations",
     "proved-theorems", "nested-values", "core-semantics", "decisions", "ledger", "proofs",
     "realizability", "coverage-targets", "layers", "teaching", "build-performance",
-    "how-this-is-built", "development",
+    "how-this-is-built", "development", "review-guide",
 }  # fmt: skip
 _LEAN_NAME = re.compile(r"\b(Rel|Profile|Engine|Expr)\.(?!lean)[A-Za-z]|_sound\b")
 
