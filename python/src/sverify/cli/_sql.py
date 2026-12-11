@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import inspect
 import json
-import re
 from pathlib import Path
 from typing import Any
 
@@ -49,7 +48,7 @@ def read_schemas(path: Path, dialect: str) -> dict[str, ibis.Schema]:
 
 def _schema(path: Path, cols: dict[Any, str], dialect: str) -> ibis.Schema:
     """One table's columns, their types read as `dialect` names them."""
-    from sverify.contracts import input_schema
+    from sverify.contracts import dialect_type, input_schema
     from sverify.profiles import sql_front_end
 
     types = sql_front_end(dialect)[1].types
@@ -57,12 +56,8 @@ def _schema(path: Path, cols: dict[Any, str], dialect: str) -> ibis.Schema:
         return input_schema({str(c): t for c, t in cols.items()})
     out = {}
     for c, t in cols.items():
-        m = re.fullmatch(r"(.*?)\s+NOT\s+NULL", t.strip(), re.IGNORECASE)
-        try:
-            dtype = types.from_string(m[1] if m else t.strip(), nullable=not m)
-        except Exception:  # noqa: BLE001 - SQLGlot and Ibis raise several kinds
-            dtype = None
-        if dtype is None or dtype.is_unknown():
+        dtype = dialect_type(t, types)
+        if dtype is None:
             raise UsageError(f"{path}: column {c!r} has type {t!r}, which {dialect} does not name")
         out[str(c)] = dtype
     return ibis.schema(out)

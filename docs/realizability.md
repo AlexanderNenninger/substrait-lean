@@ -39,7 +39,7 @@ the tables only. The shim count per engine is D9's measure of few shims.
 
 | Engine | Version | Sound by | Under | Shims | native | observed | observed (tolerance) | precondition | refused | not characterized | Refused functions |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| DuckDB | 2.0.0 | `Engine.duckdb_sound` | `Engine.NoRaiseSide` | 12 | 29 | 1 | 4 | 6 | 0 | 16 | 0 |
+| DuckDB | 2.0.0 | `Engine.duckdb_sound` | `Engine.NoRaiseSide` | 12 | 34 | 1 | 4 | 6 | 0 | 16 | 0 |
 | Polars | 2.2.0 | `Engine.polars_sound` | `Engine.PolarsSide` | 16 | 22 | 1 | 6 | 10 | 3 | 17 | 5 |
 | Spark | 4.3.0 | `Engine.spark_sound` | `Engine.SparkSide` | 10 | 32 | 1 | 7 | 5 | 5 | 17 | 0 |
 
@@ -47,7 +47,7 @@ Rows per evidence level:
 
 | Engine | proof | fuzz | probe | engine_test | source | docs | missing |
 |---|---|---|---|---|---|---|---|
-| DuckDB | 31 | 1 | 21 | 0 | 0 | 0 | 16 |
+| DuckDB | 31 | 1 | 23 | 0 | 0 | 0 | 19 |
 | Polars | 44 | 1 | 16 | 0 | 0 | 0 | 17 |
 | Spark | 41 | 9 | 11 | 0 | 0 | 0 | 17 |
 
@@ -116,6 +116,8 @@ Rows per evidence level:
 | every | `min_mod_neg_one` | choose | `ZERO` | `ERROR` | shim `MIN % -1 written out` (expression) | proof | proved `Lowering.duckdb_exact`; [duckdb-R15-int-modulus](../engines/duckdb/facts/duckdb-R15-int-modulus.json) |
 | every | `shift_range` | raise | `DROP_BITS` | `ERROR`, `ZERO`, `DROP_BITS` | not characterized | missing |  |
 | every | `decimal_rescale` | choose | `TIE_AWAY_FROM_ZERO` | `TIE_AWAY_FROM_ZERO`, `TIE_TO_EVEN`, `TRUNCATE` | not characterized | missing |  |
+| dec.arith | `decimal_rescale` | choose | `TIE_AWAY_FROM_ZERO` | `TIE_AWAY_FROM_ZERO` | native | probe | tested: [duckdb-decimal-arith](../engines/duckdb/facts/duckdb-decimal-arith.json) |
+| cast.dec | `decimal_rescale` | choose | `TIE_AWAY_FROM_ZERO` | `TIE_AWAY_FROM_ZERO` | native | probe | tested: [duckdb-decimal-arith](../engines/duckdb/facts/duckdb-decimal-arith.json) |
 | every | `rounding` | choose | `TIE_TO_EVEN` | `TIE_TO_EVEN` | native | probe | tested: [duckdb-float-ieee](../engines/duckdb/facts/duckdb-float-ieee.json), [duckdb-ieee-arith-macos-arm64](../engines/duckdb/facts/duckdb-ieee-arith-macos-arm64.json), [duckdb-ieee-arith-linux-x86-64](../engines/duckdb/facts/duckdb-ieee-arith-linux-x86-64.json) |
 | fp.round | `rounding` | choose | `TIE_AWAY_FROM_ZERO` | `TIE_AWAY_FROM_ZERO` | native; stated `TIE_TO_EVEN`: not native | proof | proved `Lowering.duckdb_exact`; [duckdb-R15-round](../engines/duckdb/facts/duckdb-R15-round.json), [duckdb-round-digits-3](../engines/duckdb/facts/duckdb-round-digits-3.json) |
 | agg.fsum | `rounding` | choose | `TIE_TO_EVEN` | `TIE_TO_EVEN` | observed: within the plan's bound | proof | proved `FloatBounds.StdModel.epsilon_sum_cr`; [duckdb-float-ieee](../engines/duckdb/facts/duckdb-float-ieee.json), [duckdb-sum-double](../engines/duckdb/facts/duckdb-sum-double.json), [duckdb-avg-double](../engines/duckdb/facts/duckdb-avg-double.json) |
@@ -134,6 +136,7 @@ Rows per evidence level:
 | every | `nan_kind` | choose | `ONE_NAN` | `IEEE` | observed: up to zeros canon | probe | tested: [duckdb-signbit](../engines/duckdb/facts/duckdb-signbit.json) |
 | every | `negative_start` | choose | `WRAP_FROM_END` | `WRAP_FROM_END` | native; stated `LEFT_OF_BEGINNING`: not native | proof | proved `Lowering.duckdb_exact`; [duckdb-R13](../engines/duckdb/facts/duckdb-R13.json) |
 | every | `substring_range` | raise | `ERROR` | `ERROR`, `COMPUTE` | not characterized | missing |  |
+| str.sub | `substring_range` | raise | `ERROR` | `ERROR` | native | missing | proved `Choice.le_sound` |
 | every | `non_ascii_text` | raise | `ERROR` | `ERROR`, `COMPUTE` | not characterized | missing |  |
 | every | `case_mapping` | raise | `ERROR` | `ERROR`, `COMPUTE` | not characterized | missing |  |
 | every | `case_sensitivity` | choose | `CASE_SENSITIVE` | `CASE_SENSITIVE` | native | proof | proved `Lowering.duckdb_exact`; [duckdb-string-match-case](../engines/duckdb/facts/duckdb-string-match-case.json) |
@@ -156,10 +159,12 @@ Rows per evidence level:
 | every | `null_order` | choose | `NULLS_LAST` | `NULLS_LAST` | shim `null_order` (argument) | proof | proved `Shim.null_order`; [duckdb-F2](../engines/duckdb/facts/duckdb-F2.json) |
 | every | `clustered` | open | `ADJACENT` | `ADJACENT` | shim `ORDER BY the keys` (sort) | proof | proved `Rel.duckdb_refines` |
 | every | `ntile_spread` | choose | `STANDARD` | `STANDARD` | not characterized | missing |  |
+| win.ntile | `ntile_spread` | choose | `STANDARD` | `STANDARD` | native | missing | proved `Choice.le_sound` |
 | every | `float_to_int` | choose | `TRUNCATE` | `TRUNCATE`, `TIE_AWAY_FROM_ZERO`, `TIE_TO_EVEN` | not characterized | missing |  |
 | cast.num | `float_to_int` | choose | `TRUNCATE` | `TIE_TO_EVEN`, `TIE_AWAY_FROM_ZERO` | shim `trunc before the cast` (expression) | proof | proved `Lowering.duckdb_exact`; [duckdb-R9](../engines/duckdb/facts/duckdb-R9.json) |
 | every | `cast_failure` | raise | `THROW_EXCEPTION` | `THROW_EXCEPTION`, `RETURN_NULL` | not characterized | missing |  |
 | every | `distribution` | choose | `SAMPLE` | `SAMPLE`, `POPULATION` | not characterized | missing |  |
+| agg.var | `distribution` | choose | `SAMPLE` | `SAMPLE` | native | missing | proved `Choice.le_sound` |
 | every | `empty_group_aggregates` | choose | `NULL` | `NULL` | native | probe | tested: [duckdb-sum-double](../engines/duckdb/facts/duckdb-sum-double.json), [duckdb-avg-int](../engines/duckdb/facts/duckdb-avg-int.json) |
 | every | `agg_nulls` | choose | `SKIP` | none | not characterized | missing |  |
 | agg.first | `agg_nulls` | choose | `SKIP` | `KEEP` | shim `agg_nulls` (expression) | proof | proved `Rel.AllowedI.aggShims`; [duckdb-list-functions-nulls](../engines/duckdb/facts/duckdb-list-functions-nulls.json), `../engines/duckdb/tests/test_duckdb_first_nulls.py::test_first_and_last_skip_nulls`, `../engines/duckdb/tests/test_duckdb_window_first_nulls.py::test_first_and_last_skip_nulls` |

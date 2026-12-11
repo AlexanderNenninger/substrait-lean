@@ -21,9 +21,11 @@ from pyiceberg.catalog.sql import SqlCatalog
 
 import sverify as sv
 from _pipelines import rows
+from sverify import contracts
+from sverify.contracts import Fact, discharge
 from sverify.incremental import arrow_rows
 from sverify.io import DeltaSource, IcebergSource
-from sverify.io._common import str_may_true
+from sverify.io._common import ColumnStats, contradiction, not_null_columns, str_may_true
 from sverify.io.iceberg import _live_files
 
 # -- The string criterion -------------------------------------------------------
@@ -295,3 +297,93 @@ def test_an_iceberg_source_reads_what_the_view_implies(catalog):
     assert src.implied == '("id" >= 3)'
     assert len(src.skipped) == 1
     assert rows(node) == [(3, 60), (4, 80)]
+
+
+@pytest.mark.parametrize(
+    ("condition", "cols"),
+    [
+        ("amount >= 0", {"amount"}),
+        ("refunded <= amount AND currency IN ('EUR', 'USD')", {"refunded", "amount", "currency"}),
+        ("x IS NOT NULL", {"x"}),
+        ("x IS NULL OR x > 0", set()),
+        ("coalesce(x, 0) >= 0", set()),
+        ("lo + 1 <= hi", {"lo", "hi"}),
+        ("not a condition (", set()),
+    ],
+)
+def test_the_columns_a_check_reads_as_not_null(condition, cols):
+    """A row whose CHECK is NULL breaks it: Delta's protocol asks the
+    expression to return `true` for each row (ruling 380, T4)."""
+    assert not_null_columns(condition) == cols
+
+
+def test_metadata_contradicting_itself_discharges_nothing():
+    """A NOT NULL reading beside a positive NULL count is a contradiction;
+    a bound below a CHECK's is not (ruling 380, T2)."""
+    schema = pa.schema([pa.field("id", pa.int64(), nullable=False), pa.field("amount", pa.int64())])
+    clean = [{"id": ColumnStats(1, 3, 0, 3), "amount": ColumnStats(-5, 9, 0, 3)}]
+    check = [Fact("amount >= 0", "Delta constraint")]
+    assert contradiction(check, clean, schema, "file stats @v1") is None
+    nulls = [{"id": ColumnStats(1, 3, 0, 3), "amount": ColumnStats(1, 9, 1, 3)}]
+    assert contradiction([], nulls, schema, "file stats @v1") is None
+    assert contradiction(check, nulls, schema, "file stats @v1") == (
+        "metadata contradicts itself: amount NOT NULL (Delta constraint) with 1 NULL(s) "
+        "counted (file stats @v1)"
+    )
+    required = [{"id": ColumnStats(1, 3, 2, 3)}]
+    assert "id NOT NULL (schema)" in (contradiction([], required, schema, "s") or "")
+
+
+def test_a_contradiction_leaves_every_precondition_to_the_data():
+    con = sv.connect()
+    con.put("t", pa.table({"amount": [1, None]}))
+    t = con.table("t")
+    facts = [Fact("TRUE", "file stats @v1", contradiction="metadata contradicts itself: …")]
+    with pytest.raises(sv.errors.PreconditionError, match="metadata contradicts itself"):
+        discharge(t, "t", [_.amount.notnull()], None, facts, "row(s) of t")
+    con.put("u", pa.table({"amount": [1, 2]}))
+    [d] = discharge(con.table("u"), "u", [_.amount >= 0], None, facts, "row(s) of u")
+    assert d.source.startswith("checked on data; metadata contradicts itself") and not d.trusted
+
+
+def test_a_source_filter_proves_untrusted_and_metadata_trusted():
+    """The source's own `where` holds by construction: what it proves is not
+    `trusted`, and the audit does not check it again; what the writers'
+    metadata proves is (ruling 380, T1)."""
+    con = sv.connect()
+    con.put("t", pa.table({"amount": [1, 2], "fee": [0, 1]}))
+    facts = [
+        Fact("amount > 0", "source filter", trusted=False),
+        Fact("fee >= 0", "Delta constraint"),
+    ]
+    found = discharge(con.table("t"), "t", [_.amount > 0, _.fee >= 0], None, facts, "rows")
+    assert {(d.source, d.trusted) for d in found} == {
+        ("source filter", False),
+        ("Delta constraint", True),
+    }
+    assert str(found[0]).endswith("(source filter)") or str(found[1]).endswith("(source filter)")
+
+
+def test_an_unreadable_check_drops_alone(monkeypatch):
+    """A CHECK the checker cannot read proves nothing, and the others still
+    prove theirs. It is read once per schema, and a precondition left to the
+    data lists it (ruling 380, T5)."""
+    monkeypatch.setattr(contracts, "_unread", {})
+    con = sv.connect()
+    con.put("t", pa.table({"a": [1, 2], "c": ["1234", "5678"], "b": [0, 1]}))
+    t = con.table("t")
+    regex = "c ~ '^[0-9]{4}$'"
+    facts = [Fact("a >= 0", "Delta constraint"), Fact(regex, "Delta constraint")]
+    calls = []
+    verify = contracts.verify
+    monkeypatch.setattr(contracts, "verify", lambda *a, **k: calls.append(1) or verify(*a, **k))
+    a, b = discharge(t, "t", [_.a >= 0, _.b >= 0], None, facts, "rows")
+    assert (a.source, a.trusted) == ("Delta constraint", True)
+    assert b.source == f"checked on data; unread: {regex} (Delta constraint)"
+    assert list(contracts._unread) == [(str(t.schema()), regex)]
+    # The schema stage, then the constraints: read, then again without it.
+    assert len(calls) == 3
+    calls.clear()
+    discharge(t, "t", [_.a > -1], None, facts, "rows")
+    # The unread fact is not tried again: one call per stage.
+    assert len(calls) == 2

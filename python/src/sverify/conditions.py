@@ -981,10 +981,11 @@ class Postcondition:
     engine's facts, and a route there is tested."""
     allowed: bool = field(default=False, repr=False, compare=False)
     """Proved on every result the reference allows, not only on the orders
-    `proved` covers (`contract_sound_allowed`, or `contract_sound_allowed_closed`
-    for a plan without open measures, `core/Sverify/Core/AllowedNear.lean`): the
-    plan has no open measure the condition reads (since D25 and D30 a double `SUM`,
-    `AVG` or statistical aggregate is not one; `QUANTILE_CONT` still is)."""
+    `proved` covers, whichever values the plan's open measures take
+    (`QUANTILE_CONT`, a black box): `check_allowed_sound`, through the analysis
+    without window keys (`Rel.allowed_true`) or, for a plan without open
+    measures, the proof on every order. A proof that needs a window's keys or a
+    foreign key's rewrite holds on every order only, so far."""
     depends: tuple[str, ...] | None = field(default=None, repr=False, compare=False)
     """The components of an observation the condition's value depends on,
     as the checker computes them from the columns it reads (`Expr.depends`,
@@ -1017,6 +1018,10 @@ class Postcondition:
     """Proved under the reference, and not under the engine's own profile the
     report's verdict is under (`semantics="duckdb"`, ruling 375): the
     options that profile leaves open with no basis."""
+    _profile_why: str | None = field(default=None, repr=False, compare=False)
+    """With `_profile_open`, why in words: the options the profile pins to a
+    value other than the reference's, which the proof does not cover yet, and
+    those it leaves open (#3175)."""
     ties: bool = False
     """Unproved only because rows may tie: the checker proves it where every
     window orders its rows totally (`Report.ties` names where they
@@ -1045,7 +1050,9 @@ class Postcondition:
           (`references`, `rows_per`, `arrives_within`).
         * `"profile_open"`: it holds under the portable semantics, and the
           engine's own profile the verdict is under (`semantics="duckdb"`)
-          allows other values at an option the plan reads.
+          sets an option the plan reads to another value than the
+          reference's, or allows other values there, and the proof does
+          not cover that yet.
         * `"unknown"`: Lean knows nothing that decides it.
         """
         if self.proved:
@@ -1083,6 +1090,10 @@ class Postcondition:
         how to rule that out."""
         if self._open_measure is not None:
             return self._open_measure
+        # Before `detail`: the reference proves it, so what the analysis found
+        # under the reference is not why.
+        if self._profile_why is not None:
+            return self._profile_why
         if self.detail is not None:
             return self.detail
         if self.value == "not shown to be a key":
@@ -1138,6 +1149,19 @@ _ISNAN = re.compile(r"_\.(\w+)\.isnan\(\)")
 
 #: How a report marks a postcondition `on_unproved="check"` checks on data.
 DATA_CHECK = "checked on the output data"
+
+
+class AuditError(SverifyError):
+    """In audit mode, the change feed, a view or the table metadata disagrees
+    with the data.
+
+    Raised by `refresh(audit=True)`, which compares each batch with the new
+    snapshots, every node with its recomputation, and every precondition
+    proved from metadata with the rows, before committing anything: when
+    this is raised, nothing was applied.
+    """
+
+    code = "audit_failed"
 
 
 class PreconditionError(SverifyError):
@@ -1380,7 +1404,11 @@ class Discharged:
     "file stats @v3"), or `"checked on data"`."""
     inferred: bool = False
     """The condition is a bound inferred to rule out overflow (#244)."""
+    trusted: bool = False
+    """Proved from table metadata, which sverify trusts its writers to have
+    kept true (`docs/trusted-base.md`); `refresh(audit=True)` checks it."""
 
     def __str__(self) -> str:
         how = f"inferred, {self.source}" if self.inferred else self.source
+        how = f"{how}, trusted" if self.trusted else how
         return f"{self.table}: {self.condition} ({how})"

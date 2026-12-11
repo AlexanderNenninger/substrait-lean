@@ -73,34 +73,32 @@ TRUST = {
         "API reference"
     ),
     "user docs": (
-        "docs/how-to-table-formats.md, 'What a refresh trusts and proves': the refresh "
-        "trusts 'that writers and file statistics are correct'"
+        "docs/how-to-table-formats.md, 'What a refresh trusts and proves', and "
+        "docs/trusted-base.md's table-format metadata entry: the refresh trusts that the "
+        "table's writers kept its metadata true (ruling 380)"
     ),
     "report": (
-        "a refresh report names the source of each precondition ('(Delta constraint)', "
-        "'(schema)', '(file stats @v0)') without saying it is trusted; the change feed's "
-        "line says 'trusted'"
+        "a refresh report marks a precondition proved from metadata 'trusted', as in "
+        "'(Delta constraint, trusted)', and names a contradiction it found"
     ),
 }
 
 #: The bugs a wrong case pins, with the issue to file.
 BUGS = {
-    "unchecked metadata": (
-        "a precondition discharged from metadata the files contradict passes, and the "
-        "output breaks `ensures` with no error; the files' NULL counts, which "
-        "sverify already reads, show the NOT NULL and CHECK facts false. Issue to file: "
-        "check the schema and constraint facts against the NULL counts of the files read"
-    ),
-    "sink copies the constraint": (
-        "DeltaSink's local write commits the CHECK constraint the proof gives over rows "
-        "that break it (delta-rs's own add_constraint refuses them), so the next job "
-        "trusts it in turn. Issue to file: as above"
+    "consistent false statistics": (
+        "statistics a writer rewrote so that no NULL count contradicts them discharge a "
+        "precondition the rows break, and the output breaks `ensures` with no error. A "
+        "default refresh trusts the table's writers (docs/trusted-base.md); "
+        "`refresh(audit=True)` checks what the metadata proved and fails (ruling 380, T3)"
     ),
 }
 
 
-def _first_line(e: BaseException) -> str:
-    lines = str(e).strip().splitlines() or [type(e).__name__]
+def _first_line(e: BaseException, path: Path | None = None) -> str:
+    """The first line of `e`'s message, with `path` (a temporary directory)
+    written `<path>` so the ledger stays the same from run to run."""
+    text = str(e) if path is None else str(e).replace(str(path), "<path>")
+    lines = text.strip().splitlines() or [type(e).__name__]
     return f"{type(e).__name__}: {lines[0]}"[:200]
 
 
@@ -532,13 +530,16 @@ CASES: dict[str, Case] = {
         "delta",
         "card payments",
         sink=True,
-        bug="unchecked metadata",
     ),
     "delta/taxi_not_null_violated": Case(
-        taxi_not_null_violated, "fares", "delta", "NYC TLC yellow trips", bug="unchecked metadata"
+        taxi_not_null_violated, "fares", "delta", "NYC TLC yellow trips"
     ),
     "delta/taxi_stats_violated": Case(
-        taxi_stats_violated, "fares", "delta", "NYC TLC yellow trips", bug="unchecked metadata"
+        taxi_stats_violated,
+        "fares",
+        "delta",
+        "NYC TLC yellow trips",
+        bug="consistent false statistics",
     ),
     "iceberg/tpch_orders": Case(iceberg_orders, "customer_orders", "iceberg", "TPC-H orders"),
     "iceberg/tpch_orders_duplicate_key": Case(
@@ -549,7 +550,6 @@ CASES: dict[str, Case] = {
         "customer_orders",
         "iceberg",
         "TPC-H orders",
-        bug="unchecked metadata",
     ),
 }
 
@@ -604,7 +604,7 @@ def _sink(node: Any, d: Path) -> dict[str, Any]:
     try:
         node.write(DeltaSink(str(uri))).refresh()
     except Exception as e:  # noqa: BLE001 - a refusal is part of the record
-        return {"raised": _first_line(e)}
+        return {"raised": _first_line(e, uri)}
     sink = DeltaTable(uri)
     checks = {
         k.removeprefix("delta.constraints."): v
@@ -627,7 +627,7 @@ def _facts(source: Any) -> list[str]:
     which refuses some tables)."""
     snap = source._native()
     facts = snap.facts if snap is not None else source.snapshot().facts
-    return sorted(f"{f.condition} ({f.source})" for f in facts if f.rows is None)
+    return sorted(f.contradiction or f"{f.condition} ({f.source})" for f in facts if f.rows is None)
 
 
 def _arrow_read(source: Any) -> str:

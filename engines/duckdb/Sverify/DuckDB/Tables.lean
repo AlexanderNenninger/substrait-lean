@@ -13,7 +13,8 @@ Decimal rows state the SQL the printer writes, which `Profile.duckdb` models,
 so they are tested and never proved until DuckDB's own decimal functions are
 in the profile (#1985).
 Every other option is left as the core has it (`loose` over its behaviours):
-not characterized, so anything.
+not characterized, so anything. The exceptions are a group's option that a fact
+pins at the reference's choice (ruling 376), each with its fact.
 
 The table refines the core for every setting, by `decide`
 (`Profile.duckdb_le_core`), hence `Rel.AllowedP_mono` gives
@@ -92,8 +93,20 @@ def Profile.duckdb.table (s : DuckDBSettings) : ProfileTable where
     (none, "window_sum_algo", .oneOf ["TREE", "RUNNING_ADD", "RECOMPUTE"]),
     (none, "stat_algo", .oneOf ["WELFORD_CHAN"]),
     (none, "quantile_interp", .oneOf ["LINEAR"]),
-    -- Not characterized on DuckDB yet: the core's behaviours.
+    -- Every drop of decimal places rounds half away from zero: a decimal's result
+    -- and a cast to a smaller scale, and a double's cast to a decimal
+    -- (duckdb-decimal-arith, ruling 376). No other group reads the option.
     (none, "decimal_rescale", .loose ["TIE_AWAY_FROM_ZERO", "TIE_TO_EVEN", "TRUNCATE"]),
+    (some "dec.arith", "decimal_rescale", .oneOf ["TIE_AWAY_FROM_ZERO"]),
+    (some "cast.dec", "decimal_rescale", .oneOf ["TIE_AWAY_FROM_ZERO"]),
+    -- Options outside the slice that a fact pins at the reference's choice
+    -- (ruling 376): `substring` raises outside `[-2³², 2³²)` as the reference does
+    -- (duckdb-substring-range); `variance` and `stddev` are the sample's, and
+    -- `var_pop` the population's (duckdb-var-distribution); `ntile` fills the
+    -- standard's buckets (duckdb-ntile).
+    (some "str.sub", "substring_range", .oneOf ["ERROR"]),
+    (some "agg.var", "distribution", .asked ["SAMPLE", "POPULATION"] ["SAMPLE"]),
+    (some "win.ntile", "ntile_spread", .oneOf ["STANDARD"]),
     -- `||` is NULL where an input is (duckdb-null-concat), the form every writer
     -- emits for `str_concat`; DuckDB's `concat` skips NULLs, and no plan writes it
     -- (ruling 282).
@@ -115,6 +128,10 @@ def Profile.duckdb.obs : ObsTable := [
   (some "int.pow", "overflow", (ObsRow.shimmed "integer power as checked products"
     ["duckdb-int-pow"]).tracking 1985),
   (some "dec.arith", "overflow", (ObsRow.native ["duckdb-decimal-arith"]).tracking 1985),
+  -- Rescaling rounds half away from zero, the reference's (duckdb-decimal-arith):
+  -- native, tested as every decimal row is (#1985).
+  (some "dec.arith", "decimal_rescale", (ObsRow.native ["duckdb-decimal-arith"]).tracking 1985),
+  (some "cast.dec", "decimal_rescale", (ObsRow.native ["duckdb-decimal-arith"]).tracking 1985),
   -- Decimal `%` truncates and raises by zero as the reference (D62); its type
   -- is wider, and the written plan casts it back (duckdb-decimal-modulus).
   (some "dec.mod", "division_type", (ObsRow.native ["duckdb-decimal-modulus"]).tracking 1985),
@@ -277,7 +294,6 @@ def Profile.duckdb.reruns : RerunTable := [
   rerunOneZeroOn (some "rel.keys") "zero_sign" ["duckdb-minmax-zero-sign"],
   rerunExactOn (some "time.arith") "date_range" ["duckdb-date-range"],
   rerunExactOn (some "time.arith") "time_interval_months" ["duckdb-time-plus-interval"],
-  rerunExactOn (some "dec.arith") "decimal_rescale" ["duckdb-decimal-arith"],
   rerunExactOn (some "agg.var") "distribution" ["duckdb-var-distribution"],
   rerunExactOn (some "agg.var") "stat_degenerate" ["duckdb-var-pop-one-value"],
   rerunExactOn (some "agg.stat") "stat_degenerate" ["duckdb-corr"],

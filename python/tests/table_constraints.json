@@ -1,18 +1,16 @@
 {
   "trust": {
     "delta.py": "python/src/sverify/io/delta.py's module docstring: schema nullability and CHECK constraints are 'enforced by writers', statistics 'trusted'; internal, not in the API reference",
-    "user docs": "docs/how-to-table-formats.md, 'What a refresh trusts and proves': the refresh trusts 'that writers and file statistics are correct'",
-    "report": "a refresh report names the source of each precondition ('(Delta constraint)', '(schema)', '(file stats @v0)') without saying it is trusted; the change feed's line says 'trusted'"
+    "user docs": "docs/how-to-table-formats.md, 'What a refresh trusts and proves', and docs/trusted-base.md's table-format metadata entry: the refresh trusts that the table's writers kept its metadata true (ruling 380)",
+    "report": "a refresh report marks a precondition proved from metadata 'trusted', as in '(Delta constraint, trusted)', and names a contradiction it found"
   },
   "bugs": {
-    "unchecked metadata": "a precondition discharged from metadata the files contradict passes, and the output breaks `ensures` with no error; the files' NULL counts, which sverify already reads, show the NOT NULL and CHECK facts false. Issue to file: check the schema and constraint facts against the NULL counts of the files read",
-    "sink copies the constraint": "DeltaSink's local write commits the CHECK constraint the proof gives over rows that break it (delta-rs's own add_constraint refuses them), so the next job trusts it in turn. Issue to file: as above"
+    "consistent false statistics": "statistics a writer rewrote so that no NULL count contradicts them discharge a precondition the rows break, and the output breaks `ensures` with no error. A default refresh trusts the table's writers (docs/trusted-base.md); `refresh(audit=True)` checks what the metadata proved and fails (ruling 380, T3)"
   },
   "summary": {
-    "cases caught": 1,
-    "cases checked on data": 1,
-    "cases proved": 5,
-    "cases wrong": 4,
+    "cases caught": 4,
+    "cases proved": 6,
+    "cases wrong": 1,
     "expressions delta-rs refuses": 3,
     "expressions not read": 4,
     "expressions read": 10
@@ -163,79 +161,34 @@
         "refunded_cents >= 0 (Delta constraint)"
       ],
       "preconditions": {
-        "(_.amount_cents >= 0)": "checked on data",
-        "(_.refunded_cents >= 0)": "checked on data",
-        "(_.refunded_cents <= _.amount_cents)": "checked on data"
+        "(_.amount_cents >= 0)": "Delta constraint",
+        "(_.refunded_cents >= 0)": "Delta constraint",
+        "(_.refunded_cents <= _.amount_cents)": "Delta constraint"
       },
       "data meets requires": "yes",
-      "outcome": "checked on data"
+      "outcome": "proved"
     },
     "delta/payments_check_violated": {
       "format": "delta",
       "shaped after": "card payments",
       "transform": "net",
       "facts": [
-        "\"amount_cents\" IS NULL OR (\"amount_cents\" >= -700 AND \"amount_cents\" <= 2599) (file stats @v1)",
-        "\"currency\" IS NOT NULL (file stats @v1)",
-        "\"payment_id\" IS NOT NULL AND \"payment_id\" >= 1 AND \"payment_id\" <= 5 (file stats @v1)",
-        "\"refunded_cents\" IS NOT NULL AND \"refunded_cents\" >= 0 AND \"refunded_cents\" <= 2599 (file stats @v1)",
-        "amount_cents >= 0 (Delta constraint)",
-        "currency IN ('EUR', 'USD', 'GBP') (Delta constraint)",
-        "refunded_cents <= amount_cents (Delta constraint)",
-        "refunded_cents >= 0 (Delta constraint)"
+        "metadata contradicts itself: amount_cents NOT NULL (Delta constraint) with 1 NULL(s) counted (file stats @v1)"
       ],
-      "preconditions": {
-        "(_.amount_cents >= 0)": "Delta constraint",
-        "(_.refunded_cents >= 0)": "Delta constraint",
-        "(_.refunded_cents <= _.amount_cents)": "Delta constraint"
-      },
+      "raised": "PreconditionError: 2 row(s) of payments violate (_.amount_cents >= 0) (metadata contradicts itself: amount_cents NOT NULL (Delta constraint) with 1 NULL(s) counted (file stats @v1))",
       "data meets requires": "PreconditionError: 2 row(s) of payments violate (_.amount_cents >= 0)",
-      "outcome": "wrong",
-      "output breaks ensures": [
-        "(_.net_cents >= 0)",
-        "(_.amount_cents >= 0)"
-      ],
-      "arrow read": "5 row(s)",
-      "audit": "passes",
-      "sink": {
-        "constraints": {
-          "sverify_1": "net_cents >= 0",
-          "sverify_2": "amount_cents >= 0"
-        },
-        "rows breaking them": {
-          "sverify_1": 2,
-          "sverify_2": 2
-        }
-      },
-      "bug": "unchecked metadata"
+      "outcome": "caught"
     },
     "delta/taxi_not_null_violated": {
       "format": "delta",
       "shaped after": "NYC TLC yellow trips",
       "transform": "fares",
       "facts": [
-        "\"VendorID\" IS NOT NULL AND \"VendorID\" >= 1 AND \"VendorID\" <= 2 (file stats @v1)",
-        "\"fare_amount\" IS NOT NULL AND \"fare_amount\" >= 6.5 (file stats @v1)",
-        "\"passenger_count\" IS NULL OR (\"passenger_count\" >= 1 AND \"passenger_count\" <= 3) (file stats @v1)",
-        "\"payment_type\" IS NOT NULL AND \"payment_type\" >= 1 AND \"payment_type\" <= 4 (file stats @v1)",
-        "\"tip_amount\" IS NOT NULL AND \"tip_amount\" >= -0.0 (file stats @v1)",
-        "\"total_amount\" IS NOT NULL AND \"total_amount\" >= 9.5 (file stats @v1)",
-        "\"tpep_dropoff_datetime\" IS NOT NULL AND \"tpep_dropoff_datetime\" >= TIMESTAMP '2024-01-01 00:17:00.000000' AND \"tpep_dropoff_datetime\" <= TIMESTAMP '2024-01-03 09:20:00.000999' (file stats @v1)",
-        "\"tpep_pickup_datetime\" IS NOT NULL AND \"tpep_pickup_datetime\" >= TIMESTAMP '2024-01-01 00:05:00.000000' AND \"tpep_pickup_datetime\" <= TIMESTAMP '2024-01-03 09:00:00.000999' (file stats @v1)",
-        "\"trip_distance\" IS NOT NULL AND \"trip_distance\" >= 0.9 (file stats @v1)"
+        "metadata contradicts itself: passenger_count NOT NULL (schema) with 1 NULL(s) counted (file stats @v1)"
       ],
-      "preconditions": {
-        "_.passenger_count.notnull()": "schema",
-        "(_.fare_amount >= 0.0)": "file stats @v1"
-      },
+      "raised": "PreconditionError: 1 row(s) of trips violate _.passenger_count.notnull() (metadata contradicts itself: passenger_count NOT NULL (schema) with 1 NULL(s) counted (file stats @v1))",
       "data meets requires": "PreconditionError: 1 row(s) of trips violate _.passenger_count.notnull()",
-      "outcome": "wrong",
-      "output breaks ensures": [
-        "_.passenger_count.notnull()"
-      ],
-      "arrow read": "ValueError: Casting field 'passenger_count' with null values to non-nullable",
-      "audit": "passes",
-      "bug": "unchecked metadata"
+      "outcome": "caught"
     },
     "delta/taxi_stats_violated": {
       "format": "delta",
@@ -262,8 +215,8 @@
         "(_.fare_amount >= 0.0)"
       ],
       "arrow read": "5 row(s)",
-      "audit": "passes",
-      "bug": "unchecked metadata"
+      "audit": "AuditError: 1 row(s) of trips violate (_.fare_amount >= 0.0), which file stats @v0 discharged: the table's metadata is wrong; nothing was applied. Check the writers of trips, or drop the metadata they",
+      "bug": "consistent false statistics"
     },
     "iceberg/tpch_orders": {
       "format": "iceberg",
@@ -309,29 +262,11 @@
       "shaped after": "TPC-H orders",
       "transform": "customer_orders",
       "facts": [
-        "\"o_comment\" IS NOT NULL (file stats @v1)",
-        "\"o_custkey\" IS NULL OR (\"o_custkey\" >= 370 AND \"o_custkey\" <= 1234) (file stats @v1)",
-        "\"o_orderdate\" IS NOT NULL AND \"o_orderdate\" >= DATE '1993-10-14' AND \"o_orderdate\" <= DATE '1996-12-01' (file stats @v1)",
-        "\"o_orderkey\" IS NOT NULL AND \"o_orderkey\" >= 1 AND \"o_orderkey\" <= 4 (file stats @v1)",
-        "\"o_orderstatus\" IS NOT NULL (file stats @v1)",
-        "\"o_totalprice\" IS NOT NULL AND \"o_totalprice\" >= 9.5 (file stats @v1)"
+        "metadata contradicts itself: o_custkey NOT NULL (schema) with 1 NULL(s) counted (file stats @v1)"
       ],
-      "preconditions": {
-        "unique(o_orderkey)": "checked on data",
-        "_.o_orderkey.notnull()": "schema",
-        "_.o_custkey.notnull()": "schema",
-        "(_.o_totalprice >= 0.0)": "file stats @v1",
-        "(_.o_orderdate >= date(1992, 1, 1))": "file stats @v1",
-        "_.o_comment.notnull()": "file stats @v1"
-      },
+      "raised": "PreconditionError: 1 row(s) of orders violate _.o_custkey.notnull() (metadata contradicts itself: o_custkey NOT NULL (schema) with 1 NULL(s) counted (file stats @v1))",
       "data meets requires": "PreconditionError: 1 row(s) of orders violate _.o_custkey.notnull()",
-      "outcome": "wrong",
-      "output breaks ensures": [
-        "_.o_custkey.notnull()"
-      ],
-      "arrow read": "ValueError: Casting field 'o_custkey' with null values to non-nullable",
-      "audit": "passes",
-      "bug": "unchecked metadata"
+      "outcome": "caught"
     }
   },
   "expressions": {

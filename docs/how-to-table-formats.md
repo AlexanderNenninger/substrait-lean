@@ -78,8 +78,8 @@ first = stored.refresh()   # checks the preconditions, computes, writes
 for p in first["duplicate_payments"].preconditions:
     print(p)
 # transactions: unique(txn_id) (checked on data)
-# transactions: (_.amount_cents >= 0) (Delta constraint)
-# transactions: (_.ts < datetime(2100, 1, 1)) (file stats @v1)
+# transactions: (_.amount_cents >= 0) (Delta constraint, trusted)
+# transactions: (_.ts < datetime(2100, 1, 1)) (file stats @v1, trusted)
 
 # A late duplicate of transaction 3 arrives, and transaction 2 is reversed.
 t = DeltaTable(lake / "transactions")
@@ -137,6 +137,10 @@ tables. A table format plays four roles:
   `amount >= 0 OR amount IS NULL`. A batch only uses the statistics of the
   files it added. Strings, decimals and zoned timestamps get no bounds, and
   keys are always checked on the data, since neither format enforces them.
+  A CHECK constraint the checker can't read, such as a regular expression,
+  proves nothing and leaves the others in use; a precondition then checked
+  on the data names it, as in `checked on data; unread: card_last4 ~
+  '^[0-9]{4}$' (Delta constraint)`.
 * Proved file pruning (Delta). `DeltaSource(uri, where="amount * 2 > 100")`
   reads only the rows on which the condition is TRUE, and skips a file only
   if the checker proves from its statistics that the condition is TRUE on none of
@@ -306,9 +310,17 @@ from the log.
 ## What a refresh trusts and proves
 
 Each refresh report names what it trusted: that the change feed turns the
-old snapshot into the new one, and that writers and file statistics are
-correct (Delta's millisecond timestamp maxima are widened by 999 µs; with
+old snapshot into the new one, and that the table's writers kept its
+metadata true. That metadata is Delta's schema nullability, CHECK
+constraints and file statistics, and Iceberg's required fields and manifest
+statistics (Delta's millisecond timestamp maxima are widened by 999 µs; with
 deletion vectors the statistics cover deleted rows too, which still bounds
-the live ones). Iceberg tables with equality deletes are read on DuckDB from
+the live ones). A precondition proved from it reads, for example,
+`requires amount_cents >= 0 (Delta constraint, trusted)`. Where the metadata
+contradicts itself, such as a NOT NULL column whose files count a NULL, it
+proves nothing, and every precondition is checked on the data. With
+`refresh(audit=True)`, the preconditions the metadata proved are checked on
+the data too, and a violation fails the audit
+([the trusted base](trusted-base.md#the-trusted-parts-in-detail)). Iceberg tables with equality deletes are read on DuckDB from
 local Parquet files without partition fields, and otherwise can't be read.
 What is proved is listed under [Table formats](proved-theorems.md#table-formats).

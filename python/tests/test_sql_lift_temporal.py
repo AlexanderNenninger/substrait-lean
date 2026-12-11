@@ -20,6 +20,17 @@ pytestmark = pytest.mark.backend("duckdb")
 
 #: Queries of the subset, each through the eval and round-trip checks.
 QUERIES = [
+    # A count of an interval (dbt's `dateadd`, dbt-real): days on a DATE are
+    # its midnight, other units a TIMESTAMP, as DuckDB adds them.
+    "SELECT id, day + qty * INTERVAL 1 DAY AS a, day - INTERVAL 1 DAY * id AS b,"
+    " day + INTERVAL (id) DAY AS c, day + qty * INTERVAL 90 MINUTE AS d,"
+    " 3 * INTERVAL 1 MONTH + day AS e FROM orders",
+    "SELECT id, placed + qty * INTERVAL 1 HOUR AS a, placed - id * INTERVAL '1 day 2 hours' AS b,"
+    " day + (placed - placed) AS c FROM orders",
+    "SELECT id FROM orders WHERE placed > day + qty * INTERVAL 1 DAY",
+    # `epoch_ms`: the epoch plus n milliseconds.
+    "SELECT id, epoch_ms(id * 1000000000) AS a, epoch_ms(-qty) AS b,"
+    " epoch_ms(1700000000123) AS c FROM orders",
     # `DATE ± INTEGER` adds days and is a DATE (#319); a constant count.
     "SELECT id, day + 3 AS a, day - 10 AS b, 2 + day AS c, DATE '2024-02-28' + 2 AS d,"
     " DATE '2024-03-01' - 1 AS e FROM orders",
@@ -120,10 +131,12 @@ def test_the_reference_lift_is_checked_too(query):
     ("query", "message"),
     [
         ("SELECT INTERVAL 2 DAYS AS x", "INTERVAL output column"),
-        # TIMESTAMP - TIMESTAMP is an interval: no output column yet, and only a
-        # timestamp takes one that is not a constant (#342).
+        # TIMESTAMP - TIMESTAMP is an interval: no output column yet (#342).
         ("SELECT placed - placed AS d FROM orders", "INTERVAL output column"),
-        ("SELECT day + (placed - placed) AS d FROM orders", "not a constant"),
+        ("SELECT qty * INTERVAL 1 DAY AS a FROM orders", "INTERVAL output column"),
+        ("SELECT qty * INTERVAL 1 MONTH + day AS a FROM orders", "count of months"),
+        ("SELECT price * INTERVAL 1 DAY + day AS a FROM orders", "multiplied by an integer"),
+        ("SELECT to_timestamp(id) FROM orders", "TO_TIMESTAMP"),
         ("SELECT date_diff('decade', day, day) FROM orders", "datediff in decade"),
         ("SELECT dayname(customer) FROM orders", "not a date or a timestamp"),
         ("SELECT day + qty FROM orders", "not a constant"),
