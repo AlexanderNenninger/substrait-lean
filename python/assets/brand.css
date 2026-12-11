@@ -59,13 +59,14 @@ body :not(pre) > code:not(.sourceCode) {
   background-color: var(--gd-code-bg);
 }
 body a > code:not(.sourceCode) { color: var(--gd-link-color); }
-/* Great Docs sets the navbar's colours in a `<style>` after this file, so these go a step deeper. */
-html.quarto-light body .navbar :is(.navbar-title, .nav-link, .nav-link:hover),
-:root[data-bs-theme="light"] body .navbar :is(.navbar-title, .nav-link, .nav-link:hover) {
+/* Great Docs sets the navbar's colours in a `<style>` after this file, so these go a step deeper.
+   They include the items of the navbar's menus (`scripts/ci/docs_navbar.py`). */
+html.quarto-light body .navbar :is(.navbar-title, .nav-link, .nav-link:hover, .dropdown-item),
+:root[data-bs-theme="light"] body .navbar :is(.navbar-title, .nav-link, .nav-link:hover, .dropdown-item) {
   color: var(--sv-ink) !important;
 }
-html.quarto-dark body .navbar :is(.navbar-title, .nav-link, .nav-link:hover),
-:root[data-bs-theme="dark"] body .navbar :is(.navbar-title, .nav-link, .nav-link:hover) {
+html.quarto-dark body .navbar :is(.navbar-title, .nav-link, .nav-link:hover, .dropdown-item),
+:root[data-bs-theme="dark"] body .navbar :is(.navbar-title, .nav-link, .nav-link:hover, .dropdown-item) {
   color: var(--sv-ink-dark) !important;
 }
 
@@ -120,6 +121,15 @@ p a, li a { color: var(--gd-link-color); }
 @media (min-width: 992px) {
   .navbar > .navbar-container { flex-wrap: wrap !important; }
   .navbar .quarto-navbar-tools { margin-left: auto; }
+  /* Great Docs lets the links scroll sideways instead, and that scroll box clipped the menus. */
+  .navbar #navbarCollapse > ul.navbar-nav.navbar-nav-scroll.me-auto { overflow: visible !important; }
+}
+/* The menus on Ground, the item under the pointer and the current page marked by its ground. */
+.navbar .dropdown-menu {
+  --bs-dropdown-bg: var(--gd-bg-primary);
+  --bs-dropdown-border-color: var(--bs-border-color);
+  --bs-dropdown-link-hover-bg: var(--gd-code-bg);
+  --bs-dropdown-link-active-bg: var(--gd-code-bg);
 }
 @media (min-width: 992px) and (max-width: 1399.98px) {
   #github-widget .gh-stats { display: none; }
