@@ -196,8 +196,9 @@ def _lazy_coalesce(tree: Any) -> Any:
     NULL THEN b ELSE c END`: Spark evaluates an argument only on the rows the
     ones before it leave NULL, of every type (spark-exec-evaluation-order),
     where the model's `coalesce` evaluates each, and raises where a later one
-    would. The `CASE` is the model's lazy `ifThen` for every type, booleans
-    included (D19 makes only `AND` and `OR` eager). It names each argument but
+    would. The `CASE` is lazy for every type but booleans: the reference reads
+    a boolean `CASE` eagerly (`Parse.eagerly`), which raises where Spark may
+    not, so such a plan is unproved, never wrong. It names each argument but
     the last twice, which changes no value: a scalar gives one value per row,
     and the second evaluation runs only where the first gave that value."""
 
