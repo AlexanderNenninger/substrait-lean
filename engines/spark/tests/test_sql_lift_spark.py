@@ -319,6 +319,36 @@ def test_portable_has_a_guarded_power() -> None:
     assert lift_spark(PORTABLE_ONLY["Pow"], SCHEMAS, "portable").plan
 
 
+def _verified_issues(query: str) -> list[str]:
+    """The kinds of issue `sv.verify` reports for Spark's `query` over a double column `x`,
+    under `"portable"`, without inferred preconditions."""
+    import sverify as sv
+
+    f = ibis.table({"x": "float64", "y": "float64"}, name="f")
+    body = sv.sql(query, dialect="spark", tables={"f": f}, semantics="portable")
+    return [i.kind for i in sv.verify(body, on_inferred="off").issues]
+
+
+def test_power_may_create_a_nan_under_portable() -> None:
+    """Ruling 389, P4: `power(1, inf)` is NaN in Spark and a domain error in the
+    reference (`nan_creation`), so a plan over doubles that may be infinite is not proved;
+    `power(x, 2)` needs no precondition."""
+    assert "domain error" in _verified_issues("SELECT power(x, y) AS r FROM f")
+    assert "domain error" not in _verified_issues("SELECT power(x, 2.0) AS r FROM f")
+
+
+def test_power_of_one_is_nan_for_nan_and_raises_for_infinity() -> None:
+    """Ruling 389, P4: `power(1, NaN)` is NaN (Spark's own); `power(1, inf)` raises in the
+    reference, where Spark gives NaN (`powOneInf`)."""
+    nan = {"t": pa.table({"x": pa.array([math.nan], pa.float64())})}
+    query = "SELECT power(1.0, x) AS r FROM t"
+    got = _lean_rows_in(query, nan, "portable")
+    assert len(got) == 1 and math.isnan(got[0][0])
+    inf = {"t": pa.table({"x": pa.array([math.inf], pa.float64())})}
+    with pytest.raises(LeanRaised):
+        _lean_rows_in(query, inf, "portable")
+
+
 @pytest.mark.parametrize(
     "query",
     [
@@ -421,11 +451,15 @@ def _spark_rows(spark, query: str, tables: dict[str, pa.Table]) -> list[tuple]:
         spark.put_tables({n: TABLES[n] for n in tables if n in TABLES})
 
 
-def _lean_rows(query: str, tables: dict[str, pa.Table]) -> list[tuple]:
+def _lean_rows_in(query: str, tables: dict[str, pa.Table], semantics: str) -> list[tuple]:
     schemas = {n: ibis.Schema.from_pyarrow(t.schema) for n, t in tables.items()}
     rows = {n: [tuple(r.values()) for r in t.to_pylist()] for n, t in tables.items()}
-    plan = lift_spark(query, schemas).plan
+    plan = lift_spark(query, schemas, semantics).plan
     return lean_values(json.dumps(with_tables(plan, rows)))
+
+
+def _lean_rows(query: str, tables: dict[str, pa.Table]) -> list[tuple]:
+    return _lean_rows_in(query, tables, "spark")
 
 
 def test_avg_of_bigints_is_the_avg_of_their_doubles(spark) -> None:
