@@ -1,0 +1,173 @@
+"""The context source (D80): `CURRENT_TIMESTAMP` and `CURRENT_DATE` as the
+columns `now` and `today` of a one-row input, `sverify_context`.
+
+The reference has no clock. A query that reads one of these functions reads
+the context instead, an input like any other, so every theorem holds for
+every binding. `verify` supplies the input with the empty key `unique()`, at
+most one row, which keeps the plan's keys and row counts through it. A run
+binds it once, as literals, and the report shows the binding.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+import ibis
+import ibis.expr.operations as ops
+import ibis.expr.types as ir
+import pyarrow as pa
+
+from sverify.sql_lift._base import CONTEXT, CONTEXT_WORDS
+
+__all__ = ["CONTEXT", "RECOMPUTES", "bind", "of_ibis", "of_sql", "refuse_named"]
+
+#: Why a view that reads the context is recomputed on every refresh (#742).
+RECOMPUTES = "it reads CURRENT_TIMESTAMP or CURRENT_DATE, which change every run"
+
+
+def of_sql(query: str) -> ibis.Schema | None:
+    """The context's schema where the DuckDB SQL `query` reads it, else None
+    (and None where it does not parse: the lift says why)."""
+    from sverify_duckdb.sql import reads_context
+
+    found = reads_context(query)
+    return None if found is None else ibis.schema(dict(found))
+
+
+#: The semantics whose plans may read the context: DuckDB's, and the
+#: reference, which DuckDB's SQL lifts under too. Polars and Spark have no
+#: fact that they give one value per statement (ruling 386, K4).
+SEMANTICS = frozenset({"duckdb", "portable"})
+
+
+def of_ibis(expr: ir.Table, semantics: str) -> tuple[ir.Table, ibis.Schema | None]:
+    """`expr` with `ibis.now()` and `ibis.today()` read from the context, and
+    the context's schema where it or a SQL step of it (`sverify.sql`) reads
+    the context, else None. `ibis.now()` and `ibis.today()` stay as they are
+    where the context is not DuckDB's: under another `semantics`, or with
+    tables of another backend. The producer then refuses them, as before.
+
+    Ibis on DuckDB writes `now()` as `CAST(CURRENT_TIMESTAMP AS TIMESTAMP)`,
+    a `timestamp` without a zone, so the context's `now` has Ibis's type
+    (D74), under the same engine fact as DuckDB's SQL.
+
+    Raises:
+        Unsupported: The expression reads the context at two types: from SQL
+            and from Ibis, or from SQL of two dialects.
+    """
+    sql = _of_sql_steps(expr)
+    if not expr.op().find((ops.TimestampNow, ops.DateNow)):
+        return expr, sql
+    if semantics not in SEMANTICS or _backend(expr) not in (None, "duckdb"):
+        return expr, sql
+    schema = ibis.schema({"now": ops.TimestampNow().dtype, "today": ops.DateNow().dtype})
+    if sql is not None:
+        _same(sql, schema)
+    ctx = ibis.table(schema, name=CONTEXT)
+    # `max` of the column, an aggregate without groups, which the checker
+    # knows has one row, as the SQL lift reads it (`sql_lift._base._from_context`).
+    mapping = {
+        ops.TimestampNow(): ctx.aggregate(now=ctx.now.max()).now.as_scalar().op(),
+        ops.DateNow(): ctx.aggregate(today=ctx.today.max()).today.as_scalar().op(),
+    }
+    return expr.op().replace(mapping).to_expr(), schema
+
+
+def _of_sql_steps(expr: ir.Table) -> ibis.Schema | None:
+    """The context's schema where a SQL step of `expr` (`sverify.sql`) reads
+    it, from its lift (`Lifted.context`), else None. The step's lift reads
+    the context only in a dialect with its engine fact, and refuses it in
+    the others."""
+    from sverify.ibis_substrait.relations import SQLModel, _lift
+
+    found: ibis.Schema | None = None
+    steps: Sequence[Any] = expr.op().find(SQLModel)
+    for op in steps:
+        if not CONTEXT_WORDS.search(op.query):
+            continue
+        tables = {n: i.schema for n, i in zip(op.names, op.inputs, strict=True)}
+        lifted = _lift(op.query, tables, op.semantics or "portable", op.dialect or "duckdb")
+        context = getattr(lifted, "context", None)
+        if context is None:
+            continue
+        schema = ibis.schema(dict(context))
+        if found is not None:
+            _same(found, schema)
+        found = schema
+    return found
+
+
+def _same(a: ibis.Schema, b: ibis.Schema) -> None:
+    """Refuse two readings of the context at different types: its one input
+    has one type per column."""
+    for name in a.keys() & b.keys():
+        if a[name] != b[name]:
+            from sverify.plan_json import Unsupported
+
+            raise Unsupported(
+                f"{CONTEXT}.{name} is read as {a[name]} and as {b[name]}: the steps read "
+                "CURRENT_TIMESTAMP or CURRENT_DATE at two types, and the context is one "
+                "input; write the steps that read it in one dialect"
+            )
+
+
+def _backend(expr: ir.Table) -> str | None:
+    """The name of the backend `expr`'s tables are bound to, else None."""
+    try:
+        return expr._find_backend().name
+    except Exception:  # noqa: BLE001 - unbound tables: no backend
+        return None
+
+
+def refuse_named(tables: Mapping[str, Any] | None, *conditions: Any) -> None:
+    """Refuse an input or a condition that names the context: a contract
+    cannot state anything about it (ruling 386, K7).
+
+    Raises:
+        ValueError: `tables` has an input named `sverify_context`, or a
+            `references` condition among `conditions` points at it.
+    """
+    if tables is not None and CONTEXT in tables:
+        raise ValueError(
+            f"tables: {CONTEXT} is the name of the context, the input sverify supplies for "
+            "CURRENT_TIMESTAMP and CURRENT_DATE; give the input another name"
+        )
+    for c in _flat(conditions):
+        table = getattr(c, "table", None)  # a `references`' target, else no string
+        if isinstance(table, str) and table == CONTEXT:
+            from sverify.conditions import label
+
+            raise ValueError(f"{label(c)}: a contract cannot name the context, {CONTEXT}, yet")
+
+
+def _flat(items: Sequence[Any]) -> list[Any]:
+    out: list[Any] = []
+    for x in items:
+        if isinstance(x, Mapping):
+            if CONTEXT in x:
+                raise ValueError(f"requires: a contract cannot name the context, {CONTEXT}, yet")
+            out += _flat(list(x.values()))
+        elif isinstance(x, list | tuple):
+            out += _flat(x)
+        else:
+            out.append(x)
+    return out
+
+
+def bind(schema: pa.Schema, at: dt.datetime | None = None) -> pa.Table:
+    """The context's one row for a run: the instant `at` (now, in UTC, by
+    default) and its UTC date, of the types `schema` gives (D80). A
+    `timestamp` without a zone is the UTC wall clock. Any binding is sound,
+    since every theorem holds for every binding; this one is reproducible
+    from the report, which shows it."""
+    at = (at or dt.datetime.now(dt.UTC)).astimezone(dt.UTC)
+    values: dict[str, Any] = {"now": at, "today": at.date()}
+    columns = []
+    for f in schema:
+        v = values[f.name]
+        if pa.types.is_timestamp(f.type) and f.type.tz is None:
+            v = at.replace(tzinfo=None)
+        columns.append(pa.array([v], type=f.type))
+    return pa.Table.from_arrays(columns, schema=schema)

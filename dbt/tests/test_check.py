@@ -690,6 +690,64 @@ def test_a_source_read_from_files_takes_the_files_types(make_project, tmp_path: 
     assert "a URL sverify-dbt does not open" in (res["scores"].refused or "")
 
 
+def test_a_source_read_by_its_relation_name_is_an_input(make_project) -> None:
+    """A package macro may read a source by its relation name, without
+    `source()` (Fivetran's `union_data`, #3170): the source's tests still hold
+    of the table read, so they prove the model's. A name no relation of the
+    manifest has stays refused."""
+    root = make_project(
+        {
+            "models/_sources.yml": SOURCES,
+            "models/by_name.sql": "select id from {{ target.database }}.main.payments\n",
+            "models/unknown.sql": "select * from {{ target.database }}.main.glue__payments\n",
+            "models/_models.yml": """\
+            version: 2
+            models:
+              - name: by_name
+                columns:
+                  - {name: id, data_tests: [not_null, unique]}
+            """,
+        }
+    )
+    res = sverify_dbt.check(root, counterexamples=0)
+    assert statuses(res["by_name"]) == {"not_null(id)": "proved", "unique(id)": "proved"}
+    assert "no ref or source" in (res["unknown"].refused or "")
+
+
+def test_a_seed_loaded_as_a_sources_table_is_not_a_second_input(make_project) -> None:
+    """Fivetran's integration tests load each source's table as a seed of the
+    same name. A model reading the source, by `source()` or by name, has the
+    source as its input, never also the untyped seed (#3170). A snapshot read
+    by name stays refused: dbt may refresh it after the model runs."""
+    root = make_project(
+        {
+            "models/_sources.yml": SOURCES,
+            "seeds/payments.csv": "id,cents,kind\n1,100,card\n",
+            "models/by_source.sql": "select id from {{ source('raw', 'payments') }}\n",
+            "models/by_name.sql": "select id from {{ target.database }}.main.payments\n",
+            "snapshots/snap.sql": (
+                "{% snapshot snap %}{{ config(target_schema='main', unique_key='id', "
+                "strategy='check', check_cols='all') }} select 1 as id {% endsnapshot %}\n"
+            ),
+            "models/reads_snapshot.sql": "select id from {{ target.database }}.main.snap\n",
+            "models/_models.yml": """\
+            version: 2
+            models:
+              - name: by_source
+                columns:
+                  - {name: id, data_tests: [not_null]}
+              - name: by_name
+                columns:
+                  - {name: id, data_tests: [not_null]}
+            """,
+        }
+    )
+    res = sverify_dbt.check(root, counterexamples=0)
+    assert statuses(res["by_source"]) == {"not_null(id)": "proved"}
+    assert statuses(res["by_name"]) == {"not_null(id)": "proved"}
+    assert "no ref or source" in (res["reads_snapshot"].refused or "")
+
+
 def test_a_quoted_column_is_read_unquoted(make_project) -> None:
     """dbt names a `quote: true` column `"org_cd"` in its tests; sverify-dbt
     reads it as DuckDB does, and the source's tests prove the model's (#3159,

@@ -181,6 +181,10 @@ class Surface:
             scale)` of `(p, s)`: DuckDB's is `(38, s)`; Spark's the reference's,
             `(min(38, p + 10), s)` (`_decimals.sum_of`, `Measure.sumDigits`).
             Either way the plan raises past `min(38, p + 10)` digits.
+        context: The Ibis types of the context's columns, `now` and `today`
+            (D80), where the dialect's engine fact gives `CURRENT_TIMESTAMP`
+            and `CURRENT_DATE` one value per statement: the lift reads them
+            from the one-row input `sverify_context`. None refuses them.
     """
 
     read: str
@@ -202,6 +206,7 @@ class Surface:
     case_sensitive: bool = False
     loose: frozenset[str] = IS_PREDICATES
     decimal_sum: Callable[[tuple[int, int]], tuple[int, int]] = lambda d: (38, d[1])
+    context: Mapping[str, Any] | None = None
 
     @property
     def profiles(self) -> dict[str, Profile]:
@@ -659,6 +664,16 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
         _check_rules(s, tree)
     for rewrite in PARSE_REWRITES:
         tree = rewrite(tree)
+    if any(t.name.lower() == CONTEXT for t in tree.find_all(sge.Table)):
+        raise SqlUnsupported(
+            f"{CONTEXT} is the name of the input sverify supplies for CURRENT_TIMESTAMP "
+            "and CURRENT_DATE",
+            hint="give the table another name",
+            construct="TABLE",
+            sql=CONTEXT,
+        )
+    if s.context is not None:
+        tree = tree.transform(_from_context, copy=False)
     for node in tree.find_all(*_NONDETERMINISTIC):
         raise SqlUnsupported(
             _nondeterministic(node),
@@ -693,7 +708,7 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
         _check_case(s, tree, schemas)
     _resolve_tables(tree, schemas)
     _check_aliases(tree, schemas)
-    _check_using_stars(tree)
+    _check_using(tree, schemas)
     _check_set_precedence(tree)
     _check_predicate_precedence(s, tree, query)
     _check_export_state(tree)
@@ -1002,6 +1017,9 @@ class Lifted:
     schema: ibis.Schema
     differences: tuple[DialectDifference, ...] = ()
     """Where the reference reads the text differently from DuckDB (`sverify._dialect`)."""
+    context: Mapping[str, Any] | None = None
+    """The Ibis types of `sverify_context`'s columns where the plan reads it
+    (D80): the caller supplies that input, one row, bound once per run."""
 
 
 #: Integer widths as DuckDB's decimals: `DECIMAL(p, 0)` holding each.
@@ -1228,8 +1246,60 @@ def _nondeterministic(node: sge.Expression) -> str:
     return f"{_shown(node)} gives another value on every run, so no proof covers its result"
 
 
+#: The one-row input that holds the run's environment values (D80). Its name
+#: has no dot: the checker's written plan reads a dotted name as a qualified one.
+CONTEXT = "sverify_context"
+
+
+#: The words of the functions the context stands for (`context_column`): a
+#: query without them reads no context.
+CONTEXT_WORDS = re.compile(r"\b(now|today|current_timestamp|current_date)\b", re.IGNORECASE)
+
+
+def context_column(node: sge.Expr) -> str | None:
+    """The context column `node` reads: `CURRENT_TIMESTAMP` and `now()` read
+    `now`, `CURRENT_DATE` and `today()` `today` (ruling 386, K1). A precision
+    (`CURRENT_TIMESTAMP(3)`) or another spelling reads none."""
+    # SQLGlot reads DuckDB's `today()` as `CurrentDate`, like `CURRENT_DATE`,
+    # and `now()` as an `Anonymous` call; `CURRENT_TIMESTAMP(3)` keeps its
+    # precision in `args`.
+    if isinstance(node, sge.CurrentTimestamp | sge.CurrentDate) and not node.args:
+        return "now" if isinstance(node, sge.CurrentTimestamp) else "today"
+    if isinstance(node, sge.Anonymous) and node.name.lower() == "now" and not node.expressions:
+        return "now"
+    return None
+
+
+def _from_context(node: sge.Expr) -> sge.Expr:
+    """A context function as a scalar subquery of the context, which reads
+    its one row wherever the function stands: in a filter, an aggregate's
+    select list or a subquery alike. It is `max` of the column, an aggregate
+    without groups, which the checker knows has one row; the context's one
+    row makes it the value (`LIMIT 1` would leave the row open)."""
+    col = context_column(node)
+    if col is None:
+        return node
+    read = sge.select(sge.Max(this=sge.column(col))).from_(sge.table_(CONTEXT))
+    sub = sge.Subquery(this=read)
+    sub.meta[CONTEXT] = node  # what a message shows (`_sql`)
+    return sub
+
+
+def _as_written(node: sge.Expr) -> sge.Expr:
+    """A context read as the function the query wrote (`_from_context`)."""
+    return node.meta.get(CONTEXT, node) if isinstance(node, sge.Subquery) else node
+
+
 def _sql(node: sge.Expr) -> str:
-    """`node` written in the dialect being read, for a message."""
+    """`node` written in the dialect being read, for a message, with each
+    context read as the function the query wrote: a node inside one, too."""
+    up: sge.Expr | None = node
+    while up is not None:
+        if isinstance(up, sge.Subquery) and CONTEXT in up.meta:
+            return up.meta[CONTEXT].sql(_current().read)
+        up = up.parent
+    if any(isinstance(n, sge.Subquery) and CONTEXT in n.meta for n in node.walk()):
+        node = node.transform(_as_written)
     return node.sql(_current().read)
 
 
@@ -3458,16 +3528,107 @@ def _check_predicate_precedence(s: Surface, tree: Any, query: str) -> None:
             )
 
 
-def _check_using_stars(tree: Any) -> None:
-    """Refuse the stars `qualify` expands to other columns than the engines
-    after a join with USING or NATURAL (SG-15): `t.*` leaves the key columns
-    out of the right table's, and `*` over a further join drops that join's
-    columns of an earlier key's name, where DuckDB and Spark keep both. A
-    `*` over a chain the engines and `qualify` read alike still lifts
-    (`_star_chain_kept`)."""
+def _check_using(tree: Any, schemas: Mapping[str, Any]) -> None:
+    """Refuse what `qualify` reads otherwise than the engines in a SELECT
+    with a USING or NATURAL join, before it rewrites the join.
+
+    - A star `qualify` expands to other columns (SG-15): `t.*` leaves the
+      key columns out of the right table's, and `*` over a further join
+      drops that join's columns of an earlier key's name, where DuckDB and
+      Spark keep both. A `*` over a chain the engines and `qualify` read
+      alike still lifts (`_star_chain_kept`).
+    - A key the join's left side holds twice (#3206): after
+      `a JOIN b USING (k)`, `JOIN c USING (x)` could join on `a.x` or
+      `b.x`. DuckDB and Spark refuse it, and `qualify` picks one. A source
+      whose columns aren't known here (a function, a set operation) leaves
+      its SELECT's keys unchecked."""
+    ctes = {c.alias_or_name.lower(): c for c in tree.find_all(sge.CTE)}
+
+    def source(node: Any, seen: frozenset[str]) -> list[str] | None:
+        alias = node.args.get("alias")
+        named = [c.name for c in alias.columns] if alias is not None and alias.columns else None
+        if isinstance(node, sge.Table) and not node.args.get("db"):
+            key = node.name.lower()
+            cte = ctes.get(key)
+            if cte is not None and key not in seen:
+                own = [c.name for c in cte.args["alias"].columns]
+                return named or own or output(cte.this, seen | {key})
+        if isinstance(node, sge.Table):
+            schema = schemas.get(node.name)
+            return named or (list(schema) if schema is not None else None)
+        if isinstance(node, sge.Subquery):
+            return named or output(node.this, seen)
+        return None
+
+    def output(body: Any, seen: frozenset[str]) -> list[str] | None:
+        if not isinstance(body, sge.Select):
+            return None
+        joined = columns(body, seen)
+        if joined is None:
+            return None
+        out: list[str] = []
+        for e in body.expressions:
+            if isinstance(e, sge.Star):
+                out += [n for n, _ in joined]
+            elif isinstance(e, sge.Column) and isinstance(e.this, sge.Star):
+                out += [n for n, t in joined if t == e.table]
+            else:
+                out.append(e.alias_or_name)
+        # DuckDB renames a derived table's repeated names (`x`, `x_1`) and
+        # Spark keeps both: left to `qualify`.
+        return out if len({n.lower() for n in out}) == len(out) else None
+
+    def columns(select: Any, seen: frozenset[str]) -> list[tuple[str, str]] | None:
+        """The (column, source) pairs of the SELECT's FROM and joins, each
+        USING key once, refusing an ambiguous key."""
+        first = select.args.get("from_")
+        if first is None:
+            return []
+        cols = source(first.this, seen)
+        if cols is None:
+            return None
+        out = [(c, first.this.alias_or_name) for c in cols]
+        group = 0  # `a, b JOIN c USING (k)` joins c to b alone
+        for j in select.args.get("joins") or []:
+            right = source(j.this, seen)
+            if right is None:
+                return None
+            using = j.args.get("using")
+            natural = (j.method or "").upper() == "NATURAL"
+            comma = not (using or natural or j.args.get("on") or j.method or j.side or j.kind)
+            if comma:
+                group = len(out)
+            left = out[group:]
+            low = [n.lower() for n, _ in left]
+            keys = (
+                [c.name for c in using]
+                if using
+                else [n for n in dict.fromkeys(low) if n in {r.lower() for r in right}]
+                if natural
+                else []
+            )
+            for k in keys:
+                held = [t for n, t in left if n.lower() == k.lower()]
+                if len(held) > 1:
+                    shown = _shown(j.this)
+                    join = f"NATURAL JOIN {shown}" if natural else f"JOIN {shown} USING ({k})"
+                    raise SqlUnsupported(
+                        f"{join}: {k} is a column of both "
+                        f"{' and '.join(held)} before this join, so it is ambiguous",
+                        hint=f"write the join with ON and name the table: ON {held[0]}.{k} = "
+                        f"{j.this.alias_or_name}.{k}",
+                        construct="JOIN USING",
+                        sql=_shown(j),
+                    )
+            if (j.kind or "").upper() in ("SEMI", "ANTI"):
+                continue
+            merged = {k.lower() for k in keys}
+            out += [(c, j.this.alias_or_name) for c in right if c.lower() not in merged]
+        return out
+
     for node in tree.find_all(sge.Select):
         joins = node.args.get("joins") or []
-        if not any(j.args.get("using") or j.method.upper() == "NATURAL" for j in joins):
+        if not any(j.args.get("using") or (j.method or "").upper() == "NATURAL" for j in joins):
             continue
         for e in node.expressions:
             qualified = isinstance(e, sge.Column) and isinstance(e.this, sge.Star) and e.table
@@ -3477,6 +3638,7 @@ def _check_using_stars(tree: Any) -> None:
                     "(SG-15); list the columns",
                     construct="JOIN USING",
                 )
+        columns(node, frozenset())
 
 
 def _star_chain_kept(joins: list[Any]) -> bool:
@@ -3560,7 +3722,11 @@ def _lift(query: str, schemas: Mapping[str, Any], profile: Profile) -> Lifted:
             "the SQLGlot release sverify's requirements name",
             construct="NULL ORDERING",
         )
+    if s.context is not None:
+        # `verify` supplies the context and refuses an input of its name.
+        schemas = {CONTEXT: ibis.schema(dict(s.context)), **schemas}
     tree = parse(query, schemas)
+    reads = any(t.name == CONTEXT for t in tree.find_all(sge.Table))
     with compiling() as compiler:
         lifter = _Lift(s, profile, schemas)
         rel, cols = lifter.query(tree)
@@ -3590,4 +3756,9 @@ def _lift(query: str, schemas: Mapping[str, Any], profile: Profile) -> Lifted:
             for c in cols
         }
     )
-    return Lifted(out, schema, tuple(dict.fromkeys(lifter.differences)))
+    return Lifted(
+        out,
+        schema,
+        tuple(dict.fromkeys(lifter.differences)),
+        context=s.context if reads else None,
+    )

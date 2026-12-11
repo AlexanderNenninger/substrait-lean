@@ -27,7 +27,7 @@ executor = { type = "virtualenv", location = ".venv" }
 NOTEBOOKS = "docs/notebooks"
 CATALOGUE_NOTEBOOK = "catalogue/backend_semantics.py"
 # What lint and fmt check, relative to python/, where ruff runs.
-LINT_PATHS = ". ../${NOTEBOOKS} ../engines/polars ../engines/spark ../engines/duckdb"
+LINT_PATHS = ". ../${NOTEBOOKS} ../engines/polars ../engines/spark ../engines/duckdb ../dbt"
 
 [tool.poe.groups.setup]
 heading = "Setup and everything"
