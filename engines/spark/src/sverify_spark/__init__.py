@@ -240,7 +240,17 @@ PLUGIN = ProfilePlugin(
         "now": ("current_timestamp()", "timestamp[us, tz=UTC]"),
         "today": ("current_date()", "date32[day]"),
     },
-    sql=SQLFrontEnd("spark", _lift, assumes=ASSUMES, types=PySparkType),
+    sql=SQLFrontEnd(
+        "spark",
+        _lift,
+        assumes=ASSUMES,
+        types=PySparkType,
+        partial_sums={
+            "integer": "spark-sum-int",
+            "decimal": "spark-sum-decimal",
+            "avg": "spark-decimal-arith",
+        },
+    ),
     store=SparkStore,
     title="Spark",
     profile=True,

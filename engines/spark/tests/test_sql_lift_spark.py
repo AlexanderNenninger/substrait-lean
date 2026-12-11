@@ -197,6 +197,7 @@ DECIMAL_QUERIES = {
     "Sum": "SELECT k, sum(x) AS s, CAST(sum(x) AS DECIMAL(18,2)) AS c, sum(y) AS t "
     "FROM m GROUP BY k",
     "Sum of all": "SELECT 'all' AS k, sum(x) AS s, sum(y) AS t FROM m",
+    "Avg": "SELECT k, avg(x) AS a, avg(y) AS b FROM m GROUP BY k",
     "Cast": "SELECT k, CAST(x AS DECIMAL(20,4)) AS w, CAST(y AS DECIMAL(18,2)) AS n, "
     "CAST(x AS DECIMAL(38,10)) AS v, CAST(i AS DECIMAL(38,2)) AS j, i FROM m",
 }
@@ -212,15 +213,14 @@ DECIMAL_RAISES = {
 def test_a_decimal_sum_has_spark_s_type() -> None:
     """Spark's `sum` of a `DECIMAL(p, s)` is a `DECIMAL(min(38, p + 10), s)`
     (spark-decimal-arith, spark-sum-decimal), the reference's
-    `Measure.sumDigits`. Past `DECIMAL(28, s)` it is refused: a partial sum past
-    38 digits raises in Spark by the order of the rows."""
-    for p, want in ((3, 13), (18, 28), (28, 38)):
+    `Measure.sumDigits`, for every `p`: a partial sum past 38 digits, which
+    raises in Spark by the order of the rows, is a partial sum the plan states
+    (ruling 400 R5)."""
+    for p, want in ((3, 13), (18, 28), (28, 38), (29, 38), (38, 38)):
         schemas = {"m": ibis.schema({"x": f"decimal({p}, 2)"})}
         got = lift_spark("SELECT sum(x) AS s FROM m", schemas).schema["s"]
         assert isinstance(got, dt.Decimal)
         assert (got.precision, got.scale) == (want, 2)
-    with pytest.raises(Unsupported, match="866"):
-        lift_spark("SELECT sum(x) AS s FROM m", {"m": ibis.schema({"x": "decimal(29, 2)"})})
 
 
 FACTS = Path(__file__).resolve().parents[1] / "facts"
@@ -297,7 +297,8 @@ def test_portable_has_a_guarded_power() -> None:
         "SELECT A FROM t",
         "SELECT a FROM T",
         "SELECT X.a FROM t x",
-        "SELECT sum(a) AS s FROM t",
+        # A string column parses as Spark's, not the reference's (spark-cast-string).
+        "SELECT CAST(b AS BIGINT) AS r FROM t",
         # String and boolean order: no Spark fact states it yet (#2629).
         "SELECT b < 'y' AS r FROM t",
         "SELECT min(b) AS r FROM t",
@@ -719,8 +720,6 @@ def test_decimal_arithmetic_has_spark_s_type(query: str, want: tuple[int, int]) 
         "SELECT e = f AS r FROM n",
         "SELECT e FROM n UNION SELECT f FROM n",
         "SELECT d FROM n UNION SELECT i FROM n",
-        # `avg` waits for #3260's partial sums (ruling 400).
-        "SELECT avg(d) AS r FROM n",
         # Not read yet.
         "SELECT abs(d) AS r FROM n",
         "SELECT coalesce(d, h) AS r FROM n",
@@ -832,7 +831,7 @@ def test_spark_rounds_a_decimal_avg_half_away_from_zero(spark) -> None:
     rounded half away from zero at that scale, the reference's `decimalAvgs`
     (ruling 397 Q3 and C2, spark-decimal-arith): ±1/32 is ±0.0313, where half to
     even gives 0.0312 and toward +∞ -0.0312. The lift reads `avg` of a decimal
-    with #3260 (ruling 400)."""
+    with #3260 (ruling 400), at Spark's value."""
     query = "SELECT k, avg(x) AS a FROM t GROUP BY k"
     try:
         spark.put_tables({"t": DECIMAL_ARITH_TABLES["t"]})
@@ -843,3 +842,190 @@ def test_spark_rounds_a_decimal_avg_half_away_from_zero(spark) -> None:
     finally:
         spark.put_tables({"t": TABLES["t"]})
     assert rows == [("a", Decimal("0.0313")), ("b", Decimal("-0.0313"))]
+    assert sorted(_lean_rows(query, {"t": DECIMAL_ARITH_TABLES["t"]})) == rows
+
+
+# `sum` of an integer and the integer casts (#3260, ruling 400).
+
+_I64 = pa.int64()
+_MAX = 2**63 - 1
+
+
+def _ints(xs: list[int | None], t: pa.DataType = _I64) -> dict[str, pa.Table]:
+    return {"t": pa.table({"x": pa.array(xs, t)})}
+
+
+@pytest.mark.parametrize("t", ["int8", "int16", "int32", "int64"])
+def test_an_integer_sum_is_a_bigint(t: str) -> None:
+    """Ruling 400 R4: `sum` of `TINYINT`, `SMALLINT`, `INT` and `BIGINT` is a
+    `BIGINT` (spark-sum-int)."""
+    got = lift_spark("SELECT sum(x) AS r FROM t", {"t": ibis.schema({"x": t})}).schema["r"]
+    assert got == dt.int64
+
+
+def _sum_parts(tables: dict[str, pa.Table], sql: str = "SELECT sum(x) AS r FROM t") -> tuple:
+    """The lifted `sum`'s measures on `tables`: the total, then the partial
+    sums of the positive and of the negative values (ruling 400 R3), read by
+    widening the plan's output to every measure."""
+    schemas = {n: ibis.Schema.from_pyarrow(t.schema) for n, t in tables.items()}
+    rows = {n: [tuple(r.values()) for r in t.to_pylist()] for n, t in tables.items()}
+    plan = lift_spark(sql, schemas).plan
+    root = plan["relations"][0]["root"]
+    root["input"]["project"]["common"]["emit"]["outputMapping"] = [0, 1, 2]
+    root["names"] = ["r", "p", "n"]
+    ((got),) = lean_values(json.dumps(with_tables(plan, rows)))
+    return tuple(got)
+
+
+def _some_order_raises(xs: list[int]) -> bool:
+    """Whether a 64-bit sum of `xs` in some order of the rows passes 64 bits,
+    as Spark's ANSI `sum` raises (spark-sum-int)."""
+    for perm in itertools.permutations(xs):
+        acc = 0
+        for v in perm:
+            acc += v
+            if not -(2**63) <= acc < 2**63:
+                return True
+    return False
+
+
+@pytest.mark.parametrize(
+    "xs",
+    [[_MAX, 1, -2], [_MAX, -2], [-(2**63), -1, 5], [-(2**63), 5], [_MAX, 1], [2**62, 2**62, -1]],
+)
+def test_the_partial_sums_raise_where_some_order_does(xs: list[int]) -> None:
+    """Ruling 400 R2: on data at the limit, the plan's partial sums of the
+    positive and of the negative values pass 64 bits exactly where some
+    order of the rows does, where Spark raises; the total alone does not
+    (2⁶³ - 1, 1 and -2 sum to 2⁶³ - 2)."""
+    total, pos, neg = _sum_parts(_ints(xs))
+    assert total == sum(xs)
+    assert (pos, neg) == (sum(x for x in xs if x > 0) or None, sum(x for x in xs if x < 0) or None)
+    fits = all(v is None or -(2**63) <= v < 2**63 for v in (pos, neg))
+    assert fits != _some_order_raises(xs)
+
+
+@pytest.mark.parametrize(
+    ("xs", "t", "want"),
+    [
+        ([_MAX, -2], _I64, _MAX - 2),
+        ([-(2**63), 5], _I64, -(2**63) + 5),
+        ([2**31 - 1, 2**31 - 1], pa.int32(), 2**32 - 2),
+        ([127, 127, -128], pa.int8(), 126),
+        ([32767, 32767], pa.int16(), 65534),
+        ([None, None], _I64, None),
+        ([None, 3, None], pa.int32(), 3),
+    ],
+)
+def test_an_integer_sum_at_the_limits(xs, t, want) -> None:
+    """Sums whose positive and negative parts fit 64 bits, at the types'
+    limits, and NULLs, which `sum` skips: NULLs only give NULL (ruling 400 R4)."""
+    assert _lean_rows("SELECT sum(x) AS r FROM t", _ints(xs, t)) == [(want,)]
+
+
+def test_the_report_names_the_partial_sum() -> None:
+    """Ruling 400 R3, R4: the partial sums' issue is inferred and named by its
+    cause and fact; an `INT` sum of fewer than 2³² rows proves it absent."""
+    import sverify as sv
+
+    t = ibis.table({"x": "int64", "i": "int32"}, name="t")
+
+    def report(q: str, table: ibis.Table) -> sv.Report:
+        return sv.verify(sv.sql(q, dialect="spark", semantics="spark", tables={"t": table}))
+
+    shown = [str(i) for i in report("SELECT sum(x) AS r FROM t", t).assumed]
+    assert len(shown) == 2, shown
+    for sign, s in zip(("positive", "negative"), shown, strict=True):
+        assert f"the {sign} values of x (a partial sum of sum(x)" in s
+        assert "past 64 bits" in s
+        assert "spark-sum-int" in s
+    bounded = report("SELECT sum(i) AS r FROM t", t.limit(2**32 - 1))
+    assert bounded.verdict == "proved", bounded.details()
+    assert not bounded.issues
+
+
+#: Integer casts at their targets' limits, which fit or raise under ANSI as in
+#: the reference (spark-cast-int-narrow), and a NULL.
+_INT_CASTS = [
+    ("TINYINT", [127, -128, None], False),
+    ("TINYINT", [128], True),
+    ("TINYINT", [-129], True),
+    ("SMALLINT", [32767, -32768], False),
+    ("SMALLINT", [32768], True),
+    ("INT", [2**31 - 1, -(2**31)], False),
+    ("INT", [-(2**31) - 1], True),
+    ("BIGINT", [_MAX, -(2**63)], False),
+]
+
+
+@pytest.mark.parametrize(("to", "xs", "raises"), _INT_CASTS)
+def test_an_integer_cast_raises_where_it_does_not_fit(to, xs, raises) -> None:
+    q = f"SELECT CAST(x AS {to}) AS r FROM t"
+    if raises:
+        with pytest.raises(LeanRaised):
+            _lean_rows(q, _ints(xs))
+    else:
+        assert _lean_rows(q, _ints(xs)) == [(x,) for x in xs]
+
+
+@pytest.mark.parametrize(("to", "xs", "raises"), _INT_CASTS)
+def test_spark_casts_integers_as_the_lift_does(spark, to, xs, raises) -> None:
+    q = f"SELECT CAST(x AS {to}) AS r FROM t"
+    if raises:
+        with pytest.raises(Exception):  # noqa: B017, PT011 - Spark's CAST_OVERFLOW
+            _spark_rows(spark, q, _ints(xs))
+    else:
+        assert _spark_rows(spark, q, _ints(xs)) == [(x,) for x in xs]
+
+
+#: String constants cast to integers: Spark's value (spark-cast-string), or None
+#: where Spark raises and the lift refuses.
+_STRING_CASTS = [
+    ("' 12 '", "INT", 12),
+    ("'+7'", "BIGINT", 7),
+    ("'-128'", "TINYINT", -128),
+    ("'9223372036854775807'", "BIGINT", _MAX),
+    ("'128'", "TINYINT", None),
+    ("'1e3'", "BIGINT", None),
+    ("'0x10'", "BIGINT", None),
+    ("'1.5'", "INT", None),
+    ("''", "INT", None),
+    ("'1_000'", "INT", None),
+    ("'12abc'", "INT", None),
+]
+
+
+@pytest.mark.parametrize(("text", "to", "want"), _STRING_CASTS)
+def test_a_string_constant_casts_as_spark_parses_it(text, to, want) -> None:
+    q = f"SELECT CAST({text} AS {to}) AS r FROM t"
+    if want is None:
+        with pytest.raises(Unsupported, match="spark-cast-string"):
+            lift_spark(q, {"t": ibis.schema({"x": "int64"})})
+    else:
+        assert _lean_rows(q, _ints([1])) == [(want,)]
+
+
+@pytest.mark.parametrize(("text", "to", "want"), _STRING_CASTS)
+def test_spark_parses_a_string_constant_as_the_lift_does(spark, text, to, want) -> None:
+    """The pin of the refusals: Spark raises on each string the lift refuses."""
+    q = f"SELECT CAST({text} AS {to}) AS r FROM t"
+    if want is None:
+        with pytest.raises(Exception):  # noqa: B017, PT011 - Spark's CAST_INVALID_INPUT
+            _spark_rows(spark, q, _ints([1]))
+    else:
+        assert _spark_rows(spark, q, _ints([1])) == [(want,)]
+
+
+def test_spark_raises_at_a_partial_sum_in_some_order(spark) -> None:
+    """Ruling 400 R2, the pin of the partial sums: of 2⁶³ - 1, 1 and -2 in an
+    inline table, one order raises in Spark and the other gives 2⁶³ - 2
+    (spark-sum-int), where the lifted plan raises (above)."""
+    outcomes = set()
+    for rows in ("(9223372036854775807L), (1L), (-2L)", "(-2L), (1L), (9223372036854775807L)"):
+        try:
+            got = spark.session().sql(f"SELECT sum(x) AS r FROM VALUES {rows} AS v(x)").collect()
+            outcomes.add(got[0][0])
+        except Exception:  # noqa: BLE001 - Spark's ARITHMETIC_OVERFLOW
+            outcomes.add("raised")
+    assert "raised" in outcomes
+    assert outcomes <= {"raised", _MAX - 1}

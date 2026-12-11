@@ -184,6 +184,13 @@ class Surface:
             `(min(38, p + 4), s + 4)` (`_decimals.sum_of`, `Measure.sumDigits`;
             `_decimals.avg_of`). Either way the plan's `sum` raises past
             `min(38, p + 10)` digits.
+        partial_sums: The type a dialect's `sum` or `avg` of a value of the
+            given type accumulates at, where a partial sum past it raises in
+            an order of the rows the engine chooses, or None where none does
+            (Spark's: spark-sum-int, spark-sum-decimal; ruling 400). The lift
+            adds two measures beside the aggregate's own: the sums of the
+            positive and of the negative values at that type, which raise
+            exactly where some order's partial sum does (`_partial_sums`).
         context: The Ibis types of the context's columns, `now` and `today`
             (D80), where the dialect's engine fact gives `CURRENT_TIMESTAMP`
             and `CURRENT_DATE` one value per statement or query (DuckDB's,
@@ -221,6 +228,7 @@ class Surface:
     decimal_measure: Callable[[str, tuple[int, int]], tuple[int, int] | None] = lambda name, d: (
         (38, d[1]) if name == "sum" else None
     )
+    partial_sums: Callable[[str, Any], Any | None] = lambda name, t: None
     context: Mapping[str, Any] | None = None
     translations: Mapping[type, Callable[..., Any]] = dataclasses.field(default_factory=dict)
     issue: int = 866
@@ -1439,6 +1447,31 @@ def _option(name: str, value: str) -> Json:
     return {"name": name, "preference": [value]}
 
 
+def _partial_sums(lf: _Lift, a: E, acc: Any, invocation: str) -> list[Json]:
+    """The sums of `a`'s positive and of its negative values at `acc`
+    (`Surface.partial_sums`, ruling 400 R2-R3). Every partial sum an engine
+    forms, in any order and over any partitioning, is the sum of a sublist, so
+    it lies between the two, and the order that adds the positive values first
+    reaches each: no order's partial sum leaves `acc` exactly where both fit
+    it. Each raises past `acc` as the reference's `SUM` does, where some order
+    of the engine's raises, and adds nothing to the aggregate's value."""
+    zero = literal(Decimal(0) if a.type.is_decimal() else 0, a.type)
+    value = cast_json(a.json, acc)
+    out = []
+    for cmp in ("gt", "lt"):
+        part = if_then([(_fn(cmp, [a.json, zero], dt.boolean), value)], literal(None, acc))
+        out.append(
+            {
+                "functionReference": anchor("sum"),
+                "arguments": [{"value": part}],
+                "outputType": type_json(acc),
+                "options": _overflow(lf, acc),
+                "invocation": invocation,
+            }
+        )
+    return out
+
+
 def _fn(name: str, args: list[Json], out: Any, options: Sequence[Json] = ()) -> Json:
     """A call of `name` with its output type and options written out."""
     c = call(name, args)
@@ -2174,7 +2207,7 @@ class _Lift:
         elif type(f) in _AGGREGATES:
             # Each measure over the window, with its type (DuckDB's AVG of a
             # DECIMAL is a DOUBLE).
-            ms, finish = self.measure(f, scope, bound)
+            ms, finish = self.measure(f, scope, bound, over=True)
             fns = []
             for m, t in ms:
                 agg = m["measure"]
@@ -2500,10 +2533,14 @@ class _Lift:
         node: sge.Expression,
         scope: list[Column],
         bound: Mapping[sge.Expression, E] | None = None,
+        *,
+        over: bool = False,
     ) -> tuple[list[tuple[Json, Any]], Callable[[list[Json]], E]]:
         """An aggregate's measures (JSON and type), and its value from their
         columns: one measure, or with DuckDB's semantics, those the generated
-        lift computes `avg` of an integer from."""
+        lift computes `avg` of an integer from, and the partial sums of a
+        dialect whose `sum` raises at one (`Surface.partial_sums`), which wait
+        `over` a window."""
         where = None
         if isinstance(node, sge.Filter):
             # `agg(…) FILTER (WHERE c)`: the rows where `c` is TRUE.
@@ -2630,6 +2667,19 @@ class _Lift:
                 }
             ]
             types, finish = [out], lambda refs: E(refs[0], out)
+        if name in ("sum", "avg") and args:
+            acc = self.surface.partial_sums(name, args[0].type)
+            if acc is not None and over:
+                raise SqlUnsupported(
+                    f"{_shown(node)} over a window: a partial sum of {name} raises in "
+                    f"{self.surface.title} by the order of the rows, which is not read "
+                    "over a window yet",
+                    issue=self.surface.issue,
+                    construct=_function(node),
+                )
+            if acc is not None:
+                parts += _partial_sums(self, args[0], acc, invocation)
+                types += [acc, acc]
         filt = {"filter": where} if where is not None else {}
         return [({"measure": m, **filt}, t) for m, t in zip(parts, types, strict=True)], finish
 

@@ -1978,6 +1978,7 @@ def _prove_once(
             guess=lambda e: _guess_bounds(e, schemas, assumable, dialect),
             dialect=dialect,
             finite=lambda e: _finite_bounds(e, schemas, assumable, dialect),
+            partial=_partial_sums_of(transform),
         )
         + (
             _own_raises(out, semantics, dialect == "sql", transform_plan)
@@ -2011,6 +2012,63 @@ def _prove_once(
     if not isinstance(transform, str):
         report._sql_front_ends = _sql_front_ends(transform)
     return report, out["inferred"], schemas
+
+
+def _partial_sums_of(transform: Any) -> tuple[str, Mapping[str, str]] | None:
+    """The engine whose `sum` raises at a partial sum, with its facts
+    (`SQLFrontEnd.partial_sums`), where an `sv.sql` step of `transform` is in
+    its dialect; None otherwise, so that a `sum` the user wrote of positive
+    values alone is not named as one (ruling 400)."""
+    if isinstance(transform, str):
+        return None
+    from sverify.ibis_substrait.relations import SQLModel
+    from sverify.profiles import sql_front_ends
+
+    fronts = sql_front_ends()
+    for d in sorted({op.dialect for op in transform.op().find(SQLModel)} - {None}):
+        if d in fronts and (facts := fronts[d][1].partial_sums):
+            return fronts[d][0].title or d, facts
+    return None
+
+
+#: A partial sum the lift adds (`sql_lift._partial_sums`), in Lean's notation:
+#: the positive or the negative values of `x`, cast to the accumulator, which
+#: a decimal one names (`DECIMAL_p_s`).
+_ZERO = r"(?:0|DECIMAL_\d+_\d+\(0\))"
+_PARTIAL = re.compile(
+    rf"(?:DECIMAL_(?P<p>\d+)_\d+\()?IF \((?:{_ZERO} < (?P<x>.+)|(?P<y>.+) < {_ZERO})\) "
+    r"THEN (?:DECIMAL_\d+_\d+\()?(?P<v>.+?)\)? ELSE NULL\)?"
+)
+
+
+def _partial_sum(
+    expr: str, partial: tuple[str, Mapping[str, str]] | None, shown: Any
+) -> str | None:
+    """How a report names the issue of a partial sum the lift added for
+    `partial`'s engine: the positive (or negative) values of `x`, a partial
+    sum of `sum(x)` that Spark raises at past 64 bits (or `p` digits) in some
+    order of the rows, with its fact. None for any other expression."""
+    if partial is None or (m := _PARTIAL.fullmatch(expr)) is None:
+        return None
+    x = m["x"] or m["y"]
+    if m["v"] != x:
+        return None
+    engine, facts = partial
+    digits = m["p"]
+    kind = "integer" if digits is None else "decimal" if digits == "38" else "avg"
+    if kind not in facts:
+        return None
+    sign = "positive" if m["x"] else "negative"
+    width = "64 bits" if digits is None else f"{digits} digits"
+    # A bare column the aggregate sums is named by its measure, `sum(x)`.
+    name = shown(x) or x
+    if found := re.fullmatch(r"(?:sum|avg|mean)\((.+)\)", name):
+        name = found[1]
+    fn = "avg" if kind == "avg" else "sum"
+    return (
+        f"the {sign} values of {name} (a partial sum of {fn}({name}), which {engine} "
+        f"raises at past {width} in some order of the rows, {facts[kind]})"
+    )
 
 
 def _sql_front_ends(transform: Any) -> tuple[str, ...]:
@@ -2136,12 +2194,14 @@ def _issues(
     guess: Callable[[str], dict[str, list[Condition]]] = lambda e: {},
     dialect: str = "ibis",
     finite: Callable[[str], dict[str, list[Condition]]] = lambda e: {},
+    partial: tuple[str, Mapping[str, str]] | None = None,
 ) -> list[Issue]:
     """The checker's issues, one per expression the user wrote and kind
     (#687): the sub-expressions of an expression that may overflow, and the
     branches of the reference's form of a floor division (`_user_text.fold`),
     are reported as the expression, with the bounds that rule out all of
-    them."""
+    them. A partial sum the lift added for `partial`'s engine is named by
+    its cause (`_partial_sum`)."""
     from sverify._user_text import fold
 
     groups: dict[tuple[str, str], list[dict]] = {}
@@ -2177,6 +2237,8 @@ def _issues(
             if found := next((x for i in raw if (x := outer.search(i["expr"]))), None):
                 named_as = found[0]
         user = shown(named_as, kind in ("SUM overflow", INFINITE))
+        if kind == "SUM overflow" and (cause := _partial_sum(expr, partial, shown)):
+            user = cause
         fallback = None
         # The inference does not reach the columns (a window's value, a cast):
         # bounds on the columns the expression names, if a proof confirms
