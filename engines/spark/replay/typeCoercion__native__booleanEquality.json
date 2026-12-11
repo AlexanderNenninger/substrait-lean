@@ -15,13 +15,13 @@
    "line": 10,
    "query": "971da3b0ca7a2cc7",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 34,
    "query": "d3ab9c75a1af55fc",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 58,
@@ -39,7 +39,7 @@
    "line": 106,
    "query": "439f30a58bc2d269",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 130,
@@ -51,25 +51,25 @@
    "line": 154,
    "query": "83676e54917fcc80",
    "cls": "refused",
-   "construct": "DATA TYPE PARAM"
+   "construct": "function equal"
   },
   {
    "line": 178,
    "query": "79c63d1eca120c77",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 186,
    "query": "6471ea71369dbe35",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 210,
    "query": "f4534a5f1c194ba5",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 218,
@@ -87,13 +87,13 @@
    "line": 266,
    "query": "f42b80f141e02b11",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 290,
    "query": "c9a0e0b6cb37596d",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 314,
@@ -111,7 +111,7 @@
    "line": 362,
    "query": "ac0fbd6395caa4c8",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 386,
@@ -123,25 +123,25 @@
    "line": 410,
    "query": "1a649127c7edc5f8",
    "cls": "refused",
-   "construct": "DATA TYPE PARAM"
+   "construct": "IS DISTINCT FROM"
   },
   {
    "line": 434,
    "query": "4c872aa0f3015b6f",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 442,
    "query": "e7a7103812e56499",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 466,
    "query": "c76ae77a4aa63319",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 474,
@@ -159,13 +159,13 @@
    "line": 522,
    "query": "736872b66faaf75a",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 546,
    "query": "11ffd9b6fa0ed48a",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 570,
@@ -183,7 +183,7 @@
    "line": 618,
    "query": "6383f02bd3d13a12",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 642,
@@ -195,25 +195,25 @@
    "line": 666,
    "query": "b315829532020828",
    "cls": "refused",
-   "construct": "DATA TYPE PARAM"
+   "construct": "function equal"
   },
   {
    "line": 690,
    "query": "8bc56b8bf673f8b5",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 698,
    "query": "591e59070572bd85",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 722,
    "query": "f9002d5433ea1f21",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 730,
@@ -231,13 +231,13 @@
    "line": 778,
    "query": "9285baeb6d09ba6f",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 802,
    "query": "99f24833b4a47b8e",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 826,
@@ -255,7 +255,7 @@
    "line": 874,
    "query": "70a2307b0d5e77b5",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 898,
@@ -267,25 +267,25 @@
    "line": 922,
    "query": "12879c574cfac164",
    "cls": "refused",
-   "construct": "DATA TYPE PARAM"
+   "construct": "IS DISTINCT FROM"
   },
   {
    "line": 946,
    "query": "0aef08039eb0fd78",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 954,
    "query": "00d6e8d69b783c41",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 978,
    "query": "65ee86c092db5eae",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 986,
@@ -303,13 +303,13 @@
    "line": 1034,
    "query": "1965bf29857ead1b",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 1058,
    "query": "b1d737d82dcccaf2",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 1082,
@@ -327,7 +327,7 @@
    "line": 1130,
    "query": "5851a550ac8a811d",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 1154,
@@ -339,25 +339,25 @@
    "line": 1178,
    "query": "12582b1ec60d6daf",
    "cls": "refused",
-   "construct": "DATA TYPE PARAM"
+   "construct": "function equal"
   },
   {
    "line": 1202,
    "query": "40926c62ab5659b7",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 1210,
    "query": "9ce3b03fc975fcf5",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 1234,
    "query": "8fdc9f97556a306f",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 1242,
@@ -375,13 +375,13 @@
    "line": 1290,
    "query": "2079fa432d5e700c",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 1314,
    "query": "11a33d11672591d1",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 1338,
@@ -399,7 +399,7 @@
    "line": 1386,
    "query": "db015f7482833b71",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 1410,
@@ -411,25 +411,25 @@
    "line": 1434,
    "query": "90681c512d6e97ff",
    "cls": "refused",
-   "construct": "DATA TYPE PARAM"
+   "construct": "IS DISTINCT FROM"
   },
   {
    "line": 1458,
    "query": "3cb761869105ad9f",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 1466,
    "query": "06dc13fe2b9b291e",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 1490,
    "query": "3c042148d940c112",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 1498,
@@ -447,13 +447,13 @@
    "line": 1546,
    "query": "45f159e9a706167f",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 1570,
    "query": "5b9af17ad693c800",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 1594,
@@ -471,7 +471,7 @@
    "line": 1642,
    "query": "14ee6ae5d4c270ae",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 1666,
@@ -483,25 +483,25 @@
    "line": 1690,
    "query": "47bcac243d39febf",
    "cls": "refused",
-   "construct": "DATA TYPE PARAM"
+   "construct": "function equal"
   },
   {
    "line": 1714,
    "query": "024cc0dfa177ed2e",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 1722,
    "query": "638dea84e6522cbc",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 1746,
    "query": "25236601ab4db1ba",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 1754,
@@ -519,13 +519,13 @@
    "line": 1802,
    "query": "e5222538a8557f8c",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 1826,
    "query": "b3f4adea4284cd24",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 1850,
@@ -543,7 +543,7 @@
    "line": 1898,
    "query": "6b365a1daacff79a",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 1922,
@@ -555,25 +555,25 @@
    "line": 1946,
    "query": "e3f1f6ba80496568",
    "cls": "refused",
-   "construct": "DATA TYPE PARAM"
+   "construct": "IS DISTINCT FROM"
   },
   {
    "line": 1970,
    "query": "27b3758578abcb26",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 1978,
    "query": "22f963541c777823",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 2002,
    "query": "31ce5f5b75b1f4b7",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 2010,

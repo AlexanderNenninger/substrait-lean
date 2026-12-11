@@ -9,8 +9,9 @@ The ledgers hold each query's line, a hash of its text, its outcome and a normal
 reason, and no query text or data of Spark's tests. Spark's licence is
 [LICENSE-spark](LICENSE-spark) (Apache-2.0).
 
-CI judges a sample of the files against the ledgers with no JVM (the `evidence`
-job), and checks a sample of `control.json` on Spark (`test (spark 1/2)`). Both
-warn and never fail. The full replay, `--write`, is a homelab run of about 13
-minutes. After a change to the lift, the lean side is rewritten with it, and
-`--control` is needed only for a new Spark release.
+CI judges every file against the ledgers with no JVM (the `evidence` job, under a
+minute), and fails on a query that agreed and no longer does, or a new
+disagreement, as the DuckDB replay does. It checks a sample of `control.json` on
+Spark (`test (spark 1/2)`), which warns and never fails. After a change to the
+lift, rewrite the ledgers with it (`--write`), and `--control` is needed only for a
+new Spark release.

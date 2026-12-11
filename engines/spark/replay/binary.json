@@ -27,7 +27,7 @@
    "line": 18,
    "query": "a13089e2a5a9c1a2",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 26,

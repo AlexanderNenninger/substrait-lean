@@ -50,7 +50,6 @@ import hashlib
 import json
 import os
 import re
-import sys
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
@@ -373,7 +372,7 @@ def _query_table(session: Session, body: Any, *, view: bool) -> Table:
     text = body.sql("spark")
     if sg.parse_one(text, read="spark") != body:
         raise ValueError("SQLGlot's text of the query reads as another query")
-    lifted, rows = _lift(session, text)
+    lifted, rows = _lift(session, text, body)  # body is text's tree (checked above)
     values = _evaluate(lifted.plan, rows)
     reads = frozenset(n.lower() for n in rows) if view else frozenset()
     return Table(ibis.schema(dict(lifted.schema.items())), values, reads)
@@ -386,19 +385,18 @@ class Skip(Exception):
     """The replay cannot judge the query; the message says why."""
 
 
-def _lift(session: Session, query: str) -> tuple[Any, dict[str, list[tuple]]]:
+def _lift(session: Session, query: str, tree: Any) -> tuple[Any, dict[str, list[tuple]]]:
     """The lift of `query` over the session's tables, and the rows they hold.
+    `tree` is `query` as `replay_file` parsed it, read for its table names.
 
     Raises:
         Skip: The query reads a table the setup did not build.
         Unsupported: The lift refuses it.
     """
-    import sqlglot as sg
     import sqlglot.expressions as sge
 
     from sverify_spark.sql import lift_spark
 
-    tree = sg.parse_one(query, read="spark")
     ctes = {c.alias_or_name.lower() for c in tree.find_all(sge.CTE)}
     names = {t.name for t in tree.find_all(sge.Table) if t.name and t.name.lower() not in ctes}
     schemas, rows = {}, {}
@@ -639,7 +637,7 @@ def replay_file(
             out.append({**rec, "cls": "refused", "construct": "SQL SYNTAX (SQLGlot)"})
             continue
         try:
-            lifted, rows = _lift(session, case.query)
+            lifted, rows = _lift(session, case.query, stmt)
         except Skip as e:
             out.append({**rec, "cls": "skipped", "reason": str(e)})
             continue
@@ -875,7 +873,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if notes:
         print(f"{len(notes)} change(s) the ledgers take when rewritten")
     if fails:
-        print("\n".join(fails[:50]), file=sys.stderr)
+        print("\n".join(fails[:50]))
         if args.check:
             return 1
     return 0

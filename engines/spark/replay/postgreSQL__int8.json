@@ -405,13 +405,13 @@
    "line": 794,
    "query": "d57d754dbe1f73e2",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 802,
    "query": "dac932ad59a84ae3",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 820,

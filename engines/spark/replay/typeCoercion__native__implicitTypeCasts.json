@@ -4,9 +4,9 @@
  "license": "Apache-2.0",
  "file": "results/typeCoercion/native/implicitTypeCasts.sql.out",
  "summary": {
-  "agree": 1,
+  "agree": 2,
   "disagree": 0,
-  "refused": 42,
+  "refused": 41,
   "skipped": 3
  },
  "agree_ambiguous": 0,
@@ -87,13 +87,12 @@
    "line": 106,
    "query": "d71ab800e8f8de9f",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 114,
    "query": "79bd5145c25f8681",
-   "cls": "refused",
-   "construct": "function ||"
+   "cls": "agree"
   },
   {
    "line": 122,
@@ -123,7 +122,7 @@
    "line": 154,
    "query": "36ad58921737843e",
    "cls": "refused",
-   "construct": "DATA TYPE PARAM"
+   "construct": "LITERAL"
   },
   {
    "line": 162,
