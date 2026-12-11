@@ -382,3 +382,52 @@ def test_each_context_fact_is_its_surface_s() -> None:
         if fact:
             assert (ROOT / "engines" / engine / "facts" / f"{fact}.json").is_file(), fact
             assert fact in inspect.getsource(module), (engine, fact)
+
+
+CALLS = [pytest.param(ibis.now, "now", id="now"), pytest.param(ibis.today, "today", id="today")]
+
+
+@pytest.mark.parametrize(("call", "column"), CALLS)
+def test_plan_json_of_ibis_reads_the_context(call: Any, column: str) -> None:
+    """#3254: `plan_json` gives the plan `verify` checks, with the context
+    among its inputs."""
+    from sverify.engine import plan_json_over, read_tables
+
+    t = ibis.table({"id": "int64"}, name="orders")
+    plan = json.loads(plan_json_over({}, t.select("id", x=call())))
+    assert set(read_tables(plan)) == {"orders", "sverify_context"}
+    assert column in json.dumps(plan)
+
+
+@pytest.mark.parametrize(("call", "column"), CALLS)
+def test_sql_over_an_ibis_input_reads_the_context(call: Any, column: str) -> None:
+    """#3254: a SQL model over an Ibis table that calls it is checked and
+    verified like the table alone."""
+    t = ibis.table({"id": "int64"}, name="orders")
+    expr = sv.sql("select id, x from o", tables={"o": t.select("id", x=call())})
+    report = sv.verify(expr, requires=KEYED, ensures=[sv.unique("id"), _.x.notnull()])
+    assert all(e.proved for e in report.ensures)
+    assert report._context is not None and column in report._context.names
+
+
+@pytest.mark.parametrize(("call", "column"), CALLS)
+def test_an_ibis_view_reading_the_context_recomputes_every_refresh(call: Any, column: str) -> None:
+    """#3254: an Ibis view recomputes and says why, as a SQL view does (K6)."""
+    con = sv.connect()
+    con.put("orders", pa.table({"id": pa.array([1], pa.int64())}))
+    orders = con.table("orders")
+    view = Pipeline(con).view("v", orders.select("id", at=call()))
+    assert view.strategy == "recompute and diff"
+    assert view.cause is not None and "CURRENT_TIMESTAMP" in view.cause
+    view.pipeline.apply({"orders": Changes(inserts=[(2,)])})
+    assert len(view.rows()) == 2
+    assert "bound to " in (view.cause or "") and f"{column} = " in (view.cause or "")
+
+
+def test_plan_json_under_polars_stays_refused() -> None:
+    """#3254: an engine without a one-value fact refuses it on every path."""
+    from sverify.engine import plan_json_over
+
+    t = ibis.table({"id": "int64"}, name="orders")
+    with pytest.raises(Unsupported, match="polars-current-timestamp-per-query"):
+        plan_json_over({}, t.select("id", x=ibis.now()), "polars")

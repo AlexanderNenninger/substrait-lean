@@ -1149,8 +1149,11 @@ class IncrementalView:
             # read a subset of it, which would break its lower bound of one
             # row (`Knowledge.minRows`, ruling 391, M7).
             self.tables = [t for t in self.tables if t != _context.CONTEXT]
-            # Only DuckDB SQL reads it here: `plan_json` refuses Ibis's `now()`.
-            found = _context.of_sql(query) if isinstance(query, str) else None
+            found = (
+                _context.of_sql(query)
+                if isinstance(query, str)
+                else _context.of_ibis(query, "portable")[1]
+            )
             assert found is not None
             self.context = found.to_pyarrow()
         # Publishing the view would replace the table it is computed from.
