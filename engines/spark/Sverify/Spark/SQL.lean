@@ -120,9 +120,12 @@ def SparkFn.result : SparkFn → SparkType
   | .castDoubleBigint => .bigint
   | _ => .double
 
-/-- Functions the model cannot state under the semantics, and why: none of
-this slice. -/
+/-- Functions the lift refuses under the semantics, and why: `power` under Spark's own
+(ruling 389's amendment). Spark's `power` is `StrictMath.pow` and its domain behaviour has no
+fact yet (no ulp row, `sparkRows.elemUlps`), so under `semantics="spark"` it stays refused; under
+the reference's `semantics="portable"` it lifts guarded (`SparkFn.meaningIn`). -/
 def SparkFn.refused : SparkSem → SparkFn → Option String
+  | .spark, .power => some "no fact pins Spark's power(x, y) beyond powOneInf yet (ruling 389)"
   | _, _ => none
 
 /-- **What a Spark function means, in the model's functions**, evaluated under
