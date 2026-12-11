@@ -195,6 +195,9 @@ rescaled once. Record: [ST-18](bugs/ST-18.json).
 Sverify's reference brings each operand to the result's scale, as DuckDB
 does, and raises where one does not fit, an inferred precondition
 ([D56](../decisions.md#d56-decimal--and---check-each-operand-at-the-results-scale)).
+Its result type keeps the larger scale, so each operand's rescale is exact
+and can only overflow: the double rounding above does not arise under the
+reference, and the reference takes neither side of the YAML's question.
 The proposal takes Spark's order, which leaves one rounding for ST-8's
 option to govern.
 
