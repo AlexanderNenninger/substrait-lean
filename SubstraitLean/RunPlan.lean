@@ -515,7 +515,8 @@ def _root_.Substrait.Rel.exactLoweringJson (r : Rel) (cat : Catalog) (A : String
 `run_unchecked` (the plan's per-expression marks, as `unchecked`) and
 `run_exact_lowering` (`Rel.exactLoweringJson`). -/
 def runPlanJson : Except String (List (String × Json)) :=
-  let K := R.kenv
+  -- Each table's knowledge once: `R.kenv` would compute it again at each read (#2873).
+  let K := memoKnowledge R.knowsTable R.know
   match R.transform, R.runPlanIn K with
   | some p, .ok s =>
     -- The plan to run's double constants are doubles' codes (`Rel.constsDblB`),
