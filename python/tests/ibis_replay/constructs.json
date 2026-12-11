@@ -38,14 +38,6 @@
       "design": "an approximation is each engine's own estimate; median() and quantile() are exact"
     },
     {
-      "match": "ibis.now() is not supported",
-      "design": "the time differs between runs"
-    },
-    {
-      "match": "ibis.today() is not supported",
-      "design": "the date differs between runs"
-    },
-    {
       "match": "RandomScalar is not supported",
       "design": "each run gives another value"
     },

@@ -105,7 +105,7 @@ first.to_sql("snowflake")
 
 Refused for now: correlated scalar subqueries, unbound parameters
 (`sv.verify(expr, params={p: 10})` checks an `ibis.param` with its value),
-`sample`, `random()` and `now()`, among the operations
+`sample` and `random()`, among the operations
 [the Ibis coverage table](coverage.md)
 marks ✗. [How it works](how-it-works.md) says what is proved and what is
 trusted.

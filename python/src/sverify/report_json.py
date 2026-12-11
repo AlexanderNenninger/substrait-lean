@@ -22,6 +22,8 @@ from typing import TYPE_CHECKING, Any
 from sverify._meta import VERSION
 
 if TYPE_CHECKING:
+    import pyarrow as pa
+
     from sverify.conditions import Postcondition
     from sverify.observation import Lenses
     from sverify.report import ColumnFacts, Issue, Needed, Report
@@ -505,6 +507,7 @@ def to_json(report: Report) -> Json:
         "class_places": [dataclasses.asdict(t) for t in report._class_places],
         "rows": report.rows,
         "params": list(report._params),
+        "context": _context_json(report),
         "requires": {t: list(labs) for t, labs in report.requires.items()},
         "inferred": {
             t: [
@@ -601,6 +604,8 @@ def from_json(data: str | Mapping[str, Any]) -> Report:
         _implied=dict(d.get("implied") or {}),
         assumed=[issue(i, assumed=True) for i in d.get("assumed", [])],
         _params=list(d.get("params", [])),
+        _context=_context_schema(d.get("context")),
+        _context_bound=dict((d.get("context") or {}).get("bound", {})),
         _hints=list(dict.fromkeys(i.hint for i in issues if i.hint)),
         _rewrite_names=list(d.get("rewrites", [])),
         _fk_joins=[(j[0], j[1], j[2], j[3], bool(j[4])) for j in d.get("fk_joins", [])],
@@ -667,3 +672,23 @@ def _on_inferred(value: Any) -> Any:
     if value in (None, "silent"):
         return "ignore"
     return value
+
+
+def _context_json(report: Report) -> dict[str, Any] | None:
+    """The context the plan reads (D80): its columns' Ibis types and the last
+    run's binding; None where it reads none."""
+    if report._context is None:
+        return None
+    import ibis.expr.datatypes as dt
+
+    columns = {f.name: str(dt.dtype(f.type)) for f in report._context}
+    return {"columns": columns, "bound": dict(report._context_bound)}
+
+
+def _context_schema(d: Mapping[str, Any] | None) -> pa.Schema | None:
+    if not d:
+        return None
+    import ibis.expr.datatypes as dt
+    import pyarrow as pa
+
+    return pa.schema([(c, dt.dtype(t).to_pyarrow()) for c, t in d["columns"].items()])
