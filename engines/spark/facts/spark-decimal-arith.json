@@ -227,6 +227,24 @@
         "A `DECIMAL(38,0)` `sum` stays `DECIMAL(38,0)`; past 38 digits it raises under ANSI (`NUMERIC_VALUE_OUT_OF_RANGE` folded, `ARITHMETIC_OVERFLOW` on the codegen path) and is NULL without it. The exact limbs of #1447 rely on the raise; a refresh on Spark refuses a session without ANSI, and the finish refuses a NULL limb.",
         "`sverify_dev.probe_spark`'s `_writer_probes`, run locally with `--only`, ANSI on and off, on the folded and the codegen path. pyspark 4.3.0, Java 21.0.13, macOS arm64, session time zone UTC; probes.json's header records the earlier homelab run."
       ]
+    },
+    {
+      "checked_at": "2026-12-11",
+      "method": "probe",
+      "checked_by": "engines/spark/tests/test_sql_lift_spark.py (Spark SQL lift session, #3261)",
+      "evidence": [
+        {
+          "file": "engines/spark/tests/test_sql_lift_spark.py",
+          "note": "test_the_decimal_arithmetic_lift_gives_what_spark_computes: the types and exact values of `+`, `-`, `*`, `%`, negation, comparisons, keys and `avg` of decimals at their limits (`DECIMAL(38,0)` + `DECIMAL(38,0)` is `DECIMAL(38,0)`, `DECIMAL(38,0)` * 2 `DECIMAL(38,0)`), against the lifted plans' `Rel.eval`; `avg` of one 1 and 31 zeros of `DECIMAL(5,0)` is 0.0313 and of -1 -0.0313, half away from zero at scale `s + 4`."
+        },
+        {
+          "file": "engines/spark/tests/test_sql_lift_spark.py",
+          "note": "test_the_decimal_arithmetic_lift_raises_where_spark_does: a sum, difference or product past 38 digits raises under ANSI."
+        }
+      ],
+      "notes": [
+        "pyspark 4.3.0, Java 21, macOS arm64, local session with sverify's SPARK_CONF."
+      ]
     }
   ],
   "issues": [

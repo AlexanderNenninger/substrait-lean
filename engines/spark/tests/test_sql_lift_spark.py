@@ -335,14 +335,9 @@ def test_portable_has_a_guarded_power() -> None:
         "SELECT TRY_CAST(f AS BIGINT) AS r FROM t",
         "SELECT CAST(round(f) AS BIGINT) AS r FROM t",
         "SELECT 1.5D AS r FROM t",
-        # Decimals outside a column, `sum` and a cast that keeps or widens the
-        # scale: #866's next slice, and a narrower scale rounds (#322).
+        # A cast to a narrower decimal scale rounds (#322); a decimal to a double waits
+        # for #866's next slice. Decimal arithmetic: the tests of #3261 below.
         "SELECT CAST(x AS DECIMAL(18,1)) AS r FROM m",
-        "SELECT x + x AS r FROM m",
-        "SELECT avg(x) AS r FROM m",
-        "SELECT x = y AS r FROM m",
-        "SELECT x, count(*) AS n FROM m GROUP BY x",
-        "SELECT x FROM m ORDER BY x",
         "SELECT CAST(x AS DOUBLE) AS r FROM m",
         "SELECT CAST(d AS DECIMAL(18,2)) AS r FROM t",
     ],
@@ -572,3 +567,182 @@ def test_the_decimal_lift_raises_where_spark_does(spark, query: str) -> None:
         _spark_rows(spark, query, DECIMAL_TABLES)
     with pytest.raises(LeanRaised):
         _lean_rows(query, DECIMAL_TABLES)
+
+
+#: Decimal arithmetic, comparisons, keys and `avg` (#3261), at the limits of each type:
+#: `e` holds 10^37 and `z` 4 places of a `DECIMAL(4, 4)`.
+_E37 = Decimal(10**37)
+DECIMAL_ARITH_TABLES = {
+    "n": pa.table(
+        {
+            "k": ["a", "a", "b", "b"],
+            "d": pa.array(
+                [Decimal("12.34"), Decimal("3.00"), Decimal("99999999.99"), None],
+                pa.decimal128(10, 2),
+            ),
+            "h": pa.array(
+                [Decimal("0.5"), Decimal("3.0"), Decimal("-9999.9"), Decimal("3.0")],
+                pa.decimal128(5, 1),
+            ),
+            "e": pa.array([_E37, Decimal(-1), Decimal(5), None], pa.decimal128(38, 0)),
+            "g": pa.array(
+                [Decimal("1.01"), Decimal("-2.00"), Decimal("9" * 26 + ".99"), None],
+                pa.decimal128(28, 2),
+            ),
+            "f": pa.array(
+                [Decimal("1.5"), Decimal("-1234567.0123456789"), Decimal(0), None],
+                pa.decimal128(38, 10),
+            ),
+            "z": pa.array(
+                [Decimal("0.5000"), Decimal("-0.9999"), Decimal("0.0001"), None],
+                pa.decimal128(4, 4),
+            ),
+            # `i` is an `INT` to the lift only: the test engine loads every integer as
+            # a `BIGINT` (`spark_type`), so the queries Spark runs read `j`.
+            "i": pa.array([7, -3, 2**31 - 1, None], pa.int32()),
+            "j": pa.array([7, -3, 2**31 - 1, None], pa.int64()),
+            "b": pa.array([2**62, -1, 0, None], pa.int64()),
+        }
+    ),
+    # `avg` at its scale, `s + 4`: 1/32 = 0.03125 is a tie, rounded half away from zero.
+    "t": pa.table(
+        {
+            "k": ["a"] * 32 + ["b"] * 32,
+            "x": pa.array(
+                [Decimal(1)] + [Decimal(0)] * 31 + [Decimal(-1)] + [Decimal(0)] * 31,
+                pa.decimal128(5, 0),
+            ),
+        }
+    ),
+    "o": pa.table(
+        {
+            "e": pa.array([Decimal(10**38 - 1)], pa.decimal128(38, 0)),
+            "h": pa.array([Decimal(0)], pa.decimal128(5, 1)),
+            "d": pa.array([Decimal("1.00")], pa.decimal128(10, 2)),
+        }
+    ),
+}
+DECIMAL_ARITH_SCHEMAS = {
+    n: ibis.Schema.from_pyarrow(t.schema) for n, t in DECIMAL_ARITH_TABLES.items()
+}
+
+#: A query of each decimal construct the lift reads, typed and computed as Spark does
+#: (spark-decimal-arith, spark-decimal-modulus, spark-decimal-negate,
+#: spark-decimal-int-literal-digits, spark-decimal-compare-scale).
+DECIMAL_ARITH_QUERIES = {
+    "Add": "SELECT k, d + h AS r, d + 1 AS s, j + d AS t, b - d AS u, e + e AS v, "
+    "z + 0.5 AS w, d - NULL AS x FROM n",
+    "Mul": "SELECT k, d * h AS r, d * 100 AS s, z * z AS t, b * d AS u, e * 2 AS v FROM n",
+    "Mod": "SELECT k, d % h AS r, f % j AS s, d % 7 AS t, -d % h AS u FROM n",
+    "Neg": "SELECT k, -d AS r, -z AS s, -1.5 AS t, 0.5 AS u, -g AS v FROM n",
+    "Compare": "SELECT k, d > h AS r, d = 12.34 AS s, z < 0.5 AS t, j >= d AS u, "
+    "d <=> h AS v FROM n",
+    "In": "SELECT k, d FROM n WHERE d IN (12.34, 3, 99999999.99)",
+    "Group": "SELECT d, count(*) AS c, min(h) AS lo, max(h) AS hi FROM n GROUP BY d",
+    "Distinct": "SELECT DISTINCT h FROM n",
+    "Join": "SELECT a.k, b.k AS l, a.d FROM n a JOIN n b ON a.d = b.h",
+    "Union": "SELECT d AS v FROM n UNION SELECT h FROM n",
+    "Order": "SELECT k, d FROM n ORDER BY d DESC LIMIT 2",
+    "Avg": "SELECT k, avg(d) AS a, avg(g) AS b, avg(h) AS c FROM n GROUP BY k",
+    "Avg tie": "SELECT k, avg(x) AS a FROM t GROUP BY k",
+}
+
+#: Decimal queries Spark raises on under ANSI: the reference raises too.
+DECIMAL_ARITH_RAISES = {
+    "sum past 38 digits": "SELECT e + e AS r FROM o",
+    "difference past 38 digits": "SELECT 0 - e - e AS r FROM o",
+    "product past 38 digits": "SELECT e * d AS r FROM o",
+    "remainder by zero": "SELECT d % h AS r FROM o",
+}
+
+
+@pytest.mark.parametrize(
+    ("query", "want"),
+    [
+        # Hive's types (spark-decimal-arith): the larger scale with a digit more,
+        # the sum of precisions and scales; an INT as 10 digits, a BIGINT as 20 and
+        # a literal as its own (spark-decimal-int-literal-digits).
+        ("SELECT d + h AS r FROM n", (11, 2)),
+        ("SELECT d * h AS r FROM n", (16, 3)),
+        ("SELECT d - 1 AS r FROM n", (11, 2)),
+        ("SELECT d * 100 AS r FROM n", (14, 2)),
+        ("SELECT i - d AS r FROM n", (13, 2)),
+        ("SELECT b - d AS r FROM n", (23, 2)),
+        # Past 38 digits a scale of at most 6 stays (allowPrecisionLoss).
+        ("SELECT e + e AS r FROM n", (38, 0)),
+        ("SELECT e * g AS r FROM n", (38, 2)),
+        # The reference's `%` (spark-decimal-modulus).
+        ("SELECT d % h AS r FROM n", (6, 2)),
+        ("SELECT f % i AS r FROM n", (20, 10)),
+        # A literal at its unscaled digits.
+        ("SELECT 0.5 AS r FROM n", (1, 1)),
+        ("SELECT -1.50 AS r FROM n", (3, 2)),
+        ("SELECT avg(d) AS r FROM n", (14, 6)),
+        ("SELECT sum(d) AS r FROM n", (20, 2)),
+    ],
+)
+def test_decimal_arithmetic_has_spark_s_type(query: str, want: tuple[int, int]) -> None:
+    t = lift_spark(query, DECIMAL_ARITH_SCHEMAS).schema["r"]
+    assert isinstance(t, dt.Decimal)
+    assert (t.precision, t.scale) == want
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        # Spark cuts a scale past 6 and rounds.
+        "SELECT f + f AS r FROM n",
+        "SELECT f * z AS r FROM n",
+        # An operand past 38 digits at the larger scale, which the reference checks (D56).
+        "SELECT e + 0.5 AS r FROM n",
+        # Spark negates past 34 digits rounded (SP-1).
+        "SELECT -e AS r FROM n",
+        # Spark rounds the quotient (#27).
+        "SELECT d / h AS r FROM n",
+        # A common type past 38 digits rounds the larger scale.
+        "SELECT e = f AS r FROM n",
+        "SELECT e FROM n UNION SELECT f FROM n",
+        "SELECT d FROM n UNION SELECT i FROM n",
+        # A partial sum past 38 digits.
+        "SELECT avg(e) AS r FROM n",
+        # Not read yet.
+        "SELECT abs(d) AS r FROM n",
+        "SELECT coalesce(d, h) AS r FROM n",
+    ],
+)
+def test_decimal_arithmetic_is_refused_where_spark_differs(query: str) -> None:
+    with pytest.raises(Unsupported):
+        lift_spark(query, DECIMAL_ARITH_SCHEMAS)
+
+
+@pytest.mark.parametrize(
+    "query", list(DECIMAL_ARITH_QUERIES.values()), ids=list(DECIMAL_ARITH_QUERIES)
+)
+def test_the_decimal_arithmetic_lift_gives_what_spark_computes(spark, query: str) -> None:
+    """H2 for decimal arithmetic: Spark's types, and the same exact values as bags of
+    rows."""
+    spark.put_tables(DECIMAL_ARITH_TABLES)
+    want_types = [
+        (f.dataType.precision, f.dataType.scale)
+        for f in spark.session().sql(query).schema.fields
+        if f.dataType.typeName() == "decimal"
+    ]
+    got_types = [
+        (t.precision, t.scale)
+        for t in lift_spark(query, DECIMAL_ARITH_SCHEMAS).schema.values()
+        if isinstance(t, dt.Decimal)
+    ]
+    assert got_types == want_types
+    got = _lean_rows(query, DECIMAL_ARITH_TABLES)
+    want = _spark_rows(spark, query, DECIMAL_ARITH_TABLES)
+    assert sorted(got, key=repr) == sorted(want, key=repr)
+
+
+@pytest.mark.parametrize(
+    "query", list(DECIMAL_ARITH_RAISES.values()), ids=list(DECIMAL_ARITH_RAISES)
+)
+def test_the_decimal_arithmetic_lift_raises_where_spark_does(spark, query: str) -> None:
+    with pytest.raises(Exception):  # noqa: B017, PT011 - Spark's ArithmeticException
+        _spark_rows(spark, query, DECIMAL_ARITH_TABLES)
+    with pytest.raises(LeanRaised):
+        _lean_rows(query, DECIMAL_ARITH_TABLES)
