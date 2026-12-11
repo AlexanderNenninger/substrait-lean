@@ -15,871 +15,1016 @@
    "line": 10,
    "query": "4ca1db912b1b25ed",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 18,
    "query": "11e3be830e0b8b70",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 26,
    "query": "c2e70463d1690961",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 34,
    "query": "3d3ac354e50a2e88",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 42,
    "query": "c056f72e4177fdd5",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 50,
    "query": "078069f18ef37e0c",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 58,
    "query": "d64d8480dba75a7a",
    "cls": "refused",
-   "construct": "ADD"
+   "construct": "ADD",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 66,
    "query": "79b5807459321c0a",
    "cls": "refused",
-   "construct": "ADD"
+   "construct": "ADD",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 90,
    "query": "bea47a8fb6f38154",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 114,
    "query": "828c2c64e2169780",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 138,
    "query": "3e7ffa84c90881ba",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 162,
    "query": "413df244af05fc50",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 188,
    "query": "e3675af0c49e131a",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 196,
    "query": "3af834e9a9211b0c",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 204,
    "query": "66632fcbab12eaba",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 212,
    "query": "8478579ecf9192ea",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 220,
    "query": "6a21615db49345a1",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 228,
    "query": "4a40d7899365422c",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 236,
    "query": "77c98482ee1bfc37",
    "cls": "refused",
-   "construct": "SUBTRACT"
+   "construct": "SUBTRACT",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 244,
    "query": "1dbc661030434e9a",
    "cls": "refused",
-   "construct": "SUBTRACT"
+   "construct": "SUBTRACT",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 268,
    "query": "40a0869585ff81e7",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 292,
    "query": "13969e18bfce87f3",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 316,
    "query": "37266beec3250d39",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 341,
    "query": "ada4479e13a3546a",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 366,
    "query": "663e57a24772002f",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 374,
    "query": "da3d40f1fb5f1938",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 382,
    "query": "c1aad036afbe3e10",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 390,
    "query": "1a098552e4abe7c9",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 398,
    "query": "5be8658652acf5e4",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 406,
    "query": "e9b19969f99953d7",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 414,
    "query": "b4060658c8569111",
    "cls": "refused",
-   "construct": "MULTIPLY"
+   "construct": "MULTIPLY",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 422,
    "query": "3efaf2a2b9cf64f5",
    "cls": "refused",
-   "construct": "MULTIPLY"
+   "construct": "MULTIPLY",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 446,
    "query": "73dbe8c787b713d2",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 470,
    "query": "a37127a66e9d6864",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 494,
    "query": "f925bdb42353a8e6",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 518,
    "query": "1abb2b3dbcc514fa",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 542,
    "query": "58838370433cdaf3",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 550,
    "query": "f18cf17073da637a",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 558,
    "query": "1838150f95211e1f",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 566,
    "query": "a8d75f2641d0f177",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 574,
    "query": "c4f3ee0357e2ebcd",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 582,
    "query": "16d2fbd7bab31efe",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 590,
    "query": "2d897e475b8c46ca",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 598,
    "query": "c68d851e6cadcdd5",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 622,
    "query": "2bf69c67822cd7ec",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 646,
    "query": "00dfce12ab3ba82a",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 670,
    "query": "f28eed0574467108",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 694,
    "query": "d5ce6ea978d22701",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 718,
    "query": "bc2db72507403aac",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 726,
    "query": "241e95356e411ea3",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 734,
    "query": "00c81974a5fd718b",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 742,
    "query": "a5c9952da236e727",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 750,
    "query": "ba0161199744a855",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 758,
    "query": "e4b23a9c006d2e52",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 766,
    "query": "ec71f7692674c786",
    "cls": "refused",
-   "construct": "function %"
+   "construct": "function %",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 774,
    "query": "c354a47ffece3a69",
    "cls": "refused",
-   "construct": "MODULO"
+   "construct": "MODULO",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 798,
    "query": "99aafe9eeebbf531",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 822,
    "query": "222f5c01de045c39",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 846,
    "query": "b77b8fa91a25cdc2",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 870,
    "query": "bd0b43781afd3db0",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 894,
    "query": "5c599cdd7e6e19ad",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 902,
    "query": "9cd221235ee35bd2",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 910,
    "query": "f5b53d391113b9a1",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 918,
    "query": "a11a3ce4be493338",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 926,
    "query": "36e8e0b765f8c1db",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 934,
    "query": "80e1dbb10d6960c7",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 942,
    "query": "323af18cd56697c0",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 950,
    "query": "56d64fdffe208587",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 974,
    "query": "221157fb7b0eed59",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 998,
    "query": "e5b5a54217484978",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 1022,
    "query": "ef772e6272923087",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 1046,
    "query": "3fcbd4cffe5b93bd",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 1070,
    "query": "0cdd8b11a34f18b7",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1078,
    "query": "d5ebe731ed4a4da9",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1086,
    "query": "1cc2a7dc11e7d31b",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1094,
    "query": "044b38ed7ba8642e",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1102,
    "query": "1aacaa11205f4cdf",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1110,
    "query": "ddc0f4c45cb50295",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1118,
    "query": "a8f7932002c8d6d2",
    "cls": "refused",
-   "construct": "ADD"
+   "construct": "ADD",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1126,
    "query": "e2383d585f0cd17d",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1150,
    "query": "de4ed1e8106e5c2a",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1174,
    "query": "c70bb10f6357928b",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 1198,
    "query": "4db2076aff3e1d26",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 1224,
    "query": "597bd75989cb1277",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1232,
    "query": "915ef634a6cb15cf",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1240,
    "query": "5cef55895d90882b",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1248,
    "query": "22bfa0c82dfb2491",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1256,
    "query": "091f083da419d8ea",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1264,
    "query": "3996ebc2c618afb8",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1272,
    "query": "2703ea894ac41f42",
    "cls": "refused",
-   "construct": "SUBTRACT"
+   "construct": "SUBTRACT",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1280,
    "query": "72a8221f458d26f1",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1304,
    "query": "e73e4af95bbabb36",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1328,
    "query": "89be620fa1c4ccbe",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 1353,
    "query": "c0865bd14c90e7a5",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 1378,
    "query": "f7ccf5792745094d",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1386,
    "query": "8a512c4009408d7b",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1394,
    "query": "464c5c4fb54f9412",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1402,
    "query": "20c4a0cc81fee34b",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1410,
    "query": "9ee2b84fcf976d36",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1418,
    "query": "4f7175e0d5a0256a",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1426,
    "query": "cef0894d07d6b422",
    "cls": "refused",
-   "construct": "MULTIPLY"
+   "construct": "MULTIPLY",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1434,
    "query": "5486b0b44bf3cd2c",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1458,
    "query": "44b3ef5199559aaf",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1482,
    "query": "34328a95b6259219",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 1506,
    "query": "2a286e9f2e60cf26",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 1530,
    "query": "8ca31549be5b6576",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1538,
    "query": "7d9aba2d90ae2dc1",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1546,
    "query": "9eabeda73c402078",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1554,
    "query": "0f8711fda78bb13b",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1562,
    "query": "aaa410d1e6004e84",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1570,
    "query": "ed94a9219dd4380d",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1578,
    "query": "9564d32770d943a0",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1586,
    "query": "8bba4fd6a5031781",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1610,
    "query": "6aaa69610db645e6",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1634,
    "query": "c3e46310733a1e32",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 1658,
    "query": "6c5e41e76751818d",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 1682,
    "query": "fa8907d87c3288cf",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1690,
    "query": "77bb7439c03b2ef9",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1698,
    "query": "051c2582d3bbd783",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1706,
    "query": "80e79099fa29ff7b",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1714,
    "query": "9a4ee9da4b7c9798",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1722,
    "query": "5651a03e7092604a",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1730,
    "query": "c02bc3a665a77b30",
    "cls": "refused",
-   "construct": "function %"
+   "construct": "function %",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1738,
    "query": "e60611c9161d9905",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1762,
    "query": "a1c4ff70d642be0b",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1786,
    "query": "f1f598013d986f9a",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 1810,
    "query": "53926f225cc626bb",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 1834,
    "query": "f1814995ac3fcea3",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 1842,
    "query": "3807f98cd05001ca",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 1850,
    "query": "305b7a0668aca52a",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 1858,
    "query": "ea1e38c3a65fd21d",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 1866,
    "query": "790ad315fbc2cfe6",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 1874,
    "query": "920cdf937de11a93",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 1882,
    "query": "ec149e5ac33124c5",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 1890,
    "query": "afb7205bb00508d5",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 1914,
    "query": "0b2b928eb043fa93",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 1938,
    "query": "b9cf4d5e2110b607",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 1962,
    "query": "0bd89319fd6b1dbd",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 1986,
    "query": "0e752df1aee3192f",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1994,
    "query": "fc5b9536e642bf42",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2002,
    "query": "a208600bf2b5c28e",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2010,
    "query": "22b17f701bab058d",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2018,
    "query": "ddc28c7097a6e01f",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2026,
    "query": "7bce3b36174f9a50",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2034,
    "query": "14b469f590476b29",
    "cls": "refused",
-   "construct": "function equal"
+   "construct": "function equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 2042,
@@ -890,133 +1035,155 @@
    "line": 2050,
    "query": "45b8018f5c6c4186",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2058,
    "query": "0ac427dcf0925b24",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2066,
    "query": "cb9ccaa1e3c76021",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 2091,
    "query": "08233d63e6307336",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 2116,
    "query": "a2f514d3cb10d998",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2124,
    "query": "7c642fc4f20a3a85",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2132,
    "query": "d9c271797440d68b",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2140,
    "query": "00e731940f1680ca",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2148,
    "query": "d26cbbbff604d44f",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2156,
    "query": "4885ed84bf1136b3",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2164,
    "query": "6a7bb193172ac90f",
    "cls": "refused",
-   "construct": "function equal"
+   "construct": "function equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 2172,
    "query": "a6d3699b93209a15",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2180,
    "query": "98f80e3251b5565d",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2188,
    "query": "a0bf243f392292df",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 2213,
    "query": "a3d54c8df706451b",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 2238,
    "query": "80ab3d3371b79336",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2246,
    "query": "1b27de1556a9dafc",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2254,
    "query": "f3b785f5f4ca6ad3",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2262,
    "query": "25d1ae2e16c7268f",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2270,
    "query": "9c3d8298e3f03f94",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2278,
    "query": "e3a66933b0d6a4df",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2286,
    "query": "e058b29ccf1915c7",
    "cls": "refused",
-   "construct": "IS DISTINCT FROM"
+   "construct": "IS DISTINCT FROM",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 2294,
@@ -1027,421 +1194,491 @@
    "line": 2302,
    "query": "4253b071a6d7a5a9",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2310,
    "query": "6ec0aa31dcb03fe7",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2318,
    "query": "3159f54a0c213082",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 2343,
    "query": "ce9eb75965df1c9d",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 2368,
    "query": "ce9a40e8a0584c16",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2376,
    "query": "ddbc188de6ac578d",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2384,
    "query": "e8df1c69e5f8073a",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2392,
    "query": "38e7bee0a77170d3",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2400,
    "query": "9ec2d482126be58d",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2408,
    "query": "024e2a18dc3df034",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2416,
    "query": "3c670a9ed05f58d0",
    "cls": "refused",
-   "construct": "IS DISTINCT FROM"
+   "construct": "IS DISTINCT FROM",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 2424,
    "query": "9b06c402ff10a3af",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2432,
    "query": "e6b509587999ef09",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2440,
    "query": "ec547e4f97233e53",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 2465,
    "query": "6d47a9adb9580366",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 2490,
    "query": "aabae4fda0881e49",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2498,
    "query": "e77b7a8b5cd62960",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2506,
    "query": "f941f4f8bc51d575",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2514,
    "query": "d0b7679639ffe5f6",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2522,
    "query": "58da101826021867",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2530,
    "query": "c59c4ff81a31ad64",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2538,
    "query": "dd16221dc3b0f08e",
    "cls": "refused",
-   "construct": "L T"
+   "construct": "LT",
+   "issue": 866
   },
   {
    "line": 2546,
    "query": "2f14d961d2ba26a6",
    "cls": "refused",
-   "construct": "L T"
+   "construct": "LT",
+   "issue": 866
   },
   {
    "line": 2554,
    "query": "ed8e63e5630dc935",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2562,
    "query": "ad6ffa315f5adeac",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2570,
    "query": "e1aa67bbb6680324",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 2595,
    "query": "c027ae8aa75d7070",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 2620,
    "query": "96469122c72d7efc",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2628,
    "query": "4787fdd42fc4c776",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2636,
    "query": "8c997dee5b6380b8",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2644,
    "query": "be1f3e461ef0f7e4",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2652,
    "query": "ff148d8cb5b26c20",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2660,
    "query": "36745680e5ace1d5",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2668,
    "query": "04bc81ded24734d2",
    "cls": "refused",
-   "construct": "L T E"
+   "construct": "LTE",
+   "issue": 866
   },
   {
    "line": 2676,
    "query": "7f475cb229b21d1c",
    "cls": "refused",
-   "construct": "L T E"
+   "construct": "LTE",
+   "issue": 866
   },
   {
    "line": 2684,
    "query": "5aa0daa850d39bff",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2692,
    "query": "9cd15d3d2a62f40f",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2700,
    "query": "54414960f847b2bc",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 2725,
    "query": "11a30dd70c671bd9",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 2750,
    "query": "25691e502f63084b",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2758,
    "query": "857cb12810b6895e",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2766,
    "query": "6f1e57d3dfe3a486",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2774,
    "query": "087f7beaac717c11",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2782,
    "query": "9b29f22deee674b7",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2790,
    "query": "f8acf0ffe065eb1f",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2798,
    "query": "eb07a6c7963bc203",
    "cls": "refused",
-   "construct": "G T"
+   "construct": "GT",
+   "issue": 866
   },
   {
    "line": 2806,
    "query": "9dbbb77aff2626e7",
    "cls": "refused",
-   "construct": "G T"
+   "construct": "GT",
+   "issue": 866
   },
   {
    "line": 2814,
    "query": "2b41b1cf6bd94d9b",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2822,
    "query": "7b8ec9ad150b94f8",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2830,
    "query": "5a0b993e9956a7e9",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 2855,
    "query": "7785b80f4856ff42",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 2880,
    "query": "90b627af48e39eae",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2888,
    "query": "92e2fb6a0088d9d5",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2896,
    "query": "1a0637409b6875f3",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2904,
    "query": "96acc0a615f0e6eb",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2912,
    "query": "8eebe8755c16a2c0",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2920,
    "query": "dc60f46b97152448",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2928,
    "query": "641b369b253cea57",
    "cls": "refused",
-   "construct": "G T E"
+   "construct": "GTE",
+   "issue": 866
   },
   {
    "line": 2936,
    "query": "fa07266714ae1e24",
    "cls": "refused",
-   "construct": "G T E"
+   "construct": "GTE",
+   "issue": 866
   },
   {
    "line": 2944,
    "query": "6836445422790824",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2952,
    "query": "b0e24db4d455e570",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2960,
    "query": "e732e989b49714c4",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 2985,
    "query": "628626aea5afba83",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 3010,
    "query": "31a14f1eb566db94",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3018,
    "query": "e791bdb282a056b7",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3026,
    "query": "8c7e3a98f8191770",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3034,
    "query": "4f493327de8d56a5",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3042,
    "query": "99144706ae6db81a",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3050,
    "query": "e4aaa7caa56d7971",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3058,
    "query": "48ef42d8c24b92ee",
    "cls": "refused",
-   "construct": "function not_equal"
+   "construct": "function not_equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 3066,
@@ -1452,355 +1689,414 @@
    "line": 3074,
    "query": "de0344c0fa856069",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3082,
    "query": "eddc84348b21e65c",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3090,
    "query": "ec4f0de549158043",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 3115,
    "query": "009c54c57480a5d9",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 3140,
    "query": "9c6330d1087fa6e5",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3148,
    "query": "7a72796ab12913ef",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3156,
    "query": "b50d483e1e1c24dd",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3164,
    "query": "dd54d0c75031f9a2",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3172,
    "query": "8e6ddadf5964e0d9",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3180,
    "query": "aa28013f8d974f92",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3188,
    "query": "ce1d31c8af060d78",
    "cls": "refused",
-   "construct": "L T"
+   "construct": "LT",
+   "issue": 866
   },
   {
    "line": 3196,
    "query": "a7fa5dfb0fe634a5",
    "cls": "refused",
-   "construct": "L T"
+   "construct": "LT",
+   "issue": 866
   },
   {
    "line": 3204,
    "query": "fb31913b0cc80f1d",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3212,
    "query": "4b0d3d163a1272e4",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3220,
    "query": "11b356de235b6d66",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 3245,
    "query": "c87f1ced25c81d54",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 3270,
    "query": "590e491b4a764029",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3278,
    "query": "62686a997ce540cf",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3286,
    "query": "2931c639675ce2d3",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3294,
    "query": "fbe98ed6e4fd55f5",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3302,
    "query": "19456dbfcca43cb6",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3310,
    "query": "1f9945a88cbf4a43",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3318,
    "query": "683604e547933ee4",
    "cls": "refused",
-   "construct": "L T E"
+   "construct": "LTE",
+   "issue": 866
   },
   {
    "line": 3326,
    "query": "6c05cb04479f5d9b",
    "cls": "refused",
-   "construct": "L T E"
+   "construct": "LTE",
+   "issue": 866
   },
   {
    "line": 3334,
    "query": "602df75376ec1785",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3342,
    "query": "d2d6e34d75b25907",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3350,
    "query": "ea77ce87072d7224",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 3375,
    "query": "0e5a5212db6dc02d",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 3400,
    "query": "4562bf83a3ccbe6f",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3408,
    "query": "f229c722933e20f7",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3416,
    "query": "57fe1cbe234cb81d",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3424,
    "query": "7ed27203cea5207e",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3432,
    "query": "46c96a53f85b33d7",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3440,
    "query": "fa3dc5cceb6ec6e0",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3448,
    "query": "8c549f4ae17b8162",
    "cls": "refused",
-   "construct": "G T"
+   "construct": "GT",
+   "issue": 866
   },
   {
    "line": 3456,
    "query": "82146e9e79abd9ee",
    "cls": "refused",
-   "construct": "G T"
+   "construct": "GT",
+   "issue": 866
   },
   {
    "line": 3464,
    "query": "54bf117b78a71d39",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3472,
    "query": "c0744c16dd6d52b9",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3480,
    "query": "3837c55efc025376",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 3505,
    "query": "81c04e9c7bd07390",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 3530,
    "query": "9638962251f24ac0",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3538,
    "query": "ab0a81b33d6b41ac",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3546,
    "query": "f79f5251610c1f99",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3554,
    "query": "524645eb0f489b54",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3562,
    "query": "04f6eeac3c398565",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3570,
    "query": "496baa85824870d0",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3578,
    "query": "8090756c282ccec8",
    "cls": "refused",
-   "construct": "G T E"
+   "construct": "GTE",
+   "issue": 866
   },
   {
    "line": 3586,
    "query": "3650e620594d5eb7",
    "cls": "refused",
-   "construct": "G T E"
+   "construct": "GTE",
+   "issue": 866
   },
   {
    "line": 3594,
    "query": "eb99872976fe7deb",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3602,
    "query": "bcc4ccf9dfec6db0",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3610,
    "query": "ce72ea742825fab8",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 3635,
    "query": "5a1018c47f1a7125",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 3660,
    "query": "df94b609e6faf771",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3668,
    "query": "1ec108332d704618",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3676,
    "query": "d66367d1fa828864",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3684,
    "query": "b6c5c982388ec0d2",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3692,
    "query": "be1d3466218d65f1",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3700,
    "query": "508966df8401b6ca",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3708,
    "query": "73e27743712d8cf4",
    "cls": "refused",
-   "construct": "function not_equal"
+   "construct": "function not_equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 3716,
@@ -1811,91 +2107,106 @@
    "line": 3724,
    "query": "88d8323b68f51b80",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3732,
    "query": "bf795b759c41f5c2",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 3740,
    "query": "c1cca2a8948648bf",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ"
+   "construct": "TIMESTAMPTZ",
+   "issue": 1725
   },
   {
    "line": 3765,
    "query": "26e70b4bbdaadbe0",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 3790,
    "query": "2b083e3805990ad9",
    "cls": "refused",
-   "construct": "function abs"
+   "construct": "function abs",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 3798,
    "query": "251f97efdaa179da",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "function sum",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 3806,
    "query": "62737f62b48792e0",
    "cls": "refused",
-   "construct": "function avg"
+   "construct": "function avg",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 3814,
    "query": "41ee74c4af226cc9",
    "cls": "refused",
-   "construct": "function stddev_pop"
+   "construct": "function stddev_pop",
+   "issue": 866
   },
   {
    "line": 3822,
    "query": "af25cae1bea1abf5",
    "cls": "refused",
-   "construct": "function stddev_samp"
+   "construct": "function stddev_samp",
+   "issue": 866
   },
   {
    "line": 3830,
    "query": "5fe0592bb347d318",
    "cls": "refused",
-   "construct": "NEGATION"
+   "construct": "NEGATION",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 3838,
    "query": "8290c9ca78807ae2",
    "cls": "refused",
-   "construct": "unary +"
+   "construct": "unary +",
+   "upstream": "SG-12"
   },
   {
    "line": 3846,
    "query": "972cea6e6d8334ed",
    "cls": "refused",
-   "construct": "function variance_pop"
+   "construct": "function variance_pop",
+   "issue": 866
   },
   {
    "line": 3854,
    "query": "f6cd1730cf921cd7",
    "cls": "refused",
-   "construct": "function variance"
+   "construct": "function variance",
+   "issue": 866
   },
   {
    "line": 3862,
    "query": "34fa8591e2a2457b",
    "cls": "refused",
-   "construct": "function skewness"
+   "construct": "function skewness",
+   "issue": 866
   },
   {
    "line": 3870,
    "query": "fa2275661ff507ad",
    "cls": "refused",
-   "construct": "function kurtosis"
+   "construct": "function kurtosis",
+   "issue": 866
   }
  ]
 }

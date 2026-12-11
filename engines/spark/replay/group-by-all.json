@@ -25,13 +25,15 @@
    "line": 40,
    "query": "26aa628b30e8cab5",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 53,
    "query": "339d6048eae71340",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 63,
@@ -57,13 +59,15 @@
    "line": 111,
    "query": "dc559c12f64e1306",
    "cls": "refused",
-   "construct": "function upper"
+   "construct": "function upper",
+   "issue": 866
   },
   {
    "line": 122,
    "query": "c69db519738411ee",
    "cls": "refused",
-   "construct": "ADD"
+   "construct": "ADD",
+   "issue": 866
   },
   {
    "line": 133,
@@ -74,7 +78,8 @@
    "line": 146,
    "query": "b3215ceeae289ab0",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 158,
@@ -90,85 +95,99 @@
    "line": 175,
    "query": "93dfeacfcdfa6171",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "IMPLICIT CAST",
+   "issue": 866
   },
   {
    "line": 183,
    "query": "238357ba5aada91f",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 191,
    "query": "a0b16e1ecc1d0bea",
    "cls": "refused",
-   "construct": "GROUP BY"
+   "construct": "GROUP BY",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 210,
    "query": "2fbc1c7978df4d9f",
    "cls": "refused",
-   "construct": "GROUP BY"
+   "construct": "GROUP BY",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 229,
    "query": "e0d46b47361f9581",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 240,
    "query": "4beb9eb7c2b79f9d",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 251,
    "query": "7628162da578b05a",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 270,
    "query": "f0e615fb3762f092",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 293,
    "query": "4c13de438ef54c47",
    "cls": "refused",
-   "construct": "GROUP BY ALL"
+   "construct": "GROUP BY ALL",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 307,
    "query": "f5cd25d3fdd3b4a0",
    "cls": "refused",
-   "construct": "GROUP BY ALL"
+   "construct": "GROUP BY ALL",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 321,
    "query": "dce39bc985f75f67",
    "cls": "refused",
-   "construct": "GROUP BY ALL"
+   "construct": "GROUP BY ALL",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 335,
    "query": "5a05b2e51704a50c",
    "cls": "refused",
-   "construct": "GROUP BY ALL"
+   "construct": "GROUP BY ALL",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 349,
    "query": "ff070b91acb2a33c",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 364,
    "query": "82a48a3d32483866",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   }
  ]
 }

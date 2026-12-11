@@ -15,7 +15,8 @@
    "line": 2,
    "query": "bd86935b9bec9d11",
    "cls": "refused",
-   "construct": "HEX STRING"
+   "construct": "HEX STRING",
+   "issue": 866
   },
   {
    "line": 10,

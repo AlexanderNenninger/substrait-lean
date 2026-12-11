@@ -195,7 +195,8 @@
    "line": 443,
    "query": "e9de8b76206bc443",
    "cls": "refused",
-   "construct": "function time_to_str"
+   "construct": "function time_to_str",
+   "issue": 866
   },
   {
    "line": 451,
@@ -213,13 +214,15 @@
    "line": 467,
    "query": "da4c5011bbb21eb0",
    "cls": "refused",
-   "construct": "function to_char"
+   "construct": "function to_char",
+   "issue": 866
   },
   {
    "line": 475,
    "query": "1005aa33b669d526",
    "cls": "refused",
-   "construct": "function to_char"
+   "construct": "function to_char",
+   "issue": 866
   }
  ]
 }

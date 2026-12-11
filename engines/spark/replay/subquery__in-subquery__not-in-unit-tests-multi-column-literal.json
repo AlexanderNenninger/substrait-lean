@@ -15,19 +15,22 @@
    "line": 14,
    "query": "157e1a506b0ccb97",
    "cls": "refused",
-   "construct": "TUPLE"
+   "construct": "TUPLE",
+   "issue": 866
   },
   {
    "line": 25,
    "query": "d886e7bf919da845",
    "cls": "refused",
-   "construct": "TUPLE"
+   "construct": "TUPLE",
+   "issue": 866
   },
   {
    "line": 36,
    "query": "d3738c4b31fb62ea",
    "cls": "refused",
-   "construct": "TUPLE"
+   "construct": "TUPLE",
+   "issue": 866
   }
  ]
 }

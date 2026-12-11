@@ -15,25 +15,29 @@
    "line": 2,
    "query": "684e9c2077fa3fe9",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 10,
    "query": "cfac9e9faaeb44b6",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 18,
    "query": "16cb4a5cb0d4e210",
    "cls": "refused",
-   "construct": "WINDOW"
+   "construct": "WINDOW",
+   "issue": 866
   },
   {
    "line": 28,
    "query": "0bea5391f2d9d615",
    "cls": "refused",
-   "construct": "WINDOW"
+   "construct": "WINDOW",
+   "issue": 866
   }
  ]
 }

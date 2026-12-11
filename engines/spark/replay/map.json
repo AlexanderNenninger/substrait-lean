@@ -15,61 +15,71 @@
    "line": 2,
    "query": "57607a49ed28f2af",
    "cls": "refused",
-   "construct": "BRACKET"
+   "construct": "BRACKET",
+   "issue": 866
   },
   {
    "line": 10,
    "query": "38454c8652cc4751",
    "cls": "refused",
-   "construct": "BRACKET"
+   "construct": "BRACKET",
+   "issue": 866
   },
   {
    "line": 18,
    "query": "b5d47a7694bdae93",
    "cls": "refused",
-   "construct": "function map_contains_key"
+   "construct": "function map_contains_key",
+   "issue": 866
   },
   {
    "line": 26,
    "query": "cce4d6f661afa91f",
    "cls": "refused",
-   "construct": "function map_contains_key"
+   "construct": "function map_contains_key",
+   "issue": 866
   },
   {
    "line": 34,
    "query": "94cb019630225391",
    "cls": "refused",
-   "construct": "function map_contains_key"
+   "construct": "function map_contains_key",
+   "issue": 866
   },
   {
    "line": 42,
    "query": "1ba2e34c9c284807",
    "cls": "refused",
-   "construct": "function map_contains_key"
+   "construct": "function map_contains_key",
+   "issue": 866
   },
   {
    "line": 50,
    "query": "3f1e160f37672159",
    "cls": "refused",
-   "construct": "function map_contains_key"
+   "construct": "function map_contains_key",
+   "issue": 866
   },
   {
    "line": 58,
    "query": "b3515594b15e6ffe",
    "cls": "refused",
-   "construct": "function map_contains_key"
+   "construct": "function map_contains_key",
+   "issue": 866
   },
   {
    "line": 66,
    "query": "78315d0d53c643b8",
    "cls": "refused",
-   "construct": "function map_contains_key"
+   "construct": "function map_contains_key",
+   "issue": 866
   },
   {
    "line": 92,
    "query": "5f0e942ce21b9d60",
    "cls": "refused",
-   "construct": "function map_contains_key"
+   "construct": "function map_contains_key",
+   "issue": 866
   }
  ]
 }

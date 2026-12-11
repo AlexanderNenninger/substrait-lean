@@ -15,7 +15,8 @@
    "line": 2,
    "query": "723b0aad2ad54bd0",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   }
  ]
 }
