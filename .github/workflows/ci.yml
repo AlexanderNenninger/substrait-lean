@@ -1044,9 +1044,11 @@ jobs:
   # Ibis's backend tests (#860): `sverify_dev.ibis_replay` runs them on
   # DuckDB with sverify as a plugin, and compares with the ledgers.
   #
-  # Spark's golden files (#2615): `sverify_dev.spark_replay` judges a slice
-  # of them through the Spark SQL lift against the ledgers, with no JVM.
-  # The `test (spark 1/2)` job checks a slice of `control.json` on Spark.
+  # Spark's golden files (#2615): `sverify_dev.spark_replay` judges every one
+  # through the Spark SQL lift against the ledgers, with no JVM (under a
+  # minute), and fails on a lost agreement or a new disagreement, as
+  # `duckdb-replay` does. The `test (spark 1/2)` job checks a slice of
+  # `control.json` on Spark.
   #
   # substrait-validator (#862): no release reads the Substrait sverify
   # writes, so the job builds it at the commit `sverify_dev.substrait_validator`
@@ -1179,17 +1181,21 @@ jobs:
       - name: Spark's golden files (#2615)
         working-directory: python
         run: |
-          # A sample of the files: the full replay is a homelab run (13 minutes).
-          sample="union except-all intersect-all group-by having natural-join operators order-by"
-          # shellcheck disable=SC2086
-          if ! uv run --no-sync python -m sverify_dev.spark_replay $sample --check > "$RUNNER_TEMP/spark.txt" 2>&1; then
-            echo "::warning title=Spark replay gate::outcomes differ from engines/spark/replay/; see the step's log and the summary"
-            echo "Spark replay" >> "$RUNNER_TEMP/drift"
+          # Every file; SQLGlot's notes on the statements it cannot read go
+          # to stderr, the gate's findings to stdout.
+          set +e
+          uv run --no-sync python -m sverify_dev.spark_replay --check > "$RUNNER_TEMP/spark.txt" 2> "$RUNNER_TEMP/spark-notes.txt"
+          code=$?
+          set -e
+          if [ "$code" != 0 ]; then
+            echo "::error title=Spark replay gate::a query that agreed no longer does, or a new disagreement; see the step's log, and record a deliberate change with --write"
           fi
-          grep -v '^{"ts"' "$RUNNER_TEMP/spark.txt" | tail -60
-          { echo "### Spark's golden files (#2615)"; echo '```'; grep -v '^{"ts"' "$RUNNER_TEMP/spark.txt" | tail -60; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/spark.txt"
+          { echo "### Spark's golden files (#2615)"; echo '```'; tail -60 "$RUNNER_TEMP/spark.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
       - name: Drift fails a merge batch (#747)
-        if: needs.changes.outputs.batch == 'true'
+        # Also after the Spark gate failed, so a batch still names the others.
+        if: ${{ !cancelled() && needs.changes.outputs.batch == 'true' }}
         run: |
           if [ -s "$RUNNER_TEMP/drift" ]; then
             echo "::error title=Evidence drift::$(paste -sd, "$RUNNER_TEMP/drift") changed from their ledgers: a new disagreement or a lost agreement. Fix it, or record it with its issue in the ledger."

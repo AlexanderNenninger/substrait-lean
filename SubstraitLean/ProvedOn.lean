@@ -111,7 +111,7 @@ theorem Request.guardFreeParts {R : Request} {data : Catalog} (hD : DataMeets R 
       Engine.GuardFreePlan data R.kenv.cols R.kenv.facts (R.kenv.windows data) T.root := by
   simp only [Request.guardFreeIn, hT, Bool.and_eq_true] at hg
   obtain ⟨⟨⟨hw, hloose⟩, hm⟩, -⟩ := hg
-  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
+  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges hD.minRows
   rw [KnowledgeEnv.windows, ← Rel.keyedWindows_congr hD.arity, ← Rel.mayIssues_congr hD.arity] at hm
   exact ⟨⟨hD.wf, hK.cols, hK.facts, hK.windows hD.wf, hsm⟩,
     ⟨Rel.wf_congr hD.arity (Rel.checkWF_iff.mp hw), hloose,

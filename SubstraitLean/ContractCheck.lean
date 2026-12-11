@@ -48,6 +48,10 @@ Input (JSON):
       -- checked on the plan with these reads capped (`Rel.capReads`), which is the plan
       -- on data within the caps (`Rel.capReads_eval`); float `SUM` and `AVG`
       -- get their error bounds from them (#85)
+  "min_rows": {"<table>": <n>},
+      -- at least <n> rows (`Knowledge.minRows`, ruling 391): internal, set by
+      -- verify only for the context source (D80), whose one row it adds; a
+      -- scalar subquery over it then keeps its columns' nullability
   "rows_per": {"<table>": [[[<col>, ...], <n>], ...]},
   "text": {"<table>": {"<col>": [<fact>, ...]}}, <fact> = "ascii" | "plain" | "upper_agreed" | "lower_agreed" }
       -- facts of text columns: ASCII (`plain`: without a vertical tab either), or in the
@@ -93,7 +97,13 @@ def typeEnv : Nat → Json → AVal
     let ints := ["i8", "i16", "i32", "i64", "fp32", "fp64", "precisionTimestamp", "timestamp", "date"]
     let kinds := ints ++ ["string", "varchar", "fixedChar", "bool", "decimal", "list", "struct"]
     let kind := (kinds.find? fun k => (ty.getObjVal? k).toOption.isSome).getD ""
-    let body := ty.getObjValD kind
+    -- A type without a description of its own (a timestamp with a time zone,
+    -- a time, an interval) still states its nullability (#3255).
+    let others := ["precisionTimestampTz", "timestampTz", "precisionTime", "time", "intervalDay",
+      "intervalYear", "intervalCompound", "uuid", "binary", "fixedBinary", "varchar", "map",
+      "userDefined"]
+    let other : Json := (others.findSome? fun k => (ty.getObjVal? k).toOption).getD Json.null
+    let body := if kind == "" then other else ty.getObjValD kind
     let nullable := (body.getObjValAs? String "nullability").toOption != some "NULLABILITY_REQUIRED"
     -- The column's number kind (#923).
     let nk : Option NumKind :=
@@ -132,7 +142,12 @@ def typeEnv : Nat → Json → AVal
     else if kind == "struct" then
       let tys := ((body.getObjValAs? (Array Json) "types").toOption.getD #[]).toList
       { null := nullable, struct := true, fields := some (tys.map (typeEnv depth)) }
-    else AVal.top
+    else { AVal.top with null := nullable }
+
+#guard !(typeEnv 8 (Json.mkObj [("precisionTimestampTz",
+  Json.mkObj [("precision", 6), ("nullability", "NULLABILITY_REQUIRED")])])).null
+#guard (typeEnv 8 (Json.mkObj [("precisionTimestampTz",
+  Json.mkObj [("precision", 6), ("nullability", "NULLABILITY_NULLABLE")])])).null
 
 def schemaEnv (schema : Json) : List AVal :=
   match (schema.getObjVal? "struct").toOption.bind (·.getObjValAs? (Array Json) "types" |>.toOption) with
@@ -1065,6 +1080,11 @@ def rangesOf (t : String) : List RangeCond :=
 
 def caps : String → Option Nat := rowCaps ((R.input.getObjVal? "max_rows").toOption.getD (.obj {}))
 
+/-- The tables' lower bounds on rows (`min_rows`, ruling 391), `0` where
+the request states none. -/
+def minRowsOf (t : String) : Nat :=
+  (rowCaps ((R.input.getObjVal? "min_rows").toOption.getD (.obj {})) t).getD 0
+
 /-- `knows` as a description of the inputs, `know` for a table it lacks. -/
 @[noinline] def memoKnowledge (knows : List (String × Knowledge)) (know : String → Knowledge) :
     KnowledgeEnv :=
@@ -1073,7 +1093,7 @@ def caps : String → Option Nat := rowCaps ((R.input.getObjVal? "max_rows").toO
 /-- A table's knowledge: its schema, preconditions and keys. -/
 def know (t : String) : Knowledge :=
   ⟨tableEnv (R.schemas t) (R.preOf t), (R.preOf t).flatMap Expr.factsOf, R.keysOf t, none,
-    R.rangesOf t⟩
+    R.rangesOf t, R.minRowsOf t⟩
 
 /-- Every table's knowledge, as data. -/
 def knowsTable : List (String × Knowledge) :=
@@ -1095,7 +1115,7 @@ inputs, the rows it reads capped. `Request.check` computes `K` once per
 request (`kenv`) and passes it here and to the other analyses. -/
 def ensureEnvIn (K : KnowledgeEnv) (q : Plan) : List AVal :=
   ((q.root.capReads R.caps).fkLeft R.cat K.cols K.facts (K.windows R.cat) R.foreignKeysOf).aeval
-    R.cat K.cols K.facts (K.windows R.cat)
+    R.cat K.cols K.facts (K.windows R.cat) false false K.minRows
 
 /-- A postcondition plan's abstract values, the rows it reads capped. -/
 def ensureEnv (q : Plan) : List AVal := R.ensureEnvIn R.kenv q
@@ -1106,8 +1126,9 @@ under `K`, its reads capped. Every postcondition's analysis starts from them
 once per postcondition. -/
 def transformEnvIn (K : KnowledgeEnv) (T : Plan) : List AVal × List Fact :=
   let r := (T.root.capReads R.caps).fkLeft R.cat K.cols K.facts (K.windows R.cat) R.foreignKeysOf
-  (r.aeval R.cat K.cols K.facts (K.windows R.cat),
-    r.facts R.cat K.facts (K.windows R.cat) ++ r.ratioPart R.cat K.cols K.facts (K.windows R.cat))
+  (r.aeval R.cat K.cols K.facts (K.windows R.cat) false false K.minRows,
+    r.facts R.cat K.facts (K.windows R.cat) ++
+      r.ratioPart R.cat K.cols K.facts (K.windows R.cat) false false K.minRows)
 
 /-- Each postcondition's abstract values under `K`, the transformation
 analysed once (`postEnvs_eq`). -/
@@ -1796,7 +1817,7 @@ omit [Boxes.Ambient] in
 /-- The description of the inputs `check` computes once per table is
 `KnowledgeEnv.ofSpec`'s. -/
 theorem Request.kenv_eq (R : Request) :
-    R.kenv = KnowledgeEnv.ofSpec R.schemas R.preOf R.keysOf R.rangesOf := by
+    R.kenv = KnowledgeEnv.ofSpec R.schemas R.preOf R.keysOf R.rangesOf R.minRowsOf := by
   funext t
   simp only [Request.kenv, memoKnowledge, Request.knowsTable, Request.know, KnowledgeEnv.ofSpec,
     lookup_map_self]
@@ -1835,6 +1856,8 @@ structure DataMeets (R : Request) (data : Catalog) : Prop where
   keys : ∀ t, ∀ k ∈ R.keysOf t, KeyOn k (data t).rows
   ranges : ∀ t, ∀ c ∈ R.rangesOf t, RangeOn c (data t).rows
   caps : ∀ t n, R.caps t = some n → (data t).rows.length ≤ n
+  /-- The lower bounds on rows (`min_rows`) hold: the context source has its row. -/
+  minRows : ∀ t, R.minRowsOf t ≤ (data t).rows.length
   /-- The declared foreign keys (`sv.references`) hold. -/
   fks : R.foreignKeysOf.Hold data
 
@@ -1875,13 +1898,13 @@ theorem check_proved_sound {input : Json} {R : Request} {rep : Report}
   have hall : (R.ensureEnv q).all AVal.certainlyTrue = true := by
     rw [check_ensures hR hc, List.getD_eq_getElem?_getD, List.getElem?_map, hq] at hproved
     exact Request.resultsOf_all q _ hproved
-  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
+  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges hD.minRows
   have hQ : (q.root.capReads R.caps).WF data :=
     Rel.wf_congr hD.arity (Rel.checkWF_iff.mp (check_wf hR hc q (List.mem_of_getElem? hq)))
   have henv : R.ensureEnv q = (((q.root.capReads R.caps).fkLeft data R.kenv.cols R.kenv.facts
       (R.kenv.windows data) R.foreignKeysOf).analyse data R.kenv).cols := by
     simp only [Request.ensureEnv, Request.ensureEnvIn, Rel.analyse, KnowledgeEnv.windows,
-      Rel.keyedWindows_congr hD.arity, (Rel.aeval_congr hD.arity _ _ _ false _).1,
+      Rel.keyedWindows_congr hD.arity, (Rel.aeval_congrL hD.arity _ _ _ false _ _).1,
       Rel.fkLeft_congr hD.arity]
   exact Knowledge.contract_sound_all_fk hD.wf hK hD.fks hQ (henv ▸ hall)
     (Rel.orderAllowed_capReads hD.caps ho)
@@ -1904,20 +1927,20 @@ theorem check_proved_allowed {input : Json} {R : Request} {rep : Report}
   have hall : (R.ensureEnv q).all AVal.certainlyTrue = true := by
     rw [check_ensures hR hc, List.getD_eq_getElem?_getD, List.getElem?_map, hq] at hproved
     exact Request.resultsOf_all q _ hproved
-  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
+  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges hD.minRows
   have hQ : (q.root.capReads R.caps).WF data :=
     Rel.wf_congr hD.arity (Rel.checkWF_iff.mp (check_wf hR hc q (List.mem_of_getElem? hq)))
   have henv : R.ensureEnv q = (((q.root.capReads R.caps).fkLeft data R.kenv.cols R.kenv.facts
       (R.kenv.windows data) R.foreignKeysOf).analyse data R.kenv).cols := by
     simp only [Request.ensureEnv, Request.ensureEnvIn, Rel.analyse, KnowledgeEnv.windows,
-      Rel.keyedWindows_congr hD.arity, (Rel.aeval_congr hD.arity _ _ _ false _).1,
+      Rel.keyedWindows_congr hD.arity, (Rel.aeval_congrL hD.arity _ _ _ false _ _).1,
       Rel.fkLeft_congr hD.arity]
   rw [henv] at hall
   have hall' : (((q.root.capReads R.caps).fkLeft data R.kenv.cols R.kenv.facts
       (R.kenv.windows data) R.foreignKeysOf).aeval data R.kenv.cols R.kenv.facts
-      (R.kenv.windows data)).all AVal.certainlyTrue = true := hall
+      (R.kenv.windows data) false false R.kenv.minRows).all AVal.certainlyTrue = true := hall
   exact contract_sound_allowed_fk hD.wf hK.cols hK.facts hQ (T := R.kenv.windows data)
-    (Rel.keyedWindows_soundAllI hD.wf hK.cols hK.facts hK.keys) hD.fks hall'
+    (Rel.keyedWindows_soundAllI hD.wf hK.cols hK.facts hK.keys) hD.fks hK.minRows hall'
     (Rel.allowed_capReads hD.caps ho)
 
 /-- `p` keeps each of its conditions: over a transformation of arity `n`, the
@@ -1986,7 +2009,7 @@ theorem DataMeets.allowed_perm_of_exact {R : Request} {data : Catalog} (hD : Dat
       T.root.allFixed R.cat R.kenv.cols R.kenv.facts R.kenv.keys) = true) :
     ∀ {out : Relation}, T.root.Allowed data out → out.Perm (T.root.eval data) := by
   intro out ho
-  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
+  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges hD.minRows
   have hw : T.root.WF data := Rel.wf_congr hD.arity (Rel.checkWF_iff.mp hwf)
   rcases Bool.or_eq_true_iff.mp hx with hdp | hfx
   · have hd : T.root.detPlan data R.kenv.cols R.kenv.facts R.kenv.keys = true := by
@@ -2050,7 +2073,7 @@ theorem check_sequence_determined_sound {input : Json} {R : Request} {rep : Repo
   rw [check_sequenceDetermined hR hc] at hseq
   simp only [Request.sequenceDeterminedIn, hT, Bool.and_eq_true] at hseq
   obtain ⟨hdet, hs⟩ := hseq
-  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
+  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges hD.minRows
   have hwf : T.root.WF data := Rel.wf_congr hD.arity (Rel.checkWF_iff.mp hdet.1)
   have hd : T.root.detPlan data R.kenv.cols R.kenv.facts R.kenv.keys = true := by
     rw [Rel.detPlan_congr hD.arity]
@@ -2094,7 +2117,7 @@ theorem check_class_determined_sound {input : Json} {R : Request} {rep : Report}
   simp only [Request.classDeterminedIn, hT, Bool.and_eq_true] at hdet
   rcases Bool.or_eq_true_iff.mp hdet.2 with hdc | hx
   · have hK : R.kenv.Sound data :=
-      R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
+      R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges hD.minRows
     have hwf : T.root.WF data := Rel.wf_congr hD.arity (Rel.checkWF_iff.mp hdet.1)
     have hd : T.root.detClass data R.kenv.cols R.kenv.facts R.kenv.keys = true := by
       rw [Rel.detClass_congr hD.arity]
@@ -2145,7 +2168,7 @@ theorem check_keys_sound {input : Json} {R : Request} {rep : Report}
   simp only [Request.keysIn, hT, List.mem_map, Prod.mk.injEq] at hk
   obtain ⟨k0, -, rfl, hany⟩ := hk
   obtain ⟨k', hk', hsub⟩ := List.any_eq_true.mp hany
-  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
+  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges hD.minRows
   rw [← Rel.keys_congr hD.arity] at hk'
   exact (Rel.keys_sound_all hD.wf hK.cols hK.facts hK.keys (check_transform_wf hR hc hD hT) k' hk'
     ho).superset (by simpa [List.all_eq_true] using hsub)
@@ -2164,7 +2187,7 @@ theorem check_keys_sound_allowed {input : Json} {R : Request} {rep : Report}
   simp only [Request.keysIn, hT, List.mem_map, Prod.mk.injEq] at hk
   obtain ⟨k0, -, rfl, hany⟩ := hk
   obtain ⟨k', hk', hsub⟩ := List.any_eq_true.mp hany
-  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
+  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges hD.minRows
   rw [← Rel.keys_congr hD.arity] at hk'
   exact (Rel.keys_sound_allowed hD.wf hK.cols hK.facts hK.keys (check_transform_wf hR hc hD hT) k' hk'
     ho).superset (by simpa [List.all_eq_true] using hsub)
@@ -2185,7 +2208,7 @@ theorem check_issues_sound {input : Json} {R : Request} {rep : Report}
       p ∈ rep.issues ∨ (p.1 = .infinite ∧ R.underReference = false ∧ p.2 ∉ T.root.aggArgs) := by
   intro p hp
   have hok := Request.check_ok (check_parse hR hc)
-  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
+  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges hD.minRows
   have hwf := check_transform_wf hR hc hD hT
   have hin := Rel.issuesCapped_sound hD.wf hK.cols hK.facts (hK.windows hD.wf) hK.keys hD.caps hP
     hwf hsm p hp
@@ -2221,7 +2244,7 @@ theorem check_guard_free_sound {input : Json} {R : Request} {rep : Report}
   rw [(Request.check_ok (check_parse hR hc)).guardFree] at hg
   simp only [Request.guardFreeIn, hT, Bool.and_eq_true] at hg
   obtain ⟨⟨⟨-, hloose⟩, hm⟩, -⟩ := hg
-  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
+  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges hD.minRows
   rw [KnowledgeEnv.windows, ← Rel.keyedWindows_congr hD.arity, ← Rel.mayIssues_congr hD.arity] at hm
   exact Rel.guardFree_sound hD.wf hK.cols hK.facts (hK.windows hD.wf) (check_transform_wf hR hc hD hT)
     hsm hloose hm hI
@@ -2236,7 +2259,7 @@ theorem check_optimized_sound {input : Json} {R : Request} {rep : Report}
     {data : Catalog} (hD : DataMeets R data) {T : Plan} (hT : R.transform = some T)
     {q : Rel} {log : List Rule}
     (hq : R.optimizedIn R.kenv = some (q, log)) : Same data T.root q := by
-  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
+  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges hD.minRows
   simp only [Request.optimizedIn, hT, Option.map_some, Option.some.injEq] at hq
   rw [← Rel.optimize_congr hD.arity] at hq
   have := Rel.optimize_sound (use := fun _ => true) hD.wf hK.cols hK.facts hK.keys hD.fks

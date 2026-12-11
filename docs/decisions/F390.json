@@ -21,7 +21,8 @@
     "F386"
   ],
   "amended_by": [
-    "F391"
+    "F391",
+    "F393"
   ],
   "source": "fable-ruling-390-epic-breakdown-1098-866-1787-867.md",
   "note": "Asked by the issue-triage session after the maintainer's ruling of 2026-12-11, as relayed, that the 1.0 epics stay in 1.0 and Snowflake doesn't block 1.0; read as each epic and its 1.0 slice, the maintainer's own words deciding where they say more. The context-binding answer (Q3) extends F386's K5 to SQL written without a run. No D-number, no core change."

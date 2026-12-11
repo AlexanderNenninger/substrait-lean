@@ -1122,6 +1122,9 @@ class Report:
         if self.internal_plan is None:
             raise ValueError("this report has no plan: it was not made by sv.verify")
         if self._context is not None:
+            # Writing the engine's own CURRENT_TIMESTAMP needs its one-value
+            # fact to say the value is never NULL too, as the context's
+            # knowledge does (ruling 390 Q3, ruling 391 M5).
             raise ValueError(
                 "the plan reads CURRENT_TIMESTAMP or CURRENT_DATE, which sverify binds when it "
                 "runs the plan (report.run); to_sql does not write them yet"
