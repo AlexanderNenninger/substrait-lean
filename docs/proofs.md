@@ -52,7 +52,8 @@ contract's preconditions.
 | The analysis is sound: what it knows of a relation holds of its rows | `eval`, `OrderAllowed` | `Rel.analyse_sound`, `Rel.analyse_sound_all` | `Knowledge.lean` |
 | The abstract evaluation bounds every column of every row | `eval`, `OrderAllowed` | `Rel.aeval_sound`, `Rel.aeval_sound_all` | `Contracts/Sound.lean` |
 | … and every result an engine's approximate table allows, with `approx := true` (#2539 C1) | `AllowedI` | `Rel.aeval_sound_approx`, `Rel.facts_sound_allI`, `Rel.maxRows_sound_allI` | `Contracts/Approx.lean` |
-| … and every result the reference allows, whichever values its open measures take (`QUANTILE_CONT` between its neighbours, a black box over any order), without window keys; a postcondition the checker marks `allowed` holds on every allowed result (rulings 377, 381, 382) | `Allowed` | `Rel.aeval_sound_allowed`, `Measure.abs_sound_allowed`, `Rel.allowed_true`, `contract_sound_allowed_unkeyed`, `check_allowed_sound` | `Contracts/AllowedSound.lean`, `ContractCheck.lean` |
+| … and every result the reference allows, whichever values its open measures take (`QUANTILE_CONT` between its neighbours, a black box over any order), with window keys sound there; a postcondition the checker proves holds on every allowed result (rulings 377, 381, 382, M3) | `Allowed` | `Rel.aeval_sound_allowed`, `Rel.aeval_sound_allowedSz`, `Measure.abs_sound_allowed`, `Rel.allowed_true`, `contract_sound_allowed_unkeyed`, `check_proved_allowed` | `Contracts/AllowedSound.lean`, `ContractCheck.lean` |
+| … and with the foreign-key rewrite: a LEFT JOIN a foreign key matches reads as an inner join on every allowed result (M3) | `Allowed` | `Rel.fkLeft_allowed`, `Rel.fkMatchS_sound_allowed`, `contract_sound_allowed_fk` | `LeftFkAllowed.lean` |
 | The relational facts derived through a plan hold of its rows | `eval`, `OrderAllowed` | `Rel.facts_sound`, `Rel.facts_sound_all` | `Contracts/Facts.lean` |
 | A plan's row bound holds | `eval`, `OrderAllowed` | `Rel.maxRows_sound`, `Rel.maxRows_sound_all` | `Contracts/Plan.lean` |
 | A join whose condition determines a key of its right side has at most its left side's rows, and the abstract interpreter bounds an aggregate's input so (#2643, ruling 344) | `OrderAllowed` | `Rel.maxRowsK_sound_all`, `partners_le_one` | `Contracts/Plan.lean`, `Contracts/JoinCols.lean` |
@@ -268,7 +269,8 @@ as the guard. Engines-common and the modules below import it as
 | `FiniteSum.lean` | A finite double sum has finite addends, for the summation orders with a shape (`SumOrder.isFinCode`: `ANY`, `PAIRWISE`, `SEQUENTIAL`, `EXACT`); the writer's two-stage `SUM` and `AVG` reads it (ruling 212) |
 | `Rows.lean` | Row caps that rule out `SUM` overflow |
 | `Keys.lean` | Derived keys and functional dependencies, in one walk, and window tie-breaking |
-| `KeysAllowed.lean` | Derived keys and functional dependencies on every result the reference allows: `Rel.keysFds_sound_allowed` |
+| `KeysAllowed.lean` | Derived keys and functional dependencies on every result the reference allows (`Rel.keysFds_sound_allowed`), and the window keys sound there (`Rel.keyedWindows_soundAllI`) |
+| `LeftFkAllowed.lean` | The foreign-key rewrite on every result the reference allows: `Rel.fkLeft_allowed`, `contract_sound_allowed_fk` |
 | `FunctionalDeps.lean` | Functional dependencies (`FDOn`), their rules through each operator, `fdClosure` and the keys it adds (`closeKeys`), one node's dependencies (`Rel.fdsNode`) |
 | `Partition.lean` | Sharded evaluation and two-phase aggregates |
 | `Guards.lean` | Guard elimination for the SQL writers |
