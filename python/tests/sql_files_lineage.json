@@ -13,12 +13,11 @@
     "lineage types unread": 0,
     "lineage types wrong": 1,
     "lineage wrong": 3,
-    "sql proved": 10,
+    "sql proved": 11,
     "sql proved_with_checks": 3,
     "sql refused (unsupported)": 3,
-    "sql refused (usage)": 2,
-    "sql unproved": 11,
-    "sql wrong": 2
+    "sql refused (usage)": 3,
+    "sql unproved": 11
   },
   "sql": {
     "jaffle_shop/stg_customers.sql": {
@@ -136,22 +135,24 @@
       "note": "comments carry no contract"
     },
     "cases/trailing_semicolon.sql": {
+      "exit": 0,
+      "status": "proved",
+      "verdict": "proved",
+      "semantics": "portable",
+      "summary": {},
+      "output": {
+        "amount": "int32",
+        "id": "!int64"
+      }
+    },
+    "cases/no_table.sql": {
       "exit": 2,
       "status": "usage",
       "refused": {
         "code": "usage",
-        "reason": "trailing_semicolon.sql: one query per file, found 2 statements"
-      },
-      "bug": "wrong refusal: a comment after the last `;` counts as a second statement (SQLGlot parses it as a `Semicolon` of its own), and the lift reads the text with it as a Block (issue to file: a .sql file ending in `; -- comment` is refused)"
-    },
-    "cases/no_table.sql": {
-      "exit": 8,
-      "status": "error",
-      "refused": {
-        "code": "error",
-        "reason": "sverify.sql: the query reads no table, so a step has no input"
-      },
-      "bug": "wrong exit: a query that reads no table is exit 8 (an error in the file), where a target that is not one query over the schema is a usage error, exit 2 (issue to file, with the trailing comment)"
+        "reason": "no_table.sql: sverify.sql: the query reads no table, so a step has no input",
+        "design": "a .sql target is a query over the schema's tables (#3133)"
+      }
     },
     "cases/two_statements.sql": {
       "exit": 2,

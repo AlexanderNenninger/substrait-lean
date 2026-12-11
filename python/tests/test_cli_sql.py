@@ -27,7 +27,7 @@ def _files(tmp_path: Path, sql: str, schema: str = SCHEMA, name: str = "schema.y
 
 
 def test_a_proved_query_exits_0(tmp_path, capsys) -> None:
-    q, s = _files(tmp_path, "SELECT id, amount FROM orders WHERE amount > 10; -- end of file")
+    q, s = _files(tmp_path, "SELECT id, amount FROM orders WHERE amount > 10;")
     code, out = _run(capsys, "check", q, "--schema", s)
     assert code == 0 and "proved" in out
 
@@ -57,6 +57,21 @@ def test_the_sarif_document(tmp_path, capsys) -> None:
     q, s = _files(tmp_path, "SELECT id, amount * 2 AS d FROM orders")
     code, out = _run(capsys, "check", q, "--schema", s, "--format", "sarif")
     assert code == 1 and json.loads(out)["version"] == "2.1.0"
+
+
+@pytest.mark.parametrize(
+    "sql, query",
+    [
+        ("select id\nfrom orders; -- end of file\n", "select id\nfrom orders;"),
+        ("SELECT id, ';' AS s FROM orders; /* c */", "SELECT id, ';' AS s FROM orders;"),
+        ("SELECT id FROM orders;\n", "SELECT id FROM orders;\n"),
+    ],
+)
+def test_a_trailing_comment_keeps_the_query_as_written(tmp_path, sql, query) -> None:
+    from sverify.cli._sql import read_query
+
+    q, _ = _files(tmp_path, sql)
+    assert read_query(Path(q), "duckdb") == query
 
 
 def test_the_sarif_document_is_valid(tmp_path, capsys) -> None:
