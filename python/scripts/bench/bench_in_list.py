@@ -4,7 +4,9 @@
 repeated (3 values) and distinct literals, this times `sverify.verify` of a
 filter with the proof cache off, by stage (`sverify._stages`), then the
 captured `--contract` request alone, as one `substrait-check --contract`
-process (median of `--repeat`, process start included). A case that takes
+process (median of `--repeat`, process start included). A `verify` that
+raises reports the exception's name as its verdict, and its request is still
+timed. A case that takes
 longer than `--timeout` seconds is reported as such.
 
     uv run python python/scripts/bench/bench_in_list.py 100 1000 10000
@@ -39,11 +41,13 @@ def keep(flags, stdin):
 contracts.run_checker = keep
 start = time.perf_counter()
 with _stages.timing() as tm:
-    report = sv.verify(t.filter(t.s.isin(lits)))
+    try:
+        verdict = str(sv.verify(t.filter(t.s.isin(lits))).verdict)
+    except Exception as e:
+        verdict = type(e).__name__
 total = time.perf_counter() - start
 with open(out, "w") as f:
-    json.dump({"total": total, "stages": tm.to_json()["seconds"], "verdict": str(report.verdict),
-               "requests": seen}, f)
+    json.dump({"total": total, "stages": tm.to_json()["seconds"], "verdict": verdict, "requests": seen}, f)
 """
 
 
