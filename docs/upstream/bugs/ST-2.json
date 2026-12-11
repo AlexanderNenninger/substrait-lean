@@ -4,7 +4,7 @@
   "kind": "spec-gap",
   "version": "0.106.0 to main@a4d8e00342d0",
   "status": "confirmed",
-  "status_note": "Still open on main (a4d8e00342d0): [`functions_arithmetic.yaml` L702-L726](https://github.com/substrait-io/substrait/blob/a4d8e00342d0/extensions/functions_arithmetic.yaml#L702-L726) gives `atan2` `on_domain_error: [NAN, ERROR]` without saying what its domain is; `atan2.test` has no `(0, 0)` case. No existing issue; options undocumented in general: [#254](https://github.com/substrait-io/substrait/issues/254).",
+  "status_note": "Narrower than first recorded, on main (b1fb698a3e4e, = v0.110.0): [`functions_arithmetic.yaml` L701-L725](https://github.com/substrait-io/substrait/blob/b1fb698a3e4e/extensions/functions_arithmetic.yaml#L701-L725) gives `atan2` `on_domain_error: [NAN, ERROR]` without saying what its domain is, and [`atan2.test` L5](https://github.com/substrait-io/substrait/blob/b1fb698a3e4e/tests/cases/arithmetic/atan2.test#L5) has `atan2(0.0::fp32, 0.0::fp32) = 0.0::fp32` with no option (since #738, 2024), so `(0, 0)` gives 0 by default and only whether `on_domain_error: ERROR` raises there is open. The description (\"x/y pairs\") does not say which argument is the numerator; the test cases make it the first. No existing issue; options undocumented in general: [#254](https://github.com/substrait-io/substrait/issues/254). Drafted for #1093 as a new issue.",
   "summary": "`atan2` takes `on_domain_error: [NAN, ERROR]`, but the YAML does not say what its domain is, so whether `atan2(0, 0)` is a domain error is open. IEEE 754 and C's `atan2` give `±0` (or `±π`) there.",
   "repro": [
     "`atan2(0.0::fp64, 0.0::fp64)` with `on_domain_error: ERROR`: raise, or `0`?",
@@ -41,6 +41,14 @@
         "substrait-extensions": "v0.108.0"
       },
       "note": "functions_arithmetic.yaml atan2 and tests/cases/arithmetic/atan2.test on main; the gap is there"
+    },
+    {
+      "checked_at": "2026-12-11",
+      "against": {
+        "substrait": "main@b1fb698a3e4e",
+        "substrait-extensions": "v0.110.0"
+      },
+      "note": "functions_arithmetic.yaml atan2 and tests/cases/arithmetic/atan2.test; atan2.test L5 has a (0, 0) case with no option, which the earlier entries missed; the domain and the argument order are open. Drafted as a new issue (substrait-proposals.md)"
     }
   ],
   "upstream": [

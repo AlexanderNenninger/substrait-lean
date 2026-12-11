@@ -40,6 +40,14 @@
         "substrait-extensions": "v0.108.0"
       },
       "note": "functions_arithmetic.yaml power and tests/cases/arithmetic/power.test on main; the gap is there"
+    },
+    {
+      "checked_at": "2026-12-11",
+      "against": {
+        "substrait": "main@b1fb698a3e4e",
+        "substrait-extensions": "v0.110.0"
+      },
+      "note": "functions_arithmetic.yaml power and tests/cases/arithmetic/power.test; the gap is there. Drafted as a new issue linking #1001 (substrait-proposals.md)"
     }
   ],
   "upstream": [
