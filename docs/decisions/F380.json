@@ -1,0 +1,15 @@
+{
+  "id": "F380",
+  "date": "2026-12-09",
+  "decided_by": "fable",
+  "scope": "api",
+  "status": "in-force",
+  "summary": "Table-format constraints (Delta NOT NULL and CHECK, Iceberg required fields) are trusted writer assumptions, named in the trusted base and in the report; a NOT NULL reading beside a positive null count of the same snapshot voids the table's facts, and `audit=True` checks every precondition the metadata discharged on the data.",
+  "issues": [
+    3121
+  ],
+  "prs": [
+    3118
+  ],
+  "source": "fable-ruling-380-3121-table-format-constraints.md"
+}

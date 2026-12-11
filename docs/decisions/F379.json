@@ -1,0 +1,12 @@
+{
+  "id": "F379",
+  "date": "2026-12-09",
+  "decided_by": "fable",
+  "scope": "architecture",
+  "status": "in-force",
+  "summary": "Precondition checks fuse into one plan per table where Python composes them, with per-condition not-TRUE counts in the engine, a per-condition fallback on a raise and a differential test on every engine; the fused check stays tested trusted glue with no theorem, and trimmed declarations drop unused anchors without renumbering.",
+  "issues": [
+    1787
+  ],
+  "source": "fable-ruling-379-1787-fused-checks-declarations.md"
+}
