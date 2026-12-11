@@ -7,5 +7,9 @@ has no row order; the written SQL leaves ties and the rows of a `FETCH` open,
 as the reference does, so the tests run there too (#1608).
 """
 
-#: The engines with a profile.
+#: The engines with a profile, each a value of a test's `engine` parameter: its
+#: backend (`_suite.backend`), so a Spark case needs no mark of its own.
 PROFILED = ("duckdb", "polars", "spark")
+
+#: The engines a test runs on when it leaves Spark out.
+DUCKDB_POLARS = ("duckdb", "polars")

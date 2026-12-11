@@ -358,9 +358,7 @@ def test_negative_substring_length_is_rejected():
         sv.verify("SELECT substring(name, 1, -1) AS x FROM t", tables={"t": T})
 
 
-@pytest.mark.parametrize(
-    "engine", ["polars", "duckdb", pytest.param("spark", marks=pytest.mark.backend("spark"))]
-)
+@pytest.mark.parametrize("engine", ["polars", "duckdb", "spark"])
 @pytest.mark.parametrize("sql", ORDER_QUERIES)
 def test_strings_order_by_code_point(engine, sql):
     """`U+FFFF` is below `U+1F600` by code point and above it by UTF-16

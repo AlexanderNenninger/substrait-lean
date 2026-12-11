@@ -15,8 +15,6 @@ from sverify.engine import connect, run_plan, written_plan
 from sverify.ibis_substrait import to_substrait_json
 from sverify.testing import inline_tables, lean_values
 
-pytestmark = pytest.mark.backend("polars")
-
 How = Literal["inner", "left", "semi", "anti"]
 
 T = ibis.table({"a": "float64", "i": "int64", "k": "int64"}, name="t")

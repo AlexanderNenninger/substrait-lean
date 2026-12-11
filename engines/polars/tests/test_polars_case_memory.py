@@ -13,8 +13,6 @@ import sys
 
 import pytest
 
-pytestmark = pytest.mark.backend("polars")
-
 #: What the plan may use beyond a process that has imported sverify and run a
 #: plain `SELECT x`, in MB. That process peaks at 400 to 1,000 MB, depending on
 #: the machine's thread count; the plan took over 5,000 MB more before the fix

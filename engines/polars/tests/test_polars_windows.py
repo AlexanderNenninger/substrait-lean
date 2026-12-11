@@ -29,8 +29,6 @@ from hypothesis import strategies as st
 pl = pytest.importorskip("polars")
 from sverify_polars import engine as polars_engine  # noqa: E402
 
-pytestmark = pytest.mark.backend("polars")
-
 # --- The oracle: `WinFn.valueIn`, row by row ------------------------------
 
 

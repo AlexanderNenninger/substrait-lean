@@ -8,12 +8,12 @@ import random
 import pyarrow as pa
 import pytest
 
+from _engines import DUCKDB_POLARS
 from _pipelines import recomputed, rows
 from sverify.io import Changes, StaticSource
 
 ORDERS = pa.schema([("id", pa.int64()), ("cust", pa.string()), ("amount", pa.int64())])
 CUSTOMERS = pa.schema([("cust", pa.string()), ("tier", pa.int64())])
-ENGINES = ["duckdb", "polars"]
 
 
 def table(schema: pa.Schema, rows) -> pa.Table:
@@ -72,13 +72,13 @@ def run_stream(seed: int, engine: str, anti: bool, steps: int = 40) -> None:
         assert rows(node) == recomputed(node, orders, customers)
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 @pytest.mark.parametrize("seed", range(3))
 def test_semi_join_matches_a_full_recompute(seed, engine):
     run_stream(seed, engine, anti=False)
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 @pytest.mark.parametrize("seed", range(3))
 def test_anti_join_matches_a_full_recompute(seed, engine):
     run_stream(seed, engine, anti=True)

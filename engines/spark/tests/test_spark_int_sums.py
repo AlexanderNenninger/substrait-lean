@@ -5,16 +5,7 @@ import pytest
 
 from _int_sums import cases, check
 
-pytestmark = pytest.mark.backend("spark")
-
 CASES = cases()
-
-
-@pytest.fixture(scope="module")
-def spark():
-    from spark_session import session
-
-    return session()
 
 
 @pytest.mark.parametrize(("name", "values"), CASES, ids=[n for n, _ in CASES])
