@@ -47,296 +47,43 @@ theorem Substrait.sparkOn.isNum_native : ∀ (k : Substrait.NumKind) (x : Substr
     Substrait.Profile.un Substrait.Profile.reference (Substrait.UnFn.isNum k) x := by
   (intros; exact Substrait.Profile.spark_un_same (by intros; rfl) _)
 
-theorem Substrait.sparkOn.add_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.add x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.add x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.add : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.add :=
-  Substrait.BinEntry.native Substrait.BinFn.add
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.add_native)
-
-theorem Substrait.sparkOn.sub_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.sub x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.sub x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.sub : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.sub :=
-  Substrait.BinEntry.native Substrait.BinFn.sub
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.sub_native)
-
-theorem Substrait.sparkOn.mul_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.mul x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.mul x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.mul : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.mul :=
-  Substrait.BinEntry.native Substrait.BinFn.mul
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.mul_native)
-
 theorem Substrait.sparkOn.eq_native : ∀ (x y : Substrait.Value),
   Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.eq x y =
     Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.eq x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.eq : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.eq :=
-  Substrait.BinEntry.native Substrait.BinFn.eq
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.eq_native)
+  (intros; exact Substrait.Profile.spark_bin_same (by intros; rfl) _ _)
 
 theorem Substrait.sparkOn.lt_native : ∀ (x y : Substrait.Value),
   Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.lt x y =
     Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.lt x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.lt : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.lt :=
-  Substrait.BinEntry.native Substrait.BinFn.lt
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.lt_native)
+  (intros; exact Substrait.Profile.spark_bin_same (by intros; rfl) _ _)
 
 theorem Substrait.sparkOn.and_native : ∀ (x y : Substrait.Value),
   Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.and x y =
     Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.and x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.and : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.and :=
-  Substrait.BinEntry.native Substrait.BinFn.and
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.and_native)
+  (intros; exact Substrait.Profile.spark_bin_same (by intros; rfl) _ _)
 
 theorem Substrait.sparkOn.or_native : ∀ (x y : Substrait.Value),
   Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.or x y =
     Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.or x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.or : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.or :=
-  Substrait.BinEntry.native Substrait.BinFn.or
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.or_native)
-
-theorem Substrait.sparkOn.idiv_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.idiv x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.idiv x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.idiv : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.idiv :=
-  Substrait.BinEntry.native Substrait.BinFn.idiv
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.idiv_native)
+  (intros; exact Substrait.Profile.spark_bin_same (by intros; rfl) _ _)
 
 theorem Substrait.sparkOn.imod_native : ∀ (x y : Substrait.Value),
   Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.imod x y =
     Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.imod x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.imod : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.imod :=
-  Substrait.BinEntry.native Substrait.BinFn.imod
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.imod_native)
-
-theorem Substrait.sparkOn.ipow_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.ipow x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.ipow x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.ipow : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.ipow :=
-  Substrait.BinEntry.native Substrait.BinFn.ipow
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.ipow_native)
-
-theorem Substrait.sparkOn.concat_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.concat x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.concat x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.concat : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.concat :=
-  Substrait.BinEntry.native Substrait.BinFn.concat
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.concat_native)
-
-theorem Substrait.sparkOn.strpos_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.strpos x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.strpos x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.strpos : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.strpos :=
-  Substrait.BinEntry.native Substrait.BinFn.strpos
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.strpos_native)
-
-theorem Substrait.sparkOn.startsWith_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.startsWith x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.startsWith x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.startsWith : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.startsWith :=
-  Substrait.BinEntry.native Substrait.BinFn.startsWith
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.startsWith_native)
-
-theorem Substrait.sparkOn.endsWith_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.endsWith x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.endsWith x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.endsWith : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.endsWith :=
-  Substrait.BinEntry.native Substrait.BinFn.endsWith
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.endsWith_native)
-
-theorem Substrait.sparkOn.like_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.like x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.like x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.like : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.like :=
-  Substrait.BinEntry.native Substrait.BinFn.like
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.like_native)
-
-theorem Substrait.sparkOn.substr_native : ∀ (n : Option Nat) (wrap : Bool) (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark (Substrait.BinFn.substr n wrap) x y =
-    Substrait.Profile.bin Substrait.Profile.reference (Substrait.BinFn.substr n wrap) x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.substr : (n : Option Nat) →
-  (wrap : Bool) → Substrait.BinEntry Substrait.Profile.spark (Substrait.BinFn.substr n wrap) :=
-  fun n wrap =>
-  Substrait.BinEntry.native (Substrait.BinFn.substr n wrap)
-    (Substrait.Lowering.bin_agree_of_eq (Substrait.sparkOn.substr_native n wrap))
-
-theorem Substrait.sparkOn.trim_native : ∀ (left right : Bool) (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark (Substrait.BinFn.trim left right) x y =
-    Substrait.Profile.bin Substrait.Profile.reference (Substrait.BinFn.trim left right) x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.trim : (left right : Bool) → Substrait.BinEntry Substrait.Profile.spark (Substrait.BinFn.trim left right) :=
-  fun left right =>
-  Substrait.BinEntry.native (Substrait.BinFn.trim left right)
-    (Substrait.Lowering.bin_agree_of_eq (Substrait.sparkOn.trim_native left right))
-
-theorem Substrait.sparkOn.strRepeat_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.strRepeat x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.strRepeat x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.strRepeat : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.strRepeat :=
-  Substrait.BinEntry.native Substrait.BinFn.strRepeat
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.strRepeat_native)
-
-theorem Substrait.sparkOn.ilike_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.ilike x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.ilike x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.ilike : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.ilike :=
-  Substrait.BinEntry.native Substrait.BinFn.ilike
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.ilike_native)
-
-theorem Substrait.sparkOn.levenshtein_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.levenshtein x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.levenshtein x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.levenshtein : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.levenshtein :=
-  Substrait.BinEntry.native Substrait.BinFn.levenshtein
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.levenshtein_native)
-
-theorem Substrait.sparkOn.dateDiff_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.dateDiff x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.dateDiff x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.dateDiff : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.dateDiff :=
-  Substrait.BinEntry.native Substrait.BinFn.dateDiff
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.dateDiff_native)
-
-theorem Substrait.sparkOn.flogb_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.flogb x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.flogb x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.flogb : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.flogb :=
-  Substrait.BinEntry.native Substrait.BinFn.flogb
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.flogb_native)
+  (intros; exact Substrait.Profile.spark_bin_same (by intros; rfl) _ _)
 
 theorem Substrait.sparkOn.dadd_native : ∀ (x y : Substrait.Value),
   Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.dadd x y =
     Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.dadd x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.dadd : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.dadd :=
-  Substrait.BinEntry.native Substrait.BinFn.dadd
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.dadd_native)
+  (intros; exact Substrait.Profile.spark_bin_same (by intros; rfl) _ _)
 
 theorem Substrait.sparkOn.dsub_native : ∀ (x y : Substrait.Value),
   Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.dsub x y =
     Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.dsub x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.dsub : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.dsub :=
-  Substrait.BinEntry.native Substrait.BinFn.dsub
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.dsub_native)
+  (intros; exact Substrait.Profile.spark_bin_same (by intros; rfl) _ _)
 
 theorem Substrait.sparkOn.dmul_native : ∀ (x y : Substrait.Value),
   Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.dmul x y =
     Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.dmul x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.dmul : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.dmul :=
-  Substrait.BinEntry.native Substrait.BinFn.dmul
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.dmul_native)
-
-theorem Substrait.sparkOn.ddiv_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.ddiv x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.ddiv x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.ddiv : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.ddiv :=
-  Substrait.BinEntry.native Substrait.BinFn.ddiv
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.ddiv_native)
-
-theorem Substrait.sparkOn.dmod_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.dmod x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.dmod x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.dmod : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.dmod :=
-  Substrait.BinEntry.native Substrait.BinFn.dmod
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.dmod_native)
-
-theorem Substrait.sparkOn.pair_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.pair x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.pair x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.pair : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.pair :=
-  Substrait.BinEntry.native Substrait.BinFn.pair
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.pair_native)
-
-theorem Substrait.sparkOn.greatest_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.greatest x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.greatest x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.greatest : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.greatest :=
-  Substrait.BinEntry.native Substrait.BinFn.greatest
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.greatest_native)
-
-theorem Substrait.sparkOn.least_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark Substrait.BinFn.least x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.least x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.least : Substrait.BinEntry Substrait.Profile.spark Substrait.BinFn.least :=
-  Substrait.BinEntry.native Substrait.BinFn.least
-  (Substrait.Lowering.bin_agree_of_eq Substrait.sparkOn.least_native)
-
-theorem Substrait.sparkOn.bbox2_native : ∀ (name : String) (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark (Substrait.BinFn.bbox2 name) x y =
-    Substrait.Profile.bin Substrait.Profile.reference (Substrait.BinFn.bbox2 name) x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.bbox2 : (name : String) → Substrait.BinEntry Substrait.Profile.spark (Substrait.BinFn.bbox2 name) :=
-  fun name =>
-  Substrait.BinEntry.native (Substrait.BinFn.bbox2 name)
-    (Substrait.Lowering.bin_agree_of_eq (Substrait.sparkOn.bbox2_native name))
-
-theorem Substrait.sparkOn.listFn_native : ∀ (op : Substrait.ListOp) (x y : Substrait.Value),
-  Substrait.Profile.bin Substrait.Profile.spark (Substrait.BinFn.listFn op) x y =
-    Substrait.Profile.bin Substrait.Profile.reference (Substrait.BinFn.listFn op) x y := by
-  native_tac
-
-abbrev Substrait.sparkOn.listFn : (op : Substrait.ListOp) → Substrait.BinEntry Substrait.Profile.spark (Substrait.BinFn.listFn op) :=
-  fun op =>
-  Substrait.BinEntry.native (Substrait.BinFn.listFn op)
-    (Substrait.Lowering.bin_agree_of_eq (Substrait.sparkOn.listFn_native op))
+  (intros; exact Substrait.Profile.spark_bin_same (by intros; rfl) _ _)
 

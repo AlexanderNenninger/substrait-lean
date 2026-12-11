@@ -62,353 +62,45 @@ theorem Substrait.duckdbOn.isNum_native : ∀ (k : Substrait.NumKind) (x : Subst
     Substrait.Profile.un Substrait.Profile.reference (Substrait.UnFn.isNum k) x := by
   (intros; exact Substrait.Profile.duckdb_un_same (by intros; rfl) _)
 
-theorem Substrait.duckdbOn.add_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      Substrait.BinFn.add x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.add x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.add : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.add :=
-  Substrait.BinEntry.native Substrait.BinFn.add
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.add_native)
-
-theorem Substrait.duckdbOn.sub_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      Substrait.BinFn.sub x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.sub x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.sub : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.sub :=
-  Substrait.BinEntry.native Substrait.BinFn.sub
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.sub_native)
-
-theorem Substrait.duckdbOn.mul_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      Substrait.BinFn.mul x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.mul x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.mul : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.mul :=
-  Substrait.BinEntry.native Substrait.BinFn.mul
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.mul_native)
-
 theorem Substrait.duckdbOn.eq_native : ∀ (x y : Substrait.Value),
   Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
       Substrait.BinFn.eq x y =
     Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.eq x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.eq : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.eq :=
-  Substrait.BinEntry.native Substrait.BinFn.eq
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.eq_native)
+  (intros; exact Substrait.Profile.duckdb_bin_same (by intros; rfl) _ _)
 
 theorem Substrait.duckdbOn.lt_native : ∀ (x y : Substrait.Value),
   Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
       Substrait.BinFn.lt x y =
     Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.lt x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.lt : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.lt :=
-  Substrait.BinEntry.native Substrait.BinFn.lt
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.lt_native)
+  (intros; exact Substrait.Profile.duckdb_bin_same (by intros; rfl) _ _)
 
 theorem Substrait.duckdbOn.and_native : ∀ (x y : Substrait.Value),
   Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
       Substrait.BinFn.and x y =
     Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.and x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.and : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.and :=
-  Substrait.BinEntry.native Substrait.BinFn.and
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.and_native)
+  (intros; exact Substrait.Profile.duckdb_bin_same (by intros; rfl) _ _)
 
 theorem Substrait.duckdbOn.or_native : ∀ (x y : Substrait.Value),
   Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
       Substrait.BinFn.or x y =
     Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.or x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.or : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.or :=
-  Substrait.BinEntry.native Substrait.BinFn.or
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.or_native)
-
-theorem Substrait.duckdbOn.ipow_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      Substrait.BinFn.ipow x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.ipow x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.ipow : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.ipow :=
-  Substrait.BinEntry.native Substrait.BinFn.ipow
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.ipow_native)
-
-theorem Substrait.duckdbOn.concat_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      Substrait.BinFn.concat x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.concat x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.concat : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.concat :=
-  Substrait.BinEntry.native Substrait.BinFn.concat
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.concat_native)
-
-theorem Substrait.duckdbOn.strpos_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      Substrait.BinFn.strpos x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.strpos x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.strpos : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.strpos :=
-  Substrait.BinEntry.native Substrait.BinFn.strpos
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.strpos_native)
-
-theorem Substrait.duckdbOn.startsWith_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      Substrait.BinFn.startsWith x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.startsWith x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.startsWith : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.startsWith :=
-  Substrait.BinEntry.native Substrait.BinFn.startsWith
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.startsWith_native)
-
-theorem Substrait.duckdbOn.endsWith_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      Substrait.BinFn.endsWith x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.endsWith x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.endsWith : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.endsWith :=
-  Substrait.BinEntry.native Substrait.BinFn.endsWith
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.endsWith_native)
-
-theorem Substrait.duckdbOn.like_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      Substrait.BinFn.like x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.like x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.like : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.like :=
-  Substrait.BinEntry.native Substrait.BinFn.like
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.like_native)
-
-theorem Substrait.duckdbOn.substr_native : ∀ (n : Option Nat) (wrap : Bool) (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      (Substrait.BinFn.substr n wrap) x y =
-    Substrait.Profile.bin Substrait.Profile.reference (Substrait.BinFn.substr n wrap) x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.substr : (n : Option Nat) →
-  (wrap : Bool) →
-    Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      (Substrait.BinFn.substr n wrap) :=
-  fun n wrap =>
-  Substrait.BinEntry.native (Substrait.BinFn.substr n wrap)
-    (Substrait.Lowering.bin_agree_of_eq (Substrait.duckdbOn.substr_native n wrap))
-
-theorem Substrait.duckdbOn.trim_native : ∀ (left right : Bool) (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      (Substrait.BinFn.trim left right) x y =
-    Substrait.Profile.bin Substrait.Profile.reference (Substrait.BinFn.trim left right) x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.trim : (left right : Bool) →
-  Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-    (Substrait.BinFn.trim left right) :=
-  fun left right =>
-  Substrait.BinEntry.native (Substrait.BinFn.trim left right)
-    (Substrait.Lowering.bin_agree_of_eq (Substrait.duckdbOn.trim_native left right))
-
-theorem Substrait.duckdbOn.strRepeat_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      Substrait.BinFn.strRepeat x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.strRepeat x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.strRepeat : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.strRepeat :=
-  Substrait.BinEntry.native Substrait.BinFn.strRepeat
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.strRepeat_native)
-
-theorem Substrait.duckdbOn.ilike_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      Substrait.BinFn.ilike x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.ilike x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.ilike : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.ilike :=
-  Substrait.BinEntry.native Substrait.BinFn.ilike
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.ilike_native)
-
-theorem Substrait.duckdbOn.levenshtein_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      Substrait.BinFn.levenshtein x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.levenshtein x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.levenshtein : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.levenshtein :=
-  Substrait.BinEntry.native Substrait.BinFn.levenshtein
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.levenshtein_native)
-
-theorem Substrait.duckdbOn.dateAdd_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      Substrait.BinFn.dateAdd x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.dateAdd x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.dateAdd : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.dateAdd :=
-  Substrait.BinEntry.native Substrait.BinFn.dateAdd
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.dateAdd_native)
-
-theorem Substrait.duckdbOn.dateDiff_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      Substrait.BinFn.dateDiff x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.dateDiff x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.dateDiff : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.dateDiff :=
-  Substrait.BinEntry.native Substrait.BinFn.dateDiff
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.dateDiff_native)
-
-theorem Substrait.duckdbOn.flogb_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      Substrait.BinFn.flogb x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.flogb x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.flogb : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.flogb :=
-  Substrait.BinEntry.native Substrait.BinFn.flogb
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.flogb_native)
+  (intros; exact Substrait.Profile.duckdb_bin_same (by intros; rfl) _ _)
 
 theorem Substrait.duckdbOn.dadd_native : ∀ (x y : Substrait.Value),
   Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
       Substrait.BinFn.dadd x y =
     Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.dadd x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.dadd : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.dadd :=
-  Substrait.BinEntry.native Substrait.BinFn.dadd
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.dadd_native)
+  (intros; exact Substrait.Profile.duckdb_bin_same (by intros; rfl) _ _)
 
 theorem Substrait.duckdbOn.dsub_native : ∀ (x y : Substrait.Value),
   Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
       Substrait.BinFn.dsub x y =
     Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.dsub x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.dsub : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.dsub :=
-  Substrait.BinEntry.native Substrait.BinFn.dsub
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.dsub_native)
+  (intros; exact Substrait.Profile.duckdb_bin_same (by intros; rfl) _ _)
 
 theorem Substrait.duckdbOn.dmul_native : ∀ (x y : Substrait.Value),
   Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
       Substrait.BinFn.dmul x y =
     Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.dmul x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.dmul : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.dmul :=
-  Substrait.BinEntry.native Substrait.BinFn.dmul
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.dmul_native)
-
-theorem Substrait.duckdbOn.ddiv_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      Substrait.BinFn.ddiv x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.ddiv x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.ddiv : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.ddiv :=
-  Substrait.BinEntry.native Substrait.BinFn.ddiv
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.ddiv_native)
-
-theorem Substrait.duckdbOn.dmod_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      Substrait.BinFn.dmod x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.dmod x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.dmod : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.dmod :=
-  Substrait.BinEntry.native Substrait.BinFn.dmod
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.dmod_native)
-
-theorem Substrait.duckdbOn.pair_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      Substrait.BinFn.pair x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.pair x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.pair : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.pair :=
-  Substrait.BinEntry.native Substrait.BinFn.pair
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.pair_native)
-
-theorem Substrait.duckdbOn.greatest_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      Substrait.BinFn.greatest x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.greatest x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.greatest : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.greatest :=
-  Substrait.BinEntry.native Substrait.BinFn.greatest
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.greatest_native)
-
-theorem Substrait.duckdbOn.least_native : ∀ (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      Substrait.BinFn.least x y =
-    Substrait.Profile.bin Substrait.Profile.reference Substrait.BinFn.least x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.least : Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-  Substrait.BinFn.least :=
-  Substrait.BinEntry.native Substrait.BinFn.least
-  (Substrait.Lowering.bin_agree_of_eq Substrait.duckdbOn.least_native)
-
-theorem Substrait.duckdbOn.bbox2_native : ∀ (name : String) (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      (Substrait.BinFn.bbox2 name) x y =
-    Substrait.Profile.bin Substrait.Profile.reference (Substrait.BinFn.bbox2 name) x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.bbox2 : (name : String) →
-  Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-    (Substrait.BinFn.bbox2 name) :=
-  fun name =>
-  Substrait.BinEntry.native (Substrait.BinFn.bbox2 name)
-    (Substrait.Lowering.bin_agree_of_eq (Substrait.duckdbOn.bbox2_native name))
-
-theorem Substrait.duckdbOn.listFn_native : ∀ (op : Substrait.ListOp) (x y : Substrait.Value),
-  Substrait.Profile.bin (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-      (Substrait.BinFn.listFn op) x y =
-    Substrait.Profile.bin Substrait.Profile.reference (Substrait.BinFn.listFn op) x y := by
-  native_tac
-
-abbrev Substrait.duckdbOn.listFn : (op : Substrait.ListOp) →
-  Substrait.BinEntry (Substrait.Profile.duckdb (Substrait.DuckDBSettings.mk Bool.true Bool.true))
-    (Substrait.BinFn.listFn op) :=
-  fun op =>
-  Substrait.BinEntry.native (Substrait.BinFn.listFn op)
-    (Substrait.Lowering.bin_agree_of_eq (Substrait.duckdbOn.listFn_native op))
+  (intros; exact Substrait.Profile.duckdb_bin_same (by intros; rfl) _ _)
 
