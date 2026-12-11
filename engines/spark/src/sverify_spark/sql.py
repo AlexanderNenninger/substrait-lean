@@ -284,9 +284,8 @@ def _check_two_argument_log(query: str, tokens: Sequence[Any]) -> None:
                 raise SqlUnsupported(
                     "a two-argument LOG(base, x) is not read in Spark SQL: Spark takes the "
                     "base first and computes log(x) / log(base), where log10(x) is its own "
-                    "function, and SQLGlot gives both the same node",
+                    "function, and SQLGlot gives both the same node (#866)",
                     hint="write log10(x), log2(x) or ln(x)",
-                    issue=866,
                     construct="function log",
                 )
 
