@@ -153,6 +153,21 @@ GENERATED = {
     "Sum grouped": "SELECT b AS a, sum(e) AS r, avg(e) AS s, avg(c) AS u FROM t GROUP BY b",
 }
 
+#: A query of each construct with double arms or a double operand (#3258), by its
+#: node class, over `t`'s NaN, infinity, `-0.0` and NULL. Each `untaken` query has
+#: an arm that raises (`d / 0e0`, ANSI) on no row that reaches it
+#: (spark-exec-evaluation-order).
+ARMS = {
+    "Neg": "SELECT a, -d AS r, -f AS s, -(-d) AS u FROM t",
+    "Case": "SELECT a, CASE WHEN p THEN d ELSE e END AS r, CASE WHEN a > 1 THEN -d END AS s FROM t",
+    "Case widened": "SELECT a, CASE WHEN p THEN c ELSE d END AS r FROM t",
+    "Case untaken": "SELECT a, CASE WHEN a < -100 THEN d / 0e0 ELSE -d END AS r FROM t",
+    "If": "SELECT a, if(p, d, -e) AS r, if(p, c, f) AS s FROM t",
+    "If untaken": "SELECT a, if(a < -100, d / 0e0, d) AS r FROM t",
+    "Coalesce": "SELECT a, coalesce(d, e) AS r, coalesce(d, c) AS s, coalesce(f, -d) AS u FROM t",
+    "Coalesce untaken": "SELECT a, coalesce(e, d / 0e0) AS r FROM t",
+}
+
 #: Queries Spark raises on, with ANSI mode: the reference raises too.
 RAISES = {
     "overflow": "SELECT a * a AS r FROM t",
@@ -273,6 +288,14 @@ def test_doubles_are_read_in_comparisons_and_keys(query: str, semantics: str) ->
     assert lift_spark(query, SCHEMAS, semantics).plan
 
 
+@pytest.mark.parametrize("query", list(ARMS.values()), ids=list(ARMS))
+@pytest.mark.parametrize("semantics", ["spark", "portable"])
+def test_doubles_are_read_in_arms_and_negation(query: str, semantics: str) -> None:
+    """#3258: `CASE`, `IF`, `COALESCE` with double arms and `-x` of a double lift
+    under both semantics."""
+    assert lift_spark(query, SCHEMAS, semantics).plan
+
+
 @pytest.mark.parametrize("query", list(GENERATED.values()), ids=list(GENERATED))
 def test_portable_reads_the_generated_constructs(query: str) -> None:
     """#3120: the reference has a generated table of Spark's SQL too, so
@@ -321,12 +344,7 @@ def test_portable_has_a_guarded_power() -> None:
         # Doubles outside arithmetic, comparisons and keys: the constructs of
         # #866's next slices.
         "SELECT d IN (1e0) AS r FROM t",
-        "SELECT CASE WHEN p THEN d ELSE e END AS r FROM t",
-        "SELECT -d AS r FROM t",
         "SELECT abs(d) AS r FROM t",
-        "SELECT d IS NULL AS r FROM t",
-        "SELECT if(p, d, e) AS r FROM t",
-        "SELECT coalesce(d, e) AS r FROM t",
         "SELECT sqrt(d) AS r FROM t",
         "SELECT power(d, e) AS r FROM t",
         "SELECT log(10, d) AS r FROM t",
@@ -543,6 +561,18 @@ def test_the_portable_lift_gives_spark_s_value_where_it_gives_one(spark, query: 
         values = [v for r in want for v in r if isinstance(v, float)]
         assert any(not math.isfinite(v) for v in values), want
         return
+    assert len(got) == len(want)
+    pairs = [(g, w) for r, q in zip(got, want, strict=True) for g, w in zip(r, q, strict=True)]
+    assert all(_close(g, w) for g, w in pairs), (got, want)
+
+
+@pytest.mark.parametrize("query", list(ARMS.values()), ids=list(ARMS))
+@pytest.mark.parametrize("semantics", ["spark", "portable"])
+def test_arms_and_negation_give_what_spark_computes(spark, query: str, semantics: str) -> None:
+    """#3258: the same doubles row by row, a zero's sign included, and no raise from
+    an arm no row takes."""
+    got = sorted(_lean(query, semantics), key=lambda r: repr(r[0]))
+    want = sorted(spark.query(query), key=lambda r: repr(r[0]))
     assert len(got) == len(want)
     pairs = [(g, w) for r, q in zip(got, want, strict=True) for g, w in zip(r, q, strict=True)]
     assert all(_close(g, w) for g, w in pairs), (got, want)

@@ -7,13 +7,15 @@ A query means what Spark 4.3 computes under every setting of the Spark
 profile (`SETTINGS`), ANSI mode among them (D73). The lift reads a construct
 only where a Spark fact states what Spark computes for it (`RULES`, ruling
 288 H1), over integers, booleans and strings (`values`); everything else is
-refused, naming #866. Doubles it reads in comparisons, `min`, `max` and keys,
-where Spark computes the reference's value (spark-nan-equality, spark-nan-order,
-spark-zero-order), and in arithmetic, `CAST(DOUBLE AS BIGINT)`, `sum` and `avg`,
-through Spark's generated Lean tables (`substrait-check --lift-table`): under
-semantics `"spark"` each entry is proved to mean what `Profile.spark` computes
-(`SparkFn` in `engines/spark/Sverify/Spark/SQL.lean`); under `"portable"` what
-the reference computes, which is Spark's value wherever the reference gives one
+refused, naming #866. Doubles it reads in comparisons, `min`, `max`, keys,
+`CASE`, `IF`, `COALESCE` and negation, where Spark computes the reference's value
+(spark-nan-equality, spark-nan-order, spark-zero-order,
+spark-exec-evaluation-order, spark-negated-nan-literal), and in arithmetic,
+`CAST(DOUBLE AS BIGINT)`, `sum` and `avg`, through Spark's generated Lean tables
+(`substrait-check --lift-table`): under semantics `"spark"` each entry is
+proved to mean what `Profile.spark` computes (`SparkFn` in
+`engines/spark/Sverify/Spark/SQL.lean`); under `"portable"` what the reference
+computes, which is Spark's value wherever the reference gives one
 (`liftSparkReference_refines_spark`, D54).
 Decimals it reads as columns, in `sum` and in a `CAST` to a decimal that keeps
 the scale or widens it, where Spark computes the reference's value
@@ -112,6 +114,7 @@ RULES: Mapping[str, str] = {
     "Add": "spark-int-arith",
     "Sub": "spark-int-arith",
     "Mul": "spark-int-arith",
+    # Of a double, the sign flipped (spark-negated-nan-literal)
     "Neg": "spark-int-arith",
     "Mod": "spark-int-modulus",
     "Abs": "spark-int-abs",
@@ -184,6 +187,25 @@ def _count_of_nothing(tree: Any) -> Any:
                 construct="function count",
             )
     return tree
+
+
+def _lazy_coalesce(tree: Any) -> Any:
+    """Read `COALESCE(a, b, c)` as `CASE WHEN a IS NOT NULL THEN a WHEN b IS NOT
+    NULL THEN b ELSE c END`: Spark evaluates an argument only on the rows the
+    ones before it leave NULL (spark-exec-evaluation-order), where the model's
+    `coalesce` evaluates each, and raises where a later one would."""
+
+    def lazy(node: Any) -> Any:
+        if not isinstance(node, sge.Coalesce) or not node.expressions:
+            return node
+        *first, last = [node.this, *node.expressions]
+        ifs = [
+            sge.If(this=sge.Not(this=sge.Is(this=a, expression=sge.Null())), true=a.copy())
+            for a in first
+        ]
+        return sge.Case(ifs=ifs, default=last)
+
+    return tree.transform(lazy)
 
 
 def _literal_sort_names(tree: Any) -> Any:
@@ -270,15 +292,21 @@ def _plain(t: Any) -> bool:
 #: `values`. The comparisons, `min`, `max`, `count` and the keys of `GROUP BY`,
 #: `DISTINCT` and the set operations (a join's are its `=`) are the reference's:
 #: NaN equals NaN and is the largest double, and `-0.0` equals `0.0`, at a key
-#: too (spark-nan-equality, spark-nan-order, spark-zero-order). The others wait
-#: for #866's next slices: the elementary functions, `power`, the other casts,
-#: `IN` and the choices.
+#: too (spark-nan-equality, spark-nan-order, spark-zero-order). `CASE`, `IF` and
+#: `COALESCE` evaluate only the arm they take, as the reference does, an integer arm
+#: widened to a double (spark-exec-evaluation-order, spark-implicit-casts), and `-x`
+#: flips the sign, of `0.0` and of NaN too, one NaN to the reference
+#: (spark-negated-nan-literal). `IS [NOT] NULL` reads a double as any value
+#: (spark-is-null); `COALESCE` is read as its `CASE` (`_lazy_coalesce`). The
+#: others wait for #866's next slices: the elementary functions, `power`, the
+#: other casts and `IN`.
 DOUBLES = frozenset(
     {
-        *("Column", "Paren", "Alias", "Literal", "Add", "Sub", "Mul", "Div", "Mod"),
+        *("Column", "Paren", "Alias", "Literal", "Add", "Sub", "Mul", "Div", "Mod", "Neg"),
         *("EQ", "NEQ", "NullSafeEQ", "NullSafeNEQ", "LT", "LTE", "GT", "GTE"),
         *("Avg", "Sum", "Min", "Max", "Count"),
         *("Group", "Distinct", "Union", "Intersect", "Except"),
+        *("Case", "If", "Coalesce", "Is", "Not"),
     }
 )
 
@@ -367,7 +395,13 @@ def spark_sql() -> Surface:
         case_sensitive=True,
         loose=LOOSE,
         decimal_sum=_decimals.sum_of,
-        rewrites=(_ansi_cast, _count_of_nothing, _comparison_chain, _literal_sort_names),
+        rewrites=(
+            _ansi_cast,
+            _count_of_nothing,
+            _comparison_chain,
+            _literal_sort_names,
+            _lazy_coalesce,
+        ),
         checks=(_check_unary_plus,),
         # One value per query, fixed by the optimizer (spark-current-timestamp-per-query):
         # a `TIMESTAMP_LTZ` and a `DATE`.
