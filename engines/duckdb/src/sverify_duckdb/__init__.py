@@ -433,6 +433,11 @@ def _lift(query: str, schemas: Any, semantics: str) -> Any:
 PLUGIN = ProfilePlugin(
     "duckdb",
     context_fact="duckdb-current-timestamp-per-statement",
+    # Never NULL too, by the same fact's probe (ruling 395, W5).
+    context_native={
+        "now": ("CURRENT_TIMESTAMP", "timestamp[us, tz=UTC]"),
+        "today": ("CURRENT_DATE", "date32[day]"),
+    },
     sql=SQLFrontEnd("duckdb", _lift, types=DuckDBType),
     title="DuckDB",
     store=DuckDBStore,

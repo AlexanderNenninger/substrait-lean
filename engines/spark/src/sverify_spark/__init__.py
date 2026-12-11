@@ -235,6 +235,11 @@ ASSUMES = "Spark 4.3.0 SQL under " + ", ".join(_assumed(s) for s in SETTINGS)
 PLUGIN = ProfilePlugin(
     "spark",
     context_fact="spark-current-timestamp-per-query",
+    # Never NULL too, by the same fact's probe (ruling 395, W5).
+    context_native={
+        "now": ("current_timestamp()", "timestamp[us, tz=UTC]"),
+        "today": ("current_date()", "date32[day]"),
+    },
     sql=SQLFrontEnd("spark", _lift, assumes=ASSUMES, types=PySparkType),
     store=SparkStore,
     title="Spark",

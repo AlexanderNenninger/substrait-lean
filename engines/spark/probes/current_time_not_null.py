@@ -5,6 +5,7 @@
 Run: `uv run --with 'pyspark==4.3.0' python engines/spark/probes/current_time_not_null.py`.
 """
 
+# ruff: noqa: E501
 from pyspark.sql import SparkSession
 
 spark = (

@@ -5,6 +5,7 @@ a plain select, over many rows, in a subquery and on the empty side of a left jo
 Run: `uv run --with 'duckdb==2.0.1' python engines/duckdb/probes/current_time_not_null.py`.
 """
 
+# ruff: noqa: E501
 import duckdb
 
 con = duckdb.connect()
