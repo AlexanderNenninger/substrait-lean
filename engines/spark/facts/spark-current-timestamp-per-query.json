@@ -22,7 +22,8 @@
     "The optimizer rule `ComputeCurrentTime` (in the `Finish Analysis` batch) reads `Instant.now()` once and replaces every `current_timestamp()` and `now()` of the plan, its subqueries included, with one `TIMESTAMP` (with local time zone) literal, and every `current_date()` with that instant's date in the session's zone. Every row, partition and stage of a query reads that literal; another statement, or another action on the same DataFrame, is optimized again and reads another.",
     "Their types are `timestamp` (`TIMESTAMP_LTZ`) and `date`, whatever `spark.sql.timestampType` says. `current_date()` depends on `spark.sql.session.timeZone`: 2026-12-11 under `Pacific/Kiritimati` when the UTC date was 2026-12-10. It always equals `to_date(current_timestamp())` in the same query. sverify's session pins the zone to UTC (`SPARK_CONF`).",
     "Ibis 12's PySpark backend writes `ibis.now()` as `CURRENT_TIMESTAMP()` and `ibis.today()` as `CURRENT_DATE`, so its reads in one query are one value as well, unlike its Polars backend, which folds each call into a literal of its own (IB-16). Ibis 12's `pyspark` extra pins `pyspark<4.1`; the probe ran Ibis 12.0.0 beside pyspark 4.3.0, outside that pin.",
-    "`current_timestamp(p)` with a precision of 7 to 9 is a nanosecond `TIMESTAMP_LTZ(p)`, and `localtimestamp()` a `TIMESTAMP_NTZ`; the same rule gives them one value per query, but sverify reads neither."
+    "`current_timestamp(p)` with a precision of 7 to 9 is a nanosecond `TIMESTAMP_LTZ(p)`, and `localtimestamp()` a `TIMESTAMP_NTZ`; the same rule gives them one value per query, but sverify reads neither.",
+    "They are never NULL: the context's columns are non-null (ruling 391, M5), so `Report.to_sql` binds them to these functions (ruling 395)."
   ],
   "reference": "The reference has no clock (D80): `CURRENT_TIMESTAMP` and `CURRENT_DATE` are the columns `now` and `today` of a one-row input `sverify_context`. This fact is what lets the Spark SQL lift read them so (ruling 386, K4): one value per query is one row of that input. The two columns are independent inputs, so a binding whose date is in another zone than the session's is still one the theorems cover.",
   "status": "no-finding",
@@ -119,6 +120,28 @@
         {
           "sql": "t.limit(1).mutate(a=ibis.now()).execute(), twice, 0.2 s apart",
           "observed": "two values"
+        }
+      ]
+    },
+    {
+      "checked_at": "2026-12-11",
+      "method": "probe",
+      "checked_by": "engines/spark/probes/current_time_not_null.py on homelab (homelab-run), pyspark 4.3.0, local[4], sverify's ANSI, UTC and TIMESTAMP_NTZ settings, #3256 (ruling 395, W5)",
+      "evidence": [
+        {
+          "file": "engines/spark/probes/current_time_not_null.py"
+        },
+        {
+          "sql": "SELECT current_timestamp() IS NULL, now() IS NULL, current_date() IS NULL, curdate() IS NULL",
+          "observed": "false, false, false, false"
+        },
+        {
+          "sql": "SELECT count(*) FROM range(0, 20000000, 1, 64) WHERE current_timestamp() IS NULL OR current_date() IS NULL",
+          "observed": "false for every row: 0 rows"
+        },
+        {
+          "sql": "SELECT (SELECT current_timestamp() IS NULL), (SELECT current_date() IS NULL FROM range(3) LIMIT 1)",
+          "observed": "false, false"
         }
       ]
     }
