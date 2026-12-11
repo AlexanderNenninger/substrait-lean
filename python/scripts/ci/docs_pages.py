@@ -6,7 +6,8 @@ the site (`sections:` in `great-docs.yml`), and Quarto's search indexes them, en
 entry. They are written here, at build time, and ignored by git (CLAUDE.md, "Generated
 files"):
 
-- `examples/`: `docs/getting-started.md`, as `examples/examples.md`;
+- `examples/`: `docs/getting-started.md`, as `examples/00-examples.md`, then the how-to
+  pages (`how_to_pages`);
 - `engines/`, `semantics/`, `design/` and `dbt/`: the engine pages, and the reference and
   design pages of `docs/` (`DOC_SECTIONS`; `python/engines/` is a generated folder, apart
   from the repository's top-level `engines/`), with GitHub's heading anchors. Links between
@@ -315,7 +316,9 @@ def _pr(p: Any) -> str:
 def load_facts(root: Path) -> dict[str, dict]:
     from sverify_dev import facts
 
-    docs = [{**doc, "_path": p.resolve()} for p, doc in facts.load(root / "engines").items()]
+    docs: list[dict[str, Any]] = [
+        {**doc, "_path": p.resolve()} for p, doc in facts.load(root / "engines").items()
+    ]
     return {d["id"]: d for d in sorted(docs, key=lambda d: (d["engine"], d["area"], d["id"]))}
 
 
@@ -703,9 +706,9 @@ DOC_SECTIONS: dict[str, list[tuple[str, str, str]]] = {
 
 
 def how_to_pages(root: Path = ROOT) -> list[tuple[str, str, str]]:
-    """The how-to section: `docs/tasks.md`, the index of the how-to pages, then each page
-    its table lists, under the table's name and task, but for those another section has
-    (`how-to-dbt.md`, in dbt's)."""
+    """The how-to pages, after Getting started in its section: `docs/tasks.md`, the index
+    of the how-to pages, then each page its table lists, under the table's name and task,
+    but for those another section has (`how-to-dbt.md`, in dbt's)."""
     text = (root / "docs" / "tasks.md").read_text(encoding="utf-8")
     elsewhere = {path for pages in DOC_SECTIONS.values() for path, _, _ in pages}
     rows = re.findall(r"^\| \[([^]]+)\]\(([a-z-]+\.md)\) \| (.+) \|$", text, re.M)
@@ -716,7 +719,7 @@ def how_to_pages(root: Path = ROOT) -> list[tuple[str, str, str]]:
     return pages
 
 
-DOC_SECTIONS = {"how-to": how_to_pages(), **DOC_SECTIONS}
+DOC_SECTIONS = {"examples": how_to_pages(), **DOC_SECTIONS}
 
 
 def site_names() -> dict[str, tuple[str, str]]:
@@ -816,7 +819,7 @@ def write(out: Path, root: Path = ROOT) -> None:
 
     source = root / "docs/getting-started.md"
     text = rewrite_links(strip_title(source.read_text()), source, "examples")
-    (examples / "examples.md").write_text(
+    (examples / "00-examples.md").write_text(
         front("Getting started", "From the install to a proved plan, in ten steps", True) + text
     )
 
@@ -835,7 +838,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=ROOT / "python")
     args = parser.parse_args()
     write(args.out)
-    print(f"wrote index.md, examples/, {'/, '.join(DOC_SECTIONS)}/ and ledgers/ under {args.out}")
+    print(f"wrote index.md, {'/, '.join(DOC_SECTIONS)}/ and ledgers/ under {args.out}")
 
 
 if __name__ == "__main__":

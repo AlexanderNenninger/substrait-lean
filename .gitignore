@@ -23,7 +23,6 @@ __marimo__/
 /python/.great-docs*/
 # The site's generated pages (`poe docs-pages`, python/scripts/ci/docs_pages.py)
 /python/examples/
-/python/how-to/
 /python/engines/
 /python/index.md
 /python/semantics/

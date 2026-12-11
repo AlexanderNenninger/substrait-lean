@@ -61,8 +61,8 @@ def test_the_site_links_its_own_pages(pages):
     version of the site it is built into (#3346): the README's links to the how-to
     pages and to `docs/tasks.md` on GitHub land on the site's pages."""
     index = pages["index.md"]
-    assert "](how-to/tasks.md)" in index
-    assert "](how-to/how-to-install.md)" in index
+    assert "](examples/tasks.md)" in index
+    assert "](examples/how-to-install.md)" in index
     for name, text in pages.items():
         assert "](https://alexandernenninger.github.io/" not in text, name
         assert not re.search(r"/blob/main/docs/(how-to-[a-z-]+|tasks)\.md", text), name
@@ -79,14 +79,15 @@ def test_github_links_name_the_release(pages, monkeypatch):
     assert module.ref() == "main"
 
 
-def test_the_how_to_section_is_the_index_of_tasks(pages):
-    """The how-to section is `docs/tasks.md` and each page its table lists, but
-    for those another section has; every how-to page of `docs/` is there."""
+def test_the_how_to_pages_follow_getting_started(pages):
+    """The how-to pages follow Getting started in its section: `docs/tasks.md` and
+    each page its table lists, but for those another section has; every how-to
+    page of `docs/` is on the site."""
     module = sys.modules["docs_pages"]
     on_site = {p for entries in module.DOC_SECTIONS.values() for p, _, _ in entries}
     how_to = {p.relative_to(ROOT).as_posix() for p in ROOT.glob("docs/how-to-*.md")}
     assert how_to | {"docs/tasks.md"} <= on_site
-    assert module.DOC_SECTIONS["how-to"][0][0] == "docs/tasks.md"
+    assert module.DOC_SECTIONS["examples"][0][0] == "docs/tasks.md"
 
 
 def test_every_entry_has_an_anchor(pages):
@@ -157,7 +158,7 @@ def test_the_map_lists_every_page_once():
 
 
 def test_the_examples_page_is_getting_started(pages):
-    page = pages["examples/examples.md"]
+    page = pages["examples/00-examples.md"]
     assert page.startswith('---\ntitle: "Getting started"')
     assert "## 8. Substrait's own semantics" in page
 

@@ -331,8 +331,8 @@ skill:
 
 # Pages beyond the API reference, written before each build by
 # `scripts/ci/docs_pages.py` (`poe docs-build` runs it) into directories git ignores:
-# the on-ramp (`docs/getting-started.md`, at `examples/examples.html`); the how-to pages
-# `docs/tasks.md` lists, so each version's site shows its own; the reference pages (what a plan
+# the on-ramp (`docs/getting-started.md`, at `examples/examples.html`) and after it the
+# how-to pages `docs/tasks.md` lists, so each version's site shows its own; the reference pages (what a plan
 # means, what 1.x keeps) and the design pages of `docs/`, by the kinds
 # `docs/README.md` maps, without the pages for contributors; and the ledgers, rendered from their
 # JSON (`docs/upstream/bugs/`, `engines/<engine>/facts/`,
@@ -341,8 +341,6 @@ skill:
 sections:
   - title: Getting started
     dir: examples
-  - title: How-to
-    dir: how-to
   - title: Engines
     dir: engines
   - title: Semantics
