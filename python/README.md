@@ -1,12 +1,12 @@
-# sverify
+# <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AlexanderNenninger/sverify/main/python/assets/logo-dark.svg"><img src="https://raw.githubusercontent.com/AlexanderNenninger/sverify/main/python/assets/logo.svg" alt="" width="40" height="40"></picture> sverify
 
-> Sverify is a working prototype. Its Lean proofs, its checker and its Python
+> Sverify is a working prototype. Its proofs, its checker and its Python
 > code still need a human audit before anyone relies on their results.
 >
 > [How this project is built](https://github.com/AlexanderNenninger/sverify/blob/main/docs/how-this-is-built.md)
 > says who writes it and what you can check yourself.
 
-Sverify proves a data pipeline's contracts in Lean before it runs, keeps the
+Sverify proves a data pipeline's contracts before it runs, keeps the
 result up to date from Delta and Iceberg changes, and runs the checked plan on
 DuckDB, Polars and Spark
 ([what a proved run covers](https://github.com/AlexanderNenninger/sverify/blob/main/docs/trusted-base.md#what-a-proved-engine-run-covers)).

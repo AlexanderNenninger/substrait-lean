@@ -346,5 +346,7 @@ sections:
     dir: semantics
   - title: Design
     dir: design
+  - title: dbt
+    dir: dbt
   - title: Ledgers
     dir: ledgers

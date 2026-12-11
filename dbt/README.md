@@ -1,4 +1,4 @@
-# sverify-dbt
+# <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AlexanderNenninger/sverify/main/python/assets/logo-dark.svg"><img src="https://raw.githubusercontent.com/AlexanderNenninger/sverify/main/python/assets/logo.svg" alt="" width="40" height="40"></picture> sverify-dbt
 
 > Sverify-dbt is a working prototype, and so is sverify, which it builds on.
 > Their proofs and code still need a human audit before anyone relies on their

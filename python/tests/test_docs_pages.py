@@ -47,6 +47,14 @@ def _page(name: str) -> str:
     return re.sub(r"^\d+-", "", name)
 
 
+def test_landing_page_drops_the_mark_from_the_title(pages):
+    index = pages["index.md"]
+    assert index.startswith("# sverify\n")
+    assert "<picture>" not in index.splitlines()[0]
+    readme = (ROOT / "python" / "README.md").read_text(encoding="utf-8")
+    assert index.splitlines()[1:] == readme.splitlines()[1:]
+
+
 def test_every_entry_has_an_anchor(pages):
     text = "\n".join(pages.values())
     anchors = set(re.findall(r"\{#([A-Za-z0-9_.-]+)\}", text))

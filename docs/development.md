@@ -37,9 +37,9 @@ Names are verb-object, grouped by their first word:
 | `build-*` | `build-checker` | An incremental `lake build substrait-check` | Laptop, two slots |
 | `test*` | `test`, `test-all`, `test-cov`, `test-core`, `test-duckdb`, `test-polars`, `test-snowflake`, `test-spark`, `test-golden`, `test-notebooks`, `test-wheel`, `test-chaos` | `test`: the fast set on 2 workers; `test-all` takes every core with full Hypothesis counts | `test` and `test-golden` on the laptop; the rest in CI, `test-chaos` on homelab |
 | `lint`, `fmt`, `typecheck` | ruff and pyrefly over python/, the notebooks and the engine packages | Seconds | Laptop, before every push |
-| `regen-*` | `regen-lowering`, `regen-lift`, `regen-trusted-base`, `regen-tables` | The lowering and lift searches cap Lean at 8 GB | `regen-lowering` and `regen-lift` on a GitHub runner ([Generated files](#generated-files)); `regen-trusted-base` and `regen-tables` on homelab (`homelab-run --detach`) |
+| `regen-*` | `regen-lowering`, `regen-lift`, `regen-trusted-base`, `regen-tables` | The lowering and lift searches cap Lean at 8 GB | `regen-lowering` and `regen-lift` on a GitHub runner ([Generated files](#generated-files)) or on homelab (`homelab-run --detach`), whichever is free; `regen-trusted-base` and `regen-tables` on homelab |
 | `bench*` | `bench NAME`, `bench-lean`, `bench-checker`, `bench-memory` | Minutes to hours | Homelab, `--exclusive` |
-| `replay-*`, `fuzz-*` | `replay-duckdb`, `replay-spark`, `replay-ibis`, `replay-substrait`, `fuzz-queries`, `fuzz-duckdb` | Many checker calls, whose memory grows past the laptop's | CI or homelab |
+| `replay-*`, `fuzz-*` | `replay-duckdb`, `replay-spark`, `replay-ibis`, `replay-substrait`, `fuzz-queries`, `fuzz-duckdb` | Many checker calls, whose memory grows past the laptop's | CI or homelab; the ledgers' re-recordings also on a GitHub runner ([Generated files](#generated-files)) |
 | `docs-*` | `docs-pages`, `docs-build`, `docs-preview` | Needs [Quarto](https://quarto.org) and `uv sync --group docs` | Laptop |
 | `release-*` | `release-set-version`, `release-pin-links`, `release-notebooks`, `release-wheel-notebooks`, `release-check-packages`, `release-check-wheel` | Seconds | The release branch ([the release skill](../.claude/skills/release-sverify/SKILL.md)) |
 | `qa` | `check-proofs`, `build-checker`, `lint`, `typecheck`, `test-golden`, `test-all`, `test-notebooks` in order | All of the above | Homelab (`qa-homelab BRANCH`) or CI |
@@ -107,9 +107,9 @@ them again. A local `lake build` takes their proofs as given;
 `poe check-proofs`, CI and the wheels check them
 ([proofs.md, Generated modules](proofs.md#generated-modules)).
 
-The `Regenerate Lean` workflow
-([`regen.yml`](../.github/workflows/regen.yml)) runs either search, or the
-full checked build, on a GitHub runner for a pushed branch:
+The `Regenerate` workflow
+([`regen.yml`](../.github/workflows/regen.yml)) runs the jobs that write
+files back into a branch on a GitHub runner, for a pushed branch:
 
 ```bash
 # skip: starts a workflow run on GitHub
@@ -118,15 +118,31 @@ gh run list --workflow regen.yml --json databaseId,displayTitle \
   --jq '.[] | select(.displayTitle == "regen-lift on claude/my-branch") | .databaseId'
 ```
 
-`task` is `regen-lowering`, `regen-lift` or `check-proofs`, and each run is named after its task and branch, so `gh run watch` takes the id the second command prints. The run restores
-CI's Lean cache, runs the poe task of that name, and commits what changed to
-the branch in one commit; when nothing changed it pushes nothing. It refuses
-main and `release/*`. GitHub starts no CI for the workflow's own push, so the
-pull request's checks run again on your next push. One branch runs one regen
-at a time.
+| `task` | Runs |
+|---|---|
+| `regen-lowering`, `regen-lift` | The poe task of that name |
+| `check-proofs` | The full checked build, `lake -R -Kcheck_generated=true build --wfail`; it writes nothing |
+| `spark-ledgers` | `poe replay-spark --write`, then `poe replay-spark --engine --write` on Spark |
+| `polars-ledgers` | `python -m sverify_dev.polars_tests --write` |
+| `duckdb-ledgers` | `python -m sverify_dev.slt` |
 
-Benchmarks, and anything that reads private evidence (Snowflake, Fabric),
-stay on homelab (`homelab-run --detach`).
+`-f args=…` passes files, modules or areas to a ledger task; without it the
+task re-records everything. Each run is named after its task and branch, so
+`gh run watch` takes the id the second command prints. The run commits what
+changed to the branch in one commit, with `git diff --stat` in the run's
+summary, and pushes nothing when nothing changed. It leaves out the facts
+READMEs' tables the `Generated files` workflow writes. It refuses main,
+`release/*`, `published` and `docs-versions`, and one branch runs one task at a time.
+
+The push uses a GitHub App's token, so the pull request's CI starts on it.
+The App's client id and private key are the repository secrets
+`REGEN_APP_CLIENT_ID` and `REGEN_APP_PRIVATE_KEY`, and the App needs write
+access to contents. Without them the run pushes with `GITHUB_TOKEN`, which
+starts no CI, and warns: the checks then run on your next push.
+
+Homelab runs the same jobs (`homelab-run --detach`); pick whichever is free.
+Benchmarks, probes, long fuzzing, checker runs and anything that reads
+private evidence (Snowflake, Fabric) stay on homelab.
 
 ## Lean rules
 
@@ -177,6 +193,32 @@ To run your own scripts with the package available, from the project root:
 ```bash
 # skip: runs the reader's pipeline
 uv run --project python python my_pipeline.py
+```
+
+## The docs site
+
+`poe docs-build` builds the docs site of the current tree with
+[Great Docs](https://posit-dev.github.io/great-docs/) into
+`python/great-docs/_site`. The [Docs workflow](../.github/workflows/docs.yml)
+builds the published site, which has a version per minor release (its newest
+patch) and one for `main`, "dev", with the latest release at the root and a
+selector in the navbar. `python/scripts/ci/docs_versions.py` builds each
+version from its own tag, with the brand of the current tree, and puts the
+versions together (`poe docs-build-versions` runs it locally). Great Docs
+would build every version from the current tree
+([GD-1](upstream/bugs/GD-1.json)).
+
+The built versions are kept on the `docs-versions` branch, so a run builds
+only what the branch lacks: "dev" on a pull request or a push to `main`, the
+new release on a `v*` tag. Only the workflow's deploy job writes the branch,
+one commit per deploy (a tag, or a run started by hand), and never
+force-pushes it. Never edit it by hand. A run started by hand with
+`rebuild: true` builds every version again, for a change to the brand or to
+the build itself:
+
+```bash
+# skip: starts a workflow run on GitHub
+gh workflow run docs.yml -f rebuild=true
 ```
 
 ## Troubleshooting
