@@ -105,7 +105,7 @@ type. A query enters the gate only where sverify's own Spark session, under
 one per golden file:
 
 <!-- replay:start -->
-Totals over 16290 queries of Spark's `v4.3.0` golden files: 268 agree, 0 disagree, 9684 refused, 6338 skipped; skipped by reason: settings 4304, setup 1888, nondeterministic 118, error 15, ties 10, unparsed 3. 1 of the agreements rests on a cell whose text is ambiguous (a string `NULL`).
+Totals over 16290 queries of Spark's `v4.3.0` golden files: 269 agree, 0 disagree, 9678 refused, 6343 skipped; skipped by reason: settings 4304, setup 1888, nondeterministic 118, error 15, ties 12, unparsed 6. 1 of the agreements rests on a cell whose text is ambiguous (a string `NULL`).
 
 | File | Agree | Disagree | Refused | Skipped |
 |---|---:|---:|---:|---:|
@@ -133,7 +133,7 @@ Totals over 16290 queries of Spark's `v4.3.0` golden files: 268 agree, 0 disagre
 | [natural-join](../replay/natural-join.json) | 8 | 0 | 21 | 1 |
 | [operators](../replay/operators.json) | 10 | 0 | 59 | 8 |
 | [order-by](../replay/order-by.json) | 2 | 0 | 29 | 4 |
-| [order-by-alias](../replay/order-by-alias.json) | 2 | 0 | 12 | 3 |
+| [order-by-alias](../replay/order-by-alias.json) | 3 | 0 | 11 | 3 |
 | [order-by-ordinal](../replay/order-by-ordinal.json) | 3 | 0 | 17 | 4 |
 | [parse-query-correctness](../replay/parse-query-correctness.json) | 21 | 0 | 10 | 0 |
 | [pipe-operators](../replay/pipe-operators.json) | 1 | 0 | 248 | 35 |
@@ -146,7 +146,7 @@ Totals over 16290 queries of Spark's `v4.3.0` golden files: 268 agree, 0 disagre
 | [postgreSQL__select](../replay/postgreSQL__select.json) | 6 | 0 | 5 | 20 |
 | [postgreSQL__select_distinct](../replay/postgreSQL__select_distinct.json) | 12 | 0 | 0 | 5 |
 | [postgreSQL__select_having](../replay/postgreSQL__select_having.json) | 2 | 0 | 8 | 0 |
-| [postgreSQL__select_implicit](../replay/postgreSQL__select_implicit.json) | 2 | 0 | 18 | 6 |
+| [postgreSQL__select_implicit](../replay/postgreSQL__select_implicit.json) | 2 | 0 | 13 | 11 |
 | [postgreSQL__strings](../replay/postgreSQL__strings.json) | 1 | 0 | 112 | 5 |
 | [postgreSQL__text](../replay/postgreSQL__text.json) | 1 | 0 | 32 | 5 |
 | [postgreSQL__union](../replay/postgreSQL__union.json) | 7 | 0 | 29 | 32 |
