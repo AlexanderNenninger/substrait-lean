@@ -154,7 +154,7 @@ it passes. The examples below pin its inputs. -/
 private def intTable : Parse.Tables := [("t", 1, Lean.Json.mkObj [("struct", Lean.Json.mkObj
   [("types", Lean.Json.arr #[Lean.Json.mkObj [("i64", Lean.Json.mkObj [])]])])])]
 
-private def intCat : Catalog := ContractCheck.tablesCatalog intTable
+private def intCat : Catalog := Parse.tablesCatalog intTable
 
 private def intKinds (t : String) : List Kind := match intTable.lookup t with
   | some (_, sch) => Parse.schemaKinds sch
@@ -515,7 +515,8 @@ def _root_.Substrait.Rel.exactLoweringJson (r : Rel) (cat : Catalog) (A : String
 `run_unchecked` (the plan's per-expression marks, as `unchecked`) and
 `run_exact_lowering` (`Rel.exactLoweringJson`). -/
 def runPlanJson : Except String (List (String × Json)) :=
-  let K := R.kenv
+  -- Each table's knowledge once: `R.kenv` would compute it again at each read (#2873).
+  let K := memoKnowledge R.knowsTable R.know
   match R.transform, R.runPlanIn K with
   | some p, .ok s =>
     -- The plan to run's double constants are doubles' codes (`Rel.constsDblB`),

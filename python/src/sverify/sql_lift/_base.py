@@ -177,10 +177,13 @@ class Surface:
             `(a = b) IS NULL` to DuckDB and `a = (b IS NULL)` to SQLGlot
             (docs/upstream/bugs/SG-14.json). Written unparenthesised beside a
             comparison, one is refused (`_check_predicate_precedence`).
-        decimal_sum: The type of `sum` of a `DECIMAL(p, s)`, as `(precision,
-            scale)` of `(p, s)`: DuckDB's is `(38, s)`; Spark's the reference's,
-            `(min(38, p + 10), s)` (`_decimals.sum_of`, `Measure.sumDigits`).
-            Either way the plan raises past `min(38, p + 10)` digits.
+        decimal_measure: The type of `sum` or `avg` (the first argument) of a
+            `DECIMAL(p, s)`, as `(precision, scale)` of `(p, s)`, or None for a
+            `DOUBLE`. DuckDB's `sum` is `(38, s)` and its `avg` a `DOUBLE`;
+            Spark's are the reference's, `(min(38, p + 10), s)` and
+            `(min(38, p + 4), s + 4)` (`_decimals.sum_of`, `Measure.sumDigits`;
+            `_decimals.avg_of`). Either way the plan's `sum` raises past
+            `min(38, p + 10)` digits.
         context: The Ibis types of the context's columns, `now` and `today`
             (D80), where the dialect's engine fact gives `CURRENT_TIMESTAMP`
             and `CURRENT_DATE` one value per statement or query (DuckDB's,
@@ -215,7 +218,9 @@ class Surface:
     orders: Callable[[Any], bool] | None = None
     case_sensitive: bool = False
     loose: frozenset[str] = IS_PREDICATES
-    decimal_sum: Callable[[tuple[int, int]], tuple[int, int]] = lambda d: (38, d[1])
+    decimal_measure: Callable[[str, tuple[int, int]], tuple[int, int] | None] = lambda name, d: (
+        (38, d[1]) if name == "sum" else None
+    )
     context: Mapping[str, Any] | None = None
     translations: Mapping[type, Callable[..., Any]] = dataclasses.field(default_factory=dict)
     issue: int = 866
@@ -1210,6 +1215,20 @@ class E:
         return self.value is not _NO_VALUE
 
 
+def read_once(sub: Sub) -> Sub:
+    """`sub`, reading each operand once: a dialect's translation
+    (`Surface.translations`) that types its operands before it hands the node
+    to the shared rule doesn't read them twice."""
+    seen: dict[int, E] = {}
+
+    def once(n: sge.Expression) -> E:
+        if id(n) not in seen:
+            seen[id(n)] = sub(n)
+        return seen[id(n)]
+
+    return once
+
+
 class Bound(dict):
     """The expressions that are columns of the relation an expression is
     over: each grouping expression and measure of an aggregate (`grouped`:
@@ -1788,8 +1807,8 @@ class _Lift:
             self.common([E(field_ref(i), a.type), E(field_ref(i), b.type)], what)
             for i, (a, b) in enumerate(zip(lcols, rcols, strict=True))
         ]
-        for t in types:
-            self.keyed(t, node)
+        for t, a, b in zip(types, lcols, rcols, strict=True):
+            self.keyed(t, node, [a.type, b.type])
 
         def at_types(rel: Json, cols: list[Column]) -> Json:
             if all(_same(c.type, t) for c, t in zip(cols, types, strict=True)):
@@ -2560,21 +2579,19 @@ class _Lift:
                         construct=_function(node),
                     )
                 out = dt.float64
-            elif name == "sum":
+            elif t.is_decimal() and (
+                d := self.surface.decimal_measure(name, (t.precision, t.scale))
+            ):
+                # The dialect's type (`Surface.decimal_measure`).
+                out = _decimal(*d)
+            elif name == "sum" and t.is_integer():
                 # DuckDB sums integers as HUGEINTs; the plan's 64-bit sum
                 # raises where one leaves 64 bits (#202), as the written
-                # SQL's cast back to BIGINT does. A decimal's type is the
-                # dialect's (`Surface.decimal_sum`).
-                out = (
-                    _decimal(*self.surface.decimal_sum((t.precision, t.scale)))
-                    if t.is_decimal()
-                    else dt.int64
-                    if t.is_integer()
-                    else dt.float64
-                )
+                # SQL's cast back to BIGINT does.
+                out = dt.int64
             else:
-                # DuckDB's AVG of a DECIMAL is a DOUBLE too: the plan says so,
-                # and Lean divides the exact sum by the count in doubles.
+                # A double, and DuckDB's AVG of a DECIMAL: the plan says so, and
+                # Lean divides the exact sum by the count in doubles.
                 out = dt.float64
         invocation = "AGGREGATION_INVOCATION_DISTINCT" if distinct else "AGGREGATION_INVOCATION_ALL"
         if name == "corr" and self.profile.corr_degenerate != self.surface.native.corr_degenerate:
@@ -2998,12 +3015,13 @@ class _Lift:
                 construct=_category(node),
             )
 
-    def keyed(self, t: Any, node: sge.Expression) -> None:
+    def keyed(self, t: Any, node: sge.Expression, operands: Sequence[Any] = ()) -> None:
         """Refuse a key of type `t`, of `node` (`GROUP BY`, `DISTINCT` or a set
         operation), where the dialect does not read that construct over it
-        (`Surface.values`, with the key as the operand and the result)."""
+        (`Surface.values`, with the key as the result and `operands`, the
+        types it is brought from, as the operands; the key itself by default)."""
         values = self.surface.values
-        if values is not None and not values(type(node).__name__, [t], t):
+        if values is not None and not values(type(node).__name__, list(operands) or [t], t):
             raise SqlUnsupported(
                 f"{_shown(node)} compares {t} values, which {self.surface.title} SQL is not "
                 "read with yet",
