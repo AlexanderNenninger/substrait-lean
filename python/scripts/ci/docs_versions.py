@@ -13,7 +13,7 @@ version again. So each version is built here from its own tree, once, and kept:
   `BUILT.json` records the tag and commit each was built from.
 - A build adds what the store lacks or holds from another commit. Each version is built in a
   `git worktree` of its tag, with its own lock file, the brand of this tree (`BRAND_KEYS`,
-  `python/assets/`) and the versions' list added to its `great-docs.yml`, and a stand-in for
+  `python/assets/`), the site's address and the versions' list, and a stand-in for
   the checker, which no page runs, so no Lean build is needed. Outside a tag's run, `dev` is
   built from `HEAD`; a tag's run keeps the stored `dev`.
 - The site is the store's versions put together. Great Docs writes the versions' list into
@@ -29,12 +29,14 @@ version again. So each version is built here from its own tree, once, and kept:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
 import tempfile
+import tomllib
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -48,6 +50,10 @@ BRAND_KEYS = ("logo", "favicon", "navbar_color", "accent_color", "site", "pre_re
 DEV = "dev"
 TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 VERSION_MAP = re.compile(r"""<meta name="gd-version-map" content=("[^"]*"|'[^']*')>""")
+#: A page's links to its icons, whose address gets the icon's hash (`bust_icons`).
+ICON_LINK = re.compile(
+    r'(<link rel="(?:icon|shortcut icon|apple-touch-icon)"[^>]*? href=")([^"?]*)(")'
+)
 
 
 @dataclass(frozen=True)
@@ -142,6 +148,31 @@ def rewrite_version_map(text: str, manifest: dict) -> str:
     return VERSION_MAP.sub(lambda _: f"<meta name=\"gd-version-map\" content='{content}'>", text)
 
 
+def icon_hashes(site: Path) -> dict[str, str]:
+    """The icons at the site's root, each with a short hash of its content."""
+    return {
+        p.name: hashlib.sha256(p.read_bytes()).hexdigest()[:10]
+        for p in sorted(site.glob("*"))
+        if p.is_file() and p.name.startswith(("favicon", "apple-touch-icon"))
+    }
+
+
+def bust_icons(text: str, hashes: Mapping[str, str]) -> str:
+    """`text`, a page, with `?v=<hash>` on its links to the icons in `hashes`.
+
+    Browsers keep an icon long after the page's cache expires, so a changed icon needs a
+    new address for them to load it.
+    """
+
+    def tag(m: re.Match[str]) -> str:
+        name = m.group(2).rsplit("/", 1)[-1]
+        if name not in hashes:
+            return m.group(0)
+        return f"{m.group(1)}{m.group(2)}?v={hashes[name]}{m.group(3)}"
+
+    return ICON_LINK.sub(tag, text)
+
+
 def _redirect(target: str) -> str:
     return (
         f'<!DOCTYPE html>\n<meta charset="utf-8">\n<meta http-equiv="refresh" content="0; '
@@ -150,7 +181,10 @@ def _redirect(target: str) -> str:
 
 
 def assemble(store: Path, out: Path, config: list[dict[str, Any]], rels: list[Release]) -> int:
-    """Put the stored versions together into `out`; the number of pages given the map."""
+    """Put the stored versions together into `out`; the number of pages changed.
+
+    Every page gets the full version map and its icons' hashes (`bust_icons`).
+    """
     if out.exists():
         shutil.rmtree(out)
     pages_of: dict[str, list[str]] = {}
@@ -162,10 +196,11 @@ def assemble(store: Path, out: Path, config: list[dict[str, Any]], rels: list[Re
         shutil.copytree(src, dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns("v"))
         pages_of[v["tag"]] = pages(src)
     manifest = version_map(config, pages_of)
+    icons = icon_hashes(out)
     changed = 0
     for page in out.rglob("*.html"):
         text = page.read_text(encoding="utf-8")
-        new = rewrite_version_map(text, manifest)
+        new = bust_icons(rewrite_version_map(text, manifest), icons)
         if new != text:
             page.write_text(new, encoding="utf-8")
             changed += 1
@@ -190,11 +225,28 @@ def _git(*args: str) -> str:
     ).stdout.strip()
 
 
+def docs_url(pyproject: Path) -> str:
+    """The site's address, the `Documentation` URL of a `pyproject.toml`."""
+    return tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["urls"]["Documentation"]
+
+
 def prepare(tree: Path, config: list[dict[str, Any]]) -> None:
-    """Give `tree`'s docs this tree's brand and the versions' list."""
+    """Give `tree`'s docs this tree's brand, the site's address and the versions' list.
+
+    Great Docs takes the address from `site_url` in places and from `pyproject.toml`'s
+    `Documentation` URL in others, so both get this tree's: a release from before the
+    repository's rename would otherwise link its icon, canonical URLs and sitemap to the
+    old address.
+    """
     import yaml  # Great Docs brings it; the tests of the rest run without it.
 
     py = tree / "python"
+    url = docs_url(REPO / "python" / "pyproject.toml")
+    pyproject = py / "pyproject.toml"
+    old = docs_url(pyproject)
+    if old != url:
+        text = pyproject.read_text(encoding="utf-8")
+        pyproject.write_text(text.replace(old, url), encoding="utf-8")
     ours = yaml.safe_load((REPO / "python" / "great-docs.yml").read_text(encoding="utf-8"))
     cfg = yaml.safe_load((py / "great-docs.yml").read_text(encoding="utf-8"))
     for key in ("navbar_style", "jupyter"):  # Dropped with the brand (#3320).
@@ -202,6 +254,7 @@ def prepare(tree: Path, config: list[dict[str, Any]]) -> None:
     for key in BRAND_KEYS:
         if key in ours:
             cfg[key] = ours[key]
+    cfg["site_url"] = url
     cfg["versions"] = config
     (py / "great-docs.yml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
     shutil.copytree(REPO / "python" / "assets", py / "assets", dirs_exist_ok=True)

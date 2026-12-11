@@ -115,11 +115,35 @@ def test_prepare_lays_the_brand_over_an_old_tree(dv, tmp_path):
     py.mkdir()
     old = {"module": "sverify", "navbar_style": "sky", "jupyter": "python3", "parser": "numpy"}
     (py / "great-docs.yml").write_text(yaml.safe_dump(old), encoding="utf-8")
+    old_url = "https://alexandernenninger.github.io/substrait-lean/"
+    (py / "pyproject.toml").write_text(
+        f'[project]\nname = "sverify"\n\n[project.urls]\nDocumentation = "{old_url}"\n',
+        encoding="utf-8",
+    )
     config = dv.versions_config(dv.releases(["v0.10.1"]))
     dv.prepare(tmp_path, config)
     cfg = yaml.safe_load((py / "great-docs.yml").read_text(encoding="utf-8"))
+    url = dv.docs_url(ROOT / "python" / "pyproject.toml")
+    assert url != old_url
+    assert cfg["site_url"] == url and dv.docs_url(py / "pyproject.toml") == url
     assert "navbar_style" not in cfg and "jupyter" not in cfg
     assert cfg["parser"] == "numpy" and cfg["versions"] == config
     assert cfg["favicon"] == "assets/favicon.svg"
     assert (py / "assets" / "logo.svg").is_file()
     assert (py / "scripts" / "ci" / "docs_no_web_fonts.py").is_file()
+
+
+def test_icons_get_their_hash(dv, tmp_path):
+    (tmp_path / "favicon.svg").write_text("<svg/>", encoding="utf-8")
+    (tmp_path / "logo.svg").write_text("<svg/>", encoding="utf-8")
+    hashes = dv.icon_hashes(tmp_path)
+    assert list(hashes) == ["favicon.svg"]
+    page = (
+        '<link rel="icon" type="image/svg+xml" href="https://x.test/sverify/favicon.svg">'
+        '<link rel="icon" href="other.png"><link rel="stylesheet" href="favicon.svg">'
+    )
+    busted = dv.bust_icons(page, hashes)
+    assert f'href="https://x.test/sverify/favicon.svg?v={hashes["favicon.svg"]}"' in busted
+    assert '<link rel="icon" href="other.png">' in busted
+    assert '<link rel="stylesheet" href="favicon.svg">' in busted
+    assert dv.bust_icons(busted, hashes) == busted
