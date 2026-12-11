@@ -1089,7 +1089,6 @@ class Query:
                 (the message names it and the dialects that are), the events
                 name no dialect, or an input has no `schema` facet.
         """
-        import sverify as sv
         from sverify._unsupported import UnsupportedError
         from sverify.profiles import sql_front_ends
 
@@ -1113,11 +1112,13 @@ class Query:
             return self.select, schemas
         import ibis
 
+        from sverify.sql_model import sql
+
         tables = {n: ibis.table(sc, name=n) for n, sc in schemas.items()}
-        sql = sv.sql(
+        target = sql(
             self.select, dialect=self.dialect, semantics=semantics or "portable", tables=tables
         )
-        return sql, schemas
+        return target, schemas
 
 
 def _select(sql: str, dialect: str | None) -> tuple[str, list[str]] | None:
