@@ -310,6 +310,32 @@ def test_refused(query: str) -> None:
         lift_spark(query, {**SCHEMAS, **DECIMAL_SCHEMAS, "s": ibis.schema({"n": "int8"})})
 
 
+@pytest.mark.parametrize(
+    ("query", "shown"),
+    [
+        ("SELECT current_timestamp() AS r FROM t", "CURRENT_TIMESTAMP()"),
+        ("SELECT now() AS r FROM t", "NOW()"),
+        ("SELECT a FROM t WHERE curdate() IS NULL", "CURRENT_DATE"),
+    ],
+)
+def test_the_context_waits_for_temporal_values(query: str, shown: str) -> None:
+    """The context's reads pass the fact rules, and wait for the dates and
+    timestamps of #866's next slice; the message names the function as written."""
+    with pytest.raises(
+        Unsupported, match=rf"^{shown.replace('(', '[(]').replace(')', '[)]')} is a"
+    ):
+        lift_spark(query, SCHEMAS)
+
+
+@pytest.mark.parametrize(
+    "query", ["SELECT current_timestamp(3) AS r FROM t", "SELECT localtimestamp() AS r FROM t"]
+)
+def test_other_clock_functions_stay_refused(query: str) -> None:
+    """Ruling 386, K1: only `current_timestamp()`, `now()` and `current_date()`."""
+    with pytest.raises(Unsupported, match="no Spark fact"):
+        lift_spark(query, SCHEMAS)
+
+
 def _spark_rows(spark, query: str, tables: dict[str, pa.Table]) -> list[tuple]:
     spark.put_tables(tables)
     try:

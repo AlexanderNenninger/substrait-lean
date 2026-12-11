@@ -19,6 +19,7 @@ import ibis.expr.operations as ops
 import ibis.expr.types as ir
 import pyarrow as pa
 
+from sverify import _engines
 from sverify.ibis_substrait._base import _OP_LABELS, _REFUSED
 from sverify.ibis_substrait._constructs import op_construct
 from sverify.plan_json import ProducerUnsupported
@@ -39,24 +40,19 @@ def of_sql(query: str) -> ibis.Schema | None:
     return None if found is None else ibis.schema(dict(found))
 
 
-#: The semantics whose plans may read the context: DuckDB's, and the
-#: reference, which DuckDB's SQL lifts under too. Spark has no fact that it
-#: gives one value per statement (ruling 386, K4); Polars's says Ibis's
-#: Polars backend does not (`_refuse_on_polars`).
-SEMANTICS = frozenset({"duckdb", "portable"})
-
-
 def of_ibis(expr: ir.Table, semantics: str) -> tuple[ir.Table, ibis.Schema | None]:
     """`expr` with `ibis.now()` and `ibis.today()` read from the context, and
     the context's schema where it or a SQL step of it (`sverify.sql`) reads
     the context, else None. `ibis.now()` and `ibis.today()` stay as they are
-    where the context is not DuckDB's: under another `semantics`, or with
-    tables of another backend. The producer then refuses them, as before;
-    under Polars this refuses them itself, citing the engine fact.
+    under a `semantics`, or with tables of a backend, whose engine has no
+    fact for them (`ProfilePlugin.context_fact`): the producer then refuses
+    them, as before. Under Polars this refuses them itself, citing the engine
+    fact.
 
-    Ibis on DuckDB writes `now()` as `CAST(CURRENT_TIMESTAMP AS TIMESTAMP)`,
-    a `timestamp` without a zone, so the context's `now` has Ibis's type
-    (D74), under the same engine fact as DuckDB's SQL.
+    Ibis writes `now()` as a `timestamp` without a zone (DuckDB's
+    `CAST(CURRENT_TIMESTAMP AS TIMESTAMP)`, Spark's `CURRENT_TIMESTAMP()` read
+    in sverify's UTC session), so the context's `now` has Ibis's type (D74),
+    under the same engine facts as the SQL.
 
     Raises:
         Unsupported: The expression reads the context at two types: from SQL
@@ -71,7 +67,10 @@ def of_ibis(expr: ir.Table, semantics: str) -> tuple[ir.Table, ibis.Schema | Non
     backend = _backend(expr)
     if "polars" in (semantics, backend):
         _refuse_on_polars(found[0])
-    if semantics not in SEMANTICS or backend not in (None, "duckdb"):
+    # The reference reads it too (`portable`); an engine only with its fact.
+    if semantics not in (*_engines.CONTEXT, "portable"):
+        return expr, sql
+    if backend not in (None, *_engines.CONTEXT_BACKENDS):
         return expr, sql
     schema = ibis.schema({"now": ops.TimestampNow().dtype, "today": ops.DateNow().dtype})
     if sql is not None:

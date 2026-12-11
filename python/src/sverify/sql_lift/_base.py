@@ -183,8 +183,10 @@ class Surface:
             Either way the plan raises past `min(38, p + 10)` digits.
         context: The Ibis types of the context's columns, `now` and `today`
             (D80), where the dialect's engine fact gives `CURRENT_TIMESTAMP`
-            and `CURRENT_DATE` one value per statement: the lift reads them
-            from the one-row input `sverify_context`. None refuses them.
+            and `CURRENT_DATE` one value per statement or query (DuckDB's,
+            Spark's): the lift reads them from the one-row input
+            `sverify_context`, and `rules` need not name them. None refuses
+            them.
     """
 
     read: str
@@ -798,10 +800,14 @@ def _names_output(e: sge.Expression) -> bool:
 
 
 def _check_rules(s: Surface, tree: sge.Expr) -> None:
-    """Refuse a construct the dialect has no fact for (`Surface.rules`)."""
+    """Refuse a construct the dialect has no fact for (`Surface.rules`). A
+    context read passes where the dialect has a context: its fact is the one
+    `Surface.context` cites."""
     assert s.rules is not None
     for node in tree.walk():
         name = type(node).__name__
+        if s.context is not None and context_column(node) is not None:
+            continue
         if name not in s.rules and name not in s.syntax:
             raise SqlUnsupported(
                 f"{_shown(node)} is not read in {s.title} SQL yet: no {s.title} fact "
@@ -1251,9 +1257,9 @@ def _nondeterministic(node: sge.Expression) -> str:
 CONTEXT = "sverify_context"
 
 
-#: The words of the functions the context stands for (`context_column`): a
-#: query without them reads no context.
-CONTEXT_WORDS = re.compile(r"\b(now|today|current_timestamp|current_date)\b", re.IGNORECASE)
+#: The words of the functions the context stands for (`context_column`), in
+#: DuckDB's and Spark's SQL: a query without them reads no context.
+CONTEXT_WORDS = re.compile(r"\b(now|today|curdate|current_timestamp|current_date)\b", re.IGNORECASE)
 
 
 def context_column(node: sge.Expr) -> str | None:
