@@ -12,7 +12,8 @@ against the tests on the models and sources it reads, and reports per model
 which tests hold on every run, which may fail and why, and which source
 tests would let it prove more. A test it proves can be left out of
 `dbt build`: it rests on
-`contract_sound_profile` and `keys_sound_profile`, applied to the model's
+`contract_sound_profile` and `keys_sound_profile` (with their `_assumed` and
+`_reset` variants), applied to the model's
 compiled SQL as sverify's lift reads it under DuckDB's profile
 ([the proof map](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/proofs.md)). Tests cover the lift, and DuckDB's match to its
 profile ([what is trusted](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/trusted-base.md)).

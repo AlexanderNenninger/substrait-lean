@@ -292,7 +292,7 @@ then rests on these parts:
 
 | Part of a run | DuckDB | Polars | Spark |
 |---|---|---|---|
-| The lowered expressions | proved for plans proved never to raise (`check_proved_on_duckdb`) | proved for plans without guards (`check_proved_on_polars`) | proved for plans without guards (`check_proved_on_spark`) |
+| The lowered expressions | proved for plans proved never to raise (`check_proved_on_duckdb`) | proved for plans without guards (`check_proved_on_polars`) | proved for plans without guards, with the conditions [trusted-base](trusted-base.md#kernel-checked) states (`check_proved_on_spark`) |
 | The writer (joins, windows, row numbers) | tested | tested, and Polars's unit tests replay | tested, and Spark runs the plans of its golden files ([#2615](https://github.com/AlexanderNenninger/substrait-lean/issues/2615)) |
 | The refresh protocol of the Delta and Iceberg sinks | proved (`Refresh.no_corruption`); delta-rs, pyiceberg and DuckDB read the tables ([#861](https://github.com/AlexanderNenninger/substrait-lean/issues/861)) | proved, the same protocol | proved, the same protocol; Spark's readers are out of scope ([#2140](https://github.com/AlexanderNenninger/substrait-lean/issues/2140)) |
 | Incremental maintenance | proved for selection, projection, inner join and union (`Rel.incremental_sound`); aggregates by touched-group recompute (`TouchedGroups.touched_sound`); Python builds its three plans, which tests check and no proof ties to the statement ([#2531](https://github.com/AlexanderNenninger/substrait-lean/issues/2531)) | the same | the same |
