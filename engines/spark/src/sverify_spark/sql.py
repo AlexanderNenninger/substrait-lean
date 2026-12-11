@@ -8,9 +8,11 @@ profile (`SETTINGS`), ANSI mode among them (D73). The lift reads a construct
 only where a Spark fact states what Spark computes for it (`RULES`, ruling
 288 H1), over integers, booleans and strings (`values`); everything else is
 refused, naming #866. Doubles it reads in arithmetic, `CAST(DOUBLE AS BIGINT)`,
-`sum` and `avg` only, through Spark's generated Lean table (`substrait-check
---lift-table`, semantics `"spark"`): each entry is proved to mean what
-`Profile.spark` computes (`SparkFn` in `engines/spark/Sverify/Spark/SQL.lean`).
+`sum` and `avg` only, through Spark's generated Lean tables (`substrait-check
+--lift-table`): under semantics `"spark"` each entry is proved to mean what
+`Profile.spark` computes (`SparkFn` in `engines/spark/Sverify/Spark/SQL.lean`); under
+`"portable"` what the reference computes, which is Spark's value wherever the reference
+gives one (`liftSparkReference_refines_spark`, D54). `power` lifts under `"spark"` only.
 Decimals it reads as columns, in `sum` and in a `CAST` to a decimal that keeps
 the scale or widens it, where Spark computes the reference's value
 (spark-sum-decimal, spark-cast-decimal).
@@ -320,7 +322,7 @@ def spark_sql() -> Surface:
         types=PySparkType,
         catalog="spark_catalog",
         db="default",
-        generated={"spark": "spark"},
+        generated={"spark": "spark", "portable": "spark-reference"},
         rules=RULES,
         syntax=SYNTAX,
         values=values,

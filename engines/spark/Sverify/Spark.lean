@@ -6,6 +6,7 @@ import Sverify.Spark.Lift.Casts
 import Sverify.Spark.Lift.Math
 import Sverify.Spark.Lift.Table
 import Sverify.Spark.LiftCache
+import Sverify.Spark.LiftRefines
 import Sverify.Spark.LiftSearch
 import Sverify.Spark.Lowering
 import Sverify.Spark.LoweringLemmas

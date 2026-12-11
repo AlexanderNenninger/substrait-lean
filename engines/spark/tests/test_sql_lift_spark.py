@@ -27,6 +27,7 @@ from _repo import needs_repo
 from sverify._checker import checker_path
 from sverify._lean_eval import with_tables
 from sverify.plan_json import Unsupported
+from sverify.sql_lift import lift_table
 from sverify.testing import LeanRaised, canonical, lean_values
 from sverify_spark import ASSUMES, SETTINGS
 from sverify_spark.sql import RULES, lift_spark, spark_profile, spark_sql
@@ -97,9 +98,8 @@ QUERIES = {
 }
 
 #: A query of each construct Spark reads through its generated lift (H5), by
-#: its node class, with NaN, the infinities and `-0.0` among the doubles. The
-#: reference has no generated lift of Spark's SQL, so `"portable"` refuses
-#: them (`test_portable_refuses_the_generated_constructs`).
+#: its node class, with NaN, the infinities and `-0.0` among the doubles. Under
+#: `"portable"` the reference's table of Spark's SQL reads them (#3120).
 GENERATED = {
     "Add": "SELECT a, d + e AS r, c + d AS s FROM t",
     "Sub": "SELECT a, d - e AS r FROM t",
@@ -228,16 +228,20 @@ def test_the_report_names_every_setting_the_reading_assumes() -> None:
         assert f"{s.name}=" in ASSUMES
 
 
-@pytest.mark.parametrize(
-    "query", [GENERATED[k] for k in ("Add", "Sub", "Mul", "Div", "Mod", "Cast", "Sum", "Avg")]
-)
-def test_portable_refuses_the_generated_constructs(query: str) -> None:
-    """H5: Spark's generated table is proved under Spark's semantics only, so
-    the reference's reading of Spark's SQL refuses its constructs, naming
-    #866."""
-    assert spark_sql().generated == {"spark": "spark"}
-    with pytest.raises(Unsupported, match="866"):
-        lift_spark(query, SCHEMAS, "portable")
+@pytest.mark.parametrize("query", list(GENERATED.values()), ids=list(GENERATED))
+def test_portable_reads_the_generated_constructs(query: str) -> None:
+    """#3120: the reference has a generated table of Spark's SQL too, so
+    `"portable"` reads what `"spark"` reads through Spark's."""
+    assert spark_sql().generated == {"spark": "spark", "portable": "spark-reference"}
+    assert lift_spark(query, SCHEMAS, "portable").plan
+
+
+def test_portable_refuses_power() -> None:
+    """The reference's `power(1, inf)` is 1 and Spark's NaN (`pow_one_inf`), so the
+    reference's table refuses `power` and names the semantics that reads it."""
+    entry = lift_table().scalars["spark-reference"]["power(DOUBLE, DOUBLE)"]
+    assert 'semantics="spark"' in entry["refused"]
+    assert "template" in lift_table().scalars["spark"]["power(DOUBLE, DOUBLE)"]
 
 
 @pytest.mark.parametrize(
@@ -480,6 +484,23 @@ def test_the_generated_lift_gives_what_spark_computes(spark, query: str) -> None
     `a`, which no two rows share)."""
     got = sorted(_lean(query), key=lambda r: repr(r[0]))
     want = sorted(spark.query(query), key=lambda r: repr(r[0]))
+    assert len(got) == len(want)
+    pairs = [(g, w) for r, q in zip(got, want, strict=True) for g, w in zip(r, q, strict=True)]
+    assert all(_close(g, w) for g, w in pairs), (got, want)
+
+
+@pytest.mark.parametrize("query", list(GENERATED.values()), ids=list(GENERATED))
+def test_the_portable_lift_gives_spark_s_value_where_it_gives_one(spark, query: str) -> None:
+    """D54 under `"portable"` (#3120): where the reference's plan gives values they
+    are Spark's, row by row; where it raises, Spark gives NaN or an infinity, which
+    the reference refuses to create."""
+    want = sorted(spark.query(query), key=lambda r: repr(r[0]))
+    try:
+        got = sorted(_lean(query, "portable"), key=lambda r: repr(r[0]))
+    except LeanRaised:
+        values = [v for r in want for v in r if isinstance(v, float)]
+        assert any(not math.isfinite(v) for v in values), want
+        return
     assert len(got) == len(want)
     pairs = [(g, w) for r, q in zip(got, want, strict=True) for g, w in zip(r, q, strict=True)]
     assert all(_close(g, w) for g, w in pairs), (got, want)

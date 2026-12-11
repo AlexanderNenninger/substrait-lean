@@ -83,7 +83,8 @@ contract's preconditions.
 | The generated DuckDB lowering computes the reference | `eval`, `AllowedP` | `Lowering.lowerRel_sound`, `Rel.duckdb_refines` | `Lowering.lean`, `Obligations.lean` |
 | A lowered plan raises only where the reference may, for a total or a partial table, and for entries exact only on the rows an expression is evaluated on | `eval` | `Lowering.lowerRel_raises`, `Lowering.lowerRel?_raises`, `Lowering.lowerRel?_raises_at`, `Lowering.lowerRel?_raises_bounds`, `Rel.raises_mapExprs_at`, `Rel.raises_mapExprs_on` | `LoweringRaises.lean`, `LoweringBounds.lean` |
 | A DuckDB SQL function the lift reads means what DuckDB computes: the template it lifts to agrees with `DuckDB/SQL.lean`'s meaning under each semantics, the proof in each generated `LiftEntry`'s `agree` field (checked when `check_generated` is on) | `eval` | `LiftEntry.of₁`, `LiftEntry.of₂` | `DuckDB/LiftSearch.lean`, `DuckDB/Lift/Duckdb/*.lean`, `DuckDB/Lift/Reference/*.lean` |
-| A Spark SQL function the lift reads means what Spark computes (D54, D73): the template it lifts to agrees with `SparkFn.meaning` under `Profile.spark`, the proof in each generated `SparkLiftEntry`'s `agree` field (checked when `check_generated` is on) | `eval` | `SparkLiftEntry.of₁`, `SparkLiftEntry.of₂` | `Spark/SQL.lean`, `Spark/LiftSearch.lean`, `Spark/Lift/*.lean` |
+| A Spark SQL function the lift reads means what Spark computes (D54, D73): the template it lifts to agrees with `SparkFn.meaning` under each semantics' profile (`Profile.spark`, or the reference's for `semantics="portable"`), the proof in each generated `SparkLiftEntry`'s `agree` field (checked when `check_generated` is on) | `eval` | `SparkLiftEntry.of₁`, `SparkLiftEntry.of₂` | `Spark/SQL.lean`, `Spark/LiftSearch.lean`, `Spark/Lift/*.lean`, `Spark/Lift/Reference/*.lean` |
+| Spark SQL lifted under the reference means Spark's value wherever it gives one (D54, #3120): every function the reference does not refuse gives Spark's value where the reference's meaning gives one, so every entry of `liftSparkReference` does | `eval` | `SparkFn.reference_refines_spark`, `SparkLiftEntry.refines_spark`, `liftSparkReference_refines_spark` | `Spark/LiftRefines.lean` |
 | The lifted Spark `CAST(DOUBLE AS BIGINT)` gives a value only where Spark's is the reference's: not at the double `2⁶³`, where Spark saturates and the reference raises (ruling 304, `Spark.ftoiExcepted`) | `eval` | `SparkFn.castDoubleBigint_not_excepted` | `Spark/SQL.lean` |
 | SQL lifted under the reference means DuckDB's value wherever it gives one (D54): every function the reference does not refuse gives DuckDB's value where the reference's meaning gives one, so every entry of `liftReference` does | `eval` | `DuckFn.reference_refines_duckdb`, `LiftEntry.refines_duckdb`, `liftReference_refines_duckdb` | `DuckDB/LiftRefines.lean` |
 | DuckDB's native `avg` of integers gives one of the doubles `duckdb-avg-int` states, a set the lifted plan's value is in; an integer mean of small integers is exact, and every member is within one unit in the last place of the plan's value, or `16 · 2⁻⁵³` of it past `2⁵³` | `eval` | `DuckAgg.eval_allowed`, `DuckAgg.avgBigint_exact`, `DuckAgg.avgBigint_near`, `AggEntry.allowed_near`, `DuckAgg.avgBigint_nearRel` and the lifted entry's mark (D52, `Lift.duckdb_marked`) | `DuckDB/AvgSet.lean`, `DuckDB/Lift.lean` |
@@ -436,7 +437,8 @@ and CI runs that build as the guard. The modules below import it as
 | `Spark/LiftCache.lean` | Spark's lift hints, seeded where the search does not reach |
 | `Spark/LiftSearch.lean` | `generate_spark_lift`: Spark's surface for the lift search (`sparkSurface`), its proofs' simp sets and tactics |
 | `Spark/Lift.lean` | The Spark lift's table export |
-| `Spark/Lift/*.lean` | The Spark lift's entries, one module per area, and its table (generated) |
+| `Spark/LiftRefines.lean` | The reference's Spark lift refines Spark (#3120, D54): `SparkFn.reference_refines_spark`, `liftSparkReference_refines_spark` |
+| `Spark/Lift/*.lean`, `Spark/Lift/Reference/*.lean` | The Spark lift's entries per semantics, one module per area, and its tables (generated) |
 | `Spark/Engine.lean` | `Engine.spark`, which lowers through Spark's table, its functions within Spark's table, `Rel.spark_sound`, `Rel.spark_sound_or_raises` and `Engine.spark_sound` under `Engine.SparkSide` |
 | `Spark/Runs.lean` | D77's branch (i) for Spark (`Engine.spark_soundRuns`), joined with `Engine.spark_sound` (`Engine.spark_sound_join`); its native entries flagged Lean-exact, its value-blind entries native |
 
@@ -563,7 +565,7 @@ regenerate it. Don't edit them by hand.
 | `Polars/LoweringOn/*.lean` | `poe regen-lowering` (from `python/`) | `Profile.polars`, the generator or the model's functions change |
 | `Spark/LoweringOn/*.lean` | `poe regen-lowering` (from `python/`) | `Profile.spark`, the generator or the model's functions change |
 | `DuckDB/Lift/Duckdb/*.lean`, `DuckDB/Lift/Reference/*.lean` | `poe regen-lift` (from `python/`) | `DuckDB/SQL.lean`, the generator or the model's functions change |
-| `Spark/Lift/*.lean` | `poe regen-lift` (from `python/`) | `Spark/SQL.lean`, `Profile.spark`, the generator or the model's functions change |
+| `Spark/Lift/*.lean`, `Spark/Lift/Reference/*.lean` | `poe regen-lift` (from `python/`) | `Spark/SQL.lean`, `Profile.spark`, the generator or the model's functions change |
 | `DuckDB/LoweringCache.lean` | `.lake/build/bin/substrait-check --lowering-cache > engines/duckdb/Sverify/DuckDB/LoweringCache.lean` | after a regenerated lowering, to keep the search quick |
 | `DuckDB/LiftCache.lean` | `.lake/build/bin/substrait-check --lift-cache > engines/duckdb/Sverify/DuckDB/LiftCache.lean` | after a regenerated lift |
 
