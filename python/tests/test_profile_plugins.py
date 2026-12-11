@@ -21,6 +21,8 @@ from ibis import _
 import sverify as sv
 from _arrow_store import ArrowStore
 from sverify import _checker, _engine_settings, profiles, routes
+from sverify.cli import _sql
+from sverify.cli._common import UsageError
 from sverify.engines.plan import to_sql, written_plan
 from sverify.profiles import Profile, ProfilePlugin, Setting, SQLFrontEnd
 from sverify.routes import EngineSettingsError, EngineVersionError
@@ -267,6 +269,8 @@ def test_an_engine_two_records_claim_is_refused_by_name(monkeypatch: pytest.Monk
         ):
             with pytest.raises(ValueError, match="both register the engine 'twin'.*uninstall one"):
                 use()
+        with pytest.raises(UsageError, match="both register the engine 'twin'"):
+            _sql.read_query(Path("q.sql"), "twin")  # sverify check --dialect twin
         with pytest.raises(ValueError, match="'gone'.*did not load: no module named gone_engine"):
             profiles.find("gone")
         assert profiles.find("duckdb") is not None
