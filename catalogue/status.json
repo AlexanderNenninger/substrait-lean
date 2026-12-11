@@ -713,7 +713,7 @@
   "native": "runs",
   "engines": {
    "duckdb": "runs",
-   "polars": "refused: hexdigest('md5') (SQL md5): Polars has no md5 (polars-string-functions-missing); run it with engine='duckdb' (see https://github.com/AlexanderNenninger/sverify/blob/main/engines/polars/facts/po",
+   "polars": "refused: hexdigest('md5') (SQL md5): Polars has no md5 (polars-string-functions-missing); run it with engine='duckdb' (see https://github.com/AlexanderNenninger/sverify/blob/main/engines/polars/facts/polars-st",
    "snowflake": "refused: hexdigest('md5') (SQL md5) runs on duckdb and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
   }
  },
