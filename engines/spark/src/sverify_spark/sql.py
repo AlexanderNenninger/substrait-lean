@@ -205,9 +205,9 @@ def _literal_sort_names(tree: Any) -> Any:
         }
         for o in order.expressions:
             key = o.this
-            if isinstance(key, sge.Column) and not key.table and key.name in digits:
-                if named[key.name] == 1:
-                    key.replace(sge.Literal.number(digits[key.name]))
+            bare = isinstance(key, sge.Column) and not key.table
+            if bare and key.name in digits and named[key.name] == 1:
+                key.replace(sge.Literal.number(digits[key.name]))
     return tree
 
 
