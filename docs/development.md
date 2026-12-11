@@ -33,15 +33,17 @@ Names are verb-object, grouped by their first word:
 
 | Group | Tasks | Cost | Where |
 |---|---|---|---|
-| `check-*` | `check-proofs`, `check-float-bounds`, `check-facts`, `check-decisions`, `check-bugs`, `check-ulp` | Proofs: a full `lake build`, about four minutes cold ([build-performance.md](build-performance.md)); the ledgers: seconds | Laptop, `check-proofs` with two slots |
+| `check-*` | `check-proofs`, `check-float-bounds`, `check-facts`, `check-decisions`, `check-bugs`, `check-ulp` | Proofs: a full `lake build`, about four minutes cold ([build-performance.md](build-performance.md)); the ledgers: seconds | `check-proofs` in CI, or on a GitHub runner (`regen.yml`, task `check-proofs`) or homelab, never on the laptop; the ledgers on the laptop |
 | `build-*` | `build-checker` | An incremental `lake build substrait-check` | Laptop, two slots |
 | `test*` | `test`, `test-all`, `test-cov`, `test-core`, `test-duckdb`, `test-polars`, `test-snowflake`, `test-spark`, `test-golden`, `test-notebooks`, `test-wheel`, `test-chaos` | `test`: the fast set on 2 workers; `test-all` takes every core with full Hypothesis counts | `test` and `test-golden` on the laptop; the rest in CI, `test-chaos` on homelab |
 | `lint`, `fmt`, `typecheck` | ruff and pyrefly over python/, the notebooks and the engine packages | Seconds | Laptop, before every push |
 | `regen-*` | `regen-lowering`, `regen-lift`, `regen-trusted-base`, `regen-tables` | The lowering and lift searches cap Lean at 8 GB | `regen-lowering` and `regen-lift` on a GitHub runner ([Generated files](#generated-files)) or on homelab (`homelab-run --detach`), whichever is free; `regen-trusted-base` and `regen-tables` on homelab |
 | `bench*` | `bench NAME`, `bench-lean`, `bench-checker`, `bench-memory` | Minutes to hours | Homelab, `--exclusive` |
 | `replay-*`, `fuzz-*` | `replay-duckdb`, `replay-spark`, `replay-ibis`, `replay-substrait`, `fuzz-queries`, `fuzz-duckdb` | Many checker calls, whose memory grows past the laptop's | CI or homelab; the ledgers' re-recordings also on a GitHub runner ([Generated files](#generated-files)) |
-| `docs-*` | `docs-pages`, `docs-build`, `docs-preview` | Needs [Quarto](https://quarto.org) and `uv sync --group docs` | Laptop |
+| `docs-*` | `docs-pages`, `docs-build`, `docs-build-versions`, `docs-preview` | Needs [Quarto](https://quarto.org) and `uv sync --group docs` | Laptop |
 | `release-*` | `release-set-version`, `release-pin-links`, `release-notebooks`, `release-wheel-notebooks`, `release-check-packages`, `release-check-wheel` | Seconds | The release branch ([the release skill](../.claude/skills/release-sverify/SKILL.md)) |
+| `doctor`, `report-*` | `doctor` checks the setup (elan and Lean, uv and `.venv`, Java, the checker); `report-coverage` summarises `test-cov`'s report as CI does | Seconds | Laptop |
+| `start-*`, `stop-*` | `start-marquez`, `stop-marquez`: a Marquez server for the OpenLineage tests | Needs podman or Docker | Laptop |
 | `qa` | `check-proofs`, `build-checker`, `lint`, `typecheck`, `test-golden`, `test-all`, `test-notebooks` in order | All of the above | Homelab (`qa-homelab BRANCH`) or CI |
 
 The laptop has two slots and homelab three. The drivers in
@@ -83,7 +85,9 @@ On a pull request, the `changes` job of [ci.yml](../.github/workflows/ci.yml)
 reads the changed files and runs the jobs that can read one of them. One job
 builds `substrait-check` and the others download it. The generated proofs are
 checked only when a Lean input changes. A pull request that changes only
-docs, facts, probes or `docs/upstream/` runs `static` and a `ledger` job. A merge
+docs runs `static`, unless it changes a page whose examples
+`tests/test_readme.py` runs; one that changes only the ledgers (facts, probes,
+`docs/upstream/`, plus docs) runs `static` and a `ledger` job. A merge
 batch (`batch/*`), main and the release branches run everything. A pull request
 into another branch (a stack) runs `static` only. The header of `ci.yml` has
 the paths of each job.
@@ -99,6 +103,9 @@ feature branch never commits them (`poe regen-tables` writes them locally):
 the coverage table in [coverage.md](coverage.md), the catalogue's stats
 tables, [realizability.md](realizability.md), `docs/upstream/REPORT.md`,
 [ledger.md](ledger.md) and the replay summaries of DuckDB and Polars.
+Spark's replay summary, in `engines/spark/facts/README.md`, is written with
+its ledgers when they are re-recorded (`python -m sverify_dev.spark_replay
+--write`) and committed with them.
 
 The generated Lean modules (the DuckDB, Polars and Spark lowerings, and the
 lifts from DuckDB and Spark SQL) are committed, and a build only checks them.
