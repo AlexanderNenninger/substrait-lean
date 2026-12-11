@@ -7,9 +7,10 @@ A query means what Spark 4.3 computes under every setting of the Spark
 profile (`SETTINGS`), ANSI mode among them (D73). The lift reads a construct
 only where a Spark fact states what Spark computes for it (`RULES`, ruling
 288 H1), over integers, booleans and strings (`values`); everything else is
-refused, naming #866. Doubles it reads in arithmetic, `CAST(DOUBLE AS BIGINT)`,
-`sum` and `avg` only, through Spark's generated Lean tables (`substrait-check
---lift-table`): under semantics `"spark"` each entry is proved to mean what
+refused, naming #866. Doubles it reads in comparisons, `min`, `max` and keys,
+where Spark computes the reference's value (spark-nan-equality, spark-nan-order,
+spark-zero-order), and in arithmetic, `CAST(DOUBLE AS BIGINT)`, `sum` and `avg`,
+through Spark's generated Lean tables (`substrait-check --lift-table`): under semantics `"spark"` each entry is proved to mean what
 `Profile.spark` computes (`SparkFn` in `engines/spark/Sverify/Spark/SQL.lean`); under
 `"portable"` what the reference computes, which is Spark's value wherever the reference
 gives one (`liftSparkReference_refines_spark`, D54).
@@ -239,12 +240,19 @@ def _plain(t: Any) -> bool:
 #: The constructs that read or give a `DOUBLE`: the generated table's
 #: arithmetic, `sum` and `avg`, a double literal (`1e0`, spark-literal-types)
 #: and a column; `CAST` and the aggregates have their own signatures in
-#: `values`. The others wait: the comparisons and the keys of `GROUP BY`,
-#: `DISTINCT`, the set operations and joins for facts that state Spark's NaN
-#: and `-0.0` there (spark-nan-equality, spark-zero-order), the elementary
-#: functions, `power`, the other casts and the choices for #866's next slice.
+#: `values`. The comparisons, `min`, `max`, `count` and the keys of `GROUP BY`,
+#: `DISTINCT` and the set operations (a join's are its `=`) are the reference's:
+#: NaN equals NaN and is the largest double, and `-0.0` equals `0.0`, at a key
+#: too (spark-nan-equality, spark-nan-order, spark-zero-order). The others wait
+#: for #866's next slices: the elementary functions, `power`, the other casts,
+#: `IN` and the choices.
 DOUBLES = frozenset(
-    {"Column", "Paren", "Alias", "Literal", "Add", "Sub", "Mul", "Div", "Mod", "Avg", "Sum"}
+    {
+        *("Column", "Paren", "Alias", "Literal", "Add", "Sub", "Mul", "Div", "Mod"),
+        *("EQ", "NEQ", "NullSafeEQ", "NullSafeNEQ", "LT", "LTE", "GT", "GTE"),
+        *("Avg", "Sum", "Min", "Max", "Count"),
+        *("Group", "Distinct", "Union", "Intersect", "Except"),
+    }
 )
 
 #: The constructs that read or give a `DECIMAL`: a column, `sum`
@@ -305,9 +313,10 @@ def coerces(source: Any, target: Any) -> bool:
 
 def orders(t: Any) -> bool:
     """The types whose order a Spark fact states, for `<`, `min`, `max` and
-    sort keys: integers. Strings wait for spark-string-order (#2629), booleans
-    for a fact of their own."""
-    return t.is_integer()
+    sort keys: integers, and doubles, NaN the largest and the two zeros equal
+    (spark-nan-order, spark-zero-order). Strings wait for spark-string-order
+    (#2629), booleans for a fact of their own."""
+    return t.is_integer() or t.is_float64()
 
 
 @functools.cache
