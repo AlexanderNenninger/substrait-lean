@@ -48,7 +48,7 @@ SINGLE = [
     ),
     (".pre-commit-hooks.yaml", "action code notebooks polars replay spark"),
     (".python-version", "code notebooks polars python replay spark"),
-    ("Main.lean", "code dbtreplay evidence notebooks polars proofs replay spark"),
+    ("Main.lean", "code dbt dbtreplay evidence notebooks polars proofs replay spark"),
     ("README.md", "code"),
     (
         "SubstraitLean/ContractCheck.lean",
@@ -103,10 +103,13 @@ SINGLE = [
     ("float-bounds/lakefile.toml", "code floats notebooks polars replay spark"),
     (
         "frontend/Sverify/Frontend.lean",
-        "code dbtreplay evidence notebooks polars proofs replay spark",
+        "code dbt dbtreplay evidence notebooks polars proofs replay spark",
     ),
-    ("frontend/lake-manifest.json", "code dbtreplay evidence notebooks polars proofs replay spark"),
-    ("frontend/lakefile.toml", "code dbtreplay evidence notebooks polars proofs replay spark"),
+    (
+        "frontend/lake-manifest.json",
+        "code dbt dbtreplay evidence notebooks polars proofs replay spark",
+    ),
+    ("frontend/lakefile.toml", "code dbt dbtreplay evidence notebooks polars proofs replay spark"),
     ("lean-toolchain", "code dbt dbtreplay evidence floats notebooks polars proofs replay spark"),
     ("python/scripts/lean/RegenLift.lean", "code dbt notebooks polars replay spark"),
     ("python/scripts/lean/checker_speed.py", "code dbt notebooks polars proofs replay spark"),
@@ -227,3 +230,8 @@ def test_float_bounds_still_warms_main_caches(changes):
     assert changes.cache_inputs(["float-bounds/FloatBounds.lean", "README.md"]) == [
         "float-bounds/FloatBounds.lean"
     ]
+
+
+@pytest.mark.parametrize("path", ["frontend/Sverify/Frontend/Parse.lean", "Main.lean"])
+def test_dbt_reads_every_lean_input(changes, path):
+    assert changes.outputs("pull_request", "main", "feature", [path])["dbt"] == "true"

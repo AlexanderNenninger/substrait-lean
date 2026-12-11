@@ -92,10 +92,7 @@ AREAS: dict[str, str] = {
     "action": r"^(distribution/github-action/|\.pre-commit-hooks\.yaml$|python/src/sverify/cli/)",
     # sverify-dbt reads sverify and what the checker proves; the tour's dbt
     # notebook runs there too.
-    "dbt-inputs": (
-        r"^(docs/notebooks/08_dbt\.py$|python/|SubstraitLean/|core/|analysis/|engines/"
-        r"|lakefile\.lean$|lake-manifest\.json$|lean-toolchain$)"
-    ),
+    "dbt-inputs": r"^(docs/notebooks/08_dbt\.py$|python/|core/|analysis/|engines/)",
     # Both replays call `verify`: any change to the package's own code can
     # move them, its I/O, CLI, skills and schemas cannot.
     "sverify-code": r"^python/src/sverify/(?!(io|cli|skills|schemas)/)",
@@ -147,7 +144,7 @@ JOBS: dict[str, Reads | Skips] = {
     "spark": Skips(("polars", "snowflake", *_UNREAD)),
     "python": Reads(("packaging", "lock", "ci"), batch=True),
     "action": Reads(("action", "ci"), batch=True),
-    "dbt": Reads(("dbt", "dbt-inputs", "lock", "ci")),
+    "dbt": Reads(("dbt", "dbt-inputs", "lean", "lock", "ci")),
     "evidence": Reads(
         ("sverify-code", "engine-code", "evidence-inputs", "lock", "ci", "lean"), batch=True
     ),
