@@ -65,6 +65,7 @@ def test_the_top_level_is_small():
 
     assert sorted(sv.__all__) == [
         "ContractedTransform",  # what @sv.transform returns, for isinstance (#682)
+        "DATASET_KINDS",  # the dataset-level checks sverify refuses (#3197)
         "Node",
         "Report",
         "Verdict",

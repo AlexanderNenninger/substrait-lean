@@ -305,17 +305,17 @@
       "test": "dbt_utils.equal_rowcount",
       "model": "test_equal_rowcount",
       "outcome": "not checked",
-      "why": "dbt_utils.equal_rowcount: it compares the row counts of two relations; dbt still runs it",
+      "why": "dbt_utils.equal_rowcount: metric of another dataset (row counts or aggregates compared across tables): sverify proves conditions on each row; dbt still runs it",
       "dbt": "pass",
-      "design": "a test of two relations is not a condition on one model's output; sverify-dbt checks one model at a time, and dbt still runs it"
+      "issue": 3198
     },
     "dbt_utils_equal_rowcount_test_equal_rowcount_ref_test_equal_rowcount___field.62c78a1511": {
       "test": "dbt_utils.equal_rowcount",
       "model": "test_equal_rowcount",
       "outcome": "not checked",
-      "why": "dbt_utils.equal_rowcount: it compares the row counts of two relations; dbt still runs it",
+      "why": "dbt_utils.equal_rowcount: metric of another dataset (row counts or aggregates compared across tables): sverify proves conditions on each row; dbt still runs it",
       "dbt": "pass",
-      "design": "a test of two relations is not a condition on one model's output; sverify-dbt checks one model at a time, and dbt still runs it"
+      "issue": 3198
     },
     "dbt_utils_equality_data_test_equality_a_col_a__col_b__ref_data_test_equality_b_.979b442f01": {
       "test": "dbt_utils.equality",
@@ -558,17 +558,17 @@
       "test": "dbt_utils.fewer_rows_than",
       "model": "test_fewer_rows_than",
       "outcome": "not checked",
-      "why": "dbt_utils.fewer_rows_than: it compares the row counts of two relations; dbt still runs it",
+      "why": "dbt_utils.fewer_rows_than: metric of another dataset (row counts or aggregates compared across tables): sverify proves conditions on each row; dbt still runs it",
       "dbt": "pass",
-      "design": "a test of two relations is not a condition on one model's output; sverify-dbt checks one model at a time, and dbt still runs it"
+      "issue": 3198
     },
     "dbt_utils_fewer_rows_than_test_fewer_rows_than_ref_data_test_fewer_rows_than_table_2___col_a.a5d483941d": {
       "test": "dbt_utils.fewer_rows_than",
       "model": "test_fewer_rows_than",
       "outcome": "not checked",
-      "why": "dbt_utils.fewer_rows_than: it compares the row counts of two relations; dbt still runs it",
+      "why": "dbt_utils.fewer_rows_than: metric of another dataset (row counts or aggregates compared across tables): sverify proves conditions on each row; dbt still runs it",
       "dbt": "pass",
-      "design": "a test of two relations is not a condition on one model's output; sverify-dbt checks one model at a time, and dbt still runs it"
+      "issue": 3198
     },
     "dbt_utils_mutually_exclusive_ranges_data_test_mutually_exclusive_ranges_no_gaps_not_allowed__lower_bound__upper_bound.8a608eab5f": {
       "test": "dbt_utils.mutually_exclusive_ranges",
@@ -609,9 +609,9 @@
       "test": "dbt_utils.not_constant(favorite_number)",
       "model": "test_union_where",
       "outcome": "not checked",
-      "why": "dbt_utils.not_constant: it needs two distinct values, and sverify proves no lower bound; dbt still runs it",
+      "why": "dbt_utils.not_constant: aggregate statistic (an average, sum, quantile or distinct count): sverify proves conditions on each row; dbt still runs it",
       "dbt": "pass",
-      "design": "a lower bound on distinct values is not a condition sverify proves; dbt still runs it"
+      "issue": 3198
     },
     "dbt_utils_not_empty_string_test_not_empty_string_failing_string_trim_whitespace_true.e90d102696": {
       "test": "dbt_utils.not_empty_string(string_trim_whitespace_true)",

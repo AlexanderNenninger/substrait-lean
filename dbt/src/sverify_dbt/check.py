@@ -462,6 +462,7 @@ class _Checker:
                 tr.skip(f"the model has no column {', '.join(missing)}")
             elif not got.conditions:
                 tr.skip(got.reason or "no condition")
+                tr.reason = got.kind
             else:
                 tr.conditions = got.conditions
                 out.append((tr, got.conditions))

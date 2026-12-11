@@ -52,6 +52,9 @@ class Mapped:
     """A test of the model's column names alone, in the order of its result:
     None when it holds, else why not. It needs no proof, so `conditions`
     stays empty."""
+    kind: str | None = None
+    """The code of its kind in `sverify.DATASET_KINDS`, for a test on the
+    model as a whole that sverify refuses."""
 
 
 def ident(name: str) -> str:

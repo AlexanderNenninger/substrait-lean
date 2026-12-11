@@ -23,8 +23,8 @@
           "unread": [
             {
               "column": null,
-              "reason": "a lower bound on the row count: sverify reads caps",
-              "design": "a lower bound depends on the data"
+              "reason": "a rule on the row count: row-count lower bound (non-empty, at least n rows): sverify proves conditions on each row",
+              "issue": 3198
             }
           ],
           "round_trip": {

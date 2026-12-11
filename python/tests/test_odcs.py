@@ -298,11 +298,16 @@ def test_read_maps_rules_to_conditions():
     assert "threshold(unique(email), < 10)" in labels
     reasons = sorted(u.why.split(":")[0] for u in c.unread)
     assert reasons == [
-        "a lower bound on the row count",
         "a pattern",
         "a rule for engine 'soda'",
-        "a rule on AVG(amount), not on a count",
+        "a rule on AVG(amount)",
+        "a rule on the row count",
         "free text",
+    ]
+    # Checks on the object as a whole carry their kind (#3197).
+    assert sorted(u.kind for u in c.unread if u.kind) == [
+        "aggregate_statistic",
+        "row_count_lower_bound",
     ]
     assert str(c.schema()) == str(
         ibis.schema(
@@ -530,20 +535,23 @@ def test_a_sql_rule_may_name_its_object() -> None:
 
 
 @pytest.mark.parametrize(
-    ("query", "threshold", "on"),
+    ("query", "threshold", "on", "kind"),
     [
-        ("SELECT MAX(amount) AS m FROM orders", {"mustBeLessThan": 50000}, "MAX(amount)"),
+        ("SELECT MAX(amount) AS m FROM orders", {"mustBeLessThan": 50000}, "MAX(amount)", None),
         (
             "SELECT quantile_cont(amount, 0.95) AS p FROM orders",
             {"mustBeBetween": [10, 499]},
             "QUANTILE_CONT(amount, 0.95)",
+            "aggregate_statistic",
         ),
-        ("SELECT SUM(amount) FROM {object}", {"mustBe": 0}, "SUM(amount)"),
+        ("SELECT SUM(amount) FROM {object}", {"mustBe": 0}, "SUM(amount)", "aggregate_statistic"),
     ],
 )
-def test_a_sql_rule_on_another_aggregate_says_so(query, threshold, on) -> None:
+def test_a_sql_rule_on_another_aggregate_says_so(query, threshold, on, kind) -> None:
     """A rule whose query selects MAX or a percentile bounds that value, not a
-    count, and its unread reason names it (#3134)."""
+    count, and its unread reason names it (#3134). A statistic is refused with
+    its kind (#3197); a maximum is no statistic, since every row below the
+    bound states it."""
     rule = {"type": "sql", "query": query, **threshold}
     doc = {
         "apiVersion": "v3.2.0",
@@ -561,7 +569,13 @@ def test_a_sql_rule_on_another_aggregate_says_so(query, threshold, on) -> None:
     }
     with pytest.warns(odcs.UnreadRuleWarning):
         contract = odcs.read(doc)
-    assert [u.why.split(":")[0] for u in contract.unread] == [f"a rule on {on}, not on a count"]
+    [u] = contract.unread
+    assert u.kind == kind
+    if kind is None:
+        assert u.why.split(":")[0] == f"a rule on {on}, not on a count"
+    else:
+        assert u.why == f"a rule on {on}: {sv.DATASET_KINDS[kind].refusal()}"
+        assert "sverify proves conditions on each row" in u.why
 
 
 def test_a_timestamp_bound_is_a_literal_of_the_columns_type() -> None:

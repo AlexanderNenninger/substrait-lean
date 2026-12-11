@@ -86,6 +86,30 @@ def test_no_check_is_wrong_on_data() -> None:
             assert r["gaps"], cid
 
 
+def test_every_dataset_kind_the_ledger_names_is_in_sverifys_table() -> None:
+    """#3197: a check on a dataset as a whole is refused with its kind, from
+    `sv.DATASET_KINDS`, the table every reader names its refusal from. The
+    ledger records the kind of each such check and unread ODCS rule; each is
+    in the table, and the corpus has a check of every kind in it."""
+    import sverify as sv
+
+    ledger = _ledger()
+    seen: set[str] = set()
+    for cid, r in ledger["checks"].items():
+        gaps = r.get("gaps", [])
+        want = [code for code, k in sv.DATASET_KINDS.items() if k.name in gaps]
+        assert r.get("kinds", []) == want, cid
+        seen |= set(want)
+    for name, r in ledger["odcs"].items():
+        for obj in r.get("objects", {}).values():
+            for u in obj["unread"]:
+                if "kind" in u:
+                    k = sv.DATASET_KINDS[u["kind"]]
+                    assert k.refusal() in u["reason"], (name, u)
+                    seen.add(u["kind"])
+    assert seen == set(sv.DATASET_KINDS)
+
+
 def test_a_false_precondition_among_callables_is_checked() -> None:
     """#3087: lambdas or closures of one factory sharing a label are
     refused, and a false named closure among true conditions is checked on

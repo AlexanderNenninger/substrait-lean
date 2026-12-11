@@ -238,6 +238,49 @@ def expand_keys(conds: Sequence[Condition]) -> list[Condition]:
 
 
 @dataclass(frozen=True)
+class DatasetKind:
+    """A kind of check on a dataset as a whole, which sverify does not prove:
+    its conditions hold on each row.
+
+    Attributes:
+        code: The reason code a reader records (`Unread.kind`, sverify-dbt's
+            `TestResult.reason`), on which a tool can leave the check to the
+            data tool that runs it.
+        name: The kind, as the refusal names it.
+        examples: The checks of this kind.
+    """
+
+    code: str
+    name: str
+    examples: str
+
+    def refusal(self) -> str:
+        """The refusal of a check of this kind."""
+        return f"{self.name} ({self.examples}): sverify proves conditions on each row"
+
+
+DATASET_KINDS: dict[str, DatasetKind] = {
+    k.code: k
+    for k in (
+        DatasetKind(
+            "aggregate_statistic",
+            "aggregate statistic",
+            "an average, sum, quantile or distinct count",
+        ),
+        DatasetKind("row_count_lower_bound", "row-count lower bound", "non-empty, at least n rows"),
+        DatasetKind("freshness", "freshness against the clock", "the newest row within an hour"),
+        DatasetKind(
+            "other_dataset",
+            "metric of another dataset",
+            "row counts or aggregates compared across tables",
+        ),
+    )
+}
+"""The kinds of dataset-level check sverify refuses, by reason code. Every
+reader names its refusal from here."""
+
+
+@dataclass(frozen=True)
 class Threshold:
     """A check that lets some rows fail, stated by its strict condition (see
     `threshold`). `ensures` proves it by proving `cond`; `requires` refuses
