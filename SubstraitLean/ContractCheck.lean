@@ -12,6 +12,7 @@ import Sverify.Core.WriteSorts
 import Sverify.Frontend.Bind
 import Sverify.Analysis.Infer
 import Sverify.Analysis.Rows
+import Sverify.Analysis.Bytes
 import Sverify.Analysis.Knowledge
 import Sverify.Analysis.Implied
 import Sverify.Core.Robust
@@ -255,6 +256,22 @@ def needNe (n : String × Nat × Int) : Json :=
 def needNotNull (n : String × Nat) : Json :=
   Json.mkObj [("table", Lean.toJson n.1), ("col", Lean.toJson n.2), ("not_null", Lean.toJson true)]
 
+/-- A relation of the transformation, as the report lists it (#219). -/
+structure RelationBound where
+  /-- The operator (`opName`). -/
+  op : String
+  /-- The depth in the plan, the root at 0. -/
+  depth : Nat
+  /-- At most this many rows (`Rel.maxRows_sound_all` of its capped plan). -/
+  rows : Option Nat
+  /-- For an aggregate, at most this many rows in a group (`Rel.groupRows_sound`). -/
+  groupRows : Option Nat
+  /-- At most this many bytes of data per row (`AVal.rowMax`): with `rows`,
+  the relation's data size is at most `rows * rowBytes`
+  (`Rel.bytes_le_capped_all`). -/
+  rowBytes : Option Nat
+  deriving Inhabited
+
 /-- A text column of `table` that must satisfy a `TextNeed`. -/
 def needText (n : String × Nat × Infer.TextNeed) : Json :=
   Json.mkObj [("table", Lean.toJson n.1), ("col", Lean.toJson n.2.1),
@@ -356,11 +373,8 @@ structure Report where
   /-- At most this many output rows, on inputs within their caps
   (`Rel.maxRows_sound` of the capped plan). -/
   rows : Option Nat := none
-  /-- Each relation of the transformation, in pre-order: its operator, its
-  depth, at most how many rows it has (`Rel.maxRows_sound` of its capped
-  plan) and, for an aggregate, at most how many rows a group has
-  (`Rel.groupRows_sound`). -/
-  relations : List (String × Nat × Option Nat × Option Nat) := []
+  /-- Each relation of the transformation, in pre-order (`RelationBound`). -/
+  relations : List RelationBound := []
   /-- The transformation runs correctly without row-level checks
   (`Rel.guardFree_sound`): every issue is an integer `SUM`. -/
   guardFree : Bool := false
@@ -497,10 +511,10 @@ def Report.json (r : Report) : Json :=
     ("class_places", Json.arr (r.classPlaces.map fun (i, op, what) => Json.mkObj
       [("relation", Lean.toJson i), ("op", Lean.toJson op), ("what", Lean.toJson what)]).toArray),
     ("rows", match r.rows with | some n => Lean.toJson n | none => .null),
-    ("relations", Json.arr (r.relations.map fun (op, d, n, g) =>
-      Json.mkObj [("op", Lean.toJson op), ("depth", Lean.toJson d),
-        ("rows", match n with | some n => Lean.toJson n | none => .null),
-        ("group_rows", match g with | some n => Lean.toJson n | none => .null)]).toArray),
+    ("relations", Json.arr (r.relations.map fun b =>
+      Json.mkObj [("op", Lean.toJson b.op), ("depth", Lean.toJson b.depth),
+        ("rows", Lean.toJson b.rows), ("group_rows", Lean.toJson b.groupRows),
+        ("row_bytes", Lean.toJson b.rowBytes)]).toArray),
     ("issues", Json.arr (r.issues.map fun (i, e) =>
       Json.mkObj [("kind", Lean.toJson (Issue.name i)), ("error", Lean.toJson i.isError),
         ("assumed", Lean.toJson i.assumed),
@@ -612,11 +626,13 @@ def opName : Rel → String
   | .unnest _ _ => "unnest"
 
 /-- Each relation of `r` in pre-order, with its depth, its row bound on
-the capped plan and an aggregate's bound on the rows of a group. -/
+the capped plan, an aggregate's bound on the rows of a group, and the bound
+on its rows' data size at its kinds (`AVal.rowMax`, `Rel.bytes_le_capped_all`;
+`none` where the parser's kinds don't cover its columns). -/
 def relationBounds (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
     (K : TableCond) (caps : String → Option Nat)
-    (P : String → List (List Nat × Nat)) (d : Nat) (r : Rel) :
-    List (String × Nat × Option Nat × Option Nat) :=
+    (P : String → List (List Nat × Nat)) (tables : Tables) (d : Nat) (r : Rel) :
+    List RelationBound :=
   let group := match r with
     | .aggregate i gs _ =>
       let c := i.capped cat A F K caps
@@ -626,13 +642,19 @@ def relationBounds (cat : Catalog) (A : String → List AVal) (F : String → Li
       | some a, none => some a
       | none, b => if gs.isEmpty then b else none
     | _ => none
-  let here := (opName r, d, (r.capped cat A F K caps).maxRows, group)
+  let ks := r.kinds tables
+  let bytes := if ks.length == r.arity cat then AVal.rowMax ks (r.aeval cat A F .none) else none
+  let here : RelationBound :=
+    { op := opName r, depth := d, rows := (r.capped cat A F K caps).maxRows, groupRows := group,
+      rowBytes := bytes }
   let rest := match r with
     | .read _ | .values _ _ => []
     | .filter i _ | .project i _ | .emit i _ | .fetch i _ _ | .window i _ _ _ | .orderBy i _
-    | .distinct i | .aggregate i _ _ | .unnest i _ => relationBounds cat A F K caps P (d + 1) i
+    | .distinct i | .aggregate i _ _ | .unnest i _ =>
+      relationBounds cat A F K caps P tables (d + 1) i
     | .cross a b | .join a b _ _ | .unionAll a b | .semi a b _ _ =>
-      relationBounds cat A F K caps P (d + 1) a ++ relationBounds cat A F K caps P (d + 1) b
+      relationBounds cat A F K caps P tables (d + 1) a ++
+        relationBounds cat A F K caps P tables (d + 1) b
   here :: rest
 
 /-- The relations of `r` in pre-order, as `relationBounds` lists them. -/
@@ -1578,13 +1600,12 @@ def Request.analyses (R : Request) (envs : List (List AVal)) (kenv : KnowledgeEn
   let constant := match transform with
     | some p => if p.root.checkWF cat then p.root.constIssues else []
     | none => []
-  let rows := match transform with
-    | some p => if p.root.checkWF cat then (p.root.capped cat A F inputKeys caps).maxRows else none
-    | none => none
   let relations := match transform with
     | some p =>
-      if p.root.checkWF cat then relationBounds cat A F inputKeys caps perKey 0 p.root else []
+      if p.root.checkWF cat then relationBounds cat A F inputKeys caps perKey tables 0 p.root else []
     | none => []
+  -- The output's row bound is the root's, the first relation (`relationBounds`).
+  let rows := relations.head?.bind (·.rows)
   let bounds := match transform with
     | some p =>
       if !p.root.checkWF cat then [] else

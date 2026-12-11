@@ -914,6 +914,11 @@ class RelationRows:
     group_rows: int | None = None
     """For an aggregate, at most this many rows per group, from `rows_per`,
     `unique` or `max_rows` (`Rel.groupRows_sound`)."""
+    row_bytes: int | None = None
+    """At most this many bytes of data per row (`AVal.rowMax`), each cell
+    rounded up to its slot: with `rows`, at most `rows * row_bytes` bytes of
+    data (`Rel.bytes_le_capped_all`). None where a column's width is not
+    bounded."""
 
 
 @dataclass(frozen=True)
