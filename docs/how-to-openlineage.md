@@ -126,6 +126,91 @@ print(upstream.verified, doubled_paid.verify(paid=upstream.schema).verdict)
 # True proved
 ```
 
+## Verifying the SQL of other jobs
+
+A scheduler that emits OpenLineage events already says which SQL ran and what
+it read. `Events.queries()` returns each query a job ran over its input
+datasets: the `sql` job facet (the query and its `dialect`) with the inputs'
+`schema` facets. `Query.verify()` proves the query over those schemas, as
+`sverify.verify` proves a SQL string.
+
+```python
+from sverify import openlineage
+
+events = openlineage.read(
+    [
+        {
+            "eventType": "COMPLETE",
+            "job": {
+                "namespace": "airflow",
+                "name": "shop.big_orders",
+                "facets": {
+                    "sql": {
+                        "query": "SELECT id, amount FROM public.orders WHERE amount > 10",
+                        "dialect": "duckdb",
+                    }
+                },
+            },
+            "run": {"runId": "3f1c1f5e-0f6e-4d6e-9d0e-1b3a4c5d6e7f"},
+            "inputs": [
+                {
+                    "namespace": "duckdb://shop.duckdb",
+                    "name": "public.orders",
+                    "facets": {
+                        "schema": {
+                            "fields": [
+                                {"name": "id", "type": "INTEGER"},
+                                {"name": "amount", "type": "INTEGER"},
+                            ]
+                        }
+                    },
+                }
+            ],
+            "outputs": [{"namespace": "duckdb://shop.duckdb", "name": "public.big_orders"}],
+        }
+    ]
+)
+(query,) = events.queries()
+print(query.job, query.verify().verdict)
+# airflow/shop.big_orders proved
+```
+
+The facet's `dialect` (else the scheme of the input datasets' namespace) picks
+the SQL front-end. A dialect no installed package lifts is refused by name,
+as is an input without a `schema` facet. dbt-ol writes that facet where
+`dbt docs generate` made `catalog.json`. dbt-ol puts the facet on child jobs
+of the model's job, and `queries()` takes the datasets of the parent run, and
+the select inside the `create table as` or `create view as` it wraps. A
+statement with no select over an input (`BEGIN`, `alter view`, a catalog
+lookup) is not a query. Spark's events do not reliably carry SQL, so Spark
+jobs are not read.
+
+### The loop
+
+Sverify runs no server. The scheduler emits, and a step of its own pipeline
+or of CI checks:
+
+1. Point the scheduler's transport at a file or at Marquez. dbt-ol and
+   Airflow's OpenLineage provider take the transports of
+   [the client](https://openlineage.io/docs/client/python/configuration),
+   a `file` transport or `http` to Marquez, or both with the `composite`
+   transport.
+2. After a run, read the events: `openlineage.read("events.jsonl")` or
+   `openlineage.marquez_events("http://marquez:5000")`.
+3. Verify each query, and fail the step on a verdict that is not proved or
+   on a refusal that matters:
+
+```python
+# skip: needs a scheduler's events
+for q in openlineage.read("events.jsonl").queries():
+    report = q.verify()
+    print(q.job, report.verdict)
+```
+
+[The recorded events of a dbt-duckdb project](../python/tests/openlineage_events/dbt_duckdb_project/)
+and [the tests that verify them](../python/tests/test_openlineage.py) show the
+shape: two models and two tests, each a query that proves.
+
 ## Marquez and DataHub
 
 The tests validate every emitted event and facet against OpenLineage's
