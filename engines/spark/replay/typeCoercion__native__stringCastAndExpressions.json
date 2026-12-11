@@ -15,29 +15,25 @@
    "line": 10,
    "query": "8866f6ad6b185e9d",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "CAST"
   },
   {
    "line": 35,
    "query": "89b2fb62e92385cd",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "CAST"
   },
   {
    "line": 60,
    "query": "cdc759f0e07a66cd",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "CAST"
   },
   {
    "line": 85,
    "query": "60a92dedcc0332e6",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "CAST"
   },
   {
    "line": 110,

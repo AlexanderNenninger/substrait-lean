@@ -4,9 +4,9 @@
  "license": "Apache-2.0",
  "file": "results/intersect-all.sql.out",
  "summary": {
-  "agree": 5,
+  "agree": 6,
   "disagree": 0,
-  "refused": 5,
+  "refused": 4,
   "skipped": 7
  },
  "agree_ambiguous": 0,
@@ -34,9 +34,7 @@
   {
    "line": 80,
    "query": "ac6362fb80d1c720",
-   "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 90,
