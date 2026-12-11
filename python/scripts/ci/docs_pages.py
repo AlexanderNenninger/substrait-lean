@@ -24,9 +24,11 @@ files"):
   page opens with a table per area, and the coverage page is a matrix of item
   and engine; `assets/ledgers.css` and `assets/ledgers.js` style and work
   them, and without the script every row shows.
-- `index.md`: the landing page, `python/README.md` without the mark in its
-  title. Great Docs takes `index.md` before the README; the site's hero shows
-  the mark, and then drops the title, which matches the hero's name.
+- `index.md`: the landing page, `docs/landing.md` (its copy and layout) with
+  the example's contract and verdict (`docs/landing_example.py`) and the
+  ledgers' counts filled in. Great Docs takes `index.md` before the README,
+  which stays the PyPI page; `great-docs.yml` turns its hero off, since the
+  page has its own.
 
 Usage, from `python/`:
 
@@ -37,6 +39,7 @@ Usage, from `python/`:
 from __future__ import annotations
 
 import argparse
+import ast
 import contextlib
 import html
 import json
@@ -436,9 +439,8 @@ def _pr(p: Any) -> str:
 
 
 def load_facts(root: Path) -> dict[str, dict]:
-    from sverify_dev import facts
-
-    docs = [_load(p) for p in sorted(facts.load(root / "engines"))]
+    """Every engine's facts (`engines/<engine>/facts/*.json`), by id."""
+    docs = [_load(p) for p in sorted((root / "engines").glob("*/facts/*.json"))]
     return {d["id"]: d for d in sorted(docs, key=lambda d: (d["engine"], d["area"], d["id"]))}
 
 
@@ -1012,6 +1014,11 @@ DOC_SECTIONS: dict[str, list[tuple[str, str, str]]] = {
             " by bug class",
         ),
         ("docs/prior-work.md", "Prior work", "The work sverify builds on, and related tools"),
+        (
+            "docs/how-to-engine-from-outside.md",
+            "Add an engine from outside",
+            "Register a profile, runner or dialect from your own package",
+        ),
     ],
     "dbt": [
         (
@@ -1048,13 +1055,98 @@ def relative(names: Mapping[str, tuple[str, str]], section: str) -> dict[str, st
 # -- writing ----------------------------------------------------------------------
 
 
-#: The mark in a README's title, for GitHub and PyPI (`<picture>…</picture> name`).
-TITLE_MARK = re.compile(r"^(# )<picture>.*?</picture>\s*", re.MULTILINE)
+#: The landing page's example: a transform and the verdict it gets, which
+#: `tests/test_docs_pages.py` checks against the checker.
+EXAMPLE = ROOT / "docs" / "landing_example.py"
 
 
-def landing(readme: str) -> str:
-    """The site's landing page: `readme` without the mark in its title."""
-    return TITLE_MARK.sub(r"\1", readme, count=1)
+def example(path: Path = EXAMPLE) -> tuple[str, str]:
+    """The example's transform, its decorator included, and its `VERDICT`, read
+    from `path` without importing it (the docs build has no checker)."""
+    source = path.read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    lines = source.splitlines()
+    transform = next(n for n in tree.body if isinstance(n, ast.FunctionDef))
+    start = min((d.lineno for d in transform.decorator_list), default=transform.lineno)
+    code = "\n".join(lines[start - 1 : transform.end_lineno])
+    verdict = next(
+        ast.literal_eval(n.value)
+        for n in tree.body
+        if isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) == "VERDICT"
+    )
+    assert isinstance(verdict, str), path
+    return code, verdict
+
+
+def _verdict_html(verdict: str) -> tuple[str, str, str]:
+    """The verdict as three pieces of HTML: what the requires say of the input,
+    what the checker derived about the output, and the postconditions."""
+    requires, known, ensures = [], [], []
+    lines = verdict.splitlines()
+    head, rest = lines[0], lines[1:]
+    in_known = False
+    for line in rest:
+        e = html.escape(line.strip())
+        if line.startswith("requires "):
+            requires.append(e.split(": ", 1)[1])
+        elif line == "known about the output:":
+            in_known = True
+        elif in_known and line.startswith("  "):
+            known.append(f"<span>{e}</span>")
+        elif line.startswith("ensures "):
+            in_known = False
+            proved = line.endswith(": proved")
+            label, _, reason = e.partition(": ")
+            mark = "proved" if proved else "open"
+            if proved:
+                reason = '<span class="svl-proved">proved</span>'
+
+            ensures.append(
+                f'<div class="svl-post svl-post-{mark}"><span class="svl-dot"></span>'
+                f"<span>{label}: {reason}</span></div>"
+            )
+        elif line.startswith("  counterexample: "):
+            given, _, gives = e.removeprefix("counterexample: ").partition(" gives ")
+            ensures.append(
+                '<div class="svl-counter"><span class="svl-counter-label">Counterexample</span>'
+                f"<span>{given}</span><span>gives {gives}</span></div>"
+            )
+        elif line.startswith("  "):
+            ensures.append(f'<div class="svl-note">{e}</div>')
+        else:
+            in_known = False
+    head_html = f'<div class="svl-head">{html.escape(head)}</div>'
+    return " · ".join(requires), "".join(known), head_html + "".join(ensures)
+
+
+#: The landing page's copy and layout: Quarto Markdown with the placeholders
+#: `landing` fills.
+LANDING = ROOT / "docs" / "landing.md"
+_FILL = re.compile(r"<!-- sverify:([a-z]+) -->")
+
+
+def _raw(fragment: str) -> str:
+    return f"```{{=html}}\n{fragment}\n```"
+
+
+def landing(local: Mapping[str, tuple[str, str]], bugs: int, facts: int) -> str:
+    """The site's landing page: `docs/landing.md` with its placeholders filled
+    (the example's contract and verdict, and the ledgers' counts `bugs` and
+    `facts`), and its links pointed at the site's pages: the ledgers for the
+    upstream bugs' folder."""
+    code, verdict = example()
+    requires, known, ensures = _verdict_html(verdict)
+    fills = {
+        "contract": f"```python\n{code}\n```",
+        "requires": _raw(f"<small>{requires}</small>"),
+        "known": _raw(f'<div class="svl-known">{known}</div>'),
+        "verdict": _raw(f'<div class="svl-verdict">{ensures}</div>'),
+        "bugs": str(bugs),
+        "facts": str(facts),
+    }
+    text = _FILL.sub(lambda m: fills[m.group(1)], LANDING.read_text(encoding="utf-8"))
+    here = {path: f"{section}/{name}.md" for path, (section, name) in local.items()}
+    return rewrite_links(text, LANDING, {**here, "docs/upstream/bugs": "ledgers/"})
 
 
 def write(out: Path, root: Path = ROOT) -> None:
@@ -1069,8 +1161,7 @@ def write(out: Path, root: Path = ROOT) -> None:
         shutil.rmtree(d, ignore_errors=True)
         d.mkdir(parents=True)
     local = site_names()
-    readme = (root / "python" / "README.md").read_text(encoding="utf-8")
-    (out / "index.md").write_text(landing(readme), encoding="utf-8")
+    (out / "index.md").write_text(landing(local, len(bugs), len(facts)), encoding="utf-8")
 
     (ledgers / "index.qmd").write_text(index_page(bugs, facts))
     real = [b for b in bugs.values() if b.get("kind") != "spec-gap"]
