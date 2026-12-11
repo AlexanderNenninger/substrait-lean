@@ -767,6 +767,29 @@ def subExprs : Expr → List Expr
   | e@(.ifThen c t f) => e :: (subExprs c ++ subExprs t ++ subExprs f)
   | e@(.hof _ l _) => e :: subExprs l
 
+/-- `subExprs e ++ acc` (`subExprsAppend_eq`), which copies no list: `subExprs`
+appends each left operand's list, so on a chain of `OR`s nested on the left
+(`x IN (...)`) it copied the chain's again at every level (#1902). -/
+def subExprsAppend : Expr → List Expr → List Expr
+  | e@(.lit _), acc | e@(.field _), acc => e :: acc
+  | e@(.un _ a), acc => e :: subExprsAppend a acc
+  | e@(.bin _ a b), acc => e :: subExprsAppend a (subExprsAppend b acc)
+  | e@(.ifThen c t f), acc => e :: subExprsAppend c (subExprsAppend t (subExprsAppend f acc))
+  | e@(.hof _ l _), acc => e :: subExprsAppend l acc
+
+omit [Boxes.Ambient] in
+theorem subExprsAppend_eq : ∀ (e : Expr) (acc : List Expr), subExprsAppend e acc = subExprs e ++ acc
+  | .lit _, _ | .field _, _ => rfl
+  | .un _ a, acc => by simp [subExprsAppend, subExprs, subExprsAppend_eq a]
+  | .bin _ a b, acc => by simp [subExprsAppend, subExprs, subExprsAppend_eq a, subExprsAppend_eq b]
+  | .ifThen c t f, acc => by
+    simp [subExprsAppend, subExprs, subExprsAppend_eq c, subExprsAppend_eq t, subExprsAppend_eq f]
+  | .hof _ l _, acc => by simp [subExprsAppend, subExprs, subExprsAppend_eq l]
+
+omit [Boxes.Ambient] in
+@[csimp] theorem subExprs_csimp : @subExprs = fun e => subExprsAppend e [] := by
+  funext e; simp [subExprsAppend_eq]
+
 /-! ### Functions that jump (ruling 275, #1849)
 
 A function that is discontinuous in a double maps a double within `ε > 0` of the
