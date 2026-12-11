@@ -267,8 +267,8 @@ every session should hold before it touches `SubstraitLean/`.
   others, separate from the core. Plans are verified under it. It is strict
   where engines disagree (it raises), and where it picks a value it picks one
   every engine gives natively or with a cheap shim. It belongs to no engine.
-- Each engine has a profile of its own (`Profile.duckdb`, Polars, Spark,
-  Snowflake), stating what that engine computes, from
+- Each engine has a profile of its own (`Profile.duckdb`, Polars, Spark),
+  stating what that engine computes, from
   `engines/<engine>/facts/`. Engine profiles are siblings: none
   refines another, and none refines the reference. A plan verified under
   the reference reaches an engine through a translation (the lowering),
@@ -309,7 +309,7 @@ The `prove-lean` skill has the workflow. The rules:
   say so, and propose the corrected statement with a side condition named as
   a predicate, as #899 did.
 - The reference semantics (`Rel.eval`, `Rel.Allowed`, `docs/core-semantics.md`)
-  changes only through a recorded decision (D-numbers in that doc).
+  changes only through a recorded decision (D-numbers in `docs/decisions.md`).
 - Where the reference leaves a choice open (tie order, float sums), prove
   membership in `Allowed`, not equality.
 - CI builds the proofs with `--wfail`: a warning fails the build. A new
@@ -317,8 +317,8 @@ The `prove-lean` skill has the workflow. The rules:
 
 ## Engines
 
-DuckDB, Polars, Spark and Snowflake are the 1.0 engines; sverify no longer
-supports DataFusion. Lean's model is the reference, and DuckDB is the
+DuckDB, Polars and Spark are the 1.0 engines, and Snowflake support is out of
+tree; sverify no longer supports DataFusion. Lean's model is the reference, and DuckDB is the
 default oracle where tests compare against an engine.
 Snowflake's facts are private (the `engine-fact` skill says where).
 
@@ -378,6 +378,10 @@ conflicts with other PRs:
 - `engines/polars/facts/README.md`'s replay totals and table
   (`<!-- replay:start -->` … `<!-- replay:end -->`), from the ledgers, by
   `sverify_dev.polars_tests --write-summary`.
+
+Spark's replay summary (`engines/spark/facts/README.md`) is written with its
+ledgers when they are re-recorded (`sverify_dev.spark_replay --write`) and
+committed with them.
 
 `poe regen-tables` runs all of them, for a local look.
 
