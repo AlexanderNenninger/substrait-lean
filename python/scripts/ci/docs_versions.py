@@ -13,7 +13,7 @@ version again. So each version is built here from its own tree, once, and kept:
   `BUILT.json` records the tag and commit each was built from.
 - A build adds what the store lacks or holds from another commit. Each version is built in a
   `git worktree` of its tag, with its own lock file, the brand of this tree (`BRAND_KEYS`,
-  `python/assets/`), the site's address and the versions' list, and a stand-in for
+  `python/assets/`), its project URLs and the versions' list, and a stand-in for
   the checker, which no page runs, so no Lean build is needed. Outside a tag's run, `dev` is
   built from `HEAD`; a tag's run keeps the stored `dev`.
 - The site is the store's versions put together. Great Docs writes the versions' list into
@@ -225,28 +225,29 @@ def _git(*args: str) -> str:
     ).stdout.strip()
 
 
-def docs_url(pyproject: Path) -> str:
-    """The site's address, the `Documentation` URL of a `pyproject.toml`."""
-    return tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["urls"]["Documentation"]
+def project_urls(pyproject: Path) -> dict[str, str]:
+    """A `pyproject.toml`'s `[project.urls]`: the site (`Documentation`), the repository."""
+    return tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["urls"]
 
 
 def prepare(tree: Path, config: list[dict[str, Any]]) -> None:
-    """Give `tree`'s docs this tree's brand, the site's address and the versions' list.
+    """Give `tree`'s docs this tree's brand, the project's URLs and the versions' list.
 
-    Great Docs takes the address from `site_url` in places and from `pyproject.toml`'s
-    `Documentation` URL in others, so both get this tree's: a release from before the
-    repository's rename would otherwise link its icon, canonical URLs and sitemap to the
-    old address.
+    Great Docs takes the site's address from `site_url` in places and from `pyproject.toml`'s
+    `[project.urls]` in others (`Documentation` for the icon, the repository for the canonical
+    URLs and the sitemap), so both get this tree's: a release from before the repository's
+    rename would otherwise link them to the old address.
     """
     import yaml  # Great Docs brings it; the tests of the rest run without it.
 
     py = tree / "python"
-    url = docs_url(REPO / "python" / "pyproject.toml")
+    urls = project_urls(REPO / "python" / "pyproject.toml")
     pyproject = py / "pyproject.toml"
-    old = docs_url(pyproject)
-    if old != url:
-        text = pyproject.read_text(encoding="utf-8")
-        pyproject.write_text(text.replace(old, url), encoding="utf-8")
+    text = pyproject.read_text(encoding="utf-8")
+    for key, old in project_urls(pyproject).items():
+        if key in urls:
+            text = text.replace(f'"{old}"', f'"{urls[key]}"')
+    pyproject.write_text(text, encoding="utf-8")
     ours = yaml.safe_load((REPO / "python" / "great-docs.yml").read_text(encoding="utf-8"))
     cfg = yaml.safe_load((py / "great-docs.yml").read_text(encoding="utf-8"))
     for key in ("navbar_style", "jupyter"):  # Dropped with the brand (#3320).
@@ -254,7 +255,7 @@ def prepare(tree: Path, config: list[dict[str, Any]]) -> None:
     for key in BRAND_KEYS:
         if key in ours:
             cfg[key] = ours[key]
-    cfg["site_url"] = url
+    cfg["site_url"] = urls["Documentation"]
     cfg["versions"] = config
     (py / "great-docs.yml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
     shutil.copytree(REPO / "python" / "assets", py / "assets", dirs_exist_ok=True)

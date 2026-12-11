@@ -115,17 +115,25 @@ def test_prepare_lays_the_brand_over_an_old_tree(dv, tmp_path):
     py.mkdir()
     old = {"module": "sverify", "navbar_style": "sky", "jupyter": "python3", "parser": "numpy"}
     (py / "great-docs.yml").write_text(yaml.safe_dump(old), encoding="utf-8")
-    old_url = "https://alexandernenninger.github.io/substrait-lean/"
+    old_repo = "https://github.com/AlexanderNenninger/substrait-lean"
     (py / "pyproject.toml").write_text(
-        f'[project]\nname = "sverify"\n\n[project.urls]\nDocumentation = "{old_url}"\n',
+        '[project]\nname = "sverify"\n\n[project.urls]\n'
+        'Documentation = "https://alexandernenninger.github.io/substrait-lean/"\n'
+        f'Source = "{old_repo}"\nChat = "https://chat.test/"\n',
         encoding="utf-8",
     )
     config = dv.versions_config(dv.releases(["v0.10.1"]))
     dv.prepare(tmp_path, config)
     cfg = yaml.safe_load((py / "great-docs.yml").read_text(encoding="utf-8"))
-    url = dv.docs_url(ROOT / "python" / "pyproject.toml")
-    assert url != old_url
-    assert cfg["site_url"] == url and dv.docs_url(py / "pyproject.toml") == url
+    ours = dv.project_urls(ROOT / "python" / "pyproject.toml")
+    theirs = dv.project_urls(py / "pyproject.toml")
+    assert ours["Source"] != old_repo
+    assert theirs == {
+        "Documentation": ours["Documentation"],
+        "Source": ours["Source"],
+        "Chat": "https://chat.test/",
+    }
+    assert cfg["site_url"] == ours["Documentation"]
     assert "navbar_style" not in cfg and "jupyter" not in cfg
     assert cfg["parser"] == "numpy" and cfg["versions"] == config
     assert cfg["favicon"] == "assets/favicon.svg"
