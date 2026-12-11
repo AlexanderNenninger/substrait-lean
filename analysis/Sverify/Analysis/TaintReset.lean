@@ -1,0 +1,211 @@
+import Sverify.Analysis.TaintSim
+import Sverify.Core.NoDouble
+
+/-!
+# The reset table (ruling 384, #3175)
+
+`TaintSources.ofReset_sim`: the table `u.refAt X`, which takes the reference's
+choices at the options `X`, and the functions `I.reset X`, which take Lean's
+own at each call reading one of them, differ from `u` and `I` only at the
+sources `TaintSources.ofReset X`. So `Rel.taint_sim` gives, for each result
+`u` allows, one `u.refAt X` allows that agrees with it on the clean columns.
+
+The simulation needs a value at each tainted measure and an order at each
+sort (ruling 384 C3). A tainted measure's interpreted options must be in `X`,
+where the reference's value is one; a sort's NULL placement comes from
+`ProfileTable.nullsTotal`, a check of the table, which every engine's passes.
+-/
+
+namespace Substrait
+
+open Functions (Ctor)
+
+variable [Boxes.Ambient]
+
+/-! ## Orders -/
+
+/-- Does `t` allow a NULL placement for every key, whatever the key asks
+for? -/
+def ProfileTable.nullsTotal (t : ProfileTable) : Bool :=
+  [[], ["NULLS_FIRST"], ["NULLS_LAST"]].all fun ps =>
+    (t.allows "rel.sort" "null_order" ps).any fun b => b == "NULLS_FIRST" || b == "NULLS_LAST"
+
+omit [Boxes.Ambient] in
+theorem SortKey.nullPrefs_mem (k : SortKey) :
+    k.nullPrefs ∈ [[], ["NULLS_FIRST"], ["NULLS_LAST"]] := by
+  unfold SortKey.nullPrefs
+  cases k.nullsOpen <;> cases k.nullsFirst <;> simp
+
+omit [Boxes.Ambient] in
+theorem ProfileTable.nullOk_exists {t : ProfileTable} (h : t.nullsTotal = true) (k : SortKey) :
+    ∃ nf, NullOk t k nf := by
+  obtain ⟨b, hb, hbv⟩ := List.any_eq_true.mp (List.all_eq_true.mp h _ k.nullPrefs_mem)
+  simp only [Bool.or_eq_true, beq_iff_eq] at hbv
+  rcases hbv with rfl | rfl
+  · exact ⟨true, by simpa [NullOk] using hb⟩
+  · exact ⟨false, by simpa [NullOk] using hb⟩
+
+omit [Boxes.Ambient] in
+theorem reference_nullsTotal : Profile.reference.table.nullsTotal = true := by decide +kernel
+
+omit [Boxes.Ambient] in
+theorem ProfileTable.nullsTotal_refAt {t : ProfileTable} (h : t.nullsTotal = true)
+    (X : List String) : (t.refAt X).nullsTotal = true := by
+  by_cases hx : "null_order" ∈ X
+  · unfold nullsTotal; simp only [refAt_allows_of_mem hx]; exact reference_nullsTotal
+  · unfold nullsTotal; simp only [refAt_allows_of_not_mem hx]; exact h
+
+omit [Boxes.Ambient] in
+theorem SortKey.valWith_totalPre (k : SortKey) {cmp : Value → Value → Bool} (hc : TotalPre cmp) :
+    TotalPre (k.valWith cmp) := by
+  have e : k.valWith cmp =
+      if k.clustered then (if k.desc then fun a b => cmp b a else cmp) else k.valLe := by
+    funext a b; unfold SortKey.valWith; cases k.clustered <;> cases k.desc <;> rfl
+  rw [e]
+  split
+  · split
+    · exact hc.flip
+    · exact hc
+  · exact k.valLe_totalPre
+
+omit [Boxes.Ambient] in
+theorem sortLeWith_totalPre {cmp : Value → Value → Bool} (hc : TotalPre cmp) :
+    ∀ ks : List (SortKey × Bool), TotalPre (sortLeWith cmp ks)
+  | [] => ⟨fun _ _ _ _ _ => rfl, fun _ _ => rfl⟩
+  | (k, _) :: ks => ((natLe_totalPre.comap _).lex
+      ((k.valWith_totalPre hc).comap fun x : Row => x.getD k.col .null)).lex
+      (sortLeWith_totalPre hc ks)
+
+omit [Boxes.Ambient] in
+/-- Some order of any rows meets any NULL placements. -/
+theorem exists_sortedWith {cmp : Value → Value → Bool} (hc : TotalPre cmp)
+    (ks : List (SortKey × Bool)) (rows : Relation) :
+    ∃ s : Relation, s.Perm rows ∧ s.Pairwise (sortLeWith cmp ks · · = true) :=
+  ⟨rows.mergeSort (sortLeWith cmp ks), List.mergeSort_perm _ _,
+    List.pairwise_mergeSort (sortLeWith_totalPre hc ks).trans (sortLeWith_totalPre hc ks).total rows⟩
+
+omit [Boxes.Ambient] in
+theorem ProfileTable.nullsSorted_exists {t : ProfileTable} (h : t.nullsTotal = true)
+    (keys : List SortKey) (rows : Relation) : ∃ s, s.Perm rows ∧ NullsSortedP t keys s := by
+  obtain ⟨nfs, hn⟩ := forall2_of_exists keys fun k _ => t.nullOk_exists h k
+  obtain ⟨s, hp, hs⟩ := exists_sortedWith Value.le_totalPre (keys.zip nfs) rows
+  exact ⟨s, hp, nfs, hn, hs⟩
+
+/-! ## Calls and measures -/
+
+/-- `I` with Lean's own function at each call whose group has an option of
+`X`. -/
+def Impl.reset (X : List String) (I : Impl) : Impl where
+  un f v := if (Ctor.un f).groupOptions.any X.contains then f.apply v else I.un f v
+  bin f v w := if (Ctor.bin f).groupOptions.any X.contains then f.apply v w else I.bin f v w
+
+omit [Boxes.Ambient] in
+/-- Off `X`, the reset table allows at a group's options what `t` does. -/
+theorem ProfileTable.refAt_allows_group {t : ProfileTable} {X : List String} {c : Ctor}
+    (hc : c.groupOptions.any X.contains = false) {r : Functions.FnRow} (hr : Functions.rowOf c = some r)
+    {os : List String} (hos : Functions.groups.lookup r.group = some os) {o : String} (ho : o ∈ os)
+    (g : String) (ps : List Behaviour) : (t.refAt X).allows g o ps = t.allows g o ps :=
+  refAt_allows_of_not_mem (fun hm => by
+    simp only [Functions.Ctor.groupOptions, hr, hos, Option.getD_some, List.any_eq_false] at hc
+    exact hc o ho (by simpa using hm)) g ps
+
+theorem CallExtra.refAt_iff {t : ProfileTable} {X : List String} {c : Ctor}
+    (hc : c.groupOptions.any X.contains = false) {args : List Value} {q : Option Nat} :
+    CallExtra (t.refAt X) c args q ↔ CallExtra t c args q := by
+  constructor
+  · rintro ⟨r, hr, os, hos, o, ho, hi, hb, hs⟩
+    exact ⟨r, hr, os, hos, o, ho, hi, by rwa [← t.refAt_allows_group hc hr hos ho], hs⟩
+  · rintro ⟨r, hr, os, hos, o, ho, hi, hb, hs⟩
+    exact ⟨r, hr, os, hos, o, ho, hi, by rwa [t.refAt_allows_group hc hr hos ho], hs⟩
+
+theorem MeasureExtra.refAt_iff {t : ProfileTable} {X : List String} {m : Measure}
+    (hc : (Ctor.agg m.fn).groupOptions.any X.contains = false) {rows : Relation} {J : Impl} :
+    MeasureExtra (t.refAt X) m rows J ↔ MeasureExtra t m rows J := by
+  constructor
+  · rintro ⟨r, hr, os, hos, ho, hb, hs⟩
+    exact ⟨r, hr, os, hos, ho, by rwa [← t.refAt_allows_group hc hr hos ho], hs⟩
+  · rintro ⟨r, hr, os, hos, ho, hb, hs⟩
+    exact ⟨r, hr, os, hos, ho, by rwa [t.refAt_allows_group hc hr hos ho], hs⟩
+
+theorem Impl.Within.reset {t : ProfileTable} {I : Impl} (h : I.Within t) (X : List String) :
+    (I.reset X).Within (t.refAt X) := by
+  refine ⟨fun f v => ?_, fun f v w => ?_⟩
+  · simp only [Impl.reset]
+    split
+    · exact .inl rfl
+    · next hc => exact (h.1 f v).imp id (CallExtra.refAt_iff (by simpa using hc)).mpr
+  · simp only [Impl.reset]
+    split
+    · exact .inl rfl
+    · next hc => exact (h.2 f v w).imp id (CallExtra.refAt_iff (by simpa using hc)).mpr
+
+/-- Tables that agree at `f`'s interpreted options agree on its choice. -/
+theorem AggFn.allowedChoice_congr {t t' : ProfileTable} {f : AggFn}
+    (h : ∀ o ∈ f.interp, ∀ g, t'.allows g o [] = t.allows g o []) (vs : List Value) (v : Value) :
+    f.AllowedChoice t' vs v ↔ f.AllowedChoice t vs v := by
+  cases f with
+  | quantile c n s => cases c <;> simp_all [AggFn.AllowedChoice, AggFn.interp]
+  | _ => simp_all [AggFn.AllowedChoice, AggFn.interp]
+
+theorem AggFn.allowedChoice_reference_apply (f : AggFn) (vs : List Value) :
+    f.AllowedChoice Profile.reference.table vs (f.apply vs) := by
+  rcases (AggFn.allowedP_reference f none vs (f.apply vs)).mpr
+      (AggFn.allowed_of_picks (AggFn.picks_apply f vs)) with h | h
+  · exact h
+  · exact absurd h (AggExtra.not_reference f none vs)
+
+/-- A measure whose interpreted options are all in `X` has a value under the
+reset table on any rows: the reference's. -/
+theorem Measure.allowedP_refAt_exists {u : ProfileTable} (hu : u.nullsTotal = true)
+    {X : List String} {m : Measure} (hm : ∀ o ∈ m.fn.interp, o ∈ X) (J : Impl) (rows : Relation) :
+    ∃ v, m.AllowedP (u.refAt X) J rows v := by
+  obtain ⟨s, hs, hns⟩ := ProfileTable.nullsSorted_exists (u.nullsTotal_refAt hu X) m.sort rows
+  refine ⟨m.fn.apply (m.inputs s J), s, hs, fun _ => hns, .inl (.inl ?_)⟩
+  exact (AggFn.allowedChoice_congr (fun o ho g => ProfileTable.refAt_allows_of_mem (hm o ho) g [])
+    _ _).mpr (AggFn.allowedChoice_reference_apply _ _)
+
+/-! ## The simulation's hypotheses -/
+
+/-- **The reset differs from `u` and `I` only at its sources**, where `u`
+allows every key a NULL placement and the measures `P` holds of have their
+interpreted options in `X`. -/
+theorem TaintSources.ofReset_sim {u : ProfileTable} (hu : u.nullsTotal = true) (X : List String)
+    (I : Impl) :
+    (ofReset X).Sim (fun m => ∀ o ∈ m.fn.interp, o ∈ X) u (u.refAt X) I (I.reset X) where
+  call c hc := by
+    cases c <;> simp_all [CallAgree, Impl.reset, TaintSources.ofReset]
+  nullOk keys hs k hk nf h := by
+    have hx : "null_order" ∉ X := fun hm => by
+      have hne : keys.isEmpty = false := List.isEmpty_eq_false_iff.mpr (List.ne_nil_of_mem hk)
+      simp [TaintSources.ofReset, hne, hm] at hs
+    simpa [NullOk, ProfileTable.refAt_allows_of_not_mem hx] using h
+  clustered keys hs k hk hc h := by
+    have hx : "clustered" ∉ X := fun hm => by
+      have hany : keys.any (·.clustered) = true := List.any_eq_true.mpr ⟨k, hk, hc⟩
+      simp [TaintSources.ofReset, hany, hm] at hs
+    rwa [ProfileTable.refAt_allows_of_not_mem hx]
+  agg m hs vs v h := by
+    simp only [TaintSources.ofReset, List.any_append, Bool.or_eq_false_iff] at hs
+    have hi : ∀ o ∈ m.fn.interp, ∀ g, (u.refAt X).allows g o [] = u.allows g o [] :=
+      fun o ho g => ProfileTable.refAt_allows_of_not_mem (fun hm => by
+        have := List.any_eq_false.mp hs.2 o ho; simp_all) g []
+    rcases h with h | h
+    · exact .inl ((AggFn.allowedChoice_congr hi _ _).mpr h)
+    · exact .inr ((CallExtra.refAt_iff hs.1).mpr h)
+  extra m hs rows J h := by
+    simp only [TaintSources.ofReset, List.any_append, Bool.or_eq_false_iff] at hs
+    exact (MeasureExtra.refAt_iff hs.1).mpr h
+  winSum hs m h := ⟨h.1, by
+    rw [ProfileTable.refAt_allows_of_not_mem (by simpa [TaintSources.ofReset] using hs)]; exact h.2⟩
+  sorted keys rows out h := by
+    obtain ⟨_, _, _, _, hcl, _⟩ := h
+    obtain ⟨nfs, hn⟩ := forall2_of_exists keys fun k _ => ProfileTable.nullOk_exists (u.nullsTotal_refAt hu X) k
+    obtain ⟨s, hp, hs⟩ := exists_sortedWith Value.le_totalPre (keys.zip nfs) rows
+    refine ⟨s, hp, Value.le, Value.le_validCmp, nfs, hn, fun k hk hc => ?_, hs⟩
+    by_cases hx : "clustered" ∈ X
+    · rw [ProfileTable.refAt_allows_of_mem hx, reference_allows_clustered]; simp
+    · rw [ProfileTable.refAt_allows_of_not_mem hx]; exact hcl k hk hc
+  nullsSorted keys rows := ProfileTable.nullsSorted_exists (u.nullsTotal_refAt hu X) keys rows
+  measure m hm J rows := Measure.allowedP_refAt_exists hu hm J rows
+
+end Substrait

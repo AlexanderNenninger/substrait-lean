@@ -116,11 +116,16 @@ def test_a_key_with_an_untainted_subset_stays_proved(cols):
         semantics="duckdb",
         on_inferred="warn",
     )
-    # The reference proves the key; DuckDB's own verdict, the report's (ruling
-    # 375), leaves it open on the mean's options, which cannot break a key on
-    # `k`: a reads gap, owed as absorber work (ruling 375 A2).
+    # The reference proves the key. Under DuckDB's own verdict, the report's
+    # (ruling 375), a key on `k` reads no column the mean's options move and
+    # keeps its proof (ruling 384). A key that reads `m` stays open on them,
+    # although `k` alone makes it a key: the per-condition basis reads the
+    # columns a condition names, not the subset that proves it.
     assert report.meaning is not None and report.meaning._portable, [str(e) for e in report.errors]
-    assert report.ensures[0].reason == "profile_open"
+    if cols == ["k"]:
+        assert report.ensures[0].proved, report.ensures[0].reason
+    else:
+        assert report.ensures[0].reason == "profile_open"
 
 
 def test_a_key_on_the_mean_alone_is_refused():

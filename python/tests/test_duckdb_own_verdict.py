@@ -59,12 +59,13 @@ def test_an_option_duckdb_leaves_open_reads_as_other_values():
 def test_an_option_duckdb_pins_otherwise_reads_as_not_covered_yet():
     """DuckDB's `list` keeps NULLs where the reference's skips them: one
     value, not an open one, which the proof does not cover yet (#3175). The
-    reason names it for every condition the plan-wide rule unproves, a key
-    and a column the list never touches among them (ruling 376 M3)."""
+    reason names it on a condition that reads the list (ruling 384);
+    `test_duckdb_per_condition.py` has those that don't."""
     sql = "SELECT g, array_agg(x) AS xs FROM t GROUP BY g"
-    portable = _verify("portable", sql, ["g IS NOT NULL", sv.unique("g")])
+    ensures = ["coalesce(len(xs), 0) >= 0"]
+    portable = _verify("portable", sql, ensures)
     assert all(c.proved for c in portable.ensures)
-    duck = _verify("duckdb", sql, ["g IS NOT NULL", sv.unique("g")])
+    duck = _verify("duckdb", sql, ensures)
     for c in duck.ensures:
         assert not c.proved and c.reason == "profile_open", c
         assert "agg_nulls" in c._profile_open

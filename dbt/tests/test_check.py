@@ -88,10 +88,9 @@ def test_the_suggested_source_test_proves_arr(result: sverify_dbt.CheckResult) -
 def test_contracts(result: sverify_dbt.CheckResult) -> None:
     m = result["customer_revenue_by_category"]
     assert m.contract == []
-    # A reads gap like `books`'s above: the key is on a GROUP BY column.
-    assert [(c.label, c.status) for c in m.constraints] == [
-        ("primary_key(customer_id)", "not_proved")
-    ]
+    # The key reads a GROUP BY column, never the sums whose order DuckDB
+    # leaves open (ruling 384).
+    assert [(c.label, c.status) for c in m.constraints] == [("primary_key(customer_id)", "proved")]
     assert result["stg_orders"].contract is None
 
 
@@ -183,9 +182,8 @@ def test_cli(shop: Path, capsys: pytest.CaptureFixture[str]) -> None:
     ]
     assert main(again) == 1
     assert json.loads(capsys.readouterr().out) == data
-    # The contract gate (the default) fails on customer_revenue_by_category's
-    # primary_key, a reads gap under DuckDB's own profile (ruling 375 A2).
-    assert main(["check", str(shop), "--format", "text", "--counterexamples", "0"]) == 1
+    # The contract gate (the default) passes: every constraint is proved.
+    assert main(["check", str(shop), "--format", "text", "--counterexamples", "0"]) == 0
     assert "stg_orders (models/staging/stg_orders.sql)" in capsys.readouterr().out
     assert main(["check", str(shop / "nowhere")]) == 2
 
