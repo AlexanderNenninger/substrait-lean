@@ -2522,7 +2522,7 @@ def _trunc(f: float) -> float:
 
 
 def _fold_call(name: str, cs: list[Const]) -> Const | None:
-    """`foldCall`: a function the parser evaluates on constants."""
+    """`foldFn?`: a function the parser evaluates on constants."""
     match name, cs:
         case "arrow_cast", [c, Const(tag="str", value=ty)]:
             return _arrow_cast(c, ty)
