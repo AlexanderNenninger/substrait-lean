@@ -155,6 +155,22 @@ def test_the_verdict_imports_no_engine():
     assert not bad, bad
 
 
+@pytest.mark.parametrize("layer", ["engines/duckdb", "engines/spark"])
+def test_generated_lowerings_import_no_analysis(layer):
+    """DuckDB's and Spark's generated lowering entries (`LoweringOn/*`, the
+    slowest proofs to check) are about expressions and profiles, so they
+    import the core, the tables' own modules of engines-common and their
+    engine's profile and lemmas: no analysis and no frontend module. An edit
+    to an analysis or to the parser then leaves them built (#3392)."""
+    root = LAYERS[layer][1]
+    generated = [m for m in _modules(layer) if m.startswith(f"{root}.LoweringOn.")]
+    assert generated
+    closure = set().union(*map(_closure, generated))
+    assert "Sverify.Engines.Lowering" in closure  # the walk left the engine's package
+    bad = sorted(m for m in closure if m.startswith(("Sverify.Analysis", "Sverify.Frontend")))
+    assert not bad, bad
+
+
 # The root package `SubstraitLean` (#1444, ruling 148): the checker and the
 # theorems that need it or more than one engine. Every other module is in the
 # lowest layer its imports allow. A new root module fails

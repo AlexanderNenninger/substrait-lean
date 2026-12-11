@@ -1,4 +1,5 @@
 import Sverify.Polars.Profile
+import Sverify.Polars.Shims
 import Sverify.Polars.DivideFirst
 import Sverify.Polars.Lowering
 import Sverify.Polars.LoweringLemmas
