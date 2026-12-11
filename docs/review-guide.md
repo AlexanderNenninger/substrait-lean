@@ -72,28 +72,28 @@ fact about `exp` of a double ([trusted](trusted-base.md#trusted)).
 | `contract_sound` | Contracts | `analysis/Sverify/Analysis/Contracts/Sound.lean` | propext, Classical.choice, Quot.sound |
 | `contract_sound_all` | Contracts | `analysis/Sverify/Analysis/Contracts/Sound.lean` | propext, Classical.choice, Quot.sound |
 | `contract_sound_allowed` | Contracts | `analysis/Sverify/Analysis/AllowedAnalysis.lean` | propext, Classical.choice, Quot.sound |
-| `contract_sound_allowed_closed` | Contracts | `analysis/Sverify/Analysis/AllowedAnalysis.lean` | pending |
+| `contract_sound_allowed_closed` | Contracts | `analysis/Sverify/Analysis/AllowedAnalysis.lean` | propext, Classical.choice, Quot.sound |
 | `ContractCheck.check_proved_sound` | Contracts | `SubstraitLean/ContractCheck.lean` | propext, Classical.choice, Quot.sound |
 | `ContractCheck.check_proved_on` | Engines | `SubstraitLean/ProvedOn.lean` | propext, Classical.choice, Quot.sound |
-| `Engine.contract_sound` | Engines | `engines/Sverify/Engines/Sound.lean` | pending |
+| `Engine.contract_sound` | Engines | `engines/Sverify/Engines/Sound.lean` | propext, Classical.choice, Quot.sound |
 | `Engine.duckdb_sound` | Engines | `engines/duckdb/Sverify/DuckDB/Engine.lean` | propext, Classical.choice, Quot.sound |
 | `Engine.polars_sound` | Engines | `engines/polars/Sverify/Polars/Engine.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
 | `Engine.spark_sound` | Engines | `engines/spark/Sverify/Spark/Engine.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
 | `Engine.contract_sound_runs` | Engines | `engines/Sverify/Engines/Sound.lean` | propext, Classical.choice, Quot.sound |
-| `Rel.aeval_sound` | Analysis | `analysis/Sverify/Analysis/Contracts/Sound.lean` | pending |
+| `Rel.aeval_sound` | Analysis | `analysis/Sverify/Analysis/Contracts/Sound.lean` | propext, Classical.choice, Quot.sound |
 | `Rel.mayIssues_sound` | Analysis | `analysis/Sverify/Analysis/Safety.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
 | `Rel.guardFree_sound` | Analysis | `analysis/Sverify/Analysis/Guards.lean` | propext, Classical.choice, Quot.sound, Substrait.FloatCode.exp_fin |
 | `Lowering.duckdb_exact` | Lowering and lift | `engines/duckdb/Sverify/DuckDB/Lowering.lean` | propext, Classical.choice, Quot.sound |
 | `liftDuckDB.total` | Lowering and lift | `engines/duckdb/Sverify/DuckDB/Lift/Duckdb/Table.lean` | propext, Classical.choice, Quot.sound |
-| `liftReference_refines_duckdb` | Lowering and lift | `engines/duckdb/Sverify/DuckDB/LiftRefines.lean` | pending |
-| `Rel.AllowedP_mono` | Refinement | `core/Sverify/Core/AllowedP.lean` | pending |
-| `Rel.refines_of_perm` | Refinement | `analysis/Sverify/Analysis/AllowedAnalysis.lean` | pending |
-| `Rel.optimize_refines` | Refinement | `analysis/Sverify/Analysis/Semantic.lean` | pending |
+| `liftReference_refines_duckdb` | Lowering and lift | `engines/duckdb/Sverify/DuckDB/LiftRefines.lean` | propext, Classical.choice, Quot.sound |
+| `Rel.AllowedP_mono` | Refinement | `core/Sverify/Core/AllowedP.lean` | propext, Classical.choice, Quot.sound |
+| `Rel.refines_of_perm` | Refinement | `analysis/Sverify/Analysis/AllowedAnalysis.lean` | propext, Classical.choice, Quot.sound |
+| `Rel.optimize_refines` | Refinement | `analysis/Sverify/Analysis/Semantic.lean` | propext, Classical.choice, Quot.sound |
 | `Refresh.no_corruption` | Refresh | `analysis/Sverify/Analysis/Refresh.lean` | propext, Quot.sound |
-| `Refresh.record_describes_table` | Refresh | `analysis/Sverify/Analysis/Refresh.lean` | pending |
-| `Refresh.quiet` | Refresh | `analysis/Sverify/Analysis/Refresh.lean` | pending |
-| `floatSumCR_mem` | Doubles | `core/Sverify/Core/FloatExact.lean` | pending |
-| `floatAvgCR_mem` | Doubles | `core/Sverify/Core/FloatExact.lean` | pending |
+| `Refresh.record_describes_table` | Refresh | `analysis/Sverify/Analysis/Refresh.lean` | propext, Quot.sound |
+| `Refresh.quiet` | Refresh | `analysis/Sverify/Analysis/Refresh.lean` | propext, Classical.choice, Quot.sound |
+| `floatSumCR_mem` | Doubles | `core/Sverify/Core/FloatExact.lean` | propext, Classical.choice, Quot.sound |
+| `floatAvgCR_mem` | Doubles | `core/Sverify/Core/FloatExact.lean` | propext, Classical.choice, Quot.sound |
 <!-- axioms:end -->
 
 To find a statement, search for its name after `theorem` in the module the
@@ -141,9 +141,9 @@ values of the column hold TRUE alone, neither FALSE nor NULL.
 `contract_sound_allowed` extends it to every result the reference allows
 (`Rel.Allowed`), double sums in any order included. Its postcondition is
 narrowed to what the observation reads. Under `Rel.Allowed` every option
-takes any value the reference leaves open. An engine reaches this theorem
-only through `transferB`, which checks that the engine's choices are among
-those values ([Engines](#engines)).
+takes any value the reference leaves open. `Engine.contract_sound` applies
+it to an engine's model through `Engine.Sound`, which places the model's
+rows in `Rel.Allowed` ([Engines](#engines)).
 
 `contract_sound_allowed_closed` replaces that theorem's `hsafe` with
 `hclosed` and `hc`. `ContractCheck.check_proved_sound` ties the checker's
@@ -158,9 +158,9 @@ JSON answer to `contract_sound_all`.
 | `hT : T.WF` (`contract_sound_allowed`) | The plan is well formed | The checker decides it |
 | `hW` (`contract_sound_allowed`) | As `hT : T.SoundAll`, for the plan the observation reads | As `hT : T.SoundAll` |
 | `hproved` | The abstract evaluation proves each postcondition column certainly TRUE | The checker decides it |
-| `hsafe : T.FloatOpenSafe q ctx cat` | No open double measure feeds a value the observation reads | Assumed by `contract_sound_allowed` |
+| `hsafe : T.FloatOpenSafe q ctx cat` | No open double measure feeds a value the observation reads | Discharged two ways only: by `hclosed` in the closed variant, or by `Rel.FloatOpenSafeP`, proved for a root aggregate and for plans without doubles ([#929](https://github.com/AlexanderNenninger/sverify/issues/929)) |
 | `hclosed : T.closedB = true`, `hc : ctx.ReflAt q` | The plan has no open measures; the observation equates each value with itself | Replace `hsafe` in the closed variant. The checker decides `hclosed`; `hc` holds of every observation sverify builds ([the card](theorems/contract_sound_allowed_closed.md)) |
-| `hsh`, `hrob`, `hq` | Each postcondition holds of every value within the shift its observation allows, and the observation reads rows as a multiset | The checker decides `hrob`; `hsh` and `hq` hold of every observation sverify builds |
+| `hsh`, `hrob`, `hq` | Each postcondition holds of every value within the shift its observation allows, and the observation reads rows as a multiset | The checker decides `hrob`. `hsh` and `hq` are assumed by `contract_sound_allowed` and its engine compositions. `check_proved_on` takes none of the three: for a closed plan it narrows `Rel.Allowed` to `Rel.OrderAllowed` and uses `contract_sound_all` |
 
 ### Analysis
 
@@ -190,17 +190,22 @@ Where engine `E` translates plan `r` to `r'` and `side` holds, the rows
 prove it for each engine's side condition. `Engine.contract_sound` composes
 it with `contract_sound_allowed`, and `ContractCheck.check_proved_on` with
 the checker's answer. `Engine.contract_sound_runs` carries the contract to
-the engine's actual result.
+the engine's actual result. A double `SUM` reaches the actual result only
+through `Engine.contract_sound_runs_near`.
+
+The engine theorems take the contract hypotheses above. The table lists
+only the hypotheses they add.
 
 | Hypothesis | Assumes | Established by |
 |---|---|---|
 | `hl : E.lower r = some r'` | The engine translates the plan | The checker computes the translation |
+| `hsafe` (`Engine.contract_sound`, `Engine.contract_sound_runs`) | As in [Contracts](#contracts) | As in Contracts: `hclosed` or `Rel.FloatOpenSafeP` |
 | `hD : DataMeets R data` (`check_proved_on`) | The data meets the request's schemas and preconditions | Checked on the data |
 | `hclosed` (`check_proved_on`) | The plan has no open measures | The checker decides it |
 | DuckDB's side, `NoRaiseSide` | The lowered plan doesn't raise | Proved by `check_noRaise_duckdb` from a guard-free report with no issues. It also needs `hsmall`, `looseSub`, the declared rows per key (`hP : RowsPer`, checked on the data), a request verified under the reference (`href : R.underReference = true`) and the data meeting the request (`hD : DataMeets`, checked on the data) |
 | Polars's side, `PolarsSide` | `GuardFreeSide` with an exact lowering (`Rel.ExactOnB`, or `Rel.ExactOnDiv` for its divisions), or `NoRaiseSide` | The checker decides the plan part (`Engine.GuardFreePlan`); the data part (`Engine.GuardFreeData`) is the preconditions and `hsmall` |
 | Spark's side, `SparkSide` | Every double in the data is a double's code (`Catalog.Dbl`), the constants are doubles (`Rel.ConstsDbl`), and `GuardFreeSide` with an exact lowering, or `NoRaiseSide` | The checker decides the constants and the plan part; `Catalog.Dbl` is a fact of every Arrow `float64` column (ruling 248); the rest as for Polars |
-| `hrun : E.Runs cat T out` | The engine's actual result is one its own profile's table allows (D16) | Trusted ([engines](trusted-base.md#trusted), [the trusted parts in detail](trusted-base.md#the-trusted-parts-in-detail)) |
+| `hrun : E.Runs cat T out` | The engine's actual result is one its own profile's table allows ([D16](decisions.md#d16-engine-correctness)'s trusted claim) | Trusted ([engines](trusted-base.md#trusted), [the trusted parts in detail](trusted-base.md#the-trusted-parts-in-detail)) |
 | `htr : transferB …` | The engine's choices are the reference's at every option the plan reads | The checker decides it. It fails at `sum_order` on every engine, so a double `SUM` needs `Engine.contract_sound_runs_near` instead |
 
 The engine's model in these theorems is the engine's scalar functions over
@@ -215,7 +220,8 @@ scope here.
 
 `Lowering.duckdb_exact` says that every expression the generated DuckDB
 lowering produces is exact on `Profile.duckdb {}`, DuckDB's profile at its
-default settings: its value there is the reference's value.
+default settings (`Expr.Exact`). Where the lowered expression doesn't raise,
+its value there is the reference's value.
 `liftDuckDB.total` says that the lift of DuckDB's SQL has an entry for
 every function it doesn't refuse. It has no hypothesis.
 `liftReference_refines_duckdb` says that each entry of the reference's lift,
@@ -261,6 +267,12 @@ reachable (`Reachable`). `Refresh.record_describes_table` also assumes that
 the record is kept (`hk : kept s.log = true`). `Refresh.quiet` also assumes
 that no write of a crashed process is in flight (`hz : s.zombies = []`).
 
+The model takes the source to be durable: its version names its contents and
+only grows, and its table is never dropped and created again. A source that
+can't restore, whose versions count one process's reads (#965), or that is
+recreated with lower versions (#516, #1025) is outside the model
+([`Refresh.lean`](../analysis/Sverify/Analysis/Refresh.lean)'s header).
+
 `Refresh.quiet` proves that the processes' own steps bring the sink to the
 deployed plan's state of the source. That the processes take those steps,
 the fairness half of convergence, is assumed.
@@ -295,7 +307,9 @@ one row each. A test fails when a new one appears without a row. The parts:
   its facts in `engines/<engine>/facts/`. Each fact names the probe or
   source it comes from. An engine profile is an engine fact.
 - `Engine.Runs`: that the engine returns a result its table allows for the
-  plan it is given (D77).
+  plan it is given ([D16](decisions.md#d16-engine-correctness)'s claim;
+  [D77](decisions.md#d77-what-an-engine-runs-and-what-its-soundness-states)
+  says which plan that is).
 - The parser: that `parse` gives the input JSON the meaning Substrait gives
   it. The round trip `parse (write r) = r` is tested.
 - The writers: the SQL and the Polars calls that compute the lowered plan
@@ -306,7 +320,8 @@ one row each. A test fails when a new one appears without a row. The parts:
 
 ## README sentences to check
 
-- [README.md](../README.md), lines 8 to 20: the claim that sverify proves
+- [README.md](../README.md), the paragraph that opens "Sverify proves a data
+  pipeline's contracts before it runs": the claim that sverify proves
   agreement against each engine's model where the report allows it
   (`check_proved_on`), and the three parts it says rest on tests.
 - [python/README.md](../python/README.md): the opening claims and the
