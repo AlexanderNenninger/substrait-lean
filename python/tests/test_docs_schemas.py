@@ -1,4 +1,4 @@
-"""`scripts/ci/docs_schemas.py` serves each published schema on the docs site
+"""`scripts/ci/docs_versions.py` serves each published schema on the docs site
 at every format version it validates (#3330)."""
 
 import hashlib
@@ -10,30 +10,30 @@ import pytest
 
 from _repo import ROOT, needs_repo
 
-SCRIPT = ROOT / "python" / "scripts" / "ci" / "docs_schemas.py"
+SCRIPT = ROOT / "python" / "scripts" / "ci" / "docs_versions.py"
 
 pytestmark = needs_repo
 
 
 @pytest.fixture(scope="module")
 def script():
-    spec = importlib.util.spec_from_file_location("docs_schemas", SCRIPT)
+    spec = importlib.util.spec_from_file_location("docs_versions_schemas", SCRIPT)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
-    sys.modules["docs_schemas"] = module
+    sys.modules["docs_versions_schemas"] = module
     spec.loader.exec_module(module)
     return module
 
 
 def test_each_schema_is_served_at_each_version_it_reads(script, tmp_path):
-    written = script.publish(tmp_path)
+    written = script.publish_schemas(tmp_path)
     served = {p.relative_to(tmp_path / "schemas").as_posix() for p in written}
-    for name in script.PUBLISHED:
+    for name in script.PUBLISHED_SCHEMAS:
         src = script.SCHEMAS / f"{name}.schema.json"
         schema = json.loads(src.read_text(encoding="utf-8"))
-        for v in script.versions(schema):
+        for v in script.schema_versions(schema):
             path = tmp_path / "schemas" / name / f"{v}.json"
-            old = script.ARCHIVE / name / f"{v}.json"
+            old = script.SCHEMAS_ARCHIVE / name / f"{v}.json"
             assert path.read_bytes() == (old if old.exists() else src).read_bytes()
     # The versioned `$id`s name a path the site serves, under its own root.
     for name in ("openlineage-contract-facet", "refresh", "quarantine"):
@@ -52,9 +52,10 @@ ARCHIVED = {
 
 
 def test_an_archived_schema_never_changes(script, tmp_path):
-    files = {p.relative_to(script.ARCHIVE).as_posix(): p for p in script.ARCHIVE.glob("*/*.json")}
+    archive = script.SCHEMAS_ARCHIVE
+    files = {p.relative_to(archive).as_posix(): p for p in archive.glob("*/*.json")}
     assert {k: hashlib.sha256(p.read_bytes()).hexdigest() for k, p in files.items()} == ARCHIVED
-    script.publish(tmp_path)
+    script.publish_schemas(tmp_path)
     for k, digest in ARCHIVED.items():
         served = (tmp_path / "schemas" / k).read_bytes()
         assert hashlib.sha256(served).hexdigest() == digest
@@ -63,7 +64,7 @@ def test_an_archived_schema_never_changes(script, tmp_path):
 def test_the_contract_facet_url_is_served(script, tmp_path):
     from sverify import openlineage
 
-    served = {p.relative_to(tmp_path).as_posix() for p in script.publish(tmp_path)}
+    served = {p.relative_to(tmp_path).as_posix() for p in script.publish_schemas(tmp_path)}
     assert openlineage.FACET_SCHEMA_URL.split("/substrait-lean/", 1)[1] in served
 
 
@@ -73,6 +74,6 @@ def test_the_archived_refresh_schema_reads_a_format_1_file(script):
     optional property (`credentials`) and a description, so it reads v0.7.1's
     too."""
     jsonschema = pytest.importorskip("jsonschema")
-    schema = json.loads((script.ARCHIVE / "refresh" / "1.json").read_text(encoding="utf-8"))
+    schema = json.loads((script.SCHEMAS_ARCHIVE / "refresh" / "1.json").read_text(encoding="utf-8"))
     report = ROOT / "python" / "tests" / "formats" / "0.8.0" / "quarantine" / "refresh.json"
     jsonschema.Draft202012Validator(schema).validate(json.loads(report.read_text(encoding="utf-8")))

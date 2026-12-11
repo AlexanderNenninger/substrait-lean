@@ -3,7 +3,7 @@
 The JSON schemas of formats an earlier release shipped and the package no
 longer carries, byte for byte as that release shipped them. The docs site
 serves each at `schemas/<name>/<version>.json`
-(`python/scripts/ci/docs_schemas.py`), so a file written by that release
+(`publish_schemas` in `python/scripts/ci/docs_versions.py`), so a file written by that release
 still finds the schema its `$schema` or `_schemaURL` names (#3330).
 `python/tests/test_docs_schemas.py` holds their hashes: an archived file
 never changes.
