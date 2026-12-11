@@ -195,7 +195,8 @@ def assemble(
     """Put the stored versions together into `out`; the number of pages changed.
 
     Every page gets the full version map and its icons' hashes (`bust_icons`), and with
-    `site`, the site's address, every built file names `site` in place of `OLD_SITE`.
+    `site`, the site's address, every built file names `site` in place of `OLD_SITE`, except
+    the schemas: an archived schema is served byte for byte, its `$id` included.
     """
     if out.exists():
         shutil.rmtree(out)
@@ -211,7 +212,9 @@ def assemble(
     icons = icon_hashes(out)
     changed = 0
     for page in out.rglob("*"):
-        if page.suffix not in TEXT_FILES or not page.is_file():
+        if page.suffix not in TEXT_FILES or "schemas" in page.relative_to(out).parts:
+            continue
+        if not page.is_file():
             continue
         text = page.read_text(encoding="utf-8")
         new = OLD_SITE.sub(site, text) if site else text
