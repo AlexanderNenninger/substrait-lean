@@ -1,0 +1,83 @@
+# Polars
+
+`sverify-polars` runs a verified plan as a Polars lazy frame on the streaming engine.
+
+## When you need it
+
+You need Polars (`engine="polars"`) to:
+
+- run a verified plan or refresh a node on Polars, with sverify translating the plan to a `LazyFrame`;
+- verify under Polars's own semantics (`semantics="polars"`);
+- test that a plan gives the same rows on Polars and DuckDB (`sv_engine` in [the pytest plugin](how-to-production.md)).
+
+Polars has no SQL dialect in sverify: it runs the plan itself and writes no SQL.
+
+## Install
+
+```bash
+# skip: installs software on the reader's machine
+pip install 'sverify[polars]'
+```
+
+The extra installs `sverify-polars[run]`, which requires `polars>=2.2.0,<2.3` and `numpy>=2.5.4`. The package is released with sverify at the same version and registers its `ProfilePlugin` in the entry-point group `sverify.profiles`.
+
+The engine is fixed to Polars 2.2, the minor its facts probe ([D70](decisions.md#d70-engine-versions-probed-in-range-out-of-range)). A run on an unprobed patch of 2.2 warns (`EngineVersionWarning`), and a run on another minor is refused (`EngineVersionError`). The [realizability table](realizability.md) names the probed patch.
+
+## What sverify proves on Polars
+
+Sverify verifies a plan under the reference profile, writes it back from the checker as a small canonical form and translates that form to a `LazyFrame` (`sverify_polars.engine`). A form the translator does not know raises `UnsupportedError`. The proof states the result: for a plan without guards, Polars returns the rows the reference computes. Where a plan keeps guards, each runs as a per-row flag that raises the reference's error. The translator is tested against the reference, row for row, and trusted ([what a proved engine run covers](trusted-base.md#what-a-proved-engine-run-covers)).
+
+## The profile in plain words
+
+Polars's profile states what Polars 2.2 computes, from its [facts](../engines/polars/facts):
+
+- Integer `//` and `%` floor, and a zero divisor gives NULL ([int-divide](../engines/polars/facts/polars-int-divide.json), [int-modulus](../engines/polars/facts/polars-int-modulus.json)). An integer plan that states `FLOOR` runs on Polars without a shim.
+- Integer arithmetic wraps at the column's width ([int-arith](../engines/polars/facts/polars-int-arith.json)). The profile states this wrap (`SILENT`), and the reference's error is met by a precondition that every result fits its width.
+- Doubles follow IEEE 754. NaN sorts above +inf and equals NaN in comparisons, grouping and joins ([nan-order](../engines/polars/facts/polars-nan-order.json), [nan-equality](../engines/polars/facts/polars-nan-equality.json)).
+- NULLs sort first in both directions ([null-order](../engines/polars/facts/polars-null-order.json)).
+- Decimals have 38 digits and round half to even ([decimal-arith](../engines/polars/facts/polars-decimal-arith.json), [decimal-casts](../engines/polars/facts/polars-decimal-casts.json)).
+- Regular expressions are Rust's `regex` crate, without backreferences or lookaround ([regex](../engines/polars/facts/polars-regex.json)).
+
+The profile stands beside the others; it refines neither DuckDB's nor the reference ([Engine profiles](engine-profiles.md#polars-as-a-profile)).
+
+## Shims
+
+Polars gives the reference's value natively for 22 options. For the rest, the translation applies 16 shims, each proved to give the reference's value:
+
+| Shim | What it does |
+|---|---|
+| `int_mod_trunc`, `int_div_trunc` | write integer division and remainder as truncating operations |
+| `round_half_away`, `decimal_round_half_away`, `decimal_div_half_away` | round half away from zero |
+| `null_order` | writes the NULL placement of every sort key |
+| `sort on the keys` | sorts on the keys where the plan needs rows clustered |
+| `max_nan_greatest` | makes NaN the greatest value of an ordered aggregate |
+| `corr_degenerate_null`, `avg_int_declared` | write degenerate correlations and integer means as the reference states them |
+| `sum_empty_null`, `agg_nulls`, `collect_nulls_empty` | write aggregates of no values and of NULLs as the reference states them |
+| `quantile_guard` | guards a quantile's interpolation |
+| `substring from the slice`, `strpos from the split` | turn Polars's 0-based string positions into the reference's 1-based ones |
+
+The counts and each option's class are in the [realizability table](realizability.md#polars-220).
+
+## Known engine differences
+
+- A float `SUM` on the streaming engine adds in the order the scheduler delivers, so a grouped result can vary between runs ([sum-float-streaming](../engines/polars/facts/polars-sum-float-streaming.json)). Sums, means and variances of doubles are checked within the plan's float bound ([float bounds](float-bounds.md)).
+- Dividing a double by a literal multiplies by its reciprocal, which rounds differently ([scalar-divisor](../engines/polars/facts/polars-scalar-divisor.json)).
+- Streaming `sort` is unstable above the partition threshold without `maintain_order` ([sort-stability-streaming](../engines/polars/facts/polars-sort-stability-streaming.json)); the translation orders ties as the reference allows.
+- Streaming hands some operations to the in-memory engine ([exec-streaming-fallback](../engines/polars/facts/polars-exec-streaming-fallback.json)), and a strict cast raises on the rows left after predicate pushdown ([exec-predicate-pushdown](../engines/polars/facts/polars-exec-predicate-pushdown.json)).
+- Polars panics past its size limits: decimals of more than 38 digits, strings of 4 GiB or more and frames of 2^32 rows or more ([exec-size-limits](../engines/polars/facts/polars-exec-size-limits.json)).
+
+The [ledgers](https://alexandernenninger.github.io/sverify/ledgers/) render every Polars fact, searchable by id, function and option, and list the replay of Polars's own tests.
+
+## Settings
+
+Sverify runs the streaming engine (`collect(engine="streaming")`). A run refuses an engine affinity that forces another engine (`pl.Config.set_engine_affinity("in-memory")`, which writes `POLARS_ENGINE_AFFINITY`), since the algorithms of float aggregates depend on it ([`SETTINGS`](../engines/polars/src/sverify_polars/__init__.py)).
+
+## Limits
+
+- Polars refuses `md5`, `sha256`, `levenshtein`, `like` and `ilike`, which have no expression there ([string-functions-missing](../engines/polars/facts/polars-string-functions-missing.json)). A plan that uses one is refused on Polars.
+- It refuses a double `%` that states `FLOOR` and the list orderings of aggregates and lists whose NULL placement differs ([realizability table](realizability.md#polars-220)).
+- A plan more than about 400 relations deep raises `RecursionError` in the translator ([Engines and installs](engines.md)).
+- The soundness theorem covers plans without guards.
+- The translator and the code that runs it are tested and trusted.
+
+Polars 2.2 is in the 1.x promise ([Stability in 1.x](stability.md#engines)). The other engines are [DuckDB](engine-duckdb.md) and [Spark](engine-spark.md); [Engines and installs](engines.md) compares all of them, and names what exists outside the tree.

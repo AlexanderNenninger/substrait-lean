@@ -340,6 +340,8 @@ skill:
 sections:
   - title: Getting started
     dir: examples
+  - title: Engines
+    dir: engines
   - title: Semantics
     dir: semantics
   - title: Design
