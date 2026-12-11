@@ -227,6 +227,11 @@ def _bind(sql: str, dialect: str = "duckdb") -> str:
     return _verify(TWO_READS, [])._bind_context(sql, dialect_of(dialect))
 
 
+def test_a_leading_comment_does_not_hide_the_with() -> None:
+    sql = _bind("-- written by the plan\nWITH t AS (SELECT 1 AS x) SELECT x FROM t")
+    assert sql.count("WITH") == 1 and sql.index("sverify_context") < sql.index("t AS (SELECT 1")
+
+
 def test_to_sql_refuses_a_dialect_without_the_one_value_fact(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

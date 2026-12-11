@@ -1194,7 +1194,7 @@ class Report:
             "-- sverify_context is the engine's own CURRENT_TIMESTAMP and CURRENT_DATE: "
             "the time of the run, one value per statement"
         )
-        head = re.match(r"\s*WITH\s+(RECURSIVE\s+)?", sql, re.IGNORECASE)
+        head = re.match(r"(?:\s*--[^\n]*\n)*\s*WITH\s+(RECURSIVE\s+)?", sql, re.IGNORECASE)
         body = f"{sql[: head.end()]}{cte}, {sql[head.end() :]}" if head else f"WITH {cte} {sql}"
         return f"{note}\n{body}"
 
