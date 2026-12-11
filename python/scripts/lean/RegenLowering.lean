@@ -50,5 +50,6 @@ generate_lowering duckdbOn : Profile.duckdb { errorOnDivZero := true }
   cache loweringCache
   writing "engines/duckdb/Sverify/DuckDB/LoweringOn"
   proving_guards
+  identity Profile.duckdb_un_same Profile.duckdb_bin_same
 
 end Substrait

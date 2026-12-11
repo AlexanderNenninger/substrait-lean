@@ -29,5 +29,6 @@ generate_lowering sparkOn : Profile.spark
   hand_written LoweringSearch.sparkSchemas
   writing "engines/spark/Sverify/Spark/LoweringOn"
   refusing [BinFn.fpow, BinFn.fatan2, UnFn.ftod, BinFn.splitFirst]
+  identity Profile.spark_un_same Profile.spark_bin_same
 
 end Substrait
