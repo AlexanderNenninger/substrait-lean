@@ -275,6 +275,18 @@ reference:
       - openlineage.Assertion
       - openlineage.LineageWarning
 
+  - title: Plugin API
+    desc: >
+      Engines from outside (`sverify.profiles`): a package registers a
+      `ProfilePlugin` under the entry-point group `sverify.profiles`, and
+      sverify finds its profile, runner and dialect there. Outside the 1.x
+      promise; a plugin checks `PLUGIN_API`.
+    contents:
+      - profiles.ProfilePlugin
+      - profiles.Setting
+      - profiles.SQLFrontEnd
+      - profiles.plugins
+
   - title: Errors
     desc: >
       What sverify raises, and when (`sverify.errors`). Every exception is a
