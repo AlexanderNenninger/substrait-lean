@@ -29,7 +29,7 @@ from ibis.backends.sql.datatypes import PySparkType
 
 from sverify import _meta
 
-if getattr(_meta, "PLUGIN_API", None) != 5:
+if getattr(_meta, "PLUGIN_API", None) != 6:
     raise ImportError(
         f"{__name__.replace('_', '-')} {_version(__name__.replace('_', '-'))} "
         f"needs a sverify of its own build, found sverify {_meta.VERSION}: "
@@ -234,6 +234,7 @@ ASSUMES = "Spark 4.3.0 SQL under " + ", ".join(_assumed(s) for s in SETTINGS)
 
 PLUGIN = ProfilePlugin(
     "spark",
+    context_fact="spark-current-timestamp-per-query",
     sql=SQLFrontEnd("spark", _lift, assumes=ASSUMES, types=PySparkType),
     store=SparkStore,
     title="Spark",
