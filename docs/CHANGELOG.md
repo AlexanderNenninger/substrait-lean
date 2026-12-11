@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.10.1 (2026-12-09)
+
+Fixes for Polars runs. Upgrading recomputes every incremental sink once.
+
+### Wrong rows from Polars runs of chained joins and windows
+
+- A Polars run of a plan with three or more chained left joins could give a
+  right table's values to the wrong rows, with a proved verdict; semi and anti
+  joins over such a chain could keep the wrong rows. This affected 0.10.0,
+  where the result needs no order. Run such plans again
+  ([#3072](https://github.com/AlexanderNenninger/substrait-lean/issues/3072)).
+- A Polars run with several `STRING_AGG` or variance windows over rows that
+  tie on the window's order could give a row another row's values, with or
+  without a join. Run these again too.
+- Sinks written by 0.10.0 are recomputed for you: the first refresh after the
+  upgrade recomputes every incremental sink once, on every engine and not only
+  Polars, and names #3072 as the reason.
+
+### Polars refuses sorts on struct keys
+
+- A Polars run of a plan that sorts by a struct column, in an `ORDER BY`, a
+  window's order or an ordered `first`, `last` or `array_agg`, could keep
+  other rows than the reference where a struct field is NULL: Polars sorts
+  the NULL field first, the reference last. The verdict said proved. Polars
+  now refuses such a sort, as it already refused list keys
+  ([#3098](https://github.com/AlexanderNenninger/substrait-lean/issues/3098)).
+
 ## 0.10.0 (2026-12-06)
 
 Polars and Spark verify under their own profiles, with more of their functions proved through the generated lowerings, Polars 2.2 is the supported Polars, and Spark SQL is read as input. Two changes need a job to act:

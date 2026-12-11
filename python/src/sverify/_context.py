@@ -20,6 +20,9 @@ import ibis.expr.types as ir
 import pyarrow as pa
 
 from sverify import _engines
+from sverify.ibis_substrait._base import _OP_LABELS, _REFUSED
+from sverify.ibis_substrait._constructs import op_construct
+from sverify.plan_json import ProducerUnsupported
 from sverify.sql_lift._base import CONTEXT, CONTEXT_WORDS
 
 __all__ = ["CONTEXT", "RECOMPUTES", "bind", "of_ibis", "of_sql", "refuse_named"]
@@ -42,8 +45,9 @@ def of_ibis(expr: ir.Table, semantics: str) -> tuple[ir.Table, ibis.Schema | Non
     the context's schema where it or a SQL step of it (`sverify.sql`) reads
     the context, else None. `ibis.now()` and `ibis.today()` stay as they are
     under a `semantics`, or with tables of a backend, whose engine has no
-    fact for them (`ProfilePlugin.context_fact`): the producer then refuses them,
-    as before.
+    fact for them (`ProfilePlugin.context_fact`): the producer then refuses
+    them, as before. Under Polars this refuses them itself, citing the engine
+    fact.
 
     Ibis writes `now()` as a `timestamp` without a zone (DuckDB's
     `CAST(CURRENT_TIMESTAMP AS TIMESTAMP)`, Spark's `CURRENT_TIMESTAMP()` read
@@ -53,14 +57,20 @@ def of_ibis(expr: ir.Table, semantics: str) -> tuple[ir.Table, ibis.Schema | Non
     Raises:
         Unsupported: The expression reads the context at two types: from SQL
             and from Ibis, or from SQL of two dialects.
+        ProducerUnsupported: `expr` reads either under Polars's semantics or
+            from tables bound to Polars (`_refuse_on_polars`).
     """
     sql = _of_sql_steps(expr)
-    if not expr.op().find((ops.TimestampNow, ops.DateNow)):
+    found = expr.op().find((ops.TimestampNow, ops.DateNow))
+    if not found:
         return expr, sql
+    backend = _backend(expr)
+    if "polars" in (semantics, backend):
+        _refuse_on_polars(found[0])
     # The reference reads it too (`portable`); an engine only with its fact.
     if semantics not in (*_engines.CONTEXT, "portable"):
         return expr, sql
-    if _backend(expr) not in (None, *_engines.CONTEXT_BACKENDS):
+    if backend not in (None, *_engines.CONTEXT_BACKENDS):
         return expr, sql
     schema = ibis.schema({"now": ops.TimestampNow().dtype, "today": ops.DateNow().dtype})
     if sql is not None:
@@ -73,6 +83,24 @@ def of_ibis(expr: ir.Table, semantics: str) -> tuple[ir.Table, ibis.Schema | Non
         ops.DateNow(): ctx.aggregate(today=ctx.today.max()).today.as_scalar().op(),
     }
     return expr.op().replace(mapping).to_expr(), schema
+
+
+def _refuse_on_polars(op: Any) -> None:
+    """Refuse `ibis.now()` or `ibis.today()` under Polars, with the producer's
+    reason and the engine fact: Ibis's Polars backend folds each call to a
+    literal of its own, so one query can read several values where the
+    context holds one (polars-current-timestamp-per-query).
+
+    Raises:
+        ProducerUnsupported: always.
+    """
+    name = type(op).__name__
+    raise ProducerUnsupported(
+        f"{_OP_LABELS[name]} is not supported: {_REFUSED[name]}",
+        "Ibis's Polars backend gives each call in a query a value of its own "
+        "(engine fact polars-current-timestamp-per-query)",
+        construct=op_construct(op),
+    )
 
 
 def _of_sql_steps(expr: ir.Table) -> ibis.Schema | None:

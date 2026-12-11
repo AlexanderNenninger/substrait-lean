@@ -224,14 +224,6 @@ def test_each_run_binds_the_context_afresh() -> None:
     assert isinstance(restored, pa.Table) and restored.equals(held)
 
 
-@pytest.mark.parametrize("call", [ibis.now, ibis.today])
-def test_ibis_under_polars_semantics_stays_refused(call: Any) -> None:
-    """K4: no fact says Polars gives one value per query."""
-    t = ibis.table({"id": "int64"}, name="orders")
-    with pytest.raises(Unsupported, match=r"is not supported: the (time|date) differs"):
-        sv.verify(t.select("id", x=call()), semantics="polars", counterexamples=0)
-
-
 def test_ibis_under_spark_semantics_reads_the_context() -> None:
     """K4: Spark, and Ibis's PySpark backend, give one value per query
     (spark-current-timestamp-per-query)."""
@@ -244,15 +236,24 @@ def test_ibis_under_spark_semantics_reads_the_context() -> None:
     assert report._context is not None
 
 
+@pytest.mark.parametrize("bound", [False, True])
 @pytest.mark.parametrize("call", [ibis.now, ibis.today])
-def test_ibis_on_a_polars_backend_stays_refused(call: Any) -> None:
-    """K4: tables bound to Polars read no DuckDB context."""
-    pl = pytest.importorskip("polars")
-    con = ibis.polars.connect()
-    con.create_table("orders", pl.DataFrame({"id": [1]}))
-    t = con.table("orders")
-    with pytest.raises(Unsupported, match=r"is not supported: the (time|date) differs"):
-        sv.verify(t.select("id", x=call()), counterexamples=0)
+def test_ibis_under_polars_stays_refused_citing_its_fact(call: Any, bound: bool) -> None:
+    """K4: Ibis's Polars backend gives each call a value of its own
+    (polars-current-timestamp-per-query), under Polars's semantics or with
+    tables bound to Polars."""
+    if bound:
+        pl = pytest.importorskip("polars")
+        con = ibis.polars.connect()
+        con.create_table("orders", pl.DataFrame({"id": [1]}))
+        t, semantics = con.table("orders"), None
+    else:
+        t, semantics = ibis.table({"id": "int64"}, name="orders"), "polars"
+    with pytest.raises(
+        Unsupported,
+        match=r"is not supported: the (time|date) differs.*polars-current-timestamp-per-query",
+    ):
+        sv.verify(t.select("id", x=call()), semantics=semantics, counterexamples=0)
 
 
 @pytest.mark.parametrize("semantics", ["polars", "spark"])
