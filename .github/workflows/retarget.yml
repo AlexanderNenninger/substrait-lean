@@ -45,6 +45,9 @@ jobs:
           # after `mergeable` is known, and a run on it tests the old base
           # (#3200's retarget run did). Wait until its first parent is main.
           for _ in $(seq 60); do
+            # Reading the pull request's mergeability makes GitHub recompute
+            # its test merge, so the ref follows main when main moves.
+            gh api "repos/$GH_REPO/pulls/$PR" --jq .mergeable >/dev/null || true
             main=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)
             merge=$(gh api "repos/$GH_REPO/git/ref/pull/$PR/merge" --jq .object.sha) || merge=
             parent=$([ -n "$merge" ] && gh api "repos/$GH_REPO/git/commits/$merge" --jq '.parents[0].sha') || parent=
