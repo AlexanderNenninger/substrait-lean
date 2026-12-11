@@ -9,11 +9,10 @@ import pyarrow as pa
 import pytest
 
 import sverify as sv
+from _engines import PROFILED
 from sverify._lean_eval import inline_tables
 from sverify._unsupported import Unsupported
 from sverify.ibis_substrait import to_substrait_json
-
-ENGINES = ["duckdb", "polars", "spark"]
 
 T = ibis.table({"i": "!int64", "b": "binary", "m": "map<string, int64>"}, name="t")
 BLOBS = [b"\x00", b"", None, b"x" * 100_000]
@@ -48,7 +47,7 @@ def maps(column):
     return [None if v is None else sorted(pairs(v)) for v in column.to_pylist()]
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 def test_an_opaque_column_is_carried_unchanged(engine):
     q = T.filter(T.i > 0).mutate(j=T.i > 2).order_by("i").limit(10)
     report = sv.verify(q)
@@ -58,7 +57,7 @@ def test_an_opaque_column_is_carried_unchanged(engine):
     assert maps(got.column("m")) == [None if v is None else sorted(v) for v in MAPS]
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 def test_is_null_reads_an_opaque_column(engine):
     report = sv.verify(T.filter(T.b.notnull() & T.m.isnull()).select("i", "b"))
     assert report.issues == [], report.issues

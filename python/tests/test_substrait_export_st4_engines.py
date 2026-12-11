@@ -20,14 +20,13 @@ import pyarrow as pa
 import pytest
 
 import sverify as sv
+from _engines import DUCKDB_POLARS
 from sverify.engine import connect, put_table
 from sverify.substrait_export import read
 
 INF = math.inf
 VALUES: list[float | None] = [None, math.nan, INF, -INF, 0.0, -0.0, 1.0, -1.0]
 PAIRS = list(itertools.product(VALUES, VALUES))
-
-ENGINES = ["duckdb", "polars"]
 
 
 def _is_nan(v: float | None) -> bool:
@@ -75,7 +74,7 @@ def _ref_pairs() -> tuple[ibis.Table, pa.Table]:
     return t, data
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_equality_over_the_eight_values(engine: str) -> None:
     """All 64 pairs: `=` and `<>` through the export, NULL when a side is NULL."""
     t, data = _ref_pairs()
@@ -87,7 +86,7 @@ def test_equality_over_the_eight_values(engine: str) -> None:
         assert rows[i] == (want, None if want is None else not want), (x, y)
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_a_join_on_doubles_matches_like_equality(engine: str) -> None:
     """A join key is an equality: NaN joins NaN, the zeros join, NULL joins nothing."""
     left = ibis.table({"i": "int64", "a": "float64"}, name="l")
@@ -112,7 +111,7 @@ def test_a_join_on_doubles_matches_like_equality(engine: str) -> None:
     assert got == want
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_grouping_over_the_eight_values(engine: str) -> None:
     """NULL, NaN and the zeros are one group each; the key keeps its class."""
     t = ibis.table({"a": "float64", "n": "int64"}, name="g")
@@ -136,7 +135,7 @@ def test_grouping_over_the_eight_values(engine: str) -> None:
     assert len(zero) == 1
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_sorting_over_the_eight_values(engine: str) -> None:
     """NaN sorts greatest, the zeros tie, NULL keeps the position the reference gives it."""
     t = ibis.table({"i": "int64", "a": "float64"}, name="s")

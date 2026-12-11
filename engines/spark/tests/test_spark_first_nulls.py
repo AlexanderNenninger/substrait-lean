@@ -16,8 +16,6 @@ import pytest
 from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
 from sverify.testing import inline_tables, lean_rows
 
-pytestmark = pytest.mark.backend("spark")
-
 T = ibis.table({"k": "int64", "x": "string", "o": "int64"}, name="t")
 #: Group 1: NULLs before and after the first value in `o`'s order; 2: only
 #: NULLs; 3: one value among NULLs; 4: no NULL.
@@ -27,13 +25,6 @@ ROWS = [
     (3, None, 1), (3, "z", 2), (3, None, 3),
     (4, "p", 1), (4, "q", 2),
 ]  # fmt: skip
-
-
-@pytest.fixture(scope="module")
-def spark():
-    from spark_session import session
-
-    return session()
 
 
 def lean_and_spark(spark, expr: ibis.Expr) -> tuple[list, list]:

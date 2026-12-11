@@ -31,6 +31,7 @@ from deltalake import DeltaTable, write_deltalake
 from ibis import _
 
 import sverify as sv
+from _engines import DUCKDB_POLARS
 from _pipelines import ORDERS, arrow_table, orders_table, rows
 from sverify import incremental, profiles
 from sverify.engines import run
@@ -42,7 +43,6 @@ pytest.importorskip("polars")
 LEDGER = Path(__file__).with_name("pipeline_corpus.json")
 UPDATE = os.environ.get("SVERIFY_UPDATE_SNAPSHOTS") == "1"
 CDF = {"delta.enableChangeDataFeed": "true"}
-ENGINES = ("duckdb", "polars")
 #: What a release that changes a plan's meaning adds to `MEANING_CHANGES`.
 NEXT_CHANGE = "#corpus"
 #: Where a refused shape's entry changes: the route refuses a plan that
@@ -278,7 +278,7 @@ def _ledger() -> dict:
     return json.loads(LEDGER.read_text()) if LEDGER.exists() else {}
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 @pytest.mark.parametrize("shape", sorted(SHAPES))
 def test_a_pipeline_survives_restarts_and_upgrades(shape, engine, tmp_path, monkeypatch):
     got = _run(shape, engine, _lake(tmp_path), monkeypatch)
@@ -295,5 +295,5 @@ def test_a_pipeline_survives_restarts_and_upgrades(shape, engine, tmp_path, monk
 
 def test_the_ledger_has_every_shape_on_every_engine():
     assert {(s, e) for s, es in _ledger().items() for e in es} == {
-        (s, e) for s in SHAPES for e in ENGINES
+        (s, e) for s in SHAPES for e in DUCKDB_POLARS
     }

@@ -57,8 +57,6 @@ from test_sql import EVENTS, interval_queries, lean_on
 from test_windows import QUERIES as WINDOW_QUERIES
 from test_windows import SCHEMA as WINDOW_SCHEMA
 
-pytestmark = pytest.mark.backend("polars")
-
 #: The repository's golden fixtures; absent when the tests run against a wheel.
 FIXTURES = sorted((ROOT / "tests" / "fixtures").glob("*.json"))
 SETTINGS = settings(

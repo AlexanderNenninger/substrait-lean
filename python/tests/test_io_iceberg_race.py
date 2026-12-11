@@ -12,12 +12,12 @@ from ibis import _
 from pyiceberg.catalog.sql import SqlCatalog
 
 import sverify as sv
+from _engines import DUCKDB_POLARS
 from sverify.errors import ConcurrentWriteError
 from sverify.io import IcebergSink, IcebergSource
 from sverify.io import iceberg as iceberg_io
 
 SCHEMA = pa.schema([("id", pa.int64()), ("amount", pa.int64())])
-ENGINES = ["duckdb", "polars"]
 SINK = "db.paid"
 
 
@@ -77,7 +77,7 @@ def hold(monkeypatch, a, method: str, then) -> None:
     monkeypatch.setattr(IcebergSink, method, held)
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_the_second_writer_of_an_epoch_skips(catalog, jobs, monkeypatch, engine):
     a, b = jobs
     a.refresh(engine=engine)
@@ -97,7 +97,7 @@ def test_the_second_writer_of_an_epoch_skips(catalog, jobs, monkeypatch, engine)
     assert ids(catalog) == [1, 2, 3, 4]
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_a_commit_pyiceberg_would_retry(catalog, jobs, monkeypatch, engine):
     """B commits after A staged its snapshot: pyiceberg's commit fails on
     the stale parent and retries on top of B's snapshot, which must not
@@ -120,7 +120,7 @@ def test_a_commit_pyiceberg_would_retry(catalog, jobs, monkeypatch, engine):
     assert a.refresh(engine=engine).writes[0].mode == "skipped"
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_an_older_write_does_not_land_on_a_newer_state(catalog, jobs, monkeypatch, engine):
     a, b = jobs
     a.refresh(engine=engine)
@@ -142,7 +142,7 @@ def test_an_older_write_does_not_land_on_a_newer_state(catalog, jobs, monkeypatc
     assert ids(catalog) == [1, 2, 3, 4, 5]
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_two_writers_creating_the_table(catalog, jobs, monkeypatch, engine):
     a, b = jobs
     hold(monkeypatch, a, "contract", lambda: b.refresh(engine=engine))
@@ -158,7 +158,7 @@ def paid_other(other):
     return other.filter(other.amount > 1)
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_another_plans_commit_at_the_same_epoch_fails_the_write(catalog, jobs, monkeypatch, engine):
     """#964 (the TLA+ model's `today-aba` trace): A read epoch 1; another
     plan replaces the rows at epoch 1 too. The epoch's value is the same, but
