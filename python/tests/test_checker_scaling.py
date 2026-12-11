@@ -25,3 +25,23 @@ SCRIPT = textwrap.dedent(
 
 def test_a_long_in_list_checks_quickly():
     subprocess.run([sys.executable, "-c", SCRIPT], check=True, timeout=60)
+
+
+LONG = textwrap.dedent(
+    """
+    import ibis
+    import sverify as sv
+
+    t = ibis.table({"s": "string", "a": "int64"}, name="t")
+    report = sv.verify(t.filter(t.s.isin([f"v{i}" for i in range(5000)])))
+    assert str(report.verdict) == "proved", report.verdict
+    """
+)
+
+
+def test_a_list_of_5000_literals_verifies():
+    """The written plan keeps `x IN (...)` one flat `singularOrList`. As a
+    chain of `OR`s it nested four JSON levels per literal, and from about
+    3,000 literals Python's JSON decoder raised `RecursionError` (#3370);
+    the checker's time grew with the square of the list's length (#1902)."""
+    subprocess.run([sys.executable, "-c", LONG], check=True, timeout=60)
