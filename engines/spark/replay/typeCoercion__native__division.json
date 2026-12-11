@@ -519,85 +519,85 @@
    "line": 970,
    "query": "298846e213627fed",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 978,
    "query": "cfa74f0a75c36233",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 986,
    "query": "8dda8696ca7f99fe",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 994,
    "query": "59c4ca7acaef95ae",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 1002,
    "query": "ece070f04052a728",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 1010,
    "query": "261194ec1311b0ca",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 1018,
    "query": "283202515c471da0",
    "cls": "refused",
-   "construct": "IMPLICIT CAST",
-   "issue": 866
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 1026,
    "query": "76170ab29a49e5b8",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 1034,
    "query": "e6e9c8b7fcb8812f",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 1058,
    "query": "60bbad8635e0b328",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 1082,
    "query": "0dd779bedd2dfc69",
    "cls": "refused",
-   "construct": "TIMESTAMPTZ",
-   "issue": 1725
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 1106,
    "query": "db6e0f5efdb38ec4",
    "cls": "refused",
-   "construct": "CAST",
-   "issue": 866
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 1130,
