@@ -235,7 +235,11 @@
       "evidence": [
         {
           "file": "engines/spark/tests/test_sql_lift_spark.py",
-          "note": "test_the_decimal_arithmetic_lift_gives_what_spark_computes: the types and exact values of `+`, `-`, `*`, `%`, negation, comparisons, keys and `avg` of decimals at their limits (`DECIMAL(38,0)` + `DECIMAL(38,0)` is `DECIMAL(38,0)`, `DECIMAL(38,0)` * 2 `DECIMAL(38,0)`), against the lifted plans' `Rel.eval`; `avg` of one 1 and 31 zeros of `DECIMAL(5,0)` is 0.0313 and of -1 -0.0313, half away from zero at scale `s + 4`."
+          "note": "test_the_decimal_arithmetic_lift_gives_what_spark_computes: the types and exact values of `+`, `-`, `*`, `%`, negation, comparisons and keys of decimals at their limits (`DECIMAL(38,0)` + `DECIMAL(38,0)` is `DECIMAL(38,0)`, `DECIMAL(38,2)` * `DECIMAL(5,1)` `DECIMAL(38,3)`), against the lifted plans' `Rel.eval`."
+        },
+        {
+          "file": "engines/spark/tests/test_sql_lift_spark.py",
+          "note": "test_spark_rounds_a_decimal_avg_half_away_from_zero: `avg` of one 1 and 31 zeros of `DECIMAL(5,0)` is the `DECIMAL(9,4)` 0.0313, and of -1 -0.0313: half away from zero at scale `s + 4` (ruling 397 C2), where half to even gives 0.0312 and toward +∞ -0.0312."
         },
         {
           "file": "engines/spark/tests/test_sql_lift_spark.py",

@@ -4,11 +4,11 @@
   "decided_by": "fable",
   "scope": "engines",
   "status": "in-force",
-  "summary": "Spark's SQL lift reads decimal `+`, `-` and `*` where Spark's unadjusted precision is at most 38 or the scale at most 6, refusing `+` and `-` where the reference checks an operand on its own (D56); `/` of a decimal stays refused, naming #27; `avg` of a `DECIMAL(p, s)` lifts for p up to 28 as `DECIMAL(p + 4, s + 4)`; comparisons, `IN`, join keys and set operations lift where the common type of the operands Spark coerces together fits 38 digits, counting integer columns at their type's digits.",
+  "summary": "Spark's SQL lift reads decimal `+`, `-` and `*` where Spark's unadjusted precision is at most 38 or the scale at most 6, refusing `+` and `-` where the reference checks an operand on its own (D56); `/` of a decimal stays refused, naming #27; Spark's `avg` of a `DECIMAL(p, s)` is the reference's `DECIMAL(p + 4, s + 4)` rounded half away from zero; comparisons, `IN`, join keys and set operations lift where the common type of the operands Spark coerces together fits 38 digits, counting integer columns at their type's digits.",
   "issues": [
     3261,
     27
   ],
   "source": "fable-ruling-397-3261-spark-decimal-lift.md",
-  "note": "Conditions A1-A5, C1-C2 and D1-D3. CASE, COALESCE, GREATEST, LEAST and NULLIF of decimals stay refused and may join under D1 without a new ruling. No D-number."
+  "note": "Conditions A1-A5, C2 and D1-D3; C1 (decimal `avg` on `SUM_PRECISION`) is withdrawn by ruling 400, and decimal `avg` lifts with #3260. CASE, COALESCE, GREATEST, LEAST and NULLIF of decimals stay refused and may join under D1 without a new ruling. No D-number."
 }

@@ -609,7 +609,8 @@ DECIMAL_ARITH_TABLES = {
             "b": pa.array([2**62, -1, 0, None], pa.int64()),
         }
     ),
-    # `avg` at its scale, `s + 4`: 1/32 = 0.03125 is a tie, rounded half away from zero.
+    # Spark's `avg` at its scale, `s + 4`: 1/32 = 0.03125 is a tie
+    # (`test_spark_rounds_a_decimal_avg_half_away_from_zero`).
     "t": pa.table(
         {
             "k": ["a"] * 32 + ["b"] * 32,
@@ -651,8 +652,6 @@ DECIMAL_ARITH_QUERIES = {
     "Join": "SELECT a.k, b.k AS l, a.d FROM n a JOIN n b ON a.d = b.h",
     "Union": "SELECT d AS v FROM n UNION SELECT h FROM n",
     "Order": "SELECT k, d FROM n ORDER BY d DESC LIMIT 2",
-    "Avg": "SELECT k, avg(d) AS a, avg(g) AS b, avg(h) AS c FROM n GROUP BY k",
-    "Avg tie": "SELECT k, avg(x) AS a FROM t GROUP BY k",
 }
 
 #: Decimal queries Spark raises on under ANSI: the reference raises too.
@@ -689,7 +688,6 @@ DECIMAL_ARITH_RAISES = {
         # A literal at its unscaled digits.
         ("SELECT 0.5 AS r FROM n", (1, 1)),
         ("SELECT -1.50 AS r FROM n", (3, 2)),
-        ("SELECT avg(d) AS r FROM n", (14, 6)),
         ("SELECT sum(d) AS r FROM n", (20, 2)),
     ],
 )
@@ -720,8 +718,8 @@ def test_decimal_arithmetic_has_spark_s_type(query: str, want: tuple[int, int]) 
         "SELECT e = f AS r FROM n",
         "SELECT e FROM n UNION SELECT f FROM n",
         "SELECT d FROM n UNION SELECT i FROM n",
-        # A partial sum past 38 digits.
-        "SELECT avg(e) AS r FROM n",
+        # `avg` waits for #3260's partial sums (ruling 400).
+        "SELECT avg(d) AS r FROM n",
         # Not read yet.
         "SELECT abs(d) AS r FROM n",
         "SELECT coalesce(d, h) AS r FROM n",
@@ -782,3 +780,21 @@ def test_the_operand_check_is_decimal_call_s(digits: list[tuple[int, int]], chec
     """Ruling 397 A2: `+` and `-` are refused exactly where the reference checks an
     operand on its own (D56), `38 < pᵢ + (s − sᵢ)` at `decType?`'s typing."""
     assert operand_checked(digits) == checked
+
+
+def test_spark_rounds_a_decimal_avg_half_away_from_zero(spark) -> None:
+    """Spark's `avg` of a `DECIMAL(p, s)` is a `DECIMAL(p + 4, s + 4)`, the mean
+    rounded half away from zero at that scale, the reference's `decimalAvgs`
+    (ruling 397 Q3 and C2, spark-decimal-arith): ±1/32 is ±0.0313, where half to
+    even gives 0.0312 and toward +∞ -0.0312. The lift reads `avg` of a decimal
+    with #3260 (ruling 400)."""
+    query = "SELECT k, avg(x) AS a FROM t GROUP BY k"
+    try:
+        spark.put_tables({"t": DECIMAL_ARITH_TABLES["t"]})
+        frame = spark.session().sql(query)
+        a = frame.schema["a"].dataType
+        assert (a.precision, a.scale) == (9, 4)
+        rows = sorted(tuple(r) for r in frame.collect())
+    finally:
+        spark.put_tables({"t": TABLES["t"]})
+    assert rows == [("a", Decimal("0.0313")), ("b", Decimal("-0.0313"))]

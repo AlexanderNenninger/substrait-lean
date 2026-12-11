@@ -18,7 +18,7 @@ the reference computes, which is Spark's value wherever the reference gives one
 Decimals it reads where Spark computes the reference's value: `+`, `-`, `*`
 and `%` at Spark's result type where that keeps the exact scale
 (`_arithmetic`), negation, comparisons and keys where the common type fits 38
-digits, `sum` and `avg`, and a `CAST` to a decimal that keeps the scale or
+digits, `sum`, and a `CAST` to a decimal that keeps the scale or
 widens it (spark-decimal-arith, spark-decimal-compare-scale, spark-sum-decimal,
 spark-cast-decimal).
 The hand rules are tested Python:
@@ -309,20 +309,21 @@ SET_OPERATIONS = frozenset({"Union", "Intersect", "Except"})
 #: The constructs that read or give a `DECIMAL`, beside `COMPARISONS` and
 #: `SET_OPERATIONS`: a column, a literal (Spark's type, `_spark_number`), the
 #: arithmetic `_arithmetic` types as Spark does, negation, `CAST`, the
-#: aggregates and the keys of `GROUP BY` and `DISTINCT`, which compare values of
-#: one type. `/` waits for the reference's decimal quotient (#27); `CASE`,
-#: `COALESCE`, `abs` and the other functions for #866's next slices.
+#: aggregates but `avg` and the keys of `GROUP BY` and `DISTINCT`, which compare
+#: values of one type. `/` waits for the reference's decimal quotient (#27);
+#: `avg` for #3260's partial sums (ruling 400); `CASE`, `COALESCE`, `abs` and
+#: the other functions for #866's next slices.
 DECIMALS = frozenset(
     {
         *("Column", "Paren", "Alias", "Literal", "Add", "Sub", "Mul", "Mod", "Neg", "Cast"),
-        *("Sum", "Avg", "Min", "Max", "Count", "Group", "Distinct"),
+        *("Sum", "Min", "Max", "Count", "Group", "Distinct"),
     }
 )
 
-#: The widest decimal whose `sum` and `avg` the lift reads. A partial sum past 38
+#: The widest decimal whose `sum` the lift reads. A partial sum past 38
 #: digits raises in Spark by the order of the rows, where the reference raises
 #: on the total only; up to `DECIMAL(28, s)` a partial sum leaves its type only
-#: after more than 10^10 values (spark-sum-decimal). `avg` sums in that type too.
+#: after more than 10^10 values (spark-sum-decimal).
 SUM_PRECISION = 28
 
 #: The widest decimal Spark negates exactly: past 34 significant digits `-x`
@@ -401,14 +402,16 @@ def _common_fits(types: Sequence[Any]) -> bool:
 
 def _decimal_values(construct: str, operands: Sequence[Any], result: Any) -> bool:
     """`values` where a decimal is an operand or the result: the constructs of
-    `DECIMALS`, a `sum` and `avg` up to `SUM_PRECISION`, negation up to
+    `DECIMALS`, a `sum` up to `SUM_PRECISION`, negation up to
     `NEGATE_PRECISION`, a `CAST` that keeps or widens the scale
     (`_decimal_cast`), and comparisons and set operations whose common type
     fits (`_common_fits`); a set operation of decimals only."""
     if construct == "Cast":
         return all(_decimal_cast(t, result) for t in operands)
-    if construct in ("Sum", "Avg"):
+    if construct == "Sum":
         return all(t.is_decimal() and t.precision <= SUM_PRECISION for t in operands)
+    if construct == "Avg":
+        return False
     if construct == "Neg":
         return all(t.precision <= NEGATE_PRECISION for t in [*operands, result])
     if construct in COMPARISONS:
@@ -580,7 +583,8 @@ def _decimal_measure(name: str, d: Digits) -> Digits:
     `DECIMAL(min(38, p + 10), s)` and `DECIMAL(p + 4, s + 4)`
     (spark-decimal-arith, spark-sum-decimal). `avg` is the exact mean rounded
     half away from zero at its scale (`DecimalDivideWithOverflowCheck`), the
-    reference's `decimalAvgs`."""
+    reference's `decimalAvgs`. `values` refuses `avg` of a decimal until #3260
+    reads Spark's partial sums (ruling 400)."""
     return _decimals.sum_of(d) if name == "sum" else _decimals.avg_of(d)
 
 
