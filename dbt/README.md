@@ -189,11 +189,16 @@ The tests sverify-dbt reads:
 | `unique`, `dbt_expectations.expect_column_values_to_be_unique` | a key (`sv.unique`) |
 | `dbt_utils.unique_combination_of_columns`, `dbt_expectations.expect_compound_columns_to_be_unique` | a key over the columns |
 | `relationships` | a foreign key (`sv.references`), as a precondition only |
+| `dbt_constraints.primary_key` | each column `IS NOT NULL`, and a key over the columns |
+| `dbt_constraints.unique_key` | a key over the columns |
+| `dbt_constraints.foreign_key` | a foreign key over the columns, as a precondition only |
 
 NULLs pass each test, as they do in dbt. A test's `where` config and
 dbt-expectations' `row_condition` limit the condition to the rows they keep.
 dbt's `unique` lets NULLs repeat while a key counts them as one value, so a
 `unique` test is a precondition only on a column a `not_null` test covers too.
+dbt_constraints' `unique_key` groups its columns, so NULLs are one key
+there as in a key, and it needs no `not_null` test.
 
 When the proof needs a precondition no test states, such as a bound that
 rules out an overflow, the model's tests stay unproved and the report lists

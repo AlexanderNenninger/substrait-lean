@@ -250,18 +250,8 @@ class _Checker:
         """The columns of `r` its tests or contract keep from being NULL."""
         out = set()
         for t in self.p.tests_on(r.unique_id):
-            if (
-                self._holds(t)
-                and t.kind
-                in (
-                    "not_null",
-                    "dbt_expectations.expect_column_values_to_not_be_null",
-                )
-                and t.column
-                and not t.where
-                and not t.kwargs.get("row_condition")
-            ):
-                out.add(t.column)
+            if self._holds(t):
+                out |= mapping.not_null_columns(t)
         if r.contract:
             for c in r.columns.values():
                 for k in c.constraints:
@@ -300,7 +290,7 @@ class _Checker:
                 )
                 if got.conditions:
                     conds += got.conditions
-                elif got.reason and t.kind != "relationships":
+                elif got.reason and t.kind not in ("relationships", "dbt_constraints.foreign_key"):
                     skipped.append(f"{r.ref}: {t.short}: {got.reason}")
             if r.is_model and r.contract:
                 res = self.results.get(r.unique_id)
@@ -923,15 +913,8 @@ def _row_level(t: Any) -> bool:
 
 
 def _unique_on(t: Any) -> set[str] | None:
-    """The columns a `unique` test (without a `where`) says are unique."""
-    if t is None or t.where or not t.kind:
-        return None
-    base = t.kind.split(".")[-1]
-    if base == "unique" and t.column:
-        return {t.column}
-    if base == "unique_combination_of_columns":
-        return set(t.columns or ()) or None
-    return None
+    """The columns a test (`unique`, a primary key) says are a key."""
+    return None if t is None else mapping.key_columns(t)
 
 
 def _needed(report: Any, checker: _Checker, m: Relation) -> list[NeededTest]:

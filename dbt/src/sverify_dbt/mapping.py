@@ -216,7 +216,13 @@ def _test_conditions(
             expr = f"{ident(col)} {expr}"
         cond = f"coalesce(({expr}), TRUE)"
     elif base == "relationships" and col:
-        return _references(test, col, side, table_of)
+        return _references(test, (col,), (kw.get("field"),), side, table_of)
+    elif ns == "dbt_constraints" and base in ("primary_key", "unique_key"):
+        return _constraint_key(test, base, side, not_null, row_filter)
+    elif ns == "dbt_constraints" and base == "foreign_key":
+        fk = _as_list(kw.get("fk_column_names")) or [kw.get("fk_column_name") or col]
+        pk = _as_list(kw.get("pk_column_names")) or [kw.get("pk_column_name") or kw.get("field")]
+        return _references(test, tuple(fk), tuple(pk), side, table_of)
     elif base == "mutually_exclusive_ranges" and ns == "dbt_utils":
         return _ranges(test, side, siblings)
     elif base in TABLE_LEVEL:
@@ -230,6 +236,20 @@ def _test_conditions(
     if cond is None:
         return Mapped([], f"the {k} test has no bounds or values")
     return Mapped([_filtered(cond, row_filter)], columns=_cols(test))
+
+
+def not_null_columns(test: Test) -> set[str]:
+    """The columns `test` keeps from being NULL on every row, as its
+    conditions say (`not_null`, a primary key; none under a `where`)."""
+    got = test_conditions(test, side="ensures", table_of=lambda _: None)
+    return {c for c in got.columns if f"{ident(c)} IS NOT NULL" in got.conditions}
+
+
+def key_columns(test: Test) -> set[str] | None:
+    """The columns `test` says are a key (at most one row each), or None."""
+    got = test_conditions(test, side="ensures", table_of=lambda _: None)
+    keys = (c.per_key() for c in got.conditions if not isinstance(c, str))
+    return next((set(k[0]) for k in keys if k and k[1] == 1), None)
 
 
 def _as_list(v: Any) -> list[Any]:
@@ -335,17 +355,46 @@ def _unique(
     return Mapped([sv.unique(*cols)], columns=cols)
 
 
-def _references(test: Test, col: str, side: str, table_of: Callable[[str], str | None]) -> Mapped:
+def _constraint_key(
+    test: Test, base: str, side: str, not_null: set[str], where: str | None
+) -> Mapped:
+    """dbt_constraints' `primary_key` and `unique_key`, as the package's test
+    SQL reads them (`default__test_primary_key`, 1.0.10): a `GROUP BY` of the
+    columns `HAVING count(*) > 1`, which counts NULLs as one key as
+    `sv.unique` does, and for a primary key any NULL in them too."""
+    cols = test.columns if test.columns is not None else ((test.column,) if test.column else None)
+    if not cols:
+        return Mapped([], "the test names no columns")
+    got = _unique(test, cols, side, not_null, where, nulls_ignored=False)
+    if base == "primary_key" and got.conditions:
+        got.conditions = [*(f"{ident(c)} IS NOT NULL" for c in cols), *got.conditions]
+    return got
+
+
+def _references(
+    test: Test,
+    cols: tuple[Any, ...],
+    fields: tuple[Any, ...],
+    side: str,
+    table_of: Callable[[str], str | None],
+) -> Mapped:
+    """`relationships` and dbt_constraints' `foreign_key`: each row whose
+    `cols` are all non-NULL matches a row of the referenced relation on its
+    `fields` (SQL's MATCH SIMPLE, as both tests' SQL reads it)."""
+    if not all(isinstance(c, str) and c for c in cols):
+        return Mapped([], "its columns are no list of column names; dbt still runs it")
     if side == "ensures":
-        return Mapped([], _NO_FOREIGN_KEYS, (col,))
+        return Mapped([], _NO_FOREIGN_KEYS, cols)
+    if test.where:
+        return Mapped([], "a foreign key with a where filter has no sverify condition", cols)
     others = [d for d in test.depends_on if d != test.on] or test.depends_on
     target = next((t for d in others if (t := table_of(d)) is not None), None)
-    field = test.kwargs.get("field")
-    if target is None or not field:
-        return Mapped([], "the model does not read the referenced relation", (col,))
-    if not isinstance(field, str):
-        return Mapped([], "its field is not one column name; dbt still runs it", (col,))
-    return Mapped([sv.references(col, to=(target, field))], columns=(col,))
+    if target is None or not all(fields):
+        return Mapped([], "the model does not read the referenced relation", cols)
+    if len(fields) != len(cols) or not all(isinstance(f, str) for f in fields):
+        return Mapped([], "its field is not one column name per column; dbt still runs it", cols)
+    to = (target, fields[0] if len(fields) == 1 else list(fields))
+    return Mapped([sv.references(*cols, to=to)], columns=cols)
 
 
 def _ranges(test: Test, side: str, siblings: Sequence[Test]) -> Mapped:
