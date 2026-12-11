@@ -71,7 +71,7 @@ from typing import Any, cast
 import duckdb
 import pyarrow as pa
 
-from sverify_dev import _git, replay_ledger
+from sverify_dev import _git, generated, replay_ledger
 from sverify_duckdb.declared import refuse_unmodelled
 
 REPO = Path(__file__).resolve().parents[3]
@@ -1411,12 +1411,17 @@ def _eval_only(results: list[dict]) -> int:
 
 
 def write_summary(out: Path = REPLAY_DIR, readme: Path | None = None) -> Path:
-    """The totals and table between `readme`'s `slt` markers, from every
-    ledger in `out` (DuckDB's tests and the fuzzer's, counted apart).
+    """The totals and table between `readme`'s `slt` markers (`summary_lines`).
     `readme` defaults to `FACTS_README` for the committed ledgers and to
     `<out>/README.md` for any other directory."""
     if readme is None:
         readme = FACTS_README if out == REPLAY_DIR else out / "README.md"
+    return generated.write_block(readme, "slt", summary_lines(out, readme), create=True)
+
+
+def summary_lines(out: Path, readme: Path) -> list[str]:
+    """The totals and a row per ledger in `out` (DuckDB's tests and the
+    fuzzer's, counted apart), linked from `readme`."""
     rows = []
     totals: Counter[str] = Counter()  # DuckDB's tests
     fuzz: Counter[str] = Counter()  # `sverify_dev.duckdb_fuzz`'s queries
@@ -1443,23 +1448,18 @@ def write_summary(out: Path = REPLAY_DIR, readme: Path | None = None) -> Path:
             f"| {s['refused']} | {s['skipped']} | {len(led['skipped_files'])} | {top} |"
         )
     queries = sum(totals[k] for k in CLASSES)
-    return replay_ledger.write_block(
-        readme,
-        "slt",
-        [
-            f"Totals over {queries} queries of DuckDB's tests: {totals['agree']} agree, "
-            f"{totals['disagree']} disagree, {totals['refused']} refused, "
-            f"{totals['skipped']} skipped ({totals['files']} files skipped whole). "
-            f"The fuzzer's ledgers (`fuzz/*`) hold {sum(fuzz[k] for k in CLASSES)} "
-            f"generated queries: {fuzz['agree']} agree, {fuzz['disagree']} disagree.",
-            "",
-            "| Area | Agree | Eval only | Disagree | Disagree side | Refused | Skipped "
-            "| Files skipped | Refused by |",
-            "|---|---:|---:|---:|---|---:|---:|---:|---|",
-            *rows,
-        ],
-        create=True,
-    )
+    return [
+        f"Totals over {queries} queries of DuckDB's tests: {totals['agree']} agree, "
+        f"{totals['disagree']} disagree, {totals['refused']} refused, "
+        f"{totals['skipped']} skipped ({totals['files']} files skipped whole). "
+        f"The fuzzer's ledgers (`fuzz/*`) hold {sum(fuzz[k] for k in CLASSES)} "
+        f"generated queries: {fuzz['agree']} agree, {fuzz['disagree']} disagree.",
+        "",
+        "| Area | Agree | Eval only | Disagree | Disagree side | Refused | Skipped "
+        "| Files skipped | Refused by |",
+        "|---|---:|---:|---:|---|---:|---:|---:|---|",
+        *rows,
+    ]
 
 
 def test_files(root: Path, areas: Sequence[str]) -> dict[str, list[tuple[str, str]]]:

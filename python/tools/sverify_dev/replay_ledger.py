@@ -7,8 +7,8 @@ The DuckDB (`slt`, `duckdb_replay`), Polars (`polars_tests`), Ibis
 (`ibis_replay`) and Spark (`spark_replay`) replays keep what differs by
 engine: collecting the cases, translating them, running them and comparing
 the values. This module holds what they share: the outcomes and their order,
-the gate's rule, the comparison with the stored ledgers, the README's
-summary block, and, for the two replays that run a suite under pytest
+the gate's rule, the comparison with the stored ledgers, the head of the
+README's summary table, and, for the two replays that run a suite under pytest
 (Polars's and Ibis's), the pytest command, the plugin's record of each test,
 a test's worst outcome and the command line.
 """
@@ -110,24 +110,6 @@ def stored(
     skip = set(but)
     paths = sorted(p for p in ledgers.glob(pattern) if p not in skip)
     return {p.stem: json.loads(p.read_text()) for p in paths}
-
-
-def write_block(readme: Path, marker: str, lines: Sequence[str], *, create: bool = False) -> Path:
-    """Put `lines` between `readme`'s `<!-- marker:start -->` and
-    `<!-- marker:end -->`. A README without them fails, or with `create` gets
-    the block at its end."""
-    start, end = f"<!-- {marker}:start -->", f"<!-- {marker}:end -->"
-    block = "\n".join([start, *lines, end])
-    text = readme.read_text(encoding="utf-8") if readme.exists() else ""
-    i, j = text.find(start), text.rfind(end)
-    if i >= 0 and j >= 0:
-        text = text[:i] + block + text[j + len(end) :]
-    elif create:
-        text = text + ("\n" if text else "") + block + "\n"
-    else:
-        raise SystemExit(f"{readme} has no {start} … {end} block")
-    readme.write_text(text, encoding="utf-8")
-    return readme
 
 
 def table(kinds: Sequence[str], first: str, extra: Sequence[str] = ()) -> list[str]:
