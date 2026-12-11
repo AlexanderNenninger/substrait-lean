@@ -72,6 +72,9 @@ def test_assemble_rewrites_every_page(dv, tmp_path):
 
     out = tmp_path / "site"
     assert dv.assemble(store, out, config, rels) == 9
+    # The schemas are served once, at the site's root (#3330).
+    assert (out / "schemas" / "refresh" / "2.json").is_file()
+    assert not list((out / "v").rglob("schemas"))
 
     manifest = _map((out / "v" / "0.9" / "index.html").read_text(encoding="utf-8"))
     assert manifest == json.loads((out / "_version_map.json").read_text(encoding="utf-8"))
