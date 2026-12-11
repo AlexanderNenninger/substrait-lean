@@ -44,7 +44,10 @@ class TestResult:
     conditions: list[Any] = field(default_factory=list, repr=False)
     reason: str | None = None
     """sverify's code for why the condition is not proved (`may_be_false`,
-    `not_a_key`, ...): the one `sverify explain` takes; `why` is the prose."""
+    `not_a_key`, ...): the one `sverify explain` takes; `why` is the prose.
+    For a test not checked because it is on the model as a whole, the code
+    of its kind in `sverify.DATASET_KINDS` (`aggregate_statistic`, ...), on
+    which a tool leaves the test to dbt."""
 
     def skip(self, why: str) -> None:
         self.status, self.why = "not_checked", why

@@ -36,6 +36,8 @@ Closed since:
 |---|---|---|
 | 11 | [substrait-lean#704](https://github.com/AlexanderNenninger/substrait-lean/issues/704) | `Report.output` types a column `nullable=False` where the checker proves it never NULL, and `Report.facts: dict[str, ColumnFacts]` holds `nullable`, `lower` and `upper` as data, with the old text as `str()` (ruling 184; no value set yet) |
 | 17 | [substrait-lean#708](https://github.com/AlexanderNenninger/substrait-lean/issues/708) | A finite value set per string column in the range analysis, up to 64 strings |
+| — | [substrait-lean#3196](https://github.com/AlexanderNenninger/substrait-lean/issues/3196) | `sverify.threshold(cond, passes=, fails=, none_failing=, empty=)`: whether a test with `error_if` or `warn_if` passes when no row fails it, and so is proved by its strict condition (`mapping.test_conditions`) |
+| — | [substrait-lean#3197](https://github.com/AlexanderNenninger/substrait-lean/issues/3197) | `sverify.DATASET_KINDS`: the kinds of check on a model as a whole, each with its refusal and reason code (`mapping_tables.TABLE_LEVEL`, `TestResult.reason`) |
 
 Filed (larger than substrait-lean#685; the checklist is [substrait-lean#692](https://github.com/AlexanderNenninger/substrait-lean/issues/692)):
 

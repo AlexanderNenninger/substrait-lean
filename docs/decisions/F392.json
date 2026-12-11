@@ -1,0 +1,20 @@
+{
+  "id": "F392",
+  "date": "2026-12-11",
+  "decided_by": "fable",
+  "scope": "api",
+  "status": "in-force",
+  "summary": "A dbt test that lets some rows fail and is proved by its strict condition is assumed downstream as that strict condition, warranted by the proof alone: never by a run-time check, never as the threshold, and the report names the strict condition; `sv.threshold` stays public, since sverify-dbt uses only sverify's exports and ruling 387's one helper serves every reader, with `Threshold` kept in `sverify.conditions`.",
+  "issues": [
+    3196,
+    177
+  ],
+  "prs": [
+    3279
+  ],
+  "amends": [
+    "F387"
+  ],
+  "source": "fable-ruling-392-3279-threshold-downstream-public.md",
+  "note": "Asked by the coordinator for the session on #3279. It applies F387's T1 (a tolerant condition is never assumed, only its strict form) and adds its two conditions: only a proof admits the strict form downstream (a tolerant test never blocks `dbt build`, so `_holds` reaches it only through a proof), and the report never names the threshold. No D-number, no core change."
+}

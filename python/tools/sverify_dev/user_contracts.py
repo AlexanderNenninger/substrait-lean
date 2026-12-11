@@ -47,6 +47,7 @@ from typing import Any
 
 import ibis
 
+from sverify.conditions import DATASET_KINDS
 from sverify_dev.odcs_examples import _first_line
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -101,6 +102,22 @@ def matches(col: str, regex: str) -> Callable:
 def avoids(col: str, regex: str) -> Callable:
     """No value of `col` matches `regex`, a missing value allowed."""
     return lambda t: ~t[col].re_search(regex) | t[col].isnull()
+
+
+def present(col: str, values: tuple[str, ...] = (), regex: str | None = None) -> Callable:
+    """`col` holds no missing value: not NULL, none of `values`, no match of
+    `regex` (Soda's `missing_values` and `missing_sql_regex`; Soda counts
+    NULL as missing)."""
+
+    def cond(t: Any) -> Any:
+        c = t[col].notnull()
+        if values:
+            c = c & ~t[col].isin(list(values))
+        if regex is not None:
+            c = c & ~t[col].re_search(regex)
+        return c
+
+    return cond
 
 
 def starts_with(col: str, prefix: str) -> Callable:
@@ -162,10 +179,12 @@ TABLES: dict[str, dict[str, str]] = {
         "country": "string",
         "size": "string",
         "currency": "string",
+        "middle_name": "string",
+        "total_children": "int64",
     },
     "CUSTOMERS": {"id": "string", "size": "string", "created": "timestamp", "distance": "float64"},
     "dim_department_group": {"department_group_name": "string"},
-    "dim_employee": {"department_name": "string"},
+    "dim_employee": {"department_name": "string", "last_name": "string", "address_line1": "string"},
     # Great Expectations
     "titanic": {
         "Name": "string",
@@ -205,7 +224,7 @@ TABLES: dict[str, dict[str, str]] = {
 GOOD: dict[str, list[Row]] = {
     "dim_customer": [
         {
-            "id": "c1",
+            "id": "ID1",
             "birth_date": date(1990, 1, 2),
             "phone": "555-0100",
             "email": "ada@example.org",
@@ -215,9 +234,11 @@ GOOD: dict[str, list[Row]] = {
             "country": "UK",
             "size": "S",
             "currency": "pounds",
+            "middle_name": "Ann",
+            "total_children": 0,
         },
         {
-            "id": "c2",
+            "id": "ID2",
             "birth_date": date(1985, 5, 6),
             "phone": "555-0101",
             "email": "bo@example.org",
@@ -227,18 +248,22 @@ GOOD: dict[str, list[Row]] = {
             "country": "DE",
             "size": "N/A",
             "currency": "euros",
+            "middle_name": "Lee",
+            "total_children": None,
         },
         {
-            "id": "c3",
+            "id": "ID3",
             "birth_date": date(2001, 9, 10),
             "phone": "555-0102",
             "email": None,
             "number_cars_owned": 6,
-            "first_name": None,
+            "first_name": "Cy",
             "comment": "",
             "country": None,
             "size": None,
             "currency": None,
+            "middle_name": "Kay",
+            "total_children": 12,
         },
     ],
     "CUSTOMERS": [
@@ -246,7 +271,10 @@ GOOD: dict[str, list[Row]] = {
         {"id": "b", "size": "L", "created": datetime(2024, 1, 1, 9), "distance": None},
     ],
     "dim_department_group": [{"department_group_name": "Sales"}, {"department_group_name": None}],
-    "dim_employee": [{"department_name": "Sales"}, {"department_name": "R&D"}],
+    "dim_employee": [
+        {"department_name": "Sales", "last_name": "Smith", "address_line1": "1 Main St"},
+        {"department_name": "R&D", "last_name": "Jones", "address_line1": "2 High St"},
+    ],
     "titanic": [
         {
             "Name": "Allen, Miss Elisabeth Walton",
@@ -347,20 +375,29 @@ class Check:
     by: str | None = None
     """Why the check needs no condition: "schema" or "vacuous"."""
     note: str = ""
+    passes: tuple[str, ...] = ()
+    """For a check that lets some rows fail, the tool's threshold (as
+    `sv.threshold` takes it); the forms are its strict condition."""
+    none_failing: float = 0
+    """The tool's measure when no row fails, the empty table included."""
 
 
-# The feature a check waits on, one name each across the corpus.
-ROW_COUNT_MIN = "row-count lower bound"
-COUNT_LIMIT = "count of failing rows above 0"
+# The feature a check waits on, one name each across the corpus; the checks
+# on a dataset as a whole take sverify's own names for them.
+ROW_COUNT_MIN = DATASET_KINDS["row_count_lower_bound"].name
 PERCENT = "percent threshold"
-STATISTIC = "aggregate statistic"
+STATISTIC = DATASET_KINDS["aggregate_statistic"].name
 DISTRIBUTION = "distribution test"
-FRESHNESS = "freshness against the clock"
-CROSS_METRIC = "metric of another dataset"
+FRESHNESS = DATASET_KINDS["freshness"].name
+CROSS_METRIC = DATASET_KINDS["other_dataset"].name
 NAMED_FORMAT = "named format"
 OTHER_TOOL = "another tool's rule language"
 FK_ENSURES = "foreign key in ensures"
 NESTED = "condition on a nested field"
+
+
+#: Great Expectations' regular expression for a titanic passenger's name.
+TITANIC_NAME = r"[A-Z][a-z]+(?: \([A-Z][a-z]+\))?, "
 
 
 def _checks() -> tuple[Check, ...]:
@@ -407,7 +444,7 @@ def _checks() -> tuple[Check, ...]:
             "soda/invalid_percent_phone",
             ov,
             "invalid_percent(phone) < 1 %",
-            gaps=(PERCENT, NAMED_FORMAT),
+            gaps=(NAMED_FORMAT,),
         ),
         Check(
             "soda/invalid_count_cars",
@@ -470,7 +507,12 @@ def _checks() -> tuple[Check, ...]:
             "soda/customers_size_invalid_count",
             cust,
             "must_be_less_than: 10",
-            gaps=(COUNT_LIMIT,),
+            "CUSTOMERS",
+            sql="size IN ('S', 'M', 'L') OR size IS NULL",
+            lam=lambda t: t.size.isin(["S", "M", "L"]) | t.size.isnull(),
+            fac=one_of("size", ["S", "M", "L"]),
+            bad=({"size": "XL"},),
+            passes=("< 10",),
         ),
         Check("soda/customers_freshness", cust, "freshness_in_hours", gaps=(FRESHNESS,)),
         Check(
@@ -485,9 +527,20 @@ def _checks() -> tuple[Check, ...]:
             "soda/duplicate_count_last_name",
             dcl,
             "name: Fewer than 10 duplicate names",
-            gaps=(COUNT_LIMIT,),
+            "dim_employee",
+            cond=sv.unique("last_name"),
+            bad=({},),
+            passes=("< 10",),
         ),
-        Check("soda/duplicate_percent_address", dcl, "type: duplicate_percent", gaps=(PERCENT,)),
+        Check(
+            "soda/duplicate_percent_address",
+            dcl,
+            "type: duplicate_percent",
+            "dim_employee",
+            cond=sv.unique("address_line1"),
+            bad=({},),
+            passes=("< 1",),
+        ),
         Check(
             "soda/no_duplicate_phone_email",
             dcl,
@@ -501,10 +554,23 @@ def _checks() -> tuple[Check, ...]:
             "soda/missing_count_middle_name",
             dcl,
             "missing_values: ['xxx', 'none', 'NA']",
-            gaps=(COUNT_LIMIT,),
+            "dim_customer",
+            sql="middle_name IS NOT NULL AND middle_name NOT IN ('xxx', 'none', 'NA')",
+            lam=lambda t: t.middle_name.notnull() & ~t.middle_name.isin(["xxx", "none", "NA"]),
+            fac=present("middle_name", ("xxx", "none", "NA")),
+            bad=({"middle_name": "NA"}, {"middle_name": None}),
+            passes=("< 10",),
         ),
         Check(
-            "soda/missing_percent_first_name", dcl, "missing_sql_regex: '[\\s]'", gaps=(PERCENT,)
+            "soda/missing_percent_first_name",
+            dcl,
+            "missing_sql_regex: '[\\s]'",
+            "dim_customer",
+            sql="first_name IS NOT NULL AND NOT REGEXP_MATCHES(first_name, '[\\s]')",
+            lam=lambda t: t.first_name.notnull() & ~t.first_name.re_search(r"[\s]"),
+            fac=present("first_name", regex=r"[\s]"),
+            bad=({"first_name": "A da"}, {"first_name": None}),
+            passes=("< 1",),
         ),
         Check(
             "soda/row_count_between_100_120",
@@ -525,7 +591,13 @@ def _checks() -> tuple[Check, ...]:
             bad=({"country": "US"},),
             note="a count that must be 0 is a condition on every row",
         ),
-        Check("soda/us_count_not_between", dcl, "must_be_not_between: [0, 5]", gaps=(COUNT_LIMIT,)),
+        Check(
+            "soda/us_count_not_between",
+            dcl,
+            "must_be_not_between: [0, 5]",
+            gaps=(ROW_COUNT_MIN,),
+            note="it fails when no row is from the US: at least 6 US rows, a lower bound",
+        ),
         Check(
             "soda/first_name_min_length",
             dcl,
@@ -537,15 +609,29 @@ def _checks() -> tuple[Check, ...]:
             weaker="LENGTH(first_name) >= 1 OR first_name IS NULL",
             bad=({"first_name": "A"},),
         ),
+        Check("soda/email_invalid_count", dcl, "valid_format: email", gaps=(NAMED_FORMAT,)),
         Check(
-            "soda/email_invalid_count", dcl, "valid_format: email", gaps=(COUNT_LIMIT, NAMED_FORMAT)
+            "soda/id_invalid_percent",
+            dcl,
+            "valid_sql_regex: '^ID.$'",
+            "dim_customer",
+            sql="REGEXP_MATCHES(id, '^ID.$') OR id IS NULL",
+            lam=lambda t: t.id.re_search("^ID.$") | t.id.isnull(),
+            fac=lambda t: matches("id", "^ID.$")(t) | t.id.isnull(),
+            bad=({"id": "c1"},),
+            passes=("< 5",),
+            note="Soda leaves a missing value out of the invalid ones",
         ),
-        Check("soda/id_invalid_percent", dcl, "valid_sql_regex: '^ID.$'", gaps=(PERCENT,)),
         Check(
             "soda/total_children_invalid_count",
             dcl,
             "name: Acceptable range of offspring count",
-            gaps=(COUNT_LIMIT,),
+            "dim_customer",
+            sql="total_children BETWEEN 0 AND 12 OR total_children IS NULL",
+            lam=lambda t: t.total_children.between(0, 12) | t.total_children.isnull(),
+            fac=between("total_children", 0, 12),
+            bad=({"total_children": 13}, {"total_children": -1}),
+            passes=("< 10",),
         ),
         Check(
             "soda/comment_max_length",
@@ -561,7 +647,8 @@ def _checks() -> tuple[Check, ...]:
             "soda/country_reference_percent",
             dcl,
             "valid_values_reference_data:",
-            gaps=(PERCENT,),
+            gaps=(FK_ENSURES,),
+            note="the percent is a threshold; its strict condition is a foreign key",
         ),
         Check(
             "soda/size_valid_values",
@@ -608,8 +695,14 @@ def _checks() -> tuple[Check, ...]:
             "ge/name_regex_mostly",
             titanic,
             '"mostly": 0.95',
-            gaps=(PERCENT,),
-            note="without `mostly`, REGEXP_MATCHES states it on every row",
+            "titanic",
+            sql=f'REGEXP_MATCHES("Name", \'{TITANIC_NAME}\') OR "Name" IS NULL',
+            lam=lambda t: t.Name.re_search(TITANIC_NAME) | t.Name.isnull(),
+            fac=lambda t: matches("Name", TITANIC_NAME)(t) | t.Name.isnull(),
+            bad=({"Name": "nobody"},),
+            passes=(">= 0.95",),
+            none_failing=1,
+            note="GE's measure is the share of non-NULL rows that pass",
         ),
         Check(
             "ge/pclass_in_set",
@@ -666,7 +759,18 @@ def _checks() -> tuple[Check, ...]:
             by="schema",
         ),
         Check("ge/type_list", profiler, "expect_column_values_to_be_in_type_list", by="schema"),
-        Check("ge/not_null_mostly", profiler, '"mostly": 0.5', gaps=(PERCENT,)),
+        Check(
+            "ge/not_null_mostly",
+            profiler,
+            '"mostly": 0.5',
+            "profiled",
+            sql='"Unnamed: 0" IS NOT NULL',
+            lam=lambda t: t["Unnamed: 0"].notnull(),
+            fac=not_null("Unnamed: 0"),
+            bad=({"Unnamed: 0": None},),
+            passes=(">= 0.5",),
+            none_failing=1,
+        ),
         Check(
             "ge/values_unique",
             profiler,
@@ -1102,6 +1206,8 @@ def forms(check: Check) -> dict[str, Cond]:
 
 def entry(check: Check) -> dict[str, Any]:
     """What sverify makes of one check."""
+    import sverify as sv
+
     out: dict[str, Any] = {"source": check.source}
     if check.note:
         out["note"] = check.note
@@ -1111,11 +1217,19 @@ def entry(check: Check) -> dict[str, Any]:
     fs = forms(check)
     if not fs:
         out["outcome"] = "cannot express"
-        out["gaps"] = list(check.gaps)
-        return out
+        return _with_gaps(out, check)
     runs = {}
     for name, c in fs.items():
-        r = {"ensures": _verdict(check.table, [], [c]), "requires": _verdict(check.table, [c], [c])}
+        # A check that lets some rows fail: its strict condition in `requires`
+        # proves it in `ensures`; it is itself no precondition.
+        e = c
+        if check.passes:
+            e = sv.threshold(
+                c, passes=check.passes, none_failing=check.none_failing, empty=check.none_failing
+            )
+        r = {"ensures": _verdict(check.table, [], [e]), "requires": _verdict(check.table, [c], [e])}
+        if check.passes:
+            r["threshold in requires"] = _verdict(check.table, [e], [e])
         if check.weaker:
             r["weaker"] = _verdict(check.table, [c], [check.weaker])
         r["data"] = _on_data(check, c)
@@ -1131,8 +1245,16 @@ def entry(check: Check) -> dict[str, Any]:
     if outcome == "proved" and check.gaps:
         outcome = "partial"
     out["outcome"] = outcome
-    if check.gaps:
-        out["gaps"] = list(check.gaps)
+    return _with_gaps(out, check) if check.gaps else out
+
+
+def _with_gaps(out: dict[str, Any], check: Check) -> dict[str, Any]:
+    """`out` with the features `check` waits on, and the kind of each that is
+    a check on the dataset as a whole, which sverify refuses."""
+    out["gaps"] = list(check.gaps)
+    kinds = [k.code for k in DATASET_KINDS.values() if k.name in check.gaps]
+    if kinds:
+        out["kinds"] = kinds
     return out
 
 
@@ -1199,10 +1321,10 @@ ODCS_UNREAD: dict[tuple[str, str, str | None], dict[str, str]] = {
         }
         for field in ("sku", "price", "price.currency")
     },
-    ("postgres.odcs.yaml", "my_table", "field_two"): {"feature": PERCENT, "note": "under 5% NULL"},
-    ("postgres.odcs.yaml", "my_table", None): {
-        "feature": COUNT_LIMIT,
-        "note": "fewer than 3600 rows with field_two",
+    ("postgres.odcs.yaml", "my_table", "field_two"): {
+        "feature": PERCENT,
+        "note": "under 5% NULL, as a query that divides by COUNT(*): on an empty table "
+        "PostgreSQL raises division by zero, so the rule fails where no row breaks it",
     },
 }
 
@@ -1225,7 +1347,7 @@ def odcs_entry(path: Path) -> dict[str, Any]:
 
     import sverify as sv
     from sverify import odcs
-    from sverify.conditions import label
+    from sverify.conditions import Threshold, label
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -1239,6 +1361,7 @@ def odcs_entry(path: Path) -> dict[str, Any]:
             {
                 "column": u.column,
                 "reason": u.why,
+                **({"kind": u.kind} if u.kind else {}),
                 **ODCS_UNREAD.get((path.name, table, u.column), {}),
             }
             for u in contract.unread
@@ -1248,8 +1371,10 @@ def odcs_entry(path: Path) -> dict[str, Any]:
         if conds:
             try:
                 t = ibis.table(contract.schema(table), name=table)
+                # A threshold is no precondition: its strict condition is.
+                strict = [c.cond if isinstance(c, Threshold) else c for c in conds]
                 report = sv.verify(
-                    t.select(*t.columns), requires={table: conds}, ensures=conds, counterexamples=0
+                    t.select(*t.columns), requires={table: strict}, ensures=conds, counterexamples=0
                 )
                 verdict = _said(report)
             except Exception as e:  # noqa: BLE001 - a refusal is part of the record

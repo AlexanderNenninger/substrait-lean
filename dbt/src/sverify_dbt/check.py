@@ -264,7 +264,9 @@ class _Checker:
 
     def _holds(self, t: Test) -> bool:
         """The test holds when the model downstream runs: `dbt build` stops
-        on its failure, or it is proved."""
+        on its failure, or it is proved. A test with thresholds never blocks,
+        so it holds only by its proof, and is assumed as its strict condition
+        (`side="requires"`), never as the threshold (ruling 392)."""
         return t.blocks or t.unique_id in self.proved
 
     def _requires(self, m: Relation, inputs: list[Relation]) -> tuple[dict, list[str]]:
@@ -460,6 +462,7 @@ class _Checker:
                 tr.skip(f"the model has no column {', '.join(missing)}")
             elif not got.conditions:
                 tr.skip(got.reason or "no condition")
+                tr.reason = got.kind
             else:
                 tr.conditions = got.conditions
                 out.append((tr, got.conditions))

@@ -463,12 +463,16 @@ class Unread:
         column: The property it is on, or None for a rule on the object.
         rule: The rule (or the property's field) as the document has it.
         why: Why sverify cannot read it.
+        kind: The code of its kind in `sverify.DATASET_KINDS` when it is a
+            check on the object as a whole, which sverify refuses; None
+            otherwise.
     """
 
     table: str
     column: str | None
     rule: Any
     why: str
+    kind: str | None = None
 
     def __str__(self) -> str:
         where = self.table if self.column is None else f"{self.table}.{self.column}"
@@ -612,6 +616,26 @@ def _or_null(col: str, e: sg.exp.Expr, required: bool) -> str:
 
 def _is_zero(rule: Mapping[str, Any]) -> bool:
     return any(all(rule.get(k) == v for k, v in z.items()) for z in _ZERO)
+
+
+#: ODCS's threshold keys, as datacontract-cli writes them for Soda
+#: (`to_sodacl_thresholds`): each a comparison the count must meet.
+_THRESHOLD_KEYS = {
+    "mustBe": "=",
+    "mustNotBe": "!=",
+    "mustBeGreaterThan": ">",
+    "mustBeGreaterOrEqualTo": ">=",
+    "mustBeLessThan": "<",
+    "mustBeLessOrEqualTo": "<=",
+}
+
+
+def _comparisons(rule: Mapping[str, Any]) -> list[str]:
+    out = [f"{op} {rule[k]}" for k, op in _THRESHOLD_KEYS.items() if rule.get(k) is not None]
+    for k, neg in (("mustBeBetween", ""), ("mustNotBeBetween", "not ")):
+        if isinstance(v := rule.get(k), list) and len(v) == 2:
+            out.append(f"{neg}between {v[0]} and {v[1]}")
+    return out
 
 
 _COUNT_WHERE = re.compile(
@@ -768,6 +792,13 @@ class _Reader:
     def skip(self, column: str | None, rule: Any, reason: str) -> None:
         self.unread.append(Unread(self.table, column, rule, reason))
 
+    def refuse(self, column: str | None, rule: Any, kind: str, what: str) -> None:
+        """Skip a check on the object as a whole, with its kind named."""
+        from sverify.conditions import DATASET_KINDS
+
+        why = f"{what}: {DATASET_KINDS[kind].refusal()}"
+        self.unread.append(Unread(self.table, column, rule, why, kind))
+
     def required(self, col: str | None) -> bool:
         return col is not None and bool(self.cols.get(col, {}).get("required"))
 
@@ -788,10 +819,10 @@ class _Reader:
         )
         parsed = _parse(query)
         if (agg := _aggregate(parsed)) is not None:
-            self.skip(column, rule, f"a rule on {agg}, not on a count: {_COUNT_SHAPE}")
-            return
-        if not _is_zero(rule):
-            self.skip(column, rule, "a threshold on a count: sverify reads rules that must be 0")
+            if agg.upper().startswith(("MAX(", "MIN(")):
+                self.skip(column, rule, f"a rule on {agg}, not on a count: {_COUNT_SHAPE}")
+            else:
+                self.refuse(column, rule, "aggregate_statistic", f"a rule on {agg}")
             return
         if (rp := _rows_per(parsed, set(self.cols))) is not None:
             self.out.append(rp)
@@ -825,9 +856,6 @@ class _Reader:
 
         metric = rule.get("metric") or rule.get("rule")
         args = rule.get("arguments") or {}
-        if rule.get("unit") == "percent":
-            self.skip(column, rule, "a share of rows: sverify reads rules on every row")
-            return
         if metric == "rowCount":
             n = None
             if "mustBeLessOrEqualTo" in rule:
@@ -837,12 +865,9 @@ class _Reader:
             elif "mustBeBetween" in rule and min(rule["mustBeBetween"]) <= 0:
                 n = math.floor(max(rule["mustBeBetween"]))
             if n is None or n < 0:
-                self.skip(column, rule, "a lower bound on the row count: sverify reads caps")
+                self.refuse(column, rule, "row_count_lower_bound", "a rule on the row count")
             else:
                 self.out.append(max_rows(n))
-            return
-        if not _is_zero(rule):
-            self.skip(column, rule, "a threshold on a count: sverify reads rules that must be 0")
             return
         if metric == "duplicateValues":
             cols = args.get("properties") or ([column] if column else [])
@@ -913,6 +938,32 @@ class _Reader:
         if not isinstance(rule, Mapping):
             self.skip(column, rule, "not a rule")
             return
+        if _is_zero(rule) or rule.get("metric") == "rowCount":
+            self.dispatch(column, rule)
+            return
+        from sverify.conditions import threshold
+
+        # A rule that lets some rows fail: what it counts, stated on every
+        # row, proves it (`sverify.threshold`), never assumed of an input.
+        # datacontract-cli runs it as a Soda check with these thresholds
+        # (sodacl_check_builder.to_sodacl_thresholds, v1.2.12); with no row
+        # counted, Soda's count and percent are 0, the empty table included
+        # (soda-core v3.5.6, derived_metric.derive_*_percentage).
+        start, valued, unread = len(self.out), set(self.valued), len(self.unread)
+        self.dispatch(column, {**rule, "mustBe": 0, "unit": None})
+        self.valued = valued
+        if len(self.unread) > unread:
+            self.unread[unread:] = [
+                Unread(self.table, column, rule, u.why, u.kind) for u in self.unread[unread:]
+            ]
+            return
+        try:
+            self.out[start:] = [threshold(c, passes=_comparisons(rule)) for c in self.out[start:]]
+        except ValueError as e:
+            del self.out[start:]
+            self.skip(column, rule, str(e).removeprefix("threshold: "))
+
+    def dispatch(self, column: str | None, rule: Mapping[str, Any]) -> None:
         kind = rule.get("type") or ("library" if rule.get("metric") or rule.get("rule") else None)
         if kind == "library":
             self.library(column, rule)

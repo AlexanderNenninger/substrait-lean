@@ -109,6 +109,20 @@ except VerificationError as e:
       log.error("%s breaks %s", e.source, e.condition)
       quarantine.write(e.rows)
   ```
+* A check that lets some rows fail, such as Great Expectations' `mostly`,
+  Soda's `invalid_count < 10` or dbt's `error_if: "> 10"`, goes into
+  `ensures` as `sv.threshold(cond, passes=["< 10"])`. `cond` is the
+  condition every row meets when none fails, and proving it proves the check.
+  `threshold` refuses a check that fails even with no failing row (a share
+  that divides by the row count fails on an empty table), and `requires`
+  refuses a threshold, since rows may break it. `sverify.odcs.read` and
+  sverify-dbt read such rules this way.
+* A check on a dataset as a whole has no condition on each row: an aggregate
+  statistic, a row-count lower bound, freshness against the clock, or a
+  metric of another dataset. `sv.DATASET_KINDS` lists these kinds by code.
+  `sverify.odcs.read` lists such a rule in `unread` with its code as `kind`,
+  and sverify-dbt leaves such a test not checked with its code as `reason`,
+  so a tool can leave the check to the data tool that runs it.
 * Unproved postconditions raise `VerificationError`. With
   `on_unproved="check"` they are checked on the output data instead
   (`PostconditionError`): on bound tables at call time, on a node at every
