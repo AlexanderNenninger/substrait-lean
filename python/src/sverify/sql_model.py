@@ -40,10 +40,9 @@ from typing import Any, cast, overload
 import ibis.expr.types as ir
 import sqlglot as sg
 
-from sverify import _context
 from sverify.contracts import ContractedTransform
-from sverify.engine import checker_failed, run_checker
-from sverify.ibis_substrait import SQLModel, sql_model_schema, to_substrait_json
+from sverify.engine import checker_failed, plan_json_over, run_checker
+from sverify.ibis_substrait import SQLModel, sql_model_schema
 from sverify.ibis_substrait import Unsupported as ProducerRefused
 from sverify.report import Semantics
 
@@ -169,8 +168,7 @@ def sql(
         raise Unsupported(str(e)) from e
     inputs: Any = tuple(t.op() for t in tables.values())
     expr = SQLModel(query, inputs, names, schema, dialect, semantics).to_expr()
-    # An input's `ibis.now()` reads the context, as `verify` reads it (#3254).
-    _check(_context.of_ibis(expr, semantics)[0])
+    _check(expr, semantics)
     return expr
 
 
@@ -310,9 +308,11 @@ class SQLStep(ContractedTransform):
         return (), {left[0]: chained, **inputs}
 
 
-def _check(expr: ir.Table) -> None:
-    """Refuse a SQL model Lean cannot read, saying what it refuses."""
-    code, out, err = run_checker((), to_substrait_json(expr))
+def _check(expr: ir.Table, semantics: str) -> None:
+    """Refuse a SQL model Lean cannot read, saying what it refuses. Its
+    inputs' `ibis.now()` read the context, as `verify` reads them under
+    `semantics`, and stay refused where it has no fact (#3254)."""
+    code, out, err = run_checker((), plan_json_over({}, expr, semantics))
     if code != 0:
         raise checker_failed("--check", err or out)
 

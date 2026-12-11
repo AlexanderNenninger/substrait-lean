@@ -27,7 +27,7 @@ from sverify.ibis_substrait._constructs import op_construct
 from sverify.plan_json import ProducerUnsupported
 from sverify.sql_lift._base import CONTEXT, CONTEXT_WORDS
 
-__all__ = ["CONTEXT", "RECOMPUTES", "bind", "of_ibis", "of_sql", "refuse_named", "schema"]
+__all__ = ["CONTEXT", "RECOMPUTES", "bind", "of_ibis", "of_sql", "schema"]
 
 #: Why a view that reads the context is recomputed on every refresh (#742).
 RECOMPUTES = "it reads CURRENT_TIMESTAMP or CURRENT_DATE, which change every run"
@@ -161,41 +161,6 @@ def _backend(expr: ir.Table) -> str | None:
         return expr._find_backend().name
     except Exception:  # noqa: BLE001 - unbound tables: no backend
         return None
-
-
-def refuse_named(tables: Mapping[str, Any] | None, *conditions: Any) -> None:
-    """Refuse an input or a condition that names the context: a contract
-    cannot state anything about it (ruling 386, K7).
-
-    Raises:
-        ValueError: `tables` has an input named `sverify_context`, or a
-            `references` condition among `conditions` points at it.
-    """
-    if tables is not None and CONTEXT in tables:
-        raise ValueError(
-            f"tables: {CONTEXT} is the name of the context, the input sverify supplies for "
-            "CURRENT_TIMESTAMP and CURRENT_DATE; give the input another name"
-        )
-    for c in _flat(conditions):
-        table = getattr(c, "table", None)  # a `references`' target, else no string
-        if isinstance(table, str) and table == CONTEXT:
-            from sverify.conditions import label
-
-            raise ValueError(f"{label(c)}: a contract cannot name the context, {CONTEXT}, yet")
-
-
-def _flat(items: Sequence[Any]) -> list[Any]:
-    out: list[Any] = []
-    for x in items:
-        if isinstance(x, Mapping):
-            if CONTEXT in x:
-                raise ValueError(f"requires: a contract cannot name the context, {CONTEXT}, yet")
-            out += _flat(list(x.values()))
-        elif isinstance(x, list | tuple):
-            out += _flat(x)
-        else:
-            out.append(x)
-    return out
 
 
 def bind(schema: pa.Schema, at: dt.datetime | None = None) -> pa.Table:
