@@ -97,7 +97,13 @@ def typeEnv : Nat → Json → AVal
     let ints := ["i8", "i16", "i32", "i64", "fp32", "fp64", "precisionTimestamp", "timestamp", "date"]
     let kinds := ints ++ ["string", "varchar", "fixedChar", "bool", "decimal", "list", "struct"]
     let kind := (kinds.find? fun k => (ty.getObjVal? k).toOption.isSome).getD ""
-    let body := ty.getObjValD kind
+    -- A type without a description of its own (a timestamp with a time zone,
+    -- a time, an interval) still states its nullability (#3255).
+    let others := ["precisionTimestampTz", "timestampTz", "precisionTime", "time", "intervalDay",
+      "intervalYear", "intervalCompound", "uuid", "binary", "fixedBinary", "varchar", "map",
+      "userDefined"]
+    let other : Json := (others.findSome? fun k => (ty.getObjVal? k).toOption).getD Json.null
+    let body := if kind == "" then other else ty.getObjValD kind
     let nullable := (body.getObjValAs? String "nullability").toOption != some "NULLABILITY_REQUIRED"
     -- The column's number kind (#923).
     let nk : Option NumKind :=
@@ -136,7 +142,12 @@ def typeEnv : Nat → Json → AVal
     else if kind == "struct" then
       let tys := ((body.getObjValAs? (Array Json) "types").toOption.getD #[]).toList
       { null := nullable, struct := true, fields := some (tys.map (typeEnv depth)) }
-    else AVal.top
+    else { AVal.top with null := nullable }
+
+#guard !(typeEnv 8 (Json.mkObj [("precisionTimestampTz",
+  Json.mkObj [("precision", 6), ("nullability", "NULLABILITY_REQUIRED")])])).null
+#guard (typeEnv 8 (Json.mkObj [("precisionTimestampTz",
+  Json.mkObj [("precision", 6), ("nullability", "NULLABILITY_NULLABLE")])])).null
 
 def schemaEnv (schema : Json) : List AVal :=
   match (schema.getObjVal? "struct").toOption.bind (·.getObjValAs? (Array Json) "types" |>.toOption) with
