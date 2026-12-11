@@ -18,7 +18,9 @@ no core option and has no profile yet.
   installed. The
   first slice reads `SELECT`, `WHERE`, integer `+`, `-`, `*` and `%`, `AND`,
   `OR`, `NOT`, `IS NULL`, integer comparisons, and string `=` and `<>` through
-  `rtrim` (F370 K1). It refuses every other construct, `/` among them while
+  `rtrim` (F370 K1). Slice 2a adds `[INNER] JOIN` and `LEFT [OUTER] JOIN`
+  with an `ON`, `MIN` and `MAX` of integers, `COALESCE` of integers and
+  scalar subqueries. It refuses every other construct, `/` among them while
   `fabric-int-divide` is open, and names #3016. A plan read from
   T-SQL is verified under the reference; `semantics="fabric"` is refused, since
   the Warehouse has no profile (F370 C4).

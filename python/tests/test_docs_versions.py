@@ -1,5 +1,6 @@
 """`scripts/ci/docs_versions.py` puts each version's docs together under one selector (#2605)."""
 
+import hashlib
 import html
 import importlib.util
 import json
@@ -80,6 +81,9 @@ def test_assemble_rewrites_every_page(dv, tmp_path):
     assert dv.assemble(store, out, config, rels, site) == 11
     assert f'href="{site}ledgers/"' in (out / "v/0.9/ledgers.html").read_text(encoding="utf-8")
     assert (out / "v/0.9/sitemap.xml").read_text(encoding="utf-8") == f"<loc>{site}</loc>"
+    # The schemas are served once, at the site's root (#3330).
+    assert (out / "schemas" / "refresh" / "2.json").is_file()
+    assert not list((out / "v").rglob("schemas"))
 
     manifest = _map((out / "v" / "0.9" / "index.html").read_text(encoding="utf-8"))
     assert manifest == json.loads((out / "_version_map.json").read_text(encoding="utf-8"))
@@ -164,3 +168,24 @@ def test_icons_get_their_hash(dv, tmp_path):
     assert '<link rel="icon" href="other.png">' in busted
     assert '<link rel="stylesheet" href="favicon.svg">' in busted
     assert dv.bust_icons(busted, hashes) == busted
+
+
+def test_assemble_serves_archived_schemas_byte_for_byte(dv, tmp_path):
+    """An archived schema keeps its `$id`, the address before the rename, and every byte."""
+    store = tmp_path / "store"
+    (store / "latest" / "schemas" / "extra").mkdir(parents=True)
+    old = '{"$id": "https://alexandernenninger.github.io/substrait-lean/schemas/extra/1.json"}\n'
+    (store / "latest" / "schemas" / "extra" / "1.json").write_text(old, encoding="utf-8")
+    rels = dv.releases(["v0.10.1"])
+    out = tmp_path / "site"
+    dv.assemble(
+        store, out, dv.versions_config(rels), rels, "https://alexandernenninger.github.io/sverify/"
+    )
+    assert (out / "schemas" / "extra" / "1.json").read_text(encoding="utf-8") == old
+    archived = sorted(dv.SCHEMAS_ARCHIVE.glob("*/*.json"))
+    assert archived
+    for src in archived:
+        served = out / "schemas" / src.parent.name / src.name
+        assert "substrait-lean" in src.read_text(encoding="utf-8")
+        digest = hashlib.sha256(src.read_bytes()).hexdigest()
+        assert hashlib.sha256(served.read_bytes()).hexdigest() == digest
