@@ -690,6 +690,54 @@ def test_a_source_read_from_files_takes_the_files_types(make_project, tmp_path: 
     assert "a URL sverify-dbt does not open" in (res["scores"].refused or "")
 
 
+def test_current_timestamp_points_to_run_started_at(make_project) -> None:
+    """A clock function sverify refuses (ruling 385) points to dbt's
+    `run_started_at`, which compiles to a literal the lift reads; `random()`
+    keeps sverify's own hint. `transaction_timestamp()` stays refused where
+    the lift reads CURRENT_TIMESTAMP from the run's context (#1098)."""
+    root = make_project(
+        {
+            "models/_sources.yml": SOURCES,
+            "models/now.sql": (
+                "select id, transaction_timestamp() as t from {{ source('raw', 'payments') }}\n"
+            ),
+            "models/dice.sql": ("select id, random() as r from {{ source('raw', 'payments') }}\n"),
+            "models/started.sql": (
+                "select id, '{{ run_started_at }}'::timestamptz as t "
+                "from {{ source('raw', 'payments') }}\n"
+            ),
+            "models/_models.yml": """\
+            version: 2
+            models:
+              - name: now
+                columns:
+                  - {name: id, data_tests: [not_null]}
+              - name: started
+                columns:
+                  - {name: id, data_tests: [not_null]}
+              - name: started_date
+                columns:
+                  - {name: id, data_tests: [not_null]}
+            """,
+            "models/started_date.sql": (
+                "select id, '{{ run_started_at.date() }}'::date as d "
+                "from {{ source('raw', 'payments') }}\n"
+            ),
+        }
+    )
+    res = sverify_dbt.check(root, counterexamples=0)
+    why = res["now"].refused or ""
+    assert "gives another value on every run" in why and "run_started_at" in why
+    assert "pass the value in" not in why
+    assert res["started"].refused is None
+    assert "CAST('" in (res["started"].sql or "")
+    assert statuses(res["started"]) == {"not_null(id)": "proved"}
+    assert statuses(res["started_date"]) == {"not_null(id)": "proved"}
+    assert "run_started_at.date()" in why
+    dice = res["dice"].refused or ""
+    assert "pass the value in" in dice and "run_started_at" not in dice
+
+
 def test_a_source_read_by_its_relation_name_is_an_input(make_project) -> None:
     """A package macro may read a source by its relation name, without
     `source()` (Fivetran's `union_data`, #3170): the source's tests still hold

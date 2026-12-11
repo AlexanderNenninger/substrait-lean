@@ -126,6 +126,21 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - name: Record the merge a dispatched run tests
+        if: inputs.pr
+        env:
+          PR: ${{ inputs.pr }}
+        run: |
+          main=$(git rev-parse origin/main)
+          {
+            echo "This run tests refs/pull/$PR/merge, $(git rev-parse HEAD):"
+            echo "- first parent (main): $(git rev-parse HEAD^1)"
+            echo "- second parent (the pull request): $(git rev-parse HEAD^2)"
+            echo "- main's tip at checkout: $main"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$(git rev-parse HEAD^1)" != "$main" ]; then
+            echo "::warning::The merge's first parent is not main's tip: this run may test an older base."
+          fi
       - id: diff
         env:
           EVENT: ${{ github.event_name }}
