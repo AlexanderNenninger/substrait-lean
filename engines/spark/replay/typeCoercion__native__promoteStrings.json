@@ -309,8 +309,7 @@
    "line": 590,
    "query": "2d897e475b8c46ca",
    "cls": "refused",
-   "construct": "DIVISION",
-   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
+   "construct": "DIVISION"
   },
   {
    "line": 598,
@@ -792,8 +791,7 @@
    "line": 1578,
    "query": "9564d32770d943a0",
    "cls": "refused",
-   "construct": "DIVISION",
-   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
+   "construct": "DIVISION"
   },
   {
    "line": 1586,
