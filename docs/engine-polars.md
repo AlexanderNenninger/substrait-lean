@@ -64,7 +64,9 @@ The counts and each option's class are in the [realizability table](realizabilit
 - Dividing a double by a literal multiplies by its reciprocal, which rounds differently ([scalar-divisor](../engines/polars/facts/polars-scalar-divisor.json)).
 - Streaming `sort` is unstable above the partition threshold without `maintain_order` ([sort-stability-streaming](../engines/polars/facts/polars-sort-stability-streaming.json)); the translation orders ties as the reference allows.
 - Streaming hands some operations to the in-memory engine ([exec-streaming-fallback](../engines/polars/facts/polars-exec-streaming-fallback.json)), and a strict cast raises on the rows left after predicate pushdown ([exec-predicate-pushdown](../engines/polars/facts/polars-exec-predicate-pushdown.json)).
-- Polars panics past its size limits: decimals of more than 38 digits, strings of 4 GiB or more and frames of 2^32 rows or more ([exec-size-limits](../engines/polars/facts/polars-exec-size-limits.json)).
+- A decimal has at most 38 digits, and Polars raises `ComputeError` on overflow, as the reference raises ([exec-size-limits](../engines/polars/facts/polars-exec-size-limits.json)).
+- A string longer than `u32::MAX` bytes panics (`PanicException`) where other engines raise an error ([exec-size-limits](../engines/polars/facts/polars-exec-size-limits.json)).
+- Past 2^32 - 1 rows the default runtime reports its maximum length, as an error at most sites and a panic at some; `polars[rt64]` lifts the limit ([exec-size-limits](../engines/polars/facts/polars-exec-size-limits.json)).
 
 The [ledgers](https://alexandernenninger.github.io/sverify/ledgers/) render every Polars fact, searchable by id, function and option, and list the replay of Polars's own tests.
 
