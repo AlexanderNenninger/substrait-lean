@@ -4,9 +4,9 @@
  "license": "Apache-2.0",
  "file": "results/postgreSQL/numeric.sql.out",
  "summary": {
-  "agree": 0,
+  "agree": 1,
   "disagree": 0,
-  "refused": 62,
+  "refused": 61,
   "skipped": 23
  },
  "agree_ambiguous": 0,
@@ -376,9 +376,7 @@
   {
    "line": 4919,
    "query": "dc670b764d4e8171",
-   "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 4927,
@@ -391,8 +389,8 @@
    "line": 4935,
    "query": "48007ecbe9bf8fd9",
    "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4943,

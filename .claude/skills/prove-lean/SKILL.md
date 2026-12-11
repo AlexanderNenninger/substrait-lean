@@ -17,7 +17,7 @@ description: Work on sverify's Lean model and proofs (SubstraitLean/): state and
    leaves a choice open (tie order, float summation, row order), the theorem
    is membership in `Allowed`, not equality of results.
 4. Some changes need a design check before you prove anything:
-   - a new D-number in `docs/core-semantics.md`;
+   - a new D-number in `docs/decisions.md`;
    - a change to `Rel.Allowed`;
    - a new hypothesis on a `contract_sound*` theorem, or a new top-level
      soundness theorem.
@@ -35,15 +35,16 @@ description: Work on sverify's Lean model and proofs (SubstraitLean/): state and
   the theorem under it, and prove the predicate for the cases you cover.
   Say so in the PR, and on the issue whose later step discharges it.
 - The reference (`Rel.eval`, `Rel.Allowed`) changes only with a decision
-  recorded in `docs/core-semantics.md`.
+  recorded in `docs/decisions.md`.
 - Shims: each comes with a soundness lemma against the reference (or its
   `Allowed` set), named after the engine and the shim, beside the profile's
   other shims (`Polars/Shims.lean`, `Spark/Shims.lean`).
 
 ## Building
 
-- Check capacity first (`uptime` ≤ 6 on the laptop). Build only the modules
-  you touch while working: `lake build SubstraitLean.<Module>`.
+- Build only the modules you touch while working, one at a time through
+  `lean-check`, which takes a laptop slot (CLAUDE.md, "Check capacity before
+  expensive tasks").
 - CI builds with warnings as errors: build with `lake build --wfail` before
   pushing. A heartbeat timeout means the proof is too expensive: restructure
   it rather than raising the limit.

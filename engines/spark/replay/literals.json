@@ -4,9 +4,9 @@
  "license": "Apache-2.0",
  "file": "results/literals.sql.out",
  "summary": {
-  "agree": 10,
+  "agree": 12,
   "disagree": 0,
-  "refused": 49,
+  "refused": 47,
   "skipped": 2
  },
  "agree_ambiguous": 0,
@@ -172,15 +172,13 @@
    "line": 303,
    "query": "082a95f5d94a30bb",
    "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 311,
    "query": "e41f02f69e3acb20",
-   "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 319,
@@ -294,7 +292,7 @@
    "line": 532,
    "query": "114cc090ea4e7309",
    "cls": "refused",
-   "construct": "LITERAL",
+   "construct": "NEGATION",
    "issue": 866
   },
   {
@@ -370,9 +368,7 @@
   {
    "line": 782,
    "query": "2e0be6b8aa7a9922",
-   "cls": "refused",
-   "construct": "NEGATION",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 790,

@@ -56,6 +56,9 @@ dev = [
     "dbt-duckdb>=1.9",
     # The adapter suite the replay reads (#859), at the release its ledger names.
     "dbt-tests-adapter==1.20.0",
+    # The Spark front-end, for the dbt-spark tests (`tests/test_adapters.py`);
+    # its lift needs no JVM, so no `run` extra.
+    "sverify-spark",
     "pyrefly>=1.4.0",
     "pytest>=9.2.0",
     "ruff>=0.17.3",

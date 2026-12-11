@@ -48,12 +48,41 @@ def _page(name: str) -> str:
     return re.sub(r"^\d+-", "", name)
 
 
-def test_landing_page_drops_the_mark_from_the_title(pages):
+def test_landing_page_shows_the_example_and_the_ledgers_counts(pages):
+    """The landing page is `docs/landing.md` with the example's transform and
+    verdict, counterexample included, and the ledgers' counts filled in."""
+    module = sys.modules["docs_pages"]
     index = pages["index.md"]
-    assert index.startswith("# sverify\n")
-    assert "<picture>" not in index.splitlines()[0]
-    readme = (ROOT / "python" / "README.md").read_text(encoding="utf-8")
-    assert index.splitlines()[1:] == readme.splitlines()[1:]
+    code, _ = module.example()
+    assert f"```python\n{code}\n```" in index
+    assert "orders(id, customer, amount) = [(0, &#x27;&#x27;, 11)]" in index
+    bugs = len(list(ROOT.glob("docs/upstream/bugs/*.json")))
+    facts = len(_facts().load())
+    assert f"{bugs} upstream bugs and spec gaps, and {facts}\nengine facts" in index
+    assert not module._FILL.search(index)
+    assert "Substrait" not in index and "Lean" not in index
+
+
+def test_landing_page_links_resolve(pages):
+    """Each link of the landing page to another page names one the site has."""
+    have = {f"{Path(k).parent}/{_page(Path(k).stem)}.md" for k in pages} | {"ledgers/"}
+    for target in re.findall(r"\]\(([^)#\s]+)", pages["index.md"]):
+        if not re.match(r"^[a-z]+:", target):
+            assert target in have, target
+
+
+def test_landing_example_gets_its_verdict():
+    """The verdict the landing page shows is the checker's: applying the example
+    refuses it, and its report reads `VERDICT`."""
+    sv = pytest.importorskip("sverify")
+    path = ROOT / "docs" / "landing_example.py"
+    spec = importlib.util.spec_from_file_location("landing_example", path)
+    assert spec is not None and spec.loader is not None
+    example = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(example)
+    with pytest.raises(sv.errors.VerificationError):
+        example.orders.pipe(example.big_orders)
+    assert example.big_orders.report.details() == example.VERDICT
 
 
 def test_every_entry_has_an_anchor(pages):
@@ -89,7 +118,10 @@ def test_no_relative_links_to_the_repository(pages):
         for target in re.findall(r"\]\(([^)\s]+)\)", text):
             if re.match(r"^[a-z]+:|^#|^<", target):
                 continue
-            assert re.match(r"^(\.\./[a-z-]+/)?[a-z-]+\.md(#|$)", target), (name, target)
+            assert re.match(r"^((\.\./)?[a-z-]+/)?[a-z-]+\.md(#|$)|^ledgers/$", target), (
+                name,
+                target,
+            )
 
 
 def test_the_docs_pages_are_on_the_site(pages):
@@ -195,3 +227,25 @@ def test_pipe_tables_are_well_formed(pages):
             width = width or len(cells)
             assert len(cells) == width, (name, line[:120])
             assert all(c.count("`") % 2 == 0 for c in cells), (name, line[:120])
+
+
+#: The actions the site documents: each one's inputs and outputs come from its `action.yml`.
+ACTIONS = [
+    "distribution/github-action/action.yml",
+    "docs/templates/pipelines/.github/actions/setup/action.yml",
+    "docs/templates/pipelines/.github/actions/store/action.yml",
+]
+
+
+@pytest.mark.parametrize("path", ACTIONS)
+def test_every_action_input_and_output_is_on_the_site(pages, path):
+    import yaml
+
+    action = yaml.safe_load((ROOT / path).read_text(encoding="utf-8"))
+    for kind in ("inputs", "outputs"):
+        if not action.get(kind):
+            continue
+        marker = f"<!-- action-{kind}: {path} -->"
+        assert any(marker in p.read_text(encoding="utf-8") for p in ROOT.glob("docs/*.md")), marker
+        for name in action[kind]:
+            assert any(f"| `{name}` |" in text for text in pages.values()), (kind, name)

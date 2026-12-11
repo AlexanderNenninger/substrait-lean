@@ -43,57 +43,57 @@
    "line": 42,
    "query": "c656003ad96df47f",
    "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "construct": "ADD",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 50,
    "query": "b6b0305f88d991fc",
    "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "construct": "SUBTRACT",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 58,
    "query": "a45f8afb7fda3ce2",
    "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "construct": "MULTIPLY",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 66,
    "query": "d6a86a5f62bedfca",
    "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 74,
    "query": "306877a3e9bee82c",
    "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "construct": "ADD",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 82,
    "query": "a7ebf5323362a9cc",
    "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "construct": "SUBTRACT",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 90,
    "query": "a6228793b30430b8",
    "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "construct": "MULTIPLY",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 98,
    "query": "693ed3dcaa827fac",
    "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 106,
@@ -118,29 +118,29 @@
    "line": 130,
    "query": "cc7d19c744af8dcc",
    "cls": "refused",
-   "construct": "LITERAL",
+   "construct": "function cast",
    "issue": 866
   },
   {
    "line": 138,
    "query": "814f0db0eaa28013",
    "cls": "refused",
-   "construct": "LITERAL",
+   "construct": "function cast",
    "issue": 866
   },
   {
    "line": 146,
    "query": "6518ebbcea8a876d",
    "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "construct": "function ||",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 154,
    "query": "36ad58921737843e",
    "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "construct": "function ||",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 162,
