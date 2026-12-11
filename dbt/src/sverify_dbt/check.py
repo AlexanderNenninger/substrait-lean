@@ -80,6 +80,8 @@ class _Checker:
         self.created: dict[str, str | None] = {}
         """Per relation, None once it is a table or view of the scratch
         database, else why not."""
+        self.file_typed: set[str] = set()
+        """The sources whose column types were read from their files."""
         self.by_name = {
             _parts(sg.exp.to_table(r.relation_name, dialect="duckdb")): r
             for r in project.relations.values()
@@ -194,8 +196,10 @@ class _Checker:
                 why = self._create_table(name, res.duckdb_types, f"DuckDB cannot plan {r.ref}")
         else:
             types = r.declared_types()
+            if types is None and r.external:
+                types, why = self._file_types(r)
             if types is None:
-                why = (
+                why = why or (
                     f"{r.ref} has no column types: give each of its columns a data_type in "
                     "its YAML, or run `dbt seed` (for a seed) and then `dbt docs generate`, so "
                     "that target/catalog.json has the types of the loaded table"
@@ -206,6 +210,33 @@ class _Checker:
                 )
         self.created[r.unique_id] = why
         return why
+
+    def _file_types(self, r: Relation) -> tuple[dict[str, str] | None, str | None]:
+        """The column types of a source dbt-duckdb reads from files, as
+        DuckDB reads them, paths taken from the project's directory as dbt
+        runs it (#3171); or why there are none. A URL is never opened."""
+        path = r.relation_name or ""
+        if "://" in path:
+            return None, (
+                f"{r.ref} is read from {path}, a URL sverify-dbt does not open: give each of "
+                "its columns a data_type in its YAML"
+            )
+        # No extension loads, so no URL scheme (httpfs, S3) can be read.
+        con = duckdb.connect(
+            config={"autoload_known_extensions": False, "autoinstall_known_extensions": False}
+        )
+        try:
+            con.execute("SET file_search_path = ?", [str(self.p.root)])
+            rows = con.execute(f"DESCRIBE SELECT * FROM {path}").fetchall()
+        except duckdb.Error as e:
+            return None, (
+                f"{r.ref} is read from {path}, whose columns DuckDB cannot read: "
+                f"{_first_line(e)}; give each of its columns a data_type in its YAML"
+            )
+        finally:
+            con.close()
+        self.file_typed.add(r.unique_id)
+        return {row[0]: row[1] for row in rows}, None
 
     def _create_table(self, name: str, types: dict[str, str], failure: str) -> str | None:
         cols = ", ".join(f"{_q(c)} {t}" for c, t in types.items())
@@ -316,6 +347,11 @@ class _Checker:
             why = self._ensure_relation(r)
             if why:
                 return res.refuse(why)
+            if r.unique_id in self.file_typed:
+                res.notes.append(
+                    f"{r.ref} has the column types DuckDB reads from {r.relation_name}, "
+                    "since its YAML gives none"
+                )
         try:
             res.sql = _rewrite(
                 m.compiled_code,
