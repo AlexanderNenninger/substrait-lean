@@ -26,6 +26,7 @@ on:
           - cagov
           - calitp
           - hubspot
+          - jaffle_shop
           - mitodl
           - nba
           - snowflake-demo
