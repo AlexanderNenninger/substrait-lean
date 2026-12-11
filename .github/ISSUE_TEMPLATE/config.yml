@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: What to report, and where existing evidence lives
-    url: https://github.com/AlexanderNenninger/substrait-lean/blob/main/CONTRIBUTING.md
+    url: https://github.com/AlexanderNenninger/sverify/blob/main/CONTRIBUTING.md
     about: The kinds of report that help sverify most, and the ledgers to search first.

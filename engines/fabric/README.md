@@ -2,7 +2,7 @@
 
 This folder holds work in development on reading T-SQL as Microsoft
 Fabric's Warehouse computes it
-([#3016](https://github.com/AlexanderNenninger/substrait-lean/issues/3016)).
+([#3016](https://github.com/AlexanderNenninger/sverify/issues/3016)).
 Its package, `sverify-fabric`, is not published, and Fabric comes after 1.0,
 outside the 1.x promise ([`docs/stability.md`](../../docs/stability.md)).
 From a checkout, `uv sync` at the root installs it with the other workspace

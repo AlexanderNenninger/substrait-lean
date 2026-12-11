@@ -3,11 +3,11 @@
 Sverify's semantics share one loose core in Lean, and every semantics
 sverify knows is a refinement of it: Substrait's, the reference's and each
 engine's
-([#444](https://github.com/AlexanderNenninger/substrait-lean/issues/444)).
+([#444](https://github.com/AlexanderNenninger/sverify/issues/444)).
 Plans are proved under the strict reference profile
 ([Terminology](#terminology)).
 The design of the loose core began as step 3 of epic
-[#544](https://github.com/AlexanderNenninger/substrait-lean/issues/544), and
+[#544](https://github.com/AlexanderNenninger/sverify/issues/544), and
 both epics have closed. It lists, per function, the points where profiles
 differ, gives the tables that hold each profile's choices, says which values
 the core needs, and states when a translation between two profiles is sound.
@@ -48,7 +48,7 @@ engines    DuckDB · Polars · Spark · Snowflake
   Every option holds all of its behaviours
   ([The option catalogue](#the-option-catalogue)). One evaluator serves every
   weight type, bags and Z-sets among them (`Rel.evalK`,
-  [#905](https://github.com/AlexanderNenninger/substrait-lean/issues/905)).
+  [#905](https://github.com/AlexanderNenninger/sverify/issues/905)).
 - A profile is a refinement of the core: for each option it picks the
   behaviours it allows, such as `zero_sign`, `nan_kind`, `nan_equality`,
   `nan_order`, `stat_algo` and `sum_order` ([The options table](#the-options-table)).
@@ -66,35 +66,35 @@ engines    DuckDB · Polars · Spark · Snowflake
   the engine through the engine's translation; per plan, `Engine.Refines`
   names the observation rows the run relies on, and `Engine.Sound` proves
   that the rows the engine's model computes are a result the reference
-  allows ([#1132](https://github.com/AlexanderNenninger/substrait-lean/pull/1132),
-  [#1134](https://github.com/AlexanderNenninger/substrait-lean/pull/1134),
+  allows ([#1132](https://github.com/AlexanderNenninger/sverify/pull/1132),
+  [#1134](https://github.com/AlexanderNenninger/sverify/pull/1134),
   [Which plans run on an engine](#which-plans-run-on-an-engine)). Where an
   engine's choice of an option differs from the reference's
   (`sum_order`, `stat_algo`), its result is within the plan's tolerance of
   one the reference allows (`Relation.Near`,
-  [#929](https://github.com/AlexanderNenninger/substrait-lean/issues/929)).
+  [#929](https://github.com/AlexanderNenninger/sverify/issues/929)).
   DuckDB is the default oracle, and no test takes another engine as a reference or
-  an oracle ([#1139](https://github.com/AlexanderNenninger/substrait-lean/pull/1139)).
+  an oracle ([#1139](https://github.com/AlexanderNenninger/sverify/pull/1139)).
 
 ## Principles the code follows
 
 Four rules shape how the core states its guarantees
-([#1017](https://github.com/AlexanderNenninger/substrait-lean/issues/1017)).
+([#1017](https://github.com/AlexanderNenninger/sverify/issues/1017)).
 The decisions below apply them; they add no semantics of their own.
 
 - A side condition on a top-level theorem is a decidable predicate of the
   plan, which the checker proves on each plan; the Python side trusts no
   hypothesis. `Rel.closedB` is the side condition of
   `contract_sound_allowed_closed`
-  ([#899](https://github.com/AlexanderNenninger/substrait-lean/issues/899),
-  [#1010](https://github.com/AlexanderNenninger/substrait-lean/pull/1010)),
+  ([#899](https://github.com/AlexanderNenninger/sverify/issues/899),
+  [#1010](https://github.com/AlexanderNenninger/sverify/pull/1010)),
   `Expr.robustB` that of `contract_sound_allowed`, and `Rel.FloatOpenSafe`
   comes with a sufficient condition (`Rel.floatOpenSafe_of_closed`), as the kind checker's `Rel.kinds_sound`
   carries the kinds (D28).
 - Work across epics goes interface first. A change that several epics build
   on lands as its interface before the epics change the definitions behind
   it: the helpers of `Value` by kind
-  ([#1005](https://github.com/AlexanderNenninger/substrait-lean/pull/1005))
+  ([#1005](https://github.com/AlexanderNenninger/sverify/pull/1005))
   came before `Value`'s constructor per kind
   ([D29](decisions.md#d29-a-value-has-its-kind), #923).
 - The reference states a value; a profile states a distance from it. Where
@@ -155,7 +155,7 @@ engine's model then gives that one observed answer (`Engine.Sound.equiv_eval`),
 and two sound engines agree on it (`Engine.sound_agree`). The proof outcome
 (`Report.verdict`) and the determinism (`Report.deterministic`) are two
 attributes of a report, and "verified" is the term read off both
-([#1285](https://github.com/AlexanderNenninger/substrait-lean/issues/1285)).
+([#1285](https://github.com/AlexanderNenninger/sverify/issues/1285)).
 
 Black boxes are rows of a black-box catalogue (`Boxes`,
 `core/Sverify/Core/BlackBox.lean`) that engine packages supply: DuckDB's is
@@ -176,7 +176,7 @@ stated or inferred, are proved to exclude the reference's raise set, or
 checked on the data. The inputs where engines disagree on errors are in that
 raise set, so a proved plan never reaches them, and it creates no new NaN
 (`nan_creation` raises in the reference). In the classes of
-[#568](https://github.com/AlexanderNenninger/substrait-lean/issues/568),
+[#568](https://github.com/AlexanderNenninger/sverify/issues/568),
 each call of such a plan is `exact` on every engine on the domain `D`, the
 reference's non-raising domain at that call, and the proof keeps the plan's
 inputs inside `D`.
@@ -205,7 +205,7 @@ elimination (#83) drops the guards the inferred bounds rule out.
 ## The shape
 
 The reference is already a relation: `Rel.Allowed` (`core/Sverify/Core/Allowed.lean`,
-[#427](https://github.com/AlexanderNenninger/substrait-lean/pull/427)) allows a
+[#427](https://github.com/AlexanderNenninger/sverify/pull/427)) allows a
 set of results per input, and `Rel.eval` computes one of them
 (`Rel.eval_allowed`). The core generalises it in one direction: every place
 where `Rel.Allowed` makes a choice for the reference becomes a choice
@@ -293,7 +293,7 @@ in `int.arith`, `fp.arith`, `dec.arith` and `time.arith`).
 | core | `int.bit` | `bitwise_and`, `bitwise_or`, `bitwise_xor` | none |
 | core | `int.shift` | `bitwise_shift_left`, `bitwise_shift_right` | `shift_range` |
 | core | `dec.arith` | `add`, `subtract`, `multiply`, `negate`, `abs` on decimals | `overflow` (`ERROR` only), `decimal_rescale` |
-| core | `dec.div` | `divide` on decimals, `sverify_decimal_div` | `divide` refused in every profile until [#27](https://github.com/AlexanderNenninger/substrait-lean/issues/27); `sverify_decimal_div`, a decimal by an integer (how a windowed `AVG` is written), is read ([Reference semantics, Decimals](reference-semantics.md#decimals)) |
+| core | `dec.div` | `divide` on decimals, `sverify_decimal_div` | `divide` refused in every profile until [#27](https://github.com/AlexanderNenninger/sverify/issues/27); `sverify_decimal_div`, a decimal by an integer (how a windowed `AVG` is written), is read ([Reference semantics, Decimals](reference-semantics.md#decimals)) |
 | core | `dec.mod` | `modulus` on decimals | `division_type` (`FLOOR` on Polars), `on_division_by_zero` ([D62](decisions.md#d62--of-decimals-is-the-truncated-remainder-at-the-common-scale)) |
 | core | `fp.arith` | `add`, `subtract`, `multiply` on doubles | `rounding`, `nan_creation`, `zero_sign`, `float_overflow` |
 | core | `fp.neg` | `negate` on doubles (exact) | `zero_sign` |
@@ -322,7 +322,7 @@ in `int.arith`, `fp.arith`, `dec.arith` and `time.arith`).
 | aggregates | `agg.fsum` | `sum`, `avg` of doubles | `sum_order`, `rounding`, `nan_creation`, `empty_group_aggregates`, `float_overflow` |
 | aggregates | `agg.var` | `variance`, `std_dev` | `distribution` (Substrait's: the sample's or the population's), `rounding`, `stat_algo`, `nan_creation`, `stat_degenerate`, `float_overflow` |
 | aggregates | `agg.stat` | `covar_samp`, `covar_pop`, `corr` | `stat_algo`, `nan_creation`, `stat_degenerate`, `float_overflow` |
-| aggregates | `agg.order` | `min`, `max`, `quantile_disc`, `median` of non-numbers | `nan_order`, `zero_sign`, `list_null_order` (of lists only, [#2439](https://github.com/AlexanderNenninger/substrait-lean/issues/2439)) |
+| aggregates | `agg.order` | `min`, `max`, `quantile_disc`, `median` of non-numbers | `nan_order`, `zero_sign`, `list_null_order` (of lists only, [#2439](https://github.com/AlexanderNenninger/sverify/issues/2439)) |
 | aggregates | `agg.quant` | `quantile_cont`, `median` | `quantile_interp`, `nan_creation`, `nan_order` |
 | aggregates | `agg.pick` | `arg_min`, `arg_max`, `mode` | `tie_pick` |
 | aggregates | `agg.first` | `first`, `last` | `tie_pick`, `agg_nulls` ([D78](decisions.md#d78-a-null-among-an-aggregates-values-agg_nulls)) |
@@ -344,7 +344,7 @@ the rounding of these casts open ([ST-6](upstream/bugs/ST-6.json)), and the
 reference truncates. Integer narrowing (`narrow`, `narrowOrNull`) reads no option: a
 value that fits is exact. Where a cast fails, `CAST` raises and `TRY_CAST` gives NULL, two
 constructors, so neither reads `cast_failure`; the writer states the cast's
-`failureBehavior` ([#2438](https://github.com/AlexanderNenninger/substrait-lean/issues/2438)).
+`failureBehavior` ([#2438](https://github.com/AlexanderNenninger/sverify/issues/2438)).
 `cast.dec` holds `dround`, a decimal brought to a smaller scale, which the
 reference rounds half away from zero; Substrait leaves that rounding open
 ([ST-8](upstream/bugs/ST-8.json), ruling 273). It also holds `ftod`, a double to a
@@ -354,7 +354,7 @@ ruling 278). Each engine's profile states its own: Polars rounds the product hal
 to even, and Spark's native cast rounds the double's shortest decimal text, within
 one unit of the product's rounding. Polars rounds `dround` half to even too, and
 DuckDB and Spark half away from zero, as the reference does (ruling 278's addendum,
-[#2566](https://github.com/AlexanderNenninger/substrait-lean/issues/2566)). A
+[#2566](https://github.com/AlexanderNenninger/sverify/issues/2566)). A
 lowering writes a function natively only where its engine's table gives the
 reference's behaviour at each option the function reads (`nativeOffReference`). The other decimal casts have no row yet: to a
 larger scale and from an integer they are exact, and a decimal to a double
@@ -362,7 +362,7 @@ larger scale and from an integer they are exact, and a decimal to a double
 `tests/test_functions.py` checks this table against `Functions.groups`.
 
 `fp32` adds no group: once
-[#417](https://github.com/AlexanderNenninger/substrait-lean/issues/417) lands,
+[#417](https://github.com/AlexanderNenninger/sverify/issues/417) lands,
 each `fp.*` group covers both formats, and the options apply per format.
 
 ## How a profile states its constraints
@@ -372,7 +372,7 @@ Three tables, the first two shared by every profile:
 1. Options (`core/Sverify/Core/Options.lean`, new): one row per option of the
    catalogue above.
 2. Functions (wave 3: the per-area tables of
-   [#269](https://github.com/AlexanderNenninger/substrait-lean/issues/269) in
+   [#269](https://github.com/AlexanderNenninger/sverify/issues/269) in
    Lean, the scalar table in Python): one row per function, with its group.
 3. Choices (one per profile): one row per option, or per group and option
    where a profile chooses differently by group.
@@ -558,7 +558,7 @@ named apart (`SEQUENTIAL` is one order of `ANY`) are listed in
 
 Each row of the realizability table, for an engine, a function and its
 argument types, falls in one class against the reference
-([#568](https://github.com/AlexanderNenninger/substrait-lean/issues/568)),
+([#568](https://github.com/AlexanderNenninger/sverify/issues/568)),
 best first. #568 named them `refines[D]`, `refines[D]` up to an observation
 and `approx[D, ε]`; [D22](decisions.md#d22-four-route-classes-and-tolerances-are-observations)
 renamed them `exact`, `observed` and `observed`:
@@ -574,12 +574,12 @@ renamed them `exact`, `observed` and `observed`:
    string, NFC. Equality up to `o` is transitive and composes. The contract
    must not tell `o`-equal results apart, and each operation downstream
    must keep `o`; where one does not, a shim makes the value canonical first
-   ([#568's comment](https://github.com/AlexanderNenninger/substrait-lean/issues/568#issuecomment-6632368108)).
+   ([#568's comment](https://github.com/AlexanderNenninger/sverify/issues/568#issuecomment-6632368108)).
 3. `observed` within a tolerance `ε`: on `D`, within `ε` of an outcome the reference allows.
    Floating point only; `ε` propagates through arithmetic, and a comparison
    whose threshold lies within `ε` of its argument's range drops the call
    site to a shim
-   ([#568's comment](https://github.com/AlexanderNenninger/substrait-lean/issues/568#issuecomment-6632287946)).
+   ([#568's comment](https://github.com/AlexanderNenninger/sverify/issues/568#issuecomment-6632287946)).
    Lean theorems prove `ε` for a double `SUM` and `AVG` under every
    summation order the engines use, and its propagation through `+`, `−`,
    `×` and `/`; elementary functions stay tested
@@ -629,9 +629,9 @@ integer.
 | `-0.0` | a code apart from `+0.0`, ordered by `zero_sign` | Yes, before step 2: `Profile.substrait` gives `1.0 / -0.0 = -∞`. Step 1 can land with it. |
 | NaN's sign | NaN codes with a sign, ordered by `nan_order` | Yes, before step 2 (Substrait), and for DuckDB's `signbit` ([duckdb-signbit](../engines/duckdb/facts/duckdb-signbit.json)). |
 | NaN payloads | not observed by any function sverify models | No: a NaN is one of two codes, by its sign ([D4](decisions.md#d4-nan-payloads)). |
-| `fp32` | the `FloatFormat` layer ([PR #558](https://github.com/AlexanderNenninger/substrait-lean/pull/558), #417 stage 1) carries the codes per format; the second instance is #417 stage 3 | No: the core is generic over `FloatFormat` from the start, and every profile refuses `fp32` arithmetic until stage 3 (fact [duckdb-R12](../engines/duckdb/facts/duckdb-R12.json)). |
-| Timestamp precisions | `precisionTimestamp` at 0, 3, 6 and 9, a count of units ([#323](https://github.com/AlexanderNenninger/substrait-lean/issues/323)) | No: the value is an `int` already; the precision is the type's. Refused in every profile until #323. |
-| Decimal division | `DECIMAL(p, s)` is its unscaled `int`; division needs the YAML's result type and a rounding ([#27](https://github.com/AlexanderNenninger/substrait-lean/issues/27)) | No: refused in every profile until #27. |
+| `fp32` | the `FloatFormat` layer ([PR #558](https://github.com/AlexanderNenninger/sverify/pull/558), #417 stage 1) carries the codes per format; the second instance is #417 stage 3 | No: the core is generic over `FloatFormat` from the start, and every profile refuses `fp32` arithmetic until stage 3 (fact [duckdb-R12](../engines/duckdb/facts/duckdb-R12.json)). |
+| Timestamp precisions | `precisionTimestamp` at 0, 3, 6 and 9, a count of units ([#323](https://github.com/AlexanderNenninger/sverify/issues/323)) | No: the value is an `int` already; the precision is the type's. Refused in every profile until #323. |
+| Decimal division | `DECIMAL(p, s)` is its unscaled `int`; division needs the YAML's result type and a rounding ([#27](https://github.com/AlexanderNenninger/sverify/issues/27)) | No: refused in every profile until #27. |
 | Strings | code points, as now; the size hypothesis (fewer than 2³² characters) is a premise of every theorem, `Profile.substrait`'s included | No. Decided (#336). |
 | Unsigned integers | Substrait's `unsigned_integers.yaml` | No: outside the core until a profile needs them. |
 
@@ -896,7 +896,7 @@ model computes for the translated plan (DuckDB's, Polars's, Spark's or the refer
 result the reference allows (`Engine.Sound`), and the contract holds on them.
 The engine's actual output rests on D16's claim (`Engine.Runs`) and the
 transfer check from the engine's table to the reference's
-(`Engine.contract_sound_runs`); it fails today at `sum_order`, `stat_algo`, `quantile_interp` and `zero_sign` on every engine, `null_order` without a preference on Polars and Spark, and integer overflow on Polars ([#900](https://github.com/AlexanderNenninger/substrait-lean/issues/900), PR 3). For those plans `Engine.contract_sound_runs_near` takes `Rel.FloatOpenSafeP` over the engine's table, which #929's bound owes for a double `SUM` and `AVG`.
+(`Engine.contract_sound_runs`); it fails today at `sum_order`, `stat_algo`, `quantile_interp` and `zero_sign` on every engine, `null_order` without a preference on Polars and Spark, and integer overflow on Polars ([#900](https://github.com/AlexanderNenninger/sverify/issues/900), PR 3). For those plans `Engine.contract_sound_runs_near` takes `Rel.FloatOpenSafeP` over the engine's table, which #929's bound owes for a double `SUM` and `AVG`.
 
 ### Obligations, option by option
 
@@ -976,7 +976,7 @@ the reference there. `ProfileTable.unmodelled` lists where it is not, and each
 engine's registry entry states that list (`--options`' `unmodelled`). The list
 is empty on DuckDB, Polars and Spark: Polars's `zero_sign` at keys left it once
 probed (`polars-join-float-keys`,
-[#2539](https://github.com/AlexanderNenninger/substrait-lean/issues/2539)).
+[#2539](https://github.com/AlexanderNenninger/sverify/issues/2539)).
 
 `obligations reference duckdb` holds the last three of these, generated from
 the `null_order` and `clustered` rows of the two profiles. The first is the
@@ -1016,7 +1016,7 @@ groups). It does not carry to the core or to `Profile.substrait`, which
 allow results the reference does not; a Substrait consumer gets `E` only through a
 translation that shims the choices `E` needs. And refinement keeps
 properties of every outcome: that a plan returns some row is not one of them.
-[#444's comment on translations](https://github.com/AlexanderNenninger/substrait-lean/issues/444#issuecomment-6630983452) sets this out.
+[#444's comment on translations](https://github.com/AlexanderNenninger/sverify/issues/444#issuecomment-6630983452) sets this out.
 
 Beyond `E`, the proof has five goals:
 
@@ -1033,7 +1033,7 @@ Beyond `E`, the proof has five goals:
    and where an operation on finite doubles overflows to `±∞` (`exp(1000)`,
    `1e308 * 10`, a `SUM` of large values;
    [No operation creates `±∞`](reference-semantics.md#floating-point),
-   [#575](https://github.com/AlexanderNenninger/substrait-lean/issues/575)).
+   [#575](https://github.com/AlexanderNenninger/sverify/issues/575)).
    Verification rules the overflow out by an inferred precondition, as a
    `SUM`'s overflow is: proved from the bounds where they do it (a `SUM` or
    `AVG` of values within `2⁴⁰⁰` over at most `2³²` rows), otherwise listed
@@ -1079,9 +1079,9 @@ component, with its default and the reason (#1285):
 | Component | Default | Why |
 |---|---|---|
 | `rows` | `multiset` | SQL gives no order without an `ORDER BY`, so the order of rows is never observed. An `ORDER BY` in the plan does not raise the level: `sequence` is the contract's own request, and the checker proves it only for a result sorted on columns that contain a key of the sort's input (`sequence_determined`, `check_sequence_determined_sound`); a sort on a non-key leaves its ties open, and a run that needs the sequence refuses it. |
-| `elements` | `multiset` | The order of a list's elements is never observed, as the order of rows is not: SQL gives none without an `ORDER BY`. It counts with `elements="sequence"`, and an `ORDER BY` inside the aggregate is what makes it determined there; it does not raise the level ([#1285](https://github.com/AlexanderNenninger/substrait-lean/issues/1285)). An unordered `collect` is then no tie place once the checker reads it. An unordered `string_agg` is one at every level, since its value is a string. |
+| `elements` | `multiset` | The order of a list's elements is never observed, as the order of rows is not: SQL gives none without an `ORDER BY`. It counts with `elements="sequence"`, and an `ORDER BY` inside the aggregate is what makes it determined there; it does not raise the level ([#1285](https://github.com/AlexanderNenninger/sverify/issues/1285)). An unordered `collect` is then no tie place once the checker reads it. An unordered `string_agg` is one at every level, since its value is a string. |
 | `floats` | `plan` | Doubles are equal within the bound the checker computes for the plan (the bound `report.lenses` prints, [Float error bounds](float-bounds.md)), since engines sum in their own order. A column with no bound is exact. |
-| `zeros` | `canon` | `-0.0` equals `0.0` and every NaN equals every other, as the doubles' bound already reads them ([D48](decisions.md#d48-a-result-is-determined-up-to-the-classes-its-observation-reads)); `zeros="exact"` observes the signs, which an engine may pick at an open place (D47 rule 1, as amended): a rerun there is refused unless a tie-down above the place fixes the member (ruling 301, [#2785](https://github.com/AlexanderNenninger/substrait-lean/issues/2785)). |
+| `zeros` | `canon` | `-0.0` equals `0.0` and every NaN equals every other, as the doubles' bound already reads them ([D48](decisions.md#d48-a-result-is-determined-up-to-the-classes-its-observation-reads)); `zeros="exact"` observes the signs, which an engine may pick at an open place (D47 rule 1, as amended): a rerun there is refused unless a tie-down above the place fixes the member (ruling 301, [#2785](https://github.com/AlexanderNenninger/sverify/issues/2785)). |
 | `timestamps` | `ns` | Every digit. The reference's timestamps are microseconds and DuckDB and Polars hold at least that; Spark drops the digits past the sixth without an error ([`spark-timestamp-precision`](../engines/spark/facts/spark-timestamp-precision.json)), which a coarser default would hide. |
 | `strings` | `exact` | A difference in non-ASCII text is observed. The reference raises where `UPPER`, `LOWER` and the regular expression classes differ on non-ASCII text ([D51](decisions.md#d51-case-mapping-has-the-value-the-engines-agree-on)); ignoring it is a choice for the contract, the levels of `strings` ([What the string levels hide](#what-the-string-levels-hide)). |
 | `decimals` | `exact` | The scale of a decimal is part of its type, and `decimal_rescale` pins it on every engine ([`polars-decimal-arith`](../engines/polars/facts/polars-decimal-arith.json), [`spark-decimal-arith`](../engines/spark/facts/spark-decimal-arith.json)). |
@@ -1123,7 +1123,7 @@ shims for one engine, and Polars and Spark as profiles
 
 ## The steps of #444
 
-The steps of [#444](https://github.com/AlexanderNenninger/substrait-lean/issues/444)
+The steps of [#444](https://github.com/AlexanderNenninger/sverify/issues/444)
 have landed, and the issue keeps their record: the tables (step 0, 1a), the
 signed zero and NaN codes (1b), `Rel.AllowedP` and the core table (1c), the
 Substrait profile (2, [The Substrait profile](#the-substrait-profile)), the

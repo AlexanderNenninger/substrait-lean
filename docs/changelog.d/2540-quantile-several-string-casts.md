@@ -9,6 +9,6 @@ giving NULL. Each writer reads the list the plan builds from the quantiles (a ch
 `list_prepend` of any other shape stays refused there.
 
 A cast of a string column, `CAST` and `TRY_CAST` alike, is refused on Polars and Spark by
-design: it is DuckDB's parsing rules ([#806](https://github.com/AlexanderNenninger/substrait-lean/issues/806)),
+design: it is DuckDB's parsing rules ([#806](https://github.com/AlexanderNenninger/sverify/issues/806)),
 which neither engine shares. The refusal names the cast and says it runs on DuckDB; a
 cast of a constant string is folded and runs everywhere.

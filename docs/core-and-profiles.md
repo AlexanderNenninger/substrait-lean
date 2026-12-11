@@ -60,7 +60,7 @@ data from its facts and tests.
 ## Engine profiles
 
 Each engine has a profile of its own, stating what that engine computes,
-built from its facts ([the ledgers](https://alexandernenninger.github.io/substrait-lean/ledgers/)).
+built from its facts ([the ledgers](https://alexandernenninger.github.io/sverify/ledgers/)).
 The engine profiles are siblings: none refines another, and none refines
 the reference.
 
@@ -77,7 +77,7 @@ Snowflake has no profile in sverify: it runs the SQL sverify writes
 engine's profile. Under Spark's profile that is the same proof as under
 the reference; what it changes is the route, which runs the plan on Spark
 natively. Under DuckDB's profile an integer `SUM` is checked to fit 64 bits,
-where DuckDB sums to a HUGEINT ([#350](https://github.com/AlexanderNenninger/substrait-lean/issues/350)):
+where DuckDB sums to a HUGEINT ([#350](https://github.com/AlexanderNenninger/sverify/issues/350)):
 the report lists "SUM overflow" among its assumptions, and a run whose sum
 leaves 64 bits raises.
 
@@ -92,7 +92,7 @@ places ([Overrides](reference-semantics.md#overrides)), so neither refines
 the other. A Lean theorem proves that Substrait's profile refines the core
 ([the proofs](proofs.md)).
 `semantics="substrait"` verifies a plan under it, and the
-[spec-gap ledger](https://alexandernenninger.github.io/substrait-lean/ledgers/spec-gaps.html)
+[spec-gap ledger](https://alexandernenninger.github.io/sverify/ledgers/spec-gaps.html)
 lists the options Substrait leaves open.
 
 ## Where engine behaviour lives

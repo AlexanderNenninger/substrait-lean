@@ -17,7 +17,7 @@ It is the plan the checker proved, written for Substrait 0.106:
   proof holds for every choice Substrait allows.
 
 Where the proof uses a choice Substrait cannot state, a spec gap
-([upstream ledger](https://alexandernenninger.github.io/substrait-lean/ledgers/spec-gaps.html)),
+([upstream ledger](https://alexandernenninger.github.io/sverify/ledgers/spec-gaps.html)),
 the export handles it in one of these ways:
 
 | Gap | Handling |
@@ -42,7 +42,7 @@ the export handles it in one of these ways:
   or quantile of doubles has no shim, so the export refuses it. A cast of a
   double to an integer truncates first (ST-6). A cast of a double to a
   decimal has no shim: Substrait leaves open both which value it rounds and
-  how (ST-8, [#2523](https://github.com/AlexanderNenninger/substrait-lean/issues/2523)),
+  how (ST-8, [#2523](https://github.com/AlexanderNenninger/sverify/issues/2523)),
   and `"annotate"` ships the assumption that the consumer rounds the double
   product `x · 10^s` half away from zero. A gap the plan meets where no shim
   applies refuses the export.
@@ -68,7 +68,7 @@ validator's verdicts with the ledger
 On 2026-11-20: 332 exports valid, 10 with a recorded finding (time and
 timestamp literals the validator does not implement yet,
 [ST-19](upstream/bugs/ST-19.json), and a decimal precision,
-[#1904](https://github.com/AlexanderNenninger/substrait-lean/issues/1904)),
+[#1904](https://github.com/AlexanderNenninger/sverify/issues/1904)),
 190 refused with their reason, 146 not proved.
 
 ### Nodes, transforms and the contract

@@ -5,7 +5,7 @@
   DuckDB follows: it runs natively. Before, they came from the reference's
   proof, so a plan could be proved while DuckDB's run broke a postcondition:
   `AVG` of three 0.1s is 0.10000000000000002, above a proved `a <= 0.1`
-  ([#3086](https://github.com/AlexanderNenninger/substrait-lean/issues/3086)).
+  ([#3086](https://github.com/AlexanderNenninger/sverify/issues/3086)).
 - A postcondition that holds under the portable semantics and not under
   DuckDB's profile is unproved, with the reason `profile_open`, which names
   the options DuckDB leaves open. The report shows the portable verdict beside

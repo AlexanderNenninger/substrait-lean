@@ -1,8 +1,8 @@
 # shop: a sample dbt project for sverify-dbt
 
 A small DuckDB project over the catalogue's `app` data
-([`catalogue/schemas.toml`](https://github.com/AlexanderNenninger/substrait-lean/blob/main/catalogue/schemas.toml)), with models
-written from its dbt queries ([`catalogue/queries/modelling.toml`](https://github.com/AlexanderNenninger/substrait-lean/blob/main/catalogue/queries/modelling.toml)):
+([`catalogue/schemas.toml`](https://github.com/AlexanderNenninger/sverify/blob/main/catalogue/schemas.toml)), with models
+written from its dbt queries ([`catalogue/queries/modelling.toml`](https://github.com/AlexanderNenninger/sverify/blob/main/catalogue/queries/modelling.toml)):
 a conditional pivot (`dbt-pivot-conditional`), a pivot of counts
 (`dbt-pivot-wider`), an unpivot by `UNION ALL` (`dbt-unpivot-union`), a
 type-2 history and the point-in-time join to it (`dbt-scd2-from-updates`,

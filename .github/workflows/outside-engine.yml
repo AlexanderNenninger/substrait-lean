@@ -64,7 +64,7 @@ jobs:
           cp docs/templates/engine/SubstraitCheckExamples/DummyEngine.lean "$pkg/"
           # The commit under test, from this repository (a fork's run reads its own).
           sed -i -e "s|@ \"main\"|@ \"$SHA\"|" \
-            -e "s|\"https://github.com/AlexanderNenninger/substrait-lean\"|\"$REPO\"|" "$pkg/lakefile.lean"
+            -e "s|\"https://github.com/AlexanderNenninger/sverify\"|\"$REPO\"|" "$pkg/lakefile.lean"
           grep -qF "\"$REPO\" @ \"$SHA\"" "$pkg/lakefile.lean"
           echo "PKG=$pkg" >> "$GITHUB_ENV"
       # Clone substrait-lean at that commit; its packages (core, analysis,

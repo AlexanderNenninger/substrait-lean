@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/AlexanderNenninger/substrait-lean/upstream/bug.schema.json",
+  "$id": "https://github.com/AlexanderNenninger/sverify/upstream/bug.schema.json",
   "title": "Upstream bug",
   "description": "One bug or surprising behaviour that sverify found in a project it builds on (SQLGlot, an engine, Ibis, delta-rs, pyiceberg, Substrait's tooling), or a gap in Substrait's spec, with enough to file it upstream. Stored as docs/upstream/bugs/<id>.json. Prose fields take a string or a list of paragraphs (Markdown, joined by blank lines).",
   "type": "object",

@@ -66,7 +66,7 @@ evidence and the engine version it was probed at:
 - Polars: [`engines/polars/facts/`](../engines/polars/facts/)
 - Spark: [`engines/spark/facts/`](../engines/spark/facts/)
 
-The [ledgers](https://alexandernenninger.github.io/substrait-lean/ledgers/)
+The [ledgers](https://alexandernenninger.github.io/sverify/ledgers/)
 render them, searchable by id, function and option, and the
 [realizability table](realizability.md) gives each engine's class on every
 option. [Engine profiles](engine-profiles.md) describes each engine's
@@ -84,4 +84,4 @@ deep, such as hundreds of filters or joins stacked on each other, raises
 `a.union(b).union(c)` builds it, is one level however many inputs it has: a
 union of 1,000 inputs runs on every engine
 ([`test_deep_plans.py`](../python/tests/test_deep_plans.py),
-[#2769](https://github.com/AlexanderNenninger/substrait-lean/issues/2769)).
+[#2769](https://github.com/AlexanderNenninger/sverify/issues/2769)).

@@ -21,7 +21,7 @@ Tables go to `<bucket>/production/<table>` and `<bucket>/staging/pr-<n>/<table>`
 Create two GitHub environments (Settings, Environments): `staging` and
 `production`. Each gets its own variables below, so each stage's identity
 is a different role, with the least it needs
-([#778](https://github.com/AlexanderNenninger/substrait-lean/issues/778)):
+([#778](https://github.com/AlexanderNenninger/sverify/issues/778)):
 
 - each role reads the pipelines' sources, and nothing else of the lake;
 - `staging`'s role writes only `<bucket>/staging/*`;
@@ -147,7 +147,7 @@ one line each, so a job sees only the secrets listed there:
 The pipeline names the token and never holds its value: it reads it inside
 the source's function with `Secret("env:EXAMPLE_API_TOKEN").value()` and
 declares it with `credentials="env:EXAMPLE_API_TOKEN"`
-([#775](https://github.com/AlexanderNenninger/substrait-lean/issues/775),
+([#775](https://github.com/AlexanderNenninger/sverify/issues/775),
 `sverify.io.Secret`, from sverify 0.8). Sverify's reports, contract
 records, exports and logs then show the name. A token in OpenBao, AWS
 Secrets Manager, Google Secret Manager or Azure Key Vault is named the same
@@ -167,7 +167,7 @@ the write at run time.
 
 On a cloud provider the story stays the same: GitHub is the control plane
 (pull requests, checks, approvals, alerts), and the cloud supplies the rest
-([#787](https://github.com/AlexanderNenninger/substrait-lean/issues/787)).
+([#787](https://github.com/AlexanderNenninger/sverify/issues/787)).
 
 | Slot | AWS | Google Cloud | Azure |
 |---|---|---|---|
@@ -188,13 +188,13 @@ in-cloud job is next:
   `SVERIFY_REFRESH_WHERE` to `cloud-job`, or pick `where` when you run the
   workflow by hand. [`scripts/cloud-job.sh`](../scripts/cloud-job.sh) holds
   that step; it waits for the image
-  ([#770](https://github.com/AlexanderNenninger/substrait-lean/issues/770)).
+  ([#770](https://github.com/AlexanderNenninger/sverify/issues/770)).
 - A bucket or catalog reachable only through private endpoints needs the
   in-cloud job, or a self-hosted runner inside the network.
 - The job's container size is its memory limit, which sverify reads from
-  the cgroup ([#783](https://github.com/AlexanderNenninger/substrait-lean/issues/783)).
+  the cgroup ([#783](https://github.com/AlexanderNenninger/sverify/issues/783)).
 - The catalog's export targets become Glue, Dataplex, Purview or Unity
-  Catalog ([#772](https://github.com/AlexanderNenninger/substrait-lean/issues/772)).
+  Catalog ([#772](https://github.com/AlexanderNenninger/sverify/issues/772)).
 
 ## The catalog
 

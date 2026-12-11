@@ -1,5 +1,5 @@
 """#444's prototype slice, end to end: one test per row of the expanded slice
-(https://github.com/AlexanderNenninger/substrait-lean/issues/444#issuecomment-6633505268).
+(https://github.com/AlexanderNenninger/sverify/issues/444#issuecomment-6633505268).
 
 Each test verifies a plan, runs it on DuckDB and on Polars by the route
 `sverify.routes.choose` picks (`docs/core-semantics.md`, "Which plans run on

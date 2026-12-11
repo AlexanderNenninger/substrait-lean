@@ -4,7 +4,7 @@
 > Their proofs and code still need a human audit before anyone relies on their
 > results.
 
-Polars as an engine of [sverify](https://github.com/AlexanderNenninger/substrait-lean):
+Polars as an engine of [sverify](https://github.com/AlexanderNenninger/sverify):
 a plan verified in Lean runs as a Polars lazy frame on Polars's streaming
 engine, with a shim where Polars differs from the reference. Install it with
 `pip install sverify[polars]`, which brings Polars and NumPy (`sverify-polars[run]`);

@@ -161,7 +161,7 @@ except VerificationError as e:
   Implications written `ifelse(_.a > 0, _.b < 0, True)` work the same way.
   Comparisons between columns other than `x - y` against a constant (`a < 2 * b`),
   products and facts through aggregates are not facts yet
-  ([issue #597](https://github.com/AlexanderNenninger/substrait-lean/issues/597),
+  ([issue #597](https://github.com/AlexanderNenninger/sverify/issues/597),
   [the tests](../python/tests/test_relational_preconditions.py)).
 * Keys: `sv.unique("user_id", "ts")` says there is at most one row per
   key. In `requires` it is checked on the data; in `ensures` it is proved

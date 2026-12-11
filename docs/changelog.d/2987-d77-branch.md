@@ -5,5 +5,5 @@
 branch (i), the run over the engine's approximate table, or branch (ii), the earlier
 statement over its model, with the reasons a plan stays on (ii)
 ([D77](decisions.md#d77-what-an-engine-runs-and-what-its-soundness-states),
-[#2987](https://github.com/AlexanderNenninger/substrait-lean/issues/2987)). Spark's plans take
+[#2987](https://github.com/AlexanderNenninger/sverify/issues/2987)). Spark's plans take
 branch (ii) until #2824's S6.

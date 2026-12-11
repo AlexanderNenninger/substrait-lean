@@ -43,7 +43,7 @@ The checker knows three things:
 | 2 | Constraint-based rewrites | Snowflake, BigQuery and Spark/Databricks keep PK/FK/UNIQUE as unenforced metadata. Snowflake and Databricks use it only when the user asserts `RELY`, BigQuery whenever it is declared, and the result is then silently wrong if the data disagrees. Our contracts are checked or proved. | `analysis/Sverify/Analysis/Semantic.lean`: DISTINCT elimination, implied filters, outer to inner joins, join elimination, GROUP BY through FDs, eager aggregation |
 | 3 | Sharded evaluation with exact semantics | Engines parallelise only inside one engine. Splitting work across engine instances, files or systems needs a proof that the plan commutes with the split, and the 64-bit and float catches below. | Public, proved, including split keys: `sverify.engines.run_sharded` |
 | 4 | Proved partition and file pruning | Engines prune from statistics they trust. We can prune from predicates implied by contracts, which engines do not infer, and prove pruning sound against how statistics are defined (truncated strings, NaN, NULL counts). | Proved, [section 4](#4-partition-and-file-pruning) |
-| 5 | View matching and shared subplans | Needs plan equivalence across pipelines (`≈ᵣ`), which only the checker has. | Not started ([issue #82](https://github.com/AlexanderNenninger/substrait-lean/issues/82)) |
+| 5 | View matching and shared subplans | Needs plan equivalence across pipelines (`≈ᵣ`), which only the checker has. | Not started ([issue #82](https://github.com/AlexanderNenninger/sverify/issues/82)) |
 
 ## 1. Guard elimination
 
@@ -96,7 +96,7 @@ case. `Rel.mayIssues` itself is probably still sound on such plans, because
 the abstract left join always allows padded rows. But `mayIssues_sound` is
 stated against `HasIssue`, so it does not cover them. Strengthening
 `HasIssue` to cover every evaluated row is open
-([issue #83](https://github.com/AlexanderNenninger/substrait-lean/issues/83)).
+([issue #83](https://github.com/AlexanderNenninger/sverify/issues/83)).
 
 Wiring. `Report._guard_free`. The writer's `guards=False`
 (`sverify.sql.core.to_sql`, internal) drops
@@ -534,7 +534,7 @@ Run `optimized` in place of the transformation (`to_sql`, `duckdb_engine.run`,
   group's one value, NULL included (`Measure.eval_min_const`). The groups
   stay the same (`dedup_parallel`), so the result is the same list of rows.
   Benchmark ([`bench_optimizations.py`](../python/scripts/bench/bench_optimizations.py), laptop under load,
-  recorded in [#118](https://github.com/AlexanderNenninger/substrait-lean/pull/118), 10⁶ line items,
+  recorded in [#118](https://github.com/AlexanderNenninger/sverify/pull/118), 10⁶ line items,
   TPC-H Q3-style `GROUP BY l_orderkey, o_date, o_prio` after a join on the
   order key): DuckDB 57 ms as written, 67 ms by key; Polars 420 ms and
   600 ms. Neither engine gains: both hash a few more key columns more
@@ -551,7 +551,7 @@ Run `optimized` in place of the transformation (`to_sql`, `duckdb_engine.run`,
   The general case, without a key, needs measures scaled by match counts
   (`AggFn.combine_apply` in `Partition.lean`) and is not done.
   Benchmark ([`bench_optimizations.py`](../python/scripts/bench/bench_optimizations.py), laptop, recorded
-  in [#127](https://github.com/AlexanderNenninger/substrait-lean/pull/127)): 10⁶ line items
+  in [#127](https://github.com/AlexanderNenninger/sverify/pull/127)): 10⁶ line items
   grouped by order key, 4 rows per group: DuckDB 10 ms as written, 12 ms
   aggregated first; Polars 78 ms and 131 ms. With 1000 rows per group, DuckDB
   is even (4.9 ms and 4.2 ms) and Polars still slower (31 ms and 43 ms). The
@@ -854,7 +854,7 @@ the partition and time columns. The tests
 every refresh with a full recompute, duplicate and NULL times included.
 
 These have no delta rule yet, tracked in
-[issue #248](https://github.com/AlexanderNenninger/substrait-lean/issues/248):
+[issue #248](https://github.com/AlexanderNenninger/sverify/issues/248):
 
 - global aggregates (no `GROUP BY`), one output row even on an empty input;
 - left joins, which retract their NULL-padded rows when a match arrives;

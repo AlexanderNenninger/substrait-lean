@@ -48,7 +48,7 @@ def _(mo):
     with a decorator that states the contract. This chapter covers the
     contract itself, keys and relations between columns, runtime errors,
     windows and composing contracts. The proofs are described in
-    [how it works](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/how-it-works.md).
+    [how it works](https://github.com/AlexanderNenninger/sverify/blob/main/docs/how-it-works.md).
 
     ## A first contract
 
@@ -633,7 +633,7 @@ def _(mo):
     The sum keeps the scale of two, and its width grows to hold it. The proof
     behind the kinds is `Rel.kinds_sound`: a well-kinded plan evaluates to
     values of the kinds it states
-    ([proofs.md](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/proofs.md)).
+    ([proofs.md](https://github.com/AlexanderNenninger/sverify/blob/main/docs/proofs.md)).
 
     ## Runtime errors
 
@@ -643,7 +643,7 @@ def _(mo):
 
     Some operations can fail. The reference raises on each of these, and
     the report lists every one a plan may hit
-    ([Runtime errors](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/how-to-guards.md#runtime-errors)).
+    ([Runtime errors](https://github.com/AlexanderNenninger/sverify/blob/main/docs/how-to-guards.md#runtime-errors)).
 
     * Integer `/` or `%` by zero, and `-9223372036854775808 / -1`, which
       does not fit in 64 bits.
@@ -736,7 +736,7 @@ def _(mo):
       closes it.
     * The same `AND` is no guard: DuckDB and Polars evaluate both operands,
       so `qty % n` runs on the `n = 0` row
-      ([eager AND and OR](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/how-to-guards.md#guards)). The report flags the error inside the
+      ([eager AND and OR](https://github.com/AlexanderNenninger/sverify/blob/main/docs/how-to-guards.md#guards)). The report flags the error inside the
       `AND` and suggests guarding the operation itself with the `CASE` above.
     * An earlier filter is no guard either. An optimizer may merge the two
       filters into one `AND`. Lean models that (`Rel.loose`) and reports
@@ -1045,7 +1045,7 @@ def _(mo):
     Each sample keeps its row because the ranking is per accelerometer row,
     numbered first. Framed window aggregates
     (`AVG(v) OVER (ROWS 5 PRECEDING)`), `RANK` and running sums verify too
-    ([Ibis coverage](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/coverage.md)).
+    ([Ibis coverage](https://github.com/AlexanderNenninger/sverify/blob/main/docs/coverage.md)).
 
     ## Composing contracts
 
@@ -1208,7 +1208,7 @@ def _(mo):
     the reference's rows. Where the spec leaves a choice open that the proof
     needs, the export says so and refuses: Substrait doesn't say how
     `upper` treats non-ASCII text (ST-10 on the
-    [upstream ledger](https://alexandernenninger.github.io/substrait-lean/ledgers/spec-gaps.html)),
+    [upstream ledger](https://alexandernenninger.github.io/sverify/ledgers/spec-gaps.html)),
     and even with the customers declared ASCII, which the proof needs, the
     refusal names the way out:
     """)

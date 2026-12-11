@@ -298,7 +298,7 @@
       "status": "unsupported",
       "refused": {
         "code": "unsupported",
-        "reason": "CAST('amount' AS BIGINT) is a int64, a type Spark SQL is not read with yet; tracked in #866 (https://github.com/AlexanderNenninger/substrait-lean/issues/866); until then, write this step in Ibis",
+        "reason": "CAST('amount' AS BIGINT) is a int64, a type Spark SQL is not read with yet; tracked in #866 (https://github.com/AlexanderNenninger/sverify/issues/866); until then, write this step in Ibis",
         "issue": 866
       }
     },

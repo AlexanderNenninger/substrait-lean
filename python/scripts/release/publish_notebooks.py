@@ -26,7 +26,7 @@ import sys
 import tomllib
 from pathlib import Path
 
-REPO = "https://github.com/AlexanderNenninger/substrait-lean"
+REPO = "https://github.com/AlexanderNenninger/sverify"
 
 README = """\
 # Published notebooks

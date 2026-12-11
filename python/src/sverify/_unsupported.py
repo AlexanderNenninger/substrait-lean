@@ -12,13 +12,13 @@ from typing import ClassVar
 
 #: Where what sverify does not cover yet is tracked: the open coverage issues.
 COVERAGE_ISSUES = (
-    "https://github.com/AlexanderNenninger/substrait-lean/issues?q=is%3Aopen+label%3Acoverage"
+    "https://github.com/AlexanderNenninger/sverify/issues?q=is%3Aopen+label%3Acoverage"
 )
 #: Where a refusal points when an engine's writer does not run something yet.
 OPEN_COVERAGE = f"see the open coverage issues, {COVERAGE_ISSUES}"
 #: Where #2849 is: native `make_date` and month addition, which Polars's and Spark's date
 #: guards wait for.
-ISSUE_2849 = "see #2849, https://github.com/AlexanderNenninger/substrait-lean/issues/2849"
+ISSUE_2849 = "see #2849, https://github.com/AlexanderNenninger/sverify/issues/2849"
 #: Snowflake's, for the same: its profile is out of tree, with no public issue.
 SNOWFLAKE_OUT_OF_TREE = "Snowflake is out of tree (private profile)"
 
@@ -29,7 +29,7 @@ def not_yet(engine: str) -> str:
 
 
 #: Where #1725 is: an engine that has no map for a UTC-zoned timestamp (an instant) yet.
-ISSUE_1725 = "see #1725, https://github.com/AlexanderNenninger/substrait-lean/issues/1725"
+ISSUE_1725 = "see #1725, https://github.com/AlexanderNenninger/sverify/issues/1725"
 #: Why a quantile of a DECIMAL is refused (by design, ruling 191, #1921): both
 #: frontends say it, each adding its own way out (`CAST(x AS DOUBLE)`,
 #: `x.cast('float64')`).
@@ -76,7 +76,7 @@ def unstated_sort(writer: str, direction: object) -> AssertionError:
     return AssertionError(
         f"internal error: the {writer} writer was given the sort direction {direction!r}, "
         "which `stated_plan` states before every run; "
-        "report it at https://github.com/AlexanderNenninger/substrait-lean/issues/new"
+        "report it at https://github.com/AlexanderNenninger/sverify/issues/new"
     )
 
 

@@ -991,7 +991,7 @@ class BatchRefresh:
 
 
 #: The exit of an `AuditError` that only a bug explains: where to report it.
-_REPORT = "report it at https://github.com/AlexanderNenninger/substrait-lean/issues/new"
+_REPORT = "report it at https://github.com/AlexanderNenninger/sverify/issues/new"
 
 
 class IncrementalView:

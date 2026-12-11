@@ -4,7 +4,7 @@
 
 Data pipelines you can build from your phone and trust to run. You ask for
 a table, Claude writes the pipeline and opens a pull request, and
-[sverify](https://github.com/AlexanderNenninger/substrait-lean) proves its
+[sverify](https://github.com/AlexanderNenninger/sverify) proves its
 contract before any data moves. Merging deploys it; GitHub Actions refresh
 it on a schedule and publish a catalog of what's stored. Everything runs on
 GitHub.
@@ -95,7 +95,7 @@ short-lived credentials, switched by the repository variables
 variants coming next: AWS, Google Cloud and Azure end to end, and the
 refresh as a job in your cloud next to the bucket (`where: cloud-job` in
 [`refresh.yml`](.github/workflows/refresh.yml), once the sverify container
-image exists, [#770](https://github.com/AlexanderNenninger/substrait-lean/issues/770)).
+image exists, [#770](https://github.com/AlexanderNenninger/sverify/issues/770)).
 
 ## Stages and credentials
 

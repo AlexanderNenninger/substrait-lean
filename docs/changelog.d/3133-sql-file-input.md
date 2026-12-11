@@ -2,4 +2,4 @@
 
 `sverify check` accepts a trailing comment after a query's semicolon. A file
 whose query reads no input table exits with a usage error (2)
-([#3133](https://github.com/AlexanderNenninger/substrait-lean/issues/3133)).
+([#3133](https://github.com/AlexanderNenninger/sverify/issues/3133)).

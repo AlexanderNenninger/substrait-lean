@@ -107,7 +107,7 @@ the same content; either way it is checked and carried in as
 Add the sverify GitHub Action to your own CI. It checks your pipelines on
 every pull request, and a run whose findings you share in a field report,
 from proofs to refusals and crashes, is real-world evidence. The action is
-`AlexanderNenninger/substrait-lean/distribution/github-action`; its inputs
+`AlexanderNenninger/sverify/distribution/github-action`; its inputs
 and outputs are in [the command line guide](docs/how-to-command-line.md#in-github-actions):
 
 ```yaml
@@ -116,7 +116,7 @@ permissions:
   security-events: write
 steps:
   - uses: actions/checkout@v4
-  - uses: AlexanderNenninger/substrait-lean/distribution/github-action@main
+  - uses: AlexanderNenninger/sverify/distribution/github-action@main
     with:
       targets: pipelines/orders.py
 ```
@@ -134,7 +134,7 @@ here: sverify records each one with its workaround
 ## How to report
 
 Open an issue with one of the
-[forms](https://github.com/AlexanderNenninger/substrait-lean/issues/new/choose):
+[forms](https://github.com/AlexanderNenninger/sverify/issues/new/choose):
 a counterexample, a field report or an audit finding. A good report has:
 
 - a minimal reproduction: the smallest query or pipeline that still shows
@@ -153,7 +153,7 @@ Before you report, look for what is already known:
 | `engines/<engine>/facts/` | what each engine computes, with its evidence ([DuckDB](engines/duckdb/facts/README.md), [Polars](engines/polars/facts/README.md), [Spark](engines/spark/facts/README.md)) |
 | `engines/<engine>/replay/`, [dbt/replay/](dbt/replay/) | the replays of the engines' and dbt packages' own test suites, one ledger per area |
 | [docs/rejections.md](docs/rejections.md) | the constructs sverify refuses, and their exits |
-| [issues](https://github.com/AlexanderNenninger/substrait-lean/issues) | open work, and the [roadmap to 1.0](https://github.com/AlexanderNenninger/substrait-lean/issues/757) |
+| [issues](https://github.com/AlexanderNenninger/sverify/issues) | open work, and the [roadmap to 1.0](https://github.com/AlexanderNenninger/sverify/issues/757) |
 
 A report that matches a known entry still helps when it adds a new engine
 version, a smaller reproduction or a real project it blocks.
@@ -167,9 +167,9 @@ maintainer's pull request carries it over with your commits and your
 authorship: that pull request runs the full CI, which a pull request from a
 fork waits on approval for, and goes through the reviewer session and the
 merge queue. Your pull request is then closed with thanks and a link to it.
-[Taking SQL inputs through a tables mapping](https://github.com/AlexanderNenninger/substrait-lean/pull/3186)
+[Taking SQL inputs through a tables mapping](https://github.com/AlexanderNenninger/sverify/pull/3186)
 went this way and landed as
-[its carried-over pull request](https://github.com/AlexanderNenninger/substrait-lean/pull/3250).
+[its carried-over pull request](https://github.com/AlexanderNenninger/sverify/pull/3250).
 When a change doesn't fit, the reply says why and what would.
 
 Docs fixes, new catalogue queries and new facts take the same path. The
@@ -177,4 +177,4 @@ rules the agent sessions follow are in [CLAUDE.md](CLAUDE.md), and the tasks
 and checks in the [development guide](docs/development.md).
 
 To start, open a report with one of the
-[issue forms](https://github.com/AlexanderNenninger/substrait-lean/issues/new/choose).
+[issue forms](https://github.com/AlexanderNenninger/sverify/issues/new/choose).

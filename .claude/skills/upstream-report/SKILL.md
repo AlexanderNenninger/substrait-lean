@@ -46,11 +46,11 @@ Fill the form's log and version fields with real output, captured in the same en
 - **Ask for nothing.** No "please close / relabel / confirm / say if deliberate / let me know". State facts; maintainers decide. (A project form's own fixed wording, like DataFusion's willingness dropdown, is fine.)
 - **No self-doubting hedges** ("I may be misreading"). State what was checked and what wasn't ("ClickHouse shares the flag; I haven't checked its rule").
 - **Not terse.** Keep the explanation, the expected result with its reasoning, and where the cause is in the code. Drop pleasantries at the end.
-- **Don't name sverify.** Say how it was found, and link the word *formalization* to `https://github.com/AlexanderNenninger/substrait-lean`. Describe the formalization by what the reader cares about:
-  - DuckDB and SQLGlot: "a [formalization](https://github.com/AlexanderNenninger/substrait-lean) of parts of DuckDB's SQL semantics" (the DuckDB profile is the diff to the Substrait core).
-  - Substrait producers and consumers (DataFusion, substrait tooling): "a [formalization](https://github.com/AlexanderNenninger/substrait-lean) of Substrait plan semantics".
+- **Don't name sverify.** Say how it was found, and link the word *formalization* to `https://github.com/AlexanderNenninger/sverify`. Describe the formalization by what the reader cares about:
+  - DuckDB and SQLGlot: "a [formalization](https://github.com/AlexanderNenninger/sverify) of parts of DuckDB's SQL semantics" (the DuckDB profile is the diff to the Substrait core).
+  - Substrait producers and consumers (DataFusion, substrait tooling): "a [formalization](https://github.com/AlexanderNenninger/sverify) of Substrait plan semantics".
 
-  For example: "I found this inconsistency while replaying DuckDB's sqllogictest suite through SQLGlot's `qualify` and comparing the results against a [formalization](https://github.com/AlexanderNenninger/substrait-lean) of parts of DuckDB's SQL semantics."
+  For example: "I found this inconsistency while replaying DuckDB's sqllogictest suite through SQLGlot's `qualify` and comparing the results against a [formalization](https://github.com/AlexanderNenninger/sverify) of parts of DuckDB's SQL semantics."
 
 ### Bullets, not prose
 

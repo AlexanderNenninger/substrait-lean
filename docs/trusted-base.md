@@ -53,7 +53,7 @@ every route, and no theorem covers them
 ([the writers' row under Tested](#tested)). A bug there gives wrong rows
 under a proved verdict: in 0.10.0 the Polars translation numbered a left
 join's input and read it twice, and the two reads could number the rows
-differently ([#3072](https://github.com/AlexanderNenninger/substrait-lean/issues/3072)).
+differently ([#3072](https://github.com/AlexanderNenninger/sverify/issues/3072)).
 
 ## Kernel-checked
 
@@ -243,13 +243,13 @@ place, and what retires it.
 | Python glue | `Report.verdict`, `Report._proved`, `Report._verified`, `Report._unproved_reasons` | `python/src/sverify/report.py` | The one place that decides proved from the report's fields: every postcondition `portable` (or `checked`, for `_verified`), and no `errors`, `_transfer`, `needs` or `floats_unmet`. `python/tests/test_trusted_base.py` fails where another module reads `portable` | |
 | Python glue | `routes.verified`, `routes.not_verified`, `cli/_discover.py`, `substrait_export._refuse_unverified`; sverify-dbt's per-test status (`dbt/src/sverify_dbt/check.py`) | `python/src/sverify/`, `dbt/src/sverify_dbt/` | The reads after the decision: a run, a discovered transform's status and an export call `Report`'s functions. A dbt test is proved when its own condition is `portable` and it needs no source test, whether or not the model may raise, since dbt runs the model | |
 | Python glue | `Lenses.reads_members`, `routes.reproducibility` | `python/src/sverify/observation.py`, `python/src/sverify/routes.py` | The step from an observation to a level of determinism (D48): an observation that reads one zero and one NaN (`zeros="canon"`, `floats="plan"` or a tolerance) is met by `Report.deterministic`, the class level (`check_class_determined_sound`, and `check_class_determined_determined` for `Rel.DeterminedUpTo` at `Obs.classes`); one that reads the members asks for the exact level (`check_deterministic_sound`, `check_deterministic_determined`). The bridge from `Row.canon` to `Relation.Equiv` is proved (`Relation.Equiv_classes_of_canon_perm`); what stays trusted is that the kinds the Python side passes read every column that may hold a double as a double (`Relation.DoublesKinded`) | `Rel.kinds_sound` (`core/Sverify/Core/Kinds.lean`) gives a result's kinds; the lemma that they meet `DoublesKinded`, and `data.HasKinds` beside `DataMeets`, are not yet proved |
-| Python glue | Polars's window translation (`Windows.frame`, `Windows.fold`, `Windows.framewise`) | `engines/polars/src/sverify_polars/engine.py` | The frames of every Polars window aggregate. The writer forms each row's frame (`Windows.frame`) and aggregates its values, by block folds (`SUM`, `AVG`, `MIN`, `MAX`, `COUNT`; `MIN` and `MAX` of doubles through `shims.min_ignore_nan` and `shims.max_nan_greatest`) or by regrouping each frame's values (`framewise`: `VAR`, `STDDEV` and `STRING_AGG`). What is proved is the aggregate of a frame's values (`FloatBounds.StdModel.core_var_polars` for the variances over every partition into blocks and every order, `Polars.min_ignore_nan` and `Polars.max_nan_greatest` for the extremes). That the writer's frames are the reference's frames is trusted. Polars's own rolling and `over` aggregates are other algorithms (polars-window-agg, polars-rolling-var, polars-var-over, polars-rolling-sum-float) and are not used. Run in Polars's CI job (`engines/polars/tests/test_polars_windows.py`, `test_polars_window_framewise.py`) | A proof of the frames ([#2544](https://github.com/AlexanderNenninger/substrait-lean/issues/2544)) |
+| Python glue | Polars's window translation (`Windows.frame`, `Windows.fold`, `Windows.framewise`) | `engines/polars/src/sverify_polars/engine.py` | The frames of every Polars window aggregate. The writer forms each row's frame (`Windows.frame`) and aggregates its values, by block folds (`SUM`, `AVG`, `MIN`, `MAX`, `COUNT`; `MIN` and `MAX` of doubles through `shims.min_ignore_nan` and `shims.max_nan_greatest`) or by regrouping each frame's values (`framewise`: `VAR`, `STDDEV` and `STRING_AGG`). What is proved is the aggregate of a frame's values (`FloatBounds.StdModel.core_var_polars` for the variances over every partition into blocks and every order, `Polars.min_ignore_nan` and `Polars.max_nan_greatest` for the extremes). That the writer's frames are the reference's frames is trusted. Polars's own rolling and `over` aggregates are other algorithms (polars-window-agg, polars-rolling-var, polars-var-over, polars-rolling-sum-float) and are not used. Run in Polars's CI job (`engines/polars/tests/test_polars_windows.py`, `test_polars_window_framewise.py`) | A proof of the frames ([#2544](https://github.com/AlexanderNenninger/sverify/issues/2544)) |
 | Python glue | `Report.check_inputs`, `Report._unchecked_requires` | `python/src/sverify/report.py` | On Polars (and Spark) a guard-free plan runs without its per-row guards, and on DuckDB the expressions the checker marked run without theirs, the check against `±∞` included (`Rel.duckdb_marks`, ruling 223); both rest on `check_inputs` deciding the theorem's `hpre` on the data the run reads: each `requires` is checked on the run's engine, a report read back with `Report.from_substrait` carries its preconditions as plans (`PlannedCondition`), and a run refuses a report with a precondition it holds no check for | A theorem that ties the checks to `hpre` |
 | Python glue | `SparkDialect.quantile` and Polars's `qcont` (`Measure.neighbours`, `Measure.result`) | `engines/spark/src/sverify_spark/dialect.py`, `engines/polars/src/sverify_polars/engine.py` | The `quantile_guard` shim of `quantile_interp` on Spark and Polars, an aggregate compensation written in Python, for continuous quantiles. Per group of `n` non-NULL values, the writers take as neighbours the values at the 0-based ranks `⌊(n−1)q⌋` and `⌈(n−1)q⌉` in the reference's order (`Value.le`: `-0.0` and `0.0` tie, NaN sorts greatest), and write `quantDiffCorrect` of `lo + (hi − lo)·w`. Proved: given those neighbours, the corrected value lies between them (`Shim.quant_diff_guard`, `contAllowedOf`). That the writers compute these neighbours and this correction is trusted, and the rows are tested, not proved | A named exception; `python/tests/test_aggregate.py` runs both engines over the edge classes |
-| Python glue | `SparkDialect.pick` and `SparkDialect.collect` (`_sorted`) | `engines/spark/src/sverify_spark/dialect.py` | The `writer_sort` shim of `tie_pick` and `tie_order` on Spark: an ordered `first`, `last` and `array_agg`, which no lowering entry covers. Per group, Spark's `array_sort` with the written comparator returns the group's `(v, k…)` structs as a permutation sorted by the plan's keys in the reference's order, for keys without lists (the writers refuse list-typed keys, [#3004](https://github.com/AlexanderNenninger/substrait-lean/issues/3004)): each key's direction and NULL placement, NaN where the reference places it, `-0.0` and `0.0` tied, strings in the reference's order. `try_element_at(…, 1)` and `(…, -1)` take its ends, and `transform(…, s -> s.v)` keeps its order. Stability is not trusted: ties are open, so any sorted permutation is allowed. Given such a permutation, the result is one the table allows (`Measure.AllowedP`'s pick and ordered collect). Probed ([spark-sorted-pick-rendering](../engines/spark/facts/spark-sorted-pick-rendering.json)) and run in Spark's CI job (`engines/spark/tests/test_spark_ordered_picks.py`) | A sort in the core's ordered collect, with its own lowering entry |
+| Python glue | `SparkDialect.pick` and `SparkDialect.collect` (`_sorted`) | `engines/spark/src/sverify_spark/dialect.py` | The `writer_sort` shim of `tie_pick` and `tie_order` on Spark: an ordered `first`, `last` and `array_agg`, which no lowering entry covers. Per group, Spark's `array_sort` with the written comparator returns the group's `(v, k…)` structs as a permutation sorted by the plan's keys in the reference's order, for keys without lists (the writers refuse list-typed keys, [#3004](https://github.com/AlexanderNenninger/sverify/issues/3004)): each key's direction and NULL placement, NaN where the reference places it, `-0.0` and `0.0` tied, strings in the reference's order. `try_element_at(…, 1)` and `(…, -1)` take its ends, and `transform(…, s -> s.v)` keeps its order. Stability is not trusted: ties are open, so any sorted permutation is allowed. Given such a permutation, the result is one the table allows (`Measure.AllowedP`'s pick and ordered collect). Probed ([spark-sorted-pick-rendering](../engines/spark/facts/spark-sorted-pick-rendering.json)) and run in Spark's CI job (`engines/spark/tests/test_spark_ordered_picks.py`) | A sort in the core's ordered collect, with its own lowering entry |
 | Python glue | `QUANTILE_DISC` on Polars (`Measure.result`, `qdisc`) and Spark (`SparkDialect.quantile`) | `engines/polars/src/sverify_polars/engine.py`, `engines/spark/src/sverify_spark/dialect.py` | A named exception (ruling 369, R2; `quantile_disc` in `Lowering.polarsRenderings` and `Lowering.sparkRenderings`), which a report on a plan that calls it names. Per group of `n` non-NULL values, the writer sorts them in the reference's order (`Value.le`: NaN greatest, `-0.0` and `0.0` tied, either kept where the reference allows) and takes the value at the 1-based rank `max(⌈n·q⌉, 1)`, with `q` the plan's decimal read exactly; NULL for no values. What is trusted is this composition: nothing beyond the reference's own definition is proved, and no fact records it as written (unprobed; [polars-quantile](../engines/polars/facts/polars-quantile.json), [polars-nan-order](../engines/polars/facts/polars-nan-order.json), [spark-quantile](../engines/spark/facts/spark-quantile.json) and [spark-nan-order](../engines/spark/facts/spark-nan-order.json) record the engines' own). Tested in each engine's job by `test_polars_quantile_mode.py` and `test_spark_quantile_mode.py` | A core rank term (after 1.0, and only if wanted) |
 | Python glue | `MODE` on Polars (`Measure.result`, `mode`) | `engines/polars/src/sverify_polars/engine.py` | A named exception (ruling 369, R2; `mode` in `Lowering.polarsRenderings`). Per group, the writer counts the values with one zero and one NaN (`_float_key`) and takes the least, in the reference's order, of the most frequent classes; NULL for no values. Its `min` skips NaN unless every mode is NaN ([polars-min-max-nan](../engines/polars/facts/polars-min-max-nan.json)). What is trusted is this composition over Polars's list `mode` ([polars-mode](../engines/polars/facts/polars-mode.json), which records the engine's own, not the composition: unprobed); nothing beyond the reference's own definition is proved. Spark's `MODE` is its own `mode(v, true)` and no exception. Tested by `test_polars_quantile_mode.py` | A core rank term (after 1.0, and only if wanted) |
-| parser | `parse`, `write` | `frontend/Sverify/Frontend/Parse.lean`, `frontend/Sverify/Frontend/Write.lean` | That `parse` gives the input JSON the meaning Substrait gives it; only the round trip `parse (write r) = r` is checked, at run time ([the parser](#the-parser)) | [#2528](https://github.com/AlexanderNenninger/substrait-lean/issues/2528) |
+| parser | `parse`, `write` | `frontend/Sverify/Frontend/Parse.lean`, `frontend/Sverify/Frontend/Write.lean` | That `parse` gives the input JSON the meaning Substrait gives it; only the round trip `parse (write r) = r` is checked, at run time ([the parser](#the-parser)) | [#2528](https://github.com/AlexanderNenninger/sverify/issues/2528) |
 | Python glue | `contracts._own_verdict` | `python/src/sverify/contracts.py` | Under `semantics="duckdb"`, puts the verdict under DuckDB's profile (`meaning`, covered by `contract_sound_profile` and `keys_sound_profile` and their `_assumed` and `_reset` variants) in place of the reference's | |
 | Python glue | `_context.of_sql`, `of_ibis`, `bind` | `python/src/sverify/_context.py`, `python/src/sverify/sql_lift/_base.py` | The context source ([D80](decisions.md#d80-environment-values-are-inputs-the-context-source)): the frontends read `CURRENT_TIMESTAMP` and `CURRENT_DATE` as the columns of `sverify_context`, a one-row input, and a run binds it once as literals. Every theorem holds for every binding; what is trusted is the rewrite, and that the engine gives one value per statement ([duckdb-current-timestamp-per-statement](../engines/duckdb/facts/duckdb-current-timestamp-per-statement.json)) | |
 | Python glue | `Report._bind_context`, `ProfilePlugin.context_native` | `python/src/sverify/report.py`, `python/src/sverify/profiles.py` | The context source in written SQL (ruling 395): `Report.to_sql` adds a first CTE, `sverify_context`, that binds `now` and `today` to the engine's own `CURRENT_TIMESTAMP` and `CURRENT_DATE` at their native types, so the SQL gives the time of its own run. The plan was proved for a one-row input with non-null columns; what is trusted is that the engine gives one value per statement and never NULL ([duckdb-current-timestamp-per-statement](../engines/duckdb/facts/duckdb-current-timestamp-per-statement.json), [spark-current-timestamp-per-query](../engines/spark/facts/spark-current-timestamp-per-query.json)), and that the CTE is placed where every scope reads it. Another dialect, a context type that isn't the function's and SQL of more than one statement are refused. Tested by `python/tests/test_context.py` and `engines/spark/tests/test_spark_context.py` | |
@@ -265,7 +265,7 @@ place, and what retires it.
 
 Each limit below names the theorem that is missing and where it is tracked.
 Sverify's words claim no more than these theorems give
-([#1484](https://github.com/AlexanderNenninger/substrait-lean/issues/1484)).
+([#1484](https://github.com/AlexanderNenninger/sverify/issues/1484)).
 
 - The engine models are the reference's relational evaluator with each
   engine's scalar functions. A proof on an engine is a proof on that model:
@@ -278,7 +278,7 @@ Sverify's words claim no more than these theorems give
   relational choices (`Engine.duckdb_soundRuns`, `Engine.polars_soundRuns`,
   `Engine.spark_soundRuns`), but the checker decides it only on request, and a
   default verdict rests on this model. Deciding branch (i) in every check is
-  [#3037](https://github.com/AlexanderNenninger/substrait-lean/issues/3037).
+  [#3037](https://github.com/AlexanderNenninger/sverify/issues/3037).
   On Polars, `round(x, d)` is refused for `d < 0`, which Polars's API rejects,
   and for `d > 22`. Up to 22, `10^d` is exact, so Polars's multiplier
   `10.0.powi(d)` and the reference's `pow(10, d)` are the same double. Past it,
@@ -295,7 +295,7 @@ Sverify's words claim no more than these theorems give
   core's codes (#1196). The missing theorem is `epsilon_sound`: each column's
   `ε` is at most the bound the theorems prove for it. It and
   `contract_sound_runs` for double aggregates beyond a root `SUM` or `AVG` are
-  [#929](https://github.com/AlexanderNenninger/substrait-lean/issues/929).
+  [#929](https://github.com/AlexanderNenninger/sverify/issues/929).
 - Under `semantics="portable"`, the default for SQL, the lift from SQL is
   tested Python. `DuckFn.reference_refines_duckdb` proves that where the
   reference gives a value it is DuckDB's, and `liftReference_refines_duckdb`
@@ -329,7 +329,7 @@ Sverify's words claim no more than these theorems give
   Spark fact that states what Spark computes (`RULES`). The lift's results are
   compared with Spark 4.3's own on a local session
   (`engines/spark/tests/test_sql_lift_spark.py`), and the replay of Spark's
-  golden files ([#2615](https://github.com/AlexanderNenninger/substrait-lean/issues/2615))
+  golden files ([#2615](https://github.com/AlexanderNenninger/sverify/issues/2615))
   is their outside evidence, as the DuckDB replay is DuckDB's.
 - `Report.output` takes decimal columns' types from the checker
   (`outputKinds`) and every other column's from Ibis's schema; integer widths
@@ -338,12 +338,12 @@ Sverify's words claim no more than these theorems give
   the engine's model (`DuckFn.eval .duckdb f`, the profiles), written from the
   same facts. A wrong fact gives a proof of a wrong entry. What ties an entry
   to the engine is the fact's evidence and the replays; a check that every
-  entry has a probe for each branch of its template is [#2527](https://github.com/AlexanderNenninger/substrait-lean/issues/2527).
+  entry has a probe for each branch of its template is [#2527](https://github.com/AlexanderNenninger/sverify/issues/2527).
 - The frontends (the Ibis producer, `sql_lift/`, the request builder) are
   trusted to give the plan the user meant, and nothing validates their plan
   at verify time. A translation validation that runs the source on DuckDB and
   the plan through the checker's evaluator, or `substrait-validator` on the
-  input, is [#2528](https://github.com/AlexanderNenninger/substrait-lean/issues/2528).
+  input, is [#2528](https://github.com/AlexanderNenninger/sverify/issues/2528).
 - <a id="the-parser"></a>The parser is trusted for meaning. What the CLI
   and the golden tests check is its round trip with the writer,
   `parse (write r) = r` (`Write.roundtrips`, a run-time check). Reading a plan, it
@@ -356,22 +356,22 @@ Sverify's words claim no more than these theorems give
   parser reads, of the 23 then (2026-11-23), even after names were resolved, and a
   syntactic round trip on input says nothing about meaning (ruling 280). The
   bridge is semantic, running `j` and `parse j` side by side or validating
-  `j`: [#2528](https://github.com/AlexanderNenninger/substrait-lean/issues/2528).
+  `j`: [#2528](https://github.com/AlexanderNenninger/sverify/issues/2528).
 - `Engine.contract_sound` and `Engine.contract_sound_runs` take 14 and 13
   hypotheses, some of them the checker's own Booleans (`robustB`, `narrow sh`).
   `Statements.lean` states them over named predicates, and no `example`
-  instantiates every hypothesis of each theorem: [#2530](https://github.com/AlexanderNenninger/substrait-lean/issues/2530).
+  instantiates every hypothesis of each theorem: [#2530](https://github.com/AlexanderNenninger/sverify/issues/2530).
 - The plans that maintain an incremental view (below, the Python glue) are
   built in Python and not derived or checked by the checker, so
   `touched_sound` holds of the plans its statement names, and nothing checks
-  that Python built those: [#2531](https://github.com/AlexanderNenninger/substrait-lean/issues/2531).
+  that Python built those: [#2531](https://github.com/AlexanderNenninger/sverify/issues/2531).
   The run-time audit that would catch a mismatch is off by default
   (`refresh(audit=False)`).
 - A black box's laws hold of the model by the clamp (`Scalar.call` keeps the
   sample where a law breaks), and of DuckDB by tests
   (`python/tests/test_black_box.py`); the checker refuses the rows where the
   clamp applies. A theorem that the clamp never fires on accepted rows is
-  [#2532](https://github.com/AlexanderNenninger/substrait-lean/issues/2532).
+  [#2532](https://github.com/AlexanderNenninger/sverify/issues/2532).
 
 ## The trusted parts in detail
 
@@ -393,7 +393,7 @@ Sverify's words claim no more than these theorems give
   [Spark](../engines/spark/facts/spark-list-order.json)), the reference
   greatest, so their writers refuse a sort key that holds a list, in an
   `ORDER BY`, a window's order or an ordered aggregate
-  ([#3004](https://github.com/AlexanderNenninger/substrait-lean/issues/3004)).
+  ([#3004](https://github.com/AlexanderNenninger/sverify/issues/3004)).
   Under `semantics="polars"`, `"spark"` or `"substrait"`, whose order of lists
   is not the reference's, the checker proves nothing of such a plan
   (`Epsilon.listSortKey`).
@@ -614,7 +614,7 @@ Sverify's words claim no more than these theorems give
   its row count too), and each precondition is checked on the data.
   `refresh(audit=True)` checks every precondition the metadata discharged on
   the data too, and fails the audit naming the precondition and its source
-  (ruling 380, [#3121](https://github.com/AlexanderNenninger/substrait-lean/issues/3121)).
+  (ruling 380, [#3121](https://github.com/AlexanderNenninger/sverify/issues/3121)).
 - An engine's run of a proved plan. `Engine.contract_sound` proves the
   contract on the rows the engine's model computes for the translated plan
   (`r'.eval cat E.impl`), under the engine's side condition
@@ -661,7 +661,7 @@ Sverify's words claim no more than these theorems give
      hypothesis until track A's follow-up (rulings 135 (b) and 146). Other
      shapes (a double `SUM` read by a filter, a join or a key) are the
      tolerance bound of
-     [issue #929](https://github.com/AlexanderNenninger/substrait-lean/issues/929).
+     [issue #929](https://github.com/AlexanderNenninger/sverify/issues/929).
      For a plan in which no double occurs (`Rel.mayDouble`) and no measure
      is open (`Rel.closedB`), `Rel.floatOpenSafeP_of_noDouble` discharges it
      where the table, with the reference's choices at the options only

@@ -92,10 +92,10 @@ infer = "sverify.proposers:INFER"
 search = "sverify.proposers:SEARCH"
 
 [project.urls]
-Homepage = "https://github.com/AlexanderNenninger/substrait-lean"
-Documentation = "https://alexandernenninger.github.io/substrait-lean/"
-Source = "https://github.com/AlexanderNenninger/substrait-lean"
-Issues = "https://github.com/AlexanderNenninger/substrait-lean/issues"
+Homepage = "https://github.com/AlexanderNenninger/sverify"
+Documentation = "https://alexandernenninger.github.io/sverify/"
+Source = "https://github.com/AlexanderNenninger/sverify"
+Issues = "https://github.com/AlexanderNenninger/sverify/issues"
 
 [build-system]
 requires = ["hatchling>=1.27"]

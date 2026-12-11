@@ -2,7 +2,7 @@
 
 sverify requires `sqlglot>=30.8.0,<30.36`, where it required `<30.18`, and its development
 environment resolves inside that range, so users and the tests run the same SQLGlot
-([#2955](https://github.com/AlexanderNenninger/substrait-lean/issues/2955)). The floor is
+([#2955](https://github.com/AlexanderNenninger/sverify/issues/2955)). The floor is
 the version SQLMesh pins.
 
 Ibis 12.0.0's DuckDB `create_table` fails with SQLGlot 30.18 and later, a DuckDB syntax

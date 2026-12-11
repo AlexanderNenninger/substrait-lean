@@ -6,4 +6,4 @@
   DuckDB's `list` and `array_agg` keep NULLs), apart from those where DuckDB
   may compute other values (such as `sum_order`). sverify-dbt's reasons name
   them too
-  ([#3175](https://github.com/AlexanderNenninger/substrait-lean/issues/3175)).
+  ([#3175](https://github.com/AlexanderNenninger/sverify/issues/3175)).
