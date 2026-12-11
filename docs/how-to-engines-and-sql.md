@@ -297,7 +297,7 @@ composes and refreshes it like any other:
 def per_customer(orders):
     return sv.sql(
         "SELECT customer, coalesce(sum(amount), 0) AS total FROM orders GROUP BY customer",
-        orders=orders,
+        tables={"orders": orders},
     )
 
 
@@ -312,8 +312,8 @@ assert sorted(totals.to_arrow().to_pylist(), key=str) == [
 `sverify check` reads a Python file, or a `.sql` file of one query with
 `--schema` for its tables ([The command line](how-to-command-line.md#the-command-line));
 a directory with a `dbt_project.yml` goes to [sverify-dbt](../dbt/README.md).
-Several inputs are several keywords (`sv.sql(query, orders=orders,
-customers=customers)`). The SQL is DuckDB's, and sverify plans it itself,
+Pass inputs by their SQL names in one mapping, for example
+`sv.sql(query, tables={"orders": orders, "customers": customers})`. The SQL is DuckDB's, and sverify plans it itself,
 through SQLGlot, with sverify's reference semantics (`semantics="portable"`,
 the default) or DuckDB's (`semantics="duckdb"`), for a subset of
 SQL so far ([what the SQL lift reads](reference-semantics.md)).

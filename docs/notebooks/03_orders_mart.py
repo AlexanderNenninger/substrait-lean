@@ -322,7 +322,7 @@ def _(mo):
 def _(ENSURES, MODEL_SQL, REQUIRES, history_t, orders_t, sv):
     @sv.transform(requires=REQUIRES, ensures=ENSURES)
     def daily_city_revenue_sql(orders, history):
-        return sv.sql(MODEL_SQL, orders=orders, history=history)
+        return sv.sql(MODEL_SQL, tables={"orders": orders, "history": history})
 
     sql_transform = daily_city_revenue_sql.verify(orders=orders_t, history=history_t)
     assert sql_transform.verdict == sv.Verdict.PROVED_WITH_CHECKS

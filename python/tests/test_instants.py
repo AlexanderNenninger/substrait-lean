@@ -306,7 +306,7 @@ def test_date_trunc_of_an_instant_at_utc_agrees_on_every_engine_under_any_sessio
     session and on Polars."""
     decl = {"t": instant_table()}
     sql = "SELECT id, date_trunc('day', ts AT TIME ZONE 'UTC') AS d FROM t"
-    report = sv.verify(sv.sql(sql, dialect="duckdb", **decl), counterexamples=0)
+    report = sv.verify(sv.sql(sql, dialect="duckdb", tables=decl), counterexamples=0)
     duckdb_zone("Asia/Tokyo")
     duck = canon(report.run(con_with(), "duckdb", unverified=True))
     pol = canon(report.run(con_with("polars"), "polars", unverified=True))
@@ -332,13 +332,15 @@ def test_date_trunc_of_an_instant_at_utc_agrees_on_every_engine_under_any_sessio
 )
 def test_the_lift_refuses_what_follows_the_session_zone_and_names_the_exit(sql, message):
     with pytest.raises(Exception, match="1725") as err:
-        sv.verify(sv.sql(sql, dialect="duckdb", t=instant_table()), counterexamples=0)
+        sv.verify(sv.sql(sql, dialect="duckdb", tables={"t": instant_table()}), counterexamples=0)
     assert message in str(err.value)
 
 
 def test_a_timestamptz_literal_with_an_offset_is_an_instant():
     sql = "SELECT id FROM t WHERE ts > TIMESTAMPTZ '2024-01-01 14:00:00+02'"
-    report = sv.verify(sv.sql(sql, dialect="duckdb", t=instant_table()), counterexamples=0)
+    report = sv.verify(
+        sv.sql(sql, dialect="duckdb", tables={"t": instant_table()}), counterexamples=0
+    )
     # 14:00+02 is 12:00 UTC: ids 1 (Jan 2) and 5 pass, id 2 (Jan 1 00:00) does not.
     assert [r[0] for r in canon(report.run(con_with(), "duckdb", unverified=True))] == [1, 4, 5]
 
@@ -427,7 +429,7 @@ def test_an_incremental_cursor_on_an_instant_column(tmp_path):
 def test_the_lift_refuses_a_mix_of_instants_and_naive_timestamps(sql):
     """DuckDB brings the naive side to the session's zone: the lift does not guess it."""
     with pytest.raises(Exception, match="1725"):
-        sv.verify(sv.sql(sql, dialect="duckdb", t=instant_table()), counterexamples=0)
+        sv.verify(sv.sql(sql, dialect="duckdb", tables={"t": instant_table()}), counterexamples=0)
 
 
 def test_the_checker_refuses_a_comparison_of_an_instant_with_a_naive_column():

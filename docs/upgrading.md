@@ -6,6 +6,12 @@ and [Stability in 1.x](stability.md#the-python-api) states the rule each break
 follows. Each release's last section names the engine fact or upstream record
 behind its soundness fixes.
 
+## After 0.10
+
+Pass input tables to `sv.sql` in a mapping: `sv.sql(query, orders=orders)` becomes
+`sv.sql(query, tables={"orders": orders})`. Keys such as `name` and `dialect` are then
+ordinary table names. A step inside `pipe` still takes its inputs from the pipeline.
+
 ## From 0.9 to 0.10
 
 0.10.0 keeps no deprecated alias: an old spelling raises, and

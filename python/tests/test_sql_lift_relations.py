@@ -976,6 +976,6 @@ def test_a_decorrelated_subquery_may_raise_on_every_key_of_its_table():
     o = ibis.table({"a": "int64", "x": "int64"}, name="o")
     r = ibis.table({"k": "int64", "s": "string"}, name="r")
     q = "SELECT o.a FROM o WHERE o.x < (SELECT max(CAST(r.s AS INTEGER)) FROM r WHERE r.k = o.a)"
-    report = sv.verify(sv.sql(q, o=o, r=r), counterexamples=0)
+    report = sv.verify(sv.sql(q, tables={"o": o, "r": r}), counterexamples=0)
     assert report.verdict == sv.Verdict.UNPROVED
     assert "may fail: domain error" in str(report)
