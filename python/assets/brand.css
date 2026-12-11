@@ -44,3 +44,14 @@ p a, li a { color: var(--gd-link-color); }
   color: var(--gd-active-link) !important;
   border-left-color: var(--gd-active-link) !important;
 }
+
+/* The mark in the navbar: Great Docs sets it 24px high with `width: auto`, and the navbar's flex
+   layout then squeezes its width to about 13px. A fixed square keeps it legible beside the
+   wordmark, in both modes (`.light-content` and `.dark-content`), and within the navbar's height. */
+.navbar-brand .navbar-logo {
+  height: 32px;
+  width: 32px;
+  max-height: none;
+  max-width: none;
+  flex-shrink: 0;
+}

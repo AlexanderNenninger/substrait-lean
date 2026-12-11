@@ -22,7 +22,9 @@ uv run dbt build --exclude selector:sverify_proved
 `check` exits 0 here: every contract constraint is proved (the
 [README](../../README.md) has the output). Run these here, in `examples/shop`; `profiles.yml` is beside
 `dbt_project.yml`, and the database is `shop.duckdb`. The models cover each
-outcome: tests proved from the source tests, tests not proved, an enforced
-contract with a primary key, a model that needs a source test it lacks
-(`subscription_arr`), and two models sverify refuses (`stg_order_items`
-for `md5`, `org_depth` for `WITH RECURSIVE`).
+outcome: tests proved from the source tests, tests not proved (`unique`
+of `stg_order_items`' `md5` key, since `md5` is not injective), an enforced
+contract with a primary key, a test proved from a source test that
+`sverify-dbt suggest` named (`subscription_arr`,
+[PROOF-STATUS.md](PROOF-STATUS.md)), and a model sverify refuses
+(`org_depth`, for `WITH RECURSIVE`).

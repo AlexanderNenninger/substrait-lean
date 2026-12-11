@@ -24,7 +24,7 @@ other engines, which don't run every function DuckDB does yet.
 ## Installation
 
 Sverify-dbt is published with sverify, at the same version, from
-[substrait-lean](https://github.com/AlexanderNenninger/sverify)'s
+[sverify](https://github.com/AlexanderNenninger/sverify)'s
 releases on:
 
 ```bash
@@ -49,7 +49,8 @@ in the YAML. A seed has types in the catalog once `dbt seed` has loaded it and
 renders each incremental model's `is_incremental()` branch, which reads
 `{{ this }}`; sverify-dbt refuses it and asks for `dbt compile --full-refresh`.
 
-On the sample project in [`examples/shop`](examples/shop):
+On the sample project in [`examples/shop`](examples/shop), five of its ten
+models:
 
 ```
 stg_orders (models/staging/stg_orders.sql)
