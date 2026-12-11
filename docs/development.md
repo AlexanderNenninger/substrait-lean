@@ -18,9 +18,9 @@ the repository:
 ```
 
 The root is also a uv workspace: `python/`, `engines/duckdb`,
-`engines/polars`, `engines/spark` and `dbt/` share one `uv.lock` and one
-`.venv`, and each depends on the others as workspace members. `uv sync` at the
-root installs all five with their dev tools. `uv sync --project python`
+`engines/polars`, `engines/spark`, `engines/fabric` and `dbt/` share one
+`uv.lock` and one `.venv`, and each depends on the others as workspace
+members. `uv sync` at the root installs all six with their dev tools. `uv sync --project python`
 installs sverify and its dev group only, and removes the rest, as most CI
 jobs do; a `uv run` in `python/` adds what sverify needs and removes nothing.
 

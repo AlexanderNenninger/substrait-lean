@@ -9,7 +9,7 @@ readme = "README.md"
 license = "MPL-2.0 AND Apache-2.0"
 license-files = ["LICENSE", "src/sverify/ibis_substrait/LICENSE"]
 authors = [
-    { name = "Alexander Nenninger", email = "alexander.nenninger@live.de" }
+    { name = "Alexander Nenninger" }
 ]
 requires-python = ">=3.12"
 dependencies = [
@@ -113,9 +113,9 @@ exclude = ["src/sverify/_bin"]
 path = "hatch_build.py"
 
 # The sdist carries the Lean project under `lean/`, so building a wheel from it
-# only needs elan.
+# only needs elan. The docs site's config and assets (logos, fonts) stay out.
 [tool.hatch.build.targets.sdist]
-exclude = ["build", "src/sverify/_bin"]
+exclude = ["build", "src/sverify/_bin", "assets", "great-docs.yml"]
 
 [tool.hatch.build.targets.sdist.force-include]
 "../lakefile.lean" = "lean/lakefile.lean"

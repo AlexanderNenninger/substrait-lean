@@ -1,14 +1,21 @@
 # The Fabric Warehouse
 
-This folder is the start of the work on reading T-SQL as Microsoft Fabric's
-Warehouse computes it ([#3016](https://github.com/AlexanderNenninger/sverify/issues/3016)).
+This folder holds work in development on reading T-SQL as Microsoft
+Fabric's Warehouse computes it
+([#3016](https://github.com/AlexanderNenninger/sverify/issues/3016)).
+Its package, `sverify-fabric`, is not published, and Fabric comes after 1.0,
+outside the 1.x promise ([`docs/stability.md`](../../docs/stability.md)).
+From a checkout, `uv sync` at the root installs it with the other workspace
+members ([`docs/development.md`](../../docs/development.md)).
+
 Its design is ruling F370 ([`docs/decisions/F370.json`](../../docs/decisions/F370.json)):
 the T-SQL lift translates each construct into the core's operations at the
 reference's options, with a fact behind it, or refuses it. The Warehouse adds
 no core option and has no profile yet.
 
-- [`src/sverify_fabric/`](src/sverify_fabric/): the package `sverify-fabric`,
-  which adds the `fabric` plugin and its `tsql` dialect to `sverify.sql`. The
+- [`src/sverify_fabric/`](src/sverify_fabric/): the package, which adds the
+  `fabric` plugin and its `tsql` dialect to `sverify.sql` where it is
+  installed. The
   first slice reads `SELECT`, `WHERE`, integer `+`, `-`, `*` and `%`, `AND`,
   `OR`, `NOT`, `IS NULL`, integer comparisons, and string `=` and `<>` through
   `rtrim` (F370 K1). It refuses every other construct, `/` among them while
