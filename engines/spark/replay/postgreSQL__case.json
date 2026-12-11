@@ -6,8 +6,8 @@
  "summary": {
   "agree": 6,
   "disagree": 0,
-  "refused": 2,
-  "skipped": 13
+  "refused": 0,
+  "skipped": 15
  },
  "agree_ambiguous": 0,
  "results": [
@@ -45,16 +45,14 @@
   {
    "line": 173,
    "query": "a00f0cd7de4d7e16",
-   "cls": "refused",
-   "construct": "function case",
-   "issue": 866
+   "cls": "skipped",
+   "reason": "unparsed"
   },
   {
    "line": 181,
    "query": "4240ce01ab8efb93",
-   "cls": "refused",
-   "construct": "function case",
-   "issue": 866
+   "cls": "skipped",
+   "reason": "unparsed"
   },
   {
    "line": 189,
