@@ -937,19 +937,16 @@ def test_events_that_name_no_dialect_are_refused():
         sv.verify(query)
 
 
-def test_read_takes_a_marquez_url_and_keeps_the_latest_event_of_each_job(marquez_server):
+def test_read_takes_a_marquez_url_and_returns_its_events_as_a_file_has_them(marquez_server):
     """`read` of a URL pages through `/api/v1/events/lineage`, newest first,
-    and keeps the latest event of each job, oldest first."""
+    and returns the events oldest first."""
     ev = lambda j, t: {"eventType": t, "job": {"namespace": "n", "name": j}}  # noqa: E731
     newest_first = [ev("b", "COMPLETE"), ev("b", "START"), ev("a", "COMPLETE"), ev("a", "START")]
     pages = {0: newest_first[:3], 3: newest_first[3:], 4: []}
     server = marquez_server()
     server.answer = lambda path: {"events": pages[int(path.rpartition("offset=")[2])]}
     got = ol.read(server.url, api_key="sv-test-token")
-    assert [(e["job"]["name"], e["eventType"]) for e in got.events] == [
-        ("a", "COMPLETE"),
-        ("b", "COMPLETE"),
-    ]
+    assert got.events == newest_first[::-1]
     assert [p for _, p, *_ in server.got] == [
         f"/api/v1/events/lineage?sortDirection=desc&limit=100&offset={n}" for n in (0, 3, 4)
     ]
@@ -961,7 +958,7 @@ def test_read_of_a_marquez_url_warns_at_its_cap(marquez_server, monkeypatch):
     page = [{"job": {"namespace": "n", "name": "x"}}, {"job": {"namespace": "n", "name": "y"}}]
     server = marquez_server()
     server.answer = lambda path: {"events": page}
-    with pytest.warns(ol.LineageWarning, match="latest 2 events"):
+    with pytest.warns(ol.LineageWarning, match="newest 2 events"):
         got = ol.read(server.url)
     assert len(got) == 2
 
@@ -986,3 +983,40 @@ def test_a_query_brings_its_own_tables():
     (query,) = ol.Events([event]).queries()
     with pytest.raises(TypeError, match="brings its own tables"):
         sv.verify(query, tables={"public.orders": query.inputs[0].schema})
+
+
+def _model_run(run: str, query: str, state: str = "COMPLETE") -> list[dict]:
+    """A dbt model's run: its job's events with the datasets, and a child job
+    with the `sql` facet."""
+    schema = {"schema": {"fields": [{"name": "id", "type": "INTEGER"}]}}
+    datasets = {
+        "inputs": [{"namespace": "duckdb://w", "name": "main.orders", "facets": schema}],
+        "outputs": [{"namespace": "duckdb://w", "name": "main.big"}],
+    }
+    parent = {"job": {"namespace": "dbt", "name": "model.big"}, "run": {"runId": run}}
+    child = {
+        "eventType": "COMPLETE",
+        "job": {"namespace": "dbt", "name": "model.big.sql.1", "facets": {"sql": {"query": query}}},
+        "run": {"runId": run + "-sql", "facets": {"parent": parent}},
+    }
+    return [
+        {"eventType": "START", "job": parent["job"], "run": {"runId": run}, **datasets},
+        child,
+        {"eventType": state, "job": parent["job"], "run": {"runId": run}, **datasets},
+    ]
+
+
+def test_a_newer_run_that_started_or_failed_leaves_the_last_completed_runs_query():
+    done = _model_run("r1", "SELECT id FROM main.orders WHERE id > 1")
+    for state in ("START", "FAIL"):
+        newer = _model_run("r2", "SELECT id FROM main.orders WHERE id > 2", state)
+        (query,) = ol.Events(done + newer).queries()
+        assert query.run == "r1" and "id > 1" in query.sql
+
+
+def test_only_the_latest_completed_run_of_a_job_gives_queries():
+    old = _model_run("r1", "SELECT id FROM main.orders WHERE id > 1")
+    new = _model_run("r2", "SELECT id FROM main.orders WHERE id > 2")
+    (query,) = ol.Events(old + new).queries()
+    assert query.run == "r2" and "id > 2" in query.sql
+    assert sv.verify(query).verdict == "proved"

@@ -1178,9 +1178,11 @@ class Events:
         whose statement holds a select over one of its job's input datasets.
         dbt-ol puts the facet on child jobs of the model's job and the
         datasets on the model's, so a facet takes the datasets of its own
-        run or of its parent's run. Statements that hold no query (`BEGIN`,
-        `COPY`, `alter view`), and queries that read none of the inputs (a
-        catalog lookup), are left out.
+        run or of its parent's run. Only the latest COMPLETE run of a job
+        counts: the statements of an older run, and of a newer run that only
+        started or failed, are left out, as are statements that hold no
+        query (`BEGIN`, `COPY`, `alter view`) and queries that read none of
+        the inputs (a catalog lookup).
 
         Returns:
             The `Query`s, in the order read, each once.
@@ -1189,10 +1191,16 @@ class Events:
         def key(job: Mapping[str, Any], run: Any) -> tuple[Any, Any, Any]:
             return job.get("namespace"), job.get("name"), run
 
-        owners = {}
+        # Each job's latest COMPLETE run owns the datasets; an older run's
+        # statements, and a newer run that only started or failed, own none.
+        latest = {}
         for e in self.events:
             if e.get("eventType") == "COMPLETE" and (e.get("inputs") or e.get("outputs")):
-                owners[key(e.get("job") or {}, (e.get("run") or {}).get("runId"))] = e
+                job = e.get("job") or {}
+                latest[(job.get("namespace"), job.get("name"))] = e
+        owners = {
+            key(e.get("job") or {}, (e.get("run") or {}).get("runId")): e for e in latest.values()
+        }
         found: list[Query] = []
         seen = set()
         for e in self.events:
@@ -1310,9 +1318,8 @@ def read(
         timeout: With a URL, seconds per request. Default 10.
 
     Returns:
-        The `Events`; for a URL, the latest event of each job among the
-        server's latest 10000, oldest first (a `LineageWarning` where more
-        exist).
+        The `Events`; for a URL, the newest 10000 events, oldest first (a
+        `LineageWarning` where more exist).
     """
     if isinstance(source, str) and source.startswith(("http://", "https://")):
         return _marquez_events(source, _api_key(api_key), timeout)
@@ -1417,24 +1424,20 @@ _MARQUEZ_CAP = 10_000
 
 
 def _marquez_events(url: str, key: str | None, timeout: float) -> Events:
-    """The latest event of each job Marquez's `/api/v1/events/lineage` lists,
-    oldest first. It reads newest first, so a busy server's current runs come
-    before its old ones; at the cap it warns."""
-    latest: dict[tuple[Any, Any], Mapping[str, Any]] = {}
-    read = 0
-    while read < _MARQUEZ_CAP:
-        path = f"/api/v1/events/lineage?sortDirection=desc&limit=100&offset={read}"
+    """The newest events Marquez's `/api/v1/events/lineage` lists, oldest
+    first as a file has them. It reads newest first, so a busy server's current
+    runs come before its old ones; at the cap it warns."""
+    events: list[Mapping[str, Any]] = []
+    while len(events) < _MARQUEZ_CAP:
+        path = f"/api/v1/events/lineage?sortDirection=desc&limit=100&offset={len(events)}"
         page = _marquez_get(url, path, key, timeout).get("events")
         if not page:
             break
-        read += len(page)
-        for e in page:
-            job = e.get("job") or {}
-            latest.setdefault((job.get("namespace"), job.get("name")), e)
+        events += page
     else:
         warnings.warn(
-            f"{url}: read its latest {_MARQUEZ_CAP} events and stopped; older jobs are missing",
+            f"{url}: read its newest {_MARQUEZ_CAP} events and stopped; older runs are missing",
             LineageWarning,
             stacklevel=3,
         )
-    return Events(list(latest.values())[::-1])
+    return Events(events[::-1])
