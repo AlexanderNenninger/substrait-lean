@@ -39,9 +39,9 @@ class BudgetExceeded(BaseException):  # noqa: N818 - a BaseException, like Keybo
         self.what, self.limit = what, limit
 
 
-def timeout_from(arg: float | None) -> float:
-    """The time budget: `--timeout`, else `SVERIFY_TIMEOUT`, else 30 s; 0
-    (or less) turns it off."""
+def timeout_from(arg: float | None, default: float = DEFAULT_TIMEOUT) -> float:
+    """The time budget: `--timeout`, else `SVERIFY_TIMEOUT`, else `default`
+    (30 s); 0 (or less) turns it off."""
     if arg is not None:
         return arg
     env = os.environ.get("SVERIFY_TIMEOUT", "").strip()
@@ -50,7 +50,7 @@ def timeout_from(arg: float | None) -> float:
             return float(env)
         except ValueError as e:
             raise ValueError(f"SVERIFY_TIMEOUT={env!r} is not a number of seconds") from e
-    return DEFAULT_TIMEOUT
+    return default
 
 
 _SIZE = re.compile(r"\s*\d+(\.\d+)?\s*(B|KB|KIB|MB|MIB|GB|GIB|TB|TIB)?\s*", re.IGNORECASE)
@@ -158,3 +158,44 @@ class Budget:
             sys.stdout.flush()
             sys.stderr.flush()
             os._exit(ExitCode.BUDGET)
+
+
+@contextmanager
+def budget(
+    timeout: float | None = None,
+    memory_limit: str | None = None,
+    *,
+    default_timeout: float = DEFAULT_TIMEOUT,
+    on_hard_stop: Callable[[], None] | None = None,
+) -> Iterator[None]:
+    """Bound the block as `sverify check` bounds a call: by a time budget and a
+    memory limit.
+
+    The time budget is `timeout`, else `SVERIFY_TIMEOUT`, else
+    `default_timeout`; 0 turns it off. The memory limit is DuckDB's
+    `memory_limit` (`"2GB"`): `memory_limit`, else `SVERIFY_MEMORY_LIMIT`. Past
+    the time budget the block stops, and a process that does not stop in
+    time is ended after `on_hard_stop` runs.
+
+    Args:
+        timeout: Seconds, or None for the environment's and then the default.
+        memory_limit: A size such as `"512MB"`, or None for the environment's.
+        default_timeout: The seconds where neither `timeout` nor
+            `SVERIFY_TIMEOUT` is set.
+        on_hard_stop: Called before the process is ended, when the block does
+            not stop after its budget.
+
+    Raises:
+        ValueError: `timeout` or `memory_limit` is not readable, or
+            `SVERIFY_TIMEOUT` is not a number.
+        TimeoutError: The time budget ran out in the block.
+        MemoryError: The memory budget ran out in the block.
+    """
+    memory_limit_from(memory_limit)
+    clock = Budget(timeout_from(timeout, default_timeout), on_hard_stop or (lambda: None))
+    try:
+        with clock.armed():
+            yield
+    except BudgetExceeded as e:
+        error: Exception = TimeoutError(str(e)) if e.what == "time" else MemoryError(str(e))
+        raise error from e

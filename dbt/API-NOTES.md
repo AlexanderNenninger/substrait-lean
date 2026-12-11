@@ -54,7 +54,7 @@ Filed (larger than substrait-lean#685; the checklist is [substrait-lean#692](htt
 | 18 | [substrait-lean#441](https://github.com/AlexanderNenninger/sverify/issues/441) | Exact signs through double products, quotients and sums of non-negatives (Lean's float bounds) |
 | 20 | [substrait-lean#709](https://github.com/AlexanderNenninger/sverify/issues/709) | `sverify.sql_schema(query, tables, semantics="portable") -> ibis.Schema`, the lift's output schema without a proof (a new top-level name) |
 | 21 | [substrait-lean#710](https://github.com/AlexanderNenninger/sverify/issues/710) | `Report.engine_version`, and a warning from `run` when the installed engine is another |
-| — | [substrait-lean#688](https://github.com/AlexanderNenninger/sverify/issues/688) | `CheckedCondition.suggested` as `Needed`-like records too: sverify-dbt still parses their SQL to write a dbt test (`mapping.as_dbt_test`) |
+| — | [substrait-lean#688](https://github.com/AlexanderNenninger/sverify/issues/688) | `CheckedCondition.suggested` as `Needed`-like records too: sverify-dbt writes a dbt test from each (`mapping.needed_test`) |
 
 ## Errors
 
@@ -143,10 +143,9 @@ column, the operator and the bound are in neither. `needs_lines()` writes
 advice for the Python API ("declare it in requires", "`subscriptions.filter(...)`
 first", "on_inferred='warn' or 'silent' assumes it").
 
-Sverify-dbt pairs `needed` with `inferred` through `Inferred.text`, parses
-the SQL with SQLGlot to get the column and bound, and writes a
-`dbt_utils.accepted_range` from them ([mapping.py](src/sverify_dbt/mapping.py),
-`bound`, `as_dbt_test`).
+Sverify-dbt pairs `needed` with `inferred` through `Inferred.text` and writes a
+`dbt_utils.accepted_range` from the column, comparison and bound of each
+([mapping.py](src/sverify_dbt/mapping.py), `needed_test`).
 
 Proposed: `Report.needed` (or a new `Report.needs`) as a list of
 `Needed(table, column, op, bound, sql, label, issue)`, with `issue` the
@@ -423,7 +422,7 @@ tests left unproved. Their blockers are string value sets, keys through
 `UNION ALL`, signs of double products and range joins, where sverify
 suggests nothing (`examples/shop/PROOF-STATUS.md`). Where it does suggest
 something, `suggested` holds conditions, so sverify-dbt parses their SQL
-(`mapping.as_dbt_test`). Each `Needed` is also one side of a bound, so a
+(`mapping.needed_test`, now from the `Needed`'s fields). Each `Needed` is also one side of a bound, so a
 column with both sides gets two `accepted_range` tests where a user writes
 one.
 
@@ -442,9 +441,15 @@ would give suggestions for more kinds of postcondition.
 
 `Report.output` gives a decimal column the precision and scale the checker types it with (`SUM` is `DECIMAL(min(38, p + 10), s)`, `AVG` is `DECIMAL(min(38, p + 4), s + 4)`), where it gave Ibis's. The contract check compares `Report.output` with DuckDB's type for the compiled SQL, so a model that sums a decimal now carries the note "sverify's plan has type DECIMAL(20,2), and DuckDB's SQL gives DECIMAL(38,2)". The note is true: dbt's own SQL builds DuckDB's native type, and the contract check keeps using DuckDB's.
 
-### sverify-dbt reads sverify's finding codes and budgets from `sverify.cli`
+### sverify-dbt writes its formats and bounds its run with `sverify.cli` (#3387)
 
-`--format github|sarif|junit`, `--timeout` and `--memory-limit` (#891) use `sverify.cli._explain` (the text and level of a finding code) and `sverify.cli._limits` (`Budget`, `timeout_from`, `memory_limit_from`), both private. The `==` pin keeps them working. One more name is not public: `sverify._duckdb.memory_limit_error` (DuckDB out of memory as a `MemoryLimitError`). Ibis's `DuckDBType.to_string`, which turns a type of `Report.output` into DuckDB's name for it, is now read as the front-end's type mapper (`ProfilePlugin.sql.types`, #2450). `tests/test_public_api.py` lists every such name and fails on a new one. Proposed: a public `sverify.limits`, `sverify.explain`, `MemoryLimitError` raised for DuckDB's out-of-memory error `Report.output_types(dialect="duckdb")` and a public exit-status mapping (`EXIT_STATUS` in `sverify_dbt/result.py` repeats the table of `sverify.cli`'s `_main.py`), so that a package on sverify's API needs no underscore module.
+`sverify-dbt check --format github|sarif|junit` hands its findings to `sverify.cli.github`, `sarif` and `junit`, the writers `sverify check` uses, and `--timeout` and `--memory-limit` run under `sverify.cli.budget`. Those four are the public names the change adds to `sverify.cli`, the smallest set that lets sverify-dbt import no underscore name:
+
+- `github(findings)` and `sarif(findings, *, version, tool="sverify")` take findings that carry their `file` (and `line`); `sarif` names the tool, so the log says `sverify-dbt`.
+- `junit(suites)` takes the cases of each suite, with a `status` of `passed`, `failed` or `skipped`.
+- `budget(timeout, memory_limit, *, default_timeout, on_hard_stop)` is a context manager: it reads the same flags and environment variables as `sverify check`, raises `ValueError` for a bad one, and ends the block with `TimeoutError` or `MemoryError` past a budget. sverify-dbt passes `default_timeout=0.0`, because a project check has no time limit unless asked.
+
+`sverify._duckdb.memory_limit_error` is gone: sverify-dbt reads DuckDB's `OutOfMemoryException` itself. The finding codes' text no longer needs `sverify.cli._explain`, since the writers use it. `Needed` carries the column, comparison and bound, so `mapping.needed_test` no longer parses the SQL, and `Postcondition.why` already says why a profile left a condition open, so the private `_profile_why` is not read. `tests/test_public_api.py` lists the names sverify-dbt takes from outside the public API, and it is empty.
 
 ### sverify's 1.0 names (#2345, ruling 263)
 

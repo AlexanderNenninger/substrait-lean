@@ -91,8 +91,7 @@ Sverify-dbt reads `target/manifest.json` from the project's directory (`.` by de
 | Option | What it does |
 |---|---|
 | `--select MODEL ...` | Reports on these models; their upstream models are checked too. Not with `--selectors`, which needs the whole project |
-| `--format text\|json\|github\|sarif\|junit` | How to print the result (default `text`): `github` is one annotation per finding on the model's file, `sarif` a code-scanning log, `junit` a suite per model |
-| `--json` | The same as `--format json`: the document of [`sverify check --format json`](../python/src/sverify/schemas/cli.schema.json), with each model as an item |
+| `--format text\|json\|github\|sarif\|junit` | How to print the result (default `text`): `json` is the document of [`sverify check --format json`](../python/src/sverify/schemas/cli.schema.json), with each model as an item; `github` is one annotation per finding on the model's file, `sarif` a code-scanning log, `junit` a suite per model |
 | `--selectors [FILE]` | Adds the selector `sverify_proved` to `FILE` (default `selectors.yml`, relative to the project) |
 | `--counterexamples N` | Small inputs to try per unproved test (default 200; 0 skips the search) |
 | `--timeout SECONDS` | Seconds for the whole project check (default `$SVERIFY_TIMEOUT`, else no limit) |

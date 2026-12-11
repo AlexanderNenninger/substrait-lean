@@ -76,10 +76,8 @@ def test_junit_fails_what_is_not_proved_and_skips_what_is_not_checked() -> None:
 
 
 def test_a_check_past_its_time_budget_exits_4(tmp_path, monkeypatch, capsys) -> None:
-    from sverify.cli import _limits
-
     def slow(*args: object, **kw: object) -> None:
-        raise _limits.BudgetExceeded("time", "1 s")
+        raise TimeoutError("time budget exceeded (1 s)")
 
     monkeypatch.setattr("sverify_dbt.cli.check", slow)
     assert main(["check", str(tmp_path), "--timeout", "1"]) == BUDGET
@@ -92,13 +90,23 @@ def test_a_bad_memory_limit_is_a_usage_error(tmp_path, capsys) -> None:
 
 
 def test_the_time_budget_is_off_unless_asked_for(tmp_path, monkeypatch) -> None:
-    from sverify_dbt.cli import _timeout_asked
+    """`budget` gets no default time limit: only `--timeout` or `$SVERIFY_TIMEOUT` sets one."""
+    import contextlib
 
-    monkeypatch.delenv("SVERIFY_TIMEOUT", raising=False)
-    assert not _timeout_asked(None)
-    assert _timeout_asked(5.0)
-    monkeypatch.setenv("SVERIFY_TIMEOUT", "60")
-    assert _timeout_asked(None)
+    seen: dict = {}
+
+    @contextlib.contextmanager
+    def record(timeout, memory_limit, **kw):
+        seen.update(timeout=timeout, **kw)
+        yield
+
+    def stop(*args: object, **kw: object) -> None:
+        raise TimeoutError("stop here")
+
+    monkeypatch.setattr("sverify_dbt.cli.budget", record)
+    monkeypatch.setattr("sverify_dbt.cli.check", stop)
+    main(["check", str(tmp_path)])
+    assert seen["timeout"] is None and seen["default_timeout"] == 0.0
 
 
 def test_json_is_sverifys_envelope() -> None:
