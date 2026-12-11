@@ -1,0 +1,60 @@
+{
+  "id": "fabric-object-id-guard",
+  "engine": "fabric",
+  "engine_version": "unknown",
+  "title": "`IF object_id(…) IS NOT NULL` guards a `SET` that reads the table it names",
+  "verdict": "confirmed on Fabric (recorded privately): OBJECT_ID is NULL for an object that doesn't exist, IF runs its BEGIN … END block only when the condition holds, and a variable declared without a value is NULL",
+  "area": "frontend",
+  "options": [],
+  "constructs": [
+    "IF",
+    "OBJECT_ID",
+    "DECLARE",
+    "SET"
+  ],
+  "settings": {},
+  "description": [
+    "`OBJECT_ID` returns NULL where the object can't be found, so `IF object_id(N'S.T') IS NOT NULL` runs its `BEGIN … END` block only where `S.T` exists.",
+    "A variable declared without a value is NULL until it is set.",
+    "Microsoft documents deferred name resolution, a reference to a table that doesn't exist yet compiling, for procedures on SQL Server, not for batches on the Warehouse. How the Warehouse runs an item whose untaken branch reads a missing table is recorded privately."
+  ],
+  "reference": [
+    "Where the table is absent the block is skipped and the variable keeps its declared value; where it is empty the SET gives the same value, which the lift checks (ruling 396 G2). The T-SQL lift reads the block as its SET over the table's catalog relation, the variable read as the SET's scalar subquery (G3), so a verdict covers both."
+  ],
+  "status": "no-finding",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-12-11",
+      "method": "docs",
+      "checked_by": "#3016 docs pass (Microsoft Learn, read 2026-12-11)",
+      "evidence": [
+        {
+          "url": "https://learn.microsoft.com/en-us/sql/t-sql/functions/object-id-transact-sql",
+          "note": "Applies to: SQL analytics endpoint and Warehouse in Microsoft Fabric. OBJECT_ID returns NULL if the object name can't be found"
+        },
+        {
+          "url": "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/if-else-transact-sql",
+          "note": "Applies to: SQL analytics endpoint and Warehouse in Microsoft Fabric. BEGIN and END define the block IF runs; ELSE is optional"
+        },
+        {
+          "url": "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/declare-local-variable-transact-sql",
+          "note": "Applies to: SQL analytics endpoint and Warehouse in Microsoft Fabric. variables are initialized as NULL unless a value is given in the declaration"
+        },
+        {
+          "url": "https://learn.microsoft.com/en-us/sql/t-sql/statements/create-procedure-transact-sql",
+          "note": "A procedure can reference tables that don't yet exist (deferred name resolution), in the section for SQL Server, Azure SQL and SQL database in Fabric, not the Warehouse"
+        }
+      ],
+      "notes": "The T-SQL lift's slice 2b reads this preamble (ruling 396, #3016)."
+    },
+    {
+      "checked_at": "2026-12-11",
+      "method": "probe",
+      "checked_by": "probe on Fabric, recorded privately"
+    }
+  ],
+  "issues": [
+    3016
+  ]
+}
