@@ -549,7 +549,6 @@ def ol_entry(key: str, genuine: list[str] | None = None) -> dict[str, Any]:
             d["version"] = up.version
         if up.producer:
             d["producer"] = up.producer["job"]
-        before = len(up.assertions)
         if up.contract is not None:
             d["verified"] = up.verified
             if up.why:
@@ -559,10 +558,6 @@ def ol_entry(key: str, genuine: list[str] | None = None) -> dict[str, Any]:
                 d["unsupported"] = extra
         if up.assertions:
             d["assertions"] = [_assertion(a) for a in up.assertions]
-        if len(up.assertions) != before:
-            # `assertions` gets the facet's unproved claims only once
-            # `verified`, `why` or `requires` is read.
-            d["assertions before requires"] = before
         if ignored := _ignored(events.events, ns, name):
             d["ignored"] = ignored
         datasets[f"{ns}/{name}"] = d
