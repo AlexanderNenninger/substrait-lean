@@ -334,14 +334,14 @@ def test_power_may_create_a_nan_under_portable() -> None:
     reference (`nan_creation`), so a plan over doubles that may be infinite is not proved;
     `power(x, 2)` needs no precondition."""
     assert "domain error" in _verified_issues("SELECT power(x, y) AS r FROM f")
-    assert "domain error" not in _verified_issues("SELECT power(x, 2.0) AS r FROM f")
+    assert "domain error" not in _verified_issues("SELECT power(x, 2e0) AS r FROM f")
 
 
 def test_power_of_one_is_nan_for_nan_and_raises_for_infinity() -> None:
     """Ruling 389, P4: `power(1, NaN)` is NaN (Spark's own); `power(1, inf)` raises in the
     reference, where Spark gives NaN (`powOneInf`)."""
     nan = {"t": pa.table({"x": pa.array([math.nan], pa.float64())})}
-    query = "SELECT power(1.0, x) AS r FROM t"
+    query = "SELECT power(1e0, x) AS r FROM t"
     got = _lean_rows_in(query, nan, "portable")
     assert len(got) == 1 and math.isnan(got[0][0])
     inf = {"t": pa.table({"x": pa.array([math.inf], pa.float64())})}
