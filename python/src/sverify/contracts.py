@@ -95,7 +95,7 @@ from sverify._unsupported import ConditionError as _ConditionError
 from sverify._unsupported import SverifyWarning as _SverifyWarning
 from sverify._unsupported import Unsupported as _Unsupported
 from sverify._user_text import did_you_mean
-from sverify._verdict import split_assumed, verdict
+from sverify._verdict import apply_open_measures, split_assumed, verdict
 from sverify.conditions import (
     ON_DATA,
     Inferred,
@@ -1859,20 +1859,10 @@ def _prove_once(
                 )
             )
         checked[-1].condition = c
-    no_facts = None
-    if out.get("closed") is not True:
-        # An open measure (`QUANTILE_CONT`), or an answer that does not say
-        # (fails closed): a proof covers the orders of the rows only, unless
-        # the condition or key is `allowed`. The verdict promises every result
-        # the reference allows (ruling 377), and so do the column facts, which
-        # the checker computes for it (`facts_allowed`, ruling 383).
-        boxes = [b["name"] for b in out.get("black_boxes") or ()]
-        opened = _user_text.open_measures(transform_plan, boxes)
-        if out.get("facts_allowed") is not True:
-            no_facts = _user_text.no_facts(transform_plan, boxes)
-        for p in checked:
-            if p.proved and not p.allowed:
-                p.proved, p._open_measure = False, opened
+    # The verdict promises every result the reference allows: an open
+    # measure's proof covers one (ruling 377), and so do the column facts
+    # unless the checker computes them for it (`facts_allowed`, ruling 383).
+    no_facts = apply_open_measures(out, transform_plan, checked)
     seen = _user_text.columns(transform_plan)
     # Every plan a shown expression's literals can come from: a text two
     # literals share (the transform's 3.0000001, a condition's 3.0) is dropped.
