@@ -131,10 +131,12 @@ print(upstream.verified, doubled_paid.verify(paid=upstream.schema).verdict)
 A scheduler that emits OpenLineage events already says which SQL ran and what
 it read. `Events.queries()` returns each query a job ran over its input
 datasets: the `sql` job facet (the query and its `dialect`) with the inputs'
-`schema` facets. `Query.verify()` proves the query over those schemas, as
-`sverify.verify` proves a SQL string.
+`schema` facets. `sverify.verify` takes a `Query` as it takes a SQL string:
+the schema facets are the tables, and `requires`, `ensures` and
+`counterexamples` work as they do there.
 
 ```python
+import sverify as sv
 from sverify import openlineage
 
 events = openlineage.read(
@@ -171,7 +173,7 @@ events = openlineage.read(
     ]
 )
 (query,) = events.queries()
-print(query.job, query.verify().verdict)
+print(query.job, sv.verify(query).verdict)
 # airflow/shop.big_orders proved
 ```
 
@@ -196,14 +198,15 @@ or of CI checks:
    a `file` transport or `http` to Marquez, or both with the `composite`
    transport.
 2. After a run, read the events: `openlineage.read("events.jsonl")` or
-   `openlineage.marquez_events("http://marquez:5000")`.
+   `openlineage.read("http://marquez:5000")`, which lists the events
+   the server received.
 3. Verify each query, and fail the step on a verdict that is not proved or
    on a refusal that matters:
 
 ```python
 # skip: needs a scheduler's events
 for q in openlineage.read("events.jsonl").queries():
-    report = q.verify()
+    report = sv.verify(q)
     print(q.job, report.verdict)
 ```
 

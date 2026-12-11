@@ -863,8 +863,8 @@ def test_a_dbt_duckdb_runs_models_and_tests_are_queries_and_prove():
     assert big.output is not None and big.output.name == "shop.main.big_orders"
     # The view's `create view ... as (select ...)` is read for the select.
     assert big.select.startswith("SELECT id, customer, amount FROM")
-    assert big.verify().verdict == "proved"
-    assert spend.verify().verdict in ("proved", "proved_with_checks")
+    assert sv.verify(big).verdict == "proved"
+    assert sv.verify(spend).verdict in ("proved", "proved_with_checks")
 
 
 @needs_repo
@@ -872,7 +872,7 @@ def test_a_dialect_sverify_does_not_lift_is_refused_by_name():
     (query,) = ol.read(HERE / "openlineage_events" / "dbt-run-snowflake.json").queries()
     assert query.dialect == "snowflake"
     with pytest.raises(UnsupportedError, match="'snowflake' SQL; sverify lifts"):
-        query.verify()
+        sv.verify(query)
 
 
 @needs_repo
@@ -883,7 +883,7 @@ def test_an_input_without_a_schema_facet_is_refused_by_name():
             d["facets"].pop("schema", None)
     big = ol.Events(events).queries()[0]
     with pytest.raises(UnsupportedError, match="shop.main.orders, which the events give no schema"):
-        big.verify()
+        sv.verify(big)
 
 
 def _task(dialect: str | None, namespace: str = "duckdb://warehouse") -> dict:
@@ -934,18 +934,40 @@ def test_events_that_name_no_dialect_are_refused():
     (query,) = ol.Events([event]).queries()
     assert query.dialect is None
     with pytest.raises(UnsupportedError, match="names no dialect"):
-        query.verify()
+        sv.verify(query)
 
 
-def test_marquez_events_are_read_in_pages(marquez_server):
-    """`marquez_events` pages through `/api/v1/events/lineage`."""
+def test_read_takes_a_marquez_url_and_pages_through_its_events(marquez_server):
+    """`read` of a URL pages through `/api/v1/events/lineage`."""
     events = [{"eventType": "START", "job": {"namespace": "n", "name": f"j{i}"}} for i in range(5)]
     pages = {0: events[:3], 3: events[3:], 5: []}
     server = marquez_server()
     server.answer = lambda path: {"events": pages[int(path.rpartition("offset=")[2])]}
-    got = ol.marquez_events(server.url, api_key="sv-test-token")
+    got = ol.read(server.url, api_key="sv-test-token")
     assert [e["job"]["name"] for e in got.events] == [f"j{i}" for i in range(5)]
     assert [p for _, p, *_ in server.got] == [
         f"/api/v1/events/lineage?sortDirection=asc&limit=100&offset={n}" for n in (0, 3, 5)
     ]
     assert server.got[0][2] == "Bearer sv-test-token"
+
+
+def test_a_task_that_the_events_give_null_facets_is_read():
+    """Events may carry `null` for what they leave out: `run.facets` as well as
+    a dataset's or a job's."""
+    event = _task("duckdb")
+    event["job"]["facets"]["sql"]["query"] = "SELECT id FROM public.orders"
+    event["run"]["facets"] = None
+    event["inputs"][0]["facets"]["schema"]["fields"][0]["fields"] = None
+    (query,) = ol.Events(
+        [event, {**event, "job": {"name": "j", "facets": None}, "run": None}]
+    ).queries()
+    assert query.job == "airflow/dag.task"
+    assert sv.verify(query).verdict == "proved"
+
+
+def test_a_query_brings_its_own_tables():
+    event = _task("duckdb")
+    event["job"]["facets"]["sql"]["query"] = "SELECT id FROM public.orders"
+    (query,) = ol.Events([event]).queries()
+    with pytest.raises(TypeError, match="brings its own tables"):
+        sv.verify(query, tables={"public.orders": query.inputs[0].schema})

@@ -79,7 +79,6 @@ __all__ = [
     "Query",
     "Upstream",
     "marquez",
-    "marquez_events",
     "read",
 ]
 
@@ -1067,6 +1066,9 @@ class Query:
         inputs: The input datasets the query reads, with their `schema`
             facets.
         output: The dataset the job wrote, or None.
+
+    `sverify.verify` takes a `Query` as it takes a SQL string: the inputs'
+    `schema` facets are its tables, and the dialect picks the lift.
     """
 
     job: str
@@ -1077,21 +1079,15 @@ class Query:
     inputs: list[Upstream]
     output: Upstream | None
 
-    def verify(self, *, semantics: Semantics = "portable") -> Report:
-        """Prove the query over its inputs' `schema` facets: what it
-        returns is well-formed, and no row raises, under the semantics.
-
-        Args:
-            semantics: As `sverify.sql`'s. Default `"portable"`.
-
-        Returns:
-            The `Report`.
+    def _for_verify(self, semantics: Semantics | None) -> tuple[Any, dict[str, ibis.Schema]]:
+        """What `sverify.verify` proves of the query: the query as that
+        function takes it, and its input tables, the `schema` facets by
+        dataset name.
 
         Raises:
             UnsupportedError: No installed package lifts the query's dialect
                 (the message names it and the dialects that are), the events
-                name no dialect, an input has no `schema` facet, or the lift
-                refuses the query.
+                name no dialect, or an input has no `schema` facet.
         """
         import sverify as sv
         from sverify._unsupported import UnsupportedError
@@ -1113,13 +1109,15 @@ class Query:
                     construct="schema facet",
                 )
             schemas[up.name] = up.schema
-        target: Any = self.select
-        if self.dialect != "duckdb":
-            import ibis
+        if self.dialect == "duckdb":
+            return self.select, schemas
+        import ibis
 
-            tables = {n: ibis.table(sc, name=n) for n, sc in schemas.items()}
-            target = sv.sql(self.select, dialect=self.dialect, semantics=semantics, tables=tables)
-        return sv.verify(target, tables=schemas, counterexamples=0, semantics=semantics)
+        tables = {n: ibis.table(sc, name=n) for n, sc in schemas.items()}
+        sql = sv.sql(
+            self.select, dialect=self.dialect, semantics=semantics or "portable", tables=tables
+        )
+        return sql, schemas
 
 
 def _select(sql: str, dialect: str | None) -> tuple[str, list[str]] | None:
@@ -1203,7 +1201,7 @@ class Events:
             if not isinstance(sql, str):
                 continue
             run = (e.get("run") or {}).get("runId")
-            parent = (e.get("run") or {}).get("facets", {}).get("parent") or {}
+            parent = ((e.get("run") or {}).get("facets") or {}).get("parent") or {}
             owner = owners.get(key(job, run)) or owners.get(
                 key(parent.get("job") or {}, (parent.get("run") or {}).get("runId"))
             )
@@ -1292,17 +1290,29 @@ class Events:
         return up
 
 
-def read(source: str | Path | Iterable[Mapping[str, Any]]) -> Events:
+def read(
+    source: str | Path | Iterable[Mapping[str, Any]],
+    *,
+    api_key: str | Secret | None = None,
+    timeout: float = 10.0,
+) -> Events:
     """Read OpenLineage events: a JSON lines file (one event per line, as
     the file transport and `Lineage(path)` write them), a JSON file holding
-    one event or a list, or the events themselves.
+    one event or a list, the events themselves, or the events a Marquez
+    server (or another with Marquez's API) has received, from its URL.
 
     Args:
-        source: The file, or the events as dicts.
+        source: The file, an `http://` or `https://` URL, or the events as
+            dicts.
+        api_key: With a URL, the bearer token, or a `sverify.io.Secret`
+            naming it. Default: `OPENLINEAGE_API_KEY`.
+        timeout: With a URL, seconds per request. Default 10.
 
     Returns:
-        The `Events`.
+        The `Events`; for a URL, the first 10000 events, oldest first.
     """
+    if isinstance(source, str) and source.startswith(("http://", "https://")):
+        return _marquez_events(source, _api_key(api_key), timeout)
     if isinstance(source, str | Path):
         text = Path(source).read_text(encoding="utf-8")
         if text.lstrip().startswith(("[", "{")):
@@ -1399,36 +1409,12 @@ def marquez(
     return up
 
 
-def marquez_events(
-    url: str,
-    *,
-    api_key: str | Secret | None = None,
-    timeout: float = 10.0,
-    limit: int = 10_000,
-) -> Events:
-    """The run events a Marquez server (or another with Marquez's API) has
-    received, oldest first, as `read` gives them: `Events.queries` then finds
-    the SQL of the jobs that ran it.
-
-    Args:
-        url: The server, such as `http://localhost:5000`.
-        api_key: The bearer token, or a `sverify.io.Secret` naming it.
-            Default: `OPENLINEAGE_API_KEY`.
-        timeout: Seconds per request. Default 10.
-        limit: The most events to read. Default 10000.
-
-    Returns:
-        The `Events`.
-    """
-    key = _api_key(api_key)
+def _marquez_events(url: str, key: str | None, timeout: float, limit: int = 10_000) -> Events:
+    """The events Marquez's `/api/v1/events/lineage` lists, oldest first."""
     events: list[Mapping[str, Any]] = []
     while len(events) < limit:
-        page = _marquez_get(
-            url,
-            f"/api/v1/events/lineage?sortDirection=asc&limit=100&offset={len(events)}",
-            key,
-            timeout,
-        ).get("events")
+        path = f"/api/v1/events/lineage?sortDirection=asc&limit=100&offset={len(events)}"
+        page = _marquez_get(url, path, key, timeout).get("events")
         if not page:
             break
         events += page
