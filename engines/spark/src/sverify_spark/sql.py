@@ -12,7 +12,7 @@ refused, naming #866. Doubles it reads in arithmetic, `CAST(DOUBLE AS BIGINT)`,
 --lift-table`): under semantics `"spark"` each entry is proved to mean what
 `Profile.spark` computes (`SparkFn` in `engines/spark/Sverify/Spark/SQL.lean`); under
 `"portable"` what the reference computes, which is Spark's value wherever the reference
-gives one (`liftSparkReference_refines_spark`, D54). `power` lifts under `"spark"` only.
+gives one (`liftSparkReference_refines_spark`, D54).
 Decimals it reads as columns, in `sum` and in a `CAST` to a decimal that keeps
 the scale or widens it, where Spark computes the reference's value
 (spark-sum-decimal, spark-cast-decimal).
