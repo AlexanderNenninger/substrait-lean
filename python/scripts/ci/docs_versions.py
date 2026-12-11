@@ -43,6 +43,12 @@ from pathlib import Path
 from typing import Any
 
 REPO = Path(__file__).resolve().parents[3]
+#: sverify's JSON schemas, and those of formats released before the current one
+#: as each last shipped (#3330).
+SCHEMAS = REPO / "python" / "src" / "sverify" / "schemas"
+SCHEMAS_ARCHIVE = REPO / "docs" / "schemas-archive"
+#: The schemas the site serves: the formats sverify writes for others to read.
+PUBLISHED_SCHEMAS = ("openlineage-contract-facet", "refresh", "quarantine", "cli", "report")
 #: The oldest minor release with a page of its own.
 FIRST = (0, 9)
 #: The options of this tree's `great-docs.yml` that make up the brand, laid over every version.
@@ -227,7 +233,44 @@ def assemble(
     for alias in ("latest", "stable"):
         (out / "v" / alias).mkdir(parents=True, exist_ok=True)
         (out / "v" / alias / "index.html").write_text(_redirect("../../"), encoding="utf-8")
+    publish_schemas(out)
     return changed
+
+
+# -- schemas -------------------------------------------------------------------
+
+
+def schema_versions(schema: dict[str, Any]) -> list[int]:
+    """The format versions `schema` validates: its `format` property's `const`
+    or `enum`, or the version its `$id` names."""
+    fmt = schema.get("properties", {}).get("format", {})
+    if "const" in fmt:
+        return [fmt["const"]]
+    if "enum" in fmt:
+        return sorted(fmt["enum"])
+    m = re.search(r"/(\d+)\.json$", schema["$id"])
+    if m is None:
+        raise ValueError(f"{schema['$id']}: no format version in the schema or its $id")
+    return [int(m[1])]
+
+
+def publish_schemas(out: Path) -> list[Path]:
+    """Serve each published schema at `out/schemas/<name>/<version>.json`, once
+    at the site's root, for every format version it validates, so a version
+    stays served after a newer one arrives. A version a release shipped with a
+    schema of its own is served from `docs/schemas-archive/`, byte for byte.
+    The files are copies: their `$id`s stay names (#3330)."""
+    written = []
+    for name in PUBLISHED_SCHEMAS:
+        archived = {int(p.stem): p for p in (SCHEMAS_ARCHIVE / name).glob("*.json")}
+        src = SCHEMAS / f"{name}.schema.json"
+        current = schema_versions(json.loads(src.read_text(encoding="utf-8")))
+        for v in sorted({*archived, *current}):
+            dest = out / "schemas" / name / f"{v}.json"
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(archived.get(v, src), dest)
+            written.append(dest)
+    return written
 
 
 # -- building one version ------------------------------------------------------

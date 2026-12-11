@@ -1,14 +1,15 @@
-"""The axioms column of `docs/trusted-base.md` (#1088).
+"""The axioms columns of `docs/trusted-base.md` (#1088) and
+`docs/review-guide.md` (#1090).
 
 `SubstraitLean/Examples.lean` prints `#print axioms` of the main theorems.
-This fills each row of the page's kernel-checked table (between
+This fills each row of each page's theorem table (between
 `<!-- axioms:start -->` and `<!-- axioms:end -->`) with what Lean prints for
 its theorem, from a build that checks the generated proofs
 (`lake -R -Kcheck_generated=true build`): with them unchecked, the theorems
 over the generated entries show `sorryAx`.
 
-    python -m sverify_dev.trusted_base --write   # rewrite the column
-    python -m sverify_dev.trusted_base --check   # fail where it drifted
+    python -m sverify_dev.trusted_base --write   # rewrite the columns
+    python -m sverify_dev.trusted_base --check   # fail where one drifted, naming its rows
 
 `--from FILE` reads Lean's output from a file instead of running
 `lake lean SubstraitLean/Examples.lean`. (`lake lean`, which hands Lean each
@@ -25,7 +26,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-PAGE = ROOT / "docs" / "trusted-base.md"
+#: The pages whose theorem tables carry Lean's axioms.
+PAGES = (ROOT / "docs" / "trusted-base.md", ROOT / "docs" / "review-guide.md")
 EXAMPLES = "SubstraitLean/Examples.lean"
 START, END = "<!-- axioms:start -->", "<!-- axioms:end -->"
 #: Lean's output for one theorem: its name and its axioms, over several lines.
@@ -72,19 +74,24 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--from", dest="source", type=Path)
     args = ap.parse_args(argv)
     text = args.source.read_text() if args.source else lean_output()
-    page = PAGE.read_text()
-    new = filled(page, printed(text))
-    if args.write:
-        PAGE.write_text(new)
-        return 0
-    if new != page:
-        print(
-            "docs/trusted-base.md's axioms column differs from what Lean prints: "
-            "run `poe regen-trusted-base` after `lake -R -Kcheck_generated=true build`",
-            file=sys.stderr,
-        )
-        return 1
-    return 0
+    axioms = printed(text)
+    drifted = 0
+    for path in PAGES:
+        page = path.read_text()
+        new = filled(page, axioms)
+        if args.write:
+            path.write_text(new)
+            continue
+        rows = [line for line in new.split("\n") if line not in page.split("\n")]
+        if rows:
+            drifted = 1
+            print(
+                f"{path.relative_to(ROOT)}'s axioms column differs from what Lean prints: "
+                "run `poe regen-trusted-base` after `lake -R -Kcheck_generated=true build`. "
+                "Lean's rows:\n" + "\n".join(rows),
+                file=sys.stderr,
+            )
+    return drifted
 
 
 if __name__ == "__main__":
