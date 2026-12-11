@@ -229,9 +229,7 @@ theorem SparkFn.reference_refines_spark {f : SparkFn} (_ : f.refused .reference 
     all_goals
       simp only [SparkFn.powOneInfE, Expr.evalP, List.getD_cons_zero, List.getD_cons_succ,
         Outcome.ok_bind, Lowering.ref_eq, Lowering.ref_or, Lowering.ref_and, isTrue_or3,
-        isTrue_and3, BinFn.apply, Value.isTrue, Bool.false_and, Bool.and_false, Bool.false_or,
-        Bool.or_false, Bool.false_eq_true, ↓reduceIte, LiftLemmas.ref_fpow_null_l,
-        LiftLemmas.ref_fpow_null_r] at h ⊢
+        BinFn.apply, Value.isTrue, LiftLemmas.ref_fpow_null_l, LiftLemmas.ref_fpow_null_r] at h ⊢
       rw [SparkSQL.spark_bin]
       simpa [sparkBin, LiftLemmas.ref_fpow_null_l, LiftLemmas.ref_fpow_null_r] using h
 
