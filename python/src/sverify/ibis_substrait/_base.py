@@ -359,13 +359,9 @@ def _sort_key(x: Exprs, k: Any) -> Json:
 def to_substrait(expr: ir.Table, semantics: str = "portable") -> Json:
     """The Substrait plan of an Ibis table expression, as protobuf JSON. Under
     `semantics="polars"`, integer `//` and `%` are Polars's: they state
-    `division_type` = `FLOOR` (`Profile.polars`). `ibis.now()` and
-    `ibis.today()` read the context source where `verify` reads it
-    (`sverify._context.of_ibis`, D80), so every path plans them alike."""
-    from sverify import _context
+    `division_type` = `FLOOR` (`Profile.polars`)."""
     from sverify.profiles import check_declared_types
 
-    expr, _ = _context.of_ibis(expr, semantics)
     check_declared_types(expr)
     from sverify.ibis_substrait.prune import prune_unmentioned
 

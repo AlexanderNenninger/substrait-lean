@@ -149,6 +149,8 @@ def test_refused_operations(con):
     ("build", "reason"),
     [
         (lambda t: t.select(r=ibis.random()), "each run gives another value"),
+        (lambda t: t.select(r=ibis.now()), "pass the time in"),
+        (lambda t: t.select(r=ibis.today()), "pass the date in"),
         # DuckDB types an expression its own way (`typeof(1)` is INTEGER).
         (lambda t: t.select(r=(t.a + 1).typeof()), "only supported of a column"),
         (lambda t: t.filter(t.v > ibis.param(ibis.dtype("float64"))), "pass params"),

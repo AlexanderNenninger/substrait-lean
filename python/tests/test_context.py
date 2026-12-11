@@ -388,18 +388,6 @@ CALLS = [pytest.param(ibis.now, "now", id="now"), pytest.param(ibis.today, "toda
 
 
 @pytest.mark.parametrize(("call", "column"), CALLS)
-def test_plan_json_of_ibis_reads_the_context(call: Any, column: str) -> None:
-    """#3254: `plan_json` gives the plan `verify` checks, with the context
-    among its inputs."""
-    from sverify.engine import plan_json_over, read_tables
-
-    t = ibis.table({"id": "int64"}, name="orders")
-    plan = json.loads(plan_json_over({}, t.select("id", x=call())))
-    assert set(read_tables(plan)) == {"orders", "sverify_context"}
-    assert column in json.dumps(plan)
-
-
-@pytest.mark.parametrize(("call", "column"), CALLS)
 def test_sql_over_an_ibis_input_reads_the_context(call: Any, column: str) -> None:
     """#3254: a SQL model over an Ibis table that calls it is checked and
     verified like the table alone."""
@@ -424,10 +412,34 @@ def test_an_ibis_view_reading_the_context_recomputes_every_refresh(call: Any, co
     assert "bound to " in (view.cause or "") and f"{column} = " in (view.cause or "")
 
 
-def test_plan_json_under_polars_stays_refused() -> None:
-    """#3254: an engine without a one-value fact refuses it on every path."""
-    from sverify.engine import plan_json_over
+def test_an_ibis_views_plan_reads_the_context() -> None:
+    """#3254: the view's plan is the one `verify` checks, with the context
+    among its inputs."""
+    from sverify.engine import read_tables
+
+    con = sv.connect()
+    con.put("orders", pa.table({"id": pa.array([1], pa.int64())}))
+    view = Pipeline(con).view("v", con.table("orders").select("id", at=ibis.now()))
+    assert set(read_tables(json.loads(view.plan))) == {"orders", "sverify_context"}
+
+
+def test_a_run_without_the_context_bound_is_refused() -> None:
+    """#3254: an engine run of a plan that reads the context, with nothing
+    bound, says so instead of failing on a missing table."""
+    from sverify.engines import run
+
+    report = _verify("select id, now() as at from orders", [])
+    con = sv.connect()
+    con.put("orders", pa.table({"id": pa.array([1], pa.int64())}))
+    with pytest.raises(ValueError, match="nothing binds it"):
+        run(con, report.internal_plan or "")
+
+
+def test_the_producer_alone_still_refuses_it() -> None:
+    """#3254: the producer below the context (`to_substrait`) refuses
+    `now()`; the paths that read the context rewrite it first."""
+    from sverify.ibis_substrait import to_substrait_json
 
     t = ibis.table({"id": "int64"}, name="orders")
-    with pytest.raises(Unsupported, match="polars-current-timestamp-per-query"):
-        plan_json_over({}, t.select("id", x=ibis.now()), "polars")
+    with pytest.raises(Unsupported, match="pass the time in"):
+        to_substrait_json(t.select("id", x=ibis.now()))
