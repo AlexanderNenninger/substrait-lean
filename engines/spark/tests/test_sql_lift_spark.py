@@ -510,13 +510,37 @@ def spark():
     return spark_session
 
 
+#: Spark's rows for each query over `TABLES`, asked once per worker: the tests
+#: below compare one query under both semantics, and the generated ones twice.
+_SPARK_ROWS: dict[str, list[tuple]] = {}
+
+
+def _spark(spark, query: str) -> list[tuple]:
+    if query not in _SPARK_ROWS:
+        _SPARK_ROWS[query] = spark.query(query)
+    return _SPARK_ROWS[query]
+
+
+def _by_a(rows: list[tuple]) -> list[tuple]:
+    """Rows in the order of their first column, which no two rows share."""
+    return sorted(rows, key=lambda r: repr(r[0]))
+
+
+def _assert_close(got: list[tuple], want: list[tuple]) -> None:
+    """The same rows by their first column, each value `_close`."""
+    got, want = _by_a(got), _by_a(want)
+    assert len(got) == len(want)
+    pairs = [(g, w) for r, q in zip(got, want, strict=True) for g, w in zip(r, q, strict=True)]
+    assert all(_close(g, w) for g, w in pairs), (got, want)
+
+
 @pytest.mark.parametrize("query", list(QUERIES.values()), ids=list(QUERIES))
 @pytest.mark.parametrize("semantics", ["spark", "portable"])
 def test_the_lift_gives_what_spark_computes(spark, query: str, semantics: str) -> None:
     """H2: Spark's own result for the text, and `Rel.eval` of the lifted plan,
     as bags of rows (in order under ORDER BY)."""
     got = _lean(query, semantics)
-    want = spark.query(query)
+    want = _spark(spark, query)
     if "ORDER BY" in query:
         # Each query sorts by keys no two rows share: one order.
         assert [repr(r) for r in got] == [repr(r) for r in want]
@@ -542,11 +566,7 @@ def test_the_generated_lift_gives_what_spark_computes(spark, query: str) -> None
     """H2 for the generated constructs, under Spark's semantics: the same
     doubles, NaN, infinities and the sign of zero included, row by row (by
     `a`, which no two rows share)."""
-    got = sorted(_lean(query), key=lambda r: repr(r[0]))
-    want = sorted(spark.query(query), key=lambda r: repr(r[0]))
-    assert len(got) == len(want)
-    pairs = [(g, w) for r, q in zip(got, want, strict=True) for g, w in zip(r, q, strict=True)]
-    assert all(_close(g, w) for g, w in pairs), (got, want)
+    _assert_close(_lean(query), _spark(spark, query))
 
 
 @pytest.mark.parametrize("query", list(GENERATED.values()), ids=list(GENERATED))
@@ -554,16 +574,14 @@ def test_the_portable_lift_gives_spark_s_value_where_it_gives_one(spark, query: 
     """D54 under `"portable"` (#3120): where the reference's plan gives values they
     are Spark's, row by row; where it raises, Spark gives NaN or an infinity, which
     the reference refuses to create."""
-    want = sorted(spark.query(query), key=lambda r: repr(r[0]))
+    want = _spark(spark, query)
     try:
-        got = sorted(_lean(query, "portable"), key=lambda r: repr(r[0]))
+        got = _lean(query, "portable")
     except LeanRaised:
         values = [v for r in want for v in r if isinstance(v, float)]
         assert any(not math.isfinite(v) for v in values), want
         return
-    assert len(got) == len(want)
-    pairs = [(g, w) for r, q in zip(got, want, strict=True) for g, w in zip(r, q, strict=True)]
-    assert all(_close(g, w) for g, w in pairs), (got, want)
+    _assert_close(got, want)
 
 
 @pytest.mark.parametrize("query", list(ARMS.values()), ids=list(ARMS))
@@ -571,11 +589,7 @@ def test_the_portable_lift_gives_spark_s_value_where_it_gives_one(spark, query: 
 def test_arms_and_negation_give_what_spark_computes(spark, query: str, semantics: str) -> None:
     """#3258: the same doubles row by row, a zero's sign included, and no raise from
     an arm no row takes."""
-    got = sorted(_lean(query, semantics), key=lambda r: repr(r[0]))
-    want = sorted(spark.query(query), key=lambda r: repr(r[0]))
-    assert len(got) == len(want)
-    pairs = [(g, w) for r, q in zip(got, want, strict=True) for g, w in zip(r, q, strict=True)]
-    assert all(_close(g, w) for g, w in pairs), (got, want)
+    _assert_close(_lean(query, semantics), _spark(spark, query))
 
 
 @pytest.mark.parametrize("query", list(RAISES.values()), ids=list(RAISES))
