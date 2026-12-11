@@ -15,7 +15,8 @@
    "line": 2,
    "query": "6388091bdc3267aa",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 10,
@@ -27,61 +28,71 @@
    "line": 18,
    "query": "c4d3011563c368b8",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 26,
    "query": "f92189a0dfbe86f0",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 34,
    "query": "2f4021b3d6d423a1",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 42,
    "query": "8fa237175e320bce",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 50,
    "query": "988b29820b5a6a3b",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 58,
    "query": "9a2a29f7468886a5",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 66,
    "query": "7859de7472e8acb4",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 85,
    "query": "13d1bedfca58ab3c",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 107,
    "query": "63c002a27f976303",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 132,
    "query": "8fceee7239cc3785",
    "cls": "refused",
-   "construct": "function from_json"
+   "construct": "function from_json",
+   "issue": 866
   },
   {
    "line": 140,
@@ -93,43 +104,50 @@
    "line": 148,
    "query": "49014e0e71a56ce7",
    "cls": "refused",
-   "construct": "function from_json"
+   "construct": "function from_json",
+   "issue": 866
   },
   {
    "line": 170,
    "query": "fd6dcc9dfabb7d5d",
    "cls": "refused",
-   "construct": "function from_json"
+   "construct": "function from_json",
+   "issue": 866
   },
   {
    "line": 193,
    "query": "7331d3a3e8dfc649",
    "cls": "refused",
-   "construct": "function from_json"
+   "construct": "function from_json",
+   "issue": 866
   },
   {
    "line": 212,
    "query": "5d28d25b55f5b6e1",
    "cls": "refused",
-   "construct": "function from_json"
+   "construct": "function from_json",
+   "issue": 866
   },
   {
    "line": 234,
    "query": "14e13e4f4ea220e2",
    "cls": "refused",
-   "construct": "SQL SYNTAX (SQLGlot)"
+   "construct": "SQL SYNTAX (SQLGlot)",
+   "design": "SQL that SQLGlot's Spark dialect does not parse"
   },
   {
    "line": 259,
    "query": "47eed90ba25a49cf",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 275,
    "query": "cbcab0624f3d9d9f",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 283,
@@ -147,79 +165,92 @@
    "line": 307,
    "query": "b18d1f52c265a9d4",
    "cls": "refused",
-   "construct": "function from_json"
+   "construct": "function from_json",
+   "issue": 866
   },
   {
    "line": 315,
    "query": "cc8462d54c9f973c",
    "cls": "refused",
-   "construct": "function from_json"
+   "construct": "function from_json",
+   "issue": 866
   },
   {
    "line": 323,
    "query": "0ed71b70259e47e2",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 331,
    "query": "690686a249c754a8",
    "cls": "refused",
-   "construct": "function from_json"
+   "construct": "function from_json",
+   "issue": 866
   },
   {
    "line": 339,
    "query": "901739b49dd8bc85",
    "cls": "refused",
-   "construct": "function from_json"
+   "construct": "function from_json",
+   "issue": 866
   },
   {
    "line": 347,
    "query": "057e46b44572fde1",
    "cls": "refused",
-   "construct": "function from_json"
+   "construct": "function from_json",
+   "issue": 866
   },
   {
    "line": 355,
    "query": "c443e64fad7d9ccd",
    "cls": "refused",
-   "construct": "function from_json"
+   "construct": "function from_json",
+   "issue": 866
   },
   {
    "line": 363,
    "query": "bfa0ba721482c0f4",
    "cls": "refused",
-   "construct": "function from_json"
+   "construct": "function from_json",
+   "issue": 866
   },
   {
    "line": 371,
    "query": "1e1fdac3d1ea3939",
    "cls": "refused",
-   "construct": "function from_json"
+   "construct": "function from_json",
+   "issue": 866
   },
   {
    "line": 379,
    "query": "6d177aebf3f5cba4",
    "cls": "refused",
-   "construct": "function from_json"
+   "construct": "function from_json",
+   "issue": 866
   },
   {
    "line": 387,
    "query": "0a400d506df31cd5",
    "cls": "refused",
-   "construct": "function from_json"
+   "construct": "function from_json",
+   "issue": 866
   },
   {
    "line": 395,
    "query": "87859f599ff63c57",
    "cls": "refused",
-   "construct": "function from_json"
+   "construct": "function from_json",
+   "issue": 866
   },
   {
    "line": 403,
    "query": "66055fd6212cf8cb",
    "cls": "refused",
-   "construct": "function from_json"
+   "construct": "function from_json",
+   "issue": 866
   },
   {
    "line": 411,
@@ -231,205 +262,239 @@
    "line": 422,
    "query": "62eb006cb154358d",
    "cls": "refused",
-   "construct": "function from_json"
+   "construct": "function from_json",
+   "issue": 866
   },
   {
    "line": 433,
    "query": "2c1ec289937781e5",
    "cls": "refused",
-   "construct": "function from_json"
+   "construct": "function from_json",
+   "issue": 866
   },
   {
    "line": 444,
    "query": "b7789730b8003cc0",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 452,
    "query": "7a5829ba24254ef3",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 460,
    "query": "7d14b0e06422e78c",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 468,
    "query": "0d45a30b3eb00998",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 476,
    "query": "1cf7c00261303245",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 499,
    "query": "fd479381952fe9af",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 533,
    "query": "8f7e619221771e78",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 558,
    "query": "0993e021ff98aa80",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 566,
    "query": "429931f73f8fdd3d",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 592,
    "query": "8af5aa5033aded0f",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 617,
    "query": "2c60667843944055",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 625,
    "query": "1453318865371cdd",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 633,
    "query": "c1727208e28164e4",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 641,
    "query": "4477aff372874777",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 649,
    "query": "3fce4502080c0c63",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 657,
    "query": "1a814f4fe996e909",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 665,
    "query": "4acdcde593c65cc2",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 673,
    "query": "f678190b6bd6bde4",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 681,
    "query": "048858c20c5257a2",
    "cls": "refused",
-   "construct": "SQL SYNTAX (SQLGlot)"
+   "construct": "SQL SYNTAX (SQLGlot)",
+   "design": "SQL that SQLGlot's Spark dialect does not parse"
   },
   {
    "line": 706,
    "query": "076cce77d3a7a2b7",
    "cls": "refused",
-   "construct": "function json_keys"
+   "construct": "function json_keys",
+   "issue": 866
   },
   {
    "line": 714,
    "query": "c04f88046a1cb387",
    "cls": "refused",
-   "construct": "function json_keys"
+   "construct": "function json_keys",
+   "issue": 866
   },
   {
    "line": 740,
    "query": "0935d1d6b6c6d188",
    "cls": "refused",
-   "construct": "function json_keys"
+   "construct": "function json_keys",
+   "issue": 866
   },
   {
    "line": 748,
    "query": "bbb6c0bca74e1d1d",
    "cls": "refused",
-   "construct": "function json_keys"
+   "construct": "function json_keys",
+   "issue": 866
   },
   {
    "line": 756,
    "query": "e9b7efc0998f446b",
    "cls": "refused",
-   "construct": "function json_keys"
+   "construct": "function json_keys",
+   "issue": 866
   },
   {
    "line": 764,
    "query": "3ce701882374a1cd",
    "cls": "refused",
-   "construct": "function json_keys"
+   "construct": "function json_keys",
+   "issue": 866
   },
   {
    "line": 772,
    "query": "8f2aa2ea17cf5eab",
    "cls": "refused",
-   "construct": "function json_keys"
+   "construct": "function json_keys",
+   "issue": 866
   },
   {
    "line": 780,
    "query": "724de6b6229ccbd9",
    "cls": "refused",
-   "construct": "function json_keys"
+   "construct": "function json_keys",
+   "issue": 866
   },
   {
    "line": 788,
    "query": "1feac459b408a2a4",
    "cls": "refused",
-   "construct": "function json_keys"
+   "construct": "function json_keys",
+   "issue": 866
   },
   {
    "line": 796,
    "query": "0af324e522153d0c",
    "cls": "refused",
-   "construct": "function json_keys"
+   "construct": "function json_keys",
+   "issue": 866
   },
   {
    "line": 804,
    "query": "b366876559723a29",
    "cls": "refused",
-   "construct": "function json_keys"
+   "construct": "function json_keys",
+   "issue": 866
   },
   {
    "line": 812,
    "query": "865ba8f66126faf9",
    "cls": "refused",
-   "construct": "function json_keys"
+   "construct": "function json_keys",
+   "issue": 866
   },
   {
    "line": 820,
    "query": "6fedd5dc782e7adc",
    "cls": "refused",
-   "construct": "function json_keys"
+   "construct": "function json_keys",
+   "issue": 866
   },
   {
    "line": 836,
@@ -483,25 +548,29 @@
    "line": 900,
    "query": "78bd3c17e67f0563",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 908,
    "query": "2c621a9102780b0b",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 916,
    "query": "4d8329ac984b4af3",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 924,
    "query": "657a6a9a7b843aac",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 932,
@@ -561,67 +630,78 @@
    "line": 1004,
    "query": "d88d2db40af49064",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 1012,
    "query": "b5c8e652374db14b",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 1020,
    "query": "1a98465038c8df91",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 1028,
    "query": "c72125445133a880",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 1036,
    "query": "ed0ec920ad8b8d91",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 1044,
    "query": "e73055e2dae84e8f",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 1052,
    "query": "0be4b74e7fa8c06f",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 1060,
    "query": "460980751180259a",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 1068,
    "query": "8c5e2991ca9d4aa4",
    "cls": "refused",
-   "construct": "function json_format"
+   "construct": "function json_format",
+   "issue": 866
   },
   {
    "line": 1076,
    "query": "6d1c926b4c0cadab",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 1084,
    "query": "0bb7f742e9e4bfcc",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 1092,

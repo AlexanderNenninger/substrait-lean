@@ -15,37 +15,43 @@
    "line": 30,
    "query": "333f3210e3567096",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the user writes in its declared case"
   },
   {
    "line": 53,
    "query": "d39261dd62ce6a36",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the user writes in its declared case"
   },
   {
    "line": 76,
    "query": "370bdfecb02d0a58",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the user writes in its declared case"
   },
   {
    "line": 99,
    "query": "c5954e77da332fbb",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the user writes in its declared case"
   },
   {
    "line": 122,
    "query": "da729168e69d7cf7",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 145,
    "query": "f78d5c2ac6b02b96",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 176,
@@ -123,61 +129,71 @@
    "line": 304,
    "query": "3f1d45c323a0b3d4",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 315,
    "query": "4d3ea0485bd0b507",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 326,
    "query": "339aeecb29aa9304",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 335,
    "query": "465be5804d4279b1",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 344,
    "query": "c1d1cc540a547114",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "function sum",
+   "issue": 866
   },
   {
    "line": 352,
    "query": "3b1176a4eaa52f80",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 360,
    "query": "bcf8366b891c5bf0",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 368,
    "query": "d559f08f5204154d",
    "cls": "refused",
-   "construct": "function sum"
+   "construct": "function sum",
+   "issue": 866
   },
   {
    "line": 379,
    "query": "a03f09d9db599da9",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 402,
    "query": "f0bde2919efeb8f2",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   }
  ]
 }

@@ -6,7 +6,11 @@ query whose golden output sverify's own Spark session reproduces. The facts READ
 explains the replay ([../facts/README.md](../facts/README.md#sparks-tests)).
 
 The ledgers hold each query's line, a hash of its text, its outcome and a normalized
-reason, and no query text or data of Spark's tests. Spark's licence is
+reason, and no query text or data of Spark's tests. A refused query also records
+what it waits on: the issue or upstream bug its message names, or a design reason
+from `DESIGNS` in the replay's module, such as a name the declared schemas lack.
+A test fails on a refusal with none, and the summary's "Refused by" column counts
+them. Spark's licence is
 [LICENSE-spark](LICENSE-spark) (Apache-2.0).
 
 CI judges every file against the ledgers with no JVM (the `evidence` job, under a

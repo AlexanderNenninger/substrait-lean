@@ -325,11 +325,11 @@ _KEYWORDS = {
 
 def _keywords(node: Any) -> str:
     """The SQL keywords of a node that is no function: sqlglot's class name split
-    into words (`AlterTable` is `ALTER TABLE`), where `_KEYWORDS` has no spelling."""
+    into words (`AlterTable` is `ALTER TABLE`, `GTE` stays `GTE`), where
+    `_KEYWORDS` has no spelling."""
     name = type(node).__name__
-    return (
-        _KEYWORDS.get(name) or " ".join(re.findall(r"[A-Z][a-z0-9]*|[A-Z]+(?![a-z])", name)).upper()
-    )
+    words = re.findall(r"[A-Z][A-Z0-9]*(?![a-z])|[A-Z][a-z0-9]*", name)
+    return _KEYWORDS.get(name) or " ".join(words).upper()
 
 
 def lift_table() -> LiftTable:

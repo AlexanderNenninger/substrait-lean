@@ -15,7 +15,8 @@
    "line": 2,
    "query": "d074fb12801a7917",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   }
  ]
 }

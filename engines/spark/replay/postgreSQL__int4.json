@@ -209,25 +209,29 @@
    "line": 464,
    "query": "fbe24deea4f1d0bd",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 472,
    "query": "b45047a2dfa8fc19",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 480,
    "query": "48bba1a65ff0c4fe",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 488,
    "query": "62e239b16aa54c0a",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 496,
@@ -250,37 +254,43 @@
    "line": 520,
    "query": "1b125f9f26d6e8a5",
    "cls": "refused",
-   "construct": "BITWISE LEFT SHIFT"
+   "construct": "BITWISE LEFT SHIFT",
+   "issue": 866
   },
   {
    "line": 528,
    "query": "97b0d6abb0d85566",
    "cls": "refused",
-   "construct": "BITWISE LEFT SHIFT"
+   "construct": "BITWISE LEFT SHIFT",
+   "issue": 866
   },
   {
    "line": 536,
    "query": "8645884994799fe8",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 544,
    "query": "1f9c5c38fd2efc4b",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 552,
    "query": "e55ee438acd8e8a8",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 573,
    "query": "37e0fb74a57b9580",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   }
  ]
 }

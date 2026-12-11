@@ -87,7 +87,8 @@
    "line": 148,
    "query": "de92ccfe2866a9a3",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 173,
@@ -429,79 +430,92 @@
    "line": 663,
    "query": "a0d8d3ac74f571a1",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 686,
    "query": "1900436300ae6ab1",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 709,
    "query": "0fc8f2b4e2d43441",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 732,
    "query": "563c86f90fac510a",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 755,
    "query": "8e1a80aac49ae638",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 778,
    "query": "29ed28a4e8b4af12",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 801,
    "query": "a879c50d4dbd7924",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 824,
    "query": "dae85d9912084123",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 847,
    "query": "3aa8239247ebca2d",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 870,
    "query": "d0497a55f1de2c8f",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 893,
    "query": "6b8a0a62d7ad4c06",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 916,
    "query": "14811411f5924b73",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 939,
    "query": "e989b04e8c4d6cad",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 962,
@@ -933,7 +947,8 @@
    "line": 1611,
    "query": "dc2cdacbe23f65f5",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 1635,
@@ -1401,7 +1416,8 @@
    "line": 2348,
    "query": "34b154c8897a6094",
    "cls": "refused",
-   "construct": "function cast"
+   "construct": "function cast",
+   "issue": 866
   },
   {
    "line": 2374,

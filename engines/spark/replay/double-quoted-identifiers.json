@@ -33,13 +33,15 @@
    "line": 98,
    "query": "ca57293ef1ef02c2",
    "cls": "refused",
-   "construct": "SQL SYNTAX (SQLGlot)"
+   "construct": "SQL SYNTAX (SQLGlot)",
+   "design": "SQL that SQLGlot's Spark dialect does not parse"
   },
   {
    "line": 114,
    "query": "2d2a9f2cfb7235e2",
    "cls": "refused",
-   "construct": "DOT"
+   "construct": "DOT",
+   "issue": 866
   },
   {
    "line": 130,
@@ -69,13 +71,15 @@
    "line": 276,
    "query": "27e748402474f9cd",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 299,
    "query": "512c5bf6fb128a7f",
    "cls": "refused",
-   "construct": "DOT"
+   "construct": "DOT",
+   "issue": 866
   },
   {
    "line": 322,
@@ -86,7 +90,8 @@
    "line": 346,
    "query": "ee46d66f82330881",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 354,
@@ -97,7 +102,8 @@
    "line": 378,
    "query": "c7046e2a7bcb8726",
    "cls": "refused",
-   "construct": "INTERVAL"
+   "construct": "INTERVAL",
+   "issue": 866
   },
   {
    "line": 419,
