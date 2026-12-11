@@ -36,6 +36,15 @@ html.quarto-dark .svl, body.quarto-dark .svl {
 
 /* Great Docs' metadata margin beside the page: the footer carries its links. */
 body.gd-homepage:has(.svl) .column-margin, body.gd-homepage:has(.svl) #quarto-margin-sidebar { display: none; }
+/* Great Docs keeps every block of the page in the body column; the page and its title, which
+   Quarto moves into the title block, take the width up to `.svl`'s maximum instead. */
+main.content > .svl.column-screen-inset,
+body.gd-homepage:has(.svl) main.content > #title-block-header {
+  grid-column: screen-start-inset / screen-end-inset;
+  width: 100%;
+  max-width: 1240px;
+  margin-inline: auto;
+}
 
 .svl h2, .svl h3 {
   font-family: "Space Grotesk", "Inter", sans-serif;
