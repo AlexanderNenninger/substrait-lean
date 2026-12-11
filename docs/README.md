@@ -79,6 +79,9 @@ the test fails a page of more than 600 lines (a tutorial or how-to page) or
 | [engine-duckdb.md](engine-duckdb.md) | DuckDB: when you need it, install and version, what is proved, shims, known differences, settings, limits | Engines |
 | [engine-polars.md](engine-polars.md) | Polars, on its streaming engine: the same entries | Engines |
 | [engine-spark.md](engine-spark.md) | Spark 4: the same entries | Engines |
+| [action-check.md](action-check.md) | The check action: a workflow, inputs and outputs from `action.yml`, SARIF, pinning, permissions | CI and containers |
+| [image.md](image.md) | The container image: contents, build, running `check` | CI and containers |
+| [action-pipelines.md](action-pipelines.md) | The pipelines template's `setup` and `store` actions | CI and containers |
 | [realizability.md](realizability.md) | Each engine's class on every option, generated | Ledgers |
 | The ledgers | Upstream bugs, spec gaps, engine facts, the checklist's coverage | Ledgers |
 

@@ -273,6 +273,7 @@ reference:
       - openlineage.Events
       - openlineage.Upstream
       - openlineage.Assertion
+      - openlineage.Query
       - openlineage.LineageWarning
 
   - title: Errors
@@ -343,6 +344,8 @@ sections:
     dir: examples
   - title: Engines
     dir: engines
+  - title: CI and containers
+    dir: ci
   - title: Semantics
     dir: semantics
   - title: Design
