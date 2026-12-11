@@ -39,6 +39,11 @@ cmd = "python3 python/scripts/ci/doctor.py"
 # Runs before the venv exists, with the system Python.
 executor = { type = "simple" }
 
+[tool.poe.groups.setup.tasks.ci-changes]
+help = "The CI jobs a pull request from this branch runs, from its diff against origin/main (python/scripts/ci/changes.py)"
+shell = "git diff --name-only origin/main... | python3 python/scripts/ci/changes.py --head-ref \"$(git branch --show-current)\""
+executor = { type = "simple" }
+
 [tool.poe.groups.setup.tasks.qa]
 help = "Run everything: check-proofs, build-checker, lint, typecheck, test-golden, test-all, test-notebooks"
 sequence = ["check-proofs", "build-checker", "lint", "typecheck", "test-golden", "test-all", "test-notebooks"]
@@ -89,6 +94,11 @@ cmd = "python3 python/scripts/lean/lean_timings.py"
 [tool.poe.groups.lean.tasks.bench-checker]
 help = "The checker's speed, a base build against a head build: `poe bench-checker BASE_BIN HEAD_BIN` (docs/build-performance.md)"
 cmd = "python3 python/scripts/lean/checker_speed.py"
+
+[tool.poe.groups.lean.tasks.lean-packages]
+help = "The Lean packages the root lakefile requires, one directory a line; `--lake-dirs` lists their build directories (python/scripts/lean/packages.py)"
+cmd = "python3 python/scripts/lean/packages.py"
+executor = { type = "simple" }
 
 [tool.poe.groups.python]
 heading = "Python checks and tests"
