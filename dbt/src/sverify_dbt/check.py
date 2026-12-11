@@ -778,10 +778,28 @@ def _first_line(e: BaseException) -> str:
     return lines[0] if lines else type(e).__name__
 
 
+# A clock function's refusal (`CURRENT_TIME`, `NOW()`, `TRANSACTION_TIMESTAMP()`)
+# up to its hint, which `_refusal` replaces.
+_CLOCK_HINT = re.compile(
+    r"(\b\w*(?:time|date|now|today)\w*(?:\(\d*\))? gives another value on every run, "
+    r"so no proof covers its result; )pass the value in as a column or a constant",
+    re.IGNORECASE,
+)
+
+
 def _refusal(e: BaseException) -> str:
     """sverify's refusal of a model, in the user's terms: all of its message,
     so the exit sverify names at its end stays."""
     msg = " ".join(str(e).split()) or type(e).__name__
+    # The lift's hint for a clock function sverify refuses, in dbt's terms:
+    # dbt renders the run's start, or a var, as a constant the lift reads.
+    # `random()` and `uuid()` keep the lift's own hint.
+    msg = _CLOCK_HINT.sub(
+        r"\1write `'{{ run_started_at }}'::timestamptz` "
+        "(the run's start, in UTC), `'{{ run_started_at.date() }}'::date` (its date) "
+        "or a `{{ var() }}`, which dbt compiles to a constant",
+        msg,
+    )
     m = re.match(r"(.*?) is not supported(?: yet)?;?(.*)", msg)
     if m:
         what = m[1].strip()
