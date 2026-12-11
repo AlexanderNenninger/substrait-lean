@@ -275,9 +275,10 @@ def prepare(tree: Path, config: list[dict[str, Any]]) -> None:
     cfg["versions"] = config
     (py / "great-docs.yml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
     shutil.copytree(REPO / "python" / "assets", py / "assets", dirs_exist_ok=True)
-    script = REPO / "python" / "scripts" / "ci" / "docs_no_web_fonts.py"
-    (py / "scripts" / "ci").mkdir(parents=True, exist_ok=True)
-    shutil.copy2(script, py / "scripts" / "ci" / script.name)
+    scripts = ours.get("pre_render", [])
+    for script in [scripts] if isinstance(scripts, str) else scripts:  # A release may lack them.
+        (py / script).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(REPO / "python" / script, py / script)
 
 
 def _script(py: Path, name: str) -> Path:
