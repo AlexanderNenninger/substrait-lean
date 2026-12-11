@@ -373,7 +373,8 @@ def pullNeeds (cat : Catalog) (A : String → List AVal) (F : String → List Fa
   | .project r es, i, b =>
     if i < r.arity cat then pullNeeds cat A F T r i b
     else match es[i - r.arity cat]?, b.lo, b.hi with
-      | some e, some lo, some hi => pullCols (pullNeeds cat A F T r) (need (r.aeval cat A F T true) (r.facts cat F T) lo hi e)
+      | some e, some lo, some hi =>
+        pullCols (pullNeeds cat A F T r) (need (r.aeval cat A F T true) (r.facts cat F T) lo hi e)
       | _, _, _ => throw "it needs an unbounded range"
   | .cross a c, i, b | .join a c _ _, i, b =>
     if i < a.arity cat then pullNeeds cat A F T a i b
@@ -388,11 +389,14 @@ def pullNeeds (cat : Catalog) (A : String → List AVal) (F : String → List Fa
   | .unnest r col, i, b =>
     if i ≠ col then pullNeeds cat A F T r i b else throw "it reads an UNNEST element"
   | .aggregate r gs ms, i, b =>
-    let s := r.aeval cat A F T true
+    let pull (lo hi : Int) (e : Expr) :=
+      pullCols (pullNeeds cat A F T r) (need (r.aeval cat A F T true) (r.facts cat F T) lo hi e)
     let go (e : Expr) : Except String (List (String × Nat × Bound) × Bool) :=
       match b.lo, b.hi with
-      | some lo, some hi => pullCols (pullNeeds cat A F T r) (need s (r.facts cat F T) lo hi e)
+      | some lo, some hi => pull lo hi e
       | _, _ => throw "it needs an unbounded range"
+    let other : Except String (List (String × Nat × Bound) × Bool) :=
+      throw "it reads the value of an aggregate other than MIN or MAX"
     match gs[i]? with
     | some g => go g
     | none => match ms[i - gs.length]? with
@@ -402,13 +406,11 @@ def pullNeeds (cat : Catalog) (A : String → List AVal) (F : String → List Fa
         -- a `COUNT` is never negative: for a postcondition's half-line.
         else match m.fn, b.lo, b.hi with
           | .sum, some lo, some hi =>
-            if opensAbove hi ∧ lo ≤ 0 then pullCols (pullNeeds cat A F T r) (need s (r.facts cat F T) 0 far m.arg)
-            else if opensBelow lo ∧ 0 ≤ hi then pullCols (pullNeeds cat A F T r) (need s (r.facts cat F T) (-far) 0 m.arg)
-            else throw "it needs a SUM in a bounded range"
-          | .count, some lo, some hi =>
-            if opensAbove hi ∧ lo ≤ 0 then pure ([], false)
-            else throw "it needs a COUNT in a range of more than its sign"
-          | _, _, _ => throw "it reads the value of an aggregate other than MIN, MAX, SUM or COUNT"
+            if opensAbove hi ∧ lo ≤ 0 then pull 0 far m.arg
+            else if opensBelow lo ∧ 0 ≤ hi then pull (-far) 0 m.arg
+            else other
+          | .count, some lo, some hi => if opensAbove hi ∧ lo ≤ 0 then pure ([], false) else other
+          | _, _, _ => other
       | none => throw "it reads a column out of range"
 
 /-- What keeps a divisor at column `i` of `r` from holding `k`: base-table
