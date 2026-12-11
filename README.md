@@ -235,6 +235,10 @@ Open work is in the
 the [roadmap to 1.0](https://github.com/AlexanderNenninger/substrait-lean/issues/757)
 lists what 1.0 needs.
 
+[CONTRIBUTING.md](CONTRIBUTING.md) says what helps the project most:
+counterexamples, field reports from real projects, audits, engine facts and
+runs of the GitHub Action in your CI.
+
 ## License
 
 Sverify is licensed under the [Mozilla Public License 2.0](LICENSE) (MPL-2.0).
