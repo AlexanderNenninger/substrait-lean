@@ -1,0 +1,1 @@
+- Spark SQL lifts arithmetic, casts, elementary functions and `sum` and `avg` of doubles under `semantics="portable"` too, through a table proved under the reference that gives Spark's value wherever it gives one. `power` lifts under `semantics="spark"` only (#3120).

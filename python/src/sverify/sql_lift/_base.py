@@ -398,8 +398,8 @@ def _generated(lf: _Lift, construct: str, args: Sequence[E]) -> E:
     semantics (the arguments brought to its types first). Each entry is proved
     to mean the function under that semantics; under the reference's it also
     gives the dialect's value wherever it gives a value (D54,
-    `liftReference_refines_duckdb`, #2008; `liftSparkReference_refines_spark`, #3120). Raises `Unsupported` where the
-    table refuses it, and where the dialect has no generated table (#866)."""
+    `liftReference_refines_duckdb`, #2008; `liftSparkReference_refines_spark`,
+    #3120). Raises `Unsupported` where the table refuses it, and where the dialect has no generated table (#866)."""
     semantics = _table_semantics(lf)
     entry = lift_table().scalars[semantics].get(construct)
     if entry is None:
