@@ -33,6 +33,10 @@ Never use a plain `uv run`: after a `pyproject.toml` or `uv.lock` change it rebu
 
 - **Lean changes:** build with `lake build --wfail` through the drivers
   (`local-run --slots 2`) or on homelab, never bare on the laptop.
+- **Regens and ledger re-recordings:** on a GitHub runner
+  (`gh workflow run regen.yml -f branch=<branch> -f task=<task>`, on the
+  pushed branch: it commits the result there, and its push starts CI) or on
+  homelab (`homelab-run --detach`), whichever is free.
 - **Tests:** run the tests of the files you changed through `local-run`, one slot. The full suite runs in CI.
 - **Resolved conflicts:** after a merge with conflicts, run the tests of every file you resolved, not only your own change's.
 

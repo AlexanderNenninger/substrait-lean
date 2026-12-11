@@ -1,7 +1,7 @@
 [project]
 name = "sverify-polars"
 version = "0.11.0.dev0"
-description = "Polars as an engine of sverify: plans verified in Lean, run as Polars lazy frames"
+description = "Polars as an engine of sverify: proved plans, run as Polars lazy frames"
 readme = "README.md"
 license = "MPL-2.0"
 license-files = ["LICENSE"]
@@ -21,8 +21,8 @@ run = ["numpy>=2.5.4", "polars>=2.2.0,<2.3"]
 polars = "sverify_polars:PLUGIN"
 
 [project.urls]
-Source = "https://github.com/AlexanderNenninger/substrait-lean/tree/main/engines/polars"
-Issues = "https://github.com/AlexanderNenninger/substrait-lean/issues"
+Source = "https://github.com/AlexanderNenninger/sverify/tree/main/engines/polars"
+Issues = "https://github.com/AlexanderNenninger/sverify/issues"
 
 [build-system]
 requires = ["hatchling>=1.27"]

@@ -264,9 +264,9 @@ def _(mo):
     what it couldn't prove and why, fix a model until it holds, and let
     `dbt build` skip the tests that can't fail. That is the end of the tour.
     The [sverify-dbt
-    README](https://github.com/AlexanderNenninger/substrait-lean/blob/main/dbt/README.md)
+    README](https://github.com/AlexanderNenninger/sverify/blob/main/dbt/README.md)
     lists the tests it reads, and the
-    [guide](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/tasks.md)
+    [guide](https://github.com/AlexanderNenninger/sverify/blob/main/docs/tasks.md)
     covers every feature in more detail.
     """)
     return

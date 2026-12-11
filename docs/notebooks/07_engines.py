@@ -98,7 +98,7 @@ def _(mo):
     engine: the plan's class there is `exact` (every result the engine's
     model can give, the reference allows), `observed`, `shim` (the plan is
     rewritten first, by a fix whose lowering is proved) or `refused`
-    ([what a proved run covers](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/trusted-base.md#what-a-proved-engine-run-covers)). We run the rollup on each of
+    ([what a proved run covers](https://github.com/AlexanderNenninger/sverify/blob/main/docs/trusted-base.md#what-a-proved-engine-run-covers)). We run the rollup on each of
     the three:
     """)
     return
@@ -272,7 +272,7 @@ def _(mo):
     mo.md(r"""
     A refusal of an engine or a writer names its exit: run the plan on
     DuckDB, or rewrite the step. The
-    [engines page](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/stability.md#engines)
+    [engines page](https://github.com/AlexanderNenninger/sverify/blob/main/docs/stability.md#engines)
     says which engine runs what, and why.
 
     You can now prove a query once and run it on DuckDB, Polars or Spark,
@@ -280,7 +280,7 @@ def _(mo):
     directions. The last chapter,
     [Your dbt project](?file=08_dbt.py), proves the tests of a dbt project
     before its models run. The
-    [guide](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/tasks.md)
+    [guide](https://github.com/AlexanderNenninger/sverify/blob/main/docs/tasks.md)
     covers every feature in more detail.
     """)
     return

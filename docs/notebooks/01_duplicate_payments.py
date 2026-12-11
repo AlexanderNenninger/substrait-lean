@@ -28,7 +28,7 @@ def _():
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    [README](https://github.com/AlexanderNenninger/substrait-lean#the-tour) · 2. [Sensor alerts](?file=02_sensor_alerts.py) →
+    [README](https://github.com/AlexanderNenninger/sverify#the-tour) · 2. [Sensor alerts](?file=02_sensor_alerts.py) →
     """)
     return
 
@@ -57,7 +57,7 @@ def _(mo):
        the input and what the refund queue may rely on;
     3. have the checker prove the contract before any data runs;
     4. run the checked plan on DuckDB and Polars, and see the
-       SQL a warehouse would run ([the engines](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/stability.md#engines) says what each
+       SQL a warehouse would run ([the engines](https://github.com/AlexanderNenninger/sverify/blob/main/docs/stability.md#engines) says what each
        engine runs and which SQL sverify writes);
     5. maintain the result from the change feed when new transactions arrive
        and old ones are reversed, next to the usual "process the new rows"
@@ -569,10 +569,10 @@ def _(mo):
     each engine through its own translation, which keeps Lean's semantics
     (NULL keys never match, integers don't wrap around, ties stay open as
     the reference leaves them) or refuses the plan. Lean's reference profile is the reference, one of
-    the [profiles that refine the core](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/core-semantics.md#core-profiles-and-engines), and
-    [the engines](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/stability.md#engines) lists which engines run plans, each with a profile
+    the [profiles that refine the core](https://github.com/AlexanderNenninger/sverify/blob/main/docs/core-semantics.md#core-profiles-and-engines), and
+    [the engines](https://github.com/AlexanderNenninger/sverify/blob/main/docs/stability.md#engines) lists which engines run plans, each with a profile
     of its own. With `route="auto"`, `refresh` also says how the proof reaches
-    the engine ([the guide](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/how-to-engines-and-sql.md#routes-classes-and-profiles)).
+    the engine ([the guide](https://github.com/AlexanderNenninger/sverify/blob/main/docs/how-to-engines-and-sql.md#routes-classes-and-profiles)).
     A node refreshed with `engine=` has the same rows on each:
     """)
     return
@@ -597,7 +597,7 @@ def _(mo):
     it spells out every choice an engine would otherwise make. The Spark
     SQL is what `engine="spark"` runs, and the Snowflake SQL runs in your
     account, from the written SQL
-    ([the engines](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/stability.md#engines)):
+    ([the engines](https://github.com/AlexanderNenninger/sverify/blob/main/docs/stability.md#engines)):
     """)
     return
 

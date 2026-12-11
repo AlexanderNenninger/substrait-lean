@@ -41,8 +41,8 @@ import ibis.expr.types as ir
 import sqlglot as sg
 
 from sverify.contracts import ContractedTransform
-from sverify.engine import checker_failed, run_checker
-from sverify.ibis_substrait import SQLModel, sql_model_schema, to_substrait_json
+from sverify.engine import checker_failed, plan_json_over, run_checker
+from sverify.ibis_substrait import SQLModel, sql_model_schema
 from sverify.ibis_substrait import Unsupported as ProducerRefused
 from sverify.report import Semantics
 
@@ -168,7 +168,7 @@ def sql(
         raise Unsupported(str(e)) from e
     inputs: Any = tuple(t.op() for t in tables.values())
     expr = SQLModel(query, inputs, names, schema, dialect, semantics).to_expr()
-    _check(expr)
+    _check(expr, semantics)
     return expr
 
 
@@ -230,6 +230,10 @@ def query_tables(query: str, dialect: str = "duckdb") -> list[str]:
     return out
 
 
+class NoInputTable(TypeError):
+    """A SQL pipeline step must read at least one input table."""
+
+
 class SQLStep(ContractedTransform):
     """`sv.sql(query)`: SQL as a step of `Node.pipe`, a transform with no
     contract whose inputs are the tables the query reads (`tables`).
@@ -258,7 +262,7 @@ class SQLStep(ContractedTransform):
         self.dialect, self.semantics = dialect, _semantics(dialect, semantics)
         self.tables = query_tables(query, dialect)
         if not self.tables:
-            raise TypeError("sverify.sql: the query reads no table, so a step has no input")
+            raise NoInputTable("sverify.sql: the query reads no table, so a step has no input")
         if as_ is not None and as_ not in self.tables:
             raise TypeError(
                 f"sverify.sql: name={as_!r} is not a table the query reads "
@@ -308,9 +312,11 @@ class SQLStep(ContractedTransform):
         return (), {left[0]: chained, **inputs}
 
 
-def _check(expr: ir.Table) -> None:
-    """Refuse a SQL model Lean cannot read, saying what it refuses."""
-    code, out, err = run_checker((), to_substrait_json(expr))
+def _check(expr: ir.Table, semantics: str) -> None:
+    """Refuse a SQL model Lean cannot read, saying what it refuses. Its
+    inputs' `ibis.now()` read the context, as `verify` reads them under
+    `semantics`, and stay refused where it has no fact (#3254)."""
+    code, out, err = run_checker((), plan_json_over({}, expr, semantics))
     if code != 0:
         raise checker_failed("--check", err or out)
 

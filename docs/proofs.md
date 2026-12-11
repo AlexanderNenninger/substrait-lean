@@ -573,7 +573,7 @@ A build only checks the generated entries, and only when `check_generated`
 is on (`Generated.lean`); CI turns it on whenever a Lean input changes. Both
 regeneration tasks cap Lean at 8 GB (`-M 8192`), so they run on homelab
 (`homelab-run`), past the laptop's memory rule. The DuckDB lowering's search
-alone last measured 7.1 GB ([ba91ba9cd](https://github.com/AlexanderNenninger/substrait-lean/commit/ba91ba9cd), 2026-11-10,
+alone last measured 7.1 GB ([ba91ba9cd](https://github.com/AlexanderNenninger/sverify/commit/ba91ba9cd), 2026-11-10,
 before the Polars and Spark lowerings). On homelab, its regeneration with the
 checked build ran within 6.3 GB, a peak of the whole run (run a125600a,
-2026-11-29, [#2712](https://github.com/AlexanderNenninger/substrait-lean/pull/2712)).
+2026-11-29, [#2712](https://github.com/AlexanderNenninger/sverify/pull/2712)).

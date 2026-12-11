@@ -7,7 +7,7 @@
   "title": "Every `execute()` warns: Ibis reads pandas's deprecated `future.infer_string`",
   "summary": "Ibis reads the deprecated `pd.options.future.infer_string` in `PandasType.from_ibis` (`ibis/formats/pandas.py:60`), so every `execute()` warns `Pandas4Warning: The 'future.infer_string' option is deprecated` under pandas 3.1, also for a scalar with no string in it.",
   "repro": "`python -W error::DeprecationWarning -c \"import ibis; ibis.literal(1).execute()\"` raises `Pandas4Warning`.",
-  "handling": "The checks on data fetch their counts through Arrow (`_count` in `conditions.py`: `to_pyarrow().as_py()`), so users see no warning ([#479](https://github.com/AlexanderNenninger/substrait-lean/issues/479)). The tests still ignore the message (`filterwarnings` in `python/pyproject.toml`).",
+  "handling": "The checks on data fetch their counts through Arrow (`_count` in `conditions.py`: `to_pyarrow().as_py()`), so users see no warning ([#479](https://github.com/AlexanderNenninger/sverify/issues/479)). The tests still ignore the message (`filterwarnings` in `python/pyproject.toml`).",
   "found_by": "#479",
   "issues": [
     479

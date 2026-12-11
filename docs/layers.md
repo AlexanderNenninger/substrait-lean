@@ -1,7 +1,7 @@
 # The layers of the Python package
 
 Sverify's Python modules import each other in one order, from the base up
-([#730](https://github.com/AlexanderNenninger/substrait-lean/issues/730)). A
+([#730](https://github.com/AlexanderNenninger/sverify/issues/730)). A
 module imports from its own layer and the layers below it, and the imports
 inside a layer form no cycle. That holds for imports inside a function too:
 one there loads a module late, and never stands in for an import against
@@ -14,7 +14,7 @@ holds the order (`LAYERS`) and fails on an import against it.
 | base | `_meta`, `_duration`, `_stages`, `_cursor`, `_unsupported`, `_plan_read`, `_user_text`, `_renamed`, `_functions`, `black_box`, `_engines`, `_support`, `plan_json`, `_decimals`, `_duckdb`, `_scan`, `_proof_cache`, `_checker`, `_lean_eval`, `_keys`, `_weighted`, `_store`, `_parts`, `_hooks`, `_pipe`, `profiles` | The version and the checker protocol, durations, timings, cursors as JSON, errors, the engines the plugins name, the function tables, the plan JSON both frontends write, the names 0.9.0 renamed, the reference's decimal types, running `substrait-check`, its cache of proofs and Lean's evaluation of plans, key equality for pyarrow matches (one zero, one NaN), weighted row counts, the state store contract, with its operations on Arrow tables, and the parts of Parquet files Polars and Spark keep a state in, the hooks, `Pipeable`, the plugin interface engines register through |
 | frontends | `ibis_substrait`, `sql_lift` | Ibis expressions and DuckDB SQL to Substrait plans |
 | writers and engines | `sql` | The SQL dialects and the engines that run a written plan; DuckDB, Polars and Spark are packages of their own (`engines/duckdb/`, `engines/polars/`, `engines/spark/`) |
-| checker | `engine`, `_engine_settings`, `_builtin` | Connections, `plan_json`, `run_plan`, delta plans, the engines' settings, sverify's own engines as plugins |
+| checker | `_context`, `engine`, `_engine_settings`, `_builtin` | The context source (D80) read for `CURRENT_TIMESTAMP` and `ibis.now()`, connections, `plan_json`, `run_plan`, delta plans, the engines' settings, sverify's own engines as plugins |
 | conditions | `observation`, `counterexample`, `conditions`, `_quarantine` | The table conditions and their checks on data, what a result is observed up to, the counterexample search, the rows a source sets aside |
 | report | `routes`, `report`, `_verdict`, `report_json`, `substrait_export`, `_substrait_shims` | What a proof found (`Report`, `Issue`, the errors that carry a report), the one report of a checker answer (`verdict`), the routes a plan runs by, the report as JSON and as Substrait |
 | transform | `proposers`, `contracts` | The proposers `infer` and `search`, and the conditions `infer` writes; `verify`, inferred preconditions, composition and provenance, `transform` |
@@ -26,7 +26,7 @@ holds the order (`LAYERS`) and fails on an import against it.
 
 Code imports each name from the module that defines it: `sverify.contracts`
 re-exports nothing of `conditions` or `report`
-([#2081](https://github.com/AlexanderNenninger/substrait-lean/issues/2081)).
+([#2081](https://github.com/AlexanderNenninger/sverify/issues/2081)).
 
 ## Where a lower layer needs a higher one
 
@@ -51,14 +51,14 @@ so a hook loads its module by name the first time it is called.
 
 The Ibis producer, the SQL lift, the SQL writer and the Polars engine read
 some constructs the same way. Each such reading has one home
-([#731](https://github.com/AlexanderNenninger/substrait-lean/issues/731)).
+([#731](https://github.com/AlexanderNenninger/sverify/issues/731)).
 
 | Construct | Home | Read by |
 |---|---|---|
 | Decimal types of `+`, `-`, `×`, `SUM`, `AVG` (`Parse.decimalCall`) | `_decimals` | `ibis_substrait/_base.py`, `sql/core/_base.py`, `sverify_polars/engine.py`, `_linear.py`, `report.py` |
 | The common type of decimals (`CASE`, `COALESCE`, `IN`) | `_decimals.common` | `ibis_substrait/_base.py`, `sql_lift/_base.py` |
 | `BETWEEN`, as `x >= lo AND x <= hi` | `plan_json.between` | `ibis_substrait/core.py`, `ibis_substrait/temporal.py`, `sql_lift/core.py` |
-| `IN` lists, and an integer range as `BETWEEN` ([#691](https://github.com/AlexanderNenninger/substrait-lean/issues/691)) | `plan_json.in_values`, `plan_json.int_range` | `ibis_substrait/core.py`, `sql_lift/core.py` |
+| `IN` lists, and an integer range as `BETWEEN` ([#691](https://github.com/AlexanderNenninger/sverify/issues/691)) | `plan_json.in_values`, `plan_json.int_range` | `ibis_substrait/core.py`, `sql_lift/core.py` |
 | `CAST` and `TRY_CAST` | `plan_json.cast_json` | `ibis_substrait/casts.py`, `sql_lift/casts.py` |
 | Literals, types, decimal types of values | `plan_json.literal`, `type_json`, `decimal_dtype`, `decimal_type_of` | both frontends |
 

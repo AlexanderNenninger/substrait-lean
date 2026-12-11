@@ -19,3 +19,11 @@ disagreement, as the DuckDB replay does. It checks a sample of `control.json` on
 Spark (`test (spark 1/2)`), which warns and never fails. After a change to the
 lift, rewrite the ledgers with it (`--write`), and `--control` is needed only for a
 new Spark release.
+
+[engine.json](engine.json) is the engine side, as the DuckDB replay runs each plan
+on DuckDB: for each agreement on rows, whether Spark, running the plan sverify
+lowers for it, gives the golden rows. `--engine` needs a JVM. CI runs it over every
+file in `test (spark 1/2)` (about a minute) and fails on an agreement Spark no longer
+gives, or a new disagreement or raise; `--engine --write` on homelab records a
+deliberate change. After the engine raises, the replay starts a new JVM, so an
+`OutOfMemoryError` (#3298 was one) spoils no later query.

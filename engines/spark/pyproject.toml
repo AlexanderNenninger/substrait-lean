@@ -1,7 +1,7 @@
 [project]
 name = "sverify-spark"
 version = "0.11.0.dev0"
-description = "Spark as an engine of sverify: plans verified in Lean, written as Spark SQL"
+description = "Spark as an engine of sverify: proved plans, written as Spark SQL"
 readme = "README.md"
 license = "MPL-2.0"
 license-files = ["LICENSE"]
@@ -22,8 +22,8 @@ run = ["pyspark>=4.3.0,<4.4"]
 spark = "sverify_spark:PLUGIN"
 
 [project.urls]
-Source = "https://github.com/AlexanderNenninger/substrait-lean/tree/main/engines/spark"
-Issues = "https://github.com/AlexanderNenninger/substrait-lean/issues"
+Source = "https://github.com/AlexanderNenninger/sverify/tree/main/engines/spark"
+Issues = "https://github.com/AlexanderNenninger/sverify/issues"
 
 [build-system]
 requires = ["hatchling>=1.27"]

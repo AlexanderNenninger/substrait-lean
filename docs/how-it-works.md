@@ -203,14 +203,14 @@ about twice the added-up state. A refresh that only inserts costs the change.
 On Polars, with a state of 2 or 8 million rows, inserting 100,000 rows takes
 0.1 s at either size, a refresh that deletes a row takes 0.4 s and 1.6 s, and
 the first read of the table after four inserts takes 0.2 s and 0.5 s
-([#1712](https://github.com/AlexanderNenninger/substrait-lean/pull/1712)).
+([#1712](https://github.com/AlexanderNenninger/sverify/pull/1712)).
 On Spark each change is a Spark job that writes Parquet, so a refresh costs
 more than it did while the state sat in the driver: four inserts of a quarter
 of the rows each into a filter view take about 2.9 times as long on a local
 session (17.3 s against 6.0 s for 2 million rows), and the driver peaks at
 525 MB where it peaked at 708 MB, and at 1104 MB where it peaked at 1849 MB
 for 8 million rows
-([#1680](https://github.com/AlexanderNenninger/substrait-lean/pull/1680)). On
+([#1680](https://github.com/AlexanderNenninger/sverify/pull/1680)). On
 Spark, inserting 100,000 rows into a built state takes 1.0 s at 2 or 8
 million rows, a refresh that deletes a row takes 2.8 s and 9.3 s, and the
 first read of the table after four inserts takes 2.9 s and 10.1 s. On both
@@ -245,7 +245,7 @@ through `DeltaSource`. Spark's own readers are outside these tests: sverify
 pins pyspark 4.3, and on Maven Central (2026-11-21) the newest delta-spark,
 4.4.1, builds against Spark 4.2, and the newest iceberg-spark-runtime,
 1.12.0, against Spark 4.1
-([#2140](https://github.com/AlexanderNenninger/substrait-lean/issues/2140)).
+([#2140](https://github.com/AlexanderNenninger/sverify/issues/2140)).
 
 ### Doubles under the reference profile
 
@@ -299,7 +299,7 @@ on the subquery's condition. A correlated scalar subquery of `count`, `sum`,
 `avg`, `min` and `max`, correlated by equalities of its columns with the outer
 query's, becomes a left join with those aggregates grouped by its keys: one row
 per key, so each outer row is kept once, and a key with no rows reads NULL, or
-0 for `count`, as the subquery does ([#3119](https://github.com/AlexanderNenninger/substrait-lean/issues/3119)).
+0 for `count`, as the subquery does ([#3119](https://github.com/AlexanderNenninger/sverify/issues/3119)).
 Other correlated subqueries are refused. Uncorrelated ones go into the plan as Substrait
 subquery expressions, which the checker lifts into joins (`liftSubquery` in
 `frontend/Sverify/Frontend/Parse.lean`): a scalar subquery is a left join on

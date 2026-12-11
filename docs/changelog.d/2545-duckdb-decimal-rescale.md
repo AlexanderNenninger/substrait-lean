@@ -11,4 +11,4 @@ profile also states three more choices its facts pin at the reference's:
 `variance`'s distribution
 ([duckdb-var-distribution](../engines/duckdb/facts/duckdb-var-distribution.json))
 and `ntile`'s buckets ([duckdb-ntile](../engines/duckdb/facts/duckdb-ntile.json))
-([#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)).
+([#2545](https://github.com/AlexanderNenninger/sverify/issues/2545)).

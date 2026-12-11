@@ -1,7 +1,7 @@
 [project]
 name = "sverify"
 version = "0.11.0.dev0"
-description = "Contracts and incremental views, proven in Lean, on DuckDB, Polars, Spark and Snowflake"
+description = "Contracts and incremental views, proved before they run, on DuckDB, Polars and Spark"
 readme = "README.md"
 # MPL-2.0 for sverify; the vendored `ibis_substrait` keeps its Apache-2.0.
 # `LICENSE` is a copy of the repository's, since license files must sit under
@@ -9,7 +9,7 @@ readme = "README.md"
 license = "MPL-2.0 AND Apache-2.0"
 license-files = ["LICENSE", "src/sverify/ibis_substrait/LICENSE"]
 authors = [
-    { name = "Alexander Nenninger", email = "alexander.nenninger@live.de" }
+    { name = "Alexander Nenninger" }
 ]
 requires-python = ">=3.12"
 dependencies = [
@@ -92,10 +92,10 @@ infer = "sverify.proposers:INFER"
 search = "sverify.proposers:SEARCH"
 
 [project.urls]
-Homepage = "https://github.com/AlexanderNenninger/substrait-lean"
-Documentation = "https://alexandernenninger.github.io/substrait-lean/"
-Source = "https://github.com/AlexanderNenninger/substrait-lean"
-Issues = "https://github.com/AlexanderNenninger/substrait-lean/issues"
+Homepage = "https://github.com/AlexanderNenninger/sverify"
+Documentation = "https://alexandernenninger.github.io/sverify/"
+Source = "https://github.com/AlexanderNenninger/sverify"
+Issues = "https://github.com/AlexanderNenninger/sverify/issues"
 
 [build-system]
 requires = ["hatchling>=1.27"]
@@ -113,9 +113,9 @@ exclude = ["src/sverify/_bin"]
 path = "hatch_build.py"
 
 # The sdist carries the Lean project under `lean/`, so building a wheel from it
-# only needs elan.
+# only needs elan. The docs site's config and assets (logos, fonts) stay out.
 [tool.hatch.build.targets.sdist]
-exclude = ["build", "src/sverify/_bin"]
+exclude = ["build", "src/sverify/_bin", "assets", "great-docs.yml"]
 
 [tool.hatch.build.targets.sdist.force-include]
 "../lakefile.lean" = "lean/lakefile.lean"

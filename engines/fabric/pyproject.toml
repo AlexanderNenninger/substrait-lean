@@ -17,8 +17,8 @@ dependencies = [
 fabric = "sverify_fabric:PLUGIN"
 
 [project.urls]
-Source = "https://github.com/AlexanderNenninger/substrait-lean/tree/main/engines/fabric"
-Issues = "https://github.com/AlexanderNenninger/substrait-lean/issues"
+Source = "https://github.com/AlexanderNenninger/sverify/tree/main/engines/fabric"
+Issues = "https://github.com/AlexanderNenninger/sverify/issues"
 
 [build-system]
 requires = ["hatchling>=1.27"]

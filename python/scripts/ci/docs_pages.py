@@ -1,15 +1,16 @@
 """Write the docs site's generated pages before `great-docs build` (`poe docs-build`).
 
-Great Docs renders the directories `python/examples/`, `python/semantics/`,
-`python/design/` and `python/ledgers/` as sections of the site (`sections:` in
-`great-docs.yml`), and Quarto's search indexes them, entry by entry. They are
-written here, at build time, and ignored by git (CLAUDE.md, "Generated
+Great Docs renders the directories `python/examples/`, `python/engines/`,
+`python/semantics/`, `python/design/`, `python/dbt/` and `python/ledgers/` as sections of
+the site (`sections:` in `great-docs.yml`), and Quarto's search indexes them, entry by
+entry. They are written here, at build time, and ignored by git (CLAUDE.md, "Generated
 files"):
 
 - `examples/`: `docs/getting-started.md`, as `examples/examples.md`;
-- `semantics/` and `design/`: the reference and design pages of `docs/`
-  (`DOC_SECTIONS`), with GitHub's heading anchors. Links between pages the
-  site has stay on the site; links to other files of the repository point at
+- `engines/`, `semantics/`, `design/` and `dbt/`: the engine pages, and the reference and
+  design pages of `docs/` (`DOC_SECTIONS`; `python/engines/` is a generated folder, apart
+  from the repository's top-level `engines/`), with GitHub's heading anchors. Links between
+  pages the site has stay on the site; links to other files of the repository point at
   GitHub.
 - `ledgers/`: the upstream ledger (`docs/upstream/bugs/*.json`, bugs and spec
   gaps), each engine's facts (`engines/<engine>/facts/`),
@@ -17,10 +18,13 @@ files"):
   realizability table (`docs/realizability.md`). Each entry is a heading with
   its id as the anchor, so search finds it by id, engine, function, option
   and text; the index page lists every entry with a filter.
+- `index.md`: the landing page, `python/README.md` without the mark in its
+  title. Great Docs takes `index.md` before the README; the site's hero shows
+  the mark, and then drops the title, which matches the hero's name.
 
 Usage, from `python/`:
 
-    python scripts/ci/docs_pages.py            # writes examples/, semantics/, design/, ledgers/
+    python scripts/ci/docs_pages.py            # writes index.md and the sections
     python scripts/ci/docs_pages.py --out DIR  # writes them under DIR
 """
 
@@ -36,7 +40,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[3]
-REPO = "https://github.com/AlexanderNenninger/substrait-lean"
+REPO = "https://github.com/AlexanderNenninger/sverify"
 BLOB = f"{REPO}/blob/main"
 ISSUE = f"{REPO}/issues"
 
@@ -594,6 +598,11 @@ def _short(text: str, n: int = 200) -> str:
 #: layers) stay off the site; links to them go to GitHub. `docs/README.md` maps
 #: every page to its kind.
 DOC_SECTIONS: dict[str, list[tuple[str, str, str]]] = {
+    "engines": [
+        ("docs/engine-duckdb.md", "DuckDB", "sverify-duckdb: the default engine and table store"),
+        ("docs/engine-polars.md", "Polars", "sverify-polars: plans as lazy frames, streaming"),
+        ("docs/engine-spark.md", "Spark", "sverify-spark: Spark 4 and its SQL"),
+    ],
     "semantics": [
         ("docs/reference-semantics.md", "Reference semantics", "What a plan means, row by row"),
         ("docs/stability.md", "Stability in 1.x", "The formats, proofs, API and engines 1.x keeps"),
@@ -651,6 +660,13 @@ DOC_SECTIONS: dict[str, list[tuple[str, str, str]]] = {
         ),
         ("docs/prior-work.md", "Prior work", "The work sverify builds on, and related tools"),
     ],
+    "dbt": [
+        (
+            "docs/how-to-dbt.md",
+            "Checking a dbt project",
+            "sverify-dbt: the tests and contracts it proves, its options and its limits",
+        ),
+    ],
 }
 
 
@@ -679,6 +695,15 @@ def relative(names: Mapping[str, tuple[str, str]], section: str) -> dict[str, st
 # -- writing ----------------------------------------------------------------------
 
 
+#: The mark in a README's title, for GitHub and PyPI (`<picture>…</picture> name`).
+TITLE_MARK = re.compile(r"^(# )<picture>.*?</picture>\s*", re.MULTILINE)
+
+
+def landing(readme: str) -> str:
+    """The site's landing page: `readme` without the mark in its title."""
+    return TITLE_MARK.sub(r"\1", readme, count=1)
+
+
 def write(out: Path, root: Path = ROOT) -> None:
     bugs = load_bugs(root)
     facts = load_facts(root)
@@ -691,6 +716,8 @@ def write(out: Path, root: Path = ROOT) -> None:
         shutil.rmtree(d, ignore_errors=True)
         d.mkdir(parents=True)
     local = site_names()
+    readme = (root / "python" / "README.md").read_text(encoding="utf-8")
+    (out / "index.md").write_text(landing(readme), encoding="utf-8")
 
     (ledgers / "index.qmd").write_text(index_page(bugs, facts))
     real = [b for b in bugs.values() if b.get("kind") != "spec-gap"]
@@ -746,7 +773,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=ROOT / "python")
     args = parser.parse_args()
     write(args.out)
-    print(f"wrote examples/, {'/, '.join(DOC_SECTIONS)}/ and ledgers/ under {args.out}")
+    print(f"wrote index.md, examples/, {'/, '.join(DOC_SECTIONS)}/ and ledgers/ under {args.out}")
 
 
 if __name__ == "__main__":

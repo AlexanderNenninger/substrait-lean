@@ -1,0 +1,44 @@
+{
+  "id": "fabric-scalar-subquery",
+  "engine": "fabric",
+  "engine_version": "unknown",
+  "title": "A scalar subquery gives its one value",
+  "verdict": "confirmed on Fabric (recorded privately): a subquery used as a value must return a single value, and more than one is an error",
+  "area": "relations",
+  "options": [],
+  "constructs": [
+    "scalar subquery"
+  ],
+  "settings": {},
+  "description": [
+    "A subquery used as a value, as after a comparison operator, must return a single value; more than one is an error.",
+    "What it gives over no rows, and whether the error is raised where no row reaches the comparison, is recorded privately."
+  ],
+  "reference": [
+    "The reference's scalar subquery gives its one value, and the checker must prove it returns at most one row, so the T-SQL lift reads a scalar subquery as it is (F370): a plan whose subquery may return several rows is not proved."
+  ],
+  "status": "no-finding",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-12-11",
+      "method": "docs",
+      "checked_by": "#3016 docs pass (Microsoft Learn, read 2026-12-11)",
+      "evidence": [
+        {
+          "url": "https://learn.microsoft.com/en-us/sql/relational-databases/performance/subqueries",
+          "note": "Applies to SQL Server, Azure SQL and SQL database in Microsoft Fabric, not the Warehouse by name: a subquery after an unmodified comparison operator must return a single value, else an error"
+        }
+      ],
+      "notes": "The T-SQL lift's slice 2a reads these constructs (#3016)."
+    },
+    {
+      "checked_at": "2026-12-11",
+      "method": "probe",
+      "checked_by": "probe on Fabric, recorded privately"
+    }
+  ],
+  "issues": [
+    3016
+  ]
+}

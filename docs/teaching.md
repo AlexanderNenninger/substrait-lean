@@ -127,7 +127,7 @@ on 2026-11-07.
 | "Snowflake SQL is written only for plans verified under portable semantics" | SQL for an engine | `semantics="portable"` |
 | Polars decimals, categorical strings, type mismatches, refused functions | Engines | `engine="duckdb"`, which every Polars refusal names |
 | "unsigned integers are not supported yet", zoned timestamps | Typed values | A cast to a signed integer or to UTC; lifted by [#350] and [#323] |
-| "add of FLOAT (fp32) values is not modelled"; nanosecond times, "cast them to microseconds" | Typed values | As named: cast float32 to float64 before the arithmetic ([#417](https://github.com/AlexanderNenninger/substrait-lean/issues/417)) |
+| "add of FLOAT (fp32) values is not modelled"; nanosecond times, "cast them to microseconds" | Typed values | As named: cast float32 to float64 before the arithmetic ([#417](https://github.com/AlexanderNenninger/sverify/issues/417)) |
 | `UnsupportedError`, "substrait-check --contract refuses the plan: ..." | Typed values, frontends | Lean's message, then a rewrite or the open coverage issues |
 | "cannot parse the SQL as DuckDB's", "only SELECT queries are" | SQL in sverify | Check that DuckDB runs it, or write the step in Ibis; write it as a SELECT |
 | An alias clash (SG-1), `~` (SG-10), `t.*` with USING (SG-5) | SQL in sverify | Rename, `regexp_matches`, list the columns |
@@ -155,33 +155,33 @@ on 2026-11-07.
 | sverify-dbt: an unmapped test, a foreign key of a result, a Python model, a table that is no ref or source, unplannable SQL | sverify-dbt | dbt still runs the test; `dbt_utils.expression_is_true`; `{{ ref() }}` or `{{ source() }}`; a DuckDB project ([#866]) |
 | `sverify check`: "time budget exceeded" | The `sverify` command | None; `SVERIFY_TIMEOUT` is not named: [#1056] |
 
-[#27]: https://github.com/AlexanderNenninger/substrait-lean/issues/27
-[#60]: https://github.com/AlexanderNenninger/substrait-lean/issues/60
-[#85]: https://github.com/AlexanderNenninger/substrait-lean/issues/85
-[#219]: https://github.com/AlexanderNenninger/substrait-lean/issues/219
-[#241]: https://github.com/AlexanderNenninger/substrait-lean/issues/241
-[#866]: https://github.com/AlexanderNenninger/substrait-lean/issues/866
-[open coverage issues]: https://github.com/AlexanderNenninger/substrait-lean/issues?q=is%3Aopen+label%3Acoverage
-[#2849]: https://github.com/AlexanderNenninger/substrait-lean/issues/2849
-[#319]: https://github.com/AlexanderNenninger/substrait-lean/issues/319
-[#320]: https://github.com/AlexanderNenninger/substrait-lean/issues/320
-[#323]: https://github.com/AlexanderNenninger/substrait-lean/issues/323
-[#327]: https://github.com/AlexanderNenninger/substrait-lean/issues/327
-[#342]: https://github.com/AlexanderNenninger/substrait-lean/issues/342
-[#350]: https://github.com/AlexanderNenninger/substrait-lean/issues/350
-[#354]: https://github.com/AlexanderNenninger/substrait-lean/issues/354
-[#444]: https://github.com/AlexanderNenninger/substrait-lean/issues/444
-[#575]: https://github.com/AlexanderNenninger/substrait-lean/issues/575
-[#813]: https://github.com/AlexanderNenninger/substrait-lean/issues/813
-[#851]: https://github.com/AlexanderNenninger/substrait-lean/issues/851
-[#852]: https://github.com/AlexanderNenninger/substrait-lean/issues/852
-[#869]: https://github.com/AlexanderNenninger/substrait-lean/issues/869
-[#1031]: https://github.com/AlexanderNenninger/substrait-lean/issues/1031
-[#1032]: https://github.com/AlexanderNenninger/substrait-lean/issues/1032
-[#1039]: https://github.com/AlexanderNenninger/substrait-lean/pull/1039
-[#1040]: https://github.com/AlexanderNenninger/substrait-lean/pull/1040
-[#1045]: https://github.com/AlexanderNenninger/substrait-lean/issues/1045
-[#1049]: https://github.com/AlexanderNenninger/substrait-lean/issues/1049
-[#1051]: https://github.com/AlexanderNenninger/substrait-lean/issues/1051
-[#1054]: https://github.com/AlexanderNenninger/substrait-lean/issues/1054
-[#1056]: https://github.com/AlexanderNenninger/substrait-lean/issues/1056
+[#27]: https://github.com/AlexanderNenninger/sverify/issues/27
+[#60]: https://github.com/AlexanderNenninger/sverify/issues/60
+[#85]: https://github.com/AlexanderNenninger/sverify/issues/85
+[#219]: https://github.com/AlexanderNenninger/sverify/issues/219
+[#241]: https://github.com/AlexanderNenninger/sverify/issues/241
+[#866]: https://github.com/AlexanderNenninger/sverify/issues/866
+[open coverage issues]: https://github.com/AlexanderNenninger/sverify/issues?q=is%3Aopen+label%3Acoverage
+[#2849]: https://github.com/AlexanderNenninger/sverify/issues/2849
+[#319]: https://github.com/AlexanderNenninger/sverify/issues/319
+[#320]: https://github.com/AlexanderNenninger/sverify/issues/320
+[#323]: https://github.com/AlexanderNenninger/sverify/issues/323
+[#327]: https://github.com/AlexanderNenninger/sverify/issues/327
+[#342]: https://github.com/AlexanderNenninger/sverify/issues/342
+[#350]: https://github.com/AlexanderNenninger/sverify/issues/350
+[#354]: https://github.com/AlexanderNenninger/sverify/issues/354
+[#444]: https://github.com/AlexanderNenninger/sverify/issues/444
+[#575]: https://github.com/AlexanderNenninger/sverify/issues/575
+[#813]: https://github.com/AlexanderNenninger/sverify/issues/813
+[#851]: https://github.com/AlexanderNenninger/sverify/issues/851
+[#852]: https://github.com/AlexanderNenninger/sverify/issues/852
+[#869]: https://github.com/AlexanderNenninger/sverify/issues/869
+[#1031]: https://github.com/AlexanderNenninger/sverify/issues/1031
+[#1032]: https://github.com/AlexanderNenninger/sverify/issues/1032
+[#1039]: https://github.com/AlexanderNenninger/sverify/pull/1039
+[#1040]: https://github.com/AlexanderNenninger/sverify/pull/1040
+[#1045]: https://github.com/AlexanderNenninger/sverify/issues/1045
+[#1049]: https://github.com/AlexanderNenninger/sverify/issues/1049
+[#1051]: https://github.com/AlexanderNenninger/sverify/issues/1051
+[#1054]: https://github.com/AlexanderNenninger/sverify/issues/1054
+[#1056]: https://github.com/AlexanderNenninger/sverify/issues/1056

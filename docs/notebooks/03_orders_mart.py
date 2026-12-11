@@ -403,7 +403,7 @@ def _(mo):
     translations write out what the plan means (integer division truncates
     on every engine), so the checked plan gives the same rows on each,
     whichever `engine=` the node is refreshed with. Lean's model is the
-    reference; [the engines](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/stability.md#engines) lists what each engine runs:
+    reference; [the engines](https://github.com/AlexanderNenninger/sverify/blob/main/docs/stability.md#engines) lists what each engine runs:
     """)
     return
 

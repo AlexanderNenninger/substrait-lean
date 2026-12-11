@@ -25,7 +25,7 @@ the plan under the reference profile
   prove each engine's expression lowering, shims included, against a model
   of the engine's functions. The writer that prints the lowered plan, with
   its joins, windows and row numbering, is tested
-  ([the proofs](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/proofs.md);
+  ([the proofs](https://github.com/AlexanderNenninger/sverify/blob/main/docs/proofs.md);
   [what a proved run covers](trusted-base.md#what-a-proved-engine-run-covers)).
 - Where the reference leaves a choice open (the order of tied rows, the
   order of a sum of doubles), each engine's pick is one the proof covers,

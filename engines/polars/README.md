@@ -1,15 +1,17 @@
-# sverify-polars
+# <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AlexanderNenninger/sverify/main/python/assets/logo-dark.svg"><img src="https://raw.githubusercontent.com/AlexanderNenninger/sverify/main/python/assets/logo.svg" alt="" width="40" height="40"></picture> sverify-polars
 
 > Sverify-polars is a working prototype, and so is sverify, which it extends.
 > Their proofs and code still need a human audit before anyone relies on their
 > results.
 
-Polars as an engine of [sverify](https://github.com/AlexanderNenninger/substrait-lean):
-a plan verified in Lean runs as a Polars lazy frame on Polars's streaming
+Polars as an engine of [sverify](https://alexandernenninger.github.io/sverify/):
+a plan sverify proved runs as a Polars lazy frame on Polars's streaming
 engine, with a shim where Polars differs from the reference. Install it with
 `pip install sverify[polars]`, which brings Polars and NumPy (`sverify-polars[run]`);
 `sverify-polars` alone carries the plugin and the facts, for verifying under
-`semantics="polars"` (reported as pending, #2545) without Polars. Sverify
+`semantics="polars"` without Polars: the report gives the verdict under
+Polars's profile beside the portable one (#2545). Tests cover the shims
+([what a proved run covers](../../docs/trusted-base.md#what-a-proved-engine-run-covers)). Sverify
 finds it through its `ProfilePlugin` in the entry-point group
 `sverify.profiles`.
 

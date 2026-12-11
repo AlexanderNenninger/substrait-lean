@@ -29,7 +29,9 @@ Emitting is off unless a refresh gets `lineage=` (or the command line
   `sverify_contract` (`FACET_SCHEMA_URL`, format `FACET_FORMAT`): the contract, each
   postcondition's status, the route and class, quarantined rows, and the
   verified plan exported to Substrait, from which a downstream job proves
-  the contract again.
+  the contract again. The run carries the standard `test` facet as well, one
+  test per postcondition: proved passes, checked follows the run, and
+  neither is skipped.
 * `read` reads events from a JSON lines file (the file transport's), a
   list of events, or a Marquez server (`marquez`). An upstream dataset's
   `requires` holds the postconditions of its `sverify_contract` facet that
@@ -112,6 +114,7 @@ _FACET_URLS = {
     "jobType": f"{_FACETS}/2-0-4/JobTypeJobFacet.json#/$defs/JobTypeJobFacet",
     "processing_engine": f"{_FACETS}/1-1-1/ProcessingEngineRunFacet.json"
     "#/$defs/ProcessingEngineRunFacet",
+    "test": f"{_FACETS}/1-0-1/TestRunFacet.json#/$defs/TestRunFacet",
 }
 _FACET = "sverify_contract"
 
@@ -128,7 +131,7 @@ def _version() -> str:
 
 
 def _producer() -> str:
-    return f"https://github.com/AlexanderNenninger/substrait-lean/tree/v{_version()}/python"
+    return f"https://github.com/AlexanderNenninger/sverify/tree/v{_version()}/python"
 
 
 def _facet(kind: str, **fields: Any) -> dict[str, Any]:
@@ -391,6 +394,46 @@ def contract_facet(
         if export is not None:
             facet["substrait"] = export
     return facet if entry is None else _with_refresh(facet, entry)
+
+
+#: How each postcondition's status reads as a `test` facet's description.
+_HOW = {
+    "proved": "proved by sverify for every input that meets the preconditions",
+    "checked": "checked by sverify on the run's rows",
+    "not_proved": "neither proved nor checked by sverify",
+}
+
+
+def _test_facet(contract: Mapping[str, Any], ok: bool) -> dict[str, Any] | None:
+    """The standard `test` run facet of a contract facet's postconditions, one
+    test each, for a run that completed (`ok`) or was held: a proved one
+    passes, a checked one passes or fails with the run, and one neither
+    proved nor checked is skipped. None for a contract without
+    postconditions."""
+    tests = []
+    for e in contract["ensures"]:
+        status = e["status"]
+        t: dict[str, Any] = {
+            "name": e["label"],
+            "status": "pass"
+            if status == "proved"
+            else ("pass" if ok else "fail")
+            if status == "checked"
+            else "skip",
+            "severity": "error",
+            "description": _HOW[status],
+        }
+        if "unique" in e:
+            t["type"] = "unique"
+            t["params"] = {"columns": e["unique"]}
+        elif "max_rows" in e:
+            t["type"] = "row_count"
+            t["expected"] = f"<= {e['max_rows']}"
+        elif "sql" in e:
+            t["type"] = "custom_sql"
+            t["content"], t["contentType"] = e["sql"], "sql"
+        tests.append(t)
+    return _facet("test", tests=tests) if tests else None
 
 
 def _with_refresh(facet: Mapping[str, Any], entry: StageRefresh) -> dict[str, Any]:
@@ -681,6 +724,7 @@ class _Runs:
                 }
             inputs.append(d)
         outputs = []
+        run_facets: dict[str, Any] = {}
         if out is not None:
             facets = {
                 "schema": _schema_facet(n.schema),
@@ -704,6 +748,9 @@ class _Runs:
                 )
             if parts["contract"] is not None:
                 facets[_FACET] = _with_refresh(parts["contract"], entry)
+                tests = _test_facet(parts["contract"], entry.held is None)
+                if tests is not None:
+                    run_facets["test"] = tests
             d = {"namespace": out[0], "name": out[1], "facets": facets}
             if w is not None and w.mode != "skipped":
                 d["outputFacets"] = {
@@ -711,9 +758,10 @@ class _Runs:
                 }
             outputs.append(d)
         if entry.held is not None:
-            event = self._event("FAIL", n, {"errorMessage": self._error(f"held: {entry.held}")})
+            run_facets["errorMessage"] = self._error(f"held: {entry.held}")
+            event = self._event("FAIL", n, run_facets)
         else:
-            event = self._event("COMPLETE", n)
+            event = self._event("COMPLETE", n, run_facets)
         event["inputs"], event["outputs"] = inputs, outputs
         self.lineage.emit(event)
 

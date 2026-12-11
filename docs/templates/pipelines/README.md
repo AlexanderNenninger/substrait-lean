@@ -4,7 +4,7 @@
 
 Data pipelines you can build from your phone and trust to run. You ask for
 a table, Claude writes the pipeline and opens a pull request, and
-[sverify](https://github.com/AlexanderNenninger/substrait-lean) proves its
+[sverify](https://github.com/AlexanderNenninger/sverify) proves its
 contract before any data moves. Merging deploys it; GitHub Actions refresh
 it on a schedule and publish a catalog of what's stored. Everything runs on
 GitHub.
@@ -47,6 +47,9 @@ pull request. On the pull request:
   as annotations in a private one. A private repository with GitHub Code
   Security sets `UPLOAD: "true"` in
   [`check.yml`](.github/workflows/check.yml) to use code scanning too;
+- `check` also writes each node as a Substrait plan, proved again from the
+  plan as written, for a consumer that runs it itself: the run's
+  `substrait-plans` artifact (`scripts/lake.py check --plans`);
 - `preview` runs the pipeline on the real source into `staging/pr-<n>/` and
   links a preview catalog. Its data goes when the pull request closes.
 
@@ -95,7 +98,7 @@ short-lived credentials, switched by the repository variables
 variants coming next: AWS, Google Cloud and Azure end to end, and the
 refresh as a job in your cloud next to the bucket (`where: cloud-job` in
 [`refresh.yml`](.github/workflows/refresh.yml), once the sverify container
-image exists, [#770](https://github.com/AlexanderNenninger/substrait-lean/issues/770)).
+image exists, [#770](https://github.com/AlexanderNenninger/sverify/issues/770)).
 
 ## Stages and credentials
 

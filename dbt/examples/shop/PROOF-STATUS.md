@@ -13,9 +13,9 @@ The 26 are 24 data tests and 2 contract constraints. The first column is
 the project as first written, the second adds the one test
 `sverify-dbt suggest` proposed (below), and the third is substrait-lean's
 `main` after
-[#726](https://github.com/AlexanderNenninger/substrait-lean/pull/726) (`md5`
+[#726](https://github.com/AlexanderNenninger/sverify/pull/726) (`md5`
 in the SQL lift) and
-[#729](https://github.com/AlexanderNenninger/substrait-lean/pull/729) (signs
+[#729](https://github.com/AlexanderNenninger/sverify/pull/729) (signs
 of double arithmetic), which proved one test each.
 
 ## Added from sverify's suggestion
@@ -42,7 +42,7 @@ Measured on 2026-11-21 (`sverify-dbt check examples/shop`): 23 of the 26 data te
 | `stg_order_items` | `unique(item_key)` | Two keys may hash alike: `md5` is not injective, and the model rightly does not assume it | not provable |
 | `org_depth` | `unique(emp_id)` | The model is refused (`WITH RECURSIVE`, [#320]). Even read, an employee appears once only if the manager graph has no cycle, which is a property of the data no test here states | not provable |
 
-[#320]: https://github.com/AlexanderNenninger/substrait-lean/issues/320
-[#708]: https://github.com/AlexanderNenninger/substrait-lean/issues/708
-[#763]: https://github.com/AlexanderNenninger/substrait-lean/issues/763
-[#814]: https://github.com/AlexanderNenninger/substrait-lean/issues/814
+[#320]: https://github.com/AlexanderNenninger/sverify/issues/320
+[#708]: https://github.com/AlexanderNenninger/sverify/issues/708
+[#763]: https://github.com/AlexanderNenninger/sverify/issues/763
+[#814]: https://github.com/AlexanderNenninger/sverify/issues/814

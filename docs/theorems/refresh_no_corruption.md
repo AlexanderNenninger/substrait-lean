@@ -44,12 +44,12 @@ theorem Refresh.no_corruption {s : World} (h : Reachable s) : s.tbl ≠ .corrupt
   out.
 - A change merged onto rows another application wrote: `next` replaces the
   table (`_foreign`,
-  [#966](https://github.com/AlexanderNenninger/substrait-lean/issues/966)).
+  [#966](https://github.com/AlexanderNenninger/sverify/issues/966)).
 
 ## What it does not cover
 
 - A source dropped and created again with lower versions (`table_ids`,
-  [#516](https://github.com/AlexanderNenninger/substrait-lean/issues/516)).
+  [#516](https://github.com/AlexanderNenninger/sverify/issues/516)).
   This theorem's model has a durable source: one counter, whose version names
   its contents and only grows. A source that cannot restore
   (`from_frame`) has the twin theorem `RefreshSnap.no_corruption`

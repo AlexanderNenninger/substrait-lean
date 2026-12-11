@@ -1850,7 +1850,7 @@
     },
     "coverage/rows/sample": {
       "outcome": "skipped",
-      "reason": "Sample is not supported yet (see #N, https://github.com/AlexanderNenninger/substrait-lean/issues/N)"
+      "reason": "Sample is not supported yet (see #N, https://github.com/AlexanderNenninger/sverify/issues/N)"
     },
     "coverage/rows/sql query [annotate]": {
       "outcome": "agree"
@@ -2239,7 +2239,7 @@
     },
     "coverage/time/group_by_dynamic (overlapping)": {
       "outcome": "skipped",
-      "reason": "Unnest is not supported yet (see #N, https://github.com/AlexanderNenninger/substrait-lean/issues/N)"
+      "reason": "Unnest is not supported yet (see #N, https://github.com/AlexanderNenninger/sverify/issues/N)"
     },
     "coverage/time/iso_year [annotate]": {
       "outcome": "skipped",
@@ -2307,7 +2307,7 @@
     },
     "coverage/time/string to timestamp": {
       "outcome": "skipped",
-      "reason": "StringToTimestamp is not supported yet (see #N, https://github.com/AlexanderNenninger/substrait-lean/issues/N)"
+      "reason": "StringToTimestamp is not supported yet (see #N, https://github.com/AlexanderNenninger/sverify/issues/N)"
     },
     "coverage/time/time + interval [annotate]": {
       "outcome": "refused",

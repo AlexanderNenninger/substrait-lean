@@ -1,7 +1,7 @@
 [project]
 name = "sverify-duckdb"
 version = "0.11.0.dev0"
-description = "DuckDB as an engine of sverify: plans verified in Lean, written as DuckDB SQL"
+description = "DuckDB as an engine of sverify: proved plans, written as DuckDB SQL"
 readme = "README.md"
 license = "MPL-2.0"
 license-files = ["LICENSE"]
@@ -22,8 +22,8 @@ run = ["duckdb>=2.0.0,<2.1"]
 duckdb = "sverify_duckdb:PLUGIN"
 
 [project.urls]
-Source = "https://github.com/AlexanderNenninger/substrait-lean/tree/main/engines/duckdb"
-Issues = "https://github.com/AlexanderNenninger/substrait-lean/issues"
+Source = "https://github.com/AlexanderNenninger/sverify/tree/main/engines/duckdb"
+Issues = "https://github.com/AlexanderNenninger/sverify/issues"
 
 [build-system]
 requires = ["hatchling>=1.27"]

@@ -9,19 +9,39 @@ module: sverify
 
 display_name: "sverify"
 
-# The logo is a check mark, what the checker proves. Great Docs shows it in
-# the navbar and derives the favicon from it (it only writes a favicon when a
-# logo exists).
+# The brand (Ink & Cobalt): the lineage mark, two sources joined into one plan
+# and routed to three targets, blue where proved and amber for a
+# counterexample. The mark stands beside the "sverify" title. `brand.css` sets
+# the fonts, self-hosted under `assets/fonts/` with their OFL licences, so the
+# site makes no request to a font CDN.
 logo:
   light: assets/logo.svg
+  dark: assets/logo-dark.svg
   show_title: true
+
+favicon: assets/favicon.svg
+
+# A plain navbar: Great Docs ignores `navbar_color` while `navbar_style` is set.
+navbar_color:
+  light: "#F6F6F2"
+  dark: "#16181D"
+
+accent_color:
+  light: "#1D4ED8"
+  dark: "#60A5FA"
+
+site:
+  css: assets/brand.css
+
+# Great Docs' theme (Bootswatch's Flatly) imports Lato from Google; this step
+# turns that import off before Quarto compiles the theme (and `poe docs-build`
+# drops the Font Awesome link from the built pages).
+pre_render: scripts/ci/docs_no_web_fonts.py
 
 # Quarto already titles pages "<page> – sverify"; the default template would
 # append the site name again ("sverify | sverify" on the home page).
 seo:
   title_template: "{page_title}"
-
-navbar_style: "sky"
 
 parser: google
 
@@ -320,11 +340,13 @@ skill:
 sections:
   - title: Getting started
     dir: examples
+  - title: Engines
+    dir: engines
   - title: Semantics
     dir: semantics
   - title: Design
     dir: design
+  - title: dbt
+    dir: dbt
   - title: Ledgers
     dir: ledgers
-
-jupyter: python3

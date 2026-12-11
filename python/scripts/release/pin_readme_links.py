@@ -17,7 +17,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-REPO = "https://github.com/AlexanderNenninger/substrait-lean"
+REPO = "https://github.com/AlexanderNenninger/sverify"
 README = Path(__file__).resolve().parents[2] / "README.md"
 KINDS = ("blob", "tree")
 

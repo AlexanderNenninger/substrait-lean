@@ -84,4 +84,4 @@ print(rollup.refresh())  # samples until 4:50, so the hours before 2:00 are fina
 The refresh still recomputes the aggregate from the source and keeps the
 buckets after the last one retired. Windows over time with bounded frames
 and interval joins keep every bucket; bounded state for them is tracked in
-[issue #294](https://github.com/AlexanderNenninger/substrait-lean/issues/294).
+[issue #294](https://github.com/AlexanderNenninger/sverify/issues/294).

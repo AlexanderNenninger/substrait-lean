@@ -289,8 +289,18 @@ cmd = "python scripts/ci/docs_pages.py"
 cwd = "python"
 
 [tool.poe.groups.docs.tasks.docs-build]
-help = "Build the API reference site into python/great-docs/_site, with its version badge (needs Quarto and the docs group)"
-sequence = ["docs-pages", { cmd = "great-docs build" }, { cmd = "python scripts/ci/docs_version_label.py" }]
+help = "Build the API reference site into python/great-docs/_site, with its version badge and no font CDN (needs Quarto and the docs group)"
+sequence = [
+  "docs-pages",
+  { cmd = "great-docs build" },
+  { cmd = "python scripts/ci/docs_version_label.py" },
+  { cmd = "python scripts/ci/docs_no_web_fonts.py great-docs/_site" },
+]
+cwd = "python"
+
+[tool.poe.groups.docs.tasks.docs-build-versions]
+help = "Build the site with a version per release and dev, each from its own tag, into python/great-docs/_site (what the Docs workflow deploys; slow)"
+cmd = "python scripts/ci/docs_versions.py --store great-docs/_versions --out great-docs/_site"
 cwd = "python"
 
 [tool.poe.groups.docs.tasks.docs-preview]

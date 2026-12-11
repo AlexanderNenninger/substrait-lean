@@ -16,11 +16,11 @@ directory named here.
 - The GitHub Action: [`github-action/`](github-action/README.md), which runs
   `sverify check` on a pull request and uploads its findings to code scanning.
   Workflows use it as
-  `AlexanderNenninger/substrait-lean/distribution/github-action@<tag>`
+  `AlexanderNenninger/sverify/distribution/github-action@<tag>`
   ([how-to](../docs/how-to-command-line.md#in-github-actions)).
 - The pre-commit hook: `sverify-check`, in
   [`.pre-commit-hooks.yaml`](../.pre-commit-hooks.yaml) at the repository's
   root, the one place pre-commit reads it
   ([how-to](../docs/how-to-command-line.md#in-pre-commit)).
 - conda-forge: planned, as `conda/` here once a submission is decided
-  ([#2913](https://github.com/AlexanderNenninger/substrait-lean/issues/2913)).
+  ([#2913](https://github.com/AlexanderNenninger/sverify/issues/2913)).

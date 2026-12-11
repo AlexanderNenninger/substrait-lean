@@ -42,7 +42,7 @@ links it.
 [distribution/docker/Dockerfile](../distribution/docker/Dockerfile) builds an image with sverify and the
 `delta`, `iceberg` and `duckdb` extras on a slim Python, for CI and for
 refreshes run as in-cloud jobs. No registry publishes it yet
-([#770](https://github.com/AlexanderNenninger/substrait-lean/issues/770)), so
+([#770](https://github.com/AlexanderNenninger/sverify/issues/770)), so
 build it from a release, with the dependency versions of `uv.lock`:
 
 ```bash
@@ -58,13 +58,13 @@ The Wheels workflow builds it from each run's wheels and checks the
 ## Nightly builds
 
 Each night, when `main` has changed, the
-[`nightly` pre-release](https://github.com/AlexanderNenninger/substrait-lean/releases/tag/nightly) gets its wheels, versioned
+[`nightly` pre-release](https://github.com/AlexanderNenninger/sverify/releases/tag/nightly) gets its wheels, versioned
 `<next minor>.dev<commits>+g<sha>`, so they sort after the latest release. They are not on PyPI:
 
 ```bash
 # skip: installs software on the reader's machine
-uv add "sverify>=0.8.0.dev0" --find-links https://github.com/AlexanderNenninger/substrait-lean/releases/expanded_assets/nightly
-pip install --pre sverify --find-links https://github.com/AlexanderNenninger/substrait-lean/releases/expanded_assets/nightly
+uv add "sverify>=0.8.0.dev0" --find-links https://github.com/AlexanderNenninger/sverify/releases/expanded_assets/nightly
+pip install --pre sverify --find-links https://github.com/AlexanderNenninger/sverify/releases/expanded_assets/nightly
 ```
 
 `uv add` records the version and drops the `--find-links` page, so add the
@@ -73,7 +73,7 @@ to the latest nightly:
 
 ```toml
 [tool.uv]
-find-links = ["https://github.com/AlexanderNenninger/substrait-lean/releases/expanded_assets/nightly"]
+find-links = ["https://github.com/AlexanderNenninger/sverify/releases/expanded_assets/nightly"]
 ```
 
 Each build's wheels stay on the release for 30 days, so a wheel's own URL pins
@@ -82,5 +82,5 @@ the newest. Copy a URL from the release page:
 
 ```bash
 # skip: installs software on the reader's machine
-pip install "sverify @ https://github.com/AlexanderNenninger/substrait-lean/releases/download/nightly/sverify-<version>-py3-none-<platform>.whl"
+pip install "sverify @ https://github.com/AlexanderNenninger/sverify/releases/download/nightly/sverify-<version>-py3-none-<platform>.whl"
 ```

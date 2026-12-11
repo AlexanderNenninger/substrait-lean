@@ -23,7 +23,7 @@ from typing import Any, Literal
 
 from sverify import _meta
 
-if getattr(_meta, "PLUGIN_API", None) != 6:
+if getattr(_meta, "PLUGIN_API", None) != 7:
     raise ImportError(
         f"{__name__.replace('_', '-')} {_version(__name__.replace('_', '-'))} "
         f"needs a sverify of its own build, found sverify {_meta.VERSION}: "
@@ -157,12 +157,13 @@ def _restore(setting: Setting) -> str:
 
 #: Where the fact is that Polars has no digests.
 _NO_STRING_FN = (
-    "see https://github.com/AlexanderNenninger/substrait-lean/blob/main/"
+    "see https://github.com/AlexanderNenninger/sverify/blob/main/"
     "engines/polars/facts/polars-string-functions-missing.json"
 )
 
 PLUGIN = ProfilePlugin(
     "polars",
+    context_refused="polars-current-timestamp-per-query",
     store=PolarsStore,
     title="Polars",
     floor_division=True,

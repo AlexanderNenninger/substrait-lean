@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/AlexanderNenninger/substrait-lean/engines/fact.schema.json",
+  "$id": "https://github.com/AlexanderNenninger/sverify/engines/fact.schema.json",
   "title": "Engine fact",
   "description": "One finding about what an engine does, with the checks that support it. Stored as engines/<engine>/facts/<id>.json. Prose fields take a string or a list of paragraphs (Markdown, joined by blank lines).",
   "type": "object",
