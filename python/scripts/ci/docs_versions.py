@@ -50,6 +50,11 @@ BRAND_KEYS = ("logo", "favicon", "navbar_color", "accent_color", "site", "pre_re
 DEV = "dev"
 TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 VERSION_MAP = re.compile(r"""<meta name="gd-version-map" content=("[^"]*"|'[^']*')>""")
+#: The site's address before the repository's rename (#3321), which releases from before it
+#: still name in their pages; it no longer serves anything.
+OLD_SITE = re.compile(r"https://alexandernenninger\.github\.io/substrait-lean/", re.IGNORECASE)
+#: The built files that can name the site's address.
+TEXT_FILES = (".html", ".xml", ".txt", ".md", ".json")
 #: A page's links to its icons, whose address gets the icon's hash (`bust_icons`).
 ICON_LINK = re.compile(
     r'(<link rel="(?:icon|shortcut icon|apple-touch-icon)"[^>]*? href=")([^"?]*)(")'
@@ -180,10 +185,17 @@ def _redirect(target: str) -> str:
     )
 
 
-def assemble(store: Path, out: Path, config: list[dict[str, Any]], rels: list[Release]) -> int:
+def assemble(
+    store: Path,
+    out: Path,
+    config: list[dict[str, Any]],
+    rels: list[Release],
+    site: str | None = None,
+) -> int:
     """Put the stored versions together into `out`; the number of pages changed.
 
-    Every page gets the full version map and its icons' hashes (`bust_icons`).
+    Every page gets the full version map and its icons' hashes (`bust_icons`), and with
+    `site`, the site's address, every built file names `site` in place of `OLD_SITE`.
     """
     if out.exists():
         shutil.rmtree(out)
@@ -198,9 +210,13 @@ def assemble(store: Path, out: Path, config: list[dict[str, Any]], rels: list[Re
     manifest = version_map(config, pages_of)
     icons = icon_hashes(out)
     changed = 0
-    for page in out.rglob("*.html"):
+    for page in out.rglob("*"):
+        if page.suffix not in TEXT_FILES or not page.is_file():
+            continue
         text = page.read_text(encoding="utf-8")
-        new = bust_icons(rewrite_version_map(text, manifest), icons)
+        new = OLD_SITE.sub(site, text) if site else text
+        if page.suffix == ".html":
+            new = bust_icons(rewrite_version_map(new, manifest), icons)
         if new != text:
             page.write_text(new, encoding="utf-8")
             changed += 1
@@ -354,7 +370,8 @@ def main() -> None:
         (args.store / "BUILT.json").unlink(missing_ok=True)
     done = update(args.store, rels, config, dev_ref=None if on_tag else "HEAD")
     print("built:", ", ".join(done) or "nothing, the store is up to date")
-    n = assemble(args.store, args.out, config, rels)
+    site = project_urls(REPO / "python" / "pyproject.toml")["Documentation"]
+    n = assemble(args.store, args.out, config, rels, site)
     print(f"versions: {', '.join(v['label'] for v in config)}; version map set on {n} pages")
 
 

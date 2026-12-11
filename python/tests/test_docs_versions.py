@@ -71,7 +71,15 @@ def test_assemble_rewrites_every_page(dv, tmp_path):
     (store / "latest" / "v" / "latest" / "index.html").write_text("absolute", encoding="utf-8")
 
     out = tmp_path / "site"
-    assert dv.assemble(store, out, config, rels) == 9
+    old = '<a href="https://AlexanderNenninger.github.io/substrait-lean/ledgers/">ledgers</a>'
+    (store / "v/0.9/ledgers.html").write_text(_page("v/0.9") + old, encoding="utf-8")
+    (store / "v/0.9/sitemap.xml").write_text(
+        "<loc>https://alexandernenninger.github.io/substrait-lean/</loc>", encoding="utf-8"
+    )
+    site = "https://alexandernenninger.github.io/sverify/"
+    assert dv.assemble(store, out, config, rels, site) == 11
+    assert f'href="{site}ledgers/"' in (out / "v/0.9/ledgers.html").read_text(encoding="utf-8")
+    assert (out / "v/0.9/sitemap.xml").read_text(encoding="utf-8") == f"<loc>{site}</loc>"
 
     manifest = _map((out / "v" / "0.9" / "index.html").read_text(encoding="utf-8"))
     assert manifest == json.loads((out / "_version_map.json").read_text(encoding="utf-8"))
