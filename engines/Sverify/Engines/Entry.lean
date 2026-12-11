@@ -26,6 +26,10 @@ catalogue (`Boxes.Ambient`); its tables do not depend on one, and are read at
 A package with an engine of its own requires this repository, proves its
 engine sound, and builds a checker over `builtinEntries ++ [its entry]`
 (`docs/templates/engine/SubstraitCheckExamples/DummyEngine.lean` is the file it copies).
+Its entry answers the same question the built-in ones do: what two runs give at every
+option a plan may read, in an observation row's `rerun` or in `reruns` (ruling 291).
+Where it says nothing, a rerun on that engine is refused (`rerun_unknown`), the sinks'
+default included.
 -/
 
 namespace Substrait
@@ -62,7 +66,8 @@ structure EngineEntry where
   elemUlps : List (String × Rat) := []
   /-- What reruns give at options without an observation row (`EngineProfile.reruns`,
   ruling 291). An engine's entry states what two runs give at every option a plan may
-  read: where neither a row nor this list says, a rerun check reads exact on a test. -/
+  read: where neither a row's `rerun` nor this list says, the rerun check refuses the plan
+  under every lens (`rerun_unknown`). -/
   reruns : RerunTable := []
 
 open Lean Elab Term Meta in

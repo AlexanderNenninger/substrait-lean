@@ -124,7 +124,9 @@ def rerunExact : List String :=
    "null_join_keys", "quantile_interp", "decimal_rescale",
    -- Functions of each row's values, or a total order with the NaNs one class (ruling 291).
    "float_to_int", "nan_equality", "nan_order", "null_handling", "pow_one_inf",
-   "round_zero_sign"]
+   "round_zero_sign",
+   -- Whether an aggregate keeps a NULL element: a function of the values it reads.
+   "agg_nulls"]
 
 /-- The issue that tracks the proof that reruns give what a row says (D20):
 the Engine object's (#900). -/
