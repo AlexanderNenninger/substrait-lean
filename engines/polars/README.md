@@ -1,11 +1,11 @@
-# sverify-polars
+# <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AlexanderNenninger/sverify/main/python/assets/logo-dark.svg"><img src="https://raw.githubusercontent.com/AlexanderNenninger/sverify/main/python/assets/logo.svg" alt="" width="40" height="40"></picture> sverify-polars
 
 > Sverify-polars is a working prototype, and so is sverify, which it extends.
 > Their proofs and code still need a human audit before anyone relies on their
 > results.
 
-Polars as an engine of [sverify](https://github.com/AlexanderNenninger/sverify):
-a plan verified in Lean runs as a Polars lazy frame on Polars's streaming
+Polars as an engine of [sverify](https://alexandernenninger.github.io/sverify/):
+a plan sverify proved runs as a Polars lazy frame on Polars's streaming
 engine, with a shim where Polars differs from the reference. Install it with
 `pip install sverify[polars]`, which brings Polars and NumPy (`sverify-polars[run]`);
 `sverify-polars` alone carries the plugin and the facts, for verifying under

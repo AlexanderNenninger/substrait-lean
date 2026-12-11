@@ -1,0 +1,32 @@
+{
+  "id": "GD-1",
+  "project": "great-docs",
+  "kind": "bug",
+  "version": "0.17.0",
+  "status": "duplicate",
+  "status_note": "posit-dev/great-docs#774 (open) reports the result: the site of a release shows pages of the unreleased version, and a maintainer answered on it that it is not fixed yet. The cause below is read from 0.17.0's source (`_versioned_build.py`); the notes of 0.18.0, the latest release, change versioned builds' scoping and freeze caches, not where a version's pages come from.",
+  "title": "A versioned build renders every version's pages from the working tree, and the selector's page map stays empty",
+  "summary": [
+    "With `versions:` in `great-docs.yml`, `great-docs build` renders each version from a copy of the current tree. Only the API reference can come from the version's tag (`api_snapshot`, `git_ref`); the user guide, the README landing page and the site's configuration are those of the working tree. So an older version's folder shows today's guides beside that version's API, and each build renders every version again.",
+    "The version selector reads `<meta name=\"gd-version-map\">`, which the build writes into each page before rendering, with an empty `pages` map. `buildVersionUrl` then opens the other version's home page even where that version has the page the reader is on."
+  ],
+  "repro": "```yaml\n# great-docs.yml of a project tagged v0.1.0, whose README changed since\nversions:\n  - {tag: \"0.2\", label: \"0.2.0\", latest: true}\n  - {tag: \"0.1\", label: \"0.1.0\", git_ref: v0.1.0}\n```\n```bash\ngreat-docs build\ngrep -c 'today' great-docs/_site/v/0.1/index.html  # the README of HEAD, not of v0.1.0\ngrep -o 'gd-version-map\" content=\"[^\"]*' great-docs/_site/index.html | grep -o 'pages&quot;:{}'\n```",
+  "handling": "`python/scripts/ci/docs_versions.py` builds each version with Great Docs from a `git worktree` of its own tag, keeps the built versions on the `docs-versions` branch, puts them together, and writes the full page map into every page's `gd-version-map`. The script can go once Great Docs builds each version from its tag.",
+  "found_by": "#2605, the docs site's version selector: reading 0.17.0's `_versioned_build.py` and `version-selector.js`",
+  "upstream": [
+    "https://github.com/posit-dev/great-docs/issues/774"
+  ],
+  "files": [
+    "python/scripts/ci/docs_versions.py",
+    ".github/workflows/docs.yml"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-12-11",
+      "against": {
+        "great-docs": "0.17.0"
+      },
+      "note": "from the source of `_versioned_build.py`, `core.py` (`_inject_version_selector`) and `assets/version-selector.js`; the 0.18.0 release notes"
+    }
+  ]
+}
