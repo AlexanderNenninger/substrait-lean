@@ -14,7 +14,8 @@ prepared to run on dbt-duckdb, without a fork:
   extension, or small synthetic tables made from the source definitions and
   the columns the models read (`synthesize`), which the summary says.
 
-Then `dbt build` (failures recorded, not fatal), `dbt compile` and
+Then `dbt seed` (for a project on its seeds), `dbt build` (failures
+recorded, not fatal), `dbt compile` and
 `dbt docs generate`, and `sverify-dbt check --json --fail-on never`.
 `summary` writes the counts and the refusal reasons grouped by feature as
 markdown. The `dbt-real` workflow runs it on GitHub, started by hand:
@@ -370,16 +371,25 @@ def _columns_read(manifest: dict[str, Any]) -> dict[str, set[str]]:
     return out
 
 
-def synthesize(project: Path, dialect: str | None, rows: int = 20) -> dict[str, Any]:
+def synthesize(
+    project: Path, dialect: str | None, rows: int = 20, made: dict[str, int] | None = None
+) -> dict[str, Any]:
     """Small tables for the project's sources: the columns its source
     definitions declare and those its models read, typed by declaration or
     by name. Each source's database is a DuckDB file of its own, attached in
     the profile; a source dbt-duckdb reads from files (`external_location`)
-    gets a file where none matches."""
+    gets a file where none matches.
+
+    `made` maps the sources this run already gave a table to its column
+    count: such a table is made again when the models now read more of its
+    columns (a model that looks its source up at compile time reads none
+    before the table exists, #3192). The others are left as they are."""
+    made = {} if made is None else made
     manifest = json.loads((project / "target" / "manifest.json").read_text(encoding="utf-8"))
     read = _columns_read(manifest)
     tables = 0
     columns = 0
+    widened = 0
     failed: list[str] = []
     for uid, s in manifest["sources"].items():
         # One column per name, whatever its case.
@@ -396,10 +406,12 @@ def synthesize(project: Path, dialect: str | None, rows: int = 20) -> dict[str, 
             f"SELECT {', '.join(_value(t) for t in types.values())}"
             f" FROM range(1, {rows + 1}) AS r(i)"
         )
+        if uid in made and len(types) <= made[uid]:
+            continue
         location = (s.get("meta") or {}).get("external_location")
         if location:
             path = project / location.format(identifier=s["identifier"], name=s["name"])
-            if list(path.parent.glob(path.name)):
+            if uid not in made and list(path.parent.glob(path.name)):
                 continue
             target, con = path.with_name(path.name.replace("*", "synthetic")), duckdb.connect()
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -416,13 +428,13 @@ def synthesize(project: Path, dialect: str | None, rows: int = 20) -> dict[str, 
                 " WHERE lower(table_schema) = lower(?) AND lower(table_name) = lower(?)",
                 [schema, s["identifier"]],
             ).fetchone()
-            if have and have[0]:
+            if have and have[0] and uid not in made:
                 con.close()
                 continue
             table = f'"{schema}"."{s["identifier"]}"'
             make = [
                 f'CREATE SCHEMA IF NOT EXISTS "{schema}"',
-                f"CREATE TABLE {table} ({defs})",
+                f"CREATE OR REPLACE TABLE {table} ({defs})",
                 f"INSERT INTO {table} {rows_sql}",
             ]
         try:
@@ -433,9 +445,16 @@ def synthesize(project: Path, dialect: str | None, rows: int = 20) -> dict[str, 
             continue
         finally:
             con.close()
-        tables += 1
-        columns += len(types)
-    return {"tables": tables, "columns": columns, "rows_each": rows, "failed": failed}
+        if uid in made:
+            widened += 1
+        else:
+            tables += 1
+        columns += len(types) - made.get(uid, 0)
+        made[uid] = len(types)
+    out: dict[str, Any] = {"tables": tables, "columns": columns, "rows_each": rows}
+    if widened:
+        out["widened"] = widened
+    return {**out, "failed": failed}
 
 
 def tpch(project: Path, database: str = "snowflake_sample_data", schema: str = "tpch_sf1") -> None:
@@ -567,6 +586,26 @@ def run(name: str, out: Path, workdir: Path) -> dict[str, Any]:
     if not (project / "target" / "manifest.json").exists():
         result = {"items": [], "error": "dbt parse failed:\n" + parsed[-1500:]}
         return _write(out, name, result, record)
+    build(project, p, vars_, record, started)
+    # The SQL the check reads, beside the result: a verdict that looks wrong
+    # is checked against it.
+    nodes = json.loads((project / "target" / "manifest.json").read_text(encoding="utf-8"))["nodes"]
+    compiled = {
+        u: n.get("compiled_code") for u, n in nodes.items() if n["resource_type"] == "model"
+    }
+    (out / f"{name}.sql.json").write_text(json.dumps(compiled, indent=1), encoding="utf-8")
+    _step("sverify-dbt check", started)
+    result = check(project, started)
+    _step("done", started)
+    return _write(out, name, result, record)
+
+
+def build(
+    project: Path, p: Project, vars_: list[str], record: dict[str, Any], started: list[float]
+) -> None:
+    """Give the project's sources their data, `dbt build` it, and leave in
+    `target/` the manifest with the most compiled SQL; the counts go to
+    `record`."""
     _model_databases(project)
     if p.data == "tpch":
         _step("TPC-H", started)
@@ -576,10 +615,26 @@ def run(name: str, out: Path, workdir: Path) -> dict[str, Any]:
         # leaves out get synthetic tables.
         _step("dbt compile, synthetic sources", started)
         _dbt(project, "compile", *vars_, quiet=True)
-        record["synthetic"] = synthesize(project, p.dialect)
+        made: dict[str, int] = {}
+        record["synthetic"] = synthesize(project, p.dialect, made=made)
+        # Compiled again over the new tables, a model that looked its source
+        # up and found none reads its columns now.
+        _dbt(project, "compile", *vars_, quiet=True)
+        again = synthesize(project, p.dialect, made=made)
+        record["synthetic"]["widened"] = again.get("widened", 0)
+        record["synthetic"]["failed"] += again["failed"]
+    exclude: list[str] = []
+    if p.data == "seeds":
+        # A source has no DAG edge to the seed that fills it, so `dbt build`
+        # may run a model over a source before its seed loads: a macro that
+        # looks the table up (Fivetran's `union_connections`) then writes an
+        # empty model with NULL columns (#3192). Load the seeds first.
+        _step("dbt seed", started)
+        record["seed"] = _build_counts(project, _dbt(project, "seed", *vars_, quiet=True))
+        exclude = ["--exclude", "resource_type:seed"]
     _step("dbt build", started)
-    build = _dbt(project, "build", *vars_, quiet=True)
-    record["build"] = _build_counts(project, build)
+    output = _dbt(project, "build", *exclude, *vars_, quiet=True)
+    record["build"] = _build_counts(project, output)
     _step("dbt compile, docs generate", started)
     # A compile that stops at one model's error leaves every model without
     # its SQL; the build's manifest then has more.
@@ -590,10 +645,6 @@ def run(name: str, out: Path, workdir: Path) -> dict[str, Any]:
     if built and _compiled(built) > _compiled(manifest.read_bytes()):
         manifest.write_bytes(built)
         record["manifest"] = "dbt build's (dbt compile stopped at an error)"
-    _step("sverify-dbt check", started)
-    result = check(project, started)
-    _step("done", started)
-    return _write(out, name, result, record)
 
 
 #: Models per `sverify-dbt check` call, and each call's bounds: its process
@@ -763,7 +814,7 @@ def summary(result: dict[str, Any]) -> str:
         )
         + ".",
         "",
-        f"- dbt build: {rec.get('build')}",
+        f"- dbt seed: {rec.get('seed', 'none')}; dbt build: {rec.get('build')}",
         f"- rewrite: {rec.get('rewrite', 'none')}; files dropped: {rec.get('dropped', 0)}",
         f"- synthetic sources: {rec.get('synthetic', 'none')}",
         f"- stubbed macros: {', '.join(rec.get('stubbed', [])) or 'none'}",
