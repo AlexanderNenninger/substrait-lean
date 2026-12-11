@@ -41,4 +41,19 @@ jobs:
             echo "::error::The pull request conflicts with main: CI runs once it is rebased."
             exit 1
           fi
+          # The merge ref can still be the merge with the old base for a while
+          # after `mergeable` is known, and a run on it tests the old base
+          # (#3200's retarget run did). Wait until its first parent is main.
+          for _ in $(seq 60); do
+            main=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)
+            merge=$(gh api "repos/$GH_REPO/git/ref/pull/$PR/merge" --jq .object.sha) || merge=
+            parent=$([ -n "$merge" ] && gh api "repos/$GH_REPO/git/commits/$merge" --jq '.parents[0].sha') || parent=
+            [ "$parent" = "$main" ] && break
+            sleep 5
+          done
+          echo "merge: $merge, first parent: $parent, main: $main"
+          if [ "$parent" != "$main" ]; then
+            echo "::error::After 5 minutes, refs/pull/$PR/merge is still not a merge with main ($main). Retarget again, or push, to start CI."
+            exit 1
+          fi
           gh workflow run ci.yml --ref "$BRANCH" -f pr="$PR"
