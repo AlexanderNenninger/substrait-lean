@@ -269,6 +269,11 @@ end Substrait.Examples
 #print axioms Substrait.Rel.analyse_sound_all
 #print axioms Substrait.Rel.analyse_sound
 #print axioms Substrait.Rel.lane_eq
+#print axioms Substrait.Rel.minRows_sound_all
+#print axioms Substrait.Rel.minRows_sound_allI
+#print axioms Substrait.Rel.aeval_soundWith
+#print axioms Substrait.Rel.aeval_sound_allowedSzWith
+#print axioms Substrait.EnvMem.leftJoinRow
 #print axioms Substrait.Rel.aeval_csimp
 #print axioms Substrait.Rel.ratioPart_csimp
 #print axioms Substrait.Knowledge.contract_sound

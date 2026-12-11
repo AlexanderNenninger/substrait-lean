@@ -1056,14 +1056,14 @@ theorem mem_aggregateEval_nonempty {gs : List Expr} {ms : List Measure} {rows : 
 theorem mem_aggregateEval_len {gs : List Expr} {ms : List Measure} {rows : Relation}
     {row : Row} (h : row ∈ aggregateEval gs ms rows) :
     ∃ k grp, row = k ++ ms.map (·.eval grp) ∧ (∀ y ∈ grp, y ∈ rows) ∧
-      ((gs = [] ∧ k = []) ∨ ∃ x ∈ rows, k = groupKey gs x) ∧ (gs ≠ [] → grp ≠ []) ∧
+      ((gs = [] ∧ k = []) ∨ ∃ x ∈ rows, k = groupKey gs x) ∧ (gs ≠ [] ∨ rows ≠ [] → grp ≠ []) ∧
       grp.length ≤ rows.length := by
   unfold aggregateEval at h
   split at h
   · rename_i hg
     simp only [List.mem_singleton] at h
     exact ⟨[], rows, by simp [h], fun _ hy => hy, .inl ⟨List.isEmpty_iff.mp hg, rfl⟩,
-      fun hne => absurd (List.isEmpty_iff.mp hg) hne, Nat.le_refl _⟩
+      fun hne => hne.elim (absurd (List.isEmpty_iff.mp hg)) id, Nat.le_refl _⟩
   · simp only [List.mem_map] at h
     obtain ⟨k, hk, rfl⟩ := h
     obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (canonReps_sub hk)

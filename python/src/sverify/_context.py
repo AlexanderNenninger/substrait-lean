@@ -4,8 +4,10 @@ columns `now` and `today` of a one-row input, `sverify_context`.
 The reference has no clock. A query that reads one of these functions reads
 the context instead, an input like any other, so every theorem holds for
 every binding. `verify` supplies the input with the empty key `unique()`, at
-most one row, which keeps the plan's keys and row counts through it. A run
-binds it once, as literals, and the report shows the binding.
+most one row, and with at least one row (`min_rows`, ruling 391), so exactly
+one: the plan's keys and row counts hold through it, and a scalar subquery
+over it is never NULL. Its columns are non-null (`schema`). A run binds it
+once, as literals, and the report shows the binding.
 """
 
 from __future__ import annotations
@@ -25,10 +27,17 @@ from sverify.ibis_substrait._constructs import op_construct
 from sverify.plan_json import ProducerUnsupported
 from sverify.sql_lift._base import CONTEXT, CONTEXT_WORDS
 
-__all__ = ["CONTEXT", "RECOMPUTES", "bind", "of_ibis", "of_sql", "refuse_named"]
+__all__ = ["CONTEXT", "RECOMPUTES", "bind", "of_ibis", "of_sql", "refuse_named", "schema"]
 
 #: Why a view that reads the context is recomputed on every refresh (#742).
 RECOMPUTES = "it reads CURRENT_TIMESTAMP or CURRENT_DATE, which change every run"
+
+
+def schema(columns: Mapping[str, Any]) -> ibis.Schema:
+    """The context's schema from its columns' types, each non-null: a run binds
+    every column to a value (`bind`), and the engines' facts give one value per
+    query (ruling 391, M5)."""
+    return ibis.schema({c: ibis.dtype(t).copy(nullable=False) for c, t in columns.items()})
 
 
 def of_sql(query: str) -> ibis.Schema | None:
@@ -37,7 +46,7 @@ def of_sql(query: str) -> ibis.Schema | None:
     from sverify_duckdb.sql import reads_context
 
     found = reads_context(query)
-    return None if found is None else ibis.schema(dict(found))
+    return None if found is None else schema(dict(found))
 
 
 def of_ibis(expr: ir.Table, semantics: str) -> tuple[ir.Table, ibis.Schema | None]:
@@ -72,17 +81,17 @@ def of_ibis(expr: ir.Table, semantics: str) -> tuple[ir.Table, ibis.Schema | Non
         return expr, sql
     if backend not in (None, *_engines.CONTEXT_BACKENDS):
         return expr, sql
-    schema = ibis.schema({"now": ops.TimestampNow().dtype, "today": ops.DateNow().dtype})
+    found_schema = schema({"now": ops.TimestampNow().dtype, "today": ops.DateNow().dtype})
     if sql is not None:
-        _same(sql, schema)
-    ctx = ibis.table(schema, name=CONTEXT)
+        _same(sql, found_schema)
+    ctx = ibis.table(found_schema, name=CONTEXT)
     # `max` of the column, an aggregate without groups, which the checker
     # knows has one row, as the SQL lift reads it (`sql_lift._base._from_context`).
     mapping = {
         ops.TimestampNow(): ctx.aggregate(now=ctx.now.max()).now.as_scalar().op(),
         ops.DateNow(): ctx.aggregate(today=ctx.today.max()).today.as_scalar().op(),
     }
-    return expr.op().replace(mapping).to_expr(), schema
+    return expr.op().replace(mapping).to_expr(), found_schema
 
 
 def _refuse_on_polars(op: Any) -> None:
@@ -120,10 +129,10 @@ def _of_sql_steps(expr: ir.Table) -> ibis.Schema | None:
         context = getattr(lifted, "context", None)
         if context is None:
             continue
-        schema = ibis.schema(dict(context))
+        step = schema(dict(context))
         if found is not None:
-            _same(found, schema)
-        found = schema
+            _same(found, step)
+        found = step
     return found
 
 
