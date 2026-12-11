@@ -483,3 +483,46 @@ def test_a_column_list_that_names_no_columns_is_not_read(raw) -> None:
     assert test.short == "dbt_utils.unique_combination_of_columns"
     got = mapping.test_conditions(test, side="ensures", table_of=lambda _: None)
     assert got.conditions == [] and got.reason == "its columns are no list of column names"
+
+
+def _rel(field) -> Test:
+    return Test(
+        "test.p.r",
+        "r",
+        "relationships",
+        {"to": "ref('o')", "field": field},
+        "model.p.i",
+        "oid",
+        ["model.p.o", "model.p.i"],
+    )
+
+
+@pytest.mark.parametrize("field", [["a", "b"], 3, {"a": 1}])
+def test_a_relationships_field_that_is_no_name_has_no_condition(field) -> None:
+    """Raised before (#3181), or, for a dict, read its first key."""
+    got = mapping.test_conditions(_rel(field), side="requires", table_of={"model.p.o": "o"}.get)
+    assert not got.conditions
+    assert "field is not one column name" in (got.reason or "")
+
+
+def test_a_test_sverify_rejects_has_no_condition(monkeypatch) -> None:
+    """One test never stops the run (#3181): what sverify rejects is its reason."""
+
+    def rejects(*_a, **_k):
+        raise ValueError("unique() needs at least one column")
+
+    monkeypatch.setattr(sv, "unique", rejects)
+    got = mapping.test_conditions(t("unique"), side="ensures", table_of=lambda _: None)
+    assert not got.conditions
+    assert got.reason == (
+        "sverify cannot read it: unique() needs at least one column; dbt still runs it"
+    )
+
+
+def test_constraint_columns_are_names() -> None:
+    """A string is one column, not its letters; a column that is no name has no condition."""
+    one = mapping.constraint_conditions({"type": "unique", "columns": "ab"}, None)
+    assert one.conditions == [sv.unique("ab")]
+    bad = mapping.constraint_conditions({"type": "unique", "columns": [1]}, None)
+    assert not bad.conditions
+    assert "not column names" in (bad.reason or "")

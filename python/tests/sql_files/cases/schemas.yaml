@@ -1,0 +1,11 @@
+# The tables the hand-written cases read, in DuckDB's type names.
+orders:
+  id: BIGINT NOT NULL
+  customer_id: BIGINT
+  status: VARCHAR
+  amount: INTEGER
+  note: VARCHAR
+  ordered_at: TIMESTAMP
+customers:
+  id: BIGINT NOT NULL
+  region: VARCHAR

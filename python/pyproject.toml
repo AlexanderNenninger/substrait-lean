@@ -23,14 +23,14 @@ dependencies = [
     "pyarrow-hotfix>=0.6",
     "packaging>=23",
     "pyarrow>=26.0.0",
-    # sverify's SQL lift is built on SQLGlot. From 30.18, SQLGlot reads a
-    # DROP's names from `expressions`, so Ibis 12's DuckDB `create_table`
-    # writes `DROP VIEW IF EXISTS` without one and fails (#442,
-    # docs/upstream/bugs/SG-7.json). The fix landed in ibis main (ibis#12104,
-    # 2026-11-02) but is not yet in any ibis-framework release; the cap stays
-    # until the release after ibis 12.0.0. The lift's tests pass from 30.8,
-    # the one SQLMesh 0.235 and later pin (#1485, 16).
-    "sqlglot>=30.8.0,<30.18",
+    # sverify's SQL lift is built on SQLGlot, and this is the one range it
+    # supports, for users and development alike (#2955): from 30.8, the one
+    # SQLMesh pins (#1485), to 30.35, the one fakesnow pins and the tests run.
+    # Before 30.13 the lift refuses a NATURAL JOIN that later versions lift.
+    # Ibis 12.0.0 writes a DROP that SQLGlot 30.18 and later leave unnamed, so
+    # its DuckDB `create_table` fails there (docs/upstream/bugs/SG-7.json);
+    # sverify never calls it.
+    "sqlglot>=30.8.0,<30.36",
     "substrait>=0.37.0",
 ]
 
@@ -188,7 +188,6 @@ dev = [
     "pytest-xdist>=3.8.0",
     "ruff>=0.17.3",
     "snowflake-connector-python<5",
-    "sqlglot>=30.17.0",
 ]
 # The API reference site (`poe docs-build`): Great Docs, on Quarto (installed separately).
 docs = ["great-docs>=0.11.0"]

@@ -299,7 +299,7 @@ def test_read_maps_rules_to_conditions():
         "a lower bound on the row count",
         "a pattern",
         "a rule for engine 'soda'",
-        "a threshold on a count",
+        "a rule on AVG(amount), not on a count",
         "a threshold on a count",
         "free text",
     ]
@@ -526,6 +526,41 @@ def test_a_sql_rule_may_name_its_object() -> None:
         warnings.simplefilter("ignore")
         back = odcs.read(doc)
     assert back.conditions() == [] and len(back.unread) == 1
+
+
+@pytest.mark.parametrize(
+    ("query", "threshold", "on"),
+    [
+        ("SELECT MAX(amount) AS m FROM orders", {"mustBeLessThan": 50000}, "MAX(amount)"),
+        (
+            "SELECT quantile_cont(amount, 0.95) AS p FROM orders",
+            {"mustBeBetween": [10, 499]},
+            "QUANTILE_CONT(amount, 0.95)",
+        ),
+        ("SELECT SUM(amount) FROM {object}", {"mustBe": 0}, "SUM(amount)"),
+    ],
+)
+def test_a_sql_rule_on_another_aggregate_says_so(query, threshold, on) -> None:
+    """A rule whose query selects MAX or a percentile bounds that value, not a
+    count, and its unread reason names it (#3134)."""
+    rule = {"type": "sql", "query": query, **threshold}
+    doc = {
+        "apiVersion": "v3.2.0",
+        "kind": "DataContract",
+        "id": "x",
+        "version": "1",
+        "status": "active",
+        "schema": [
+            {
+                "name": "orders",
+                "properties": [{"name": "amount", "logicalType": "integer"}],
+                "quality": [rule],
+            }
+        ],
+    }
+    with pytest.warns(odcs.UnreadRuleWarning):
+        contract = odcs.read(doc)
+    assert [u.why.split(":")[0] for u in contract.unread] == [f"a rule on {on}, not on a count"]
 
 
 def test_a_timestamp_bound_is_a_literal_of_the_columns_type() -> None:

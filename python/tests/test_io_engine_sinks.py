@@ -7,6 +7,7 @@ sinks write through delta-rs and pyiceberg) and compare the sink tables after
 every refresh, with the Arrow writers made to fail on the DuckDB run. They
 also compare the statistics both writers record."""
 
+import json
 import warnings
 from datetime import date, datetime
 from decimal import Decimal
@@ -18,6 +19,7 @@ from ibis import _
 from pyiceberg.catalog.sql import SqlCatalog
 
 import sverify as sv
+import sverify.errors
 from _zero import zero
 from sverify.incremental import snapshot_diff
 from sverify.io import DeltaSink, DeltaSource, IcebergSink, IcebergSource
@@ -138,6 +140,81 @@ def test_delta_sinks_written_by_duckdb(tmp_path, monkeypatch):
     contract = sink.contract()
     assert contract is not None and list(contract.checks.values()) == ["x >= 0.0"]
     assert "delta.constraints.sverify_1" in sink.table().metadata().configuration
+
+
+def add_check_unchecked(path, name, sql):
+    """Append a commit that adds a CHECK constraint without checking the rows
+    already there, as a writer that skips the check would (#3122)."""
+    log = path / "_delta_log"
+    commits = sorted(log.glob("*.json"))
+    meta, protocol = {}, {}
+    for c in commits:
+        for line in c.read_text().splitlines():
+            action = json.loads(line)
+            meta = action.get("metaData", meta)
+            protocol = action.get("protocol", protocol)
+    meta["configuration"][f"delta.constraints.{name}"] = sql
+    protocol = {**protocol, "minWriterVersion": max(3, protocol["minWriterVersion"])}
+    actions = [
+        {"commitInfo": {"timestamp": 0, "operation": "ADD CONSTRAINT", "operationParameters": {}}},
+        {"protocol": protocol},
+        {"metaData": meta},
+    ]
+    (log / f"{len(commits):020d}.json").write_text("\n".join(map(json.dumps, actions)) + "\n")
+
+
+@pytest.mark.parametrize("engine", ["duckdb", "polars"])
+def test_a_delta_sink_commits_no_row_that_breaks_its_constraints(tmp_path, monkeypatch, engine):
+    """A source whose files break its own CHECK constraint discharges the
+    precondition, so the node's guarantee is proved over rows that break it.
+    The sink checks the rows against the constraint it would add and commits
+    none of them, whether DuckDB writes the files or delta-rs does (#3122,
+    the table-constraints corpus's `delta/payments_check_violated`)."""
+    src = tmp_path / "payments"
+    rows = pa.table({"id": [1, 2, 3], "amount": [100, 250, -700]})
+    write_deltalake(src, rows)
+    add_check_unchecked(src, "non_negative", "amount >= 0")
+
+    @sv.transform(requires={"payments": [_.amount >= 0]}, ensures=[_.amount >= 0])
+    def paid(payments):
+        return payments.select("id", "amount")
+
+    sink = tmp_path / "paid"
+    node = paid(DeltaSource(str(src), name="payments")).write(DeltaSink(str(sink)))
+    with monkeypatch.context() as m, warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        if engine == "duckdb":
+            no_arrow_writes(m)
+        with pytest.raises(sverify.errors.PostconditionError, match="1 row.s. break amount >= 0"):
+            node.refresh(engine=engine)
+    assert DeltaTable(str(sink)).to_pyarrow_table().num_rows == 0
+
+
+@pytest.mark.parametrize("engine", ["duckdb", "polars"])
+def test_a_delta_sink_refuses_a_constraint_delta_rs_would_misread(tmp_path, monkeypatch, engine):
+    """delta-rs 1.6 stores a decimal literal without its scale, so
+    `price >= 1.50` on a decimal(12, 2) column becomes `price >= 150` (DL-6).
+    The sink refuses the constraint before it writes a row, rather than
+    promise the wrong condition or have delta-rs refuse rows that meet it."""
+    src = tmp_path / "prices"
+    prices = pa.array([Decimal("2.00"), Decimal("3.00")], pa.decimal128(12, 2))
+    write_deltalake(src, pa.table({"id": [1, 2], "price": prices}))
+
+    @sv.transform(ensures=[_.price >= Decimal("1.50")])
+    def kept_prices(prices):
+        return prices.filter(prices.price >= Decimal("1.50"))
+
+    sink = tmp_path / "kept"
+    node = kept_prices(DeltaSource(str(src), name="prices")).write(DeltaSink(str(sink)))
+    with monkeypatch.context() as m, warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        if engine == "duckdb":
+            no_arrow_writes(m)
+        with pytest.raises(sverify.errors.UnsupportedError, match="DL-6"):
+            node.refresh(engine=engine)
+    table = DeltaTable(str(sink))
+    assert table.to_pyarrow_table().num_rows == 0
+    assert not any(k.startswith("delta.constraints.") for k in table.metadata().configuration)
 
 
 def test_a_node_reads_a_duckdb_written_delta_sink(tmp_path):
