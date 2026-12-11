@@ -273,6 +273,7 @@ reference:
       - openlineage.Events
       - openlineage.Upstream
       - openlineage.Assertion
+      - openlineage.Query
       - openlineage.LineageWarning
 
   - title: Errors
