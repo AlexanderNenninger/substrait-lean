@@ -617,7 +617,8 @@ def _cast(lf: Any, node: sge.Cast, sub: Any, scope: Any) -> E:
     if not a.constant:
         raise SqlUnsupported(
             f"{shown} parses a string column as Spark does, which differs from the "
-            "reference's parsing ('1e3', '0x10' and '1.5' fail in Spark), and is not read yet",
+            "reference's parsing ('1e3', '0x10' and '1.5' fail in Spark), and is not read in "
+            "Spark SQL yet (#866)",
             hint="cast a string constant, or cast the column in Ibis",
             issue=866,
             construct="CAST",
@@ -628,7 +629,7 @@ def _cast(lf: Any, node: sge.Cast, sub: Any, scope: Any) -> E:
     n = int(m[1]) if m else None
     if n is None or not -(2 ** (8 * t.nbytes - 1)) <= n < 2 ** (8 * t.nbytes - 1):
         raise SqlUnsupported(
-            f"{shown} raises in Spark under ANSI (CAST_INVALID_INPUT or CAST_OVERFLOW, "
+            f"{shown} raises in Spark SQL under ANSI (CAST_INVALID_INPUT or CAST_OVERFLOW, "
             "spark-cast-string)",
             issue=866,
             construct="CAST",

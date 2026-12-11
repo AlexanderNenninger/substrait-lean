@@ -14,6 +14,7 @@ import math
 import struct
 import subprocess
 import sys
+from collections.abc import Sequence
 from decimal import Decimal
 from pathlib import Path
 
@@ -851,7 +852,7 @@ _I64 = pa.int64()
 _MAX = 2**63 - 1
 
 
-def _ints(xs: list[int | None], t: pa.DataType = _I64) -> dict[str, pa.Table]:
+def _ints(xs: Sequence[int | None], t: pa.DataType = _I64) -> dict[str, pa.Table]:
     return {"t": pa.table({"x": pa.array(xs, t)})}
 
 
