@@ -634,8 +634,10 @@ _UNREAD_AGGREGATES = {
 def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperation:
     """`query` parsed in the dialect being read (`reading`), at SQLGlot's
     strict error level, with every name resolved (`qualify`) against the
-    tables `schemas` (Ibis schemas by table name). SQLGlot's typing is not
-    run: the lift types every expression by the profile.
+    tables `schemas` (Ibis schemas by table name), and each correlated
+    scalar subquery decorrelated (`_decorrelate`). The lift types every
+    expression by the profile; SQLGlot's typing runs only to check the keys
+    of a decorrelated subquery.
 
     Raises:
         Unsupported: SQLGlot cannot parse the query, or a name in it is not
@@ -664,8 +666,11 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
         tree = rewrite(tree)
     if s.rules is not None:
         _check_rules(s, tree)
-    for rewrite in PARSE_REWRITES:
-        tree = rewrite(tree)
+    present = {type(n) for n in tree.walk()}
+    for rewrite, on in PARSE_REWRITES:
+        if on is None or any(issubclass(t, on) for t in present):
+            tree = rewrite(tree)
+            present = {type(n) for n in tree.walk()}
     if any(t.name.lower() == CONTEXT for t in tree.find_all(sge.Table)):
         raise SqlUnsupported(
             f"{CONTEXT} is the name of the input sverify supplies for CURRENT_TIMESTAMP "
@@ -760,7 +765,202 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
         ) from e
     if not isinstance(tree, sge.Select | sge.SetOperation):
         raise Unsupported(_ONLY_SELECT.format(type(tree).__name__), construct=_keywords(tree))
+    _decorrelate(tree, catalog, s.read)
     return tree
+
+
+#: The aggregates a correlated scalar subquery may compute (#3119), each with
+#: its value over no rows where that is not NULL.
+_DECORRELATED: dict[type, int | None] = {
+    sge.Count: 0,
+    sge.Sum: None,
+    sge.Avg: None,
+    sge.Min: None,
+    sge.Max: None,
+}
+
+
+def _decorrelate(tree: sge.Expression, catalog: Mapping[str, object], read: str) -> None:
+    """Rewrite each correlated scalar subquery as a left join with its
+    aggregates grouped by the correlated keys (#3119):
+
+        o.x < (SELECT 0.2 * AVG(r.y) FROM r WHERE r.k = o.a AND p)
+
+    reads `o.x < (0.2 * __sq0.__a0)` over `LEFT JOIN (SELECT r.k AS __k0,
+    AVG(r.y) AS __a0 FROM r WHERE p GROUP BY r.k) AS __sq0 ON __sq0.__k0 =
+    o.a`. The grouped side has one row per key, so each outer row is kept
+    once. A key with no rows reads each aggregate's value over no rows:
+    NULL, and 0 for COUNT (`COALESCE(__a0, 0)`). The expression around the
+    aggregates is evaluated in the outer query, once per row, as in the SQL.
+
+    What lifts: a subquery of one expression of COUNT, SUM, AVG, MIN and MAX,
+    with no GROUP BY, HAVING, DISTINCT, ORDER BY or LIMIT, whose WHERE reads
+    the enclosing query only in conjuncts `r.k = o.a` of keys of one type
+    (integers and decimals mix) other than a float, where grouping and `=`
+    agree; in the WHERE or SELECT list of an enclosing SELECT that does not
+    aggregate. Any other correlated scalar subquery is refused by name.
+
+    The plan may raise on more inputs than the SQL, never on fewer, and never
+    gives another value (ruling 388): the grouped side reads every row of `r`
+    that `p` keeps, as DuckDB evaluates it, whatever keys the outer rows ask
+    for, so nothing of the outer query is pushed into it."""
+    from sqlglot.optimizer.annotate_types import annotate_types
+    from sqlglot.optimizer.scope import traverse_scope
+
+    # Most queries have no subquery in an expression: no scopes to build.
+    if all(isinstance(q.parent, sge.From | sge.Join) for q in tree.find_all(sge.Subquery)):
+        return
+    found = []
+    for sc in traverse_scope(tree):
+        sub, outer = sc.expression, sc.parent
+        wrapper = sub.parent
+        if (
+            sc.is_correlated_subquery
+            and outer is not None
+            and isinstance(sub, sge.Select)
+            and isinstance(wrapper, sge.Subquery)
+            and not isinstance(wrapper.parent, sge.In | sge.Exists | sge.Any | sge.All)
+        ):
+            found.append((sc, sub, wrapper, outer))
+    if not found:
+        return
+    annotate_types(tree, schema=dict(catalog), dialect=read)
+    taken = {t.alias_or_name for t in tree.find_all(sge.Table, sge.Subquery)}
+    for n, (sc, sub, wrapper, outer) in enumerate(found):
+
+        def unlifted(why: str, sub: sge.Select = sub) -> SqlUnsupported:
+            return SqlUnsupported(
+                f"a correlated scalar subquery {why} is not supported yet",
+                hint="write (SELECT agg(…) FROM r WHERE r.k = o.k AND …), or compute the "
+                "aggregate per key in a subquery and join it",
+                construct="CORRELATED SUBQUERY",
+                sql=_shown(sub),
+            )
+
+        def inside(c: sge.Column, sc: Any = sc) -> bool:
+            return c.table in sc.sources
+
+        query = outer.expression
+        if not isinstance(query, sge.Select) or query.args.get("from_") is None:
+            raise unlifted("outside a SELECT … FROM")
+        # The clause of `query` that holds the subquery.
+        clause: sge.Expr = wrapper
+        while clause.parent is not query and clause.parent is not None:
+            clause = clause.parent
+        if clause.arg_key not in ("where", "expressions"):
+            raise unlifted("outside the WHERE and the SELECT list")
+        # The join comes before a GROUP BY: a WHERE filters the rows it groups,
+        # but the SELECT list of a query that aggregates reads groups.
+        if clause.arg_key == "expressions" and (
+            query.args.get("group")
+            or any(
+                f.find_ancestor(sge.Select) is query
+                for e in query.expressions
+                for f in e.find_all(*_AGGREGATES)
+            )
+        ):
+            raise unlifted("in the SELECT list of a query that aggregates")
+        if wrapper.find_ancestor(*_AGGREGATES, sge.Window, sge.Select) is not query:
+            raise unlifted("inside an aggregate or a window")
+        for arg in ("with_", "group", "having", "distinct", "order", "limit", "offset", "qualify"):
+            if sub.args.get(arg):
+                raise unlifted(f"with {arg.rstrip('_').upper()}")
+        if len(sub.expressions) != 1 or isinstance(sub.expressions[0], sge.Star):
+            raise unlifted("of several columns")
+        item = sub.expressions[0].unalias()
+        aggs = list(item.find_all(*_AGGREGATES))
+        if not aggs or any(type(a) not in _DECORRELATED for a in aggs):
+            raise unlifted(
+                f"of {_shown(item)} (an expression of COUNT, SUM, AVG, MIN and MAX lifts)"
+            )
+        if item.find(sge.Subquery, sge.Window) or not all(
+            inside(c) and c.find_ancestor(*_AGGREGATES) for c in item.find_all(sge.Column)
+        ):
+            raise unlifted(f"of {_shown(item)}, which reads columns outside its aggregates")
+        where = sub.args.get("where")
+        if sub.args.get("from_") is None:
+            raise unlifted("without FROM")
+        # A JOIN's ON may read only the subquery's own columns.
+        for part in (sub.args["from_"], *(sub.args.get("joins") or [])):
+            if any(
+                c.find_ancestor(sge.Select) is sub and not inside(c)
+                for c in part.find_all(sge.Column)
+            ):
+                raise unlifted(f"reading the outer query in {_shown(part)}")
+        plain: list[sge.Expression] = []
+        keys: dict[str, sge.Column] = {}
+        pairs: list[tuple[str, sge.Column]] = []
+        for c in _conjuncts(where.this) if where is not None else []:
+            if all(inside(col) for col in c.find_all(sge.Column)):
+                plain.append(c)
+                continue
+            sides = [c.this, c.expression] if isinstance(c, sge.EQ) else []
+            mine = [x for x in sides if isinstance(x, sge.Column) and inside(x)]
+            theirs = [
+                x
+                for x in sides
+                if isinstance(x, sge.Column) and not inside(x) and x.table in outer.sources
+            ]
+            if len(mine) != 1 or len(theirs) != 1:
+                raise unlifted(f"with {_shown(c)} (only r.k = o.k may read the outer query)")
+            if not _keys_agree(mine[0].type, theirs[0].type):
+                raise unlifted(
+                    f"with {_shown(c)}, a key of {_type_shown(mine[0].type)} and "
+                    f"{_type_shown(theirs[0].type)} (keys of one type, not a float, lift)"
+                )
+            keys.setdefault(mine[0].sql(), mine[0])
+            pairs.append((mine[0].sql(), theirs[0]))
+        if not pairs:
+            raise unlifted("with no r.k = o.k in its WHERE")
+        alias = f"__sq{n}"
+        while alias in taken:
+            alias = f"_{alias}"
+        taken.add(alias)
+        names = {s: f"__k{i}" for i, s in enumerate(keys)}
+        grouped = sge.Select(
+            expressions=[
+                *(sge.alias_(k.copy(), names[s]) for s, k in keys.items()),
+                *(sge.alias_(a.copy(), f"__a{j}") for j, a in enumerate(aggs)),
+            ],
+            from_=sub.args["from_"].copy(),
+            joins=[j.copy() for j in sub.args.get("joins") or []],
+            where=sge.Where(this=_and([c.copy() for c in plain])) if plain else None,
+            group=sge.Group(expressions=[k.copy() for k in keys.values()]),
+        )
+        on = _and(
+            [sge.EQ(this=sge.column(names[s], table=alias), expression=o.copy()) for s, o in pairs]
+        )
+        named = sge.TableAlias(this=sge.to_identifier(alias))
+        query.append(
+            "joins", sge.Join(this=sge.Subquery(this=grouped, alias=named), side="LEFT", on=on)
+        )
+        value = sge.Paren(this=item.copy())
+        for j, a in enumerate(list(value.find_all(*_AGGREGATES))):
+            col = sge.column(f"__a{j}", table=alias)
+            empty = _DECORRELATED[type(a)]
+            if empty is not None:
+                col = sge.Coalesce(this=col, expressions=[sge.convert(empty)])
+            a.replace(col)
+        # In the SELECT list, `qualify` names the subquery itself.
+        if wrapper.alias:
+            value = sge.alias_(value, wrapper.args["alias"].this.copy())
+        wrapper.replace(value)
+
+
+def _keys_agree(a: sge.DataType | None, b: sge.DataType | None) -> bool:
+    """Whether grouping by a key of type `a` and comparing it with `=` to one
+    of type `b` agree: one type, or integers and decimals, but not floats
+    (-0.0 and 0.0, and integers that round to one double, are `=`)."""
+    exact = sge.DataType.INTEGER_TYPES | {sge.DataType.Type.DECIMAL}
+    if a is None or b is None or sge.DataType.Type.UNKNOWN in (a.this, b.this):
+        return False
+    if a.this in sge.DataType.FLOAT_TYPES or b.this in sge.DataType.FLOAT_TYPES:
+        return False
+    return a.this == b.this or (a.this in exact and b.this in exact)
+
+
+def _type_shown(t: sge.DataType | None) -> str:
+    return t.sql() if t is not None else "unknown type"
 
 
 def _keep_case(tree: sge.Expr) -> None:
@@ -2946,8 +3146,10 @@ Rule = Callable[..., E]
 RULES: dict[type, Rule] = {}
 
 #: Rewrites of the parsed tree, before its functions are checked: the black
-#: boxes' (`blackbox.py`, #325) give their calls nodes of their own.
-PARSE_REWRITES: list[Callable[[sge.Expr], sge.Expr]] = []
+#: boxes' (`blackbox.py`, #325) give their calls nodes of their own. Each
+#: names the node types it rewrites, and a tree with none of them skips it;
+#: None runs it on every tree.
+PARSE_REWRITES: list[tuple[Callable[[sge.Expr], sge.Expr], tuple[type, ...] | None]] = []
 
 
 def _any_value(tree: sge.Expr) -> sge.Expr:
@@ -3007,7 +3209,7 @@ def _named_windows(tree: sge.Expr) -> sge.Expr:
     return tree
 
 
-PARSE_REWRITES.extend([_any_value, _named_windows])
+PARSE_REWRITES.extend([(_any_value, (sge.IgnoreNulls,)), (_named_windows, (sge.Window,))])
 
 #: The relations in FROM of other node types (`VALUES`), each area's: the
 #: relation and its columns, `rule(lf, node)`.
