@@ -949,7 +949,7 @@ def guardFns : List Name :=
 syntax (name := generateLowering) "generate_lowering " ident " : " term
   " unfolding " "[" ident,* "]" " using " "[" ident,* "]" " excluding " "[" ident,* "]"
   (" hand_written " ident)? (" cache " ident)? (" writing " str)? (" proving_guards")?
-  (" refusing " "[" ident,* "]")? (" identity " ident ident)? : command
+  (" refusing " "[" ident,* "]")? (&" identity " ident ident)? : command
 
 unsafe def evalHintsImpl (n : Name) : TermElabM (List LoweringHint) := do
   Meta.evalExpr (List LoweringHint) (← mkAppM ``List #[Lean.mkConst ``LoweringHint]) (Lean.mkConst n)
@@ -989,7 +989,7 @@ def elabGenerateLowering : CommandElab := fun stx => do
   -- error for the missing entry (`Lowering.lowerRel?` names them).
   let refused ← if stx[20].isNone then pure #[] else
     (stx[20][2].getSepArgs).mapM fun i => liftCoreM (realizeGlobalConstNoOverloadWithInfo i)
-  let identity ← if stx[21].isNone then pure none else do
+  let sameLems ← if stx[21].isNone then pure none else do
     let n (i : Nat) := liftCoreM (realizeGlobalConstNoOverloadWithInfo stx[21][i])
     pure (some (← n 1, ← n 2))
   let guardFailures : IO.Ref (Array String) ← IO.mkRef #[]
@@ -1017,7 +1017,7 @@ def elabGenerateLowering : CommandElab := fun stx => do
       if !excluded.contains c then
         -- Each constructor starts afresh: heartbeats count all of the
         -- command's work, and every new constructor adds to it.
-        let lem := identity.map fun (u, b) => if unary then u else b
+        let lem := sameLems.map fun (u, b) => if unary then u else b
         if let some how ← withCurrHeartbeats
             (lowerNative tbl pE ntac lem (guardFns.contains c) unary c sink) then
           results := results.push (c, some #[(⟨c, unary, #[]⟩, .ok "native", (← IO.monoMsNow) - t0)])
@@ -1160,7 +1160,7 @@ def elabGenerateLowering : CommandElab := fun stx => do
     | .ok h => if h.startsWith "hand-written schema" then
         some (proofsNs ++ k.short.appendAfter "_agree") else none
     | .error _ => none
-  let sameLemmas := match identity with | some (u, b) => #[u, b] | none => #[]
+  let sameLemmas := match sameLems with | some (u, b) => #[u, b] | none => #[]
   let deps := ((unfold ++ extra ++ handProofs ++ sameLemmas).filterMap moduleOf).toList.eraseDups
   let names (ns : Array Name) := ", ".intercalate (ns.toList.map toString)
   let macros :=
