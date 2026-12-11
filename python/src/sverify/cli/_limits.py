@@ -163,43 +163,32 @@ class Budget:
 @contextmanager
 def budget(
     timeout: float | None = None,
-    memory_limit: str | None = None,
     *,
     default_timeout: float = DEFAULT_TIMEOUT,
     on_hard_stop: Callable[[], None] | None = None,
 ) -> Iterator[None]:
-    """Bound the block as `sverify check` bounds a call: by a time budget and a
-    memory limit.
+    """Bound the block as `sverify check` bounds a call: by a time budget.
 
     The time budget is `timeout`, else `SVERIFY_TIMEOUT`, else
-    `default_timeout`; 0 turns it off. The memory limit is DuckDB's
-    `memory_limit` (`"2GB"`): `memory_limit`, else `SVERIFY_MEMORY_LIMIT`. The
-    memory limit is not scoped to the block: it sets `SVERIFY_MEMORY_LIMIT` for
-    the whole process, for DuckDB's next open, and leaves it set on exit. Past
-    the time budget the block stops, and a process that does not stop in
-    time is ended after `on_hard_stop` runs.
+    `default_timeout`; 0 turns it off. Past it the block stops, and a process
+    that does not stop in time is ended after `on_hard_stop` runs. The memory
+    limit is not part of it: set `SVERIFY_MEMORY_LIMIT` (DuckDB's
+    `memory_limit`, such as `"2GB"`) before the block's first DuckDB open.
 
     Args:
         timeout: Seconds, or None for the environment's and then the default.
-        memory_limit: A size such as `"512MB"`, or None for the environment's.
         default_timeout: The seconds where neither `timeout` nor
             `SVERIFY_TIMEOUT` is set.
         on_hard_stop: Called before the process is ended, when the block does
             not stop after its budget.
 
     Raises:
-        ValueError: `timeout` or `memory_limit` is not readable, or
-            `SVERIFY_TIMEOUT` is not a number.
+        ValueError: `SVERIFY_TIMEOUT` is not a number.
         TimeoutError: The time budget ran out in the block.
-        MemoryError: The block's own budget ran out with the reason "memory"
-            (`BudgetExceeded`). DuckDB's out-of-memory error under the limit
-            is not converted here.
     """
-    memory_limit_from(memory_limit)
     clock = Budget(timeout_from(timeout, default_timeout), on_hard_stop or (lambda: None))
     try:
         with clock.armed():
             yield
     except BudgetExceeded as e:
-        error: Exception = TimeoutError(str(e)) if e.what == "time" else MemoryError(str(e))
-        raise error from e
+        raise TimeoutError(str(e)) from e

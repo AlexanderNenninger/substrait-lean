@@ -96,7 +96,7 @@ def test_the_time_budget_is_off_unless_asked_for(tmp_path, monkeypatch) -> None:
     seen: dict = {}
 
     @contextlib.contextmanager
-    def record(timeout, memory_limit, **kw):
+    def record(timeout, **kw):
         seen.update(timeout=timeout, **kw)
         yield
 

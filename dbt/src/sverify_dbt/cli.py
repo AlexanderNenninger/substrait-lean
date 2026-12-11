@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from importlib.metadata import version as _version
 from pathlib import Path
@@ -141,7 +142,13 @@ def main(argv: list[str] | None = None) -> int:
     try:
         # Off unless asked for: a project check is many models, and no limit
         # existed before; `sverify check`'s 30 s is per file.
-        with budget(args.timeout, args.memory_limit, default_timeout=0.0, on_hard_stop=_hard_stop):
+        if args.memory_limit is not None:
+            if not re.fullmatch(r"\s*\d+(\.\d+)?\s*[A-Za-z]*\s*", args.memory_limit):
+                raise ValueError(
+                    f"memory limit {args.memory_limit!r}: give a size such as 512MB or 2GB"
+                )
+            os.environ["SVERIFY_MEMORY_LIMIT"] = args.memory_limit.strip()
+        with budget(args.timeout, default_timeout=0.0, on_hard_stop=_hard_stop):
             result = check(
                 args.project,
                 target_path=args.target_path,
