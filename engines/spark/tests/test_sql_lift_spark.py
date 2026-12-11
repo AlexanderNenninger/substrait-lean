@@ -31,7 +31,8 @@ from sverify.routes import _options_json
 from sverify.sql_lift import lift_table
 from sverify.testing import LeanRaised, canonical, lean_values
 from sverify_spark import ASSUMES, SETTINGS
-from sverify_spark.sql import RULES, lift_spark, operand_checked, spark_profile, spark_sql
+from sverify_spark import sql as spark_sql_module
+from sverify_spark.sql import RULES, lift_spark, spark_profile, spark_sql
 
 pytestmark = pytest.mark.backend("spark")
 
@@ -763,23 +764,67 @@ def test_the_decimal_arithmetic_lift_raises_where_spark_does(spark, query: str) 
         _lean_rows(query, DECIMAL_ARITH_TABLES)
 
 
-@pytest.mark.parametrize(
-    ("digits", "checked"),
-    [
-        # `Parse.decimalCall`'s D56 cases: an operand at the larger scale past 38 digits.
-        ([(38, 0), (38, 6)], True),
-        ([(32, 0), (38, 6)], False),
-        ([(38, 2), (38, 2)], False),
-        ([(38, 0), (10, 0)], False),
-        # An integer column is 19 digits to the reference, a literal its own.
-        ([(19, 0), (38, 20)], True),
-        ([(1, 0), (38, 20)], False),
-    ],
-)
-def test_the_operand_check_is_decimal_call_s(digits: list[tuple[int, int]], checked: bool) -> None:
-    """Ruling 397 A2: `+` and `-` are refused exactly where the reference checks an
-    operand on its own (D56), `38 < pᵢ + (s − sᵢ)` at `decType?`'s typing."""
-    assert operand_checked(digits) == checked
+def _decimal_table(**columns: tuple[str, int, int]) -> dict[str, pa.Table]:
+    """A one-row table `n` of decimals, `name=(value, p, s)`."""
+    return {
+        "n": pa.table(
+            {k: pa.array([Decimal(v)], pa.decimal128(p, s)) for k, (v, p, s) in columns.items()}
+        )
+    }
+
+
+#: Sums at the edge of `Parse.decimalCall`'s operand check (D56): each exact sum
+#: fits the result's `DECIMAL(38, s)`, and an operand brought to scale `s` fits
+#: 38 digits exactly where the case says it isn't checked.
+_OPERAND_CHECK_CASES = [
+    # 10^32 at scale 6 is 10^38, one digit past 38; the sum is 10^-6.
+    (
+        "SELECT a + b AS r FROM n",
+        _decimal_table(a=("1" + "0" * 32, 38, 0), b=("-" + "9" * 32 + ".999999", 38, 6)),
+        True,
+    ),
+    (
+        "SELECT a - b AS r FROM n",
+        _decimal_table(a=("1" + "0" * 37, 38, 0), b=("9" * 37 + ".9", 38, 1)),
+        True,
+    ),
+    # A decimal literal at its own digits: 0.5 is a DECIMAL(1, 1).
+    ("SELECT a + 0.5 AS r FROM n", _decimal_table(a=("1" + "0" * 37, 38, 0)), True),
+    (
+        "SELECT a + b AS r FROM n",
+        _decimal_table(a=("9" * 32, 32, 0), b=("-" + "9" * 31 + "8.999999", 38, 6)),
+        False,
+    ),
+    (
+        "SELECT a + b AS r FROM n",
+        _decimal_table(a=("9" * 36 + ".99", 38, 2), b=("-" + "9" * 36 + ".98", 38, 2)),
+        False,
+    ),
+    # An integer literal at its own digits, 6.
+    ("SELECT 100000 + b AS r FROM n", _decimal_table(b=("-" + "9" * 32 + ".999999", 38, 6)), False),
+]
+
+
+@pytest.mark.parametrize(("query", "tables", "checked"), _OPERAND_CHECK_CASES)
+def test_the_operand_check_is_decimal_call_s(monkeypatch, query, tables, checked) -> None:
+    """Ruling 397 A2: the lift refuses `+` and `-` exactly where the reference
+    raises on an operand on its own (D56). Without the refusal, the lifted plan
+    raises in the checker on these rows exactly where `operand_checked` refuses,
+    so the predicate and `Parse.decimalCall` cannot drift apart."""
+    schemas = {n: ibis.Schema.from_pyarrow(t.schema) for n, t in tables.items()}
+    refused = False
+    try:
+        lift_spark(query, schemas)
+    except Unsupported:
+        refused = True
+    assert refused == checked
+    monkeypatch.setattr(spark_sql_module, "operand_checked", lambda _: False)
+    try:
+        _lean_rows(query, tables)
+        raised = False
+    except LeanRaised:
+        raised = True
+    assert raised == checked
 
 
 def test_spark_rounds_a_decimal_avg_half_away_from_zero(spark) -> None:
