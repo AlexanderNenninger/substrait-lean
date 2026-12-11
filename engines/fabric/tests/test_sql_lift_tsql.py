@@ -353,6 +353,9 @@ def test_the_example_assumption_finds_the_rows_without_a_name_or_key() -> None:
         "SELECT t.a FROM t CROSS JOIN v",
         "SELECT t.a FROM t, v",
         "SELECT t.a FROM t CROSS APPLY (SELECT 1 AS x) z",
+        # Derived tables: fabric-scalar-subquery covers a subquery as a value.
+        "SELECT z.a FROM (SELECT a FROM t) AS z",
+        "SELECT t.a, z.w FROM t LEFT JOIN (SELECT k, w FROM v) z ON z.k = t.a",
         # MIN and MAX of strings wait for string order; COALESCE of strings.
         "SELECT MAX(s) AS m FROM t",
         "SELECT COALESCE(s, 'x') AS r FROM t",

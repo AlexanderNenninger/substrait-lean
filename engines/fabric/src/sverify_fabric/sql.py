@@ -222,6 +222,8 @@ def _shapes_read(tree: Any) -> Any:
     * a join other than `[INNER] JOIN` and `LEFT [OUTER] JOIN` with an `ON`
       (fabric-joins): `RIGHT`, `FULL`, `CROSS`, `APPLY`, a comma join and
       `USING` wait for a later slice;
+    * a derived table, a subquery in `FROM` or `JOIN`: fabric-scalar-subquery
+      covers a subquery as a value only;
     * `ISNULL`, which SQLGlot reads as `COALESCE`: it takes its first
       argument's type (F371 I1 and I2), which no public fact states yet;
     * a condition where T-SQL takes a value, and a value where it takes a
@@ -248,6 +250,13 @@ def _shapes_read(tree: Any) -> Any:
                 "LEFT [OUTER] JOIN with an ON (fabric-joins)",
                 "JOIN",
                 "write the join as JOIN or LEFT JOIN … ON",
+            )
+        if isinstance(node, sge.Subquery) and isinstance(node.parent, sge.From | sge.Join):
+            raise _refused(
+                f"{node.sql('tsql')} is a derived table, which is not read yet: "
+                "fabric-scalar-subquery covers a subquery as a value only",
+                "DERIVED TABLE",
+                "read the table by its name, or write the step in Ibis",
             )
         if isinstance(node, sge.Coalesce) and (node.args.get("is_null") or node.args.get("is_nvl")):
             raise _refused(
