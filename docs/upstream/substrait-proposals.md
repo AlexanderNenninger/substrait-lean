@@ -1,8 +1,8 @@
 # Substrait spec-gap proposals
 
-Four places where Substrait's specification leaves a plan's result open, each
+The places where Substrait's specification leaves a plan's result open, each
 recorded as a spec gap in [`bugs/`](bugs/) and drafted as a proposal for the
-Substrait project (#1093). None is posted: the maintainer is discussing them
+Substrait project (#1093). The sections follow #1093's order. None is posted: the maintainer is discussing them
 with the Substrait community first. Each section gives the gap, what the
 engines do today, and what Sverify does about it.
 
