@@ -120,14 +120,9 @@ def SparkFn.result : SparkFn → SparkType
   | .castDoubleBigint => .bigint
   | _ => .double
 
-/-- Functions the lift refuses under the semantics, and why. Under the reference,
-`power`: the reference's `power(±1, ±∞)` and `power(1, NaN)` are `1` (`pow_one_inf`),
-Spark's NaN (`powOneInf`, D40), so a lifted `power` would not give Spark's value
-where the reference gives one (D54). -/
+/-- Functions the model cannot state under the semantics, and why: none of
+this slice. -/
 def SparkFn.refused : SparkSem → SparkFn → Option String
-  | .reference, .power =>
-    some "power(±1, ±inf) and power(1, NaN) are 1 under the reference and NaN on Spark: \
-      lift it with semantics=\"spark\""
   | _, _ => none
 
 /-- **What a Spark function means, in the model's functions**, evaluated under
@@ -144,12 +139,42 @@ def SparkFn.meaning : SparkFn → Expr
   | .castBigintDouble => .un .itof (.field 0)
   | .castDoubleBigint => .un .ftoi (.field 0)
 
+/-- `powOneInf`'s class as an expression of `power`'s arguments: `x = ±1` with
+`y = ±∞`, or `x = 1` with `y` NaN (`is_nan` is `= NaN`, as the parser reads it). -/
+def SparkFn.powOneInfE : Expr :=
+  let eq (i : Nat) (c : Int) : Expr := .bin .eq (.field i) (.lit (.float c))
+  .bin .or (.bin .and (.bin .or (eq 0 FloatCode.one) (eq 0 FloatCode.negOne))
+      (.bin .or (eq 1 FloatCode.posInf) (eq 1 FloatCode.negInf)))
+    (.bin .and (eq 0 FloatCode.one) (eq 1 FloatCode.nan))
+
+/-- **What the function means under the semantics** (ruling 389, D54). Under Spark's,
+`SparkFn.meaning`. Under the reference's, `power` is guarded on `powOneInf`'s class,
+where the reference's `power` gives `1` and Spark's NaN (`pow_one_inf`, D40): there it
+is `y - y`, which raises on `±∞ - ±∞` (the reference creates no NaN) and is NaN for
+`y` NaN, Spark's value. So it gives Spark's value wherever it gives one. -/
+def SparkFn.meaningIn : SparkSem → SparkFn → Expr
+  | .reference, .power =>
+    .ifThen SparkFn.powOneInfE (.bin .fsub (.field 1) (.field 1)) (.bin .fpow (.field 0) (.field 1))
+  | _, f => f.meaning
+
+section
+attribute [local instance] Boxes.Ambient.none
+-- `SparkFn.powOneInfE` is `powOneInf`'s class on the edge values (ruling 389, P1).
+#guard
+  let edge := [FloatCode.one, FloatCode.negOne, 0, FloatCode.negZero, FloatCode.posInf,
+    FloatCode.negInf, FloatCode.nan, FloatCode.negNan, FloatCode.ofFloat 2, FloatCode.ofFloat (-2)]
+  edge.all fun a => edge.all fun b =>
+    match SparkFn.powOneInfE.evalP Profile.reference [.float a, .float b] with
+    | .ok (.bool t) => t == powOneInf a b
+    | _ => false
+end
+
 variable [Boxes.Ambient]
 
-/-- What the function gives for its arguments: its meaning under the semantics'
-profile (`SparkSem.profile`). -/
+/-- What the function gives for its arguments: its meaning under the semantics
+(`SparkFn.meaningIn`), evaluated under the semantics' profile (`SparkSem.profile`). -/
 def SparkFn.eval (s : SparkSem) (f : SparkFn) (xs : List Value) : Outcome :=
-  f.meaning.evalP s.profile xs
+  (f.meaningIn s).evalP s.profile xs
 
 /-- **Ruling 304: the lifted `CAST(DOUBLE AS BIGINT)` gives a value only where Spark's
 is the reference's.** Where the cast gives a value under `Profile.spark`, its argument is
@@ -163,7 +188,7 @@ theorem SparkFn.castDoubleBigint_not_excepted {v x : Value}
     cases hb : (FloatCode.canon c == Spark.code2_63)
     · simp [Spark.ftoiExcepted, hb]
     · have hc : FloatCode.canon c = Spark.code2_63 := beq_iff_eq.mp hb
-      simp only [SparkFn.eval, SparkSem.profile, SparkFn.meaning, Expr.evalP, List.getD_cons_zero, Outcome.ok_bind,
+      simp only [SparkFn.eval, SparkSem.profile, SparkFn.meaningIn, SparkFn.meaning, Expr.evalP, List.getD_cons_zero, Outcome.ok_bind,
         Spark.spark_ftoi, Profile.reference, UnFn.issue, raiseIf, hc, Spark.toInt?_code2_63] at h
       simp [inI64, between, FloatCode.minI64, FloatCode.maxI64, Issue.isError] at h
   all_goals rfl

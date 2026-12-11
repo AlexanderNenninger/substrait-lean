@@ -233,12 +233,13 @@ def test_portable_reads_the_generated_constructs(query: str) -> None:
     assert lift_spark(query, SCHEMAS, "portable").plan
 
 
-def test_portable_refuses_power() -> None:
-    """The reference's `power(1, inf)` is 1 and Spark's NaN (`pow_one_inf`), so the
-    reference's table refuses `power` and names the semantics that reads it."""
-    entry = lift_table().scalars["spark-reference"]["power(DOUBLE, DOUBLE)"]
-    assert 'semantics="spark"' in entry["refused"]
-    assert "template" in lift_table().scalars["spark"]["power(DOUBLE, DOUBLE)"]
+def test_portable_has_a_guarded_power() -> None:
+    """Ruling 389: the reference's table lifts `power` guarded on `pow_one_inf`'s class
+    (`SparkFn.meaningIn`), not refused. The lift reads `power` under neither semantics
+    yet (`RULES`), so its values are checked in Lean (`Spark/LiftRefines.lean`)."""
+    for semantics in ("spark", "spark-reference"):
+        entry = lift_table().scalars[semantics]["power(DOUBLE, DOUBLE)"]
+        assert "template" in entry, entry
 
 
 @pytest.mark.parametrize(

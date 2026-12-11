@@ -120,7 +120,8 @@ unsafe def evalSparkAggImpl (e : Lean.Expr) : TermElabM SparkAgg :=
 
 /-- What closes an entry whose two sides compute alike. -/
 def cheapLemmas : Array Name := #[``Substrait.Expr.evalP, ``List.getD_cons_zero, ``List.getD_cons_succ,
-    ``Outcome.ok_bind, ``SparkFn.eval, ``SparkSem.profile, ``SparkFn.meaning, ``SparkSQL.spark_bin, ``SparkSQL.spark_un,
+    ``Outcome.ok_bind, ``SparkFn.eval, ``SparkSem.profile, ``SparkFn.meaningIn, ``SparkFn.meaning,
+    ``SparkSQL.spark_bin, ``SparkSQL.spark_un,
     ``sparkBin, ``sparkUn, ``Option.getD_none, ``LiftLemmas.ref_itof]
 
 /-- What the proofs evaluate both sides with (`LiftGen.liftTac`): Spark's
@@ -257,6 +258,7 @@ def spec : LiftGen.Spec SparkFn SparkType SparkAgg SparkSem where
   of₂ := ``SparkLiftEntry.of₂
   parseName := ``SparkLiftSearch.parse
   eqns := [``BinFn.apply, ``BinFn.issue, ``UnFn.apply, ``UnFn.issue, ``SparkFn.eval, ``SparkSem.profile,
+    ``SparkFn.meaningIn,
     ``sparkBin,
     ``sparkUn, ``nanCase]
   evalFn := evalSparkFn
