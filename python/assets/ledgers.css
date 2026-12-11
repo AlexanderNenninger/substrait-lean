@@ -152,10 +152,12 @@ main .lg-wrap .gd-table-responsive, main .lg-wrap .gd-table-scroll { overflow: v
 main table.lg-table, main .gd-table-scroll > table.lg-table {
   width: 100% !important; min-width: 0; table-layout: fixed; border-collapse: separate;
   border-spacing: 0; margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--lg-text);
+  background: transparent !important;
 }
 .lg-table th, .lg-table td {
   padding: 0.7rem 0.85rem; vertical-align: top; text-align: left; white-space: normal;
   overflow-wrap: break-word; border: 0; border-bottom: 1px solid var(--lg-line); background: transparent;
+  color: var(--lg-text);
 }
 .lg-table thead th {
   position: sticky; top: var(--lg-top); z-index: 2; background: var(--lg-head);
