@@ -786,9 +786,12 @@ theorem subExprsAppend_eq : ∀ (e : Expr) (acc : List Expr), subExprsAppend e a
     simp [subExprsAppend, subExprs, subExprsAppend_eq c, subExprsAppend_eq t, subExprsAppend_eq f]
   | .hof _ l _, acc => by simp [subExprsAppend, subExprs, subExprsAppend_eq l]
 
+/-- `subExprs`, as compiled code runs it (`subExprs_csimp`). -/
+def subExprsFast (e : Expr) : List Expr := subExprsAppend e []
+
 omit [Boxes.Ambient] in
-@[csimp] theorem subExprs_csimp : @subExprs = fun e => subExprsAppend e [] := by
-  funext e; simp [subExprsAppend_eq]
+@[csimp] theorem subExprs_csimp : @subExprs = @subExprsFast := by
+  funext e; simp [subExprsFast, subExprsAppend_eq]
 
 /-! ### Functions that jump (ruling 275, #1849)
 
