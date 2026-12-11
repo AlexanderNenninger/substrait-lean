@@ -61,3 +61,34 @@ def test_set_version_refuses_what_is_no_version(tmp_path):
 def test_a_missing_version_line_raises_even_under_python_O():
     with pytest.raises(ValueError, match="no version line"):
         _script().rewrite("name = 'x'\n", "1.0.0", [])
+
+
+@needs_repo
+def test_check_passes_on_the_repository():
+    assert _script().check() == []
+
+
+@needs_repo
+def test_a_nightly_version_is_set_and_checked(tmp_path):
+    """The Wheels workflow's nightly: a dev release with a local part."""
+    mod = _script()
+    for name in mod.PINS:
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(REPO / name, tmp_path / name)
+    nightly = "0.12.0.dev4321+gabc1234"
+    assert mod.check(nightly, tmp_path)
+    mod.set_version(nightly, tmp_path)
+    assert mod.check(nightly, tmp_path) == []
+    assert _versions(tmp_path) == {nightly}
+
+
+@needs_repo
+def test_check_names_a_pin_left_behind(tmp_path):
+    mod = _script()
+    for name in mod.PINS:
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(REPO / name, tmp_path / name)
+    mod.set_version("1.0.0", tmp_path)
+    dbt = tmp_path / "dbt" / "pyproject.toml"
+    dbt.write_text(dbt.read_text().replace('"sverify==1.0.0"', '"sverify==0.9.0"'))
+    assert mod.check(root=tmp_path) == ["dbt/pyproject.toml: 0.9.0 where 1.0.0 was expected"]
