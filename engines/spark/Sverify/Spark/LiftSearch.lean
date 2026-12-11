@@ -200,7 +200,8 @@ def sparkLiftTac (n : Nat) (extra : Array Name) : TermElabM Syntax := do
       SparkFn.meaningIn, SparkFn.powOneInfE]; with_reducible exact Outcome.agree_refl _))
     else `(tactic| (intro x y _ _; simp only [SparkFn.eval, SparkSem.profile,
       SparkFn.meaningIn, SparkFn.powOneInfE]; with_reducible exact Outcome.agree_refl _))
-  `(tactic| first | $same:tactic | $(← LiftGen.liftTac lemmas n extra):tactic)
+  let rest : TSyntax `tactic := ⟨← LiftGen.liftTac lemmas n extra⟩
+  `(tactic| first | $same:tactic | $rest:tactic)
 
 open Tactic in
 @[tactic sparkLiftTemplateTac] def evalSparkLiftTemplate : Tactic := fun stx => do
