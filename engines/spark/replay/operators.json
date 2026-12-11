@@ -4,9 +4,9 @@
  "license": "Apache-2.0",
  "file": "results/operators.sql.out",
  "summary": {
-  "agree": 10,
+  "agree": 12,
   "disagree": 0,
-  "refused": 59,
+  "refused": 57,
   "skipped": 8
  },
  "agree_ambiguous": 0,
@@ -26,9 +26,7 @@
   {
    "line": 18,
    "query": "aa492dffe2edb24c",
-   "cls": "refused",
-   "construct": "NEGATION",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 26,
@@ -372,9 +370,7 @@
   {
    "line": 484,
    "query": "9e62246046ec1e4e",
-   "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 492,
@@ -415,7 +411,7 @@
    "line": 546,
    "query": "4793cd2f54266821",
    "cls": "refused",
-   "construct": "NEGATION",
+   "construct": "function abs",
    "issue": 866
   },
   {

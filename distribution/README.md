@@ -12,12 +12,12 @@ directory named here.
 - The container image: [`docker/`](docker/Dockerfile), sverify with the
   `delta`, `iceberg` and `duckdb` extras on a slim Python. The Wheels
   workflow's `image` job builds and checks it, and no registry publishes it
-  yet ([how-to](../docs/how-to-install.md#container-image)).
+  yet ([the image's page](../docs/image.md)).
 - The GitHub Action: [`github-action/`](github-action/README.md), which runs
   `sverify check` on a pull request and uploads its findings to code scanning.
   Workflows use it as
   `AlexanderNenninger/sverify/distribution/github-action@<tag>`
-  ([how-to](../docs/how-to-command-line.md#in-github-actions)).
+  ([the action's page](../docs/action-check.md)).
 - The pre-commit hook: `sverify-check`, in
   [`.pre-commit-hooks.yaml`](../.pre-commit-hooks.yaml) at the repository's
   root, the one place pre-commit reads it
