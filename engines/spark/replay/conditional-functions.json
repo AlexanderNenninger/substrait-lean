@@ -4,10 +4,10 @@
  "license": "Apache-2.0",
  "file": "results/conditional-functions.sql.out",
  "summary": {
-  "agree": 0,
+  "agree": 6,
   "disagree": 0,
   "refused": 4,
-  "skipped": 12
+  "skipped": 6
  },
  "agree_ambiguous": 0,
  "results": [
@@ -38,14 +38,12 @@
   {
    "line": 54,
    "query": "b6247e2bf1b3a554",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "agree"
   },
   {
    "line": 62,
    "query": "6a581c154257abce",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "agree"
   },
   {
    "line": 70,
@@ -56,14 +54,12 @@
   {
    "line": 81,
    "query": "970151ec261dbc80",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "agree"
   },
   {
    "line": 89,
    "query": "ae018483eefe0f67",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "agree"
   },
   {
    "line": 97,
@@ -74,14 +70,12 @@
   {
    "line": 108,
    "query": "8b3add5a5ab01256",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "agree"
   },
   {
    "line": 116,
    "query": "be3945dd85434948",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "agree"
   },
   {
    "line": 124,

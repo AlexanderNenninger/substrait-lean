@@ -69,9 +69,11 @@ def test_golden_doubles_parse_as_java_prints_them_and_match_to_six_decimals() ->
     assert cand is not None
     assert sr.compare([(1.0, 1e20, -0.0, float("nan"), float("-inf"))], [cand])
     assert not sr.compare([(1.0, 1e20, 0.0, float("nan"), float("-inf"))], [cand])
-    assert sr.compare([(0.333333,)], [sr.cells("0.3333333333333333", types[:1])])
-    assert not sr.compare([(0.3334,)], [sr.cells("0.3333333333333333", types[:1])])
-    assert not sr.compare([(1,)], [sr.cells("1.0", types[:1])])  # an integer is no double
+    third, one = sr.cells("0.3333333333333333", types[:1]), sr.cells("1.0", types[:1])
+    assert third is not None and one is not None
+    assert sr.compare([(0.333333,)], [third])
+    assert not sr.compare([(0.3334,)], [third])
+    assert not sr.compare([(1,)], [one])  # an integer is no double
     assert sr.cells("1", types[:1]) is None
     assert sr.cells("inf", types[:1]) is None
 

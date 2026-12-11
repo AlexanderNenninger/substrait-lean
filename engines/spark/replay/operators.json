@@ -4,10 +4,10 @@
  "license": "Apache-2.0",
  "file": "results/operators.sql.out",
  "summary": {
-  "agree": 10,
+  "agree": 11,
   "disagree": 0,
   "refused": 59,
-  "skipped": 8
+  "skipped": 7
  },
  "agree_ambiguous": 0,
  "results": [
@@ -106,8 +106,7 @@
   {
    "line": 122,
    "query": "6fdca421f4356bf5",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "agree"
   },
   {
    "line": 130,

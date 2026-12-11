@@ -24,6 +24,14 @@
   "81": "agree",
   "93": "agree"
  },
+ "results/conditional-functions.sql.out": {
+  "108": "agree",
+  "116": "agree",
+  "54": "agree",
+  "62": "agree",
+  "81": "agree",
+  "89": "agree"
+ },
  "results/cte-command.sql.out": {
   "10": "agree",
   "26": "agree"
@@ -150,6 +158,7 @@
   "98": "agree"
  },
  "results/operators.sql.out": {
+  "122": "agree",
   "152": "agree",
   "160": "agree",
   "2": "agree",
@@ -211,6 +220,8 @@
   "126": "agree",
   "138": "agree",
   "150": "agree",
+  "173": "agree",
+  "181": "agree",
   "200": "agree"
  },
  "results/postgreSQL/comments.sql.out": {
@@ -229,7 +240,9 @@
   "440": "agree",
   "448": "agree",
   "456": "agree",
-  "496": "agree"
+  "496": "agree",
+  "504": "agree",
+  "512": "agree"
  },
  "results/postgreSQL/join.sql.out": {
   "2226": "agree",
