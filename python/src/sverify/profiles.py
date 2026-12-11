@@ -124,12 +124,6 @@ class SQLFrontEnd:
     names of a schema file (`sverify check FILE.sql --schema`) as the dialect
     names them: `INT8` is DuckDB's BIGINT and Spark's TINYINT. None reads them
     as `sverify.verify(tables=)` does."""
-    partial_sums: Mapping[str, str] = field(default_factory=dict)
-    """Where the engine's `sum` raises at a partial sum by the order of the
-    rows, the fact that says so, by what it sums: `"integer"` (64 bits),
-    `"decimal"` (38 digits) and `"avg"` (an `avg`'s buffer of fewer digits).
-    The lift adds the partial sums to the plan (`Surface.partial_sums`), and a
-    report names their issue by this (ruling 400)."""
 
 
 @dataclass(frozen=True)

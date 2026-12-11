@@ -657,20 +657,20 @@ def _decimal_measure(name: str, d: Digits) -> Digits:
     return _decimals.sum_of(d) if name == "sum" else _decimals.avg_of(d)
 
 
-def _partial_sums(name: str, t: Any) -> Any | None:
+def _partial_sums(name: str, t: Any) -> tuple[Any, str] | None:
     """The type Spark's `sum` or `avg` of a `t` accumulates at, where a partial
     sum past it raises by the order of the rows and the partitioning (ruling
-    400): a `BIGINT` for `sum` of any integer (spark-sum-int), `DECIMAL(38, s)`
-    for `sum` of a decimal (spark-sum-decimal), and `avg`'s buffer, the type of
-    `sum`, for `avg` of one (spark-decimal-arith). An `avg` of an integer or a
-    double sums doubles, and a `sum` of doubles has no raise."""
+    400), with its fact: a `BIGINT` for `sum` of any integer (spark-sum-int),
+    `DECIMAL(38, s)` for `sum` of a decimal (spark-sum-decimal), and `avg`'s
+    buffer, the type of `sum`, for `avg` of one (spark-decimal-arith). An `avg`
+    of an integer or a double sums doubles, and a `sum` of doubles has no raise."""
     if name == "sum" and t.is_integer():
-        return dt.int64
-    if t.is_decimal():
-        return _decimal(
-            *((38, t.scale) if name == "sum" else _decimals.sum_of((t.precision, t.scale)))
-        )
-    return None
+        return dt.int64, "spark-sum-int"
+    if not t.is_decimal():
+        return None
+    if name == "sum":
+        return _decimal(38, t.scale), "spark-sum-decimal"
+    return _decimal(*_decimals.sum_of((t.precision, t.scale))), "spark-decimal-arith"
 
 
 def coerces(source: Any, target: Any) -> bool:

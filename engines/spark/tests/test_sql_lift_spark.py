@@ -939,6 +939,9 @@ def test_the_report_names_the_partial_sum() -> None:
         assert f"the {sign} values of x (a partial sum of sum(x)" in s
         assert "past 64 bits" in s
         assert "spark-sum-int" in s
+    # 2³² rows of INT would prove it too (-2³¹·2³² = -2⁶³ fits), but the
+    # checker's bound is symmetric, |N| < 2⁶³, so it is one row short: less
+    # precise, not unsound.
     bounded = report("SELECT sum(i) AS r FROM t", t.limit(2**32 - 1))
     assert bounded.verdict == "proved", bounded.details()
     assert not bounded.issues

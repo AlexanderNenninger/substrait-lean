@@ -2014,21 +2014,24 @@ def _prove_once(
     return report, out["inferred"], schemas
 
 
-def _partial_sums_of(transform: Any) -> tuple[str, Mapping[str, str]] | None:
-    """The engine whose `sum` raises at a partial sum, with its facts
-    (`SQLFrontEnd.partial_sums`), where an `sv.sql` step of `transform` is in
-    its dialect; None otherwise, so that a `sum` the user wrote of positive
-    values alone is not named as one (ruling 400)."""
-    if isinstance(transform, str):
-        return None
-    from sverify.ibis_substrait.relations import SQLModel
-    from sverify.profiles import sql_front_ends
+#: The partial sums of a plan's SQL steps, by the width they raise past:
+#: (aggregate, engine, fact) for each (`sql_lift.Lifted.partial_sums`).
+PartialSums = Mapping[str, tuple[tuple[str, str, str], ...]]
 
-    fronts = sql_front_ends()
-    for d in sorted({op.dialect for op in transform.op().find(SQLModel)} - {None}):
-        if d in fronts and (facts := fronts[d][1].partial_sums):
-            return fronts[d][0].title or d, facts
-    return None
+
+def _partial_sums_of(transform: Any) -> PartialSums:
+    """The partial sums the lifts of `transform`'s `sv.sql` steps state, read
+    from each step's lift (cached, the plan's own), so that a `sum` the user
+    wrote of positive values alone is not named as one (ruling 400)."""
+    if isinstance(transform, str):
+        return {}
+    from sverify.ibis_substrait.relations import SQLModel, lifted
+
+    out: dict[str, dict[tuple[str, str, str], None]] = {}
+    for op in transform.op().find(SQLModel):
+        for width, found in getattr(lifted(op), "partial_sums", {}).items():
+            out.setdefault(width, {}).update(dict.fromkeys(found))
+    return {w: tuple(found) for w, found in out.items()}
 
 
 #: A partial sum the lift adds (`sql_lift._partial_sums`), in Lean's notation:
@@ -2041,33 +2044,30 @@ _PARTIAL = re.compile(
 )
 
 
-def _partial_sum(
-    expr: str, partial: tuple[str, Mapping[str, str]] | None, shown: Any
-) -> str | None:
-    """How a report names the issue of a partial sum the lift added for
-    `partial`'s engine: the positive (or negative) values of `x`, a partial
-    sum of `sum(x)` that Spark raises at past 64 bits (or `p` digits) in some
-    order of the rows, with its fact. None for any other expression."""
-    if partial is None or (m := _PARTIAL.fullmatch(expr)) is None:
+def _partial_sum(expr: str, partial: PartialSums, shown: Any) -> str | None:
+    """How a report names the issue of a partial sum a lift added
+    (`partial`): the positive (or negative) values of `x`, a partial sum of
+    `sum(x)` that Spark raises at past 64 bits (or `p` digits) in some order of
+    the rows, with its fact. None for any other expression."""
+    if not partial or (m := _PARTIAL.fullmatch(expr)) is None:
         return None
     x = m["x"] or m["y"]
     if m["v"] != x:
         return None
-    engine, facts = partial
-    digits = m["p"]
-    kind = "integer" if digits is None else "decimal" if digits == "38" else "avg"
-    if kind not in facts:
+    width = "64 bits" if m["p"] is None else f"{m['p']} digits"
+    if not (found := partial.get(width)):
         return None
     sign = "positive" if m["x"] else "negative"
-    width = "64 bits" if digits is None else f"{digits} digits"
     # A bare column the aggregate sums is named by its measure, `sum(x)`.
     name = shown(x) or x
-    if found := re.fullmatch(r"(?:sum|avg|mean)\((.+)\)", name):
-        name = found[1]
-    fn = "avg" if kind == "avg" else "sum"
+    if inner := re.fullmatch(r"(?:sum|avg|mean)\((.+)\)", name):
+        name = inner[1]
+    fns = " or ".join(dict.fromkeys(f"{fn}({name})" for fn, _, _ in found))
+    engines = " and ".join(dict.fromkeys(engine for _, engine, _ in found))
+    facts = ", ".join(dict.fromkeys(fact for _, _, fact in found))
     return (
-        f"the {sign} values of {name} (a partial sum of {fn}({name}), which {engine} "
-        f"raises at past {width} in some order of the rows, {facts[kind]})"
+        f"the {sign} values of {name} (a partial sum of {fns}, which {engines} "
+        f"raises at past {width} in some order of the rows, {facts})"
     )
 
 
@@ -2194,7 +2194,7 @@ def _issues(
     guess: Callable[[str], dict[str, list[Condition]]] = lambda e: {},
     dialect: str = "ibis",
     finite: Callable[[str], dict[str, list[Condition]]] = lambda e: {},
-    partial: tuple[str, Mapping[str, str]] | None = None,
+    partial: PartialSums | None = None,
 ) -> list[Issue]:
     """The checker's issues, one per expression the user wrote and kind
     (#687): the sub-expressions of an expression that may overflow, and the
@@ -2237,7 +2237,7 @@ def _issues(
             if found := next((x for i in raw if (x := outer.search(i["expr"]))), None):
                 named_as = found[0]
         user = shown(named_as, kind in ("SUM overflow", INFINITE))
-        if kind == "SUM overflow" and (cause := _partial_sum(expr, partial, shown)):
+        if kind == "SUM overflow" and (cause := _partial_sum(expr, partial or {}, shown)):
             user = cause
         fallback = None
         # The inference does not reach the columns (a window's value, a cast):

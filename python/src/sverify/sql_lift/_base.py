@@ -186,11 +186,13 @@ class Surface:
             `min(38, p + 10)` digits.
         partial_sums: The type a dialect's `sum` or `avg` of a value of the
             given type accumulates at, where a partial sum past it raises in
-            an order of the rows the engine chooses, or None where none does
-            (Spark's: spark-sum-int, spark-sum-decimal; ruling 400). The lift
-            adds two measures beside the aggregate's own: the sums of the
-            positive and of the negative values at that type, which raise
-            exactly where some order's partial sum does (`_partial_sums`).
+            an order of the rows the engine chooses, with the fact that says
+            so; or None where none does (Spark's: spark-sum-int,
+            spark-sum-decimal; ruling 400). The lift adds two measures beside
+            the aggregate's own: the sums of the positive and of the negative
+            values at that type, which raise exactly where some order's
+            partial sum does (`_partial_sums`), and lists them in
+            `Lifted.partial_sums`, by which a report names their issue.
         context: The Ibis types of the context's columns, `now` and `today`
             (D80), where the dialect's engine fact gives `CURRENT_TIMESTAMP`
             and `CURRENT_DATE` one value per statement or query (DuckDB's,
@@ -228,7 +230,7 @@ class Surface:
     decimal_measure: Callable[[str, tuple[int, int]], tuple[int, int] | None] = lambda name, d: (
         (38, d[1]) if name == "sum" else None
     )
-    partial_sums: Callable[[str, Any], Any | None] = lambda name, t: None
+    partial_sums: Callable[[str, Any], tuple[Any, str] | None] = lambda name, t: None
     context: Mapping[str, Any] | None = None
     translations: Mapping[type, Callable[..., Any]] = dataclasses.field(default_factory=dict)
     issue: int = 866
@@ -1269,6 +1271,12 @@ class Lifted:
     context: Mapping[str, Any] | None = None
     """The Ibis types of `sverify_context`'s columns where the plan reads it
     (D80): the caller supplies that input, one row, bound once per run."""
+    partial_sums: Mapping[str, tuple[tuple[str, str, str], ...]] = dataclasses.field(
+        default_factory=dict
+    )
+    """The partial sums the plan states (`Surface.partial_sums`), by the width
+    they raise past (`64 bits`, `38 digits`): the aggregate's name, the engine
+    and the fact, by which a report names their issue (ruling 400)."""
 
 
 #: Integer widths as DuckDB's decimals: `DECIMAL(p, 0)` holding each.
@@ -1596,6 +1604,8 @@ class _Lift:
         # is in (which it may not read: no correlated subqueries).
         self.ctes: dict[str, tuple[sge.Expression, dict]] = {}
         self.outer: list[list[Column]] = []
+        # The partial sums the plan states, by width (`Lifted.partial_sums`).
+        self.partial_sums: dict[str, dict[tuple[str, str, str], None]] = {}
         # The overflow guard of each window whose RANGE frame bounds DuckDB
         # computes in its integer key's type (`_bound_guard`).
         self.guards: dict[int, Json] = {}
@@ -2668,7 +2678,10 @@ class _Lift:
             ]
             types, finish = [out], lambda refs: E(refs[0], out)
         if name in ("sum", "avg") and args:
-            acc = self.surface.partial_sums(name, args[0].type)
+            found = self.surface.partial_sums(name, args[0].type)
+            acc, fact = found if found is not None else (None, "")
+            # Unreachable from Spark until its lift reads windows (#866): the
+            # guard keeps a frame's order, which is not any order, refused.
             if acc is not None and over:
                 raise SqlUnsupported(
                     f"{_shown(node)} over a window: a partial sum of {name} raises in "
@@ -2680,6 +2693,9 @@ class _Lift:
             if acc is not None:
                 parts += _partial_sums(self, args[0], acc, invocation)
                 types += [acc, acc]
+                width = f"{acc.precision} digits" if acc.is_decimal() else f"{8 * acc.nbytes} bits"
+                seen = self.partial_sums.setdefault(width, {})
+                seen[(name, self.surface.title, fact)] = None
         filt = {"filter": where} if where is not None else {}
         return [({"measure": m, **filt}, t) for m, t in zip(parts, types, strict=True)], finish
 
@@ -4068,4 +4084,5 @@ def _lift(query: str, schemas: Mapping[str, Any], profile: Profile) -> Lifted:
         schema,
         tuple(dict.fromkeys(lifter.differences)),
         context=s.context if reads else None,
+        partial_sums={w: tuple(found) for w, found in lifter.partial_sums.items()},
     )
