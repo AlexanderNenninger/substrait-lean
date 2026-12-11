@@ -556,13 +556,15 @@
    "line": 5135,
    "query": "99126015314e5e26",
    "cls": "refused",
-   "construct": "function log"
+   "construct": "function log",
+   "issue": 866
   },
   {
    "line": 5143,
    "query": "8d2e89fbfc9250bf",
    "cls": "refused",
-   "construct": "function log"
+   "construct": "function log",
+   "issue": 866
   },
   {
    "line": 5151,
