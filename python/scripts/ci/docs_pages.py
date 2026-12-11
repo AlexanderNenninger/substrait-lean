@@ -158,15 +158,16 @@ def rewrite_links(text: str, source: Path, section: str) -> str:
     (`""` for the landing page), kept within the version of the site it is built into.
 
     A link to a file the site renders, relative or on GitHub's `main`, points at its page;
-    a link to the site's address, at the same page of this version. A link to any other
-    file of the repository points at GitHub, at this version's ref (`ref`)."""
+    a link to the site's address, at the same page of this version, but for the schemas
+    (`schemas/`), whose address is their id. A link to any other file of the repository
+    points at GitHub, at this version's ref (`ref`)."""
     local = _links(section)
     up = "../" if section else ""
 
     def fix(m: re.Match[str]) -> str:
         target = m.group(2)
-        if target.startswith(SITE):
-            path = target.removeprefix(SITE)
+        path = target.removeprefix(SITE)
+        if target.startswith(SITE) and not path.startswith("schemas/"):
             return f"{m.group(1)}{up}{path or 'index.md'}{m.group(3)}"
         if main := _MAIN.match(target):
             resolved, anchor = ROOT / main.group(1), main.group(2)

@@ -68,6 +68,13 @@ def test_the_site_links_its_own_pages(pages):
         assert not re.search(r"/blob/main/docs/(how-to-[a-z-]+|tasks)\.md", text), name
 
 
+def test_schema_links_stay_absolute(pages):
+    """A schema's address on the site is its id, the same in every version."""
+    module = sys.modules["docs_pages"]
+    link = f"[schema]({module.SITE}schemas/report.json)"
+    assert module.rewrite_links(link, module.ROOT / "docs" / "x.md", "design") == link
+
+
 def test_github_links_name_the_release(pages, monkeypatch):
     """On a tag's build the links to GitHub name the release's tag, so a reader of
     a release's site sees that release's files (#3346); `main` on any other build."""
